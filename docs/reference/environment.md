@@ -8,6 +8,7 @@
 | `ENCRYPTION_KEYS` | web app | Encrypts stored passwords and keys. `<id>:<base64 of 32 bytes>`, several separated by commas |
 | `POSTGRES_PASSWORD` | local only | Password of the database that `compose.dev.yaml` starts |
 | `INSECURE_MAIL_TEST_HOSTS` | tests only | Mail servers that may have a private address and a self-signed certificate. The app refuses to start with it anywhere but on `localhost` |
+| `ALLOW_TEST_RUNS` | tests only | `1` allows a run made of fake steps. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |
 
 The web app checks its variables when it starts and stops with a message that names what is missing, never its value.

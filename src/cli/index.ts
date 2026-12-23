@@ -5,8 +5,10 @@ import { validateNewPassword } from "@/platform/auth/passwords";
 import { db } from "@/platform/db/client";
 import { ROLES } from "@/platform/db/schema";
 import { checkEnvironment } from "@/platform/start";
+import { measure } from "./measure";
 
-const USAGE = "usage: create-member --email <email> --name <name> [--role admin|member] [--password-stdin]";
+const USAGE = `usage: create-member --email <email> --name <name> [--role admin|member] [--password-stdin]
+       measure --site <address> --kind trial`;
 
 function promptHidden(label: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -50,8 +52,9 @@ function refuse(message: string) {
 async function main(): Promise<number> {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { email: { type: "string" }, name: { type: "string" }, role: { type: "string" }, "password-stdin": { type: "boolean" } },
+    options: { email: { type: "string" }, name: { type: "string" }, role: { type: "string" }, "password-stdin": { type: "boolean" }, site: { type: "string" }, kind: { type: "string" } },
   });
+  if (positionals[0] === "measure") return measure(values, refuse);
   if (positionals[0] !== "create-member") return refuse("unknown command");
   const email = z.email().max(254).safeParse(values.email?.trim());
   if (!email.success) return refuse("invalid email");
