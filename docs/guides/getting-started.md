@@ -11,11 +11,15 @@ From an empty instance to a colleague who is signed in.
    ```
 
 3. Open the app and sign in.
-4. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
+4. "Connect the tools" opens. Type the API login and password of [DataForSEO](https://app.dataforseo.com/api-access), the
+   source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
+   encrypted, and shows your balance. You can skip this and do it later in Settings, Tools; only measurements that need
+   the tool wait for it.
+5. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
-5. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
+6. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
    shown once and works for 48 hours.
-6. Your colleague opens the link, types a name and a password, and is signed in.
+7. Your colleague opens the link, types a name and a password, and is signed in.
 
 ## Roles
 
@@ -26,7 +30,8 @@ From an empty instance to a colleague who is signed in.
 | See sites, download a site's data, start a failed run again | yes | yes |
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
-| Mail server, background work, history of access | yes | no |
+| See the state and cost of the tools | yes | yes |
+| Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 
 Nobody changes their own role or access, so an instance always keeps an admin.
 
@@ -38,6 +43,15 @@ again there. "Background work has been silent" means that the worker container i
 The page of a site says the same about that site: its mark pulses while the worker reports, and stands still with the time
 of the last report when it does not.
 
+## When a tool stops
+
+An empty balance or a refused password stops every measurement that needs the tool, so that nothing is asked in vain. The
+page of the site says why, and Settings, Tools has the button "Resume" for when the reason is gone. Runs then go on where
+they stopped: what was paid for is not asked again.
+
+Settings, Tools also shows what the tool charged this month, in total and for each site, in US dollars. The amount is
+information and never stops anything; a daily limit can be set in your account at DataForSEO.
+
 ## Behind a reverse proxy
 
 Open pages receive news from `/api/live` as server-sent events. The proxy must pass them on at once: no buffering or
@@ -45,6 +59,8 @@ caching of that address, and an idle timeout above 30 seconds. The app sends a l
 `X-Accel-Buffering: no`, which nginx respects. A page whose connection breaks connects again by itself.
 
 ## How long data is kept
+
+Raw answers of the tools are kept for 24 months, those of point zero for good; the cost of each call stays after them.
 
 Events of runs become daily counts after 12 months; those of point zero stay. "Download the site's data" gives one JSON
 file with everything stored about a site.

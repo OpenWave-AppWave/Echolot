@@ -49,7 +49,42 @@
       "step_unknown": "ta wersja aplikacji nie zna tego kroku",
       "timeout": "brak odpowiedzi na czas",
       "interrupted": "przerwane przed końcem",
-      "no_units": "nie było czego sprawdzić"
+      "no_units": "nie było czego sprawdzić",
+      "in_queue": "dostawca jeszcze nad tym pracuje",
+      "not_sent": "nie udało się połączyć z dostawcą",
+      "no_answer": "dostawca nie odpowiada",
+      "too_many": "dostawca prosi o wolniejsze pytania",
+      "provider_error": "chwilowy błąd dostawcy",
+      "model_timeout": "model nie odpowiedział na czas",
+      "credentials_refused": "dostawca odrzucił login lub hasło",
+      "account_unverified": "konto u dostawcy czeka na weryfikację",
+      "account_paused": "konto u dostawcy jest wstrzymane",
+      "account_blocked": "konto u dostawcy jest zablokowane",
+      "address_refused": "dostawca nie dopuszcza adresu tego serwera",
+      "no_balance": "puste konto u dostawcy",
+      "cost_limit": "dzienny limit wydatków ustawiony u dostawcy",
+      "not_connected": "narzędzie nie jest podłączone",
+      "module_inactive": "ten moduł nie jest włączony u dostawcy",
+      "request_refused": "dostawca odrzucił pytanie jako błędne",
+      "duplicate_limit": "za dużo takich samych pytań naraz",
+      "place_outdated": "dostawca nie zna już tego miejsca",
+      "not_supported": "dostawca nie ma danych dla tego kraju lub języka",
+      "website_not_ours": "to nie jest adres tej strony ani zapisanej firmy",
+      "wrong_place": "odpowiedź dotyczy innego miejsca, języka lub urządzenia niż pytanie",
+      "not_understood": "odpowiedź w nieznanej postaci",
+      "too_large": "odpowiedź jest za duża",
+      "outcome_unknown": "nie wiadomo, czy dostawca przyjął pytanie, więc nie zadajemy go drugi raz",
+      "did_not_come_back": "dostawca nie oddał wyniku w 3 dni",
+      "task_gone": "dostawca nie ma już tego wyniku",
+      "raw_answer_gone": "zapis odpowiedzi został już usunięty",
+      "unit_reused": "błąd aplikacji: dwa pytania pod jednym numerem",
+      "page_too_short": "na stronie jest za mało treści",
+      "page_not_found": "nie znaleziono strony pod tym adresem",
+      "page_too_slow": "strona nie otworzyła się na czas",
+      "site_gone": "strona została usunięta z aplikacji",
+      "place_unconfirmed": "odpowiedź nie mówi, którego miejsca dotyczy",
+      "question_changed": "odpowiedź dotyczy innego pytania",
+      "status": "nieznany status dostawcy: {status}"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -178,7 +213,9 @@
     "overdue": "Termin minął: {when}, {run}",
     "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
     "holds": "Wstrzymane: {results}",
-    "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili."
+    "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
+    "seeTools": "Zobacz narzędzia",
+    "cost": "Koszt DataForSEO, {run} ({when}): {cost}."
   },
   "site": {
     "tabs": {
@@ -400,7 +437,8 @@
       "label": "Sekcje ustawień",
       "account": "Konto",
       "team": "Zespół",
-      "instance": "Instancja"
+      "instance": "Instancja",
+      "tools": "Narzędzia"
     },
     "account": {
       "profile": "Profil",
@@ -519,7 +557,10 @@
         "member_deactivated": "Dostęp odebrany",
         "member_reactivated": "Dostęp przywrócony",
         "job_retried": "Ponowiono nieudane zadanie",
-        "site_removed": "Usunięto stronę"
+        "site_removed": "Usunięto stronę",
+        "tool_saved": "Podłączono narzędzie",
+        "tool_removed": "Odłączono narzędzie",
+        "tool_resumed": "Wznowiono pracę z narzędziem"
       }
     },
     "ownPassword": "Twoje hasło do Echolot",
@@ -626,7 +667,8 @@
       "title": "Ostatni błąd każdego dostawcy",
       "empty": "Żaden dostawca nie zgłosił jeszcze błędu.",
       "name": "Dostawca",
-      "mail": "Serwer poczty"
+      "mail": "Serwer poczty",
+      "dataforseo": "DataForSEO"
     },
     "unknownError": "nieznany błąd, szczegóły w logach kontenera worker",
     "asOf": "Stan kolejki z {when}."
@@ -665,7 +707,8 @@
     "job_waiting": "Takie samo zadanie już czeka w kolejce.",
     "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie.",
     "address_differs": "To nie jest adres tej strony. Wpisz go dokładnie tak, jak w pytaniu.",
-    "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę."
+    "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę.",
+    "pause_changed": "Powód zatrzymania zmienił się w międzyczasie. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -688,5 +731,77 @@
     "feeds": "<b>{name}</b> daje dane do: {names}.",
     "restsOn": "<b>{name}</b> wynika z: {names}.",
     "hint": "Wskaż źródło albo wynik, a zobaczysz drogę, którą idą dane."
+  },
+  "metrics": {
+    "provider_balance": {
+      "name": "Saldo konta",
+      "what": "Tyle zostało na koncie DataForSEO, w dolarach."
+    },
+    "provider_cost": {
+      "name": "Koszt w tym miesiącu",
+      "what": "Suma kwot, które DataForSEO pobrało za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pomiarów z powodu kosztu."
+    },
+    "provider_run_cost": {
+      "name": "Koszt przebiegu",
+      "what": "Suma kwot, które DataForSEO pobrało za zapytania jednego przebiegu."
+    },
+    "provider_calls": {
+      "name": "Zapytania",
+      "what": "Liczba wysłanych zapytań, także tych bez odpowiedzi."
+    }
+  },
+  "tools": {
+    "title": "Podłącz narzędzia",
+    "intro": "Stąd Echolot bierze dane do pomiarów. Podłączasz raz, dla wszystkich stron.",
+    "skip": "Pomiń na razie",
+    "skipHelp": "Podłączysz później w ustawieniach.",
+    "goOn": "Przejdź do aplikacji",
+    "adminOnly": "Podłączy je administrator.",
+    "save": "Sprawdź i zapisz",
+    "saved": "Zapisano. Połączenie działa",
+    "notSaved": "Nie zapisano: {reason}.",
+    "ownPasswordHelp": "Z tego konta płacisz za pomiary, dlatego sprawdzamy, że to Ty.",
+    "remove": "Odłącz",
+    "removeTitle": "Odłączyć DataForSEO?",
+    "removeBody": "Login i hasło znikną z aplikacji, a pomiary, które z nich korzystają, będą czekać. Zapisane wyniki zostają.",
+    "removed": "DataForSEO odłączone",
+    "works": "Działa.",
+    "fromServer": "Login i hasło są ustawione na serwerze.",
+    "savedBy": "Podłączenie: {name}, {date}.",
+    "savedAt": "Podłączono {date}.",
+    "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania.",
+    "paused": "Pomiary z tego narzędzia stoją od {when}. Powód: {reason}.",
+    "notNow": "Sprawdzenie teraz się nie udało: {reason}.",
+    "lastError": "Ostatni błąd, {when}: {reason}.",
+    "resume": "Wznów",
+    "resumeFor": "Wznów pracę: {name}",
+    "resumed": "Praca wznowiona",
+    "asOf": "Stan z {when}",
+    "balanceUnknown": "brak danych: dostawca jeszcze go nie podał",
+    "costs": "Koszt DataForSEO",
+    "since": "od {date}.",
+    "incomplete": "Kwota jest niepełna: przynajmniej jednego kosztu nie znamy.",
+    "noCosts": "W tym miesiącu nie było jeszcze żadnego zapytania.",
+    "site": "Strona",
+    "cost": "Koszt",
+    "noSite": "Bez strony lub strona usunięta",
+    "dataforseo": {
+      "name": "DataForSEO",
+      "purpose": "Wyniki Google i Bing, odpowiedzi asystentów AI i dane o frazach.",
+      "missing": "Niepodłączone. Bez niego Echolot nie zmierzy pozycji ani odpowiedzi asystentów.",
+      "where": "Login i hasło do API znajdziesz na stronie <link>API Access w DataForSEO</link>. To nie jest hasło, którym logujesz się na ich stronie.",
+      "login": "Login API",
+      "loginHelp": "Zwykle Twój adres e-mail z DataForSEO.",
+      "password": "Hasło API",
+      "passwordHelp": "Zapisujemy je zaszyfrowane i nigdy nie pokazujemy.",
+      "empty": "Saldo jest puste. Doładuj konto w DataForSEO."
+    },
+    "checking": "Sprawdzamy połączenie…",
+    "fixOnServer": "Popraw login i hasło na serwerze.",
+    "typeAgain": "Wpisz je jeszcze raz.",
+    "notResumed": "Nie wznowiono: {reason}.",
+    "noData": "brak danych",
+    "partly": "(niepełny)",
+    "notChecked": "Połączenie nie zostało teraz sprawdzone: za dużo sprawdzeń w ciągu minuty."
   }
 }

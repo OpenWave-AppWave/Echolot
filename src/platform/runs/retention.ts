@@ -24,3 +24,20 @@ export async function foldOldEvents(atOnce = AT_ONCE) {
     if (rows[0].gone < atOnce) return;
   }
 }
+
+/**
+ * Deletes raw answers of providers older than 24 months, except those point zero stands on, and after 30 days those of no
+ * site (lists). The record of each call stays with its cost. The database refuses to delete any other.
+ */
+export async function dropOldAnswers(atOnce = 1000) {
+  for (;;) {
+    const { rowCount } = await db.execute(sql`
+      delete from raw_response where id in (
+        select r.id from raw_response r where (r.site_id is null and r.created_at < now() - interval '30 days')
+          or (r.created_at < now() - interval '24 months' and not exists (
+            select 1 from run z where z.site_id = r.site_id and z.kind = 'point_zero'
+              and r.created_at between z.created_at - interval '8 days' and coalesce(z.finished_at, 'infinity')))
+        limit ${atOnce})`);
+    if ((rowCount ?? 0) < atOnce) return;
+  }
+}

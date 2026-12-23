@@ -1,8 +1,8 @@
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { run, type RunKind, runPlan, site } from "@/platform/db/schema";
+import { providerError, run, type RunKind, runPlan, runStep, site } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { queueOf } from "./steps";
@@ -44,6 +44,29 @@ export async function startDuePlans(boss: PgBoss, now = new Date()) {
       // One of this kind is still under way: the plan stays and starts right after it.
       if (!isUniqueViolation(error)) throw error;
     }
+  }
+}
+
+/**
+ * Gives a job again to every run that was put aside and whose time has come, and to every run whose paused provider works
+ * again. Each once: the row is locked and marked in the transaction that sends the job.
+ */
+export async function resumeRuns(boss: PgBoss, now = new Date()) {
+  const again = or(
+    and(eq(run.status, "running"), lte(run.resumeAt, now)),
+    and(
+      eq(run.status, "waiting"),
+      sql`exists (select 1 from ${runStep} s where s.run_id = ${run.id} and s.status = 'waiting' and not exists (select 1 from ${providerError} p where p.provider = s.provider and p.paused_at is not null))`,
+    ),
+  );
+  for (const { id } of await db.select({ id: run.id }).from(run).where(again)) {
+    await db.transaction(async (tx) => {
+      const [taken] = await tx.select().from(run).where(and(eq(run.id, id), again)).for("update", { skipLocked: true });
+      if (!taken || !(await boss.getQueue(queueOf(taken.kind)))) return;
+      await tx.update(run).set({ status: "queued", resumeAt: null }).where(eq(run.id, id));
+      // A job of its own: the queue keeps the finished one of this run for a while and ignores a second with the same id.
+      await boss.send(queueOf(taken.kind), { runId: id }, { db: fromDrizzle(tx, sql) });
+    });
   }
 }
 

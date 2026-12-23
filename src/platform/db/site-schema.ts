@@ -131,8 +131,11 @@ export const run = pgTable(
     createdAt: createdAt(),
     startedAt: instant("started_at"),
     finishedAt: instant("finished_at"),
+    /** It waits for what a provider has in its queue, holds no worker and is looked at again then. */
+    resumeAt: instant("resume_at"),
   },
   (table) => [
+    index("run_resume_idx").on(table.resumeAt).where(sql`resume_at is not null`),
     uniqueIndex("run_under_way_idx").on(table.siteId, table.kind).where(sql`status in ('queued', 'running', 'waiting')`),
     index("run_site_idx").on(table.siteId, table.createdAt),
     check("run_kind_check", sql`${table.kind} in (${oneOf(RUN_KINDS)})`),

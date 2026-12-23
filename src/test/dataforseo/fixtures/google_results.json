@@ -1,0 +1,251 @@
+{
+  "cost": 0.0012,
+  "result": [
+    {
+      "keyword": "",
+      "type": "organic",
+      "se_domain": "google.pl",
+      "location_code": 0,
+      "language_code": "",
+      "check_url": "https://www.google.pl/search",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "spell": null,
+      "item_types": [
+        "ai_overview",
+        "paid",
+        "local_pack",
+        "organic",
+        "people_also_ask",
+        "people_also_search",
+        "related_searches",
+        "featured_snippet",
+        "discussions_and_forums",
+        "top_stories",
+        "find_results_on",
+        "compare_sites",
+        "knowledge_graph",
+        "video",
+        "short_videos",
+        "images"
+      ],
+      "se_results_count": 12300,
+      "pages_count": 1,
+      "items_count": 18,
+      "items": [
+        {
+          "type": "ai_overview",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "asynchronous_ai_overview": false,
+          "markdown": "Serwis w Przykładowie prowadzi kilka firm [[1]](https://poradnik.example/serwis).",
+          "references": [
+            {
+              "type": "ai_overview_reference",
+              "source": "Poradnik",
+              "domain": "poradnik.example",
+              "url": "https://poradnik.example/serwis",
+              "title": "Jak wybrać serwis",
+              "text": "Kilka firm w Przykładowie"
+            }
+          ]
+        },
+        {
+          "type": "paid",
+          "rank_group": 1,
+          "rank_absolute": 2,
+          "domain": "reklama.example",
+          "title": "Serwis od ręki",
+          "url": "https://reklama.example/",
+          "description": "Reklama"
+        },
+        {
+          "type": "local_pack",
+          "rank_group": 1,
+          "rank_absolute": 3,
+          "title": "Serwis Kowalski",
+          "domain": "example.com",
+          "url": "https://example.com/",
+          "cid": "1000000000000000001",
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": 5
+          }
+        },
+        {
+          "type": "organic",
+          "rank_group": 1,
+          "rank_absolute": 4,
+          "page": 1,
+          "position": "left",
+          "domain": "rywal.example",
+          "title": "Serwis ekspresów Rywal",
+          "url": "https://rywal.example/oferta",
+          "breadcrumb": "https://rywal.example › oferta",
+          "description": "Serwis ekspresów Rywal. Przykładowy opis."
+        },
+        {
+          "type": "organic",
+          "rank_group": 2,
+          "rank_absolute": 5,
+          "page": 1,
+          "position": "left",
+          "domain": "example.com",
+          "title": "Serwis ekspresów Kowalski",
+          "url": "https://example.com/oferta",
+          "breadcrumb": "https://example.com › oferta",
+          "description": "Serwis ekspresów Kowalski. Przykładowy opis."
+        },
+        {
+          "type": "organic",
+          "rank_group": 3,
+          "rank_absolute": 6,
+          "page": 1,
+          "position": "left",
+          "domain": "inny.example",
+          "title": "Naprawa ekspresów",
+          "url": "https://inny.example/oferta",
+          "breadcrumb": "https://inny.example › oferta",
+          "description": "Naprawa ekspresów. Przykładowy opis."
+        },
+        {
+          "type": "people_also_ask",
+          "rank_group": 1,
+          "rank_absolute": 7,
+          "items": [
+            {
+              "type": "people_also_ask_element",
+              "title": "Ile kosztuje naprawa ekspresu?"
+            }
+          ]
+        },
+        {
+          "type": "people_also_search",
+          "rank_group": 1,
+          "rank_absolute": 8,
+          "items": [
+            "serwis ekspresów cennik"
+          ]
+        },
+        {
+          "type": "related_searches",
+          "rank_group": 1,
+          "rank_absolute": 9,
+          "items": [
+            "naprawa ekspresu ciśnieniowego"
+          ]
+        },
+        {
+          "type": "featured_snippet",
+          "rank_group": 1,
+          "rank_absolute": 10,
+          "domain": "poradnik.example",
+          "title": "Jak wybrać serwis",
+          "url": "https://poradnik.example/serwis",
+          "description": "Sprawdź gwarancję."
+        },
+        {
+          "type": "discussions_and_forums",
+          "rank_group": 1,
+          "rank_absolute": 11,
+          "items": [
+            {
+              "title": "Polecacie serwis?",
+              "url": "https://forum.example/watek",
+              "domain": "forum.example",
+              "source": "forum.example"
+            }
+          ]
+        },
+        {
+          "type": "top_stories",
+          "rank_group": 1,
+          "rank_absolute": 12,
+          "items": [
+            {
+              "title": "Rynek serwisów rośnie",
+              "url": "https://gazeta.example/watek",
+              "domain": "gazeta.example",
+              "source": "gazeta.example"
+            }
+          ]
+        },
+        {
+          "type": "find_results_on",
+          "rank_group": 1,
+          "rank_absolute": 13,
+          "items": [
+            {
+              "title": "Katalog firm",
+              "url": "https://katalog.example/watek",
+              "domain": "katalog.example",
+              "source": "katalog.example"
+            }
+          ]
+        },
+        {
+          "type": "compare_sites",
+          "rank_group": 1,
+          "rank_absolute": 14,
+          "items": [
+            {
+              "title": "Porównaj serwisy",
+              "url": "https://porownaj.example/watek",
+              "domain": "porownaj.example",
+              "source": "porownaj.example"
+            }
+          ]
+        },
+        {
+          "type": "knowledge_graph",
+          "rank_group": 1,
+          "rank_absolute": 15,
+          "title": "Serwis Kowalski",
+          "subtitle": "Serwis",
+          "description": "Firma w Przykładowie",
+          "url": "https://example.com/",
+          "cid": "1000000000000000001"
+        },
+        {
+          "type": "video",
+          "rank_group": 1,
+          "rank_absolute": 16,
+          "items": [
+            {
+              "title": "Czyszczenie ekspresu",
+              "url": "https://wideo.example/watek",
+              "domain": "wideo.example",
+              "source": "wideo.example"
+            }
+          ]
+        },
+        {
+          "type": "short_videos",
+          "rank_group": 1,
+          "rank_absolute": 17,
+          "items": [
+            {
+              "title": "Czyszczenie w minutę",
+              "url": "https://wideo.example/watek",
+              "domain": "wideo.example",
+              "source": "wideo.example"
+            }
+          ]
+        },
+        {
+          "type": "images",
+          "rank_group": 1,
+          "rank_absolute": 18,
+          "items": [
+            {
+              "type": "images_element",
+              "alt": "Ekspres",
+              "url": "https://obrazy.example/1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

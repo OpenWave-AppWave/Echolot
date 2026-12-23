@@ -1,0 +1,28 @@
+{
+  "cost": 0.0296,
+  "result": [
+    {
+      "model_name": "gpt-example-2026-01-01",
+      "input_tokens": 10,
+      "output_tokens": 20,
+      "reasoning_tokens": 0,
+      "web_search": true,
+      "money_spent": 0.029,
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "items": [
+        {
+          "type": "message",
+          "sections": [
+            {
+              "type": "text",
+              "text": "Serwis Kowalski.",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "fan_out_queries": [],
+      "search_results": []
+    }
+  ]
+}
