@@ -5,6 +5,8 @@ import { createMember, expect, formAlert, inbox, newPassword, newUserPage, signI
 test("@screen:forgot-password @screen:reset-password the mail server carries invites and reset links, and stops with the password of whoever set it", async ({ page, browser }) => {
   test.setTimeout(180_000);
   sql("delete from app_setting where name = 'system_smtp'");
+  // Every admin is told of a change before the page answers. Nothing else runs now, so the members of other specs can go.
+  sql(`update "user" set deactivated_at = now() where deactivated_at is null and email like '%@example.com'`);
   const [setter, other] = [createMember("setter"), createMember("other")];
   const visitor = await newUserPage(browser);
   await visitor.goto("/forgot-password");
