@@ -84,7 +84,25 @@
       "site_gone": "the site was removed from the app",
       "place_unconfirmed": "the answer does not say which place it is about",
       "question_changed": "the answer is about another question",
-      "status": "an unknown status of the provider: {status}"
+      "status": "an unknown status of the provider: {status}",
+      "key_refused": "the provider refused the key",
+      "key_limit": "the spending limit of the key is used up",
+      "guardrail_budget": "the budget in the rules of the account at the provider is used up",
+      "workspace_budget": "the budget of the workspace at the provider is used up",
+      "no_credits": "no credits left at the provider",
+      "credits_in_flight": "the credits are held by running requests",
+      "access_refused": "the provider refused access to this key",
+      "no_private_provider": "no provider of this model guarantees now that it keeps no content",
+      "rate_refused": "the provider will not take this question, not even later",
+      "content_blocked": "a filter of the provider blocked the content",
+      "answer_cut": "the answer did not fit in the length limit",
+      "model_refused": "the model refused to answer, a person has to look at it",
+      "wrong_shape": "the model answered twice in a wrong form, a person has to look at it",
+      "model_changed": "another model answered than the chosen one; save the model again",
+      "input_too_long": "the text is too long to be read as a whole",
+      "model_not_chosen": "no model is chosen",
+      "model_unavailable": "this model is not on the list of available ones",
+      "models_unreadable": "the list of models cannot be read now"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -215,7 +233,7 @@
     "holds": "Held back: {results}",
     "disconnected": "No connection since {when}. You see how things stood then.",
     "seeTools": "See the tools",
-    "cost": "Cost of DataForSEO, {run} ({when}): {cost}."
+    "cost": "Cost of {name}, {run} ({when}): {cost}."
   },
   "site": {
     "tabs": {
@@ -739,15 +757,27 @@
     },
     "provider_cost": {
       "name": "Cost this month",
-      "what": "The sum of what DataForSEO charged for each call since the start of the month. For information: Echolot itself never stops a measurement because of cost."
+      "what": "The sum of what the provider charged for each call since the start of the month. For information: Echolot itself never stops work because of cost."
     },
     "provider_run_cost": {
       "name": "Cost of a run",
-      "what": "The sum of what DataForSEO charged for the calls of one run."
+      "what": "The sum of what the provider charged for the calls of one run."
     },
     "provider_calls": {
       "name": "Calls",
       "what": "The number of calls that were sent, also those without an answer."
+    },
+    "key_limit_left": {
+      "name": "Left on the key",
+      "what": "What this key may still spend, in US dollars. It is not the balance of the account at OpenRouter."
+    },
+    "model_price_in": {
+      "name": "Price of reading",
+      "what": "US dollars for a million tokens that the model reads, at the dearest provider that keeps no content."
+    },
+    "model_price_out": {
+      "name": "Price of writing",
+      "what": "US dollars for a million tokens that the model writes, at the dearest provider that keeps no content."
     }
   },
   "tools": {
@@ -760,17 +790,14 @@
     "save": "Check and save",
     "saved": "Saved. The connection works",
     "notSaved": "Not saved: {reason}.",
-    "ownPasswordHelp": "Measurements are paid from this account, so we check that it is you.",
+    "ownPasswordHelp": "The work of the app is paid from this account, so we check that it is you.",
     "remove": "Disconnect",
-    "removeTitle": "Disconnect DataForSEO?",
-    "removeBody": "The login and password are removed from the app, and measurements that need them will wait. Stored results stay.",
-    "removed": "DataForSEO disconnected",
+    "removeTitle": "Disconnect {name}?",
+    "removed": "{name} disconnected",
     "works": "Works.",
-    "fromServer": "The login and password are set on the server.",
     "savedBy": "Connected by {name}, {date}.",
     "savedAt": "Connected {date}.",
-    "unreadable": "The stored login and password cannot be read: the encryption key changed.",
-    "paused": "Measurements with this tool have been stopped since {when}. Reason: {reason}.",
+    "paused": "Work with this tool has been stopped since {when}. Reason: {reason}.",
     "notNow": "The check failed just now: {reason}.",
     "lastError": "Last error, {when}: {reason}.",
     "resume": "Resume",
@@ -778,7 +805,7 @@
     "resumed": "Work resumed",
     "asOf": "As of {when}",
     "balanceUnknown": "no data: the provider has not given it yet",
-    "costs": "Cost of DataForSEO",
+    "costs": "Cost of {name}",
     "since": "since {date}.",
     "incomplete": "The amount is incomplete: at least one cost is not known.",
     "noCosts": "No calls yet this month.",
@@ -794,14 +821,49 @@
       "loginHelp": "Usually your email address at DataForSEO.",
       "password": "API password",
       "passwordHelp": "Stored encrypted and never shown.",
-      "empty": "The balance is empty. Top up the account at DataForSEO."
+      "empty": "The balance is empty. Top up the account at DataForSEO.",
+      "removeBody": "The login and password are removed from the app, and measurements that need them will wait. Stored results stay.",
+      "fromServer": "The login and password are set on the server.",
+      "unreadable": "The stored login and password cannot be read: the encryption key changed.",
+      "fixOnServer": "Correct the login and password on the server."
     },
     "checking": "Checking the connection…",
-    "fixOnServer": "Correct the login and password on the server.",
-    "typeAgain": "Type them again.",
+    "typeAgain": "Type it again.",
     "notResumed": "Not resumed: {reason}.",
     "noData": "no data",
     "partly": "(incomplete)",
-    "notChecked": "The connection was not checked now: too many checks in a minute."
+    "notChecked": "The connection was not checked now: too many checks in a minute.",
+    "notSavedModel": "Not saved. Model {model}: {reason}.",
+    "removeFor": "Disconnect: {name}",
+    "openrouter": {
+      "name": "OpenRouter",
+      "purpose": "The language model that reads pages and answers and prepares proposals. Code computes every number and score.",
+      "missing": "Not connected. Without it Echolot cannot recognise the firm on a site or read the answers of assistants.",
+      "where": "Create the key on the page <link>API Keys at OpenRouter</link>. Set a spending limit on it there at once.",
+      "key": "API key",
+      "keyHelp": "Stored encrypted and never shown.",
+      "keyKept": "Leave it empty if the key stays the same.",
+      "reading": "Model for reading",
+      "readingHelp": "Reads pages and answers. Beside the name: US dollars per million tokens, reading / writing.",
+      "writing": "Model for writing",
+      "writingHelp": "Writes drafts, for example of articles.",
+      "same": "The same as for reading",
+      "choose": "Choose a model",
+      "search": "Search models",
+      "readingList": "Reading the list of models…",
+      "listUnreadable": "The list of models cannot be read now.",
+      "modelPrice": "{name}. For a million tokens: {in} reading, {out} writing.",
+      "noModel": "No model is chosen, so work with this tool waits.",
+      "modelGone": "Model {model} is no longer on the list. Choose another.",
+      "modelLeaves": "Model {model} is available until {date}.",
+      "noLimit": "no limit",
+      "setLimit": "This key may spend everything on the account. Set a limit on it at OpenRouter.",
+      "limitUnknown": "no data: the provider has not given it yet",
+      "empty": "The limit of the key is used up. Raise it at OpenRouter.",
+      "removeBody": "The key is removed from the app, and work that needs the model will wait. The chosen models and stored results stay.",
+      "fromServer": "The key is set on the server.",
+      "unreadable": "The stored key cannot be read: the encryption key changed.",
+      "fixOnServer": "Correct the key on the server."
+    }
   }
 }

@@ -13,7 +13,9 @@ From an empty instance to a colleague who is signed in.
 3. Open the app and sign in.
 4. "Connect the tools" opens. Type the API login and password of [DataForSEO](https://app.dataforseo.com/api-access), the
    source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
-   encrypted, and shows your balance. You can skip this and do it later in Settings, Tools; only measurements that need
+   encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
+   that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
+   form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
    the tool wait for it.
 5. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
@@ -45,12 +47,13 @@ of the last report when it does not.
 
 ## When a tool stops
 
-An empty balance or a refused password stops every measurement that needs the tool, so that nothing is asked in vain. The
+An empty balance, a used-up limit or a refused password or key stops every measurement that needs the tool, so that nothing is asked in vain. The
 page of the site says why, and Settings, Tools has the button "Resume" for when the reason is gone. Runs then go on where
 they stopped: what was paid for is not asked again.
 
-Settings, Tools also shows what the tool charged this month, in total and for each site, in US dollars. The amount is
-information and never stops anything; a daily limit can be set in your account at DataForSEO.
+Settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
+information and never stops anything; a daily limit can be set in your account at
+DataForSEO, and a limit on the key at OpenRouter.
 
 ## Behind a reverse proxy
 

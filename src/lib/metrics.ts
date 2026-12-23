@@ -9,6 +9,11 @@ export const METRICS = {
   provider_cost: { unit: "usd" },
   /** The same for one run. */
   provider_run_cost: { unit: "usd" },
+  /** What a key may still spend before the limit set on it; not the balance of the account. */
+  key_limit_left: { unit: "usd" },
+  /** Price of a million tokens that a model reads, and of a million that it writes, at its dearest provider that keeps nothing. */
+  model_price_in: { unit: "usd" },
+  model_price_out: { unit: "usd" },
   /** Calls that were made, with an answer or without. */
   provider_calls: { unit: "count" },
 } as const satisfies Record<string, { unit: "usd" | "count" }>;
