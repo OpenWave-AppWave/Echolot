@@ -82,9 +82,30 @@ it("[S.3] resuming asks the provider first: while the reason is still there, it 
   fake.control({ balance: 0 });
   expect(await resumeDataforseo(await signedIn(admin), "no_balance")).toEqual({ ok: false, error: "tool_refused", detail: "no_balance" });
   expect((await connection()).paused).toMatchObject({ code: "no_balance" });
+  vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
+  vi.stubEnv("DATAFORSEO_PASSWORD", "wrong");
+  expect(await resumeDataforseo(await signedIn(admin), "no_balance")).toEqual({ ok: false, error: "tool_refused", detail: "credentials_refused" });
+  expect((await connection()).paused).toMatchObject({ code: "no_balance" });
+  vi.stubEnv("DATAFORSEO_LOGIN", undefined);
+  vi.stubEnv("DATAFORSEO_PASSWORD", undefined);
   fake.control({ balance: 5 });
   must(await resumeDataforseo(await signedIn(admin), "no_balance"));
   expect(await connection()).toMatchObject({ paused: null, balance: { amount: 5 } });
+});
+
+it("a pause tells when it began, not when the last error came", async () => {
+  vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
+  vi.stubEnv("DATAFORSEO_PASSWORD", FAKE_LOGIN.password);
+  const [began, last] = [new Date("2026-12-20T08:00:00Z"), new Date("2026-12-22T08:00:00Z")];
+  await db.insert(providerError).values({ provider: "dataforseo", code: "no_balance", pausedAt: began, at: last });
+  expect(await connection()).toMatchObject({ paused: { at: began }, lastError: { at: last } });
+});
+
+it("a call that was not taken counts once the provider charged it all the same", async () => {
+  const { id: siteId } = await newSite("charged-later.example");
+  const released = { endpoint: "google_results", mode: "queue", siteId, shared: false, parameters: {}, state: "released", settledAt: new Date() } as const;
+  await db.insert(providerCall).values([{ ...released, askKey: "a", cost: "0" }, { ...released, askKey: "b", cost: "0.5" }]);
+  expect((await monthCosts()).sites.find((site) => site.siteId === siteId)).toMatchObject({ calls: 1, unknown: 0, cost: expect.stringMatching(/^0\.50*$/) });
 });
 
 it("a cost nobody knows is no data, for its site and in the total", async () => {

@@ -1,7 +1,7 @@
 import { setTimeout as pause } from "node:timers/promises";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { isUniqueViolation } from "@/platform/auth/access";
-import { db, type Tx } from "@/platform/db/client";
+import { db, isDatabaseError, type Tx } from "@/platform/db/client";
 import { run, runResult, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { noteProviderError, pausedProviders, pauseProvider } from "@/platform/providers/errors";
 import { appendEvent } from "./events";
@@ -158,6 +158,8 @@ async function attempt<T>(work: () => Promise<T> | T, signal: AbortSignal, { tri
       return await work();
     } catch (error) {
       signal.throwIfAborted();
+      // Ending the step here would drop what was already paid for: the queue takes up the same run again.
+      if (isDatabaseError(error)) throw error;
       const known = error instanceof StepError && /^\w{1,40}$/.test(error.code);
       if (!known || error.kind !== "retry" || tried >= tries) {
         // The name only: a message may quote what a provider answered.

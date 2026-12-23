@@ -27,6 +27,10 @@ describe("statuses of the provider", () => {
     expect(judge(good({}, { status_code: 40101, cost: 0.0012, result: null }), asked).state).toBe("failed");
     expect(judge(good({}, { status_code: 40101, cost: undefined, result: null }), asked).state).toBe("failed");
     expect(openAnswer({ httpStatus: 200, json: { status_code: 40200, tasks: null } })).toMatchObject({ meaning: "stopped", code: "no_balance" });
+    // A refusal of the whole request that was charged, or may have been, is not taken for free.
+    const refused = (rest: object) => openAnswer({ httpStatus: 200, json: { status_code: 50000, tasks: null, ...rest } });
+    expect(refused({ cost: 0, tasks: [{ status_code: 50000, cost: 0 }] })).toMatchObject({ meaning: "passing" });
+    for (const rest of [{ cost: 0.0012 }, { tasks: [{ status_code: 50000, cost: 0.0012 }] }, { tasks: [{ status_code: 50000 }] }]) expect(refused(rest), JSON.stringify(rest)).toMatchObject({ meaning: "unknown" });
     expect(openAnswer({ httpStatus: 401, json: null })).toMatchObject({ code: "credentials_refused" });
     expect(openAnswer({ httpStatus: 502, json: null })).toMatchObject({ meaning: "unknown", code: "not_understood" });
     expect(openAnswer({ httpStatus: 200, json: { status_code: 20000, tasks: null } })).toMatchObject({ code: "not_understood" });
@@ -45,6 +49,13 @@ describe("[R.4] an answer counts only for what was asked", () => {
     [{}, { data: { ...search, device: "desktop" } }, "wrong_place", "wrong_place"],
     [{}, { data: { ...search, location_code: 2840 }, status_code: 40102, result: null }, "wrong_place", "no_results"],
     [{ keyword: "serwis" }, {}, "failed", "question_changed"],
+    // Broken, not "no results": nobody may read it as a site that is absent.
+    [{ items_count: 12, items: null }, {}, "failed", "not_understood"],
+    [{ items_count: 12, items: "none" }, {}, "failed", "not_understood"],
+    [{ items_count: 12, items: undefined }, {}, "failed", "not_understood"],
+    [{ items_count: null, items: null }, {}, "failed", "not_understood"],
+    [{}, { result: null }, "failed", "not_understood"],
+    [{}, { result: [] }, "failed", "not_understood"],
   ])("refuses %j %j", (result, task, state, code) => {
     expect(judge(good(result, task), asked)).toMatchObject({ state, code });
   });
@@ -52,12 +63,22 @@ describe("[R.4] an answer counts only for what was asked", () => {
   it("no results are an answer without a number, and a partial one stays partial", () => {
     expect(judge(good({}, { status_code: 40102, result: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
     expect(judge(good({ items_count: 0, items: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
+    expect(judge(good({}, { status_code: 40102, result: null }), asked).returnedLocation).toBe(2616);
+    expect(judge(good({}, { status_code: 40102, result: null, data: null }), asked)).toMatchObject({ state: "empty", returnedLocation: null });
     expect(judge(good({}, { status_code: 40106 }), asked)).toMatchObject({ state: "partial", code: "partial" });
   });
 });
 
 const answer = (change: Partial<Answer<"google_results">> & { result?: unknown[] } = {}, parameters: Record<string, unknown> = search) =>
   ({ callId: "c", rawResponseId: "r", endpoint: "google_results", parameters, readAt: new Date(), reused: false, confirmed: "result", state: "done", result: good().result, ...change }) as Answer<"google_results">;
+
+it("[R.4] an answer that can only repeat our place has to repeat it", () => {
+  const place = { location_code: 2616, language_code: "pl" };
+  const mentions = { endpoint: endpoint("mentions"), parameters: { target: [{ keyword: "serwis" }], platform: "google", ...place, limit: 10 } };
+  const said = (data: Record<string, unknown> | null) => judge({ status_code: 20000, data, result: fixture("mentions") }, mentions);
+  expect(said(place)).toMatchObject({ state: "done" });
+  for (const data of [null, {}, { location_code: 2616 }, { language_code: "pl" }]) expect(said(data)).toMatchObject({ state: "wrong_place", code: "place_unconfirmed" });
+});
 
 describe("[D.3] one read serves every receiver", () => {
   it("reads each block the method names", () => {

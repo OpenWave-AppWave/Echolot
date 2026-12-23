@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
-import { withoutQueryValues } from "./client";
+import { isDatabaseError, withoutQueryValues } from "./client";
 
 describe("withoutQueryValues", () => {
   it("drops bound values from query errors and keeps the Postgres code", async () => {
@@ -15,4 +15,12 @@ describe("withoutQueryValues", () => {
     await expect(withoutQueryValues(Promise.reject(other))).rejects.toBe(other);
     await expect(withoutQueryValues(Promise.resolve(1))).resolves.toBe(1);
   });
+});
+
+it("tells a failure of the database from one of the code", async () => {
+  const query = new DrizzleQueryError("select 1", [], new Error("boom"));
+  const plain = await withoutQueryValues(Promise.reject(query)).catch((e: unknown) => e);
+  const refused = Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
+  for (const error of [query, plain, refused, new Error("timeout exceeded when trying to connect"), new Error("Connection terminated unexpectedly")]) expect(isDatabaseError(error)).toBe(true);
+  for (const error of [new Error("boom"), new TypeError("fetch failed", { cause: refused }), "text", null]) expect(isDatabaseError(error)).toBe(false);
 });

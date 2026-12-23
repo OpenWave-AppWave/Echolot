@@ -20,6 +20,8 @@ const LOST_AFTER_MS = 72 * HOUR_MS;
 const LOOK_UP_AFTER_MS = 2 * 60_000;
 const ABSENT_AFTER_MS = 5 * 60_000;
 const GIVE_UP_AFTER_MS = HOUR_MS;
+/** How long the provider keeps an answer: until then an order that cannot be asked about is not given up. */
+const KEPT_MS = 30 * 24 * HOUR_MS;
 
 type Unit = { unit: string; question: QueueQuestion };
 const askerOf = ({ siteId, runStepId, signal }: StepContext, unit: string): Asker => ({ siteId, runStepId, unit, signal });
@@ -28,19 +30,24 @@ const askerOf = ({ siteId, runStepId, signal }: StepContext, unit: string): Aske
 export async function order(units: Unit[], context: StepContext) {
   // Also when all is ordered: without credentials nothing can be collected, and the step says so.
   const login = await openDoor();
-  const own = await db.select({ unit: providerCall.unit }).from(providerCall).where(and(eq(providerCall.runStepId, context.runStepId), ne(providerCall.state, "released")));
-  const taken = new Set(own.map(({ unit }) => unit));
+  const own = await db.selectDistinct({ unit: providerCall.unit, state: providerCall.state, code: providerCall.code }).from(providerCall).where(eq(providerCall.runStepId, context.runStepId));
+  const taken = new Set(own.flatMap(({ unit, state }) => (state === "released" ? [] : [unit])));
   const missing = units.filter(({ unit }) => !taken.has(unit));
   if (!missing.length) return;
   const known = await readBalance(login);
   if (!known.ok) return putOff(known.meaning, known.code, login);
   if (known.balance.amount <= 0) await stop("no_balance");
   // Taken just before they are sent: a set that waited for the others would look lost to the collector.
+  // Every try leaves its rows for good, so after a refusal one question finds out whether orders are taken again.
+  let size = own.some(({ code }) => code === "not_ordered") ? 1 : PER_ORDER;
   for (const [name, all] of Map.groupBy(missing, ({ question }) => question.endpoint))
-    for (let i = 0; i < all.length; i += PER_ORDER) {
+    for (let i = 0; i < all.length; ) {
       context.signal.throwIfAborted();
-      const batch = await takePlaces(all.slice(i, i + PER_ORDER), context);
-      if (batch.length) await place(endpointOf(name), batch, login);
+      const batch = await takePlaces(all.slice(i, i + size), context);
+      i += size;
+      if (!batch.length) continue;
+      await place(endpointOf(name), batch, login);
+      size = PER_ORDER;
     }
 }
 
@@ -180,7 +187,7 @@ export async function collectOrders(now = new Date()) {
         // One answer that cannot be stored must not keep the others from coming.
         fetchOrder(login, call, now).catch(async (error: unknown) => {
           console.error(`order not collected: ${error instanceof Error ? error.name : "error"}`);
-          await withoutQueryValues(db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered"))));
+          await notYet(call, now, "not_understood");
         }),
       ),
     );
@@ -191,6 +198,12 @@ async function readyTasks(login: Login, endpoint: Endpoint): Promise<string[]> {
   return opened && "tasks" in opened ? (opened.tasks[0]?.result ?? []).flatMap((row) => (typeof (row as { id?: unknown })?.id === "string" ? [(row as { id: string }).id] : [])) : [];
 }
 
+/** Nothing to store this time. After the limit the order ends, with its cost, so that its run ends too. */
+async function notYet(call: Call, now: Date, code: string, limitMs = LOST_AFTER_MS) {
+  if (now.getTime() - call.createdAt.getTime() > limitMs) await settle(call, { state: "failed", code });
+  else await withoutQueryValues(db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered"))));
+}
+
 async function fetchOrder(login: Login, call: Call, now: Date) {
   const endpoint = endpointOf(call.endpoint);
   let received: Received;
@@ -199,6 +212,7 @@ async function fetchOrder(login: Login, call: Call, now: Date) {
   } catch (error) {
     if (!(error instanceof TransportError)) throw error;
     if (error.code === "too_large") await settle(call, { state: "failed", code: "too_large" });
+    else await notYet(call, now, error.code, error.code === "not_understood" ? LOST_AFTER_MS : KEPT_MS);
     return;
   }
   const opened = openAnswer(received);
@@ -207,9 +221,10 @@ async function fetchOrder(login: Login, call: Call, now: Date) {
     if (opened.meaning === "stopped" && opened.code !== "no_balance") await refuse(opened.meaning, opened.code, login).catch((error) => {
       if (!(error instanceof StepError)) throw error;
     });
-    return;
+    // What the whole account is refused says nothing about this answer, which is still there.
+    return notYet(call, now, opened.code, opened.meaning === "stopped" ? KEPT_MS : LOST_AFTER_MS);
   }
-  if (!opened.tasks[0]) return;
+  if (!opened.tasks[0]) return notYet(call, now, "not_understood");
   const [task] = opened.tasks;
   // It was charged when it was ordered, whatever the answer repeats: a failure is no reason to pay again.
   const cost = call.cost === null ? task.cost : Number(call.cost);
@@ -218,10 +233,10 @@ async function fetchOrder(login: Login, call: Call, now: Date) {
   if (verdict.state === "queued" || verdict.meaning === "gone") {
     // Lost only once the provider itself, asked after the limit, does not have it.
     if (old || task.status_code === 40403 || task.status_code === 40105) await settle(call, { state: "lost", code: old ? "did_not_come_back" : "task_gone", statusCode: task.status_code });
-    else await db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered")));
+    else await notYet(call, now, "in_queue");
     return;
   }
-  if (verdict.meaning === "stopped" || verdict.meaning === "busy") return;
+  if (verdict.meaning === "stopped" || verdict.meaning === "busy") return notYet(call, now, verdict.code!);
   await settle(call, { ...endingOf(verdict, task), cost }, received);
 }
 

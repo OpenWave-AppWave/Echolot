@@ -93,7 +93,8 @@ async function State({ state, check, admin }: { state: Connection; check: LoginC
   const answer = check === "asking" ? null : check;
   const refused = answer && !answer.ok ? answer.code : null;
   // Read before the pause: a balance that is known now says more than one from yesterday.
-  const balance = answer?.ok ? answer.balance : state.balance;
+  // One read with a login that is refused now may be of another account.
+  const balance = answer?.ok ? answer.balance : refused === "credentials_refused" ? null : state.balance;
   const empty = balance !== null && balance.amount <= 0;
   const origin = state.from === "server" ? t("tools.fromServer") : state.stored?.by ? t("tools.savedBy", { name: state.stored.by, date: when(state.stored.at) }) : t("tools.savedAt", { date: when(state.stored!.at) });
   const items = [

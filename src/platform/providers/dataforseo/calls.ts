@@ -194,7 +194,7 @@ const unpack = promisify(gunzip);
 /** The answer a settled call holds. One that failed or came from a wrong place cannot be had. */
 export async function answerOf<K extends EndpointName>(call: Call, reused: boolean): Promise<Answer<K>> {
   const about = { callId: call.id, rawResponseId: call.rawResponseId, endpoint: call.endpoint as K, parameters: call.parameters ?? {}, readAt: call.readAt, reused, confirmed: endpointOf(call.endpoint).confirms };
-  if (call.state === "empty") return { ...about, confirmed: about.confirmed === "result" && call.returnedLocation === null ? "echo" : about.confirmed, state: "empty", reason: call.code ?? "no_results" };
+  if (call.state === "empty") return { ...about, confirmed: call.statusCode === 20000 ? about.confirmed : call.returnedLocation === null ? "none" : "echo", state: "empty", reason: call.code ?? "no_results" };
   if (call.state !== "done" && call.state !== "partial") throw new StepError("unit", call.code ?? (call.state === "unknown" ? "outcome_unknown" : call.state));
   const [raw] = call.rawResponseId ? await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, call.rawResponseId)) : [];
   if (!raw) throw new StepError("unit", "raw_answer_gone");

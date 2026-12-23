@@ -190,11 +190,59 @@ describe("when the provider fails", () => {
     expect(await stateOf(runId)).toMatchObject({ status: "failed", done: 20, error: "request_refused" });
   });
 
+  it("an answer that can never be read lets others pass and ends after the limit; an outage alone gives nothing up", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(1));
+    fake.control({ raw: { status: 200, text: "not json" } });
+    await collectOrders(inHours(1));
+    expect(await calls(siteId)).toMatchObject([{ state: "ordered", checkedAt: expect.any(Date) }]);
+    fake.control({ breaks: "after" });
+    await collectOrders(inHours(80));
+    expect(await calls(siteId)).toMatchObject([{ state: "ordered" }]);
+    fake.control({ raw: { status: 200, text: "not json" } });
+    await collectOrders(inHours(81));
+    expect(await calls(siteId)).toMatchObject([{ state: "failed", code: "not_understood", cost: "0.0012" }]);
+    await execute(runId, asking(1));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", error: "not_understood" });
+  });
+
+  it("a database that fails for a moment does not end a paid step: the same run goes on and pays nothing again", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(3));
+    await collectOrders();
+    const real = db.transaction.bind(db) as typeof db.transaction;
+    let asked = 0;
+    // The first two are the engine's: taking the run and starting the step. The third takes an answer.
+    const broken = vi.spyOn(db, "transaction").mockImplementation(((...work: Parameters<typeof real>) => (++asked === 3 ? Promise.reject(new Error("timeout exceeded when trying to connect")) : real(...work))) as typeof real);
+    await expect(execute(runId, asking(3))).rejects.toThrow("timeout exceeded");
+    broken.mockRestore();
+    expect(await stateOf(runId)).toMatchObject({ status: "running", step: "running" });
+    await execute(runId, asking(3));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 3 });
+    expect(await calls(siteId)).toHaveLength(3);
+    expect(fake.sent).toHaveLength(3);
+  });
+
+  it("an order that the provider keeps refusing to hand over is asked about at times and ends after the limit", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(1));
+    fake.control({ code: { status: 40200, at: "task" } });
+    await collectOrders(inMinutes(20));
+    expect(await calls(siteId)).toMatchObject([{ state: "ordered", checkedAt: expect.any(Date) }]);
+    await collectOrders(inHours(80));
+    expect(await calls(siteId)).toMatchObject([{ state: "failed", code: "no_balance", cost: "0.0012" }]);
+    await execute(runId, asking(1));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", error: "no_balance" });
+    expect(fake.sent).toHaveLength(1);
+  });
+
   it("an outage longer than a few looks only delays", async () => {
-    const { runId } = await queued();
+    const { siteId, runId } = await queued();
     fake.control({ code: { status: 50000, at: "top" } });
     for (let look = 0; look < 6; look++) await execute(runId, asking(2));
     expect(await stateOf(runId)).toMatchObject({ status: "running", step: "running", done: 0 });
+    // Each look after the first asks with one question only: two rows, then one a look.
+    expect(await calls(siteId)).toHaveLength(7);
     fake.control({});
     await execute(runId, asking(2));
     await collectOrders();

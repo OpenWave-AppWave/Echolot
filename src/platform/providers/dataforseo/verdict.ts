@@ -11,15 +11,17 @@ const TASK = z.looseObject({
   result: z.array(z.unknown()).nullish(),
 });
 export type Task = z.infer<typeof TASK>;
-const ENVELOPE = z.looseObject({ status_code: z.int32(), tasks: z.array(TASK).nullish() });
+const ENVELOPE = z.looseObject({ status_code: z.int32(), cost: z.number().optional().catch(undefined), tasks: z.array(TASK).nullish() });
 
 /** What is wrong with a whole request, or its tasks. The provider answers 200 also when it refuses, so its own status counts. */
 export function openAnswer({ httpStatus, json }: { httpStatus: number; json: unknown }): { tasks: Task[] } | { meaning: Meaning; code: string; statusCode: number | null } {
   const parsed = ENVELOPE.safeParse(json);
   if (parsed.success) {
-    const { status_code: statusCode, tasks } = parsed.data;
+    const { status_code: statusCode, cost, tasks } = parsed.data;
     const said = meaningOf(statusCode);
     if (said.meaning === "done" && tasks) return { tasks };
+    // Refused, and yet something was charged or may have been: nobody may take it for free and ask again.
+    if (cost || tasks?.some((task) => task.cost !== 0)) return { meaning: "unknown", code: said.code ?? "not_understood", statusCode };
     return said.meaning === "done" ? { meaning: "unknown", code: "not_understood", statusCode } : { ...said, statusCode };
   }
   if (httpStatus === 401) return { ...meaningOf(40100), statusCode: null };
@@ -40,6 +42,9 @@ const RESULT = z.looseObject({
   items_count: z.int().nullish().catch(null),
   items: z.array(z.looseObject({ fetch_time: TIME.nullish().catch(null) }).catch({})).nullish().catch(null),
 });
+
+/** Our own parameters coming back: all that an answer without a result can say about its place. */
+const ECHO = z.looseObject({ location_code: z.int32().nullish().catch(null), language_code: text });
 
 export type Asked = { endpoint: Endpoint; parameters: Record<string, unknown> };
 export type Verdict = {
@@ -62,14 +67,17 @@ const same = (a: string, b: string) => a.normalize("NFC").trim().toLowerCase() =
 export function judge(task: Task, asked: Asked | null): Verdict {
   const { meaning, code } = meaningOf(task.status_code);
   const first = RESULT.safeParse(task.result?.[0]).data;
-  const base = { meaning, statusCode: task.status_code, returnedLocation: first?.location_code ?? null, returnedLanguage: first?.language_code ?? null, readAt: first?.datetime ?? first?.items?.[0]?.fetch_time ?? null };
+  const place = first ?? (meaning === "empty" ? ECHO.safeParse(task.data).data : undefined);
+  const base = { meaning, statusCode: task.status_code, returnedLocation: place?.location_code ?? null, returnedLanguage: place?.language_code ?? null, readAt: first?.datetime ?? first?.items?.[0]?.fetch_time ?? null };
   if (meaning === "queued") return { ...base, state: "queued", code: null };
   if (meaning === "empty") return { ...base, state: wrong(task, first, asked, false) ? "wrong_place" : "empty", code };
   if (meaning === "done" || meaning === "partial") {
     const problem = wrong(task, first, asked, true);
     if (problem) return { ...base, state: problem === "question_changed" ? "failed" : "wrong_place", code: problem };
-    const nothing = !task.result?.length || first?.items_count === 0 || (first !== undefined && "items" in first && first.items === null);
-    if (nothing && meaning === "done") return { ...base, state: "empty", code: asked?.endpoint.family === "dataforseo_labs" ? "confirm_live" : "no_results" };
+    // Only a counted zero says that there is nothing. A list that is missing or cannot be read is a broken answer.
+    const unread = !first || (!first.items && ("items" in first || first.items_count != null));
+    if (meaning === "done" && first?.items_count === 0 && !first.items?.length) return { ...base, state: "empty", code: asked?.endpoint.family === "dataforseo_labs" ? "confirm_live" : "no_results" };
+    if (meaning === "done" && unread) return { ...base, state: "failed", code: "not_understood" };
     return { ...base, state: meaning, code: meaning === "partial" ? code : null };
   }
   // Not charged, so it may be asked again; a charge, or no word about it, makes this the end for the question.
