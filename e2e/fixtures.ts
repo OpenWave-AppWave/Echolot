@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, type Browser, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
 import { ImapFlow } from "imapflow";
 
 export { expect };
@@ -11,7 +11,18 @@ export type Member = { email: string; name: string; password: string };
 // Locally there is no proxy, so each browser context gets its own client address for the sign-in limits.
 const clientIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 
-export const test = base.extend({
+// Playwright closes only the context it made: pages left open here would keep animating and streaming under every later test.
+const opened = new Set<BrowserContext>();
+
+export const test = base.extend<{ closeOpened: void }>({
+  closeOpened: [
+    async ({}, provide) => {
+      await provide();
+      await Promise.all([...opened].map((context) => context.close()));
+      opened.clear();
+    },
+    { auto: true },
+  ],
   context: async ({ context }, provide) => {
     await context.setExtraHTTPHeaders({ "x-forwarded-for": clientIp() });
     await provide(context);
@@ -20,6 +31,7 @@ export const test = base.extend({
 
 export async function newUserPage(browser: Browser, options: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({ locale: "en-GB", ...options, extraHTTPHeaders: { "x-forwarded-for": clientIp() } });
+  opened.add(context);
   return context.newPage();
 }
 
