@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, it } from "vitest";
-import { problems, testProviderUrl, testRunsAllowed } from "./start";
+import { problems, testModelUrl, testProviderUrl, testRunsAllowed } from "./start";
 
 const good = { DATABASE_URL: "postgres://x", BETTER_AUTH_SECRET: randomBytes(32).toString("base64"), BETTER_AUTH_URL: "https://app.example.com", ENCRYPTION_KEYS: `k1:${randomBytes(32).toString("base64")}` };
 
@@ -28,6 +28,7 @@ it.each([
   ["INSECURE_MAIL_TEST_HOSTS", "greenmail"],
   ["DATAFORSEO_LOGIN", "only-half-of-it"],
   ["DATAFORSEO_TEST_URL", "http://127.0.0.1:3009"],
+  ["OPENROUTER_TEST_URL", "http://127.0.0.1:3009"],
 ])("refuses %s when it is wrong, without printing it", (name, value) => {
   const [problem, ...more] = problems({ ...good, [name]: value }, "web");
   expect(problem).toMatch(new RegExp(`^${name} `));
@@ -46,20 +47,17 @@ it("allows the test run only when asked for and only on this machine", () => {
   expect(testRunsAllowed({ ...local, ALLOW_TEST_RUNS: undefined })).toBe(false);
 });
 
-it("sends calls to a fake provider only on this machine, and never with real credentials", () => {
-  const local = { ...good, BETTER_AUTH_URL: "http://localhost:3004", DATAFORSEO_TEST_URL: "http://127.0.0.1:3009" };
+it.each([
+  { name: "DATAFORSEO_TEST_URL", at: testProviderUrl, real: { DATAFORSEO_LOGIN: "jan@firma.example", DATAFORSEO_PASSWORD: "x" } },
+  { name: "OPENROUTER_TEST_URL", at: testModelUrl, real: { OPENROUTER_API_KEY: "sk-or-real" } },
+])("sends calls to a fake provider only on this machine, and never with real credentials: $name", ({ name, at, real }) => {
+  const local = { ...good, BETTER_AUTH_URL: "http://localhost:3004", [name]: "http://127.0.0.1:3009" };
   for (const kind of ["web", "worker"] as const) {
     expect(problems(local, kind)).toEqual([]);
-    expect(problems({ ...local, DATAFORSEO_TEST_URL: "http://dataforseo:3009" }, kind)).toEqual([]);
-    for (const wrong of [
-      { ...local, BETTER_AUTH_URL: "https://app.example.com" },
-      { ...local, BETTER_AUTH_URL: undefined },
-      { ...local, DATAFORSEO_TEST_URL: "https://elsewhere.example" },
-      { ...local, DATAFORSEO_TEST_URL: "http://192.0.2.10:3009" },
-      { ...local, DATAFORSEO_LOGIN: "jan@firma.example", DATAFORSEO_PASSWORD: "x" },
-    ]) {
-      expect(() => testProviderUrl(wrong)).toThrow("DATAFORSEO_TEST_URL");
-      expect(problems(wrong, kind).join()).toContain("DATAFORSEO_TEST_URL");
+    expect(problems({ ...local, [name]: "http://fake-providers:3009" }, kind)).toEqual([]);
+    for (const wrong of [{ ...local, BETTER_AUTH_URL: "https://app.example.com" }, { ...local, BETTER_AUTH_URL: undefined }, { ...local, [name]: "https://elsewhere.example" }, { ...local, [name]: "http://192.0.2.10:3009" }, { ...local, ...real }]) {
+      expect(() => at(wrong)).toThrow(name);
+      expect(problems(wrong, kind).join()).toContain(name);
     }
   }
 });

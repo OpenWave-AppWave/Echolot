@@ -1,0 +1,157 @@
+import { randomUUID } from "node:crypto";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+// A fake OpenRouter with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses nothing but
+// Node.js. Its answers have the shapes of the documentation read on 2026-12-24.
+
+export const FAKE_KEY = "invented-key-1";
+export const MODEL = { id: "anthropic/claude-sonnet-5.6", canonical: "anthropic/claude-sonnet-5.6-20261221", reasoning: true, expires: null };
+export const SMALL = { id: "example/reader-small", canonical: "example/reader-small", reasoning: false, expires: null };
+
+/** One reply to a question. Without any field it is a valid result in the demanded shape. */
+export type Reply = {
+  /** Instead of 200. */
+  status?: number;
+  headers?: Record<string, string>;
+  /** An error, with its own code; inside a success when `status` is not given. */
+  error?: { code: number; metadata?: Record<string, unknown> };
+  /** The text of the answer; an object is written as JSON. */
+  content?: unknown;
+  finish?: string;
+  refusal?: string;
+  model?: string;
+  /** Null: the answer does not say what it cost. */
+  cost?: number | null;
+  /** The connection breaks after the request was taken, or it never answers. */
+  breaks?: "after" | "silent";
+  /** A body that is not JSON, or this many megabytes of it. */
+  raw?: string | number;
+  slowMs?: number;
+};
+export type Behaviour = {
+  /** For the next questions, one each; then valid results again. */
+  replies?: Reply[];
+  /** For every question that has no reply of its own. */
+  always?: Reply;
+  /** What is left on the key; null means no limit. */
+  left?: number | null;
+  /** The status of the free check of the key, its delay, and lists that cannot be read. */
+  keyStatus?: number;
+  slowKeyMs?: number;
+  noLists?: boolean;
+  /** Another dated name of the default model. */
+  canonical?: string;
+};
+type Schema = { type?: string; properties?: Record<string, Schema>; items?: Schema; enum?: unknown[]; const?: unknown; anyOf?: Schema[] };
+type Asked = { model: string; response_format: { json_schema: { schema: Schema } } } & Record<string, unknown>;
+
+/** The smallest value of the demanded shape. */
+function sample(schema: Schema): unknown {
+  if (schema.const !== undefined) return schema.const;
+  if (schema.enum) return schema.enum[0];
+  if (schema.anyOf) return sample(schema.anyOf[0]);
+  if (schema.type === "object") return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, one]) => [name, sample(one)]));
+  return { array: [], string: "invented", integer: 1, number: 1, boolean: true }[schema.type ?? ""] ?? null;
+}
+
+const COST = 0.00123;
+const all = ["max_tokens", "structured_outputs", "response_format"];
+function lists(canonical = MODEL.canonical) {
+  const model = (id: string, name: string, more: object = {}) => ({ id, canonical_slug: id, name, expiration_date: null, supported_parameters: all, ...more });
+  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all) => ({ model_id, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
+  return {
+    models: [
+      model(MODEL.id, "Anthropic: Claude Sonnet 5.6", { canonical_slug: canonical }),
+      model(SMALL.id, "Example: Reader Small"),
+      model("example/reader-leaving", "Example: Reader Leaving", { expiration_date: "2027-01-31" }),
+      model("example/keeps-data", "Example: Keeps Data"),
+      model("example/loose-shape", "Example: Loose Shape"),
+      model("example/reader-small:free", "Example: Reader Small (free)"),
+      model("openrouter/auto", "Auto Router"),
+      { broken: true },
+    ],
+    endpoints: [
+      endpoint(MODEL.id, "0.000002", "0.00001", [...all, "reasoning"]),
+      endpoint(MODEL.id, "0.000001", "0.00005", ["max_tokens", "reasoning"]),
+      endpoint(SMALL.id, "0.0000001", "0.0000004"),
+      endpoint("example/reader-leaving", "0.0000003", "0.0000012"),
+      endpoint("example/loose-shape", "0.0000001", "0.0000001", ["max_tokens", "response_format"]),
+      endpoint("example/reader-small:free", "0", "0"),
+      endpoint("openrouter/auto", "0", "0"),
+    ],
+  };
+}
+
+export function fakeModels() {
+  let behaviour: Behaviour = {};
+  let asked: Asked[] = [];
+  let paths: string[] = [];
+  const control = ({ reset, ...next }: Behaviour & { reset?: boolean }) => {
+    if (reset) [asked, paths] = [[], []];
+    behaviour = next;
+  };
+
+  async function handle(request: IncomingMessage, response: ServerResponse, text: string) {
+    const path = new URL(request.url ?? "/", "http://fake").pathname;
+    const json = (value: unknown, status = 200, headers: Record<string, string> = {}) => void response.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(value));
+    if (path === "/openrouter/control") return control(JSON.parse(text)), json({ ok: true });
+    if (path === "/openrouter/log") return json({ asked, paths });
+    paths.push(path);
+    if (path === "/api/v1/models" || path === "/api/v1/endpoints/zdr") {
+      if (behaviour.noLists) return json({ error: { code: 500, message: "invented message" } }, 500);
+      const { models, endpoints } = lists(behaviour.canonical);
+      return json({ data: path.endsWith("zdr") ? endpoints : models });
+    }
+    const refused = request.headers.authorization !== `Bearer ${FAKE_KEY}`;
+    const error = (code: number, metadata?: object, status = code, headers = {}) => json({ error: { code, message: `invented message about ${request.headers.authorization}`, ...(metadata && { metadata }) } }, status, headers);
+    if (path === "/api/v1/key") {
+      if (behaviour.slowKeyMs) await new Promise((done) => setTimeout(done, behaviour.slowKeyMs));
+      if (refused) return error(401);
+      if (behaviour.keyStatus) return error(behaviour.keyStatus);
+      return json({ data: { label: "invented", limit: behaviour.left === null ? null : 20, limit_remaining: behaviour.left === undefined ? 12.5 : behaviour.left, limit_reset: null, usage: 7.5, is_free_tier: false, expires_at: null } });
+    }
+    if (path !== "/api/v1/chat/completions") return error(404);
+    const question = JSON.parse(text) as Asked;
+    asked.push(question);
+    const reply = behaviour.replies?.shift() ?? behaviour.always ?? {};
+    if (reply.slowMs) await new Promise((done) => setTimeout(done, reply.slowMs));
+    if (refused) return error(401);
+    if (reply.breaks === "after") return void request.socket.destroy();
+    if (reply.breaks === "silent") return;
+    if (reply.raw !== undefined) return void response.writeHead(reply.status ?? 200, { "content-type": "text/html" }).end(typeof reply.raw === "number" ? Buffer.alloc(reply.raw * 1024 * 1024, 32) : reply.raw);
+    if (reply.status) return error(reply.error?.code ?? reply.status, reply.error?.metadata, reply.status, reply.headers);
+    const about = {
+      id: `gen-${randomUUID()}`,
+      model: reply.model ?? (question.model === MODEL.id ? (behaviour.canonical ?? MODEL.canonical) : question.model),
+      usage: { prompt_tokens: 210, completion_tokens: 95, completion_tokens_details: { reasoning_tokens: 40 }, ...(reply.cost !== null && { cost: reply.cost ?? COST }) },
+    };
+    if (reply.error) return json({ ...about, error: { ...reply.error, message: "invented message" } }, 200, reply.headers);
+    const content = reply.refusal ? null : reply.content === undefined ? JSON.stringify(sample(question.response_format.json_schema.schema)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
+    return json({ ...about, choices: [{ finish_reason: reply.finish ?? "stop", message: { role: "assistant", content, refusal: reply.refusal ?? null } }] });
+  }
+  return { handle, control, asked: () => asked, paths: () => paths };
+}
+
+export async function startFakeModels() {
+  const fake = fakeModels();
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    await fake.handle(request, response, Buffer.concat(chunks).toString("utf8"));
+  });
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    control: fake.control,
+    /** The bodies of the questions, in order. */
+    get asked() {
+      return fake.asked();
+    },
+    get paths() {
+      return fake.paths();
+    },
+    close: () => new Promise<void>((closed) => (server.closeAllConnections(), server.close(() => closed()))),
+  };
+}
+export type FakeModels = Awaited<ReturnType<typeof startFakeModels>>;

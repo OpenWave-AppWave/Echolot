@@ -3,7 +3,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { providerError, run, runEvent, type RunKind, runPlan, runResult, runStep, site } from "@/platform/db/schema";
-import { noteProviderError, pausedProviders } from "@/platform/providers/errors";
+import { noteProviderError, pausedProviders, stopProvider } from "@/platform/providers/errors";
 import { newSite } from "@/test/sites";
 import { appendEvent } from "./events";
 import { executeRun, failRun } from "./execute-run";
@@ -183,6 +183,20 @@ describe("errors", () => {
     broke.mockImplementation(async () => undefined as never);
     await execute(first.runId, steps);
     expect(await status(first.runId)).toBe("done");
+  });
+
+  it("[L.1] a step that asks a second provider on the way pauses that one, and the first goes on", async () => {
+    await db.delete(providerError);
+    const [first, second] = [await queued(), await queued()];
+    const reads = step("read", ["a"], () => stopProvider("model", "key_refused"), { provider: "answers" });
+    await execute(first.runId, [reads, step("ask", ["a"], undefined, { provider: "answers" })]);
+    expect((await pausedProviders()).map(({ provider, code }) => [provider, code])).toEqual([["model", "key_refused"]]);
+    expect(await stepsOf(first.runId)).toMatchObject([{ status: "waiting", errorCode: "key_refused" }, { status: "done" }]);
+    expect(await status(first.runId)).toBe("waiting");
+    // A unit that fails is noted at the one that failed, also when the step names no provider.
+    await execute(second.runId, [step("read", ["a"], async () => { throw new StepError("unit", "wrong_shape", "model"); })]);
+    expect((await db.select().from(providerError)).map(({ provider }) => provider)).toEqual(["model"]);
+    await db.delete(providerError);
   });
 
   it("a run the queue gave up on fails, frees its kind, and an admin can bring it back", async () => {

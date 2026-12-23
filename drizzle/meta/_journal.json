@@ -64,6 +64,20 @@
       "when": 1798063296232,
       "tag": "0008_lying_marauders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798069384231,
+      "tag": "0009_lame_bloodstorm",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798069385231,
+      "tag": "0010_model_calls_rules",
+      "breakpoints": true
     }
   ]
 }

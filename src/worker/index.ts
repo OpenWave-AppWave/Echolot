@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { collectOrders, correctCosts } from "@/platform/providers/dataforseo";
+import { endDeadCalls } from "@/platform/providers/openrouter";
 import { executeRun, failRun } from "@/platform/runs/execute-run";
 import { dropOldAnswers, foldOldEvents } from "@/platform/runs/retention";
 import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
@@ -53,6 +54,8 @@ async function heartbeat() {
   }
   const failed = (what: string) => (error: unknown) => console.error(`${what}: ${error instanceof Error ? error.name : "error"}`);
   await startDuePlans(boss).catch(failed("planned runs not started"));
+  // Before the runs are looked at: a pause that ends here lets them go on.
+  await withoutQueryValues(endDeadCalls()).catch(failed("dead calls not ended"));
   await resumeRuns(boss).catch(failed("waiting runs not resumed"));
 }
 await heartbeat();

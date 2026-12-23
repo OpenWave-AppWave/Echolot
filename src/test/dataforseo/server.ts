@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 
-// A fake DataForSEO with invented data. It runs inside a test, or by itself as a service of compose.dev.yaml, so it uses
+// A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
 
 export const FAKE_LOGIN = { login: "tests@example.com", password: "invented-password-1" };
@@ -60,7 +60,10 @@ const body = async (request: IncomingMessage) => {
   return Buffer.concat(chunks).toString("utf8");
 };
 
-export async function startFake(port = 0, host = "127.0.0.1") {
+type Handler = (request: IncomingMessage, response: ServerResponse, text: string) => Promise<void>;
+
+/** `others`: fakes of other providers that share the port, by the start of their paths. */
+export async function startFake(port = 0, host = "127.0.0.1", others: Record<string, Handler> = {}) {
   let behaviour: Behaviour = {};
   let balance = 32.95;
   let tasks: Task[] = [];
@@ -89,6 +92,8 @@ export async function startFake(port = 0, host = "127.0.0.1") {
   const server = createServer(async (request, response) => {
     const path = new URL(request.url ?? "/", "http://fake").pathname.slice(1);
     const text = await body(request);
+    const other = Object.keys(others).find((start) => `/${path}`.startsWith(start));
+    if (other) return others[other](request, response, text);
     const json = (value: unknown, status = 200) => {
       const packed = gzipSync(JSON.stringify(value));
       response.writeHead(status, { "content-type": "application/json", "content-encoding": "gzip", "content-length": packed.length }).end(packed);
@@ -189,9 +194,3 @@ export async function startFake(port = 0, host = "127.0.0.1") {
   };
 }
 export type Fake = Awaited<ReturnType<typeof startFake>>;
-
-if (process.argv[1] === import.meta.filename) {
-  await startFake(3009, "0.0.0.0");
-  console.log("fake DataForSEO ready");
-  process.once("SIGTERM", () => process.exit(0));
-}
