@@ -1,0 +1,43 @@
+import type { getFormatter, getTranslations } from "next-intl/server";
+import type { FlowRow } from "@/platform/runs/flow";
+
+export type Words = { t: Awaited<ReturnType<typeof getTranslations<never>>>; format: Awaited<ReturnType<typeof getFormatter>>; now: Date; timeZone: string };
+
+const DAY = 86_400_000;
+
+/** A time in the site's zone: the hour alone today, the weekday within a week, otherwise the date. */
+export function siteTime(at: Date, { format, now, timeZone }: Omit<Words, "t">) {
+  const day = (date: Date) => format.dateTime(date, { dateStyle: "short", timeZone });
+  const hour = { hour: "numeric", minute: "2-digit", timeZone } as const;
+  if (day(at) === day(now)) return format.dateTime(at, hour);
+  return format.dateTime(at, Math.abs(at.getTime() - now.getTime()) < 6 * DAY ? { weekday: "long", ...hour } : { day: "numeric", month: "long", ...hour });
+}
+
+/** What a row of the flow says after the word of its state. The sentence, the list and the map take it from here. */
+export function flowText(row: FlowRow, words: Words): string {
+  const { t, format, now } = words;
+  const reason = (code: string | null) => t(code && t.has(`runs.reasons.${code}`) ? `runs.reasons.${code}` : "runs.reasons.unknown");
+  switch (row.kind) {
+    case "worker":
+      return row.since ? t("runs.workerSilent", { when: siteTime(row.since, words) }) : t("runs.workerNever");
+    case "source":
+      if (row.state === "attention") return t("runs.because", { what: t(`runs.sources.${row.source}`), reason: reason(row.code) });
+      return row.at ? t("runs.dataUntil", { what: t(`runs.sources.${row.source}`), when: siteTime(row.at, words) }) : t(`runs.sources.${row.source}`);
+    case "run":
+      return t(row.state === "attention" ? "runs.runFailed" : row.state === "live" ? "runs.runStarting" : "runs.runQueued", { run: t(`runs.kinds.${row.runKind}`) });
+    case "plan":
+      return t("runs.next", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) });
+    case "step": {
+      const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
+      if (row.state === "attention") return t("runs.because", { what, reason: reason(row.code) });
+      if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: duration(now.getTime() - row.at.getTime(), format) });
+      return row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
+    }
+  }
+}
+
+function duration(ms: number, format: Words["format"]) {
+  const minutes = Math.floor(ms / 60_000);
+  const [value, unit] = minutes < 1 ? [Math.floor(ms / 1000), "second"] : minutes < 120 ? [minutes, "minute"] : [Math.floor(minutes / 60), "hour"];
+  return format.number(value, { style: "unit", unit, unitDisplay: "short" });
+}

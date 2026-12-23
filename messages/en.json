@@ -9,7 +9,57 @@
   },
   "home": {
     "title": "No site yet",
-    "description": "This version has accounts and settings. Adding a site to measure comes in the next one."
+    "description": "After the first site is added you will see its result here and what is happening now.",
+    "list": "Sites",
+    "site": "Site",
+    "now": "What is happening now"
+  },
+  "runs": {
+    "states": {
+      "live": "Working",
+      "done": "Done",
+      "waiting": "Waiting",
+      "late": "Taking longer than usual",
+      "attention": "Needs you",
+      "off": "Not connected"
+    },
+    "kinds": {
+      "recognition": "site recognition",
+      "trial": "trial run",
+      "point_zero": "point zero",
+      "cycle": "next measurement",
+      "monthly": "monthly measurement",
+      "drift": "check for changes",
+      "test": "test run"
+    },
+    "steps": {
+      "test_read": "Reading the test page",
+      "test_ask": "Asking {platform}",
+      "test_count": "Counting the test result"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Bot logs"
+    },
+    "reasons": {
+      "unknown": "unknown error",
+      "step_unknown": "this version of the app does not know this step",
+      "timeout": "no answer in time"
+    },
+    "count": "{what}, {done} of {total}",
+    "lateFor": "{what}, {time} without a new result",
+    "because": "{what}: {reason}",
+    "dataUntil": "{what}, data until: {when}",
+    "runQueued": "In the queue: {run}",
+    "runStarting": "Starting: {run}",
+    "runFailed": "Did not succeed: {run}",
+    "next": "Next time: {when}, {run}",
+    "nothingPlanned": "Nothing is planned now",
+    "workerSilent": "Background work stands still, last sign: {when}",
+    "workerNever": "Background work has not started yet"
   },
   "toast": {
     "label": "Notifications",

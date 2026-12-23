@@ -9,7 +9,57 @@
   },
   "home": {
     "title": "Nie ma jeszcze żadnej strony",
-    "description": "Ta wersja ma konta i ustawienia. Dodawanie strony do pomiaru pojawi się w następnej."
+    "description": "Po dodaniu pierwszej strony zobaczysz tu jej wynik i to, co się teraz dzieje.",
+    "list": "Strony",
+    "site": "Strona",
+    "now": "Co się teraz dzieje"
+  },
+  "runs": {
+    "states": {
+      "live": "Pracuje",
+      "done": "Gotowe",
+      "waiting": "Czeka",
+      "late": "Trwa dłużej niż zwykle",
+      "attention": "Wymaga Ciebie",
+      "off": "Niepodłączone"
+    },
+    "kinds": {
+      "recognition": "rozpoznanie strony",
+      "trial": "przebieg próbny",
+      "point_zero": "punkt zero",
+      "cycle": "kolejny pomiar",
+      "monthly": "pomiar miesięczny",
+      "drift": "kontrola zmian",
+      "test": "przebieg testowy"
+    },
+    "steps": {
+      "test_read": "Czytamy stronę testową",
+      "test_ask": "Pytamy {platform}",
+      "test_count": "Liczymy wynik testu"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Logi botów"
+    },
+    "reasons": {
+      "unknown": "nieznany błąd",
+      "step_unknown": "ta wersja aplikacji nie zna tego kroku",
+      "timeout": "brak odpowiedzi na czas"
+    },
+    "count": "{what}, {done} z {total}",
+    "lateFor": "{what}, {time} bez nowego wyniku",
+    "because": "{what}: {reason}",
+    "dataUntil": "{what}, dane do: {when}",
+    "runQueued": "W kolejce: {run}",
+    "runStarting": "Zaczyna się: {run}",
+    "runFailed": "Nie udało się: {run}",
+    "next": "Następny raz: {when}, {run}",
+    "nothingPlanned": "Nic nie jest teraz zaplanowane",
+    "workerSilent": "Praca w tle stoi, ostatni znak: {when}",
+    "workerNever": "Praca w tle jeszcze nie ruszyła"
   },
   "toast": {
     "label": "Powiadomienia",

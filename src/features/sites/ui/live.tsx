@@ -1,0 +1,93 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+/**
+ * Draws the page again when an event is stored, at most once a second. `after` is the newest event the page was drawn with.
+ * A hidden tab holds no connection: browsers allow only a few, and somebody may have many tabs of the app open.
+ */
+export function Live({ siteId, after }: { siteId?: string; after: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    let seen = after;
+    let source: EventSource | undefined;
+    let drawing: ReturnType<typeof setTimeout> | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let drawnAt = 0;
+    let failures = 0;
+    let interrupted = false;
+
+    const draw = () => {
+      drawing ??= setTimeout(() => {
+        drawing = undefined;
+        // A refresh that fails makes Next.js load the address anew, which offline leaves the browser's error page. The page is
+        // drawn once the stream is back. shortcut: a connection lost during the refresh itself still does that; Next.js has
+        // `experimental.useOffline` for it, to switch on when it is stable.
+        if (!navigator.onLine || source?.readyState !== EventSource.OPEN) {
+          interrupted = true;
+          return;
+        }
+        drawnAt = Date.now();
+        router.refresh();
+      }, Math.max(0, drawnAt + 1000 - Date.now()));
+    };
+    const url = () => `/api/live?after=${seen}${siteId ? `&site=${siteId}` : ""}`;
+    const note = (event: MessageEvent) => (seen = Number(event.lastEventId) || seen);
+    const close = () => {
+      clearTimeout(retry);
+      source?.close();
+      source = undefined;
+    };
+    const open = () => {
+      close();
+      source = new EventSource(url());
+      source.addEventListener("hello", (event) => {
+        note(event);
+        failures = 0;
+        // What time alone changed meanwhile (a silent worker) is no stored event.
+        if (interrupted) draw();
+        interrupted = false;
+      });
+      for (const type of ["stored", "changed"]) source.addEventListener(type, (event) => { note(event); draw(); });
+      source.onerror = () => {
+        interrupted = true;
+        // The browser reconnects by itself after a broken connection, but gives up after a refusal.
+        if (source?.readyState === EventSource.CLOSED) wait();
+      };
+    };
+    const wait = () => {
+      close();
+      retry = setTimeout(ask, Math.min(60_000, 3000 * 2 ** failures++) * (0.5 + Math.random() / 2));
+    };
+    // An EventSource does not tell why it was refused.
+    const ask = async () => {
+      const request = new AbortController();
+      const status = await fetch(url(), { signal: request.signal }).then((answer) => answer.status, () => 0);
+      request.abort();
+      if (stopped || document.hidden) return;
+      if (status === 200) open();
+      // Signed out: the page itself leads to the sign-in.
+      else if (status === 401) router.refresh();
+      else wait();
+    };
+    const show = () => {
+      if (document.hidden) {
+        interrupted = true;
+        close();
+      } else if (!source) open();
+    };
+    let stopped = false;
+    if (!document.hidden) open();
+    document.addEventListener("visibilitychange", show);
+    return () => {
+      stopped = true;
+      close();
+      clearTimeout(drawing);
+      document.removeEventListener("visibilitychange", show);
+    };
+    // A page drawn again brings a newer `after`; the open stream is already past it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
+  return null;
+}

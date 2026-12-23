@@ -5,7 +5,8 @@ import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
 import { accountEvent, session, user, workerReport } from "@/platform/db/schema";
 import { queue } from "./queue";
-import { type FailedJob, lastWorkerReport, queueFigures, reportWorker, retryFailedJob, SILENT_AFTER_MS } from "./status";
+import { SILENT_AFTER_MS } from "./flow";
+import { type FailedJob, lastWorkerReport, queueFigures, reportWorker, retryFailedJob } from "./status";
 
 const by = { id: "status-admin", sessionId: "status-session" };
 let worker: PgBoss | undefined;

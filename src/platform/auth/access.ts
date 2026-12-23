@@ -34,6 +34,9 @@ async function roleIfSignedIn(tx: Tx, by: SignedIn) {
   return current ? member.role : null;
 }
 
+/** For what outlives its request, like an open stream. */
+export const stillSignedIn = async (by: SignedIn) => (await db.transaction((tx) => roleIfSignedIn(tx, by))) !== null;
+
 export async function currentPasswordHash(userId: string, conn: Tx | typeof db = db) {
   const [credential] = await conn
     .select({ password: account.password })

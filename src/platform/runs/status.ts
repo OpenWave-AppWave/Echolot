@@ -3,9 +3,7 @@ import { fromDrizzle, type PgBoss } from "pg-boss";
 import { type AdminStep, isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
 import { accountEvent, site, workerReport } from "@/platform/db/schema";
-
-/** The worker reports every 30 s; silent for longer than this, background work stands still. */
-export const SILENT_AFTER_MS = 2 * 60_000;
+import { SILENT_AFTER_MS } from "./flow";
 
 export async function reportWorker(startedAt: Date) {
   const row = { startedAt, reportedAt: new Date() };

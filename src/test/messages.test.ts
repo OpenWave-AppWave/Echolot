@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { accountEvent } from "@/platform/db/schema";
+import { accountEvent, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
 
@@ -21,4 +21,9 @@ it("every kind of event and every error an action can give has a text", () => {
   for (const code of ["connection", "smtp_invalid", "email_taken"]) codes.delete(code);
   expect(codes.size).toBeGreaterThan(15);
   for (const code of codes) expect(en.errors, code).toHaveProperty(code);
+});
+
+it("every kind of run and source has a text", () => {
+  for (const kind of RUN_KINDS) expect(en.runs.kinds, kind).toHaveProperty(kind);
+  for (const kind of SOURCE_KINDS) expect(en.runs.sources, kind).toHaveProperty(kind);
 });
