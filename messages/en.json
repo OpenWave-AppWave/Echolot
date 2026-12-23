@@ -9,7 +9,222 @@
   },
   "home": {
     "title": "No site yet",
-    "description": "This version has accounts and settings. Adding a site to measure comes in the next one."
+    "description": "After the first site is added you will see its result here and what is happening now. Adding a site on a screen comes in one of the next versions.",
+    "list": "Sites",
+    "site": "Site",
+    "now": "What is happening now"
+  },
+  "runs": {
+    "states": {
+      "live": "Working",
+      "done": "Done",
+      "waiting": "Waiting",
+      "late": "Taking longer than usual",
+      "attention": "Needs you",
+      "off": "Not connected"
+    },
+    "kinds": {
+      "recognition": "site recognition",
+      "trial": "trial run",
+      "point_zero": "point zero",
+      "cycle": "next measurement",
+      "monthly": "monthly measurement",
+      "drift": "check for changes",
+      "test": "test run"
+    },
+    "steps": {
+      "test_read": "Reading the test page",
+      "test_ask": "Asking {platform}",
+      "test_count": "Counting the test result"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Bot logs"
+    },
+    "reasons": {
+      "unknown": "unknown error",
+      "step_unknown": "this version of the app does not know this step",
+      "timeout": "no answer in time",
+      "interrupted": "cut off before the end",
+      "no_units": "there was nothing to check"
+    },
+    "count": "{what}, {done} of {total}",
+    "lateFor": "{what}, {time} without a new result",
+    "because": "{what}. Reason: {reason}",
+    "dataUntil": "{what}, data until: {when}",
+    "runQueued": "In the queue: {run}",
+    "runUnderWay": "Under way: {run}",
+    "runFailed": "Did not succeed: {run}",
+    "next": "Next time: {when}, {run}",
+    "nothingPlanned": "Nothing is planned now",
+    "workerSilent": "Background work stands still, last sign: {when}",
+    "workerNever": "Background work has not started yet",
+    "again": "Run again",
+    "seeInstance": "See the instance",
+    "tellAdmin": "An administrator can repair this",
+    "sentence": "{state}: {what}",
+    "now": "now",
+    "then": "Then: {run}, {when}",
+    "quiet": "Nothing has happened yet. Every event appears here at once.",
+    "background": "In the background now",
+    "lastEvents": "Last events",
+    "events": {
+      "run_queued": "In the queue: {run}",
+      "run_started": "Started: {run}",
+      "step_started": "{what}: started",
+      "result_stored": "{what}: stored result {done} of {total}",
+      "step_done": "{what}: done, {done} of {total}",
+      "step_waiting": "{what}: waits for a person",
+      "step_failed": "{what}: did not succeed",
+      "run_done": "Finished: {run}",
+      "run_failed": "Finished with an error: {run}",
+      "site_changed": "A change on the site"
+    },
+    "map": {
+      "label": "Where the data comes from",
+      "empty": "There is no data yet",
+      "emptyHelp": "After the first measurement you will see here where the data comes from and what is done with it.",
+      "from": "What we take",
+      "through": "What we do with it",
+      "out": "What it tells us",
+      "count": "{done} of {total}",
+      "dataUntil": "data until: {when}",
+      "ready": "Sources ready: {ready} of {all}",
+      "step": "Step {step} of {all}",
+      "finished": "Finished",
+      "notRunning": "Nothing is running now",
+      "notCounted": "No score yet",
+      "notCountedYet": "Scores appear after a measurement",
+      "sources": {
+        "site": {
+          "name": "Website",
+          "gives": "Content, prices and company data"
+        },
+        "google": {
+          "name": "Google and Maps",
+          "gives": "Positions, listing, reviews"
+        },
+        "assistants": {
+          "name": "AI assistants",
+          "gives": "What they answer and whom they cite"
+        },
+        "gsc": {
+          "name": "Search Console",
+          "gives": "What Google has in its index"
+        },
+        "bing": {
+          "name": "Bing",
+          "gives": "What Bing has in its index"
+        },
+        "ga4": {
+          "name": "Google Analytics",
+          "gives": "Visits from AI assistants"
+        },
+        "logs": {
+          "name": "Bot logs",
+          "gives": "Which bots visited the site"
+        }
+      },
+      "work": {
+        "collect": {
+          "name": "Collect",
+          "does": "We fetch data and ask the assistants"
+        },
+        "check": {
+          "name": "Check",
+          "does": "Whether every answer is complete"
+        },
+        "compare": {
+          "name": "Compare",
+          "does": "Answers with the facts on your site"
+        },
+        "count": {
+          "name": "Count",
+          "does": "Points for each of the five stages"
+        }
+      },
+      "results": {
+        "index": {
+          "name": "Index",
+          "asks": "Do Google and Bing know the site?"
+        },
+        "choice": {
+          "name": "Choice",
+          "asks": "Does an assistant consider you?"
+        },
+        "fetch": {
+          "name": "Fetch",
+          "asks": "Can bots read the site?"
+        },
+        "understanding": {
+          "name": "Understanding",
+          "asks": "Is the content clear without context?"
+        },
+        "citation": {
+          "name": "Citation",
+          "asks": "Does an assistant name you in its answer?"
+        },
+        "effect": {
+          "name": "Effect",
+          "asks": "How many people come from assistants?"
+        }
+      },
+      "queuedHelp": "The map appears when the first step starts.",
+      "endedHelp": "The run ended before its first step started."
+    },
+    "overdue": "Its time has passed: {when}, {run}",
+    "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
+    "holds": "Held back: {results}",
+    "disconnected": "No connection since {when}. You see how things stood then."
+  },
+  "site": {
+    "tabs": {
+      "label": "Parts of the site",
+      "overview": "Overview",
+      "data": "Where the data comes from",
+      "settings": "Settings"
+    },
+    "noResult": "No result yet",
+    "noResultHelp": "The result appears here after the first finished measurement.",
+    "businessTypes": {
+      "local_service": "local services",
+      "national_service": "services nationwide",
+      "ecommerce": "online shop",
+      "personal_brand": "personal brand"
+    },
+    "facts": {
+      "title": "Site details",
+      "address": "Address",
+      "brand": "Brand and its variants",
+      "businessType": "Type of business",
+      "city": "City",
+      "country": "Country",
+      "language": "Language",
+      "services": "Services, the most important first",
+      "timeZone": "Time zone"
+    },
+    "export": {
+      "title": "Download the site's data",
+      "help": "One JSON file with everything the app stores about this site.",
+      "button": "Download the file"
+    },
+    "remove": {
+      "title": "Remove the site",
+      "help": "Removes the site from the app with its measurements and history. The website itself does not change.",
+      "button": "Remove the site",
+      "question": "Remove {address}?",
+      "body": "All measurements, events, competitors and findings of this site will be gone. This cannot be undone. To keep them, download the data first.",
+      "type": "Type {address} to confirm"
+    },
+    "gone": {
+      "title": "No such site",
+      "what": "This site is not in the app",
+      "description": "Somebody removed it or the address is incomplete.",
+      "home": "Back to the list of sites"
+    }
   },
   "toast": {
     "label": "Notifications",
@@ -214,7 +429,9 @@
         "end": "End",
         "endFor": "End the session: {device}",
         "ended": "Session ended"
-      }
+      },
+      "motion": "Motion while the app works",
+      "motionHelp": "The pulsing mark and the square on the data map. Without them the words say the same."
     }
   },
   "team": {
@@ -301,7 +518,8 @@
         "role_changed": "Role changed",
         "member_deactivated": "Access removed",
         "member_reactivated": "Access restored",
-        "job_retried": "Failed job run again"
+        "job_retried": "Failed job run again",
+        "site_removed": "Site removed"
       }
     },
     "ownPassword": "Your Echolot password",
@@ -439,13 +657,36 @@
     "temporary_expired": "This temporary password has expired. Ask an admin for a new one.",
     "inactive": "This person has no access now. Restore it first.",
     "role_changed": "The role has changed meanwhile. Reload the page.",
+    "site_gone": "This site no longer exists.",
+    "run_under_way": "A run of this kind is already under way for this site. Wait until it ends.",
+    "run_without_steps": "This run cannot start yet: it has no steps.",
+    "test_run_refused": "The test run works only locally.",
     "job_gone": "This job is no longer failed. Reload the page.",
     "job_waiting": "The same job already waits in the queue.",
-    "queue_unavailable": "The queue does not answer. Check the worker and try again."
+    "queue_unavailable": "The queue does not answer. Check the worker and try again.",
+    "address_differs": "This is not the address of this site. Type it exactly as in the question.",
+    "run_changed": "This run changed in the meantime. Refresh the page."
   },
   "notFound": {
     "title": "There is no such page",
     "description": "The address is wrong or the page was removed.",
     "home": "Go to the start page"
+  },
+  "replaceable": {
+    "change": "Change",
+    "changeFor": "Change: {name}",
+    "cancel": "Cancel"
+  },
+  "flow": {
+    "live": "working",
+    "done": "done",
+    "waiting": "waiting",
+    "late": "Taking longer than usual",
+    "attention": "needs you",
+    "off": "not connected",
+    "points": "{points} of 3",
+    "feeds": "<b>{name}</b> gives data to: {names}.",
+    "restsOn": "<b>{name}</b> rests on: {names}.",
+    "hint": "Point at a source or a result to see the way the data goes."
   }
 }

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { createInviteAction, type InviteState } from "../actions/team";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 export function InviteForm({ canEmail }: { canEmail: boolean }) {
   const t = useTranslations();

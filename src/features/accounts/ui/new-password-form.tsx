@@ -8,7 +8,7 @@ import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { replaceTemporaryPasswordAction } from "../actions/account";
 import type { FormState } from "../actions/input";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 export function NewPasswordForm() {
   const t = useTranslations();

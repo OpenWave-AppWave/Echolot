@@ -22,6 +22,8 @@ services:
   worker:
     build: .
     command: ["node", "worker.mjs"]
+    # Time to finish the unit under way and give its run back.
+    stop_grace_period: 40s
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
     # Healthy while the worker rewrites its heartbeat (every 30 s, after a database round trip).

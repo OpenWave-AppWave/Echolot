@@ -1,0 +1,48 @@
+import type { SourceKind } from "@/platform/db/schema";
+import { type FlowRow, mostUrgent } from "@/platform/runs/flow";
+
+type Step = Extract<FlowRow, { kind: "step" }>;
+type Source = Extract<FlowRow, { kind: "source" }>;
+
+/**
+ * Where the rows of the flow stand on the map: which connected source or which steps of a run a source of the map is, and
+ * which results rest on it. A feature adds the keys of its steps here.
+ */
+const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string[] }[] = [
+  { id: "site", steps: ["test_read"], feeds: ["fetch", "understanding", "citation"] },
+  { id: "google", source: "dataforseo", steps: [], feeds: ["index", "choice"] },
+  { id: "assistants", steps: ["test_ask"], feeds: ["choice", "citation"] },
+  { id: "gsc", source: "gsc", steps: [], feeds: ["index"] },
+  { id: "bing", source: "bing", steps: [], feeds: ["index"] },
+  { id: "ga4", source: "ga4", steps: [], feeds: ["effect"] },
+  { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
+];
+const WORK: { id: string; steps: string[] }[] = [
+  { id: "collect", steps: ["test_read", "test_ask"] },
+  { id: "check", steps: [] },
+  { id: "compare", steps: [] },
+  { id: "count", steps: ["test_count"] },
+];
+const RESULTS = ["index", "choice", "fetch", "understanding", "citation", "effect"];
+
+export type MapRow<T extends FlowRow> = { id: string; row: T; stepIds: string[] };
+export type FlowMapRows = { sources: (MapRow<Step | Source> & { feeds: string[] })[]; work: MapRow<Step>[]; results: { id: string; restsOn: string[] }[] };
+
+/** The rows of a site on the map. What no feature does yet is not there; a result is there once something feeds it. */
+export function mapRows(rows: FlowRow[]): FlowMapRows {
+  const place = <T extends FlowRow>(id: string, found: T[]): MapRow<T>[] => {
+    const row = mostUrgent(found);
+    return row ? [{ id, row, stepIds: found.filter(({ kind }) => kind === "step").map((step) => step.id) }] : [];
+  };
+  const steps = rows.filter((row) => row.kind === "step");
+  // Runs come newest first: what an older one left behind says nothing once a newer one did the same work.
+  const stepsWith = (keys: string[]) => steps.filter(({ key }) => keys.includes(key)).filter(({ runId, ended }, _, found) => !ended || runId === found[0].runId);
+  const sources = SOURCES.flatMap(({ id, source, steps: keys, feeds }) =>
+    place<Step | Source>(id, [...rows.filter((row) => row.kind === "source").filter((row) => row.source === source), ...stepsWith(keys)]).map((placed) => ({ ...placed, feeds })),
+  );
+  return {
+    sources,
+    work: WORK.flatMap(({ id, steps: keys }) => place(id, stepsWith(keys))),
+    results: RESULTS.map((id) => ({ id, restsOn: sources.filter(({ feeds }) => feeds.includes(id)).map((source) => source.id) })).filter(({ restsOn }) => restsOn.length > 0),
+  };
+}

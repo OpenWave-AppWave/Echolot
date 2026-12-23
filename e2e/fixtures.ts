@@ -62,6 +62,18 @@ export async function signOut(page: Page) {
 /** Runs SQL in the local database, for a state that the screens cannot make. */
 export const sql = (query: string) => execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "echolot", "-d", "echolot", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: query, encoding: "utf8" }).trim();
 
+const compose = (...args: string[]) => execFileSync("docker", ["compose", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+/** One container of the local stack: kill it, stop it, start it. */
+export const worker = (...args: string[]) => compose(...args, "worker");
+export const web = (...args: string[]) => compose(...args, "web");
+
+/** An invented site, made in the database until a screen can add one. */
+export function createSite(host: string) {
+  return sql(`insert into site (host, display_url, brand, country, language) values ('${host}', 'https://${host}', 'Example', 'PL', 'pl') returning id`);
+}
+/** Starts the run of three fake steps with the command an operator uses. */
+export const measure = (host: string) => compose("exec", "-T", "web", "node", "cli.mjs", "measure", "--site", host, "--kind", "test");
+
 /** A toast by its text: the visible item, not Radix's announcement that lives about a second. */
 export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /^(Notifications|Powiadomienia)/ }).getByRole("listitem").filter({ hasText: text });
 

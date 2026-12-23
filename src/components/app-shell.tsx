@@ -23,6 +23,8 @@ export type NavItem = {
   /** "attention": the count is overdue work (red figure, red dot in the rail), not just new work. */
   countTone?: "attention";
   exact?: boolean;
+  /** Other addresses, with everything under them, that belong to this entry (pages reached by its tabs). */
+  also?: string[];
 };
 /** A group of links; `label` is a small heading over it (screen readers hear it as the list's name). */
 export type NavGroup = { label?: string; items: NavItem[] };
@@ -85,11 +87,12 @@ export function AppShell({
     if ((e.target as HTMLElement).closest("a")) setOpen(false);
   };
 
-  const all = [...nav, ...(navFooter ?? [])].flatMap((g) => g.items);
-  // The longest matching href wins, so /settings/leads does not also light /settings.
-  const current = all
-    .filter((i) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href === "/" ? "" : i.href}/`)))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // The longest matching address wins, so /settings/leads does not also light /settings.
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href === "/" ? "" : href}/`);
+  const current = [...nav, ...(navFooter ?? [])]
+    .flatMap((g) => g.items)
+    .flatMap((i) => [...(i.exact ? (pathname === i.href ? [i.href] : []) : [i.href].filter(under)), ...(i.also ?? []).filter(under)].map((match) => ({ href: i.href, match })))
+    .sort((a, b) => b.match.length - a.match.length)[0]?.href;
 
   const item = (it: NavItem, rail: boolean) => {
     const Icon = it.icon;

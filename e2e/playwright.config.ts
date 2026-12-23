@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // The mail server is one for the whole instance: the spec that sets, stops and removes it runs after the others.
 const MAIL = "mail.spec.ts";
+// Kills the worker and stops the web app, so nothing else may need them at that time.
+const WORKER = "restarts.spec.ts";
 
 export default defineConfig({
   testDir: ".",
@@ -10,7 +12,8 @@ export default defineConfig({
   workers: 4,
   use: { baseURL: process.env.BASE_URL ?? "http://localhost:3004", locale: "en-GB" },
   projects: [
-    { name: "app", testIgnore: MAIL },
+    { name: "app", testIgnore: [MAIL, WORKER] },
     { name: "mail", testMatch: MAIL, dependencies: ["app"], workers: 1 },
+    { name: "restarts", testMatch: WORKER, dependencies: ["mail"], workers: 1 },
   ],
 });

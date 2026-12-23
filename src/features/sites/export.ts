@@ -1,0 +1,40 @@
+import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { db } from "@/platform/db/client";
+import { finding, firm, page, question, questionSet, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteSource } from "@/platform/db/schema";
+
+const EVENTS_AT_ONCE = 5000;
+
+/** Every stored record of a site as one JSON document, in pieces, so that a year of events never sits in memory. */
+export async function* exportSite(id: string): AsyncGenerator<string> {
+  const [found] = await db.select().from(site).where(eq(site.id, id));
+  if (!found) return;
+  const all = (table: PgTable, where: SQL) => db.select(getTableColumns(table)).from(table).where(where);
+  const sets = db.select({ id: questionSet.id }).from(questionSet).where(eq(questionSet.siteId, id));
+  const runs = db.select({ id: run.id }).from(run).where(eq(run.siteId, id));
+  const steps = db.select({ id: runStep.id }).from(runStep).where(inArray(runStep.runId, runs));
+  const parts: [string, PgTable, SQL][] = [
+    ["pages", page, eq(page.siteId, id)],
+    ["firms", firm, eq(firm.siteId, id)],
+    ["sources", siteSource, eq(siteSource.siteId, id)],
+    ["questionSets", questionSet, eq(questionSet.siteId, id)],
+    ["questions", question, inArray(question.questionSetId, sets)],
+    ["plannedRuns", runPlan, eq(runPlan.siteId, id)],
+    ["runs", run, eq(run.siteId, id)],
+    ["runSteps", runStep, inArray(runStep.runId, runs)],
+    ["runResults", runResult, inArray(runResult.runStepId, steps)],
+    ["changes", siteChange, eq(siteChange.siteId, id)],
+    ["findings", finding, eq(finding.siteId, id)],
+    ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
+  ];
+  yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
+  for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
+  yield ',"events":[';
+  for (let last = 0, first = true; ; first = false) {
+    const events = await db.select().from(runEvent).where(and(eq(runEvent.siteId, id), gt(runEvent.id, last))).orderBy(asc(runEvent.id)).limit(EVENTS_AT_ONCE);
+    if (events.length) yield (first ? "" : ",") + JSON.stringify(events).slice(1, -1);
+    if (events.length < EVENTS_AT_ONCE) break;
+    last = events.at(-1)!.id;
+  }
+  yield "]}\n";
+}

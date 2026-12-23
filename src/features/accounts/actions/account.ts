@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
 import { validateNewPassword } from "@/platform/auth/passwords";
 import { requireMember, requireMemberChoosingPassword, signedIn, signInAgain } from "@/platform/auth/session";
@@ -15,6 +16,15 @@ export async function updateNameAction(_state: FormState, form: FormData): Promi
   const name = memberName.safeParse(form.get("name"));
   if (!name.success) return { error: "invalid_name" };
   await withoutQueryValues(updateProfile(user.id, { name: name.data }));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setMotionAction(reduced: boolean): Promise<Result> {
+  const { user } = await requireMember();
+  const wanted = z.boolean().safeParse(reduced);
+  if (!wanted.success) return { ok: false, error: "generic" };
+  await withoutQueryValues(updateProfile(user.id, { reduceMotion: wanted.data }));
   revalidatePath("/", "layout");
   return { ok: true };
 }

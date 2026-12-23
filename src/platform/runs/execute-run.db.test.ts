@@ -1,0 +1,258 @@
+import { asc, eq } from "drizzle-orm";
+import { PgBoss } from "pg-boss";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { db } from "@/platform/db/client";
+import { providerError, run, runEvent, type RunKind, runPlan, runResult, runStep, site } from "@/platform/db/schema";
+import { noteProviderError, pausedProviders } from "@/platform/providers/errors";
+import { newSite } from "@/test/sites";
+import { appendEvent } from "./events";
+import { executeRun, failRun } from "./execute-run";
+import { startDuePlans, startRun } from "./start-run";
+import { queueOf, type StepDefinition, StepError } from "./steps";
+
+let boss: PgBoss;
+beforeAll(async () => {
+  boss = new PgBoss(process.env.DATABASE_URL!);
+  boss.on("error", () => {});
+  await boss.start();
+  for (const kind of ["trial", "cycle", "test"] as const) await boss.createQueue(queueOf(kind));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterAll(async () => {
+  await boss.stop({ graceful: false });
+  await db.$client.end();
+});
+
+const FAST = { tries: 4, firstPauseMs: 1 };
+const alive = () => new AbortController().signal;
+const step = (key: string, units: string[], work: StepDefinition["run"] = async () => {}, more: Partial<StepDefinition> = {}): StepDefinition => ({ key, units: () => units, run: work, ...more });
+let sites = 0;
+async function queued(kind: RunKind = "trial") {
+  const { id: siteId } = await newSite(`engine-${++sites}.example`);
+  const started = await startRun(boss, { siteId, kind });
+  if (!started.ok) throw new Error(started.error);
+  return { siteId, runId: started.runId };
+}
+const execute = (runId: string, steps: StepDefinition[], signal = alive()) => executeRun(runId, { trial: steps }, signal, FAST);
+const status = async (runId: string) => (await db.select({ status: run.status }).from(run).where(eq(run.id, runId)))[0].status;
+const stepsOf = (runId: string) => db.select({ key: runStep.key, status: runStep.status, done: runStep.done, total: runStep.total, errorCode: runStep.errorCode }).from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position));
+const eventsOf = (runId: string) => db.select().from(runEvent).where(eq(runEvent.runId, runId)).orderBy(asc(runEvent.id));
+
+describe("starting", () => {
+  it("stores the run with its job; a second one of the kind waits for the end of the first", async () => {
+    const { siteId, runId } = await queued();
+    expect(await boss.getJobById(queueOf("trial"), runId)).toMatchObject({ id: runId, data: { runId } });
+    const clicks = await Promise.all(Array.from({ length: 5 }, () => startRun(boss, { siteId, kind: "trial" })));
+    expect(clicks).toEqual(Array(5).fill({ ok: false, error: "run_under_way" }));
+    expect((await startRun(boss, { siteId, kind: "cycle" })).ok).toBe(true);
+    await execute(runId, [step("one", ["a"])]);
+    expect((await startRun(boss, { siteId, kind: "trial" })).ok).toBe(true);
+  });
+
+  it("refuses a kind without steps, a site that is gone and the test run where it is not allowed", async () => {
+    const { id: siteId } = await newSite("refused.example");
+    expect(await startRun(boss, { siteId, kind: "monthly" })).toEqual({ ok: false, error: "run_without_steps" });
+    expect(await startRun(boss, { siteId: crypto.randomUUID(), kind: "trial" })).toEqual({ ok: false, error: "site_gone" });
+    expect(await startRun(boss, { siteId, kind: "test" })).toEqual({ ok: false, error: "test_run_refused" });
+  });
+
+  it("a planned run starts once when its time has come, and waits for one under way", async () => {
+    const { siteId, runId } = await queued();
+    const startsAt = new Date("2026-12-28T06:00:00Z");
+    await db.insert(runPlan).values([{ siteId, kind: "cycle", startsAt }, { siteId, kind: "trial", startsAt }]);
+    const plans = () => db.select({ kind: runPlan.kind }).from(runPlan).where(eq(runPlan.siteId, siteId));
+    await startDuePlans(boss, new Date(startsAt.getTime() - 1));
+    expect(await plans()).toHaveLength(2);
+    await Promise.all([startDuePlans(boss, startsAt), startDuePlans(boss, startsAt), startDuePlans(boss, startsAt)]);
+    expect(await plans()).toEqual([{ kind: "trial" }]);
+    expect(await db.$count(run, eq(run.siteId, siteId))).toBe(2);
+    await execute(runId, [step("one", ["a"])]);
+    await startDuePlans(boss, startsAt);
+    expect(await plans()).toEqual([]);
+    expect(await db.$count(run, eq(run.siteId, siteId))).toBe(3);
+  });
+});
+
+describe("working", () => {
+  it("[O.10] does the steps in order and stores each result with its event and its count", async () => {
+    const { runId } = await queued();
+    await execute(runId, [step("read", ["a", "b"]), step("ask", ["c"], undefined, { platform: "chatgpt" })]);
+    expect(await status(runId)).toBe("done");
+    expect(await stepsOf(runId)).toEqual([{ key: "read", status: "done", done: 2, total: 2, errorCode: null }, { key: "ask", status: "done", done: 1, total: 1, errorCode: null }]);
+    expect((await eventsOf(runId)).map(({ type, unit, done, total }) => [type, unit, done, total].filter((v) => v !== null).join(" "))).toEqual([
+      "run_queued", "run_started", "step_started 0 2", "result_stored a 1 2", "result_stored b 2 2", "step_done 2 2", "step_started 0 1", "result_stored c 1 1", "step_done 1 1", "run_finished",
+    ]);
+  });
+
+  it("goes on after being cut off at any moment, and nothing exists twice", async () => {
+    const units = Array.from({ length: 6 }, (_, i) => `u${i}`);
+    for (let cut = 0; cut < 14; cut++) {
+      const { runId } = await queued();
+      const worker = new AbortController();
+      let calls = 0;
+      const work = async () => { if (calls++ === cut) worker.abort(); };
+      const steps = [step("first", units, work), step("second", units, work)];
+      await execute(runId, steps, worker.signal).catch(() => {});
+      // Cut off in the last unit, nothing is left to do: the run ends.
+      expect(await status(runId)).toBe(cut < 11 ? "running" : "done");
+      await execute(runId, steps);
+      expect(await status(runId)).toBe("done");
+      const events = await eventsOf(runId);
+      expect(events.filter(({ type }) => type === "result_stored").map(({ runStepId, unit }) => `${runStepId} ${unit}`)).toHaveLength(12);
+      expect(new Set(events.map(({ type, runStepId, unit }) => `${type} ${runStepId} ${unit}`)).size).toBe(events.length);
+      expect((await stepsOf(runId)).map(({ done }) => done)).toEqual([6, 6]);
+    }
+  });
+
+  it("a worker that lost its run to another one stores nothing more", async () => {
+    const { runId } = await queued();
+    let wake = () => {};
+    let asleep = () => {};
+    const sleeping = new Promise<void>((resolve) => (asleep = resolve));
+    const late = vi.fn(async () => {});
+    const old = execute(runId, [step("one", ["a", "b"], async (unit) => { if (unit === "b") { asleep(); await new Promise<void>((resolve) => (wake = resolve)); } return late; })]);
+    await sleeping;
+    await execute(runId, [step("one", ["a", "b"])]);
+    const before = await eventsOf(runId);
+    wake();
+    await old;
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(await eventsOf(runId)).toEqual(before);
+    expect(await stepsOf(runId)).toEqual([{ key: "one", status: "done", done: 2, total: 2, errorCode: null }]);
+  });
+
+  it("what a unit stores exists together with its count or not at all; the queue tries the run again", async () => {
+    const { runId } = await queued();
+    let broken = true;
+    const steps = [step("one", ["a"], async () => async () => { if (broken) throw new Error("the database is gone"); })];
+    await expect(execute(runId, steps)).rejects.toThrow();
+    expect(await stepsOf(runId)).toMatchObject([{ status: "running", done: 0 }]);
+    expect((await eventsOf(runId)).some(({ type }) => type === "result_stored")).toBe(false);
+    broken = false;
+    await execute(runId, steps);
+    expect(await status(runId)).toBe("done");
+  });
+});
+
+describe("errors", () => {
+  it("repeats what is safe to repeat, a limited number of times", async () => {
+    const { runId } = await queued();
+    const passes = vi.fn(async () => { if (passes.mock.calls.length < 4) throw new StepError("retry", "timeout"); });
+    const never = vi.fn(async () => { throw new StepError("retry", "timeout"); });
+    await execute(runId, [step("passes", ["a"], passes), step("never", ["a"], never)]);
+    expect([passes.mock.calls.length, never.mock.calls.length]).toEqual([4, 4]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "done" }, { status: "failed", errorCode: "timeout" }]);
+    expect(await status(runId)).toBe("partial");
+  });
+
+  it("a step that finds nothing to do is not done", async () => {
+    const { runId } = await queued();
+    await execute(runId, [step("none", [], undefined, { provider: "never_asked" })]);
+    expect(await db.$count(providerError, eq(providerError.provider, "never_asked"))).toBe(0);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "no_units" }]);
+    expect(await status(runId)).toBe("failed");
+  });
+
+  it("an unknown error ends its step at once and leaves no message behind", async () => {
+    const { runId } = await queued();
+    const work = vi.fn(async () => { throw new Error("secret of a client"); });
+    await execute(runId, [step("one", ["a"], work), step("two", ["a"])]);
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "unknown" }, { status: "done" }]);
+    expect(JSON.stringify([await eventsOf(runId), vi.mocked(console.error).mock.calls])).not.toContain("secret");
+  });
+
+  it("[S.3] a provider that needs a person is paused for every site; other steps go on and the run waits", async () => {
+    const [first, second] = [await queued(), await queued()];
+    const broke = vi.fn(async () => { throw new StepError("provider", "no_balance"); });
+    const steps = [step("ask", ["a", "b"], broke, { provider: "answers" }), step("read", ["a"])];
+    await execute(first.runId, steps);
+    await execute(second.runId, steps);
+    expect(broke).toHaveBeenCalledTimes(1);
+    for (const { runId } of [first, second]) {
+      expect(await stepsOf(runId)).toMatchObject([{ status: "waiting", errorCode: "no_balance" }, { status: "done" }]);
+      expect(await status(runId)).toBe("waiting");
+    }
+    expect(await startRun(boss, { siteId: first.siteId, kind: "trial" })).toEqual({ ok: false, error: "run_under_way" });
+
+    // Work that was already under way fails for another reason: the one of the pause stays.
+    await noteProviderError("answers", "timeout");
+    expect((await pausedProviders()).map(({ code }) => code)).toEqual(["no_balance"]);
+
+    await db.update(providerError).set({ pausedAt: null });
+    broke.mockImplementation(async () => undefined as never);
+    await execute(first.runId, steps);
+    expect(await status(first.runId)).toBe("done");
+  });
+
+  it("a run the queue gave up on fails, frees its kind, and an admin can bring it back", async () => {
+    const { siteId, runId } = await queued();
+    await expect(execute(runId, [step("one", ["a"], async () => async () => { throw new Error("x"); })])).rejects.toThrow();
+    await failRun(runId);
+    await failRun(runId);
+    expect(await status(runId)).toBe("failed");
+    expect((await eventsOf(runId)).filter(({ type }) => type === "run_finished")).toHaveLength(1);
+    const next = await startRun(boss, { siteId, kind: "trial" });
+    if (!next.ok) throw new Error(next.error);
+    // While a newer one is under way the old one stays as it is.
+    await execute(runId, [step("one", ["a"])]);
+    expect(await status(runId)).toBe("failed");
+    await execute(next.runId, [step("one", ["a"])]);
+    await execute(runId, [step("one", ["a"])]);
+    expect(await status(runId)).toBe("done");
+  });
+});
+
+it("nothing is stored for a site that was removed in the middle", async () => {
+  const { siteId, runId } = await queued();
+  await execute(runId, [step("one", ["a", "b"], async (unit) => { if (unit === "b") await db.delete(site).where(eq(site.id, siteId)); })]);
+  expect(await db.$count(run, eq(run.id, runId))).toBe(0);
+  expect(await db.$count(runEvent, eq(runEvent.siteId, siteId))).toBe(0);
+});
+
+it("the usual time between events comes from earlier finished runs of the same site", async () => {
+  const { siteId, runId } = await queued();
+  const slow = step("one", ["a", "b", "c"], async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+  await execute(runId, [slow]);
+  const again = await startRun(boss, { siteId, kind: "trial" });
+  if (!again.ok) throw new Error(again.error);
+  await execute(again.runId, [slow]);
+  const gaps = await db.select({ runId: runStep.runId, gap: runStep.usualGapMs }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(eq(run.siteId, siteId)).orderBy(asc(run.createdAt));
+  expect(gaps[0].gap).toBeNull();
+  expect(gaps[1].gap).toBeGreaterThanOrEqual(55);
+  expect(gaps[1].gap).toBeLessThan(1000);
+});
+
+it("[S.2] the usual time of a step with one unit is the time of that unit", async () => {
+  const { siteId, runId } = await queued();
+  const slow = step("one", ["a"], async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  await execute(runId, [slow]);
+  const again = await startRun(boss, { siteId, kind: "trial" });
+  if (!again.ok) throw new Error(again.error);
+  await execute(again.runId, [slow]);
+  const [{ gap }] = await db.select({ gap: runStep.usualGapMs }).from(runStep).where(eq(runStep.runId, again.runId));
+  expect(gap).toBeGreaterThanOrEqual(95);
+});
+
+it("a reader who goes on after the last id it saw misses no event of simultaneous writers", async () => {
+  const { id: siteId } = await newSite("ordered.example");
+  const seen: number[] = [];
+  let writing = true;
+  const reader = (async () => {
+    for (;;) {
+      const last = !writing;
+      const rows = await db.select({ id: runEvent.id }).from(runEvent).where(eq(runEvent.siteId, siteId)).orderBy(asc(runEvent.id));
+      seen.push(...rows.map(({ id }) => id).filter((id) => id > (seen.at(-1) ?? 0)));
+      if (last) return;
+    }
+  })();
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (let i = 0; i < 15; i++) await db.transaction(async (tx) => { await appendEvent(tx, { siteId, type: "site_changed" }); await new Promise((resolve) => setTimeout(resolve, Math.random() * 4)); });
+    }),
+  );
+  writing = false;
+  await reader;
+  expect(seen).toHaveLength(120);
+  expect(await db.$count(runResult)).toBeGreaterThan(0);
+});

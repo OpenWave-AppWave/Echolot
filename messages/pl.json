@@ -9,7 +9,222 @@
   },
   "home": {
     "title": "Nie ma jeszcze żadnej strony",
-    "description": "Ta wersja ma konta i ustawienia. Dodawanie strony do pomiaru pojawi się w następnej."
+    "description": "Po dodaniu pierwszej strony zobaczysz tu jej wynik i to, co się teraz dzieje. Dodawanie stron na ekranie pojawi się w jednej z następnych wersji.",
+    "list": "Strony",
+    "site": "Strona",
+    "now": "Co się teraz dzieje"
+  },
+  "runs": {
+    "states": {
+      "live": "Pracuje",
+      "done": "Gotowe",
+      "waiting": "Czeka",
+      "late": "Trwa dłużej niż zwykle",
+      "attention": "Wymaga Ciebie",
+      "off": "Niepodłączone"
+    },
+    "kinds": {
+      "recognition": "rozpoznanie strony",
+      "trial": "przebieg próbny",
+      "point_zero": "punkt zero",
+      "cycle": "kolejny pomiar",
+      "monthly": "pomiar miesięczny",
+      "drift": "kontrola zmian",
+      "test": "przebieg testowy"
+    },
+    "steps": {
+      "test_read": "Czytanie strony testowej",
+      "test_ask": "Pytania do {platform}",
+      "test_count": "Liczenie wyniku testu"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Logi botów"
+    },
+    "reasons": {
+      "unknown": "nieznany błąd",
+      "step_unknown": "ta wersja aplikacji nie zna tego kroku",
+      "timeout": "brak odpowiedzi na czas",
+      "interrupted": "przerwane przed końcem",
+      "no_units": "nie było czego sprawdzić"
+    },
+    "count": "{what}, {done} z {total}",
+    "lateFor": "{what}, {time} bez nowego wyniku",
+    "because": "{what}. Powód: {reason}",
+    "dataUntil": "{what}, dane do: {when}",
+    "runQueued": "W kolejce: {run}",
+    "runUnderWay": "Trwa: {run}",
+    "runFailed": "Nie udało się: {run}",
+    "next": "Następny raz: {when}, {run}",
+    "nothingPlanned": "Nic nie jest teraz zaplanowane",
+    "workerSilent": "Praca w tle stoi, ostatni znak: {when}",
+    "workerNever": "Praca w tle jeszcze nie ruszyła",
+    "again": "Uruchom ponownie",
+    "seeInstance": "Zobacz stan instancji",
+    "tellAdmin": "Naprawi to administrator",
+    "sentence": "{state}: {what}",
+    "now": "teraz",
+    "then": "Potem: {run}, {when}",
+    "quiet": "Nic się jeszcze nie wydarzyło. Każde zdarzenie pojawi się tu od razu.",
+    "background": "Teraz w tle",
+    "lastEvents": "Ostatnie zdarzenia",
+    "events": {
+      "run_queued": "W kolejce: {run}",
+      "run_started": "Zaczęło się: {run}",
+      "step_started": "{what}: start",
+      "result_stored": "{what}: zapisany wynik {done} z {total}",
+      "step_done": "{what}: gotowe, {done} z {total}",
+      "step_waiting": "{what}: czeka na człowieka",
+      "step_failed": "{what}: nie udało się",
+      "run_done": "Skończone: {run}",
+      "run_failed": "Skończone z błędem: {run}",
+      "site_changed": "Zmiana na stronie"
+    },
+    "map": {
+      "label": "Skąd są dane",
+      "empty": "Nie ma jeszcze żadnych danych",
+      "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, skąd pochodzą dane i co się z nimi dzieje.",
+      "from": "Skąd bierzemy",
+      "through": "Co z tym robimy",
+      "out": "Co z tego wiemy",
+      "count": "{done} z {total}",
+      "dataUntil": "dane do: {when}",
+      "ready": "Gotowe źródła: {ready} z {all}",
+      "step": "Krok {step} z {all}",
+      "finished": "Zakończone",
+      "notRunning": "Teraz nic nie trwa",
+      "notCounted": "Jeszcze bez oceny",
+      "notCountedYet": "Oceny pojawią się po pomiarze",
+      "sources": {
+        "site": {
+          "name": "Strona WWW",
+          "gives": "Treść, ceny i dane firmy"
+        },
+        "google": {
+          "name": "Google i mapy",
+          "gives": "Pozycje, wizytówka, opinie"
+        },
+        "assistants": {
+          "name": "Asystenci AI",
+          "gives": "Co odpowiadają i kogo cytują"
+        },
+        "gsc": {
+          "name": "Search Console",
+          "gives": "Co Google ma w indeksie"
+        },
+        "bing": {
+          "name": "Bing",
+          "gives": "Co Bing ma w indeksie"
+        },
+        "ga4": {
+          "name": "Google Analytics",
+          "gives": "Wejścia z asystentów AI"
+        },
+        "logs": {
+          "name": "Logi botów",
+          "gives": "Które boty weszły na stronę"
+        }
+      },
+      "work": {
+        "collect": {
+          "name": "Zbieramy",
+          "does": "Pobieramy dane i pytamy asystentów"
+        },
+        "check": {
+          "name": "Sprawdzamy",
+          "does": "Czy każda odpowiedź jest pełna"
+        },
+        "compare": {
+          "name": "Porównujemy",
+          "does": "Odpowiedzi z faktami z Twojej strony"
+        },
+        "count": {
+          "name": "Liczymy",
+          "does": "Punkty za każdy z pięciu etapów"
+        }
+      },
+      "results": {
+        "index": {
+          "name": "Indeks",
+          "asks": "Czy Google i Bing znają stronę?"
+        },
+        "choice": {
+          "name": "Wybór",
+          "asks": "Czy asystent bierze Cię pod uwagę?"
+        },
+        "fetch": {
+          "name": "Pobranie",
+          "asks": "Czy boty mogą przeczytać stronę?"
+        },
+        "understanding": {
+          "name": "Zrozumienie",
+          "asks": "Czy treść jest jasna bez kontekstu?"
+        },
+        "citation": {
+          "name": "Cytat",
+          "asks": "Czy asystent podaje Cię w odpowiedzi?"
+        },
+        "effect": {
+          "name": "Efekt",
+          "asks": "Ile osób przychodzi z asystentów?"
+        }
+      },
+      "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
+      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
+    },
+    "overdue": "Termin minął: {when}, {run}",
+    "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
+    "holds": "Wstrzymane: {results}",
+    "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili."
+  },
+  "site": {
+    "tabs": {
+      "label": "Części strony",
+      "overview": "Przegląd",
+      "data": "Skąd są dane",
+      "settings": "Ustawienia"
+    },
+    "noResult": "Nie ma jeszcze wyniku",
+    "noResultHelp": "Wynik pojawi się tu po pierwszym zakończonym pomiarze.",
+    "businessTypes": {
+      "local_service": "usługi lokalne",
+      "national_service": "usługi w całym kraju",
+      "ecommerce": "sklep internetowy",
+      "personal_brand": "marka osobista"
+    },
+    "facts": {
+      "title": "Dane strony",
+      "address": "Adres",
+      "brand": "Marka i jej warianty",
+      "businessType": "Rodzaj działalności",
+      "city": "Miasto",
+      "country": "Kraj",
+      "language": "Język",
+      "services": "Usługi, od najważniejszej",
+      "timeZone": "Strefa czasu"
+    },
+    "export": {
+      "title": "Pobierz dane strony",
+      "help": "Jeden plik JSON ze wszystkim, co aplikacja przechowuje o tej stronie.",
+      "button": "Pobierz plik"
+    },
+    "remove": {
+      "title": "Usuń stronę",
+      "help": "Usuwa stronę z aplikacji razem z pomiarami i historią. Samej strony w internecie to nie zmienia.",
+      "button": "Usuń stronę",
+      "question": "Usunąć {address}?",
+      "body": "Znikną wszystkie pomiary, zdarzenia, konkurenci i ustalenia tej strony. Nie da się tego cofnąć. Jeśli chcesz je zachować, najpierw pobierz dane.",
+      "type": "Wpisz {address}, żeby potwierdzić"
+    },
+    "gone": {
+      "title": "Nie ma takiej strony",
+      "what": "Tej strony nie ma w aplikacji",
+      "description": "Ktoś ją usunął albo adres jest niepełny.",
+      "home": "Wróć do listy stron"
+    }
   },
   "toast": {
     "label": "Powiadomienia",
@@ -214,7 +429,9 @@
         "end": "Zakończ",
         "endFor": "Zakończ sesję: {device}",
         "ended": "Sesja zakończona"
-      }
+      },
+      "motion": "Ruch, gdy aplikacja pracuje",
+      "motionHelp": "Pulsujący znak i kwadrat na mapie danych. Bez nich słowa mówią to samo."
     }
   },
   "team": {
@@ -301,7 +518,8 @@
         "role_changed": "Zmiana roli",
         "member_deactivated": "Dostęp odebrany",
         "member_reactivated": "Dostęp przywrócony",
-        "job_retried": "Ponowiono nieudane zadanie"
+        "job_retried": "Ponowiono nieudane zadanie",
+        "site_removed": "Usunięto stronę"
       }
     },
     "ownPassword": "Twoje hasło do Echolot",
@@ -439,13 +657,36 @@
     "temporary_expired": "To hasło tymczasowe wygasło. Poproś administratora o nowe.",
     "inactive": "Ta osoba nie ma teraz dostępu. Najpierw go przywróć.",
     "role_changed": "Rola zmieniła się w międzyczasie. Odśwież stronę.",
+    "site_gone": "Tej strony już nie ma.",
+    "run_under_way": "Taki przebieg już trwa dla tej strony. Poczekaj, aż się skończy.",
+    "run_without_steps": "Tego przebiegu nie da się jeszcze uruchomić: nie ma w nim żadnych kroków.",
+    "test_run_refused": "Przebieg testowy działa tylko lokalnie.",
     "job_gone": "To zadanie nie jest już nieudane. Odśwież stronę.",
     "job_waiting": "Takie samo zadanie już czeka w kolejce.",
-    "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie."
+    "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie.",
+    "address_differs": "To nie jest adres tej strony. Wpisz go dokładnie tak, jak w pytaniu.",
+    "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
     "description": "Adres jest błędny albo strona została usunięta.",
     "home": "Przejdź na start"
+  },
+  "replaceable": {
+    "change": "Zmień",
+    "changeFor": "Zmień: {name}",
+    "cancel": "Anuluj"
+  },
+  "flow": {
+    "live": "pracuje",
+    "done": "gotowe",
+    "waiting": "czeka",
+    "late": "Trwa dłużej niż zwykle",
+    "attention": "wymaga Ciebie",
+    "off": "niepodłączone",
+    "points": "{points} z 3",
+    "feeds": "<b>{name}</b> daje dane do: {names}.",
+    "restsOn": "<b>{name}</b> wynika z: {names}.",
+    "hint": "Wskaż źródło albo wynik, a zobaczysz drogę, którą idą dane."
   }
 }

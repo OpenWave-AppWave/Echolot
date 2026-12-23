@@ -34,6 +34,8 @@
   --animate-shake: shake var(--duration-shake) var(--ease-out);
   /* Progress (constant motion: linear). One wave period per second; kept under reduced motion, it means "working". */
   --animate-wave-drift: wave-drift 1s linear infinite;
+  /* Live mark (owner 2026-12-23): the app is at work. The only motion that repeats on a screen at rest; opacity only. */
+  --animate-live: live 2.4s ease-in-out infinite;
 }
 
 :root {
@@ -121,6 +123,12 @@
   }
 }
 
+@keyframes live {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 @keyframes wave-drift {
   to {
     transform: translateX(8px);
@@ -190,7 +198,8 @@
       filter: none;
     }
   }
-  .animate-shake {
+  .animate-shake,
+  .animate-live {
     animation: none;
   }
   /* tw-animate's enter/exit keep their fade but lose the slide and zoom. */

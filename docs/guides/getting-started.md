@@ -23,6 +23,8 @@ From an empty instance to a colleague who is signed in.
 |---|---|---|
 | Own name, language, password, sessions | yes | yes |
 | See who is in the team | yes | yes |
+| See sites, download a site's data, start a failed run again | yes | yes |
+| Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | Mail server, background work, history of access | yes | no |
 
@@ -32,3 +34,17 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 Settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run
 again there. "Background work has been silent" means that the worker container is stopped or cannot reach the database.
+
+The page of a site says the same about that site: its mark pulses while the worker reports, and stands still with the time
+of the last report when it does not.
+
+## Behind a reverse proxy
+
+Open pages receive news from `/api/live` as server-sent events. The proxy must pass them on at once: no buffering or
+caching of that address, and an idle timeout above 30 seconds. The app sends a line every 15 seconds and the header
+`X-Accel-Buffering: no`, which nginx respects. A page whose connection breaks connects again by itself.
+
+## How long data is kept
+
+Events of runs become daily counts after 12 months; those of point zero stay. "Download the site's data" gives one JSON
+file with everything stored about a site.

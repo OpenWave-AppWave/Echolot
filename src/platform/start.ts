@@ -3,10 +3,16 @@ import { parseKeys } from "@/platform/secrets/secrets";
 type Env = Record<string, string | undefined>;
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 
+const isLocal = (address: string | undefined) => LOOPBACK.includes(URL.parse(address ?? "")?.hostname ?? "");
+
+/** The run made of fake steps exists only where the operator asked for it and the app is reached on this machine alone. */
+export const testRunsAllowed = (env: Env = process.env) => env.ALLOW_TEST_RUNS === "1" && isLocal(env.BETTER_AUTH_URL);
+
 /** What is wrong with a process's environment, by name and never by value. */
 export function problems(env: Env, process: "web" | "worker"): string[] {
   const found: string[] = [];
   if (!env.DATABASE_URL) found.push("DATABASE_URL is not set");
+  if (env.ALLOW_TEST_RUNS && !isLocal(env.BETTER_AUTH_URL)) found.push("ALLOW_TEST_RUNS is for local tests only: remove it");
   if (process === "worker") return found;
 
   const secret = env.BETTER_AUTH_SECRET;

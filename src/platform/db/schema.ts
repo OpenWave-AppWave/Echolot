@@ -2,8 +2,10 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, ROLES, user } from "./auth-schema";
 
-// Every table of the app is declared here or in auth-schema.ts; `pnpm db:generate` turns a change into a migration.
+// Every table of the app is declared here, in auth-schema.ts or in site-schema.ts; `pnpm db:generate` turns a change into a
+// migration.
 export * from "./auth-schema";
+export * from "./site-schema";
 
 export const invite = pgTable(
   "invite",
@@ -63,6 +65,7 @@ export const ACCOUNT_EVENT_TYPES = [
   "smtp_unconfirmed",
   "smtp_confirmed",
   "job_retried",
+  "site_removed",
 ] as const;
 export type AccountEventType = (typeof ACCOUNT_EVENT_TYPES)[number];
 
@@ -111,13 +114,17 @@ export const workerReport = pgTable(
   (table) => [check("worker_report_one_row", sql`${table.id} = 1`)],
 );
 
-/** The last error of each outside provider: its kind only, never what it answered. */
+/**
+ * The last error of each outside provider: its kind only, never what it answered. `pausedAt`: the error will not go away by
+ * itself, so nothing asks this provider until a person acts.
+ */
 export const providerError = pgTable(
   "provider_error",
   {
     provider: text("provider").primaryKey(),
     code: text("code").notNull(),
     at: instant("at").defaultNow().notNull(),
+    pausedAt: instant("paused_at"),
   },
   (table) => [check("provider_error_code_check", sql`${table.code} ~ '^\\w{1,40}$'`)],
 );
