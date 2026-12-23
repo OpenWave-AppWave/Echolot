@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **providers:** one client for DataForSEO and the screen that connects it ([#10](https://github.com/OpenWave-AppWave/Echolot/issues/10))
+
+### Features
+
+* **providers:** one client for DataForSEO and the screen that connects it ([#10](https://github.com/OpenWave-AppWave/Echolot/issues/10)) ([b6e800b](https://github.com/OpenWave-AppWave/Echolot/commit/b6e800b568439b5e3291d5a5f82bddd369423740))
+
 ## 0.1.0 (2026-12-23)
 
 
