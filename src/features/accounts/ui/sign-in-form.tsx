@@ -22,10 +22,12 @@ export function SignInForm({ next }: { next: string }) {
     setError(null);
     let retryAfter: string | null = null;
     // Through the HTTP endpoint, not a Server Action: only HTTP requests are rate limited.
-    const { error } = await authClient.signIn.email(
-      { email: String(form.get("email")).trim().toLowerCase(), password: String(form.get("password")) },
-      { onError: (context) => void (retryAfter = context.response.headers.get("X-Retry-After")) },
-    );
+    const { error } = await authClient.signIn
+      .email(
+        { email: String(form.get("email")).trim().toLowerCase(), password: String(form.get("password")) },
+        { onError: (context) => void (retryAfter = context.response.headers.get("X-Retry-After")) },
+      )
+      .catch(() => ({ error: { status: 0 } }));
     if (!error) {
       router.replace(next);
       router.refresh();
@@ -42,8 +44,8 @@ export function SignInForm({ next }: { next: string }) {
       <Field id="email" name="email" type="email" autoComplete="username" required maxLength={254} label={t("common.email")} />
       <Field id="password" name="password" type="password" autoComplete="current-password" required maxLength={128} label={t("common.password")} reveal />
       {error && <FormMessage error={error} />}
-      <Button pending={pending} type="submit">
-        {pending ? t("signIn.submitting") : t("signIn.submit")}
+      <Button pending={pending} pendingLabel={t("signIn.submitting")} type="submit">
+        {t("signIn.submit")}
       </Button>
       <Link href="/forgot-password" className="justify-self-center text-sm text-text-secondary underline-offset-2 hover:underline">
         {t("signIn.forgot")}

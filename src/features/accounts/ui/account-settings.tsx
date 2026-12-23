@@ -9,7 +9,8 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { smtpStatus } from "../mail-server";
 import { sessionsOf } from "../members";
 import { describeUserAgent } from "../user-agent";
-import { EndSessionButton, PasswordForm, ProfileForm } from "./account-forms";
+import { PasswordForm, ProfileForm } from "./account-forms";
+import { EndSessionButton } from "./row-button";
 
 export async function AccountSettings({ by, name, email }: { by: SignedIn; name: string; email: string }) {
   const [t, theme, format, sessions, mail] = await Promise.all([getTranslations("settings.account"), getTranslations("theme"), getFormatter(), withoutQueryValues(sessionsOf(by.id)), smtpStatus()]);

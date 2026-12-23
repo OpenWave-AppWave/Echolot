@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { Result } from "@/platform/auth/access";
 import { authClient } from "@/platform/auth/auth-client";
 import { acceptInviteAction, resetPasswordAction } from "../actions/public";
+import { settle } from "./settle";
 
 /** What an invite and a reset link share: use the link up with a new password, then sign in with it. */
 function LinkForm({ email, submit, labels, children }: { email: string; submit: (form: FormData, password: string) => Promise<Result<{ email: string }>>; labels: { idle: string; busy: string }; children: ReactNode }) {
@@ -23,14 +24,14 @@ function LinkForm({ email, submit, labels, children }: { email: string; submit: 
     const password = String(form.get("password"));
     setPending(true);
     setError(null);
-    const result = await submit(form, password).catch(() => ({ ok: false, error: "generic" }) as const);
+    const result = await settle(submit)(form, password);
     if (!result.ok) {
       setPending(false);
       setError(t(`errors.${result.error}`));
       return;
     }
     // When this fails, the start page asks for the sign-in.
-    await authClient.signIn.email({ email: result.email, password });
+    await authClient.signIn.email({ email: result.email, password }).catch(() => {});
     router.replace("/");
     router.refresh();
   }
@@ -40,8 +41,8 @@ function LinkForm({ email, submit, labels, children }: { email: string; submit: 
       <Field id="email" type="email" value={email} readOnly autoComplete="username" label={t("common.email")} />
       {children}
       {error && <FormMessage error={error} />}
-      <Button pending={pending} type="submit">
-        {pending ? labels.busy : labels.idle}
+      <Button pending={pending} pendingLabel={labels.busy} type="submit">
+        {labels.idle}
       </Button>
     </form>
   );

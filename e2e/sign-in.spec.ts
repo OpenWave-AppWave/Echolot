@@ -10,6 +10,19 @@ test("an unknown email and a wrong password get the same message", async ({ page
   await expectSignedIn(page, member.name);
 });
 
+test("without a connection the form says so and can be sent again", async ({ page, context }) => {
+  const member = createMember("offline");
+  await page.goto("/sign-in");
+  await context.setOffline(true);
+  await page.getByLabel("Email").fill(member.email);
+  await page.getByLabel("Password", { exact: true }).fill(member.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(formAlert(page)).toHaveText("Something went wrong. Try again.");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expectSignedIn(page, member.name);
+});
+
 for (const next of ["https%3A%2F%2Fevil.example%2F", "%2F.%2F%2Fevil.example%2F"])
   test(`an address outside the app (${decodeURIComponent(next)}) leads to the home page`, async ({ page, baseURL }) => {
     await signIn(page, createMember("redirect"), { path: `/sign-in?next=${next}` });

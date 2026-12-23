@@ -28,7 +28,8 @@ describe("two admins at once", () => {
       const left = (await Promise.all([row(a), row(b)])).filter((p) => p.role === "admin" && !p.deactivatedAt);
       expect(left).toHaveLength(1);
     }
-  });
+    // Two hundred accounts with hashed passwords take about 30 s, more on a busy machine.
+  }, 180_000);
 
   it("acting on each other in different ways does not deadlock", async () => {
     const [a, b] = [await person("a"), await person("b")];

@@ -14,20 +14,20 @@ import { changeRole, deactivateMember, mailName, reactivateMember } from "../mem
 import { newTemporaryPassword, setTemporaryPassword } from "../passwords";
 import { ownPassword, personId } from "./input";
 
-export type InviteState = { error?: string; email?: string; role?: Role; link?: string; expiresAt?: string; mailed?: boolean; mailError?: string };
+export type InviteState = { error?: string; email?: string; link?: string; expiresAt?: string; mailed?: boolean; mailError?: string };
 
 const PAGE = "/settings/team";
 const role = z.enum(ROLES);
 
-export async function createInviteAction(_state: InviteState, form: FormData): Promise<InviteState> {
+export async function createInviteAction(form: FormData): Promise<InviteState> {
   const session = await requireAdmin();
   const given = role.safeParse(form.get("role"));
   if (!given.success) return { error: "generic" };
   const email = z.email().max(254).safeParse(String(form.get("email") ?? "").trim());
-  if (!email.success) return { error: "invalid_email", role: given.data };
+  if (!email.success) return { error: "invalid_email" };
   const password = ownPassword.parse(form.get("ownPassword"));
   const result = await withoutQueryValues(adminChange<{ token: string; expiresAt: Date }>(signedIn(session), { password, shared: true }, (step) => createInvite(step, email.data, given.data)));
-  if (!result.ok) return { error: result.error, email: email.data, role: given.data };
+  if (!result.ok) return { error: result.error };
   revalidatePath(PAGE);
   // Built from the configured public URL, never from the Host header (no poisoned links).
   const link = new URL(`/invite/${result.token}`, process.env.BETTER_AUTH_URL).toString();

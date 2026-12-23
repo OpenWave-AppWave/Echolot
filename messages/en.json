@@ -246,7 +246,7 @@
       "lastSignIn": "Last sign-in",
       "actions": "Actions",
       "actionsFor": "Actions for {name}",
-      "needsPassword": "Temporary password no longer works: set a new one",
+      "needsPassword": "Needs a new password",
       "active": "Active",
       "deactivated": "No access",
       "deactivatedTitle": "Without access ({count})"
@@ -281,7 +281,7 @@
       "target": "Concerns",
       "when": "When",
       "system": "System",
-      "help": "The newest 50 entries. Nobody can change or delete them.",
+      "help": "The latest 50 entries, and accounts to check from the last 30 days. Nobody can change or delete them.",
       "cli": "Command line",
       "types": {
         "member_created": "Account created",
@@ -305,7 +305,6 @@
       }
     },
     "ownPassword": "Your Echolot password",
-    "description": "Who can sign in to this instance.",
     "readOnly": "Admins invite people and change access.",
     "roles": {
       "admin": "Admin",
@@ -345,7 +344,7 @@
     "title": "Mail server",
     "intro": "Echolot sends invites and password reset links through it. Use a transactional service or a mailbox meant for this.",
     "on": "Works",
-    "off": "Not set: invites and reset links are not emailed",
+    "off": "Not set: invites and reset links are not emailed.",
     "waits": "Waits for confirmation",
     "savedBy": "{name} answers for it since {date}.",
     "fields": {
@@ -411,7 +410,8 @@
       "name": "Provider",
       "mail": "Mail server"
     },
-    "unknownError": "unknown error, see the worker log"
+    "unknownError": "unknown error, see the worker log",
+    "asOf": "Queue as of {when}."
   },
   "errors": {
     "generic": "Something went wrong. Try again.",

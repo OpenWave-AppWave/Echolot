@@ -87,10 +87,10 @@ export async function clearSmtp(by: SignedIn, ownPassword: string): Promise<Resu
 
 /**
  * Tells every active admin, through the server the instance had until now, that mail goes another way (`host`) or nowhere
- * (null): the one place whoever changed it does not hold. Best effort; nothing when nobody answered for that server.
+ * (null): the one place whoever changed it does not hold. Best effort. Also through a server that waits for confirmation:
+ * whoever changes it could have put it in that state a moment earlier, and the notice carries no link that lets anybody in.
  */
 async function tellAdmins(before: StoredServer, actorId: string, host: string | null) {
-  if (!before.trusted) return;
   const admins = await db
     .select({ id: user.id, name: user.name, email: user.email, locale: user.locale })
     .from(user)

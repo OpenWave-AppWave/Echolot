@@ -177,7 +177,7 @@
   "nav": {
     "home": "Start",
     "settings": "Ustawienia",
-    "signOutFailed": "Nadal trwa Twoja sesja: serwer nie odpowiedział. Spróbuj ponownie."
+    "signOutFailed": "Nie udało się wylogować: serwer nie odpowiedział. Spróbuj ponownie."
   },
   "settings": {
     "title": "Ustawienia",
@@ -196,13 +196,13 @@
       "changePassword": "Zmień hasło",
       "languageHelp": "Dotyczy całego interfejsu na wszystkich urządzeniach.",
       "passwordTitle": "Hasło",
-      "passwordHelp": "Co najmniej 12 znaków. Pozostałe sesje i otwarte zaproszenia od Ciebie się zakończą.",
-      "passwordChanged": "Hasło zmienione. Pozostałe sesje i otwarte zaproszenia się zakończyły.",
+      "passwordHelp": "Co najmniej 12 znaków. Pozostałe sesje się zakończą, a otwarte zaproszenia od Ciebie wygasną.",
+      "passwordChanged": "Hasło zmienione. Pozostałe sesje się zakończyły, a otwarte zaproszenia wygasły.",
       "mailWaits": "Poczta systemowa czeka na Ciebie: odpowiadasz za jej serwer, więc zatrzymała się razem ze starym hasłem. <link>Potwierdź go</link>.",
       "appearance": "Język i motyw",
       "themeHelp": "Motyw zapisuje się w tej przeglądarce.",
       "sessions": {
-        "title": "Gdzie trwa Twoja sesja",
+        "title": "Aktywne sesje",
         "help": "Zakończ sesję, której nie rozpoznajesz, a potem zmień hasło.",
         "device": "Przeglądarka",
         "since": "Początek",
@@ -237,7 +237,7 @@
       },
       "help": "Link działa raz, przez 48 godzin. Ta instancja nie wysyła e-maili, więc przekaż go samodzielnie.",
       "helpMail": "Wyślemy link e-mailem i pokażemy go tutaj. Działa raz, przez 48 godzin.",
-      "mailFailed": "E-mail nie wyszedł ({reason}). Przekaż link samodzielnie."
+      "mailFailed": "Nie udało się wysłać e-maila ({reason}). Przekaż link samodzielnie."
     },
     "members": {
       "title": "Członkowie",
@@ -245,15 +245,15 @@
       "status": "Status",
       "lastSignIn": "Ostatnie logowanie",
       "actions": "Akcje",
-      "actionsFor": "Akcje dla {name}",
-      "needsPassword": "Hasło tymczasowe już nie działa: nadaj nowe",
+      "actionsFor": "Akcje: {name}",
+      "needsPassword": "Wymaga nowego hasła",
       "active": "Aktywne",
       "deactivated": "Bez dostępu",
       "deactivatedTitle": "Bez dostępu ({count})"
     },
     "temporaryPassword": {
       "action": "Ustaw hasło tymczasowe",
-      "title": "Hasło tymczasowe dla {name}",
+      "title": "Hasło tymczasowe: {name}",
       "confirm": "Ustaw hasło",
       "result": "Przekaż to hasło: {name}. Widać je tylko teraz, działa przez {hours} godziny.",
       "body": "Wszystkie sesje tej osoby się zakończą, a jej otwarte zaproszenia przestaną działać. W ciągu {hours} godzin musi się zalogować tym hasłem i ustawić własne."
@@ -261,7 +261,7 @@
     "reactivate": {
       "title": "Przywrócić dostęp: {name}?",
       "action": "Przywróć dostęp",
-      "body": "Ta osoba wróci z rolą {role} i dawnym hasłem. Jeśli może je znać ktoś jeszcze, zaraz potem nadaj jej hasło tymczasowe."
+      "body": "Ta osoba odzyska dostęp. Rola: {role}, hasło: dotychczasowe. Jeśli może je znać ktoś jeszcze, zaraz potem nadaj jej hasło tymczasowe."
     },
     "invites": {
       "title": "Otwarte zaproszenia",
@@ -281,7 +281,7 @@
       "target": "Dotyczy",
       "when": "Kiedy",
       "system": "System",
-      "help": "Najnowsze 50 wpisów. Nikt nie może ich zmienić ani usunąć.",
+      "help": "Najnowsze 50 wpisów oraz konta do sprawdzenia z ostatnich 30 dni. Nikt nie może ich zmienić ani usunąć.",
       "cli": "Wiersz poleceń",
       "types": {
         "member_created": "Konto utworzone",
@@ -305,7 +305,6 @@
       }
     },
     "ownPassword": "Twoje hasło do Echolot",
-    "description": "Kto może się zalogować do tej instancji.",
     "readOnly": "Zapraszaniem i dostępem zajmują się administratorzy.",
     "roles": {
       "admin": "Administrator",
@@ -345,7 +344,7 @@
     "title": "Serwer poczty",
     "intro": "Echolot wysyła przez niego zaproszenia i linki do zmiany hasła. Użyj usługi transakcyjnej albo skrzynki przeznaczonej do tego.",
     "on": "Działa",
-    "off": "Nie ustawiono: zaproszenia i linki do zmiany hasła nie są wysyłane",
+    "off": "Nie ustawiono: zaproszenia i linki do zmiany hasła nie są wysyłane.",
     "waits": "Czeka na potwierdzenie",
     "savedBy": "Odpowiada za niego {name} od {date}.",
     "fields": {
@@ -385,10 +384,10 @@
   },
   "instance": {
     "title": "Praca w tle",
-    "running": "Praca w tle działa. Ostatni meldunek: <b>{when}</b>.",
-    "silent": "Praca w tle milczy od <b>{when}</b>. Nic nie jest mierzone ani wysyłane. Sprawdź kontener worker i jego logi.",
-    "never": "Worker jeszcze się nie zameldował. Uruchom kontener worker.",
-    "startedAt": "Worker działa od",
+    "running": "Proces w tle działa. Ostatni sygnał: <b>{when}</b>.",
+    "silent": "Proces w tle nie odpowiada od <b>{when}</b>. Nic nie jest mierzone ani wysyłane. Sprawdź kontener worker i jego logi.",
+    "never": "Proces w tle jeszcze się nie uruchomił. Uruchom kontener worker.",
+    "startedAt": "Proces działa od",
     "waiting": "Zadania w kolejce",
     "active": "Zadania w toku",
     "failedCount": "Nieudane w ostatnich 7 dniach",
@@ -411,7 +410,8 @@
       "name": "Dostawca",
       "mail": "Serwer poczty"
     },
-    "unknownError": "nieznany błąd, zobacz log workera"
+    "unknownError": "nieznany błąd, szczegóły w logach kontenera worker",
+    "asOf": "Stan kolejki z {when}."
   },
   "errors": {
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",

@@ -25,7 +25,9 @@ test("@screen:team @screen:invite an invite makes one account with its role and 
   const email = uniqueEmail("invitee");
   await invite(page, "not-the-right-one", email, "Admin");
   await expect(page.getByText("Wrong password.")).toBeVisible();
-  await invite(page, admin.password, email, "Admin");
+  // The chosen role is still there, so the next try invites with it.
+  await expect(page.getByRole("combobox", { name: "Role" })).toHaveText("Admin");
+  await invite(page, admin.password, email);
   const link = await linkFor(page, email);
   await invite(page, admin.password, email);
   await expect(page.getByText("There is already an open invite for this address.")).toBeVisible();
@@ -55,9 +57,14 @@ test("a withdrawn invite no longer works", async ({ page, browser }) => {
   const email = uniqueEmail("revoked");
   await invite(page, admin.password, email);
   const link = await linkFor(page, email);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: `Withdraw the invite for ${email}` })).toBeVisible();
+  // The whole table fits: nothing of it is off to the side.
+  expect(await page.getByRole("table").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.parentElement!.clientWidth).length)).toBe(0);
   await page.getByRole("button", { name: `Withdraw the invite for ${email}` }).click();
   await expect(toast(page, "Invite withdrawn")).toBeVisible();
   await expect(page.getByRole("button", { name: `Withdraw the invite for ${email}` })).toHaveCount(0);
+  await expect(page.locator("#main")).toBeFocused();
   const invitee = await newUserPage(browser);
   await invitee.goto(link);
   await expect(invitee.getByRole("heading", { name: "Invite no longer valid" })).toBeVisible();
@@ -105,9 +112,14 @@ test("removing access signs the person out everywhere; restoring gives it back",
   await signIn(theirs, target);
   await expectSignedIn(theirs, target.name);
   await memberAction(page, target.name, "Remove access");
+  await expect(page.getByRole("alertdialog")).toContainText(target.email);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: `Actions for ${target.name}` })).toBeFocused();
+  await memberAction(page, target.name, "Remove access");
   await own(page).fill(admin.password);
   await page.getByRole("button", { name: "Remove access" }).click();
-  await expect(page.getByRole("row", { name: new RegExp(target.name) }).getByText("No access", { exact: true })).toBeVisible();
+  await expect(page.getByRole("row", { name: new RegExp(target.name) }).getByText("No access", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator("#main")).toBeFocused();
   await theirs.reload();
   await expect(theirs).toHaveURL(/\/sign-in/);
   await signIn(theirs, target, { expectSuccess: false });
@@ -116,7 +128,7 @@ test("removing access signs the person out everywhere; restoring gives it back",
   await memberAction(page, target.name, "Restore access");
   await own(page).fill(admin.password);
   await page.getByRole("button", { name: "Restore access" }).click();
-  await expect(page.getByRole("row", { name: new RegExp(target.name) }).getByText("Active", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("row", { name: new RegExp(target.name) }).getByText("Active", { exact: true }).filter({ visible: true })).toBeVisible();
   const again = await newUserPage(browser);
   await signIn(again, target);
   await expectSignedIn(again, target.name);

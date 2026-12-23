@@ -52,5 +52,5 @@ export async function accountEvents() {
       .limit(50);
   const [events, notices] = await Promise.all([latest(), latest(and(eq(accountEvent.type, "accounts_to_check"), sql`${accountEvent.createdAt} > now() - interval '30 days'`))]);
   const shown = new Set(events.map((e) => e.id));
-  return [...events, ...notices.filter((e) => !shown.has(e.id))];
+  return [...events, ...notices.filter((e) => !shown.has(e.id))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

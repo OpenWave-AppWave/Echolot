@@ -9,7 +9,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { providerErrors } from "@/platform/providers/errors";
 import { lastWorkerReport, queueFigures } from "@/platform/runs/status";
 import { smtpStatus } from "../mail-server";
-import { RetryButton } from "./retry-button";
+import { RetryButton } from "./row-button";
 import { SmtpConfirm, SmtpForm } from "./smtp-form";
 
 export async function InstanceSettings() {
@@ -40,6 +40,7 @@ export async function InstanceSettings() {
               { key: "failed", label: t("instance.failedCount"), value: figure(queue?.failed) },
             ]}
           />
+          {queue && <p className="text-xs text-muted-foreground">{t("instance.asOf", { when: when(new Date()) })}</p>}
         </div>
       </Panel>
 

@@ -161,6 +161,17 @@ it("is saved only with one's own password, and the admins hear of it through the
   expect(new Set(carried.map((m) => m.host))).toEqual(new Set(["smtp.thief.example"]));
 });
 
+it("the admins hear of another server also when whoever saves it made the last one wait for confirmation", async () => {
+  await save(admin, "smtp.team.example");
+  // Answers for the same server, stops it with a password change of their own, then saves another.
+  await save(thief, "smtp.team.example");
+  await ends["their own password change"](thief);
+  expect(await smtpStatus()).toMatchObject({ trusted: false });
+  carried.length = 0;
+  await save(thief, "smtp.thief.example");
+  expect(caught("smtp.team.example", admin.email)).toContain("smtp.thief.example");
+});
+
 it("links that went through a server end when it is replaced or removed, not when only its sender changes", async () => {
   const links = async () => {
     await askForReset(victim.email);
