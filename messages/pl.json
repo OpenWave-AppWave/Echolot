@@ -8,8 +8,8 @@
     "en": "English"
   },
   "home": {
-    "title": "Echolot jest uruchomiony",
-    "description": "Ta wersja nie ma jeszcze żadnych funkcji."
+    "title": "Nie ma jeszcze żadnej strony",
+    "description": "Ta wersja ma konta i ustawienia. Dodawanie strony do pomiaru pojawi się w następnej."
   },
   "toast": {
     "label": "Powiadomienia",
@@ -29,7 +29,15 @@
     "copy": "Kopiuj",
     "copied": "Skopiowano",
     "close": "Zamknij",
-    "copyFailed": "Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie."
+    "copyFailed": "Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.",
+    "email": "E-mail",
+    "password": "Hasło",
+    "name": "Imię i nazwisko",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "cancel": "Anuluj",
+    "never": "nigdy",
+    "you": "Ty"
   },
   "filters": {
     "applied": "Zastosowane filtry",
@@ -108,5 +116,336 @@
     "mute": "Wycisz",
     "error": "Nie udało się odtworzyć nagrania. Odśwież stronę albo pobierz plik.",
     "seekTo": "Odtwórz od {time}"
+  },
+  "authBrand": {
+    "title": "Sprawdź, czy asystenci AI znajdują, czytają i cytują stronę."
+  },
+  "signIn": {
+    "title": "Zaloguj się",
+    "submit": "Zaloguj",
+    "submitting": "Logowanie…",
+    "invalid": "Nieprawidłowy e-mail lub hasło.",
+    "tooMany": "Za dużo prób. Spróbuj ponownie za {seconds} s.",
+    "forgot": "Nie pamiętasz hasła?",
+    "subtitle": "Konto dostajesz z zaproszenia od administratora tej instancji."
+  },
+  "passwordReset": {
+    "title": "Reset hasła",
+    "subtitle": "Podaj adres e-mail konta. Jeśli należy do członka zespołu, wyślemy link do ustawienia nowego hasła.",
+    "send": "Wyślij link",
+    "sending": "Wysyłanie…",
+    "sent": "Jeśli ten adres należy do konta Echolot, link jest w drodze. Działa raz, przez 1 godzinę. Sprawdź też spam.",
+    "toSignIn": "Wróć do logowania",
+    "resetTitle": "Ustaw nowe hasło",
+    "newPassword": "Nowe hasło",
+    "repeat": "Powtórz nowe hasło",
+    "save": "Zapisz i zaloguj",
+    "saving": "Zapisywanie…",
+    "invalidTitle": "Link jest już nieważny",
+    "invalidBody": "Link został użyty, zastąpiony nowszym albo ma więcej niż 1 godzinę.",
+    "again": "Poproś o nowy link",
+    "mail": {
+      "subject": "Reset hasła do Echolot",
+      "body": "Ktoś (mamy nadzieję, że Ty) poprosił o reset hasła do Twojego konta Echolot.\n\nUstaw nowe hasło tutaj. Link działa raz, przez 1 godzinę:\n{url}\n\nJeśli to nie Ty, zignoruj tę wiadomość: hasło się nie zmieni.",
+      "preheader": "Link do ustawienia nowego hasła, ważny 1 godzinę.",
+      "heading": "Ustaw nowe hasło",
+      "intro": "Ktoś (mamy nadzieję, że Ty) poprosił o reset hasła do Twojego konta Echolot. Link poniżej działa raz, przez 1 godzinę.",
+      "button": "Ustaw nowe hasło",
+      "fallback": "Przycisk nie działa? Wklej ten adres do przeglądarki:",
+      "ignore": "Jeśli to nie Ty, zignoruj tę wiadomość: hasło się nie zmieni."
+    },
+    "notConfigured": "Ta instancja nie wysyła teraz e-maili, więc nie dostaniesz linku. Poproś administratora o hasło tymczasowe.",
+    "resetSubtitle": "Zalogujemy Cię tutaj, a wszystkie inne sesje tego konta się zakończą. Otwarte zaproszenia od Ciebie przestaną działać."
+  },
+  "newPassword": {
+    "title": "Ustaw nowe hasło",
+    "submit": "Ustaw hasło",
+    "body": "To było hasło tymczasowe. Ustaw własne, żeby przejść dalej."
+  },
+  "invite": {
+    "title": "Dołącz do Echolot",
+    "subtitle": "Zaproszenie dla {email}",
+    "submit": "Utwórz konto",
+    "submitting": "Tworzenie konta…",
+    "passwordHelp": "Co najmniej 12 znaków.",
+    "invalidTitle": "Zaproszenie nieważne",
+    "signedInBody": "Wyloguj się, aby przyjąć zaproszenie na inne konto.",
+    "toSignIn": "Przejdź do logowania",
+    "invalidBody": "Link został użyty, wycofany albo wygasł. Poproś administratora o nowy.",
+    "signedInTitle": "Zalogowane konto: {email}"
+  },
+  "nav": {
+    "home": "Start",
+    "settings": "Ustawienia",
+    "signOutFailed": "Nadal trwa Twoja sesja: serwer nie odpowiedział. Spróbuj ponownie."
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "tabs": {
+      "label": "Sekcje ustawień",
+      "account": "Konto",
+      "team": "Zespół",
+      "instance": "Instancja"
+    },
+    "account": {
+      "profile": "Profil",
+      "saved": "Zapisano.",
+      "currentPassword": "Obecne hasło",
+      "newPassword": "Nowe hasło",
+      "repeatPassword": "Powtórz nowe hasło",
+      "changePassword": "Zmień hasło",
+      "languageHelp": "Dotyczy całego interfejsu na wszystkich urządzeniach.",
+      "passwordTitle": "Hasło",
+      "passwordHelp": "Co najmniej 12 znaków. Pozostałe sesje i otwarte zaproszenia od Ciebie się zakończą.",
+      "passwordChanged": "Hasło zmienione. Pozostałe sesje i otwarte zaproszenia się zakończyły.",
+      "mailWaits": "Poczta systemowa czeka na Ciebie: odpowiadasz za jej serwer, więc zatrzymała się razem ze starym hasłem. <link>Potwierdź go</link>.",
+      "appearance": "Język i motyw",
+      "themeHelp": "Motyw zapisuje się w tej przeglądarce.",
+      "sessions": {
+        "title": "Gdzie trwa Twoja sesja",
+        "help": "Zakończ sesję, której nie rozpoznajesz, a potem zmień hasło.",
+        "device": "Przeglądarka",
+        "since": "Początek",
+        "used": "Ostatnio używana",
+        "actions": "Akcje",
+        "on": "{browser}, {system}",
+        "unknown": "Nieznana przeglądarka",
+        "this": "Ta sesja",
+        "end": "Zakończ",
+        "endFor": "Zakończ sesję: {device}",
+        "ended": "Sesja zakończona"
+      }
+    }
+  },
+  "team": {
+    "invite": {
+      "title": "Zaproś osobę",
+      "submit": "Utwórz link",
+      "created": "Link zaproszenia dla {email}",
+      "shownOnce": "Link widać tylko teraz. Ważny do {date}.",
+      "submitMail": "Wyślij zaproszenie",
+      "mailed": "Wysłano zaproszenie na {email}.",
+      "mail": {
+        "subject": "{name} zaprasza Cię do Echolot",
+        "preheader": "Załóż konto: link działa raz, przez 48 godzin.",
+        "heading": "Dołącz do Echolot",
+        "button": "Załóż konto",
+        "fallback": "Przycisk nie działa? Wklej ten adres do przeglądarki:",
+        "footer": "Link działa raz, przez 48 godzin. Nie spodziewasz się zaproszenia? Zignoruj tę wiadomość.",
+        "body": "{name} zaprasza Cię do zespołowego Echolot.\n\nZałóż konto tutaj. Link działa raz, przez 48 godzin:\n{url}\n\nNie spodziewasz się zaproszenia? Zignoruj tę wiadomość.",
+        "intro": "{name} zaprasza Cię do Echolota. Zespół sprawdza w nim, jak asystenci AI widzą strony. Załóż konto przyciskiem poniżej."
+      },
+      "help": "Link działa raz, przez 48 godzin. Ta instancja nie wysyła e-maili, więc przekaż go samodzielnie.",
+      "helpMail": "Wyślemy link e-mailem i pokażemy go tutaj. Działa raz, przez 48 godzin.",
+      "mailFailed": "E-mail nie wyszedł ({reason}). Przekaż link samodzielnie."
+    },
+    "members": {
+      "title": "Członkowie",
+      "name": "Osoba",
+      "status": "Status",
+      "lastSignIn": "Ostatnie logowanie",
+      "actions": "Akcje",
+      "actionsFor": "Akcje dla {name}",
+      "needsPassword": "Hasło tymczasowe już nie działa: nadaj nowe",
+      "active": "Aktywne",
+      "deactivated": "Bez dostępu",
+      "deactivatedTitle": "Bez dostępu ({count})"
+    },
+    "temporaryPassword": {
+      "action": "Ustaw hasło tymczasowe",
+      "title": "Hasło tymczasowe dla {name}",
+      "confirm": "Ustaw hasło",
+      "result": "Przekaż to hasło: {name}. Widać je tylko teraz, działa przez {hours} godziny.",
+      "body": "Wszystkie sesje tej osoby się zakończą, a jej otwarte zaproszenia przestaną działać. W ciągu {hours} godzin musi się zalogować tym hasłem i ustawić własne."
+    },
+    "reactivate": {
+      "title": "Przywrócić dostęp: {name}?",
+      "action": "Przywróć dostęp",
+      "body": "Ta osoba wróci z rolą {role} i dawnym hasłem. Jeśli może je znać ktoś jeszcze, zaraz potem nadaj jej hasło tymczasowe."
+    },
+    "invites": {
+      "title": "Otwarte zaproszenia",
+      "empty": "Brak otwartych zaproszeń.",
+      "email": "E-mail",
+      "createdBy": "Zaprasza",
+      "expires": "Wygasa",
+      "revoke": "Wycofaj",
+      "revokeFor": "Wycofaj zaproszenie dla {email}",
+      "revoked": "Zaproszenie wycofane"
+    },
+    "events": {
+      "title": "Historia",
+      "empty": "Brak zdarzeń.",
+      "event": "Zdarzenie",
+      "actor": "Kto",
+      "target": "Dotyczy",
+      "when": "Kiedy",
+      "system": "System",
+      "help": "Najnowsze 50 wpisów. Nikt nie może ich zmienić ani usunąć.",
+      "cli": "Wiersz poleceń",
+      "types": {
+        "member_created": "Konto utworzone",
+        "invite_accepted": "Zaproszenie przyjęte",
+        "temporary_password_set": "Hasło tymczasowe ustawione",
+        "temporary_password_ended": "Hasło tymczasowe przestało działać",
+        "password_reset_requested": "Prośba o reset hasła",
+        "password_reset": "Reset hasła przez e-mail",
+        "password_changed": "Zmiana hasła",
+        "accounts_to_check": "Konta, do których ta osoba dawała dostęp: sprawdź je",
+        "smtp_saved": "Zapisano serwer poczty systemowej",
+        "smtp_removed": "Usunięto serwer poczty systemowej",
+        "smtp_unconfirmed": "Serwer poczty czeka na potwierdzenie",
+        "smtp_confirmed": "Potwierdzono serwer poczty",
+        "invite_created": "Zaproszenie utworzone",
+        "invite_revoked": "Zaproszenie wycofane",
+        "role_changed": "Zmiana roli",
+        "member_deactivated": "Dostęp odebrany",
+        "member_reactivated": "Dostęp przywrócony",
+        "job_retried": "Ponowiono nieudane zadanie"
+      }
+    },
+    "ownPassword": "Twoje hasło do Echolot",
+    "description": "Kto może się zalogować do tej instancji.",
+    "readOnly": "Zapraszaniem i dostępem zajmują się administratorzy.",
+    "roles": {
+      "admin": "Administrator",
+      "member": "Członek"
+    },
+    "role": "Rola",
+    "roleHelp": "Administrator zarządza dostępem, kluczami i instancją. Członek pracuje na stronach.",
+    "changeRole": {
+      "toAdmin": "Nadaj rolę administratora",
+      "toMember": "Odbierz rolę administratora",
+      "titleAdmin": "Nadać rolę administratora: {name}?",
+      "titleMember": "Odebrać rolę administratora: {name}?",
+      "bodyAdmin": "Ta osoba będzie mogła zapraszać innych, odbierać dostęp, także Tobie, i zmieniać serwer poczty.",
+      "bodyMember": "Ta osoba zostaje jako członek i nie zostanie wylogowana. Jej otwarte zaproszenia i nadane przez nią hasła tymczasowe przestaną działać. Jeśli odpowiada za serwer poczty, będzie on czekał na innego administratora.",
+      "confirm": "Zmień rolę"
+    },
+    "deactivate": {
+      "action": "Odbierz dostęp",
+      "title": "Odebrać dostęp: {name}?",
+      "confirm": "Odbierz dostęp",
+      "body": "Ta osoba zostanie od razu wylogowana i nie zaloguje się ponownie. Jej otwarte zaproszenia, linki do zmiany hasła i nadane przez nią hasła tymczasowe przestaną działać. Jej praca i historia zostają."
+    }
+  },
+  "connection": {
+    "wrong_password": "nieprawidłowy login lub hasło (dla Google użyj hasła aplikacji)",
+    "host_not_found": "nie znaleziono serwera",
+    "connection_refused": "serwer odrzucił połączenie",
+    "tls_error": "błąd szyfrowania TLS lub certyfikatu",
+    "timeout": "serwer nie odpowiedział na czas",
+    "address_not_allowed": "ten adres serwera jest niedozwolony",
+    "port_not_allowed": "niedozwolony port",
+    "connection_failed": "nie udało się połączyć",
+    "not_configured": "poczta systemowa nie jest skonfigurowana",
+    "unconfirmed": "poczta systemowa czeka, aż administrator potwierdzi jej serwer"
+  },
+  "mailServer": {
+    "title": "Serwer poczty",
+    "intro": "Echolot wysyła przez niego zaproszenia i linki do zmiany hasła. Użyj usługi transakcyjnej albo skrzynki przeznaczonej do tego.",
+    "on": "Działa",
+    "off": "Nie ustawiono: zaproszenia i linki do zmiany hasła nie są wysyłane",
+    "waits": "Czeka na potwierdzenie",
+    "savedBy": "Odpowiada za niego {name} od {date}.",
+    "fields": {
+      "host": "Serwer SMTP",
+      "port": "Port",
+      "username": "Login",
+      "password": "Hasło",
+      "fromEmail": "Adres nadawcy",
+      "fromName": "Nazwa nadawcy"
+    },
+    "passwordKeep": "Zostaw puste, żeby zachować zapisane hasło (tylko dla tego samego serwera i loginu).",
+    "fromHelp": "Dostawca musi dopuszczać ten adres (zweryfikowany nadawca lub domena).",
+    "save": "Sprawdź i zapisz",
+    "saved": "Zalogowano do serwera i zapisano.",
+    "portHelp": "465 (SSL/TLS) albo 587 (STARTTLS)",
+    "removeConfirm": "Usuń serwer",
+    "ownPasswordHelp": "Przez ten serwer idą wszystkie linki do zmiany hasła, dlatego sprawdzamy, że to Ty.",
+    "confirm": {
+      "submit": "Potwierdź serwer",
+      "why": "Przez {host} nic teraz nie wychodzi. Administrator, który za niego odpowiadał, nie ma już dostępu albo roli, albo zmienił hasło. Jeśli to nadal Wasz serwer, potwierdź go swoim hasłem. Jeśli go nie znasz, zapisz poniżej inny."
+    },
+    "notice": {
+      "subject": "Echolot: zmienił się serwer poczty systemowej",
+      "changed": "{name}, {when}: ustawiono inny serwer poczty systemowej, {host}.",
+      "removed": "{name}, {when}: usunięto serwer poczty systemowej.",
+      "check": "Przez ten serwer idą linki do zmiany hasła i zaproszenia. Jeśli zespół nie planował tej zmiany, sprawdź ją teraz i zmień hasła osób, których dotyczy.",
+      "button": "Otwórz ustawienia",
+      "footer": "Wysłane do wszystkich aktywnych administratorów przez poprzedni serwer poczty."
+    },
+    "remove": "Usuń serwer",
+    "removeTitle": "Usunąć serwer poczty?",
+    "removeBody": "Zaproszenia i linki do zmiany hasła nie będą wysyłane, dopóki nie zapiszesz serwera ponownie. Wszystkie otwarte zaproszenia i linki wygasną teraz.",
+    "removed": "Serwer poczty usunięty",
+    "confirmed": "Serwer poczty potwierdzony",
+    "connection": "Nie zapisano: {reason}.",
+    "invalid": "Sprawdź pole „{field}”."
+  },
+  "instance": {
+    "title": "Praca w tle",
+    "running": "Praca w tle działa. Ostatni meldunek: <b>{when}</b>.",
+    "silent": "Praca w tle milczy od <b>{when}</b>. Nic nie jest mierzone ani wysyłane. Sprawdź kontener worker i jego logi.",
+    "never": "Worker jeszcze się nie zameldował. Uruchom kontener worker.",
+    "startedAt": "Worker działa od",
+    "waiting": "Zadania w kolejce",
+    "active": "Zadania w toku",
+    "failedCount": "Nieudane w ostatnich 7 dniach",
+    "noData": "brak danych",
+    "failed": {
+      "title": "Nieudane zadania",
+      "empty": "Brak nieudanych zadań w ostatnich 7 dniach.",
+      "recent": "Najnowsze {shown} z {count}.",
+      "job": "Zadanie",
+      "when": "Kiedy",
+      "code": "Błąd",
+      "actions": "Akcje",
+      "retry": "Ponów",
+      "retryFor": "Ponów: {job}",
+      "retried": "Zadanie znowu czeka w kolejce"
+    },
+    "providers": {
+      "title": "Ostatni błąd każdego dostawcy",
+      "empty": "Żaden dostawca nie zgłosił jeszcze błędu.",
+      "name": "Dostawca",
+      "mail": "Serwer poczty"
+    },
+    "unknownError": "nieznany błąd, zobacz log workera"
+  },
+  "errors": {
+    "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+    "invalid_email": "Podaj poprawny adres e-mail.",
+    "invalid_locale": "Nieobsługiwany język.",
+    "password_too_short": "Hasło musi mieć co najmniej 12 znaków.",
+    "password_too_long": "Hasło może mieć najwyżej 128 znaków.",
+    "password_mismatch": "Hasła się różnią.",
+    "already_member": "Ta osoba ma już konto.",
+    "invite_open": "Dla tego adresu istnieje już otwarte zaproszenie.",
+    "invite_invalid": "To zaproszenie jest już nieważne.",
+    "signed_in": "Wyloguj się, aby przyjąć zaproszenie.",
+    "same_as_temporary": "Nowe hasło musi być inne niż tymczasowe.",
+    "reset_rate_limited": "Za dużo prób. Spróbuj ponownie za 15 minut.",
+    "reset_invalid": "Link jest już nieważny. Poproś o nowy.",
+    "self": "Tej operacji nie można wykonać na własnym koncie.",
+    "not_found": "Nie znaleziono. Odśwież stronę.",
+    "unauthorized": "Twoja sesja, rola albo hasło zmieniły się w międzyczasie. Odśwież stronę.",
+    "smtp_password_required": "Podaj hasło: zmienił się serwer albo login.",
+    "smtp_changed": "Ktoś w międzyczasie zmienił serwer. Sprawdź, co jest teraz zapisane, i potwierdź jeszcze raz.",
+    "password_compromised": "To hasło wyciekło w znanych naruszeniach danych. Wybierz inne.",
+    "invalid_name": "Podaj imię i nazwisko: do 100 znaków, bez linków.",
+    "wrong_password": "Nieprawidłowe hasło.",
+    "rate_limited": "Za dużo prób. Spróbuj ponownie za 15 minut.",
+    "temporary_expired": "To hasło tymczasowe wygasło. Poproś administratora o nowe.",
+    "inactive": "Ta osoba nie ma teraz dostępu. Najpierw go przywróć.",
+    "role_changed": "Rola zmieniła się w międzyczasie. Odśwież stronę.",
+    "job_gone": "To zadanie nie jest już nieudane. Odśwież stronę.",
+    "job_waiting": "Takie samo zadanie już czeka w kolejce.",
+    "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie."
+  },
+  "notFound": {
+    "title": "Nie ma takiej strony",
+    "description": "Adres jest błędny albo strona została usunięta.",
+    "home": "Przejdź na start"
   }
 }

@@ -1,22 +1,23 @@
 import { writeFile } from "node:fs/promises";
-import { sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { db } from "@/platform/db/client";
+import { reportWorker } from "@/platform/runs/status";
+import { checkEnvironment } from "@/platform/start";
 
 // Background work runs here, in the same image as the web app.
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set");
+checkEnvironment("worker");
+const startedAt = new Date();
 
-const boss = new PgBoss(databaseUrl);
+const boss = new PgBoss(process.env.DATABASE_URL!);
 boss.on("error", (error) => console.error("pg-boss error", error instanceof Error ? error.message : error));
 await boss.start();
 console.log("worker ready");
 
-// Heartbeat for the container healthcheck (compose.yaml): rewritten every 30 s while the database answers.
+// Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).
 const HEARTBEAT_FILE = "/tmp/worker-heartbeat";
 async function heartbeat() {
   try {
-    await db.execute(sql`select 1`);
+    await reportWorker(startedAt);
     await writeFile(HEARTBEAT_FILE, new Date().toISOString());
   } catch {
     console.error("worker heartbeat failed: the database does not answer");

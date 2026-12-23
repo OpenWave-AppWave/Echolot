@@ -17,9 +17,9 @@ FROM base AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY --from=build /app/dist/worker.mjs /app/dist/migrate.mjs ./
+COPY --from=build /app/dist/worker.mjs /app/dist/migrate.mjs /app/dist/cli.mjs /app/src/platform/net/limit-requests.cjs ./
 COPY --from=build /app/drizzle ./drizzle
 USER node
 EXPOSE 3000
 # Migrations run before the server starts; there is a single web container.
-CMD ["sh", "-c", "node migrate.mjs && exec node server.js"]
+CMD ["sh", "-c", "node migrate.mjs && exec node --require ./limit-requests.cjs server.js"]

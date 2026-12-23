@@ -18,12 +18,14 @@ Wczesny etap prac. Nie ma jeszcze wydania i nic tutaj nie nadaje się do użycia
 
 Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
 
-1. Skopiuj `.env.example` do `.env`. Ustaw `POSTGRES_PASSWORD`, wpisz to samo hasło w `DATABASE_URL` i odkomentuj
-   `COMPOSE_FILE`.
+1. Skopiuj `.env.example` do `.env`. Ustaw `POSTGRES_PASSWORD`, wpisz to samo hasło w `DATABASE_URL`, uzupełnij
+   `BETTER_AUTH_SECRET` i `ENCRYPTION_KEYS` według komentarzy w pliku i odkomentuj `COMPOSE_FILE`.
 2. Uruchom `docker compose up --build -d --wait`.
-3. Otwórz <http://localhost:3004>. Strona informuje, że Echolot jest uruchomiony. Funkcji jeszcze nie ma.
+3. Załóż konto: `docker compose exec web node cli.mjs create-member --email ty@example.com --name "Imię Nazwisko"`.
+4. Otwórz <http://localhost:3004> i zaloguj się. Działają konta, role i ustawienia. Dodawanie strony będzie następne.
 
-Zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:
+Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md), polecenia:
+[docs/reference/cli.md](docs/reference/cli.md), zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:
 [AGENTS.md](AGENTS.md) (po angielsku).
 
 ## Współtworzenie

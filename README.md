@@ -20,12 +20,14 @@ Early development. There is no release yet and nothing here is ready to run in p
 
 You need Docker, Node 24 or newer and pnpm 12 (through corepack).
 
-1. Copy `.env.example` to `.env`. Set `POSTGRES_PASSWORD`, put the same password in `DATABASE_URL` and uncomment
-   `COMPOSE_FILE`.
+1. Copy `.env.example` to `.env`. Set `POSTGRES_PASSWORD`, put the same password in `DATABASE_URL`, fill in
+   `BETTER_AUTH_SECRET` and `ENCRYPTION_KEYS` as its comments show and uncomment `COMPOSE_FILE`.
 2. Run `docker compose up --build -d --wait`.
-3. Open <http://localhost:3004>. The page says that Echolot is running; there are no features yet.
+3. Make your account: `docker compose exec web node cli.mjs create-member --email you@example.com --name "Your Name"`.
+4. Open <http://localhost:3004> and sign in. Accounts, roles and settings work; adding a site comes next.
 
-Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:
+Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md). Commands:
+[docs/reference/cli.md](docs/reference/cli.md). Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:
 [AGENTS.md](AGENTS.md).
 
 ## Contributing

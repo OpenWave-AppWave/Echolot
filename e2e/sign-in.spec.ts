@@ -1,0 +1,37 @@
+import { createMember, expect, expectSignedIn, formAlert, newUserPage, signIn, test } from "./fixtures";
+
+test("an unknown email and a wrong password get the same message", async ({ page }) => {
+  const member = createMember("generic");
+  for (const given of [{ email: member.email, password: "wrong-password-123" }, { email: `nobody.${member.email}`, password: member.password }]) {
+    await signIn(page, given, { expectSuccess: false });
+    await expect(formAlert(page)).toHaveText("Invalid email or password.");
+  }
+  await signIn(page, { email: `  ${member.email.toUpperCase()} `, password: member.password });
+  await expectSignedIn(page, member.name);
+});
+
+for (const next of ["https%3A%2F%2Fevil.example%2F", "%2F.%2F%2Fevil.example%2F"])
+  test(`an address outside the app (${decodeURIComponent(next)}) leads to the home page`, async ({ page, baseURL }) => {
+    await signIn(page, createMember("redirect"), { path: `/sign-in?next=${next}` });
+    await expect(page).toHaveURL(`${baseURL}/`);
+  });
+
+test("a form sent before the page's scripts run never puts the password in the address", async ({ browser }) => {
+  const page = await newUserPage(browser, { javaScriptEnabled: false });
+  await page.goto("/sign-in");
+  await page.locator("#email").fill("someone@example.com");
+  await page.locator("#password").fill("a-secret-password-1");
+  await page.locator("form button[type=submit]").click();
+  await page.waitForLoadState();
+  expect(page.url()).not.toContain("secret");
+});
+
+test("a fourth try within 10 seconds is refused", async ({ page }) => {
+  await page.goto("/sign-in");
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    await page.getByLabel("Email").fill("nobody@example.com");
+    await page.getByLabel("Password", { exact: true }).fill(`wrong-password-${attempt}`);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(formAlert(page)).toHaveText(attempt < 4 ? "Invalid email or password." : /^Too many attempts\. Try again in \d+ s\.$/);
+  }
+});

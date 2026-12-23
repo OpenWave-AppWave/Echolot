@@ -3,5 +3,19 @@
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | yes | PostgreSQL 18 connection string, used by the web app, the worker and the migrations |
+| `BETTER_AUTH_SECRET` | web app | Signs session cookies: at least 32 random characters, `openssl rand -base64 32`. A new value signs everybody out |
+| `BETTER_AUTH_URL` | web app | Public address of the app without a path: `https://echolot.example.com`. Plain `http` is accepted for `localhost` only |
+| `ENCRYPTION_KEYS` | web app | Encrypts stored passwords and keys. `<id>:<base64 of 32 bytes>`, several separated by commas |
 | `POSTGRES_PASSWORD` | local only | Password of the database that `compose.dev.yaml` starts |
+| `INSECURE_MAIL_TEST_HOSTS` | tests only | Mail servers that may have a private address and a self-signed certificate. The app refuses to start with it anywhere but on `localhost` |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |
+
+The web app checks its variables when it starts and stops with a message that names what is missing, never its value.
+
+## Encryption keys
+
+Make one with `echo "k1:$(openssl rand -base64 32)"`. Keep a copy outside the server: without the key the stored mail
+server password cannot be read and has to be typed again.
+
+To change the key, put the new one first and keep the old one: `k2:<new>,k1:<old>`. New values use the first key, older
+ones stay readable while their key is listed.
