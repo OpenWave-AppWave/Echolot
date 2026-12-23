@@ -231,8 +231,8 @@ async function readyTasks(login: Login, endpoint: Endpoint): Promise<string[]> {
  * Nothing to store this time. After the limit the order ends, with its cost, so that its run ends too. A trouble that says
  * nothing about this answer may pass, so the answer is given up only when the provider no longer keeps it.
  */
-async function notYet(call: Call, now: Date, code: string, limitMs = KEPT_MS) {
-  if (now.getTime() - call.createdAt.getTime() > limitMs) await settle(call, { state: "failed", code });
+async function notYet(call: Call, now: Date, code: string, limitMs = KEPT_MS, received?: Received) {
+  if (now.getTime() - call.createdAt.getTime() > limitMs) await settle(call, { state: "failed", code }, received);
   else await withoutQueryValues(db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered"))));
 }
 
@@ -254,9 +254,9 @@ async function fetchOrder(login: Login, call: Call, now: Date) {
       if (!(error instanceof StepError)) throw error;
     });
     // Only an answer that arrived and cannot be read is about this order; a gateway in trouble answers with its own status.
-    return notYet(call, now, opened.code, received.httpStatus === 200 && opened.code === "not_understood" ? LOST_AFTER_MS : KEPT_MS);
+    return notYet(call, now, opened.code, received.httpStatus === 200 && opened.code === "not_understood" ? LOST_AFTER_MS : KEPT_MS, received);
   }
-  if (!opened.tasks[0]) return notYet(call, now, "not_understood", LOST_AFTER_MS);
+  if (!opened.tasks[0]) return notYet(call, now, "not_understood", LOST_AFTER_MS, received);
   const [task] = opened.tasks;
   // It was charged when it was ordered, whatever the answer repeats: a failure is no reason to pay again.
   const cost = call.cost === null ? task.cost : Number(call.cost);

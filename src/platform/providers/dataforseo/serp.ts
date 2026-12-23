@@ -46,6 +46,8 @@ function block(name: BlockName, answer: Answer<"google_results">, page: z.infer<
   if (!page?.items) return { state: "unknown" };
   const found = page.items.filter(({ type }) => type === name);
   const items = found.flatMap((item) => BLOCKS[name].safeParse(item).data ?? []);
+  // A row that cannot be read may be the site that is looked for.
+  if (items.length < found.length) return { state: "unknown" };
   // One that Google fills in later comes empty unless it was asked for.
   const usable = name === "ai_overview" ? (items as z.infer<(typeof BLOCKS)["ai_overview"]>[]).filter((item) => item.markdown || item.references?.length) : items;
   if (usable.length) return { state: "present", items: usable };

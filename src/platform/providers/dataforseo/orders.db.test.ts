@@ -201,7 +201,7 @@ describe("when the provider fails", () => {
     expect(await calls(siteId)).toMatchObject([{ state: "ordered" }]);
     fake.control({ raw: { status: 200, text: "not json" } });
     await collectOrders(inHours(81));
-    expect(await calls(siteId)).toMatchObject([{ state: "failed", code: "not_understood", cost: "0.0012" }]);
+    expect(await calls(siteId)).toMatchObject([{ state: "failed", code: "not_understood", cost: "0.0012", rawResponseId: expect.any(String) }]);
     await execute(runId, asking(1));
     expect(await stateOf(runId)).toMatchObject({ status: "failed", error: "not_understood" });
   });

@@ -54,6 +54,8 @@ describe("[R.4] an answer counts only for what was asked", () => {
     [{ items_count: 12, items: "none" }, {}, "failed", "not_understood"],
     [{ items_count: 12, items: undefined }, {}, "failed", "not_understood"],
     [{ items_count: null, items: null }, {}, "failed", "not_understood"],
+    [{ items_count: 19 }, {}, "failed", "not_understood"],
+    [{ items_count: 0, items: null, item_types: ["organic"] }, {}, "failed", "not_understood"],
     [{ items_count: 12, items: [] }, {}, "failed", "not_understood"],
     [{ items_count: null, items: [] }, {}, "failed", "not_understood"],
     [{}, { result: null }, "failed", "not_understood"],
@@ -64,7 +66,7 @@ describe("[R.4] an answer counts only for what was asked", () => {
 
   it("no results are an answer without a number, and a partial one stays partial", () => {
     expect(judge(good({}, { status_code: 40102, result: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
-    expect(judge(good({ items_count: 0, items: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
+    expect(judge(good({ items_count: 0, items: null, item_types: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
     expect(judge(good({}, { status_code: 40102, result: null }), asked).returnedLocation).toBe(2616);
     expect(judge(good({}, { status_code: 40102, result: null, data: null }), asked)).toMatchObject({ state: "empty", returnedLocation: null });
     expect(judge(good({}, { status_code: 40106 }), asked)).toMatchObject({ state: "partial", code: "partial" });
@@ -87,6 +89,12 @@ describe("[D.3] one read serves every receiver", () => {
     const serp = readSerp(answer());
     for (const [name, block] of Object.entries(serp)) expect(block.state, name).toBe("present");
     expect(serp.organic).toMatchObject({ items: [{ domain: "rywal.example", rank_group: 1 }, { domain: "example.com", rank_group: 2 }, {}] });
+  });
+
+  it("a block with a row that cannot be read is not known: the row may be the site", () => {
+    const page = good().result![0] as { items: { type: string }[] };
+    const items = page.items.map((item, i) => (i === page.items.findIndex(({ type }) => type === "organic") ? { ...item, url: 7 } : item));
+    expect(readSerp(answer({ result: [{ ...page, items }] })).organic).toEqual({ state: "unknown" });
   });
 
   it("a block that was not asked for, or that a partial answer lacks, is not known, never none", () => {
