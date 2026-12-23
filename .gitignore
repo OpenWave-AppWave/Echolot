@@ -1,0 +1,47 @@
+# env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# dependencies and build output
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# test output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+e2e/results/
+
+# local data (exports, database dumps, raw provider responses)
+/data/
+/storage/
+*.dump
+*.sql.gz
+
+# AQUA workflow: decisions, deployment details, method notes, agents and specs stay local (not published)
+/.aqua/
+/.claude/
+/.specify/
+/specs/
+/docs/aqua.md
+/CLAUDE.md
+/CLAUDE.local.md
+
+# misc
+.DS_Store
+*.log
+.vercel
+
+# Per-worktree compose overrides (ports of a parallel stack)
+compose.local.yaml

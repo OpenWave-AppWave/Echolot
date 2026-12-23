@@ -1,0 +1,42 @@
+# Echolot
+
+[English](README.md) | Polski
+
+Echolot to otwarta aplikacja na własny serwer. Pokazuje z dowodami, czy asystenci AI znajdują, czytają, rozumieją
+i cytują Twoją stronę, oraz co zmienić w następnej kolejności.
+
+Echosonda wysyła sygnał i z echa odczytuje głębokość. Echolot zadaje asystentom AI pytania, które naprawdę zadają
+klienci, i sprawdza, czy Twoja strona wraca w odpowiedzi. Pierwszy pomiar to punkt zero, a każdy następny jest z nim
+porównywany.
+
+## Stan projektu
+
+Wczesny etap prac. Nie ma jeszcze wydania i nic tutaj nie nadaje się do użycia na produkcji. Wydania pojawią się na
+[stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
+
+## Uruchomienie lokalne
+
+Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
+
+1. Skopiuj `.env.example` do `.env`. Ustaw `POSTGRES_PASSWORD`, wpisz to samo hasło w `DATABASE_URL` i odkomentuj
+   `COMPOSE_FILE`.
+2. Uruchom `docker compose up --build -d --wait`.
+3. Otwórz <http://localhost:3004>. Strona informuje, że Echolot jest uruchomiony. Funkcji jeszcze nie ma.
+
+Zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:
+[AGENTS.md](AGENTS.md) (po angielsku).
+
+## Współtworzenie
+
+Kod jest otwarty: możesz go używać, zmieniać i kopiować do własnego repozytorium. Rozwija go tutaj tylko zespół
+OpenWave-AppWave, więc nie przyjmujemy zmian z zewnątrz. Zgłoszenia błędów i pomysły są mile widziane. Szczegóły:
+[CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku).
+
+## Bezpieczeństwo
+
+Lukę zgłoś prywatnie, tak jak opisuje [SECURITY.md](.github/SECURITY.md) (po angielsku).
+
+## Licencja
+
+[MIT](LICENSE), © 2026 OpenWave-AppWave. Echolot nie jest powiązany z dostawcami, z którymi się łączy, a ich nazwy należą
+do właścicieli. Używasz własnych kont i kluczy, na warunkach tych dostawców.

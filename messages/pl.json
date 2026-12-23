@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "description": "Echolot sprawdza, czy asystenci AI znajdują, czytają, rozumieją i cytują stronę."
+  },
+  "language": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "home": {
+    "title": "Echolot jest uruchomiony",
+    "description": "Ta wersja nie ma jeszcze żadnych funkcji."
+  },
+  "toast": {
+    "label": "Powiadomienia",
+    "undo": "Cofnij",
+    "undoAlt": "Cofnięcie jest dostępne w powiadomieniach (F8).",
+    "close": "Zamknij"
+  },
+  "theme": {
+    "label": "Motyw",
+    "system": "Systemowy",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "common": {
+    "loading": "Ładowanie…",
+    "skipToContent": "Przejdź do treści",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "close": "Zamknij",
+    "copyFailed": "Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie."
+  },
+  "filters": {
+    "applied": "Zastosowane filtry",
+    "remove": "Usuń filtr: {filter}",
+    "clear": "Wyczyść filtry",
+    "more": "Filtry",
+    "moreCount": "Filtry ({count})"
+  },
+  "error": {
+    "title": "Nie udało się wczytać tej strony",
+    "description": "Może to być chwilowy problem z połączeniem. Spróbuj ponownie za chwilę.",
+    "code": "Kod błędu:",
+    "retry": "Spróbuj ponownie"
+  },
+  "shell": {
+    "nav": "Nawigacja główna",
+    "menu": "Menu",
+    "skipToContent": "Przejdź do treści",
+    "collapse": "Zwiń panel boczny",
+    "expand": "Rozwiń panel boczny"
+  },
+  "date": {
+    "pick": "Otwórz kalendarz",
+    "pickTime": "Wybierz godzinę",
+    "clear": "Wyczyść datę",
+    "time": "Godzina",
+    "presets": "Szybki wybór",
+    "placeholder": {
+      "date": "np. 20.12.2026",
+      "datetime": "np. jutro 9:00",
+      "time": "np. 9:30"
+    },
+    "unreadable": {
+      "date": "Nie rozpoznaję tej daty. Wpisz np. 20.12.2026 albo „jutro”.",
+      "datetime": "Nie rozpoznaję tej daty. Wpisz np. 20.12.2026 9:00 albo „jutro 9”.",
+      "time": "Nie rozpoznaję tej godziny. Wpisz np. 9:30 albo 14."
+    }
+  },
+  "chart": {
+    "today": "dziś",
+    "partial": "Dziś jeszcze trwa: ostatni słupek jest jaśniejszy.",
+    "todayRunning": "dziś (trwa)",
+    "running": "{day} (trwa)",
+    "week": "tydzień od {day}",
+    "average": "średnio {value}",
+    "total": "Razem w okresie: {value}",
+    "readout": "{day}: {value}",
+    "keys": "Strzałki w lewo i w prawo przechodzą między dniami, Home i End do pierwszego i ostatniego.",
+    "showTable": "Pokaż tabelę",
+    "hideTable": "Ukryj tabelę",
+    "funnelShare": "{value} leadów",
+    "funnelStep": "{value} z poprzedniego kroku",
+    "funnelDropped": "−{count}",
+    "funnelDroppedLabel": "{count, plural, one {# odpadł} few {# odpadły} other {# odpadło}} po drodze"
+  },
+  "select": {
+    "placeholder": "Wybierz…",
+    "search": "Szukaj",
+    "empty": "Nic nie pasuje do „{query}”.",
+    "none": "Brak pozycji do wyboru."
+  },
+  "account": {
+    "menu": "Menu konta",
+    "page": "Konto",
+    "signOut": "Wyloguj"
+  },
+  "field": {
+    "showPassword": "Pokaż hasło"
+  },
+  "player": {
+    "play": "Odtwórz: {name}",
+    "pause": "Wstrzymaj: {name}",
+    "position": "Pozycja w nagraniu: {name}",
+    "valueText": "{at} z {total}",
+    "rate": "Prędkość odtwarzania: {rate}×",
+    "mute": "Wycisz",
+    "error": "Nie udało się odtworzyć nagrania. Odśwież stronę albo pobierz plik.",
+    "seekTo": "Odtwórz od {time}"
+  }
+}

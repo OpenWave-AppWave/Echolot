@@ -1,0 +1,43 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  // Server Action arguments will include passwords and API keys: never print them in development logs.
+  logging: { serverFunctions: false },
+  poweredByHeader: false,
+  // No page uses next/image: the optimizer would decode images for anybody who asks.
+  images: { unoptimized: true },
+  async headers() {
+    return [
+      {
+        // Pages get a nonce-based Content-Security-Policy from src/proxy.ts.
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Permissions-Policy", value: "microphone=(), camera=(), geolocation=()" },
+        ],
+      },
+      {
+        // API answers are data: nothing served here may run code. A route's own header would lose to this one.
+        source: "/api/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; sandbox" }],
+      },
+    ];
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default withNextIntl(nextConfig);
