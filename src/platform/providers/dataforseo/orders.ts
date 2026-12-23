@@ -42,18 +42,29 @@ export async function order(units: Unit[], context: StepContext) {
   let later: StepError | undefined;
   for (const [name, all] of Map.groupBy(missing, ({ question }) => question.endpoint)) {
     const before = own.filter(({ endpoint }) => endpoint === name);
-    const refusedSince = before.slice(before.findLastIndex(({ state }) => state !== "released") + 1).find(({ code }) => REFUSED.includes(code!))?.at;
+    const refusals = before.slice(before.findLastIndex(({ state }) => state !== "released") + 1).filter(({ code }) => REFUSED.includes(code!));
     try {
       // Every try leaves its rows for good, so after a refusal one question finds out whether orders are taken again.
-      await orderAll(name, all, refusedSince ? 1 : PER_ORDER, login, context);
+      await orderAll(name, all, refusals.length ? 1 : PER_ORDER, login, context);
     } catch (error) {
       if (!(error instanceof StepError) || error.kind !== "later") throw error;
-      if (refusedSince && Date.now() - refusedSince.getTime() > LOST_AFTER_MS) throw new StepError("final", error.code);
-      // Another endpoint may take its orders all the same.
-      later ??= error;
+      // Only these questions end, each with the reason: what is ordered already is paid, and another endpoint may work.
+      const tookSome = (await db.$count(providerCall, and(eq(providerCall.runStepId, context.runStepId), eq(providerCall.endpoint, name), ne(providerCall.state, "released")))) > before.filter(({ state }) => state !== "released").length;
+      if (!tookSome && Date.now() - unbroken(refusals.map(({ at }) => at)) > LOST_AFTER_MS) for (const { call } of await takePlaces(all, context)) await settle(call, { state: "failed", code: error.code, cost: 0 });
+      else later ??= error;
     }
   }
   if (later) throw later;
+}
+
+/** Since when orders are refused look after look. A gap, such as a pause or a worker that was off, starts the count again. */
+function unbroken(refusals: Date[]) {
+  let since = Date.now();
+  for (const at of refusals.toReversed()) {
+    if (since - at.getTime() > HOUR_MS) break;
+    since = at.getTime();
+  }
+  return since;
 }
 
 async function orderAll(name: string, all: Unit[], first: number, login: Login, context: StepContext) {

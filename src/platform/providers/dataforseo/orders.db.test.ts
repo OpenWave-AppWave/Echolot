@@ -256,20 +256,34 @@ describe("when the provider fails", () => {
     expect(await stateOf(runId)).toMatchObject({ status: "done", done: 2 });
   });
 
-  it("orders refused for three days end the step, with the reason", async () => {
+  it("questions refused for three days without a break end with the reason; what was ordered before is still taken", async () => {
     const { siteId, runId } = await queued();
+    const chat: QueueQuestion = { endpoint: "chatgpt_answer", params: { keyword: "pytanie", location_code: 2616, language_code: "pl", force_web_search: true }, rhythm: "always_new", repeat: 1 };
+    const both = (questions: Record<string, QueueQuestion>) => queueStep({ key: "ask", questions: () => questions, store: () => async () => {} });
+    const step = both({ paid: chat, refused: question(1), alsoRefused: question(2) });
+    await execute(runId, both({ paid: chat }));
     fake.control({ code: { status: 40202, at: "task" } });
-    await execute(runId, asking(3));
-    await execute(runId, asking(3));
+    await execute(runId, step);
+    await execute(runId, step);
     // After the first refusal one question is enough to find out.
-    expect(await calls(siteId)).toHaveLength(4);
-    vi.useFakeTimers({ toFake: ["Date"], now: inHours(73) });
-    try {
-      await execute(runId, asking(3));
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(await stateOf(runId)).toMatchObject({ status: "failed", step: "failed", error: "too_many" });
+    expect((await calls(siteId)).filter(({ state }) => state === "released")).toHaveLength(3);
+
+    const [{ runStepId }] = await calls(siteId);
+    const refusedAt = (minutesAgo: number) => ({ endpoint: "google_results", mode: "queue", siteId, runStepId, unit: "refused", askKey: "r", shared: true, parameters: {}, state: "released", code: "too_many", cost: "0", settledAt: new Date(), createdAt: inMinutes(-minutesAgo) }) as const;
+    // One refusal from before a long pause is no reason to give up now.
+    await db.insert(providerCall).values(refusedAt(80 * 60));
+    await execute(runId, step);
+    expect((await calls(siteId)).some(({ state }) => state === "failed")).toBe(false);
+
+    await db.insert(providerCall).values(Array.from({ length: 90 }, (_, i) => refusedAt((i + 1) * 50)));
+    await execute(runId, step);
+    expect((await calls(siteId)).filter(({ state }) => state === "failed")).toMatchObject([{ code: "too_many", cost: "0" }, { code: "too_many", cost: "0" }]);
+    expect(await stateOf(runId)).toMatchObject({ status: "running", step: "running" });
+    fake.control({});
+    await collectOrders();
+    await execute(runId, step);
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", done: 1, error: "too_many" });
+    expect((await calls(siteId)).filter(({ endpoint }) => endpoint === "chatgpt_answer")).toMatchObject([{ state: "done" }]);
   });
 
   it("credentials that go or stop working after everything was ordered are said, and the answers come later", async () => {
