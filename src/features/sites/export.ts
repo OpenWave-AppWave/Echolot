@@ -1,8 +1,11 @@
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { finding, firm, page, question, questionSet, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteSource } from "@/platform/db/schema";
+import { finding, firm, page, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteSource } from "@/platform/db/schema";
 
+const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
 
 /** Every stored record of a site as one JSON document, in pieces, so that a year of events never sits in memory. */
@@ -25,6 +28,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["runResults", runResult, inArray(runResult.runStepId, steps)],
     ["changes", siteChange, eq(siteChange.siteId, id)],
     ["findings", finding, eq(finding.siteId, id)],
+    ["calls", providerCall, eq(providerCall.siteId, id)],
     ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
@@ -35,6 +39,13 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     if (events.length) yield (first ? "" : ",") + JSON.stringify(events).slice(1, -1);
     if (events.length < EVENTS_AT_ONCE) break;
     last = events.at(-1)!.id;
+  }
+  yield '],"rawAnswers":[';
+  // One at a time: a single one may take many megabytes.
+  const answers = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
+  for (const [i, answer] of answers.entries()) {
+    const [raw] = await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, answer.id));
+    if (raw) yield (i ? "," : "") + JSON.stringify({ ...answer, body: (await unpack(raw.body)).toString("utf8") });
   }
   yield "]}\n";
 }

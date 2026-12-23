@@ -1,0 +1,33 @@
+{
+  "cost": 0.002,
+  "result": [
+    {
+      "keyword": "",
+      "type": "organic",
+      "se_domain": "bing.com",
+      "location_code": 0,
+      "language_code": "",
+      "check_url": "https://www.bing.com/search",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "item_types": [
+        "organic"
+      ],
+      "se_results_count": 100,
+      "items_count": 1,
+      "items": [
+        {
+          "type": "organic",
+          "rank_group": 1,
+          "rank_absolute": 4,
+          "page": 1,
+          "position": "left",
+          "domain": "example.com",
+          "title": "Serwis ekspresów Kowalski",
+          "url": "https://example.com/oferta",
+          "breadcrumb": "https://example.com › oferta",
+          "description": "Serwis ekspresów Kowalski. Przykładowy opis."
+        }
+      ]
+    }
+  ]
+}

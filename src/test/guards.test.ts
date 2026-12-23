@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { ENDPOINTS } from "@/platform/providers/dataforseo/endpoints";
 
 const read = (pattern: string) => globSync(pattern).map((file) => ({ file, text: readFileSync(file, "utf8") }));
 
@@ -23,4 +24,29 @@ it("every page inside the frame checks the member itself: a layout does not run 
   const pages = read("src/app/(app)/**/page.tsx");
   expect(pages.length).toBeGreaterThan(3);
   for (const { file, text } of pages) expect(text, file).toMatch(/await require(Member|Admin)\(\)/);
+});
+
+const source = read("src/**/*.{ts,tsx,cjs}").filter(({ file }) => !/\.test\.ts$|^src\/test\//.test(file));
+/** `live.tsx` asks the app itself; `targets.ts` only checks an address. */
+const NETWORK = ["src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/mail/connection.ts"];
+const DOOR = "src/platform/providers/dataforseo/";
+
+it("[R.4] nothing outside its door calls DataForSEO or reaches past the door", () => {
+  const outside = source.filter(({ file }) => !file.startsWith(DOOR));
+  for (const { file, text } of outside) {
+    expect(text, file).not.toContain("api.dataforseo.com");
+    expect(text, `${file} must import the folder, not a file in it`).not.toMatch(/providers\/dataforseo\//);
+  }
+  expect(source.filter(({ text }) => text.includes("api.dataforseo.com")).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
+});
+
+it("only these files open a connection; a new one is a decision", () => {
+  const network = source.filter(({ text }) => /\bfetch\(|from "(?:node:)?(?:https?|http2|net|tls|dgram|undici)"|require\("(?:node:)?https?"\)|import\("(?:node:)?https?"\)|from "nodemailer"/.test(text)).map(({ file }) => file);
+  expect(network.sort()).toEqual(NETWORK);
+});
+
+it("every endpoint names its documentation and has an answer in the fake provider", () => {
+  const names = Object.keys(ENDPOINTS);
+  expect(globSync("src/test/dataforseo/fixtures/*.json").map((file) => file.replace(/^.*\/|\.json$/g, "")).sort()).toEqual(names.sort());
+  for (const [name, { doc }] of Object.entries(ENDPOINTS)) expect(doc, name).toMatch(/^https:\/\/docs\.dataforseo\.com\/v3\//);
 });

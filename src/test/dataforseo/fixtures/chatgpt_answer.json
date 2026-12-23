@@ -1,0 +1,52 @@
+{
+  "cost": 0.0012,
+  "result": [
+    {
+      "keyword": "",
+      "location_code": 0,
+      "language_code": "",
+      "model": "gpt-example",
+      "check_url": "https://chatgpt.com/",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "markdown": "Polecam Serwis Kowalski.",
+      "search_results": [
+        {
+          "type": "chatgpt_search_result",
+          "url": "https://poradnik.example/serwis",
+          "domain": "poradnik.example",
+          "title": "Jak wybrać serwis"
+        }
+      ],
+      "sources": [
+        {
+          "type": "chat_gpt_source",
+          "title": "Jak wybrać serwis",
+          "domain": "poradnik.example",
+          "url": "https://poradnik.example/serwis"
+        }
+      ],
+      "fan_out_queries": [
+        "serwis ekspresów Przykładowo"
+      ],
+      "brand_entities": [
+        {
+          "type": "chat_gpt_brand_entity",
+          "title": "Serwis Kowalski",
+          "category": "service"
+        }
+      ],
+      "item_types": [
+        "chat_gpt_text"
+      ],
+      "items_count": 1,
+      "items": [
+        {
+          "type": "chat_gpt_text",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "markdown": "Polecam Serwis Kowalski."
+        }
+      ]
+    }
+  ]
+}

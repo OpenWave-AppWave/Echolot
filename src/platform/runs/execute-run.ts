@@ -22,13 +22,13 @@ const TIMING: Timing = { tries: 4, firstPauseMs: 2000 };
 export async function executeRun(runId: string, registry: StepRegistry, signal: AbortSignal, timing = TIMING) {
   const claimed = await claim(runId, registry);
   if (!claimed) return;
-  const context: StepContext = { siteId: claimed.siteId, runId, parameters: claimed.parameters, signal };
+  const shared = { siteId: claimed.siteId, runId, parameters: claimed.parameters, signal };
   try {
     const steps = await db.select().from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position));
     for (const step of steps) {
       const definition = registry[claimed.kind]?.find(({ key }) => key === step.key);
       if (step.status === "done" || step.status === "failed") continue;
-      if (definition) await executeStep(claimed, step, definition, context, timing);
+      if (definition) await executeStep(claimed, step, definition, { ...shared, runStepId: step.id }, timing);
       else await endStep(claimed, step, "failed", "step_unknown");
     }
     await finish(claimed);
@@ -48,7 +48,7 @@ async function claim(runId: string, registry: StepRegistry): Promise<Claimed | n
       if (!before || !([...UNDER_WAY, "failed"] as string[]).includes(before.status)) return null;
       const [taken] = await tx
         .update(run)
-        .set({ status: "running", lease: before.lease + 1, startedAt: before.startedAt ?? new Date(), finishedAt: null })
+        .set({ status: "running", lease: before.lease + 1, startedAt: before.startedAt ?? new Date(), finishedAt: null, resumeAt: null })
         .where(eq(run.id, runId))
         .returning();
       const steps = (registry[taken.kind] ?? []).map(({ key, platform, provider }, position) => ({ runId, position, key, platform, provider }));
@@ -78,19 +78,39 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   const { siteId, id: runId } = claimed;
   const paused = definition.provider ? (await pausedProviders()).find(({ provider }) => provider === definition.provider) : undefined;
   if (paused) return endStep(claimed, step, "waiting", paused.code);
+  let pending = false;
+  let failed: StepFailure | undefined;
   try {
     const units = [...new Set(await attempt(() => definition.units(context), context.signal, timing))];
     // Nothing to do is not "done": the step had nothing to measure.
     if (!units.length) throw new StepFailure({ kind: "final", code: "no_units" });
     await whileHeld(claimed, async (tx) => {
-      const usualGapMs = step.startedAt ? step.usualGapMs : await usualGap(tx, claimed, step.key);
+      // Ordered answers come in bunches: the time between two says nothing about whether one is late.
+      const usualGapMs = step.startedAt || definition.order ? step.usualGapMs : await usualGap(tx, claimed, step.key);
       await tx.update(runStep).set({ status: "running", total: units.length, errorCode: null, startedAt: step.startedAt ?? new Date(), usualGapMs }).where(eq(runStep.id, step.id));
       if (step.status !== "running") await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "step_started", done: step.done, total: units.length });
     });
     const stored = new Set((await db.select({ unit: runResult.unit }).from(runResult).where(eq(runResult.runStepId, step.id))).map(({ unit }) => unit));
-    for (const unit of units) {
-      if (stored.has(unit)) continue;
-      const store = await attempt(() => definition.run(unit, context), context.signal, timing);
+    const missing = units.filter((unit) => !stored.has(unit));
+    if (definition.order && missing.length) {
+      try {
+        await attempt(() => definition.order!(missing, context), context.signal, timing);
+      } catch (error) {
+        // What is already ordered can be taken all the same.
+        if (!(error instanceof StepFailure) || error.reason.kind !== "later") throw error;
+        pending = true;
+      }
+    }
+    for (const unit of missing) {
+      let store;
+      try {
+        store = await attempt(() => definition.run(unit, context), context.signal, timing);
+      } catch (error) {
+        if (!(error instanceof StepFailure) || (error.reason.kind !== "later" && error.reason.kind !== "unit")) throw error;
+        if (error.reason.kind === "later") pending = true;
+        else failed ??= error;
+        continue;
+      }
       await whileHeld(claimed, async (tx) => {
         const [added] = await tx.insert(runResult).values({ runStepId: step.id, unit }).onConflictDoNothing().returning();
         if (!added) return;
@@ -102,22 +122,26 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   } catch (error) {
     if (!(error instanceof StepFailure)) throw error;
     const { kind, code } = error.reason;
+    const provider = definition.provider ?? error.reason.provider;
     // Nothing was asked, so it is no error of the provider.
-    if (definition.provider && code !== "no_units") await (kind === "provider" ? pauseProvider(definition.provider, code) : noteProviderError(definition.provider, code));
-    return endStep(claimed, step, kind === "provider" ? "waiting" : "failed", code);
+    if (provider && code !== "no_units") await (kind === "provider" ? pauseProvider(provider, code) : noteProviderError(provider, code));
+    return endStep(claimed, step, kind === "provider" ? "waiting" : "failed", code, provider);
   }
-  await endStep(claimed, step, "done");
+  // It stays running, without a worker, until the run is looked at again.
+  if (pending) return;
+  if (failed && definition.provider) await noteProviderError(definition.provider, failed.reason.code);
+  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code);
 }
 
-const endStep = (claimed: Claimed, step: Step, status: "done" | "waiting" | "failed", errorCode: string | null = null) =>
+const endStep = (claimed: Claimed, step: Step, status: "done" | "waiting" | "failed", errorCode: string | null = null, provider = step.provider) =>
   whileHeld(claimed, async (tx) => {
-    const [{ done, total }] = await tx.update(runStep).set({ status, errorCode, finishedAt: status === "waiting" ? null : new Date() }).where(eq(runStep.id, step.id)).returning();
+    const [{ done, total }] = await tx.update(runStep).set({ status, errorCode, provider, finishedAt: status === "waiting" ? null : new Date() }).where(eq(runStep.id, step.id)).returning();
     if (step.status !== status) await appendEvent(tx, { siteId: claimed.siteId, runId: claimed.id, runStepId: step.id, type: `step_${status}`, code: errorCode, done, total });
   });
 
 /** The step's own code failed, not our storing: that one goes to the queue, which tries the run again. */
 class StepFailure extends Error {
-  constructor(readonly reason: { kind: StepError["kind"]; code: string }) {
+  constructor(readonly reason: { kind: StepError["kind"]; code: string; provider?: string }) {
     super(reason.code);
   }
 }
@@ -134,7 +158,7 @@ async function attempt<T>(work: () => Promise<T> | T, signal: AbortSignal, { tri
       if (!known || error.kind !== "retry" || tried >= tries) {
         // The name only: a message may quote what a provider answered.
         if (!known) console.error(`step failed: ${error instanceof Error ? error.name : "error"}`);
-        throw new StepFailure(known ? { kind: error.kind, code: error.code } : { kind: "final", code: "unknown" });
+        throw new StepFailure(known ? { kind: error.kind, code: error.code, provider: error.provider } : { kind: "final", code: "unknown" });
       }
       await pause(firstPauseMs * 2 ** (tried - 1) * (0.5 + Math.random()), undefined, { signal });
     }
@@ -154,11 +178,21 @@ async function usualGap(tx: Tx, { siteId, kind }: Claimed, key: string): Promise
   return rows[0].gap;
 }
 
-/** The run ends as its steps did. While a paused provider keeps one of them, it stays under way. */
+/** How soon a run that waits for a provider's queue is looked at again. */
+const LOOK_AGAIN_MS = 60_000;
+
+/**
+ * The run ends as its steps did. While a paused provider keeps one of them, it stays under way; while one waits for answers
+ * that were ordered, it is put aside until `resume_at` (`resumeRuns`).
+ */
 const finish = (claimed: Claimed) =>
   whileHeld(claimed, async (tx) => {
     const steps = await tx.select({ status: runStep.status }).from(runStep).where(eq(runStep.runId, claimed.id));
     const all = (status: Step["status"]) => steps.every((step) => step.status === status);
+    if (steps.some((step) => step.status === "running")) {
+      await tx.update(run).set({ resumeAt: new Date(Date.now() + LOOK_AGAIN_MS) }).where(eq(run.id, claimed.id));
+      return;
+    }
     const waits = steps.some((step) => step.status === "waiting");
     const status = waits ? "waiting" : all("done") ? "done" : all("failed") ? "failed" : "partial";
     await tx.update(run).set({ status, finishedAt: waits ? null : new Date() }).where(eq(run.id, claimed.id));
@@ -172,7 +206,7 @@ export async function failRun(runId: string) {
     if (!found || !(await lockSite(tx, found.siteId))) return;
     const [failed] = await tx
       .update(run)
-      .set({ status: "failed", finishedAt: new Date(), lease: sql`${run.lease} + 1` })
+      .set({ status: "failed", finishedAt: new Date(), resumeAt: null, lease: sql`${run.lease} + 1` })
       .where(and(eq(run.id, runId), inArray(run.status, [...UNDER_WAY])))
       .returning();
     if (!failed) return;

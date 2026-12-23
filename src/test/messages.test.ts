@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
+import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
 
@@ -18,7 +19,7 @@ it("every kind of event and every error an action can give has a text", () => {
   const sources = globSync("src/{features,platform}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set([...sources.matchAll(/ok: false, error: "(\w+)"/g)].map((m) => m[1]));
   // Shown with their reason or field instead, or only on the command line.
-  for (const code of ["connection", "smtp_invalid", "email_taken"]) codes.delete(code);
+  for (const code of ["connection", "smtp_invalid", "email_taken", "tool_refused"]) codes.delete(code);
   expect(codes.size).toBeGreaterThan(15);
   for (const code of codes) expect(en.errors, code).toHaveProperty(code);
 });
@@ -28,4 +29,13 @@ it("every kind of run, source, event and business has a text", () => {
   for (const type of BUSINESS_TYPES) expect(en.site.businessTypes, type).toHaveProperty(type);
   for (const kind of RUN_KINDS) expect(en.runs.kinds, kind).toHaveProperty(kind);
   for (const kind of SOURCE_KINDS) expect(en.runs.sources, kind).toHaveProperty(kind);
+});
+
+it("every reason a provider or a step can give has a text", () => {
+  const sources = globSync("src/platform/{providers,runs}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
+  const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));
+  for (const [, code] of sources.matchAll(/(?:StepError\("\w+", |stop\(|state: "(?:failed|lost|wrong_place|unknown)", code: )"(\w+)"/g)) codes.add(code);
+  for (const code of ["outcome_unknown", "wrong_place", "no_answer", "not_understood", "too_large"]) codes.add(code);
+  expect(codes.size).toBeGreaterThan(25);
+  for (const code of codes) expect(en.runs.reasons, code).toHaveProperty(code);
 });

@@ -1,0 +1,93 @@
+import { sql } from "drizzle-orm";
+import { boolean, check, customType, index, integer, jsonb, numeric, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { instant, oneOf } from "./auth-schema";
+import { runStep, site } from "./site-schema";
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** What a provider answered, whole and packed with gzip. Never changed (trigger): every result can be computed from it again. */
+export const rawResponse = pgTable(
+  "raw_response",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Null for what belongs to no site, such as a list of locations. */
+    siteId: uuid("site_id").references(() => site.id, { onDelete: "cascade" }),
+    body: bytea("body").notNull(),
+    /** Its size before packing. */
+    bytes: integer("bytes").notNull(),
+    createdAt: instant("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("raw_response_site_idx").on(table.siteId, table.createdAt)],
+);
+
+export const CALL_MODES = ["live", "queue"] as const;
+export type CallMode = (typeof CALL_MODES)[number];
+/**
+ * `unknown`: sent, and nobody knows whether it was taken. `lost`: ordered and never came back. `failed`: gave nothing to use.
+ * `released`: certainly not taken or not charged, so its unit may be asked again. Only this state allows that.
+ */
+export const CALL_STATES = ["sending", "ordered", "done", "partial", "empty", "wrong_place", "unknown", "lost", "failed", "released"] as const;
+export type CallState = (typeof CALL_STATES)[number];
+export const OPEN_CALLS = ["sending", "ordered"] as const satisfies CallState[];
+
+/**
+ * One task given to a paid provider, stored before it is sent, so that nothing is paid without a trace. The indexes keep it
+ * paid once: one per unit of a step, and one at a time for the same shared question of a site. Triggers refuse a deletion
+ * and a change of what was asked; when its site is removed, only the amount stays.
+ */
+export const providerCall = pgTable(
+  "provider_call",
+  {
+    /** Also the tag of an order, by which it is found when its answer was lost. */
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Its name in the closed list of the provider's client. */
+    endpoint: text("endpoint").notNull(),
+    mode: text("mode", { enum: CALL_MODES }).notNull(),
+    siteId: uuid("site_id").references(() => site.id, { onDelete: "set null" }),
+    runStepId: uuid("run_step_id").references(() => runStep.id, { onDelete: "set null" }),
+    unit: text("unit"),
+    /** Which repetition of the question it is. */
+    repeat: smallint("repeat").default(1).notNull(),
+    askKey: text("ask_key"),
+    /** Whoever asks the same may receive this answer; false when a new one was demanded. */
+    shared: boolean("shared").notNull(),
+    parameters: jsonb("parameters").$type<Record<string, unknown>>(),
+    askedLocation: integer("asked_location"),
+    askedLanguage: text("asked_language"),
+    askedDevice: text("asked_device"),
+    returnedLocation: integer("returned_location"),
+    returnedLanguage: text("returned_language"),
+    state: text("state", { enum: CALL_STATES }).default("sending").notNull(),
+    /** Why it did not give a full answer: the app's own short name, never the provider's message. */
+    code: text("code"),
+    /** The provider's own status, as a number. */
+    statusCode: integer("status_code"),
+    /** In US dollars, as the provider gives it. Null is "no data", never nothing. */
+    cost: numeric("cost"),
+    taskId: text("task_id"),
+    rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
+    durationMs: integer("duration_ms"),
+    createdAt: instant("created_at").defaultNow().notNull(),
+    /** When an order was last asked about. */
+    checkedAt: instant("checked_at"),
+    /** When the provider read what it answered: the date of the result. */
+    readAt: instant("read_at"),
+    settledAt: instant("settled_at"),
+  },
+  (table) => [
+    uniqueIndex("provider_call_unit_idx").on(table.runStepId, table.unit, table.repeat).where(sql`state <> 'released'`),
+    uniqueIndex("provider_call_open_idx").on(sql`coalesce(${table.siteId}, '00000000-0000-0000-0000-000000000000')`, table.askKey, table.mode).where(sql`shared and state in ('sending', 'ordered')`),
+    uniqueIndex("provider_call_task_idx").on(table.taskId),
+    index("provider_call_fresh_idx").on(table.siteId, table.askKey, table.readAt),
+    index("provider_call_cost_idx").on(table.createdAt, table.siteId, table.cost),
+    index("provider_call_waiting_idx").on(table.createdAt).where(sql`state in ('sending', 'ordered')`),
+    index("provider_call_raw_idx").on(table.rawResponseId),
+    check("provider_call_mode_check", sql`${table.mode} in (${oneOf(CALL_MODES)})`),
+    check("provider_call_state_check", sql`${table.state} in (${oneOf(CALL_STATES)})`),
+    check("provider_call_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
+    check("provider_call_cost_check", sql`${table.cost} >= 0`),
+    check("provider_call_settled_check", sql`(${table.settledAt} is null) = (${table.state} in ('sending', 'ordered'))`),
+    // An answer that can be used has its date and its body.
+    check("provider_call_answer_check", sql`${table.state} not in ('done', 'partial', 'empty') or ${table.readAt} is not null`),
+  ],
+);

@@ -1,0 +1,33 @@
+{
+  "cost": 0.0101,
+  "result": [
+    {
+      "se_type": "google",
+      "target": "",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 1,
+      "items_count": 1,
+      "metrics": {},
+      "items": [
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "keyword": "serwis ekspresów",
+            "keyword_info": {
+              "search_volume": 90
+            }
+          },
+          "ranked_serp_element": {
+            "serp_item": {
+              "type": "organic",
+              "rank_group": 2,
+              "rank_absolute": 5,
+              "url": "https://example.com/oferta"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { eq, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, finding, firm, page, question, questionSet, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteSource, user } from "@/platform/db/schema";
+import { accountEvent, finding, firm, page, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteSource, user } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -46,6 +47,8 @@ async function fullSite(host: string) {
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", claim: "x", evidence: "needs_access", missingAccess: "logs" });
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
+  const [raw] = await db.insert(rawResponse).values({ siteId, body: gzipSync(`{"of":"${host}"}`), bytes: 20 }).returning();
+  await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "k", shared: true, parameters: {}, state: "done", cost: "0.0012", rawResponseId: raw.id, readAt: new Date(), settledAt: new Date() });
   return { siteId, runId: started.runId };
 }
 
@@ -53,7 +56,7 @@ async function fullSite(host: string) {
 async function tablesOfSite() {
   const { rows } = await db.execute<{ child: string; col: string; parent: string }>(sql`
     select c.conrelid::regclass::text as child, a.attname as col, c.confrelid::regclass::text as parent
-    from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1] where c.contype = 'f' and c.confdeltype = 'c'`);
+    from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1] where c.contype = 'f' and (c.confdeltype = 'c' or c.confrelid = 'site'::regclass)`);
   const found = new Map<string, string>();
   for (let grew = true; grew; ) {
     grew = false;
@@ -82,6 +85,7 @@ it("the download holds every record of the site and none of another", async () =
   expect(lists).toHaveLength(Object.keys(counts).length);
   expect(lists.map(([, list]) => list.length).sort()).toEqual(Object.values(counts).sort());
   expect(text).not.toContain(other.siteId);
+  expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }]);
   expect(await read(randomUUID())).toBe("");
 });
 

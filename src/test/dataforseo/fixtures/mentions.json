@@ -1,0 +1,21 @@
+{
+  "cost": 0.101,
+  "result": [
+    {
+      "total_count": 1,
+      "current_offset": 0,
+      "search_after_token": null,
+      "items_count": 1,
+      "items": [
+        {
+          "platform": "google",
+          "location_code": 0,
+          "language_code": "",
+          "question": "Jaki serwis ekspresów?",
+          "answer": "Serwis Kowalski",
+          "sources": []
+        }
+      ]
+    }
+  ]
+}

@@ -5,12 +5,14 @@ import { updateProfile } from "./members";
 
 export { findOpenInvite } from "./invites";
 export { findOpenReset } from "./passwords";
+export { toolsWait } from "./tools";
 export { AccountSettings } from "./ui/account-settings";
 export { ForgotForm } from "./ui/forgot-form";
 export { InstanceSettings } from "./ui/instance-settings";
 export { AcceptInviteForm, ResetForm } from "./ui/link-forms";
 export { NewPasswordForm } from "./ui/new-password-form";
 export { SignInForm } from "./ui/sign-in-form";
+export { ConnectTools, ToolsSettings } from "./ui/tools";
 export { TeamSettings } from "./ui/team-settings";
 
 /** Keeps the language with the account of whoever is signed in; nothing for a visitor. */

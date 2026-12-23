@@ -1,0 +1,34 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "location_code": 2616,
+      "location_name": "Poland",
+      "available_languages": [
+        {
+          "available_platforms": [
+            "google"
+          ],
+          "language_name": "Polish",
+          "language_code": "pl",
+          "responses_count": 1000
+        }
+      ]
+    },
+    {
+      "location_code": 2840,
+      "location_name": "United States",
+      "available_languages": [
+        {
+          "available_platforms": [
+            "google",
+            "chat_gpt"
+          ],
+          "language_name": "English",
+          "language_code": "en",
+          "responses_count": 100000
+        }
+      ]
+    }
+  ]
+}

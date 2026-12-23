@@ -2,9 +2,10 @@ import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
+import { collectOrders, correctCosts } from "@/platform/providers/dataforseo";
 import { executeRun, failRun } from "@/platform/runs/execute-run";
-import { foldOldEvents } from "@/platform/runs/retention";
-import { startDuePlans } from "@/platform/runs/start-run";
+import { dropOldAnswers, foldOldEvents } from "@/platform/runs/retention";
+import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
 import { checkEnvironment } from "@/platform/start";
@@ -32,7 +33,11 @@ for (const kind of Object.keys(RUNS) as RunKind[]) {
 }
 const RETENTION = "retention";
 await boss.createQueue(RETENTION);
-await boss.work(RETENTION, () => withoutQueryValues(foldOldEvents()));
+await boss.work(RETENTION, async () => {
+  await withoutQueryValues(foldOldEvents());
+  await withoutQueryValues(dropOldAnswers());
+  await withoutQueryValues(correctCosts());
+});
 // A worker that was off at that hour does it when it is back.
 await boss.schedule(RETENTION, "40 3 * * *", null, { tz: "Europe/Warsaw", missed: "once" });
 console.log("worker ready");
@@ -46,18 +51,33 @@ async function heartbeat() {
   } catch {
     return console.error("worker heartbeat failed: the database does not answer");
   }
-  await startDuePlans(boss).catch((error: unknown) => console.error(`planned runs not started: ${error instanceof Error ? error.name : "error"}`));
+  const failed = (what: string) => (error: unknown) => console.error(`${what}: ${error instanceof Error ? error.name : "error"}`);
+  await startDuePlans(boss).catch(failed("planned runs not started"));
+  await resumeRuns(boss).catch(failed("waiting runs not resumed"));
 }
 await heartbeat();
 const heartbeatTimer = setInterval(heartbeat, 30_000);
+
+// What was ordered from a provider's queue is fetched here, one round at a time, whether or not its run is looked at.
+let round: Promise<void> | undefined;
+const collect = () => {
+  round ??= withoutQueryValues(collectOrders())
+    .catch((error: unknown) => console.error(`orders not collected: ${error instanceof Error ? error.name : "error"}`))
+    .finally(() => (round = undefined));
+};
+collect();
+const collectTimer = setInterval(collect, 30_000);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {
     console.log(`${signal} received, stopping worker`);
     clearInterval(heartbeatTimer);
+    clearInterval(collectTimer);
     stopping.abort();
-    // Less than stop_grace_period in compose.yaml.
-    await boss.stop({ timeout: 25_000 });
+    // Less than stop_grace_period in compose.yaml. Usually a second: only a paid call already sent is waited for, up to its
+    // 150 s, because its answer would be lost.
+    await boss.stop({ timeout: 165_000 });
+    await round;
     await db.$client.end();
   });
 }

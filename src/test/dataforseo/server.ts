@@ -1,0 +1,194 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
+
+// A fake DataForSEO with invented data. It runs inside a test, or by itself as a service of compose.dev.yaml, so it uses
+// nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
+
+export const FAKE_LOGIN = { login: "tests@example.com", password: "invented-password-1" };
+
+/** How it misbehaves. Set with `POST /control`; `once` gives it to the next request that is not free only. */
+export type Behaviour = {
+  /** Orders stay in the queue. */
+  hold?: boolean;
+  /** A status for the whole request (`top`) or for each task, and what it charged. */
+  code?: { status: number; at: "top" | "task"; cost?: number };
+  /** Fields of the result that come back changed, or left out when undefined is written as null. */
+  result?: Record<string, unknown>;
+  /** The connection breaks after the request was taken, or it never answers. */
+  breaks?: "after" | "silent";
+  /** The body as it is, or packed, instead of JSON. */
+  raw?: { status: number; text: string } | { zerosMb: number };
+  redirect?: string;
+  slowMs?: number;
+  once?: boolean;
+  /** The list of tasks does not show tags, or nothing at all. */
+  list?: "no_tags" | "empty" | "fails";
+};
+type Task = { id: string; tag?: string; endpoint: string; data: Record<string, unknown>; cost: number; at: number; collected: boolean };
+
+/** The names of the client's list; a test checks that each has a fixture. */
+const PATHS: Record<string, string> = {
+  "serp/google/organic": "google_results",
+  "serp/google/locations": "google_places",
+  "serp/bing/organic": "bing_results",
+  "ai_optimization/chat_gpt/llm_scraper": "chatgpt_answer",
+  "ai_optimization/chat_gpt/llm_responses": "chatgpt_model",
+  "ai_optimization/llm_mentions/search_mentions": "mentions",
+  "ai_optimization/llm_mentions/locations_and_languages": "mentions_places",
+  "dataforseo_labs/google/ranked_keywords": "site_phrases",
+  "on_page/instant_pages": "page_visit",
+};
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { cost: number; result: Record<string, unknown>[] };
+
+const stamp = (at: number) => `${new Date(at).toISOString().slice(0, 19).replace("T", " ")} +00:00`;
+/** The provider reads `%xx` as a sign and `+` as a space. */
+const decoded = (text: string) => {
+  try {
+    return decodeURIComponent(text.replaceAll("+", " "));
+  } catch {
+    return text;
+  }
+};
+const body = async (request: IncomingMessage) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+export async function startFake(port = 0, host = "127.0.0.1") {
+  let behaviour: Behaviour = {};
+  let balance = 32.95;
+  let tasks: Task[] = [];
+  let log: { path: string; tags: string[] }[] = [];
+  let open = 0;
+  let mostOpen = 0;
+  const reset = () => {
+    behaviour = {};
+    balance = 32.95;
+    tasks = [];
+    log = [];
+    mostOpen = 0;
+  };
+
+  function resultOf(name: string, data: Record<string, unknown>, changed: Record<string, unknown> = {}) {
+    const { result } = fixture(name);
+    const [first] = result;
+    if ("datetime" in first) first.datetime = stamp(Date.now());
+    if ("location_code" in first && !("location_name" in first)) Object.assign(first, { location_code: data.location_code, language_code: data.language_code });
+    if ("keyword" in first) first.keyword = decoded(String(data.keyword));
+    if (name === "site_phrases") first.target = data.target;
+    if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()) };
+    return [{ ...first, ...changed }, ...result.slice(1)];
+  }
+
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url ?? "/", "http://fake").pathname.slice(1);
+    const text = await body(request);
+    const json = (value: unknown, status = 200) => {
+      const packed = gzipSync(JSON.stringify(value));
+      response.writeHead(status, { "content-type": "application/json", "content-encoding": "gzip", "content-length": packed.length }).end(packed);
+    };
+    if (path === "health") return json({ ok: true });
+    if (path === "control") {
+      const { reset: again, balance: amount, ...rest } = JSON.parse(text) as Behaviour & { reset?: boolean; balance?: number };
+      if (again) reset();
+      if (amount !== undefined) balance = amount;
+      behaviour = rest;
+      return json({ ok: true });
+    }
+    if (path === "log") return json({ log, mostOpen, tasks });
+
+    const envelope = (list: unknown[], status = 20000) => json({ version: "0.1.fake", status_code: status, status_message: "invented message", time: "0 sec.", cost: 0, tasks_count: list.length, tasks_error: 0, tasks: status === 20000 ? list : null });
+    const free = (result: unknown, status = 20000) => envelope([{ id: randomUUID(), status_code: status, status_message: "Ok.", cost: 0, result_count: 1, path: path.split("/"), data: {}, result }]);
+    const { login, password } = FAKE_LOGIN;
+    if (request.headers.authorization !== `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`) return json({ status_code: 40100, status_message: `not authorized: ${request.headers.authorization}`, tasks: null }, 401);
+
+    const route = path.replace(/^v3\//, "");
+    const posted = (text ? JSON.parse(text) : [{}]) as Record<string, unknown>[];
+    if (route === "appendix/user_data") return behaviour.breaks === "silent" ? undefined : free([{ login, money: { total: 100, balance } }]);
+    if (route.endsWith("/id_list")) {
+      log.push({ path: route, tags: [] });
+      if (behaviour.list === "fails") return envelope([], 50000);
+      const family = route.split("/")[0];
+      const shown = behaviour.list === "empty" ? [] : tasks.filter((task) => task.endpoint.startsWith(family)).sort((a, b) => b.at - a.at);
+      const { offset = 0, limit = 1000 } = posted[0] as { offset?: number; limit?: number };
+      return free(shown.slice(offset, offset + limit).map((task) => ({ id: task.id, url: `v3/${task.endpoint}`, status: "20000", cost: task.cost, metadata: behaviour.list === "no_tags" ? { ...task.data, tag: undefined } : task.data })));
+    }
+
+    const prefix = Object.keys(PATHS).find((one) => route.startsWith(one));
+    const name = prefix && PATHS[prefix];
+    if (!prefix || !name) return envelope([], 40402);
+    if (route.endsWith("/tasks_ready")) return free(behaviour.hold ? [] : tasks.filter((task) => task.endpoint === prefix && !task.collected).map(({ id, tag }) => ({ id, tag })));
+
+    log.push({ path: route, tags: posted.map((one) => String(one.tag)) });
+    const now = behaviour;
+    if (now.once) behaviour = {};
+    mostOpen = Math.max(mostOpen, ++open);
+    response.on("close", () => open--);
+    if (now.slowMs) await new Promise((done) => setTimeout(done, now.slowMs));
+    if (now.redirect) return response.writeHead(307, { location: now.redirect }).end();
+    if (now.raw && "text" in now.raw) return response.writeHead(now.raw.status, { "content-type": "text/html" }).end(now.raw.text);
+    if (now.raw) return response.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync(Buffer.alloc(now.raw.zerosMb * 1024 * 1024)));
+    if (now.code?.at === "top") return envelope([], now.code.status);
+    if (balance <= 0 && !route.includes("/task_get/")) return envelope([], 40200);
+
+    const collect = /\/task_get\/advanced\/(.+)$/.exec(route)?.[1];
+    if (collect) {
+      const task = tasks.find(({ id }) => id === collect);
+      if (!task) return free(null, 40401);
+      const about = { id: task.id, data: task.data, path: path.split("/") };
+      if (now.hold) return envelope([{ ...about, status_code: 40602, cost: 0, result: null }]);
+      task.collected = true;
+      if (now.breaks === "after") return request.socket.destroy();
+      return envelope([now.code ? { ...about, status_code: now.code.status, cost: now.code.cost ?? 0, result: null } : { ...about, status_code: 20000, cost: task.cost, result: resultOf(name, task.data, now.result) }]);
+    }
+
+    const { cost } = fixture(name);
+    const isOrder = route.endsWith("/task_post");
+    const made = posted.map((sent) => {
+      const data = { api: route.split("/")[0], ...sent, ...("keyword" in sent && { keyword: decoded(String(sent.keyword)) }) };
+      if (now.code) return { id: randomUUID(), status_code: now.code.status, status_message: "invented message", cost: now.code.cost ?? 0, data, result: null };
+      const task: Task = { id: randomUUID(), tag: sent.tag as string | undefined, endpoint: prefix, data, cost, at: Date.now(), collected: !isOrder };
+      tasks.push(task);
+      balance -= cost;
+      return isOrder ? { id: task.id, status_code: 20100, cost, data, result: null } : { id: task.id, status_code: 20000, cost, data, result: resultOf(name, sent, now.result) };
+    });
+    if (now.breaks === "after") return request.socket.destroy();
+    if (now.breaks === "silent") return;
+    return envelope(made);
+  });
+  await new Promise<void>((listening) => server.listen(port, host, listening));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    url,
+    control: (next: Behaviour & { reset?: boolean; balance?: number }) => {
+      if (next.reset) reset();
+      if (next.balance !== undefined) balance = next.balance;
+      behaviour = { ...next };
+    },
+    /** How often each tag was given to the provider. */
+    get sent() {
+      return log.flatMap(({ path: to, tags }) => (to.includes("/id_list") || to.includes("/task_get/") ? [] : tags));
+    },
+    get tasks() {
+      return tasks;
+    },
+    get log() {
+      return log;
+    },
+    get mostOpen() {
+      return mostOpen;
+    },
+    close: () => new Promise<void>((closed) => (server.closeAllConnections(), server.close(() => closed()))),
+  };
+}
+export type Fake = Awaited<ReturnType<typeof startFake>>;
+
+if (process.argv[1] === import.meta.filename) {
+  await startFake(3009, "0.0.0.0");
+  console.log("fake DataForSEO ready");
+  process.once("SIGTERM", () => process.exit(0));
+}

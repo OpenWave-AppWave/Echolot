@@ -49,7 +49,39 @@
       "step_unknown": "this version of the app does not know this step",
       "timeout": "no answer in time",
       "interrupted": "cut off before the end",
-      "no_units": "there was nothing to check"
+      "no_units": "there was nothing to check",
+      "in_queue": "the provider is still working on it",
+      "not_sent": "the provider could not be reached",
+      "no_answer": "the provider does not answer",
+      "too_many": "the provider asks for slower requests",
+      "provider_error": "a passing error of the provider",
+      "model_timeout": "the model did not answer in time",
+      "credentials_refused": "the provider refused the login or password",
+      "account_unverified": "the account at the provider waits for verification",
+      "account_paused": "the account at the provider is paused",
+      "account_blocked": "the account at the provider is blocked",
+      "address_refused": "the provider does not allow the address of this server",
+      "no_balance": "no money left at the provider",
+      "cost_limit": "the daily spending limit set at the provider",
+      "not_connected": "the tool is not connected",
+      "module_inactive": "this module is not active at the provider",
+      "request_refused": "the provider refused the question as wrong",
+      "duplicate_limit": "too many identical questions at once",
+      "place_outdated": "the provider no longer knows this place",
+      "not_supported": "the provider has no data for this country or language",
+      "website_not_ours": "not an address of this site or of a stored firm",
+      "wrong_place": "the answer is about another place than the question",
+      "not_understood": "an answer in an unknown form",
+      "too_large": "the answer is too large",
+      "outcome_unknown": "nobody knows whether the provider took the question, so it is not asked twice",
+      "did_not_come_back": "the provider gave no result within 3 days",
+      "task_gone": "the provider no longer has this result",
+      "raw_answer_gone": "the stored answer was already removed",
+      "unit_reused": "an error of the app: two questions under one number",
+      "page_too_short": "the page has too little text",
+      "page_not_found": "no page at this address",
+      "page_too_slow": "the page did not open in time",
+      "site_gone": "the site was removed from the app"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -178,7 +210,9 @@
     "overdue": "Its time has passed: {when}, {run}",
     "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
     "holds": "Held back: {results}",
-    "disconnected": "No connection since {when}. You see how things stood then."
+    "disconnected": "No connection since {when}. You see how things stood then.",
+    "seeTools": "See the tools",
+    "cost": "Cost of DataForSEO, {run}: {cost}."
   },
   "site": {
     "tabs": {
@@ -400,7 +434,8 @@
       "label": "Sections of settings",
       "account": "Account",
       "team": "Team",
-      "instance": "Instance"
+      "instance": "Instance",
+      "tools": "Tools"
     },
     "account": {
       "profile": "Profile",
@@ -519,7 +554,10 @@
         "member_deactivated": "Access removed",
         "member_reactivated": "Access restored",
         "job_retried": "Failed job run again",
-        "site_removed": "Site removed"
+        "site_removed": "Site removed",
+        "tool_saved": "Tool connected",
+        "tool_removed": "Tool disconnected",
+        "tool_resumed": "Work with a tool resumed"
       }
     },
     "ownPassword": "Your Echolot password",
@@ -626,7 +664,8 @@
       "title": "Last error of each provider",
       "empty": "No provider has reported an error yet.",
       "name": "Provider",
-      "mail": "Mail server"
+      "mail": "Mail server",
+      "dataforseo": "DataForSEO"
     },
     "unknownError": "unknown error, see the worker log",
     "asOf": "Queue as of {when}."
@@ -665,7 +704,8 @@
     "job_waiting": "The same job already waits in the queue.",
     "queue_unavailable": "The queue does not answer. Check the worker and try again.",
     "address_differs": "This is not the address of this site. Type it exactly as in the question.",
-    "run_changed": "This run changed in the meantime. Refresh the page."
+    "run_changed": "This run changed in the meantime. Refresh the page.",
+    "pause_changed": "The reason of the pause changed in the meantime. Reload the page."
   },
   "notFound": {
     "title": "There is no such page",
@@ -688,5 +728,63 @@
     "feeds": "<b>{name}</b> gives data to: {names}.",
     "restsOn": "<b>{name}</b> rests on: {names}.",
     "hint": "Point at a source or a result to see the way the data goes."
+  },
+  "metrics": {
+    "provider_balance": {
+      "name": "Account balance",
+      "what": "What was left on the DataForSEO account, in US dollars, when we last asked."
+    },
+    "provider_cost": {
+      "name": "Cost this month",
+      "what": "The sum of what DataForSEO charged for each call since the start of the month. For information: cost never stops anything."
+    }
+  },
+  "tools": {
+    "title": "Connect the tools",
+    "intro": "This is where Echolot gets the data for its measurements. You connect it once, for all sites.",
+    "skip": "Skip for now",
+    "skipHelp": "You can connect it later in the settings.",
+    "goOn": "Go to the app",
+    "adminOnly": "An admin can connect it.",
+    "save": "Check and save",
+    "saved": "Works and saved",
+    "notSaved": "Not saved: {reason}.",
+    "ownPasswordHelp": "Measurements are paid from this account, so we check that it is you.",
+    "remove": "Disconnect",
+    "removeTitle": "Disconnect DataForSEO?",
+    "removeBody": "The login and password are removed from the app, and measurements that need them will wait. Stored results stay.",
+    "removed": "DataForSEO disconnected",
+    "works": "Works.",
+    "fromServer": "The login and password are set on the server.",
+    "savedBy": "Connected by {name}, {date}.",
+    "savedAt": "Connected {date}.",
+    "unreadable": "The stored login and password cannot be read: the encryption key changed. Type them again.",
+    "paused": "Measurements with this tool stand still since {when}. Reason: {reason}.",
+    "notNow": "The check failed just now: {reason}.",
+    "lastError": "Last error, {when}: {reason}.",
+    "resume": "Resume",
+    "resumeFor": "Resume work: {name}",
+    "resumed": "Work resumed",
+    "asOf": "as of {when}",
+    "balanceUnknown": "no data: the provider has not given it yet",
+    "costs": "Cost of DataForSEO",
+    "since": "since {date}.",
+    "incomplete": "The amount is incomplete: at least one cost is not known.",
+    "noCosts": "No call was made yet this month.",
+    "site": "Site",
+    "calls": "Calls",
+    "cost": "Cost",
+    "noSite": "Lists, checks and removed sites",
+    "dataforseo": {
+      "name": "DataForSEO",
+      "purpose": "Results of Google and Bing, maps, answers of AI assistants and data about phrases.",
+      "missing": "Not connected. Without it Echolot cannot measure positions, maps or answers of assistants.",
+      "where": "The API login and password are on the page <link>API Access at DataForSEO</link>. It is not the password you sign in to their website with.",
+      "login": "API login",
+      "loginHelp": "Usually your email address at DataForSEO.",
+      "password": "API password",
+      "passwordHelp": "Stored encrypted and never shown.",
+      "empty": "The balance is empty. Top up the account at DataForSEO."
+    }
   }
 }

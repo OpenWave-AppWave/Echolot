@@ -1,0 +1,152 @@
+import { z } from "zod";
+
+// The closed list of what the app asks DataForSEO for. Each path and parameter was checked in the documentation named next
+// to it on 2026-12-23. A feature that needs another one adds it here with a fixture (guards.test.ts asks for both).
+
+/**
+ * The provider decodes `%xx` and turns `+` into a space, so both are sent encoded. The question that comes back is compared
+ * with the one asked.
+ */
+export const encodeQuestion = (text: string) => text.replaceAll("%", "%25").replaceAll("+", "%2B");
+
+const question = z.string().trim().min(1).refine((text) => encodeQuestion(text).length <= 700);
+const place = { location_code: z.int().positive(), language_code: z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/) };
+const device = z.enum(["desktop", "mobile"]);
+const depth = z.int().min(10).max(100).multipleOf(10);
+
+/** The products of the provider; each has its own lists of tasks. */
+export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "appendix";
+
+export type Endpoint = {
+  doc: string;
+  family: Family;
+  /** An immediate call; `{x}` is taken from the parameters and stays out of the body. */
+  live?: { path: string; method: "GET" | "POST" };
+  /** An order that waits in the provider's queue, half the price. */
+  queue?: { post: string; ready: string; get: string };
+  params: z.ZodObject;
+  /** What proves the place of an answer: the result itself, only our own parameters coming back, or nothing. */
+  confirms: "result" | "echo" | "none";
+  /** The answer of an assistant changes every time: a stored one is never given. `model` and `assistant` are not the same thing. */
+  answers?: "model" | "assistant";
+  /** A list kept for a day; it is free and belongs to no site. */
+  list?: boolean;
+  /** Its `keyword` is decoded by the provider, so it is sent encoded. */
+  encoded?: boolean;
+  /** Parameters that hold the address of a website. */
+  websites?: string[];
+  /** Another list says first whether the question can be asked at all, so that a refusal is not paid. */
+  supported?: (params: Record<string, unknown>) => { list: { endpoint: "mentions_places"; params: Record<string, never> }; allows: (rows: unknown[]) => boolean };
+};
+
+const google = "https://docs.dataforseo.com/v3/serp/google";
+const chatGpt = "https://docs.dataforseo.com/v3/ai_optimization/chat_gpt";
+
+export const ENDPOINTS = {
+  google_results: {
+    doc: `${google}/organic/task_post/`,
+    family: "serp",
+    live: { path: "serp/google/organic/live/advanced", method: "POST" },
+    queue: { post: "serp/google/organic/task_post", ready: "serp/google/organic/tasks_ready", get: "serp/google/organic/task_get/advanced" },
+    // `load_async_ai_overview` has no default: without it a missing overview means "not known".
+    params: z.strictObject({ keyword: question, ...place, device, depth, load_async_ai_overview: z.boolean() }),
+    confirms: "result",
+    encoded: true,
+  },
+  google_places: {
+    doc: `${google}/locations/`,
+    family: "serp",
+    live: { path: "serp/google/locations/{country}", method: "GET" },
+    params: z.strictObject({ country: z.string().regex(/^[a-z]{2}$/) }),
+    confirms: "none",
+    list: true,
+  },
+  bing_results: {
+    doc: "https://docs.dataforseo.com/v3/serp/bing/organic/live/advanced/",
+    family: "serp",
+    live: { path: "serp/bing/organic/live/advanced", method: "POST" },
+    // Bing's results at this provider do not know `site:`.
+    params: z.strictObject({ keyword: question.refine((text) => !/\bsite:/i.test(text)), ...place, device, depth }),
+    confirms: "result",
+    encoded: true,
+  },
+  chatgpt_answer: {
+    doc: `${chatGpt}/llm_scraper/task_post/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/chat_gpt/llm_scraper/live/advanced", method: "POST" },
+    queue: { post: "ai_optimization/chat_gpt/llm_scraper/task_post", ready: "ai_optimization/chat_gpt/llm_scraper/tasks_ready", get: "ai_optimization/chat_gpt/llm_scraper/task_get/advanced" },
+    params: z.strictObject({ keyword: question, ...place, force_web_search: z.boolean() }),
+    confirms: "result",
+    encoded: true,
+    answers: "assistant",
+  },
+  chatgpt_model: {
+    doc: `${chatGpt}/llm_responses/live/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/chat_gpt/llm_responses/live", method: "POST" },
+    params: z.strictObject({ user_prompt: z.string().trim().min(1).max(500), model_name: z.string().min(1), web_search: z.boolean(), web_search_country_iso_code: z.string().regex(/^[A-Z]{2}$/) }),
+    confirms: "none",
+    answers: "model",
+  },
+  mentions: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/search_mentions/live/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/llm_mentions/search_mentions/live", method: "POST" },
+    params: z.strictObject({
+      target: z.array(z.union([z.strictObject({ domain: z.string().min(1), include_subdomains: z.boolean() }), z.strictObject({ keyword: z.string().trim().min(1).max(250) })])).min(1).max(10),
+      platform: z.enum(["google", "chat_gpt"]),
+      ...place,
+      limit: z.int().min(1).max(1000),
+    }),
+    confirms: "echo",
+    websites: ["target"],
+    supported: ({ location_code, language_code, platform }) => ({
+      list: { endpoint: "mentions_places", params: {} },
+      allows: (rows) => z.array(PLACE_WITH_LANGUAGES).parse(rows).some((row) => row.location_code === location_code && row.available_languages.some((l) => l.language_code === language_code && l.available_platforms.includes(platform as string))),
+    }),
+  },
+  mentions_places: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/locations_and_languages/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/llm_mentions/locations_and_languages", method: "GET" },
+    params: z.strictObject({}),
+    confirms: "none",
+    list: true,
+  },
+  site_phrases: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/ranked_keywords/live", method: "POST" },
+    params: z.strictObject({ target: z.string().min(1), ...place, limit: z.int().min(1).max(1000) }),
+    confirms: "result",
+    websites: ["target"],
+  },
+  page_visit: {
+    doc: "https://docs.dataforseo.com/v3/on_page/instant_pages/",
+    family: "on_page",
+    live: { path: "on_page/instant_pages", method: "POST" },
+    params: z.strictObject({ url: z.url({ protocol: /^https?$/ }), accept_language: z.string().min(2), custom_user_agent: z.string().min(1).optional(), enable_javascript: z.boolean() }),
+    confirms: "none",
+    websites: ["url"],
+  },
+} satisfies Record<string, Endpoint>;
+
+const PLACE_WITH_LANGUAGES = z.object({ location_code: z.int(), available_languages: z.array(z.object({ language_code: z.string(), available_platforms: z.array(z.string()) })) });
+
+export type EndpointName = keyof typeof ENDPOINTS;
+type QueueName = { [K in EndpointName]: (typeof ENDPOINTS)[K] extends { queue: object } ? K : never }[EndpointName];
+type AiName = { [K in EndpointName]: (typeof ENDPOINTS)[K] extends { answers: string } ? K : never }[EndpointName];
+
+export const endpoint = (name: string): Endpoint => {
+  const found = (ENDPOINTS as Record<string, Endpoint>)[name];
+  if (!found) throw new Error(`no endpoint ${name}`);
+  return found;
+};
+
+/** How often the asking step asks, which says how old an answer of another step may be. */
+export type Rhythm = "daily" | "weekly" | "monthly";
+/** `repeat` tells repetitions apart: three times the same question are three questions, 1, 2 and 3. */
+export type Freshness<K extends EndpointName> = (K extends AiName ? never : { rhythm: Rhythm }) | { rhythm: "always_new"; repeat: number };
+/** There is no default for how fresh: a silent one is how last week's answer gets compared with itself. */
+export type Question<Names extends EndpointName = EndpointName> = { [K in Names]: { endpoint: K; params: z.input<(typeof ENDPOINTS)[K]["params"]> } & Freshness<K> }[Names];
+export type QueueQuestion = Question<QueueName>;

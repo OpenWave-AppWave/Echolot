@@ -14,6 +14,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
   const tabs = [
     { href: "/settings", label: t("tabs.account") },
     { href: "/settings/team", label: t("tabs.team") },
+    { href: "/settings/tools", label: t("tabs.tools") },
     ...(user.role === "admin" ? [{ href: "/settings/instance", label: t("tabs.instance") }] : []),
   ];
   return (

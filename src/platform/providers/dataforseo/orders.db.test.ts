@@ -1,0 +1,242 @@
+import { and, eq, sql } from "drizzle-orm";
+import { PgBoss } from "pg-boss";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "@/platform/db/client";
+import { appSetting, providerCall, providerError, run, runEvent, runResult, runStep } from "@/platform/db/schema";
+import { executeRun } from "@/platform/runs/execute-run";
+import { resumeRuns, startRun } from "@/platform/runs/start-run";
+import { queueOf, type StepDefinition } from "@/platform/runs/steps";
+import { FAKE_LOGIN, type Fake, startFake } from "@/test/dataforseo/server";
+import { newSite } from "@/test/sites";
+import { DEAD_CALL_MS } from "./calls";
+import { monthCosts } from "./costs";
+import type { QueueQuestion } from "./endpoints";
+import { collectOrders, correctCosts, queueStep } from "./orders";
+
+const fake: Fake = await startFake();
+let boss: PgBoss;
+beforeAll(async () => {
+  boss = new PgBoss(process.env.DATABASE_URL!);
+  boss.on("error", () => {});
+  await boss.start();
+  for (const kind of ["cycle", "trial"] as const) await boss.createQueue(queueOf(kind));
+});
+beforeEach(async () => {
+  vi.stubEnv("DATAFORSEO_TEST_URL", fake.url);
+  vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
+  vi.stubEnv("DATAFORSEO_PASSWORD", FAKE_LOGIN.password);
+  fake.control({ reset: true });
+  await db.delete(providerError);
+  await db.delete(appSetting);
+  // Orders of earlier tests are not looked for in this one's fake.
+  await db.execute(sql`update provider_call set state = 'lost', settled_at = now() where state in ('sending', 'ordered')`);
+});
+afterAll(async () => {
+  await fake.close();
+  await boss.stop({ graceful: false });
+  await db.$client.end();
+});
+
+const FAST = { tries: 4, firstPauseMs: 1 };
+const question = (i: number | string): QueueQuestion => ({ endpoint: "google_results", params: { keyword: `pytanie ${i}`, location_code: 2616, language_code: "pl", device: "mobile", depth: 10, load_async_ai_overview: false }, rhythm: "daily" });
+const read: Record<string, string> = {};
+const asking = (units: number): StepDefinition =>
+  queueStep({
+    key: "ask",
+    questions: () => Object.fromEntries(Array.from({ length: units }, (_, i) => [`q${i}`, question(i)])),
+    store: (unit, answer) => {
+      read[unit] = answer.state;
+      return async () => {};
+    },
+  });
+let sites = 0;
+async function queued(kind: "cycle" | "trial" = "cycle") {
+  const { id: siteId } = await newSite(`orders-${++sites}.example`);
+  const started = await startRun(boss, { siteId, kind });
+  if (!started.ok) throw new Error(started.error);
+  return { siteId, runId: started.runId };
+}
+const execute = (runId: string, step: StepDefinition, signal = new AbortController().signal) => executeRun(runId, { cycle: [step], trial: [step] }, signal, FAST);
+const stateOf = async (runId: string) => {
+  const [row] = await db.select({ status: run.status, resumeAt: run.resumeAt, step: runStep.status, done: runStep.done, total: runStep.total, error: runStep.errorCode }).from(run).leftJoin(runStep, eq(runStep.runId, run.id)).where(eq(run.id, runId));
+  return row;
+};
+const calls = (siteId: string) => db.select().from(providerCall).where(eq(providerCall.siteId, siteId));
+const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+const inHours = (hours: number) => inMinutes(hours * 60);
+const ordersSent = () => fake.log.filter(({ path }) => path.endsWith("/task_post"));
+
+describe("a step that asks through the provider's queue", () => {
+  it("orders all at once, holds no worker while it waits and shows only what was stored", async () => {
+    const { siteId, runId } = await queued();
+    fake.control({ hold: true });
+    await execute(runId, asking(120));
+    expect(ordersSent().map(({ tags }) => tags.length)).toEqual([100, 20]);
+    expect(await stateOf(runId)).toMatchObject({ status: "running", step: "running", done: 0, total: 120, resumeAt: expect.any(Date) });
+    await collectOrders();
+    // Nothing ready: looking again orders nothing and stores nothing.
+    await execute(runId, asking(120));
+    expect(await stateOf(runId)).toMatchObject({ status: "running", done: 0 });
+    expect(ordersSent()).toHaveLength(2);
+
+    fake.control({});
+    await collectOrders();
+    await execute(runId, asking(120));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", step: "done", done: 120, resumeAt: null });
+    expect((await calls(siteId)).map(({ state, cost }) => `${state} ${cost}`)).toEqual(Array(120).fill("done 0.0012"));
+    expect(new Set(fake.sent).size).toBe(120);
+  });
+
+  it("[D.3] a second step with the same questions waits for the same orders", async () => {
+    const { siteId, runId } = await queued();
+    const other = await startRun(boss, { siteId, kind: "trial" });
+    await execute(runId, asking(5));
+    await execute(other.ok ? other.runId : "", asking(5));
+    await collectOrders();
+    await execute(runId, asking(5));
+    await execute(other.ok ? other.runId : "", asking(5));
+    expect(await stateOf(other.ok ? other.runId : "")).toMatchObject({ status: "done", done: 5 });
+    expect(fake.sent).toHaveLength(5);
+  });
+
+  it("one question from a wrong place fails the step at the end, and the others keep their results", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(4));
+    // Only the first that is fetched is changed.
+    fake.control({ result: { location_code: 2840 }, once: true });
+    await collectOrders();
+    await execute(runId, asking(4));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", step: "failed", done: 3, error: "wrong_place" });
+    expect((await calls(siteId)).filter(({ state }) => state === "wrong_place")).toHaveLength(1);
+  });
+
+  it("[S.3] the balance ends in the middle: what is stored stays, the run waits, and goes on by itself after the pause", async () => {
+    const { runId } = await queued();
+    const two = queueStep({ key: "ask", questions: () => ({ a: question("a") }), store: () => async () => {} });
+    fake.control({ balance: 0 });
+    await execute(runId, two);
+    expect(await stateOf(runId)).toMatchObject({ status: "waiting", step: "waiting", error: "no_balance" });
+    // The balance was read first, so not even one order was sent.
+    expect(fake.sent).toEqual([]);
+    await resumeRuns(boss);
+    expect((await stateOf(runId)).status).toBe("waiting");
+
+    fake.control({ balance: 5 });
+    await db.delete(providerError);
+    await Promise.all([resumeRuns(boss), resumeRuns(boss), resumeRuns(boss)]);
+    expect((await stateOf(runId)).status).toBe("queued");
+    const { rows } = await db.execute(sql`select id from pgboss.job where data->>'runId' = ${runId}`);
+    expect(rows).toHaveLength(2);
+    await execute(runId, two);
+    await collectOrders();
+    await execute(runId, two);
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 1 });
+  });
+
+  it("collects what is paid while the balance is empty", async () => {
+    const { runId, siteId } = await queued();
+    await execute(runId, asking(3));
+    await db.insert(providerError).values({ provider: "dataforseo", code: "no_balance", pausedAt: new Date() });
+    fake.control({ balance: 0 });
+    await collectOrders();
+    expect((await calls(siteId)).map(({ state }) => state)).toEqual(["done", "done", "done"]);
+  });
+});
+
+describe("orders whose answer was lost", () => {
+  it("are found by their tag and not ordered again", async () => {
+    const { siteId, runId } = await queued();
+    fake.control({ breaks: "after", once: true });
+    await execute(runId, asking(100));
+    expect((await calls(siteId)).every(({ state, taskId }) => state === "sending" && taskId === null)).toBe(true);
+    await execute(runId, asking(100));
+    await collectOrders(inMinutes(3));
+    await execute(runId, asking(100));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 100 });
+    expect(fake.sent).toHaveLength(100);
+    expect((await calls(siteId)).every(({ cost }) => cost === "0.0012")).toBe(true);
+  });
+
+  it("are ordered again only when a whole list that shows our other tags does not have them", async () => {
+    const { siteId, runId } = await queued();
+    const orphan = async () => (await db.insert(providerCall).values({ endpoint: "google_results", mode: "queue", siteId, runStepId: (await db.select({ id: runStep.id }).from(runStep).where(eq(runStep.runId, runId)))[0].id, unit: `lost-${crypto.randomUUID()}`, askKey: crypto.randomUUID(), shared: false, parameters: question("x").params }).returning())[0].id;
+    await execute(runId, asking(1));
+    const stateOfCall = async (id: string) => (await db.select({ state: providerCall.state }).from(providerCall).where(eq(providerCall.id, id)))[0].state;
+
+    const id = await orphan();
+    for (const list of ["no_tags", "empty", "fails"] as const) {
+      fake.control({ list });
+      await collectOrders(inMinutes(10));
+      expect(await stateOfCall(id), list).toBe("sending");
+    }
+    fake.control({});
+    await collectOrders(inMinutes(3));
+    expect(await stateOfCall(id), "too early").toBe("sending");
+    await collectOrders(inMinutes(6));
+    expect(await stateOfCall(id)).toBe("released");
+
+    const never = await orphan();
+    fake.control({ list: "no_tags" });
+    await collectOrders(inMinutes(61));
+    expect(await stateOfCall(never)).toBe("unknown");
+    expect((await monthCosts()).complete).toBe(false);
+  });
+
+  it("a task that does not come back is lost only when the provider, asked after the limit, does not have it", async () => {
+    const { siteId, runId } = await queued();
+    fake.control({ hold: true });
+    await execute(runId, asking(2));
+    await collectOrders(inHours(71));
+    expect((await calls(siteId)).map(({ state }) => state)).toEqual(["ordered", "ordered"]);
+    // After a weekend without a worker the answers are ready: they are taken, however late.
+    fake.control({});
+    fake.control({ hold: true, once: true });
+    await collectOrders(inHours(80));
+    expect((await calls(siteId)).map(({ state }) => state).sort()).toEqual(["done", "lost"]);
+    await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", done: 1, error: "did_not_come_back" });
+  });
+});
+
+it("a worker killed at any moment orders each question once and stores each result once", async () => {
+  const { siteId, runId } = await queued();
+  const units = 30;
+  const crash = asking(units);
+  // Stops the run after a random number of stored units, as a killed worker does, and loses some replies.
+  for (let i = 0; i < 12; i++) {
+    const stopping = new AbortController();
+    let left = 1 + Math.floor(Math.random() * 6);
+    const broken: StepDefinition = { ...crash, run: async (unit, context) => (--left < 0 ? (stopping.abort(), Promise.reject(new Error("killed"))) : crash.run(unit, context)) };
+    fake.control(i % 3 === 0 ? { breaks: "after", once: true } : {});
+    await execute(runId, broken, stopping.signal).catch(() => {});
+    await collectOrders(inMinutes(3 + i));
+  }
+  fake.control({});
+  await collectOrders(inMinutes(20));
+  await execute(runId, crash);
+  expect(await stateOf(runId)).toMatchObject({ status: "done", done: units });
+  const counted = Map.groupBy(fake.tasks, (task) => task.data.keyword);
+  expect([...counted.values()].map((tasks) => tasks.length)).toEqual(Array(units).fill(1));
+  expect((await calls(siteId)).filter(({ state }) => state === "done")).toHaveLength(units);
+  const results = await db.select({ unit: runResult.unit }).from(runResult).innerJoin(runStep, eq(runStep.id, runResult.runStepId)).where(eq(runStep.runId, runId));
+  expect(results).toHaveLength(units);
+  expect(await db.$count(runEvent, and(eq(runEvent.runId, runId), eq(runEvent.type, "result_stored")))).toBe(units);
+});
+
+it("an immediate call of a process that died is ended and frees its place", async () => {
+  const { siteId } = await queued();
+  const [{ id }] = await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "dead", shared: true, parameters: {} }).returning();
+  await collectOrders(new Date(Date.now() + DEAD_CALL_MS + 1000));
+  expect(await calls(siteId)).toMatchObject([{ id, state: "unknown", code: "outcome_unknown" }]);
+});
+
+it("a charge corrected later is the one that counts, also for a call whose outcome nobody knew", async () => {
+  const { siteId, runId } = await queued();
+  await execute(runId, asking(2));
+  await collectOrders();
+  fake.tasks[0].cost = 0;
+  const [{ id }] = await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "u", shared: false, parameters: {}, state: "unknown", settledAt: new Date() }).returning();
+  fake.tasks.push({ ...fake.tasks[1], id: "late", tag: id, data: { tag: id }, cost: 0.5 });
+  await correctCosts();
+  expect((await calls(siteId)).map(({ cost }) => Number(cost)).sort()).toEqual([0, 0.0012, 0.5]);
+});
