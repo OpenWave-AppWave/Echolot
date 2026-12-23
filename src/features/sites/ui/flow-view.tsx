@@ -1,0 +1,57 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
+import { FlowMap, type FlowPart, type FlowResult, type FlowSource, type FlowStep } from "@/components/flow-map";
+import { type TimelineEntryProps, TimelineList } from "@/components/timeline-list";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+
+type Closed<T> = T extends unknown ? Omit<T, "onOpen"> : never;
+type Part<T> = Omit<FlowPart<never>, "rows"> & { rows: Closed<T>[] };
+/** What a row opens into: its last events, and when it happens next. */
+export type Evidence = { name: string; about: string; next: string | null; events: ({ id: string } & Pick<TimelineEntryProps, "at" | "time" | "marker" | "title">)[] };
+
+/** The flow map with the sheet its rows open. Everything it says comes ready from the server. */
+export function FlowView({ still, sources, work, results, evidence }: { still: boolean; sources: Part<FlowSource>; work: Part<FlowStep>; results: Part<FlowResult>; evidence: Record<string, Evidence> }) {
+  const t = useTranslations("runs");
+  const [shown, setShown] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const open = <T extends { id: string }>(row: T) => ({
+    ...row,
+    onOpen: (button: HTMLButtonElement) => {
+      opener.current = button;
+      setShown(row.id);
+    },
+  });
+  const seen = shown === null ? undefined : evidence[shown];
+  return (
+    <>
+      <FlowMap
+        label={t("map.label")}
+        still={still}
+        sources={{ ...sources, rows: sources.rows.map(open) as FlowSource[] }}
+        work={{ ...work, rows: work.rows.map(open) as FlowStep[] }}
+        results={{ ...results, rows: results.rows.map(open) as FlowResult[] }}
+      />
+      <Sheet open={seen !== undefined} onOpenChange={(next) => !next && setShown(null)}>
+        <SheetContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+        >
+          <SheetHeader>
+            <SheetTitle>{seen?.name}</SheetTitle>
+            <SheetDescription>{seen?.about}</SheetDescription>
+          </SheetHeader>
+          {seen && (
+            <div className="grid gap-5 overflow-y-auto px-4 pb-4">
+              {seen.next && <p className="text-sm">{seen.next}</p>}
+              {seen.events.length ? <TimelineList label={t("lastEvents")} items={seen.events} /> : <p className="text-sm text-text-secondary">{t("noEvents")}</p>}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

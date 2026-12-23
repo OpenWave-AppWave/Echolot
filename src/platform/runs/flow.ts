@@ -6,12 +6,13 @@ export const SILENT_AFTER_MS = 2 * 60_000;
 /** The closed list of states: works, finished, waits, longer than usual, needs a person, not connected. */
 export type FlowState = "live" | "done" | "waiting" | "late" | "attention" | "off";
 
-type RunFacts = { runId: string; runKind: RunKind };
+/** `ended`: the run is over, so it can be started again. */
+type RunFacts = { runId: string; runKind: RunKind; ended: boolean };
 export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }
   | { kind: "source"; source: SourceKind; at: Date | null; code: string | null }
   | ({ kind: "run" } & RunFacts)
-  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its last event. */ at: Date | null } & RunFacts)
+  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its last event. */ at: Date | null } & RunFacts)
   | { kind: "plan"; runKind: RunKind; at: Date }
 );
 
@@ -44,10 +45,10 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
       .filter((step) => underWay || step.status !== "queued")
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: stepState(step, at, alive, now), runId, runKind, key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode, at };
+        return { id: step.id, kind: "step", state: stepState(step, at, alive, now), runId, runKind, ended: !underWay, paused: step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode, at };
       });
     const spoken = shown.some(({ state }) => state === "live" || state === "late" || state === "attention");
-    if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind });
+    if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind, ended: !underWay });
     rows.push(...shown);
   }
   for (const { kind, startsAt } of [...plans].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) rows.push({ id: `plan-${kind}`, kind: "plan", state: "waiting", runKind: kind, at: startsAt });
@@ -81,6 +82,7 @@ export const needsPerson = (rows: FlowRow[]) => rows.find(({ state }) => state =
 
 const URGENCY: FlowState[] = ["attention", "late", "live", "waiting", "done", "off"];
 /** For the list: the smaller, the sooner somebody should look. */
+export const mostUrgent = <T extends FlowRow>(rows: T[]): T | null => rows.toSorted((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state))[0] ?? null;
 export const urgency = (rows: FlowRow[]) => Math.min(...rows.map(({ state }) => URGENCY.indexOf(state)), URGENCY.length);
 
 /** Changes when something the page says changes, also when only time passed. */

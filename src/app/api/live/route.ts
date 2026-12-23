@@ -14,6 +14,6 @@ export async function GET(request: Request) {
   const input = query.safeParse({ site: searchParams.get("site"), after: request.headers.get("last-event-id") || searchParams.get("after") });
   if (!input.success) return new Response(null, { status: 400 });
   const stream = await openStream({ by: signedIn(session), siteId: input.data.site, after: input.data.after }, request.signal);
-  if (!stream) return new Response(null, { status: 429 });
+  if (!stream) return new Response(null, { status: 503 });
   return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
 }

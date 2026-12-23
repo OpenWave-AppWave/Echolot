@@ -1,5 +1,6 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
 import type { FlowRow } from "@/platform/runs/flow";
+import type { FlowEvent } from "@/platform/runs/flow-data";
 
 export type Words = { t: Awaited<ReturnType<typeof getTranslations<never>>>; format: Awaited<ReturnType<typeof getFormatter>>; now: Date; timeZone: string };
 
@@ -15,7 +16,7 @@ export function siteTime(at: Date, { format, now, timeZone }: Omit<Words, "t">) 
 
 /** What a row of the flow says after the word of its state. The sentence, the list and the map take it from here. */
 export function flowText(row: FlowRow, words: Words): string {
-  const { t, format, now } = words;
+  const { t } = words;
   const reason = (code: string | null) => t(code && t.has(`runs.reasons.${code}`) ? `runs.reasons.${code}` : "runs.reasons.unknown");
   switch (row.kind) {
     case "worker":
@@ -30,14 +31,26 @@ export function flowText(row: FlowRow, words: Words): string {
     case "step": {
       const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
       if (row.state === "attention") return t("runs.because", { what, reason: reason(row.code) });
-      if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: duration(now.getTime() - row.at.getTime(), format) });
+      if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: lateTime(row.at, words) });
       return row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
     }
   }
 }
 
-function duration(ms: number, format: Words["format"]) {
+/** How long nothing new has come since then: "14 min". */
+export function lateTime(at: Date, { format, now }: Pick<Words, "format" | "now">) {
+  const ms = now.getTime() - at.getTime();
   const minutes = Math.floor(ms / 60_000);
   const [value, unit] = minutes < 1 ? [Math.floor(ms / 1000), "second"] : minutes < 120 ? [minutes, "minute"] : [Math.floor(minutes / 60), "hour"];
   return format.number(value, { style: "unit", unit, unitDisplay: "short" });
 }
+
+/** One stored event as a sentence. */
+export function eventText({ type, code, done, total, runKind, key, platform }: FlowEvent, { t }: Pick<Words, "t">): string {
+  const run = runKind ? t(`runs.kinds.${runKind}`) : "";
+  const what = key ? (t.has(`runs.steps.${key}`) ? t(`runs.steps.${key}`, { platform: platform ?? "" }) : key) : "";
+  if (type === "run_finished") return t(code === "done" ? "runs.events.run_done" : "runs.events.run_failed", { run });
+  return t(`runs.events.${type}`, { run, what, done: done ?? 0, total: total ?? 0 });
+}
+const EVENT_MARK = { result_stored: "success", step_done: "success", step_waiting: "warning", step_failed: "danger" } as const;
+export const eventMark = (type: FlowEvent["type"]) => (type in EVENT_MARK ? EVENT_MARK[type as keyof typeof EVENT_MARK] : "system");

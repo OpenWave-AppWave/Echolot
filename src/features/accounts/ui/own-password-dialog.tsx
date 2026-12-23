@@ -5,7 +5,7 @@ import { type ReactNode, type RefObject, useEffect, useId, useState, useTransiti
 import { Field } from "@/components/field";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { focusContent, settle } from "./settle";
+import { focusContent, settle } from "@/lib/settle";
 
 type Step = { title: string; /** Whom exactly it is about, when a name may not be enough. */ about?: string; body: string; confirm: string; destructive?: boolean; run: (password: string) => Promise<{ ok: true; result?: ReactNode } | { ok: false; error: string }> };
 

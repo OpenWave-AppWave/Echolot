@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { Result } from "@/platform/auth/access";
 import { authClient } from "@/platform/auth/auth-client";
 import { acceptInviteAction, resetPasswordAction } from "../actions/public";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 /** What an invite and a reset link share: use the link up with a new password, then sign in with it. */
 function LinkForm({ email, submit, labels, children }: { email: string; submit: (form: FormData, password: string) => Promise<Result<{ email: string }>>; labels: { idle: string; busy: string }; children: ReactNode }) {

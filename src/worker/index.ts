@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 import { db } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { executeRun, failRun } from "@/platform/runs/execute-run";
+import { foldOldEvents } from "@/platform/runs/retention";
 import { startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
@@ -28,6 +29,11 @@ for (const kind of Object.keys(RUNS) as RunKind[]) {
   await boss.updateQueue(queue, RUN_QUEUE);
   await boss.work<{ runId: string }>(queue, { localConcurrency: 4 }, async ([job]) => executeRun(job.data.runId, RUNS, AbortSignal.any([job.signal, stopping.signal])));
 }
+const RETENTION = "retention";
+await boss.createQueue(RETENTION);
+await boss.work(RETENTION, () => foldOldEvents());
+// A worker that was off at that hour does it when it is back.
+await boss.schedule(RETENTION, "40 3 * * *", null, { tz: "Europe/Warsaw", missed: "once" });
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).

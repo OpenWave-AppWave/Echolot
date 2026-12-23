@@ -29,6 +29,7 @@ export const auth = betterAuth({
       mustChangePassword: { type: "boolean", required: true, defaultValue: false, input: false },
       deactivatedAt: { type: "date", required: false, input: false },
       lastSignInAt: { type: "date", required: false, input: false },
+      reduceMotion: { type: "boolean", required: true, defaultValue: false, input: false },
     },
   },
   databaseHooks: {

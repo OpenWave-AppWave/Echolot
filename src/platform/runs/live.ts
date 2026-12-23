@@ -18,13 +18,14 @@ const listeners = new Set<Listener>();
 const signatures = new Map<string, string>();
 let timer: NodeJS.Timeout | undefined;
 let ticks = 0;
+let stopping = false;
 
 /**
  * Stored events as server-sent events, for one site or for all. One loop reads the database for every open page together.
- * Null when this member already has too many open.
+ * Null when this member already has too many open, or the server is stopping.
  */
 export async function openStream({ by, siteId, after }: { by: SignedIn; siteId: string | null; after: number | null }, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
-  if ([...listeners].filter((listener) => listener.by.id === by.id).length >= PER_MEMBER) return null;
+  if (stopping || [...listeners].filter((listener) => listener.by.id === by.id).length >= PER_MEMBER) return null;
   const newest = await lastEventId();
   // An id from the future is from a database that was restored: start from what there is.
   const behind = after === null || after > newest || newest - after > CATCH_UP;
@@ -58,18 +59,20 @@ const message = (event: string, data: unknown = null, id?: number) => `${id === 
 function begin() {
   if (timer) return;
   timer = setTimeout(tick, pace.tickMs);
-  // A server that stops would wait for open streams; the pages come back to the new one by themselves.
-  process.once("SIGTERM", endAll);
+  process.off("SIGTERM", endAll).once("SIGTERM", endAll);
 }
 
 function stop() {
   clearTimeout(timer);
   timer = undefined;
   signatures.clear();
-  process.off("SIGTERM", endAll);
 }
 
-const endAll = () => [...listeners].forEach((listener) => listener.end());
+/** A server that stops would wait for its open streams. The pages come back to the new one by themselves, not to this one. */
+function endAll() {
+  stopping = true;
+  for (const listener of [...listeners]) listener.end();
+}
 
 async function tick() {
   try {

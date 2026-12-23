@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
@@ -45,4 +45,16 @@ export async function startDuePlans(boss: PgBoss, now = new Date()) {
       if (!isUniqueViolation(error)) throw error;
     }
   }
+}
+
+/** Takes the jobs of these runs out of the queue, finished and failed ones too: nothing of a removed site stays behind. */
+export async function dropRunJobs(tx: Tx, runIds: string[]) {
+  const { rows } = await tx.execute<{ there: boolean }>(sql`select to_regclass('pgboss.job') is not null as there`);
+  if (rows[0].there && runIds.length) await tx.execute(sql`delete from pgboss.job where data->>'runId' in ${runIds}`);
+}
+
+/** Starts a run that ended with a failure once more, as a new run with the same parameters. */
+export async function runAgain(boss: PgBoss, siteId: string, runId: string): Promise<Result<{ runId: string }>> {
+  const [ended] = await db.select().from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.status, ["failed", "partial"])));
+  return ended ? startRun(boss, { siteId, kind: ended.kind, parameters: ended.parameters }) : { ok: false, error: "run_changed" };
 }

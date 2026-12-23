@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createSite, expect, measure, sql, test, worker } from "./fixtures";
+import { createMember, createSite, expect, measure, newUserPage, signIn, sql, test, web, worker } from "./fixtures";
 
 test("a worker killed in the middle of a step loses nothing and repeats nothing", async () => {
   test.setTimeout(180_000);
@@ -27,5 +27,28 @@ test("a worker killed in the middle of a step loses nothing and repeats nothing"
   } finally {
     worker("start");
     sql(`delete from site where host like '${prefix}-%'`);
+  }
+});
+
+test("a page that is open while the web app restarts stays, and is live again afterwards", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const host = `e2e-restart-${randomBytes(4).toString("hex")}.example`;
+  const page = await newUserPage(browser);
+  await signIn(page, createMember("restart"));
+  const home = page.getByRole("heading", { level: 1, name: "Home" });
+  await expect(home).toBeVisible();
+  try {
+    web("stop");
+    // Longer than the browser waits before it connects again.
+    await page.waitForTimeout(5000);
+    await expect(home).toBeVisible();
+  } finally {
+    web("up", "-d", "--wait");
+  }
+  const id = createSite(host);
+  try {
+    await expect(page.getByRole("row").filter({ hasText: host })).toBeVisible({ timeout: 45_000 });
+  } finally {
+    sql(`delete from site where id = '${id}'`);
   }
 });

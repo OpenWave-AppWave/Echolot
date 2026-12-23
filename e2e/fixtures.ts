@@ -63,8 +63,9 @@ export async function signOut(page: Page) {
 export const sql = (query: string) => execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "echolot", "-d", "echolot", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: query, encoding: "utf8" }).trim();
 
 const compose = (...args: string[]) => execFileSync("docker", ["compose", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-/** The worker's container: kill it, stop it, start it. */
+/** One container of the local stack: kill it, stop it, start it. */
 export const worker = (...args: string[]) => compose(...args, "worker");
+export const web = (...args: string[]) => compose(...args, "web");
 
 /** An invented site, made in the database until a screen can add one. */
 export function createSite(host: string) {

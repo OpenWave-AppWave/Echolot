@@ -59,7 +59,165 @@
     "next": "Next time: {when}, {run}",
     "nothingPlanned": "Nothing is planned now",
     "workerSilent": "Background work stands still, last sign: {when}",
-    "workerNever": "Background work has not started yet"
+    "workerNever": "Background work has not started yet",
+    "again": "Run again",
+    "seeInstance": "See the instance",
+    "tellAdmin": "An administrator can repair this",
+    "sentence": "{state}: {what}",
+    "now": "now",
+    "then": "Then: {run}",
+    "quiet": "Nothing has happened yet. Every event appears here at once.",
+    "background": "In the background now",
+    "lastEvents": "Last events",
+    "noEvents": "There are no events yet.",
+    "events": {
+      "run_queued": "In the queue: {run}",
+      "run_started": "Started: {run}",
+      "step_started": "{what}: started",
+      "result_stored": "{what}: stored result {done} of {total}",
+      "step_done": "{what}: done, {done} of {total}",
+      "step_waiting": "{what}: waits for a person",
+      "step_failed": "{what}: did not succeed",
+      "run_done": "Finished: {run}",
+      "run_failed": "Finished with an error: {run}",
+      "site_changed": "A change on the site"
+    },
+    "map": {
+      "label": "Where the data comes from",
+      "empty": "There is no data yet",
+      "emptyHelp": "After the first measurement you will see here where the data comes from and what is done with it.",
+      "from": "What we take",
+      "through": "What we do with it",
+      "out": "What it tells us",
+      "count": "{done} of {total}",
+      "dataUntil": "data until: {when}",
+      "ready": "Sources ready: {ready} of {all}",
+      "step": "Step {step} of {all}",
+      "finished": "Finished",
+      "notRunning": "Nothing is being counted now",
+      "notCounted": "No score yet",
+      "notCountedYet": "Scores appear after a measurement",
+      "sources": {
+        "site": {
+          "name": "Website",
+          "gives": "Content, prices and company data"
+        },
+        "google": {
+          "name": "Google and Maps",
+          "gives": "Positions, listing, reviews"
+        },
+        "assistants": {
+          "name": "AI assistants",
+          "gives": "What they answer and whom they cite"
+        },
+        "gsc": {
+          "name": "Search Console",
+          "gives": "What Google has in its index"
+        },
+        "bing": {
+          "name": "Bing",
+          "gives": "What Bing has in its index"
+        },
+        "ga4": {
+          "name": "Google Analytics",
+          "gives": "Visits from AI assistants"
+        },
+        "logs": {
+          "name": "Bot logs",
+          "gives": "Which bots visited the site"
+        }
+      },
+      "work": {
+        "collect": {
+          "name": "Collect",
+          "does": "We fetch data and ask the assistants"
+        },
+        "check": {
+          "name": "Check",
+          "does": "Whether every answer is complete"
+        },
+        "compare": {
+          "name": "Compare",
+          "does": "Answers with the facts on your site"
+        },
+        "count": {
+          "name": "Count",
+          "does": "Points for each of the five stages"
+        }
+      },
+      "results": {
+        "index": {
+          "name": "Index",
+          "asks": "Do Google and Bing know the site?"
+        },
+        "choice": {
+          "name": "Choice",
+          "asks": "Does an assistant consider you?"
+        },
+        "fetch": {
+          "name": "Fetch",
+          "asks": "Can bots read the site?"
+        },
+        "understanding": {
+          "name": "Understanding",
+          "asks": "Is the content clear without context?"
+        },
+        "citation": {
+          "name": "Citation",
+          "asks": "Does an assistant name you in its answer?"
+        },
+        "effect": {
+          "name": "Effect",
+          "asks": "How many people come from assistants?"
+        }
+      }
+    }
+  },
+  "site": {
+    "tabs": {
+      "label": "Parts of the site",
+      "overview": "Overview",
+      "data": "Where the data comes from",
+      "settings": "Settings"
+    },
+    "noResult": "No result yet",
+    "noResultHelp": "The result appears here after the first finished measurement.",
+    "businessTypes": {
+      "local_service": "local services",
+      "national_service": "services nationwide",
+      "ecommerce": "online shop",
+      "personal_brand": "personal brand"
+    },
+    "facts": {
+      "title": "Site details",
+      "address": "Address",
+      "brand": "Brand and its variants",
+      "businessType": "Type of business",
+      "city": "City",
+      "country": "Country",
+      "language": "Language",
+      "services": "Services, the most important first",
+      "timeZone": "Time zone"
+    },
+    "export": {
+      "title": "Download the site's data",
+      "help": "One JSON file with everything the app stores about this site.",
+      "button": "Download the file"
+    },
+    "remove": {
+      "title": "Remove the site",
+      "help": "Removes the site from the app with its measurements and history. The website itself does not change.",
+      "button": "Remove the site",
+      "question": "Remove {address}?",
+      "body": "All measurements, events, competitors and findings of this site will be gone. This cannot be undone. To keep them, download the data first.",
+      "type": "Type {address} to confirm"
+    },
+    "gone": {
+      "title": "No such site",
+      "what": "This site is not in the app",
+      "description": "Somebody removed it or the address is incomplete.",
+      "home": "Back to the list of sites"
+    }
   },
   "toast": {
     "label": "Notifications",
@@ -264,7 +422,9 @@
         "end": "End",
         "endFor": "End the session: {device}",
         "ended": "Session ended"
-      }
+      },
+      "motion": "Motion while the app works",
+      "motionHelp": "The pulsing mark and the square on the data map. Without them the words say the same."
     }
   },
   "team": {
@@ -496,7 +656,9 @@
     "test_run_refused": "The test run works only locally.",
     "job_gone": "This job is no longer failed. Reload the page.",
     "job_waiting": "The same job already waits in the queue.",
-    "queue_unavailable": "The queue does not answer. Check the worker and try again."
+    "queue_unavailable": "The queue does not answer. Check the worker and try again.",
+    "address_differs": "This is not the address of this site. Type it exactly as in the question.",
+    "run_changed": "This run changed in the meantime. Refresh the page."
   },
   "notFound": {
     "title": "There is no such page",

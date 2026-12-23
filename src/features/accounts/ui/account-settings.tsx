@@ -10,9 +10,10 @@ import { smtpStatus } from "../mail-server";
 import { sessionsOf } from "../members";
 import { describeUserAgent } from "../user-agent";
 import { PasswordForm, ProfileForm } from "./account-forms";
+import { MotionSwitch } from "./motion-switch";
 import { EndSessionButton } from "./row-button";
 
-export async function AccountSettings({ by, name, email }: { by: SignedIn; name: string; email: string }) {
+export async function AccountSettings({ by, name, email, reduceMotion }: { by: SignedIn; name: string; email: string; reduceMotion: boolean }) {
   const [t, theme, format, sessions, mail] = await Promise.all([getTranslations("settings.account"), getTranslations("theme"), getFormatter(), withoutQueryValues(sessionsOf(by.id)), smtpStatus()]);
   const day = (date: Date) => format.dateTime(date, { dateStyle: "medium" });
   return (
@@ -33,6 +34,7 @@ export async function AccountSettings({ by, name, email }: { by: SignedIn; name:
             </div>
             <p className="text-xs text-muted-foreground">{t("themeHelp")}</p>
           </div>
+          <MotionSwitch reduced={reduceMotion} />
         </div>
       </Panel>
       <Panel title={t("passwordTitle")}>

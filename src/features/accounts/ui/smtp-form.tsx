@@ -8,7 +8,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { clearSmtpAction, confirmSmtpAction, saveSmtpAction, type SmtpInput } from "../actions/instance";
 import { OwnPasswordDialog } from "./own-password-dialog";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 const EMPTY: SmtpInput = { host: "", port: "587", username: "", password: "", fromEmail: "", fromName: "Echolot" };
 

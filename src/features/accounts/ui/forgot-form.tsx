@@ -7,7 +7,7 @@ import { Field } from "@/components/field";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { requestResetAction } from "../actions/public";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 export function ForgotForm() {
   const t = useTranslations();

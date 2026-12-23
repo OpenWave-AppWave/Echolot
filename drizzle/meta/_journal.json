@@ -29,6 +29,13 @@
       "when": 1798048914521,
       "tag": "0003_sites_and_runs_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798050748030,
+      "tag": "0004_reduce_motion",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { run, runEvent, runPlan, runStep, site, siteSource } from "@/platform/db/schema";
 import { type FlowRow, flowRows } from "./flow";
@@ -49,3 +49,15 @@ export async function lastEventId() {
   const [last] = await db.select({ id: runEvent.id }).from(runEvent).orderBy(desc(runEvent.id)).limit(1);
   return last?.id ?? 0;
 }
+
+const eventsWithNames = () =>
+  db
+    .select({ ...getTableColumns(runEvent), runKind: run.kind, key: runStep.key, platform: runStep.platform })
+    .from(runEvent)
+    .leftJoin(run, eq(run.id, runEvent.runId))
+    .leftJoin(runStep, eq(runStep.id, runEvent.runStepId));
+export type FlowEvent = Awaited<ReturnType<typeof eventsWithNames>>[number];
+
+/** The last things that happened for a site, the newest first; `stepIds`: only in these steps. */
+export const recentEvents = (siteId: string, limit: number, stepIds?: string[]) =>
+  eventsWithNames().where(and(eq(runEvent.siteId, siteId), stepIds && inArray(runEvent.runStepId, stepIds))).orderBy(desc(runEvent.id)).limit(limit);

@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { accountEvent, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
+import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
 
@@ -23,7 +23,9 @@ it("every kind of event and every error an action can give has a text", () => {
   for (const code of codes) expect(en.errors, code).toHaveProperty(code);
 });
 
-it("every kind of run and source has a text", () => {
+it("every kind of run, source, event and business has a text", () => {
+  for (const type of RUN_EVENT_TYPES) if (type !== "run_finished") expect(en.runs.events, type).toHaveProperty(type);
+  for (const type of BUSINESS_TYPES) expect(en.site.businessTypes, type).toHaveProperty(type);
   for (const kind of RUN_KINDS) expect(en.runs.kinds, kind).toHaveProperty(kind);
   for (const kind of SOURCE_KINDS) expect(en.runs.sources, kind).toHaveProperty(kind);
 });

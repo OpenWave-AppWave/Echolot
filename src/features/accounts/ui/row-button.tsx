@@ -8,7 +8,7 @@ import type { Result } from "@/platform/auth/access";
 import { revokeInviteAction } from "../actions/team";
 import { endSessionAction } from "../actions/account";
 import { retryJobAction } from "../actions/instance";
-import { focusContent, settle } from "./settle";
+import { focusContent, settle } from "@/lib/settle";
 
 /** A step on one row that needs no question first; the row goes away with it. `name`: the whole sentence for screen readers. */
 function RowButton({ label, name, done, variant = "ghost", run }: { label: string; name: string; done: string; variant?: "ghost" | "secondary"; run: () => Promise<Result> }) {
