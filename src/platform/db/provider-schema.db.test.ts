@@ -86,6 +86,7 @@ it("[R.4] a raw answer is never changed, and is deleted only when it is old and 
   expect(await drop(await store({}))).toBe(appendOnly);
   expect(await drop(await store({ createdAt: new Date(Date.now() - 31 * 86_400_000) }))).toBe("stored");
   const zero = await store({ siteId, createdAt: old });
-  await ask({ siteId, runStepId: await stepOf(siteId, "point_zero"), unit: "q", ...settled, rawResponseId: zero });
+  await db.insert(run).values({ siteId, kind: "point_zero", status: "done", createdAt: old });
+  await ask({ siteId, runStepId: await stepOf(siteId, "cycle"), unit: "q", ...settled, rawResponseId: zero });
   expect(await drop(zero)).toBe(appendOnly);
 });

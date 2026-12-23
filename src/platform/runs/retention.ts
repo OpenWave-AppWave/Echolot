@@ -35,8 +35,8 @@ export async function dropOldAnswers(atOnce = 1000) {
       delete from raw_response where id in (
         select r.id from raw_response r where (r.site_id is null and r.created_at < now() - interval '30 days')
           or (r.created_at < now() - interval '24 months' and not exists (
-            select 1 from provider_call c join run_step s on s.id = c.run_step_id join run on run.id = s.run_id
-            where c.raw_response_id = r.id and run.kind = 'point_zero'))
+            select 1 from run z where z.site_id = r.site_id and z.kind = 'point_zero'
+              and r.created_at between z.created_at - interval '8 days' and coalesce(z.finished_at, 'infinity')))
         limit ${atOnce})`);
     if ((rowCount ?? 0) < atOnce) return;
   }

@@ -143,6 +143,32 @@ describe("a step that asks through the provider's queue", () => {
   });
 });
 
+it("while 100 tasks wait at the provider, another run takes no longer", async () => {
+  const other: StepDefinition = { key: "other", units: () => Array.from({ length: 40 }, (_, i) => `u${i}`), run: () => new Promise((done) => setTimeout(() => done(undefined), 5)) };
+  const timed = async () => {
+    const { runId } = await queued("trial");
+    const start = performance.now();
+    await execute(runId, other);
+    expect((await stateOf(runId)).status).toBe("done");
+    return performance.now() - start;
+  };
+  await timed();
+  const alone = [await timed(), await timed(), await timed()];
+  const { runId } = await queued();
+  fake.control({ hold: true });
+  await execute(runId, asking(100));
+  let waiting = true;
+  const collecting = (async () => {
+    while (waiting) await collectOrders().then(() => new Promise((done) => setTimeout(done, 100)));
+  })();
+  const beside = [await timed(), await timed(), await timed()];
+  waiting = false;
+  await collecting;
+  expect(await stateOf(runId)).toMatchObject({ status: "running", done: 0 });
+  // The fastest of three: what the machine does meanwhile only makes one slower. 20 % is the limit.
+  expect(Math.min(...beside)).toBeLessThan(Math.min(...alone) * 1.2);
+});
+
 describe("orders whose answer was lost", () => {
   it("are found by their tag and not ordered again", async () => {
     const { siteId, runId } = await queued();

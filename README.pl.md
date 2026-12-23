@@ -11,7 +11,7 @@ porównywany.
 
 ## Stan projektu
 
-Wczesny etap prac. Nie ma jeszcze wydania i nic tutaj nie nadaje się do użycia na produkcji. Wydania pojawią się na
+Wczesny etap prac. Aplikacja jeszcze niczego nie mierzy, więc nie ma po co uruchamiać jej na produkcji. Zmiany są na
 [stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
 
 ## Uruchomienie lokalne
@@ -22,8 +22,8 @@ Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
    `BETTER_AUTH_SECRET` i `ENCRYPTION_KEYS` według komentarzy w pliku i odkomentuj `COMPOSE_FILE`.
 2. Uruchom `docker compose up --build -d --wait`.
 3. Załóż konto: `docker compose exec web node cli.mjs create-member --email ty@example.com --name "Imię Nazwisko"`.
-4. Otwórz <http://localhost:3004> i zaloguj się. Działają konta, role, ustawienia i lista stron. Dodawanie strony na
-   ekranie będzie następne.
+4. Otwórz <http://localhost:3004> i zaloguj się. Działają konta, role, ustawienia, lista stron i połączenie
+   z DataForSEO. Dodawanie strony na ekranie będzie następne.
 
 Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md), polecenia:
 [docs/reference/cli.md](docs/reference/cli.md), zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:

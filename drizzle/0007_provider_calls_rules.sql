@@ -10,8 +10,9 @@ BEGIN
     ELSIF NOT EXISTS (SELECT 1 FROM site WHERE id = OLD.site_id) THEN
       RETURN OLD;
     ELSIF OLD.created_at < now() - interval '24 months' AND NOT EXISTS (
-      SELECT 1 FROM provider_call c JOIN run_step s ON s.id = c.run_step_id JOIN run r ON r.id = s.run_id
-      WHERE c.raw_response_id = OLD.id AND r.kind = 'point_zero'
+      -- Not only what it asked itself: it may use an answer another run got up to 7 days earlier.
+      SELECT 1 FROM run r WHERE r.site_id = OLD.site_id AND r.kind = 'point_zero'
+        AND OLD.created_at BETWEEN r.created_at - interval '8 days' AND coalesce(r.finished_at, 'infinity')
     ) THEN
       RETURN OLD;
     END IF;

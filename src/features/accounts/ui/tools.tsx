@@ -98,7 +98,8 @@ async function State({ state, check, admin }: { state: Connection; check: LoginC
     paused && (
       <span key="paused" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="text-destructive">{t("tools.paused", { when: when(paused.at), reason: reason(paused.code) })}</span>
-        {admin && <ResumeToolButton code={paused.code} />}
+        {/* No taller than the line, as in the sentence of a site. */}
+        {admin && <span className="@xl/main:-my-1.5"><ResumeToolButton code={paused.code} /></span>}
       </span>
     ),
     refused && refused !== paused?.code && <span key="refused" className={refused === "no_answer" ? undefined : "text-destructive"}>{t("tools.notNow", { reason: reason(refused) })}</span>,
@@ -141,7 +142,7 @@ async function DataforseoCosts() {
             <TableBody>
               {costs.sites.map((site) => (
                 <TableRow key={site.siteId ?? "none"}>
-                  <TableCell className="font-medium [overflow-wrap:anywhere]">{site.brand ?? t("tools.noSite")}</TableCell>
+                  <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{site.brand ?? t("tools.noSite")}</TableCell>
                   <TableCell className="text-right tabular-nums">{format.number(site.calls)}</TableCell>
                   <TableCell className="text-right tabular-nums">{format.number(Number(site.cost), usd)}</TableCell>
                 </TableRow>
