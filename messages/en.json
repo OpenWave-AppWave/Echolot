@@ -452,5 +452,22 @@
     "title": "There is no such page",
     "description": "The address is wrong or the page was removed.",
     "home": "Go to the start page"
+  },
+  "replaceable": {
+    "change": "Change",
+    "changeFor": "Change: {name}",
+    "cancel": "Cancel"
+  },
+  "flow": {
+    "live": "working",
+    "done": "done",
+    "waiting": "waiting",
+    "late": "Taking longer than usual",
+    "attention": "needs you",
+    "off": "not connected",
+    "points": "{points} of 3",
+    "feeds": "<b>{name}</b> gives data to: {names}.",
+    "restsOn": "<b>{name}</b> rests on: {names}.",
+    "hint": "Point at a source or a result to see the way the data goes."
   }
 }

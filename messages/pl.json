@@ -452,5 +452,22 @@
     "title": "Nie ma takiej strony",
     "description": "Adres jest błędny albo strona została usunięta.",
     "home": "Przejdź na start"
+  },
+  "replaceable": {
+    "change": "Zmień",
+    "changeFor": "Zmień: {name}",
+    "cancel": "Anuluj"
+  },
+  "flow": {
+    "live": "pracuje",
+    "done": "gotowe",
+    "waiting": "czeka",
+    "late": "Trwa dłużej niż zwykle",
+    "attention": "wymaga Ciebie",
+    "off": "niepodłączone",
+    "points": "{points} z 3",
+    "feeds": "<b>{name}</b> daje dane do: {names}.",
+    "restsOn": "<b>{name}</b> wynika z: {names}.",
+    "hint": "Wskaż źródło albo wynik, a zobaczysz drogę, którą idą dane."
   }
 }
