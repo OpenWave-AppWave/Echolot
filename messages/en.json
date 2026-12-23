@@ -801,6 +801,7 @@
     "typeAgain": "Type them again.",
     "notResumed": "Not resumed: {reason}.",
     "noData": "no data",
-    "partly": "(incomplete)"
+    "partly": "(incomplete)",
+    "notChecked": "The connection was not checked now: too many checks in a minute."
   }
 }

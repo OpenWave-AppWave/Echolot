@@ -57,6 +57,13 @@
       "when": 1798060448553,
       "tag": "0007_provider_calls_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798063296232,
+      "tag": "0008_lying_marauders",
+      "breakpoints": true
     }
   ]
 }

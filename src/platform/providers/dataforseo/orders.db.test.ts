@@ -223,13 +223,19 @@ describe("when the provider fails", () => {
     expect(fake.sent).toHaveLength(3);
   });
 
-  it("an order that the provider keeps refusing to hand over is asked about at times and ends after the limit", async () => {
+  it("an order that the provider keeps refusing to hand over is not given up while the provider keeps its answer", async () => {
     const { siteId, runId } = await queued();
     await execute(runId, asking(1));
     fake.control({ code: { status: 40200, at: "task" } });
     await collectOrders(inMinutes(20));
     expect(await calls(siteId)).toMatchObject([{ state: "ordered", checkedAt: expect.any(Date) }]);
+    // The first look after a long stop may meet trouble that passes.
+    fake.control({ raw: { status: 502, text: "<html>" }, once: true });
     await collectOrders(inHours(80));
+    fake.control({ code: { status: 40200, at: "task" } });
+    await collectOrders(inHours(81));
+    expect(await calls(siteId)).toMatchObject([{ state: "ordered" }]);
+    await collectOrders(inHours(31 * 24));
     expect(await calls(siteId)).toMatchObject([{ state: "failed", code: "no_balance", cost: "0.0012" }]);
     await execute(runId, asking(1));
     expect(await stateOf(runId)).toMatchObject({ status: "failed", error: "no_balance" });
@@ -248,6 +254,22 @@ describe("when the provider fails", () => {
     await collectOrders();
     await execute(runId, asking(2));
     expect(await stateOf(runId)).toMatchObject({ status: "done", done: 2 });
+  });
+
+  it("orders refused for three days end the step, with the reason", async () => {
+    const { siteId, runId } = await queued();
+    fake.control({ code: { status: 40202, at: "task" } });
+    await execute(runId, asking(3));
+    await execute(runId, asking(3));
+    // After the first refusal one question is enough to find out.
+    expect(await calls(siteId)).toHaveLength(4);
+    vi.useFakeTimers({ toFake: ["Date"], now: inHours(73) });
+    try {
+      await execute(runId, asking(3));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", step: "failed", error: "too_many" });
   });
 
   it("credentials that go or stop working after everything was ordered are said, and the answers come later", async () => {

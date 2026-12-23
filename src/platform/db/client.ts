@@ -16,14 +16,18 @@ db.$client.on("connect", (client) => client.on("error", () => {}));
 
 class QueryFailed extends Error {
   override name = "QueryFailed";
+  constructor(readonly code: string) {
+    super(`database query failed (${code})`);
+  }
 }
 
-/** The database failed, not the code that asked it: the same work can be done again later. */
+/** The database failed, not the code that asked it: the same work can be done again later. A wrong value or query stays wrong. */
 export function isDatabaseError(error: unknown): boolean {
-  if (error instanceof QueryFailed || error instanceof DrizzleQueryError || error instanceof DatabaseError) return true;
+  const query = error instanceof DrizzleQueryError ? error.cause : error;
+  if (query instanceof QueryFailed || query instanceof DatabaseError || query !== error) return !/^(22|23|42)/.test((query as { code?: string } | undefined)?.code ?? "");
   // A transaction that gets no connection fails with the bare error of the driver or of Node.js.
   const { message = "", code = "" } = error instanceof Error ? (error as Error & { code?: string }) : {};
-  return /^(timeout exceeded when trying to connect|Connection terminated)/.test(message) || /^E(CONN|TIMEDOUT|HOSTUNREACH|PIPE|AI_AGAIN)/.test(code);
+  return /^(timeout exceeded when trying to connect|Connection terminated)/.test(message) || /^E(CONN|TIMEDOUT|HOSTUNREACH|PIPE|AI_AGAIN|NOTFOUND)/.test(code);
 }
 
 /**
@@ -36,6 +40,6 @@ export async function withoutQueryValues<T>(work: Promise<T>): Promise<T> {
   } catch (error) {
     if (!(error instanceof DrizzleQueryError)) throw error;
     const code = (error.cause as { code?: string } | undefined)?.code ?? "unknown";
-    throw new QueryFailed(`database query failed (${code})`);
+    throw new QueryFailed(code);
   }
 }

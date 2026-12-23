@@ -109,6 +109,7 @@ async function State({ state, check, admin }: { state: Connection; check: LoginC
     (empty || paused?.code === "no_balance") && <span key="empty" className="text-destructive">{t("tools.dataforseo.empty")}</span>,
     state.from === "server" && [refused, paused?.code].includes("credentials_refused") && t("tools.fixOnServer"),
     check === "asking" && t("tools.checking"),
+    check === null && t("tools.notChecked"),
     answer?.ok && !paused && !empty && t("tools.works"),
     origin,
     lastError && !paused && t("tools.lastError", { when: when(lastError.at), reason: reason(lastError.code) }),

@@ -22,5 +22,7 @@ it("tells a failure of the database from one of the code", async () => {
   const plain = await withoutQueryValues(Promise.reject(query)).catch((e: unknown) => e);
   const refused = Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
   for (const error of [query, plain, refused, new Error("timeout exceeded when trying to connect"), new Error("Connection terminated unexpectedly")]) expect(isDatabaseError(error)).toBe(true);
-  for (const error of [new Error("boom"), new TypeError("fetch failed", { cause: refused }), "text", null]) expect(isDatabaseError(error)).toBe(false);
+  const wrong = new DrizzleQueryError("select 1", [], Object.assign(new Error("boom"), { code: "22021" }));
+  expect(isDatabaseError(await withoutQueryValues(Promise.reject(wrong)).catch((e: unknown) => e))).toBe(false);
+  for (const error of [wrong, new Error("boom"), new TypeError("fetch failed", { cause: refused }), "text", null]) expect(isDatabaseError(error)).toBe(false);
 });

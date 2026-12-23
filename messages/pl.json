@@ -801,6 +801,7 @@
     "typeAgain": "Wpisz je jeszcze raz.",
     "notResumed": "Nie wznowiono: {reason}.",
     "noData": "brak danych",
-    "partly": "(niepełny)"
+    "partly": "(niepełny)",
+    "notChecked": "Połączenie nie zostało teraz sprawdzone: za dużo sprawdzeń w ciągu minuty."
   }
 }

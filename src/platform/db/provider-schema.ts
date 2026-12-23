@@ -78,6 +78,7 @@ export const providerCall = pgTable(
     uniqueIndex("provider_call_open_idx").on(sql`coalesce(${table.siteId}, '00000000-0000-0000-0000-000000000000')`, table.askKey, table.mode).where(sql`shared and state in ('sending', 'ordered')`),
     uniqueIndex("provider_call_task_idx").on(table.taskId),
     index("provider_call_fresh_idx").on(table.siteId, table.askKey, table.readAt),
+    index("provider_call_step_idx").on(table.runStepId),
     index("provider_call_cost_idx").on(table.createdAt, table.siteId, table.cost),
     index("provider_call_waiting_idx").on(table.createdAt).where(sql`state in ('sending', 'ordered')`),
     index("provider_call_raw_idx").on(table.rawResponseId),

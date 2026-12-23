@@ -75,7 +75,7 @@ export function judge(task: Task, asked: Asked | null): Verdict {
     const problem = wrong(task, first, asked, true);
     if (problem) return { ...base, state: problem === "question_changed" ? "failed" : "wrong_place", code: problem };
     // Only a counted zero says that there is nothing. A list that is missing or cannot be read is a broken answer.
-    const unread = !first || (!first.items && ("items" in first || first.items_count != null));
+    const unread = !first || (!first.items?.length && ("items" in first || first.items_count != null));
     if (meaning === "done" && first?.items_count === 0 && !first.items?.length) return { ...base, state: "empty", code: asked?.endpoint.family === "dataforseo_labs" ? "confirm_live" : "no_results" };
     if (meaning === "done" && unread) return { ...base, state: "failed", code: "not_understood" };
     return { ...base, state: meaning, code: meaning === "partial" ? code : null };

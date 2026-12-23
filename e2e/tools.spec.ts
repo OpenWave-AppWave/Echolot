@@ -163,6 +163,14 @@ for (const locale of ["en-GB", "pl-PL"])
       await page.locator("#dataforseo-own").press("Enter");
       await expect(page.locator("#dataforseo-login")).toHaveCount(0);
       await look("works");
-      sql("insert into provider_error (provider, code, at, paused_at) values ('dataforseo', 'credentials_refused', now(), now())");
-      await look("paused");
+      const site = createSite(`e2e-no-cost-${randomBytes(4).toString("hex")}.example`);
+      try {
+        sql(`insert into provider_call (endpoint, mode, site_id, ask_key, shared, parameters, state, settled_at) values ('google_results', 'live', '${site}', 'u', false, '{}', 'unknown', now());
+          insert into provider_error (provider, code, at, paused_at) values ('dataforseo', 'credentials_refused', now(), now())`);
+        await look("paused");
+        // A cost nobody knows is not a cost of nothing.
+        await expect(page.getByRole("row", { name: locale === "pl-PL" ? /brak danych/ : /no data/ }).first()).toBeVisible();
+      } finally {
+        sql(`delete from site where id = '${site}'`);
+      }
     });

@@ -54,6 +54,8 @@ describe("[R.4] an answer counts only for what was asked", () => {
     [{ items_count: 12, items: "none" }, {}, "failed", "not_understood"],
     [{ items_count: 12, items: undefined }, {}, "failed", "not_understood"],
     [{ items_count: null, items: null }, {}, "failed", "not_understood"],
+    [{ items_count: 12, items: [] }, {}, "failed", "not_understood"],
+    [{ items_count: null, items: [] }, {}, "failed", "not_understood"],
     [{}, { result: null }, "failed", "not_understood"],
     [{}, { result: [] }, "failed", "not_understood"],
   ])("refuses %j %j", (result, task, state, code) => {
