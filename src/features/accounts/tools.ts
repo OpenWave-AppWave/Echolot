@@ -3,7 +3,7 @@ import { adminChange, type AdminStep, type Result, type SignedIn } from "@/platf
 import { db } from "@/platform/db/client";
 import { appSetting } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
-import { checkLogin, currentLogin, type LoginCheck, readBalance, saveLogin } from "@/platform/providers/dataforseo";
+import { checkLogin, currentLogin, keepBalance, type LoginCheck, resume, saveLogin } from "@/platform/providers/dataforseo";
 
 /** Whether an admin is still to be shown the tools: none was ever connected here and nobody skipped the screen. */
 export async function toolsWait() {
@@ -17,8 +17,11 @@ export async function skipTools(step: AdminStep): Promise<Result> {
   return { ok: true };
 }
 
+/** `detail`: the reason, as the provider gave it. */
+type ToolRefused = { ok: false; error: "tool_refused"; detail: string };
+
 /** Asks the provider before anything is stored; only credentials that work are. */
-export async function saveDataforseo(input: { login: string; password: string }, by: SignedIn, ownPassword: string): Promise<Result | { ok: false; error: "tool_refused"; detail: string }> {
+export async function saveDataforseo(input: { login: string; password: string }, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
   const checked = await checkLogin(input, 15_000);
   if (!checked.ok) return { ok: false, error: "tool_refused", detail: checked.code };
   // Asked after the provider's answer: credentials mistyped a few times must not use up the tries of the own password.
@@ -31,5 +34,18 @@ export async function saveDataforseo(input: { login: string; password: string },
 /** What the provider says now, for a page that is already shown; null when it was asked often enough. */
 export async function askTool(): Promise<LoginCheck | null> {
   const login = await currentLogin();
-  return login && allow("key-check:page", 10, 60_000) ? readBalance(login, 5_000) : null;
+  if (!login || !allow("key-check:page", 10, 60_000)) return null;
+  const checked = await checkLogin(login, 5_000);
+  if (checked.ok) await keepBalance(checked.balance);
+  return checked;
+}
+
+/** Lets work go on once the free check passes; otherwise the reason stays, and the work with it. */
+export async function resumeDataforseo(by: SignedIn, seen: string): Promise<Result | ToolRefused> {
+  const login = await currentLogin();
+  const checked = login ? await checkLogin(login, 15_000) : ({ ok: false, code: "not_connected" } as const);
+  if (!checked.ok) return { ok: false, error: "tool_refused", detail: checked.code };
+  await keepBalance(checked.balance);
+  if (checked.balance.amount <= 0) return { ok: false, error: "tool_refused", detail: "no_balance" };
+  return adminChange(by, { password: null }, (step) => resume(step, seen));
 }

@@ -28,7 +28,6 @@ export type CallMode = (typeof CALL_MODES)[number];
  */
 export const CALL_STATES = ["sending", "ordered", "done", "partial", "empty", "wrong_place", "unknown", "lost", "failed", "released"] as const;
 export type CallState = (typeof CALL_STATES)[number];
-export const OPEN_CALLS = ["sending", "ordered"] as const satisfies CallState[];
 
 /**
  * One task given to a paid provider, stored before it is sent, so that nothing is paid without a trace. The indexes keep it

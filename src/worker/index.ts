@@ -77,7 +77,8 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     // Less than stop_grace_period in compose.yaml. Usually a second: only a paid call already sent is waited for, up to its
     // 150 s, because its answer would be lost.
     await boss.stop({ timeout: 165_000 });
-    await round;
+    // A round holds nothing that cannot be fetched again.
+    await Promise.race([round, new Promise((done) => setTimeout(done, 10_000).unref())]);
     await db.$client.end();
   });
 }

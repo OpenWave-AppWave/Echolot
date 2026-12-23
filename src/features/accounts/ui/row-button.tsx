@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { Result } from "@/platform/auth/access";
+import { reasonText } from "@/platform/providers/reasons";
 import { revokeInviteAction } from "../actions/team";
 import { endSessionAction } from "../actions/account";
 import { retryJobAction } from "../actions/instance";
@@ -12,8 +13,8 @@ import { resumeDataforseoAction } from "../actions/tools";
 import { focusContent, settle } from "@/lib/settle";
 
 /** A step on one row that needs no question first; the row goes away with it. `name`: the whole sentence for screen readers. */
-function RowButton({ label, name, done, variant = "ghost", run }: { label: string; name: string; done: string; variant?: "ghost" | "secondary"; run: () => Promise<Result> }) {
-  const t = useTranslations("errors");
+function RowButton({ label, name, done, variant = "ghost", run }: { label: string; name: string; done: string; variant?: "ghost" | "secondary"; run: () => Promise<Result | { ok: false; error: string; detail: string }> }) {
+  const t = useTranslations();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   return (
@@ -25,7 +26,7 @@ function RowButton({ label, name, done, variant = "ghost", run }: { label: strin
       onClick={() =>
         startTransition(async () => {
           const result = await settle(run)();
-          toast(result.ok ? { title: done } : { variant: "error", title: t(result.error) });
+          toast(result.ok ? { title: done } : { variant: "error", title: "detail" in result ? t("tools.notResumed", { reason: reasonText(t, result.detail) }) : t(`errors.${result.error}`) });
           if (result.ok) focusContent();
         })
       }

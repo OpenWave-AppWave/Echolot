@@ -43,8 +43,8 @@ export function readSerp(answer: Answer<"google_results">): Serp {
 }
 
 function block(name: BlockName, answer: Answer<"google_results">, page: z.infer<typeof RESULT> | null): Block<unknown> {
-  if (!page) return { state: "unknown" };
-  const found = (page.items ?? []).filter(({ type }) => type === name);
+  if (!page?.items) return { state: "unknown" };
+  const found = page.items.filter(({ type }) => type === name);
   const items = found.flatMap((item) => BLOCKS[name].safeParse(item).data ?? []);
   // One that Google fills in later comes empty unless it was asked for.
   const usable = name === "ai_overview" ? (items as z.infer<(typeof BLOCKS)["ai_overview"]>[]).filter((item) => item.markdown || item.references?.length) : items;

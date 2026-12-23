@@ -124,7 +124,11 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
     const { kind, code } = error.reason;
     const provider = definition.provider ?? error.reason.provider;
     // Nothing was asked, so it is no error of the provider.
-    if (provider && code !== "no_units") await (kind === "provider" ? pauseProvider(provider, code) : noteProviderError(provider, code));
+    if (provider && code !== "no_units") {
+      if (kind !== "provider") await noteProviderError(provider, code);
+      // Whoever names the provider has paused it already. Again would undo what a person did about it meanwhile.
+      else if (!error.reason.provider) await pauseProvider(provider, code);
+    }
     return endStep(claimed, step, kind === "provider" ? "waiting" : "failed", code, provider);
   }
   // It stays running, without a worker, until the run is looked at again.

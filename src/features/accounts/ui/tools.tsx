@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usd } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
+import { reasonText } from "@/platform/providers/reasons";
 import { connection, type Connection, type LoginCheck, monthCosts } from "@/platform/providers/dataforseo";
 import { skipToolsAction } from "../actions/tools";
 import { askTool } from "../tools";
@@ -28,12 +29,12 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
 
 /** The first screen of a new instance: the same rows, and a way past them. */
 export async function ConnectTools() {
-  const [t, { from }] = await Promise.all([getTranslations("tools"), withoutQueryValues(connection())]);
+  const [t, { from, paused }] = await Promise.all([getTranslations("tools"), withoutQueryValues(connection())]);
   return (
     <>
       <Dataforseo admin />
       {from ? (
-        <Link href="/" className={buttonVariants({ className: "justify-self-start" })}>
+        <Link href="/" className={buttonVariants({ variant: paused?.code === "credentials_refused" ? "secondary" : "default", className: "justify-self-start" })}>
           {t("goOn")}
         </Link>
       ) : (
@@ -58,8 +59,8 @@ async function Dataforseo({ admin }: { admin: boolean }) {
   return (
     <Panel aria-label={t("dataforseo.name")} title={t("dataforseo.name")} description={t("dataforseo.purpose")}>
       <div className="grid gap-5">
-        {/* What is stored is there at once; what the provider says now comes when it answers. */}
-        <Suspense fallback={<State state={state} check={null} admin={admin} />}>
+        {/* What is stored is there at once; what the provider says now comes when it answers. No button before that: it would take the focus with it. */}
+        <Suspense fallback={<State state={state} check={state.from ? "asking" : null} admin={false} />}>
           <StateNow state={state} admin={admin} />
         </Suspense>
         {state.from !== "server" && admin && (
@@ -78,20 +79,21 @@ async function StateNow({ state, admin }: { state: Connection; admin: boolean })
   return <State state={state} check={state.from ? await withoutQueryValues(askTool()) : null} admin={admin} />;
 }
 
-async function State({ state, check, admin }: { state: Connection; check: LoginCheck | null; admin: boolean }) {
+async function State({ state, check, admin }: { state: Connection; check: LoginCheck | "asking" | null; admin: boolean }) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
-  const reason = (code: string) => t(t.has(`runs.reasons.${code}`) ? `runs.reasons.${code}` : "runs.reasons.unknown");
+  const reason = (code: string) => reasonText(t, code);
   if (!state.from)
     return (
       <div className="pl-4">
-        <StatusLine tone={state.stored ? "error" : "stale"} items={[t(state.stored ? "tools.unreadable" : "tools.dataforseo.missing")]} />
+        <StatusLine tone={state.stored ? "error" : "stale"} items={[t(state.stored ? "tools.unreadable" : "tools.dataforseo.missing"), state.stored && admin && t("tools.typeAgain")]} />
       </div>
     );
   const { paused, lastError } = state;
-  const refused = check && !check.ok ? check.code : null;
+  const answer = check === "asking" ? null : check;
+  const refused = answer && !answer.ok ? answer.code : null;
   // Read before the pause: a balance that is known now says more than one from yesterday.
-  const balance = check?.ok ? check.balance : state.balance;
+  const balance = answer?.ok ? answer.balance : state.balance;
   const empty = balance !== null && balance.amount <= 0;
   const origin = state.from === "server" ? t("tools.fromServer") : state.stored?.by ? t("tools.savedBy", { name: state.stored.by, date: when(state.stored.at) }) : t("tools.savedAt", { date: when(state.stored!.at) });
   const items = [
@@ -103,15 +105,17 @@ async function State({ state, check, admin }: { state: Connection; check: LoginC
       </span>
     ),
     refused && refused !== paused?.code && <span key="refused" className={refused === "no_answer" ? undefined : "text-destructive"}>{t("tools.notNow", { reason: reason(refused) })}</span>,
-    empty && !paused && <span key="empty" className="text-destructive">{t("tools.dataforseo.empty")}</span>,
-    !paused && !refused && !empty && t("tools.works"),
+    (empty || paused?.code === "no_balance") && <span key="empty" className="text-destructive">{t("tools.dataforseo.empty")}</span>,
+    state.from === "server" && [refused, paused?.code].includes("credentials_refused") && t("tools.fixOnServer"),
+    check === "asking" && t("tools.checking"),
+    answer?.ok && !paused && !empty && t("tools.works"),
     origin,
     lastError && !paused && t("tools.lastError", { when: when(lastError.at), reason: reason(lastError.code) }),
   ];
   return (
     <div className="grid gap-5">
       <div className="pl-4">
-        <StatusLine tone={paused || empty || (refused && refused !== "no_answer") ? "error" : refused ? "stale" : "ok"} items={items} />
+        <StatusLine tone={paused || empty || (refused && refused !== "no_answer") ? "error" : answer?.ok ? "ok" : "stale"} items={items} />
       </div>
       <Figure label={t("metrics.provider_balance.name")} value={balance && format.number(balance.amount, { ...usd, maximumFractionDigits: 2 })} note={balance ? `${t("tools.asOf", { when: when(balance.at) })}. ${t("metrics.provider_balance.what")}` : t("tools.balanceUnknown")} tone={empty ? "bad" : "neutral"} />
     </div>
@@ -120,6 +124,7 @@ async function State({ state, check, admin }: { state: Connection; check: LoginC
 
 async function DataforseoCosts() {
   const [t, format, costs] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(monthCosts())]);
+  const amount = (cost: string | null) => (cost === null ? t("tools.noData") : format.number(Number(cost), usd));
   const calls = costs.sites.reduce((sum, site) => sum + site.calls, 0);
   const since = t("tools.since", { date: format.dateTime(costs.since, { dateStyle: "long", timeZone: "Europe/Warsaw" }) });
   return (
@@ -129,13 +134,13 @@ async function DataforseoCosts() {
       ) : (
         <div className="grid gap-5">
           <FigureRow>
-            <Figure label={t("metrics.provider_cost.name")} value={format.number(Number(costs.total), usd)} note={costs.complete ? since : `${since} ${t("tools.incomplete")}`} />
+            <Figure label={t("metrics.provider_cost.name")} value={amount(costs.total)} note={costs.complete ? since : `${since} ${t("tools.incomplete")}`} />
           </FigureRow>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("tools.site")}</TableHead>
-                <TableHead className="text-right">{t("tools.calls")}</TableHead>
+                <TableHead className="text-right">{t("metrics.provider_calls.name")}</TableHead>
                 <TableHead className="text-right">{t("tools.cost")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -144,7 +149,7 @@ async function DataforseoCosts() {
                 <TableRow key={site.siteId ?? "none"}>
                   <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{site.brand ?? t("tools.noSite")}</TableCell>
                   <TableCell className="text-right tabular-nums">{format.number(site.calls)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{format.number(Number(site.cost), usd)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{amount(site.cost)}{site.unknown > 0 && site.cost !== null && ` ${t("tools.partly")}`}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

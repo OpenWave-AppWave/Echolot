@@ -38,13 +38,14 @@ test("@screen:connect [K.1] the first admin is led to the tools, connects one by
   await expect(card(page).getByRole("alert")).toHaveText("Not saved: the provider refused the login or password.");
   await connect(page, "not-my-password");
   await expect(card(page).getByText("Wrong password.")).toBeVisible();
+  await expect(card(page).getByLabel("Your Echolot password")).toBeFocused();
   expect(sql("select count(*) from app_setting where name = 'dataforseo'")).toBe("0");
 
   await card(page).getByLabel("API password").fill(LOGIN.password);
   await card(page).getByLabel("Your Echolot password").focus();
   await page.keyboard.type(admin.password);
   await page.keyboard.press("Enter");
-  await expect(toast(page, "Works and saved")).toBeVisible();
+  await expect(toast(page, "Saved. The connection works")).toBeVisible();
   await expect(card(page).getByRole("button", { name: "Change: DataForSEO" })).toBeFocused();
   await expect(card(page).getByText("$32.95")).toBeVisible();
   await expect(card(page).getByLabel("API password")).toHaveCount(0);
@@ -53,7 +54,7 @@ test("@screen:connect [K.1] the first admin is led to the tools, connects one by
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
 
   await page.goto("/settings/tools");
-  await expect(page.getByText("No call was made yet this month.").or(page.getByRole("group", { name: "Cost this month" }))).toBeVisible();
+  await expect(page.getByText("No calls yet this month.").or(page.getByRole("group", { name: "Cost this month" }))).toBeVisible();
   await card(page).getByRole("button", { name: "Disconnect" }).click();
   await page.getByRole("alertdialog").getByLabel("Your Echolot password").fill(admin.password);
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
@@ -86,7 +87,7 @@ test("[S.3] an empty balance stops a run, the site says why and leads to the too
   const site = createSite(host);
   await signIn(page, admin);
   await connect(page, admin.password);
-  await expect(toast(page, "Works and saved")).toBeVisible();
+  await expect(toast(page, "Saved. The connection works")).toBeVisible();
   await control({ balance: 0 });
   sql(`with r as (insert into run (site_id, kind, status, started_at) values ('${site}', 'test', 'waiting', now()) returning id),
     s as (insert into run_step (run_id, position, key, platform, provider, status, done, total, error_code, started_at) select id, 0, 'test_ask', 'Google', 'dataforseo', 'waiting', 3, 10, 'no_balance', now() from r returning id)
@@ -96,11 +97,15 @@ test("[S.3] an empty balance stops a run, the site says why and leads to the too
   try {
     await page.goto(`/sites/${site}`);
     await expect(page.getByTestId("site-status")).toContainText("no money left at the provider");
-    await expect(page.getByText(/^Cost of DataForSEO, .*: \$0\.0312\.$/)).toBeVisible();
+    await expect(page.getByText(/^Cost of DataForSEO, test run \(.*\): \$0\.0312\.$/)).toBeVisible();
     await page.getByTestId("site-status").getByRole("link", { name: "See the tools" }).click();
-    await expect(card(page).getByText(/^Measurements with this tool stand still since .* no money left at the provider\.$/)).toBeVisible();
+    await expect(card(page).getByText(/^Measurements with this tool have been stopped since .* no money left at the provider\.$/)).toBeVisible();
     await expect(card(page).getByText("$0.00")).toBeVisible();
     await expect(page.getByRole("row", { name: /Example.*\$0\.0312/ })).toBeVisible();
+
+    await expect(card(page).getByText("The balance is empty. Top up the account at DataForSEO.")).toBeVisible();
+    await card(page).getByRole("button", { name: "Resume work: DataForSEO" }).click();
+    await expect(toast(page, "Not resumed: no money left at the provider.")).toBeVisible();
 
     await control({ balance: 5 });
     await card(page).getByRole("button", { name: "Resume work: DataForSEO" }).click();
@@ -118,12 +123,13 @@ test("the page does not wait for a provider that is silent", async ({ page }) =>
   const admin = createMember("patient");
   await signIn(page, admin);
   await connect(page, admin.password);
-  await expect(toast(page, "Works and saved")).toBeVisible();
+  await expect(toast(page, "Saved. The connection works")).toBeVisible();
   sql("delete from app_setting where name = 'dataforseo_balance'");
   await control({ slowFreeMs: 20_000 });
   const start = Date.now();
   await page.goto("/settings/tools", { waitUntil: "commit" });
   await expect(card(page).getByText(/^Connected by/)).toBeVisible();
+  await expect(card(page).getByText("Checking the connection…")).toBeVisible();
   expect(Date.now() - start).toBeLessThan(2000);
   await expect(card(page).getByText("The check failed just now: the provider does not answer.")).toBeVisible({ timeout: 10_000 });
 });
@@ -142,6 +148,8 @@ for (const locale of ["en-GB", "pl-PL"])
             await page.waitForLoadState("networkidle");
             const at = `${state}: ${path} at ${width} px`;
             expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+            const cut = await page.locator("[data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).length);
+            expect(cut, at).toBe(0);
             expect(await wcagViolations(page), at).toEqual([]);
             await page.screenshot({ path: `e2e/results/tools/${locale}-${colorScheme}-${width}-${state}${path.replaceAll("/", "-")}.png`, fullPage: true });
           }

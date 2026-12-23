@@ -28,7 +28,7 @@ export async function connection(): Promise<Connection> {
   ]);
   // That there is no login is already said by `from`.
   const shown = error && error.code !== "not_connected" ? { code: error.code, at: error.at } : null;
-  return { from: serverLogin() ? "server" : login ? "settings" : null, stored: row ?? null, paused: shown && error.pausedAt ? shown : null, lastError: shown, balance };
+  return { from: serverLogin() ? "server" : login ? "settings" : null, stored: row ?? null, paused: shown && error.pausedAt ? { code: error.code, at: error.pausedAt } : null, lastError: shown, balance };
 }
 
 const goOn = ({ tx }: AdminStep) => tx.delete(providerError).where(eq(providerError.provider, PROVIDER));

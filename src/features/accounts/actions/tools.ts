@@ -7,8 +7,8 @@ import { adminChange, type Result } from "@/platform/auth/access";
 import { requireAdmin, signedIn } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { allow } from "@/platform/net/rate-limit";
-import { removeLogin, resume } from "@/platform/providers/dataforseo";
-import { saveDataforseo, skipTools } from "../tools";
+import { removeLogin } from "@/platform/providers/dataforseo";
+import { resumeDataforseo, saveDataforseo, skipTools } from "../tools";
 import { ownPassword } from "./input";
 
 // Both pages that show the tools, and every site that waits for one.
@@ -35,11 +35,12 @@ export async function removeDataforseoAction(password: string): Promise<Result> 
 }
 
 /** `seen`: the reason the person was shown; another one that came meanwhile is not cleared. */
-export async function resumeDataforseoAction(seen: string): Promise<Result> {
+export async function resumeDataforseoAction(seen: string) {
   const session = await requireAdmin();
+  if (!allow(`key-check:${session.user.id}`, 10, 15 * 60_000)) return { ok: false, error: "rate_limited" } as const;
   const code = z.string().max(40).safeParse(seen);
-  if (!code.success) return { ok: false, error: "pause_changed" };
-  const result = await withoutQueryValues(adminChange(signedIn(session), { password: null }, (step) => resume(step, code.data)));
+  if (!code.success) return { ok: false, error: "pause_changed" } as const;
+  const result = await withoutQueryValues(resumeDataforseo(signedIn(session), code.data));
   refresh();
   return result;
 }

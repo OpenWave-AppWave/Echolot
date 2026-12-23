@@ -2,8 +2,7 @@ import { createHash } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
-import { and, count, desc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
-import { isUniqueViolation } from "@/platform/auth/access";
+import { and, count, desc, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, type Tx, withoutQueryValues } from "@/platform/db/client";
 import { type CallMode, type CallState, providerCall, rawResponse, site } from "@/platform/db/schema";
 import { pauseProvider, pausedProviders } from "@/platform/providers/errors";
@@ -74,6 +73,7 @@ export async function stop(code: string): Promise<never> {
 }
 
 const DAY_MS = 86_400_000;
+const sameQuestion = ({ siteId, askKey }: Prepared) => and(siteId ? eq(providerCall.siteId, siteId) : isNull(providerCall.siteId), eq(providerCall.askKey, askKey));
 /** From when an answer is fresh: today where the site is, or the last 7 days. */
 async function freshSince(tx: Tx, { rhythm, endpoint, siteId }: Prepared): Promise<Date | null> {
   if (rhythm === "always_new") return null;
@@ -96,15 +96,14 @@ export async function findCall(tx: Tx, ask: Prepared, asker: Asker): Promise<Cal
   }
   const since = await freshSince(tx, ask);
   if (!since) return null;
-  const same = and(ask.siteId ? eq(providerCall.siteId, ask.siteId) : sql`${providerCall.siteId} is null`, eq(providerCall.askKey, ask.askKey));
-  const [fresh] = await tx.select().from(providerCall).where(and(same, inArray(providerCall.state, ["done", "empty"]), gte(providerCall.readAt, since))).orderBy(desc(providerCall.readAt)).limit(1);
+  const [fresh] = await tx.select().from(providerCall).where(and(sameQuestion(ask), inArray(providerCall.state, ["done", "empty"]), gte(providerCall.readAt, since))).orderBy(desc(providerCall.readAt)).limit(1);
   return fresh ?? null;
 }
 
 const openOne = async (tx: Tx, ask: Prepared, mode: CallMode) =>
   ask.rhythm === "always_new"
     ? undefined
-    : (await tx.select().from(providerCall).where(and(ask.siteId ? eq(providerCall.siteId, ask.siteId) : sql`${providerCall.siteId} is null`, eq(providerCall.askKey, ask.askKey), eq(providerCall.mode, mode), eq(providerCall.shared, true), inArray(providerCall.state, ["sending", "ordered"]))))[0];
+    : (await tx.select().from(providerCall).where(and(sameQuestion(ask), eq(providerCall.mode, mode), eq(providerCall.shared, true), inArray(providerCall.state, ["sending", "ordered"]))))[0];
 
 /** A unit that was not taken this often has failed, with the reason of the last try. */
 export async function checkTries(tx: Tx, ask: Prepared, asker: Asker) {
@@ -115,8 +114,8 @@ export async function checkTries(tx: Tx, ask: Prepared, asker: Asker) {
 
 /** Takes the place of a new call before it is sent, or gives the one that already answers or will answer. */
 export async function reserve(ask: Prepared, asker: Asker, mode: CallMode): Promise<{ call: Call; isNew: boolean } | "busy"> {
-  try {
-    return await withoutQueryValuesIn(async (tx) => {
+  return withoutQueryValues(
+    db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(${LIMITER_LOCK})`);
       // The one under way first: looked for second, it could end between the two looks, be in neither and be paid again.
       const open = await openOne(tx, ask, mode);
@@ -133,22 +132,8 @@ export async function reserve(ask: Prepared, asker: Asker, mode: CallMode): Prom
         .values({ endpoint: ask.name, mode, siteId: ask.siteId, runStepId: asker.runStepId, unit: asker.unit, repeat: ask.repeat, askKey: ask.askKey, shared: ask.rhythm !== "always_new", parameters: ask.params, askedLocation: p.location_code, askedLanguage: p.language_code, askedDevice: p.device })
         .returning();
       return { call, isNew: true };
-    });
-  } catch (error) {
-    // Another one took it between two looks; the next look finds it.
-    if (isUniqueViolation(error)) return "busy";
-    throw error;
-  }
-}
-
-/** Postgres's code stays on the error, the bound values do not. */
-async function withoutQueryValuesIn<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
-  try {
-    return await db.transaction(work);
-  } catch (error) {
-    if (error instanceof StepError || isUniqueViolation(error)) throw error;
-    return withoutQueryValues(Promise.reject(error));
-  }
+    }),
+  );
 }
 
 export type Ending = { state: CallState; code?: string | null; statusCode?: number | null; cost?: number; taskId?: string; returnedLocation?: number | null; returnedLanguage?: string | null; readAt?: Date | null; durationMs?: number };
@@ -160,18 +145,22 @@ export type Ending = { state: CallState; code?: string | null; statusCode?: numb
 export async function settle(call: Pick<Call, "id">, { cost, ...ending }: Ending, raw?: Pick<Received, "packed" | "bytes">): Promise<Call> {
   for (let tried = 1; ; tried++) {
     try {
-      return await withoutQueryValuesIn(async (tx) => {
+      return await withoutQueryValues(db.transaction(async (tx) => {
+        // The site first, as everywhere: a removal of it at the same time waits instead of blocking both.
+        await tx.execute(sql`select 1 from ${site} where id = (select site_id from ${providerCall} where ${providerCall.id} = ${call.id}) for key share`);
         const [before] = await tx.select().from(providerCall).where(eq(providerCall.id, call.id)).for("update");
         if (before.settledAt) return before;
-        const open = ending.state === "ordered" || ending.state === "sending";
+        const open = ending.state === "ordered";
         // Nothing of a removed site is stored any more; what it cost is.
-        const keep = raw && before.askKey !== null;
+        const removed = before.askKey === null;
+        const keep = raw && !removed;
         const [stored] = keep ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: raw.packed, bytes: raw.bytes }).returning({ id: rawResponse.id }) : [];
         const answered = ["done", "partial", "empty"].includes(ending.state);
         const [after] = await tx
           .update(providerCall)
           .set({
             ...ending,
+            ...(removed && { returnedLocation: null, returnedLanguage: null }),
             // Without the provider's own time it is the time of asking: never later than the reading, so never too fresh.
             readAt: ending.readAt ?? (answered ? before.createdAt : null),
             ...(cost !== undefined && { cost: String(cost) }),
@@ -181,7 +170,7 @@ export async function settle(call: Pick<Call, "id">, { cost, ...ending }: Ending
           .where(eq(providerCall.id, call.id))
           .returning();
         return after;
-      });
+      }));
     } catch (error) {
       if (tried >= 6) throw error;
       await pause(500 * 2 ** tried);

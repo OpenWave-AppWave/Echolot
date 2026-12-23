@@ -4,14 +4,14 @@ import { type Meaning, meaningOf } from "./codes";
 import { encodeQuestion, type Endpoint } from "./endpoints";
 
 const TASK = z.looseObject({
-  id: z.string().optional(),
-  status_code: z.int(),
+  id: z.string().regex(/^[\w-]{1,100}$/).optional().catch(undefined),
+  status_code: z.int32(),
   cost: z.number().nonnegative().optional().catch(undefined),
   data: z.record(z.string(), z.unknown()).nullish().catch(null),
   result: z.array(z.unknown()).nullish(),
 });
 export type Task = z.infer<typeof TASK>;
-const ENVELOPE = z.looseObject({ status_code: z.int(), tasks: z.array(TASK).nullish() });
+const ENVELOPE = z.looseObject({ status_code: z.int32(), tasks: z.array(TASK).nullish() });
 
 /** What is wrong with a whole request, or its tasks. The provider answers 200 also when it refuses, so its own status counts. */
 export function openAnswer({ httpStatus, json }: { httpStatus: number; json: unknown }): { tasks: Task[] } | { meaning: Meaning; code: string; statusCode: number | null } {
@@ -29,11 +29,12 @@ export function openAnswer({ httpStatus, json }: { httpStatus: number; json: unk
 }
 
 /** "2026-12-23 08:15:00 +00:00" */
-const TIME = z.string().regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d\d:\d\d$/).transform((text) => new Date(text.replace(" ", "T").replace(" ", "")));
-const text = z.string().nullish().catch(null);
+const TIME = z.string().regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d\d:\d\d$/).transform((text) => new Date(text.replace(" ", "T").replace(" ", ""))).refine((at) => !Number.isNaN(at.getTime()));
+// What the database cannot store reads as absent.
+const text = z.string().refine((value) => !value.includes("\0")).nullish().catch(null);
 const RESULT = z.looseObject({
   keyword: text,
-  location_code: z.int().nullish().catch(null),
+  location_code: z.int32().nullish().catch(null),
   language_code: text,
   datetime: TIME.nullish().catch(null),
   items_count: z.int().nullish().catch(null),
@@ -72,8 +73,8 @@ export function judge(task: Task, asked: Asked | null): Verdict {
     return { ...base, state: meaning, code: meaning === "partial" ? code : null };
   }
   // Not charged, so it may be asked again; a charge, or no word about it, makes this the end for the question.
-  const free = task.cost === 0 && (meaning === "passing" || meaning === "busy" || meaning === "stopped" || meaning === "inactive");
-  return { ...base, state: free && meaning !== "inactive" ? "released" : "failed", code };
+  const free = task.cost === 0 && (meaning === "passing" || meaning === "busy" || meaning === "stopped");
+  return { ...base, state: free ? "released" : "failed", code };
 }
 
 function wrong(task: Task, first: z.infer<typeof RESULT> | undefined, asked: Asked | null, complete: boolean): "wrong_place" | "place_unconfirmed" | "question_changed" | null {
@@ -84,6 +85,7 @@ function wrong(task: Task, first: z.infer<typeof RESULT> | undefined, asked: Ask
   for (const name of ["location_code", "language_code", "device"]) if (differs(name, echo[name])) return "wrong_place";
   if (differs("location_code", first?.location_code) || differs("language_code", first?.language_code)) return "wrong_place";
   if (complete && endpoint.confirms === "result" && task.result?.length && (first?.location_code == null || first.language_code == null)) return "place_unconfirmed";
+  if (complete && endpoint.confirms === "echo" && ["location_code", "language_code"].some((name) => parameters[name] !== undefined && echo[name] == null)) return "place_unconfirmed";
   const question = parameters.keyword;
   const returned = first?.keyword ?? (typeof echo.keyword === "string" ? echo.keyword : null);
   if (typeof question === "string" && returned !== null && !same(returned, question) && !same(returned, encodeQuestion(question))) return "question_changed";

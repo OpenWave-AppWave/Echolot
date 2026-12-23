@@ -1,4 +1,5 @@
 import type { getFormatter, getTranslations } from "next-intl/server";
+import { reasonText } from "@/platform/providers/reasons";
 import type { FlowRow } from "@/platform/runs/flow";
 import type { FlowEvent } from "@/platform/runs/flow-data";
 
@@ -17,12 +18,11 @@ export function siteTime(at: Date, { format, now, timeZone }: Omit<Words, "t">) 
 /** What a row of the flow says after the word of its state. The sentence, the list and the map take it from here. */
 export function flowText(row: FlowRow, words: Words): string {
   const { t } = words;
-  const reason = (code: string | null) => t(code && t.has(`runs.reasons.${code}`) ? `runs.reasons.${code}` : "runs.reasons.unknown");
   switch (row.kind) {
     case "worker":
       return row.since ? t("runs.workerSilent", { when: siteTime(row.since, words) }) : t("runs.workerNever");
     case "source":
-      if (row.state === "attention") return t("runs.because", { what: t(`runs.sources.${row.source}`), reason: reason(row.code) });
+      if (row.state === "attention") return t("runs.because", { what: t(`runs.sources.${row.source}`), reason: reasonText(t, row.code) });
       return row.at ? t("runs.dataUntil", { what: t(`runs.sources.${row.source}`), when: siteTime(row.at, words) }) : t(`runs.sources.${row.source}`);
     case "run":
       return t(row.state === "attention" ? "runs.runFailed" : row.state === "live" ? "runs.runUnderWay" : "runs.runQueued", { run: t(`runs.kinds.${row.runKind}`) });
@@ -32,7 +32,7 @@ export function flowText(row: FlowRow, words: Words): string {
       const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
       if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: lateTime(row.at, words) });
       const counted = row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
-      if (row.state === "attention" || row.code) return t(row.state === "attention" ? "runs.because" : "runs.repeatLater", { what: counted, reason: reason(row.code) });
+      if (row.state === "attention" || row.code) return t(row.state === "attention" ? "runs.because" : "runs.repeatLater", { what: counted, reason: reasonText(t, row.code) });
       return counted;
     }
   }

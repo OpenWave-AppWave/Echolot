@@ -6,7 +6,7 @@ import { connection, monthCosts, removeLogin, resume } from "@/platform/provider
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newSite } from "@/test/sites";
 import { must, person, signedIn, step } from "./fixtures";
-import { askTool, saveDataforseo, skipTools, toolsWait } from "./tools";
+import { askTool, resumeDataforseo, saveDataforseo, skipTools, toolsWait } from "./tools";
 
 const fake = await startFake();
 beforeEach(async () => {
@@ -62,9 +62,9 @@ it("credentials on the server win, and are checked for the page", async () => {
   must(await saveDataforseo(FAKE_LOGIN, await signedIn(admin), admin.password));
   vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
   vi.stubEnv("DATAFORSEO_PASSWORD", "wrong");
-  await db.delete(appSetting).where(eq(appSetting.name, "dataforseo_balance"));
-  expect(await connection()).toMatchObject({ from: "server", balance: null });
-  expect(await askTool()).toEqual({ ok: false, code: "credentials_refused" });
+  // A balance read a moment ago with the other credentials proves nothing about these.
+  expect(await connection()).toMatchObject({ from: "server", balance: { amount: 32.95 } });
+  expect(await askTool()).toMatchObject({ ok: false, code: "credentials_refused" });
 });
 
 it("[S.3] resuming clears the reason that was seen, not one that came meanwhile", async () => {
@@ -73,6 +73,26 @@ it("[S.3] resuming clears the reason that was seen, not one that came meanwhile"
   expect(await step(admin, (s) => resume(s, "no_balance"), { password: null })).toEqual({ ok: false, error: "pause_changed" });
   must(await step(admin, (s) => resume(s, "credentials_refused"), { password: null }));
   expect((await connection()).paused).toBeNull();
+});
+
+it("[S.3] resuming asks the provider first: while the reason is still there, it stays", async () => {
+  const admin = await person("admin");
+  must(await saveDataforseo(FAKE_LOGIN, await signedIn(admin), admin.password));
+  await db.insert(providerError).values({ provider: "dataforseo", code: "no_balance", pausedAt: new Date() });
+  fake.control({ balance: 0 });
+  expect(await resumeDataforseo(await signedIn(admin), "no_balance")).toEqual({ ok: false, error: "tool_refused", detail: "no_balance" });
+  expect((await connection()).paused).toMatchObject({ code: "no_balance" });
+  fake.control({ balance: 5 });
+  must(await resumeDataforseo(await signedIn(admin), "no_balance"));
+  expect(await connection()).toMatchObject({ paused: null, balance: { amount: 5 } });
+});
+
+it("a cost nobody knows is no data, for its site and in the total", async () => {
+  const { id: siteId } = await newSite("no-cost.example");
+  await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "u", shared: false, parameters: {}, state: "unknown", settledAt: new Date() });
+  const costs = await monthCosts();
+  expect(costs.complete).toBe(false);
+  expect(costs.sites.find((site) => site.siteId === siteId)).toMatchObject({ cost: null, unknown: 1, calls: 1 });
 });
 
 it("the costs of 100,000 calls are counted in under a second", async () => {

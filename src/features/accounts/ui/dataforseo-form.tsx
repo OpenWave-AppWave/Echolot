@@ -1,13 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { Field } from "@/components/field";
 import { FormMessage } from "@/components/form-message";
 import { Replaceable } from "@/components/replaceable";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { settle } from "@/lib/settle";
+import { reasonText } from "@/platform/providers/reasons";
 import { removeDataforseoAction, saveDataforseoAction } from "../actions/tools";
 import { OwnPasswordDialog } from "./own-password-dialog";
 
@@ -48,6 +49,10 @@ function LoginForm({ done, cancel }: { done: () => void; cancel: (disabled?: boo
   const [own, setOwn] = useState("");
   const [error, setError] = useState<{ text: string; own?: boolean }>();
   const [pending, startTransition] = useTransition();
+  // Its error stands under the field and is read when the field is entered.
+  useEffect(() => {
+    if (error?.own) document.getElementById("dataforseo-own")?.focus();
+  }, [error]);
   const save = async () => {
     setError(undefined);
     const result = await settle(saveDataforseoAction)(values, own);
@@ -55,7 +60,7 @@ function LoginForm({ done, cancel }: { done: () => void; cancel: (disabled?: boo
     if (result.ok) {
       toast({ title: t("tools.saved") });
       done();
-    } else if ("detail" in result) setError({ text: t("tools.notSaved", { reason: t(t.has(`runs.reasons.${result.detail}`) ? `runs.reasons.${result.detail}` : "runs.reasons.unknown") }) });
+    } else if ("detail" in result) setError({ text: t("tools.notSaved", { reason: reasonText(t, result.detail ?? null) }) });
     else setError({ text: t(`errors.${result.error}`), own: result.error === "wrong_password" });
   };
   return (

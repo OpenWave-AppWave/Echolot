@@ -25,7 +25,7 @@ export async function BackgroundStrip({ id }: { id: string }) {
       {items.length ? <TimelineList label={t("runs.background")} items={items} /> : <p className="text-sm text-text-secondary">{t("runs.quiet")}</p>}
       {cost && (
         <p className="mt-3 text-xs text-muted-foreground">
-          {[t("runs.cost", { run: t(`runs.kinds.${last.runKind}`), cost: words.format.number(Number(cost.total), usd) }), !cost.complete && t("tools.incomplete")].filter(Boolean).join(" ")}
+          {[t("runs.cost", { run: t(`runs.kinds.${last.runKind}`), when: siteTime(cost.at, words), cost: cost.total === null ? t("tools.noData") : words.format.number(Number(cost.total), usd) }), !cost.complete && t("tools.incomplete")].filter(Boolean).join(" ")}
         </p>
       )}
     </Panel>

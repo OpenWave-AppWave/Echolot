@@ -31,7 +31,7 @@ export class StepError extends Error {
   constructor(
     readonly kind: "retry" | "provider" | "later" | "unit" | "final",
     readonly code: string,
-    /** Whose pause it is, where the step does not say. */
+    /** Whose pause it is, when the one who throws has already stored it. */
     readonly provider?: string,
   ) {
     super(code);

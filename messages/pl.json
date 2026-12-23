@@ -70,7 +70,7 @@
       "place_outdated": "dostawca nie zna już tego miejsca",
       "not_supported": "dostawca nie ma danych dla tego kraju lub języka",
       "website_not_ours": "to nie jest adres tej strony ani zapisanej firmy",
-      "wrong_place": "odpowiedź dotyczy innego miejsca niż pytanie",
+      "wrong_place": "odpowiedź dotyczy innego miejsca, języka lub urządzenia niż pytanie",
       "not_understood": "odpowiedź w nieznanej postaci",
       "too_large": "odpowiedź jest za duża",
       "outcome_unknown": "nie wiadomo, czy dostawca przyjął pytanie, więc nie zadajemy go drugi raz",
@@ -81,7 +81,10 @@
       "page_too_short": "na stronie jest za mało treści",
       "page_not_found": "nie znaleziono strony pod tym adresem",
       "page_too_slow": "strona nie otworzyła się na czas",
-      "site_gone": "strona została usunięta z aplikacji"
+      "site_gone": "strona została usunięta z aplikacji",
+      "place_unconfirmed": "odpowiedź nie mówi, którego miejsca dotyczy",
+      "question_changed": "odpowiedź dotyczy innego pytania",
+      "status": "nieznany status dostawcy: {status}"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -212,7 +215,7 @@
     "holds": "Wstrzymane: {results}",
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
     "seeTools": "Zobacz narzędzia",
-    "cost": "Koszt DataForSEO, {run}: {cost}."
+    "cost": "Koszt DataForSEO, {run} ({when}): {cost}."
   },
   "site": {
     "tabs": {
@@ -732,11 +735,19 @@
   "metrics": {
     "provider_balance": {
       "name": "Saldo konta",
-      "what": "Tyle zostało na koncie DataForSEO, w dolarach, gdy pytaliśmy ostatnio."
+      "what": "Tyle zostało na koncie DataForSEO, w dolarach."
     },
     "provider_cost": {
       "name": "Koszt w tym miesiącu",
-      "what": "Suma kwot, które DataForSEO pobrało za każde zapytanie od początku miesiąca. To informacja: koszt niczego nie blokuje."
+      "what": "Suma kwot, które DataForSEO pobrało za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pomiarów z powodu kosztu."
+    },
+    "provider_run_cost": {
+      "name": "Koszt przebiegu",
+      "what": "Suma kwot, które DataForSEO pobrało za zapytania jednego przebiegu."
+    },
+    "provider_calls": {
+      "name": "Zapytania",
+      "what": "Liczba wysłanych zapytań, także tych bez odpowiedzi."
     }
   },
   "tools": {
@@ -747,7 +758,7 @@
     "goOn": "Przejdź do aplikacji",
     "adminOnly": "Podłączy je administrator.",
     "save": "Sprawdź i zapisz",
-    "saved": "Działa i zapisane",
+    "saved": "Zapisano. Połączenie działa",
     "notSaved": "Nie zapisano: {reason}.",
     "ownPasswordHelp": "Z tego konta płacisz za pomiary, dlatego sprawdzamy, że to Ty.",
     "remove": "Odłącz",
@@ -758,33 +769,38 @@
     "fromServer": "Login i hasło są ustawione na serwerze.",
     "savedBy": "Podłączenie: {name}, {date}.",
     "savedAt": "Podłączono {date}.",
-    "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania. Wpisz je jeszcze raz.",
+    "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania.",
     "paused": "Pomiary z tego narzędzia stoją od {when}. Powód: {reason}.",
     "notNow": "Sprawdzenie teraz się nie udało: {reason}.",
     "lastError": "Ostatni błąd, {when}: {reason}.",
     "resume": "Wznów",
     "resumeFor": "Wznów pracę: {name}",
     "resumed": "Praca wznowiona",
-    "asOf": "stan z {when}",
+    "asOf": "Stan z {when}",
     "balanceUnknown": "brak danych: dostawca jeszcze go nie podał",
     "costs": "Koszt DataForSEO",
     "since": "od {date}.",
     "incomplete": "Kwota jest niepełna: przynajmniej jednego kosztu nie znamy.",
     "noCosts": "W tym miesiącu nie było jeszcze żadnego zapytania.",
     "site": "Strona",
-    "calls": "Zapytania",
     "cost": "Koszt",
-    "noSite": "Listy, sprawdzenia i usunięte strony",
+    "noSite": "Bez strony lub strona usunięta",
     "dataforseo": {
       "name": "DataForSEO",
-      "purpose": "Wyniki Google i Bing, mapy, odpowiedzi asystentów AI i dane o frazach.",
-      "missing": "Niepodłączone. Bez niego Echolot nie zmierzy pozycji, map ani odpowiedzi asystentów.",
+      "purpose": "Wyniki Google i Bing, odpowiedzi asystentów AI i dane o frazach.",
+      "missing": "Niepodłączone. Bez niego Echolot nie zmierzy pozycji ani odpowiedzi asystentów.",
       "where": "Login i hasło do API znajdziesz na stronie <link>API Access w DataForSEO</link>. To nie jest hasło, którym logujesz się na ich stronie.",
       "login": "Login API",
       "loginHelp": "Zwykle Twój adres e-mail z DataForSEO.",
       "password": "Hasło API",
       "passwordHelp": "Zapisujemy je zaszyfrowane i nigdy nie pokazujemy.",
       "empty": "Saldo jest puste. Doładuj konto w DataForSEO."
-    }
+    },
+    "checking": "Sprawdzamy połączenie…",
+    "fixOnServer": "Popraw login i hasło na serwerze.",
+    "typeAgain": "Wpisz je jeszcze raz.",
+    "notResumed": "Nie wznowiono: {reason}.",
+    "noData": "brak danych",
+    "partly": "(niepełny)"
   }
 }

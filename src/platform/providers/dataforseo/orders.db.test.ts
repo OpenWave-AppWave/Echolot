@@ -169,6 +169,72 @@ it("while 100 tasks wait at the provider, another run takes no longer", async ()
   expect(Math.min(...beside)).toBeLessThan(Math.min(...alone) * 1.2);
 });
 
+describe("when the provider fails", () => {
+  it("[R.4] a charged order that failed keeps its cost, is not paid again and fails its question only", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(3));
+    fake.control({ code: { status: 40103, at: "task", cost: 0 }, once: true });
+    await collectOrders();
+    await execute(runId, asking(3));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", done: 2, error: "provider_error" });
+    expect((await calls(siteId)).map(({ state, cost }) => `${state} ${cost}`).sort()).toEqual(["done 0.0012", "done 0.0012", "failed 0.0012"]);
+    expect(fake.sent).toHaveLength(3);
+  });
+
+  it("a batch refused as a whole fails its questions, and the other batches are asked", async () => {
+    const { runId } = await queued();
+    fake.control({ code: { status: 40501, at: "top" }, once: true });
+    await execute(runId, asking(120));
+    await collectOrders();
+    await execute(runId, asking(120));
+    expect(await stateOf(runId)).toMatchObject({ status: "failed", done: 20, error: "request_refused" });
+  });
+
+  it("an outage longer than a few looks only delays", async () => {
+    const { runId } = await queued();
+    fake.control({ code: { status: 50000, at: "top" } });
+    for (let look = 0; look < 6; look++) await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "running", step: "running", done: 0 });
+    fake.control({});
+    await execute(runId, asking(2));
+    await collectOrders();
+    await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 2 });
+  });
+
+  it("credentials that go or stop working after everything was ordered are said, and the answers come later", async () => {
+    const { runId } = await queued();
+    await execute(runId, asking(2));
+    vi.stubEnv("DATAFORSEO_PASSWORD", "changed-there");
+    // Every order is asked about at least every 15 minutes.
+    await collectOrders(inMinutes(20));
+    expect(await db.select().from(providerError)).toMatchObject([{ code: "credentials_refused", pausedAt: expect.any(Date) }]);
+    await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "waiting", error: "credentials_refused" });
+    await db.delete(providerError);
+    vi.stubEnv("DATAFORSEO_LOGIN", "");
+    vi.stubEnv("DATAFORSEO_PASSWORD", "");
+    await resumeRuns(boss);
+    await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "waiting", error: "not_connected" });
+    vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
+    vi.stubEnv("DATAFORSEO_PASSWORD", FAKE_LOGIN.password);
+    await collectOrders();
+    await resumeRuns(boss);
+    await execute(runId, asking(2));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 2 });
+    expect(fake.sent).toHaveLength(2);
+  });
+
+  it("an answer with values that cannot be stored does not keep the others from coming", async () => {
+    const { siteId, runId } = await queued();
+    await execute(runId, asking(8));
+    fake.control({ result: { datetime: "2026-13-45 99:99:99 +00:00", keyword: "\0" }, once: true });
+    await collectOrders();
+    expect((await calls(siteId)).every(({ settledAt }) => settledAt)).toBe(true);
+  });
+});
+
 describe("orders whose answer was lost", () => {
   it("are found by their tag and not ordered again", async () => {
     const { siteId, runId } = await queued();
@@ -206,6 +272,20 @@ describe("orders whose answer was lost", () => {
     await collectOrders(inMinutes(61));
     expect(await stateOfCall(never)).toBe("unknown");
     expect((await monthCosts()).complete).toBe(false);
+  });
+
+  it("are not given up while the provider's list cannot be read", async () => {
+    const { siteId, runId } = await queued();
+    fake.control({ breaks: "after", once: true });
+    await execute(runId, asking(3));
+    fake.control({ list: "fails" });
+    await collectOrders(inHours(3));
+    expect((await calls(siteId)).every(({ state }) => state === "sending")).toBe(true);
+    fake.control({});
+    await collectOrders(inHours(4));
+    await execute(runId, asking(3));
+    expect(await stateOf(runId)).toMatchObject({ status: "done", done: 3 });
+    expect(fake.sent).toHaveLength(3);
   });
 
   it("a task that does not come back is lost only when the provider, asked after the limit, does not have it", async () => {

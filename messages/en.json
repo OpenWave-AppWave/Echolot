@@ -70,7 +70,7 @@
       "place_outdated": "the provider no longer knows this place",
       "not_supported": "the provider has no data for this country or language",
       "website_not_ours": "not an address of this site or of a stored firm",
-      "wrong_place": "the answer is about another place than the question",
+      "wrong_place": "the answer is about another place, language or device than the question",
       "not_understood": "an answer in an unknown form",
       "too_large": "the answer is too large",
       "outcome_unknown": "nobody knows whether the provider took the question, so it is not asked twice",
@@ -81,7 +81,10 @@
       "page_too_short": "the page has too little text",
       "page_not_found": "no page at this address",
       "page_too_slow": "the page did not open in time",
-      "site_gone": "the site was removed from the app"
+      "site_gone": "the site was removed from the app",
+      "place_unconfirmed": "the answer does not say which place it is about",
+      "question_changed": "the answer is about another question",
+      "status": "an unknown status of the provider: {status}"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -212,7 +215,7 @@
     "holds": "Held back: {results}",
     "disconnected": "No connection since {when}. You see how things stood then.",
     "seeTools": "See the tools",
-    "cost": "Cost of DataForSEO, {run}: {cost}."
+    "cost": "Cost of DataForSEO, {run} ({when}): {cost}."
   },
   "site": {
     "tabs": {
@@ -732,11 +735,19 @@
   "metrics": {
     "provider_balance": {
       "name": "Account balance",
-      "what": "What was left on the DataForSEO account, in US dollars, when we last asked."
+      "what": "What is left on the DataForSEO account, in US dollars."
     },
     "provider_cost": {
       "name": "Cost this month",
-      "what": "The sum of what DataForSEO charged for each call since the start of the month. For information: cost never stops anything."
+      "what": "The sum of what DataForSEO charged for each call since the start of the month. For information: Echolot itself never stops a measurement because of cost."
+    },
+    "provider_run_cost": {
+      "name": "Cost of a run",
+      "what": "The sum of what DataForSEO charged for the calls of one run."
+    },
+    "provider_calls": {
+      "name": "Calls",
+      "what": "The number of calls that were sent, also those without an answer."
     }
   },
   "tools": {
@@ -747,7 +758,7 @@
     "goOn": "Go to the app",
     "adminOnly": "An admin can connect it.",
     "save": "Check and save",
-    "saved": "Works and saved",
+    "saved": "Saved. The connection works",
     "notSaved": "Not saved: {reason}.",
     "ownPasswordHelp": "Measurements are paid from this account, so we check that it is you.",
     "remove": "Disconnect",
@@ -758,33 +769,38 @@
     "fromServer": "The login and password are set on the server.",
     "savedBy": "Connected by {name}, {date}.",
     "savedAt": "Connected {date}.",
-    "unreadable": "The stored login and password cannot be read: the encryption key changed. Type them again.",
-    "paused": "Measurements with this tool stand still since {when}. Reason: {reason}.",
+    "unreadable": "The stored login and password cannot be read: the encryption key changed.",
+    "paused": "Measurements with this tool have been stopped since {when}. Reason: {reason}.",
     "notNow": "The check failed just now: {reason}.",
     "lastError": "Last error, {when}: {reason}.",
     "resume": "Resume",
     "resumeFor": "Resume work: {name}",
     "resumed": "Work resumed",
-    "asOf": "as of {when}",
+    "asOf": "As of {when}",
     "balanceUnknown": "no data: the provider has not given it yet",
     "costs": "Cost of DataForSEO",
     "since": "since {date}.",
     "incomplete": "The amount is incomplete: at least one cost is not known.",
-    "noCosts": "No call was made yet this month.",
+    "noCosts": "No calls yet this month.",
     "site": "Site",
-    "calls": "Calls",
     "cost": "Cost",
-    "noSite": "Lists, checks and removed sites",
+    "noSite": "No site or a removed site",
     "dataforseo": {
       "name": "DataForSEO",
-      "purpose": "Results of Google and Bing, maps, answers of AI assistants and data about phrases.",
-      "missing": "Not connected. Without it Echolot cannot measure positions, maps or answers of assistants.",
+      "purpose": "Google and Bing results, AI assistant answers and keyword data.",
+      "missing": "Not connected. Without it Echolot cannot measure positions or answers of assistants.",
       "where": "The API login and password are on the page <link>API Access at DataForSEO</link>. It is not the password you sign in to their website with.",
       "login": "API login",
       "loginHelp": "Usually your email address at DataForSEO.",
       "password": "API password",
       "passwordHelp": "Stored encrypted and never shown.",
       "empty": "The balance is empty. Top up the account at DataForSEO."
-    }
+    },
+    "checking": "Checking the connection…",
+    "fixOnServer": "Correct the login and password on the server.",
+    "typeAgain": "Type them again.",
+    "notResumed": "Not resumed: {reason}.",
+    "noData": "no data",
+    "partly": "(incomplete)"
   }
 }

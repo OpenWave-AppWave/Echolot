@@ -43,9 +43,12 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   yield '],"rawAnswers":[';
   // One at a time: a single one may take many megabytes.
   const answers = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
-  for (const [i, answer] of answers.entries()) {
+  let first = true;
+  for (const answer of answers) {
     const [raw] = await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, answer.id));
-    if (raw) yield (i ? "," : "") + JSON.stringify({ ...answer, body: (await unpack(raw.body)).toString("utf8") });
+    if (!raw) continue;
+    yield (first ? "" : ",") + JSON.stringify({ ...answer, body: (await unpack(raw.body)).toString("utf8") });
+    first = false;
   }
   yield "]}\n";
 }

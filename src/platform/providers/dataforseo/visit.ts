@@ -9,6 +9,7 @@ const PAGE = z.looseObject({ status_code: z.int().nullish() });
  */
 export function readVisit(answer: Answer<"page_visit">): "blocked" | "no_block_seen" | "unknown" {
   const page = answer.state === "empty" ? undefined : PAGE.safeParse((answer.result[0] as { items?: unknown[] } | undefined)?.items?.[0]).data;
-  if (page?.status_code == null || page.status_code >= 500) return "unknown";
-  return [401, 403, 429].includes(page.status_code) ? "blocked" : "no_block_seen";
+  const status = page?.status_code ?? 0;
+  if ([401, 403, 429].includes(status)) return "blocked";
+  return status >= 200 && status < 400 ? "no_block_seen" : "unknown";
 }

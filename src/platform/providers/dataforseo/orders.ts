@@ -1,11 +1,13 @@
-import { and, asc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { db } from "@/platform/db/client";
+import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { db, withoutQueryValues } from "@/platform/db/client";
 import { providerCall, providerError } from "@/platform/db/schema";
+import { noteProviderError } from "@/platform/providers/errors";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { type Answer, answerOf, type Asker, type Call, checkTries, DEAD_CALL_MS, endingOf, findCall, openDoor, prepare, PROVIDER, refuse, reserve, settle, stop, toSend } from "./calls";
+import type { Meaning } from "./codes";
 import { readBalance } from "./costs";
 import { currentLogin } from "./credentials";
-import { type Endpoint, endpoint as endpointOf, type EndpointName, type Family, type QueueQuestion } from "./endpoints";
+import { type Endpoint, endpoint as endpointOf, type EndpointName, ENDPOINTS, type Family, type QueueQuestion } from "./endpoints";
 import { type Login, type Received, send, TransportError } from "./http";
 import { listTasks } from "./task-list";
 import { judge, openAnswer } from "./verdict";
@@ -24,43 +26,53 @@ const askerOf = ({ siteId, runStepId, signal }: StepContext, unit: string): Aske
 
 /** Orders what was not ordered yet. Every order is stored with its tag before it is sent, so this can be called again. */
 export async function order(units: Unit[], context: StepContext) {
-  const reserved: { call: Call; endpoint: Endpoint; params: Record<string, unknown> }[] = [];
+  // Also when all is ordered: without credentials nothing can be collected, and the step says so.
+  const login = await openDoor();
+  const own = await db.select({ unit: providerCall.unit }).from(providerCall).where(and(eq(providerCall.runStepId, context.runStepId), ne(providerCall.state, "released")));
+  const taken = new Set(own.map(({ unit }) => unit));
+  const missing = units.filter(({ unit }) => !taken.has(unit));
+  if (!missing.length) return;
+  const known = await readBalance(login);
+  if (!known.ok) return putOff(known.meaning, known.code, login);
+  if (known.balance.amount <= 0) await stop("no_balance");
+  // Taken just before they are sent: a set that waited for the others would look lost to the collector.
+  for (const [name, all] of Map.groupBy(missing, ({ question }) => question.endpoint))
+    for (let i = 0; i < all.length; i += PER_ORDER) {
+      context.signal.throwIfAborted();
+      const batch = await takePlaces(all.slice(i, i + PER_ORDER), context);
+      if (batch.length) await place(endpointOf(name), batch, login);
+    }
+}
+
+type Batch = { call: Call; params: Record<string, unknown> }[];
+
+async function takePlaces(units: Unit[], context: StepContext) {
+  const batch: Batch = [];
   for (const { unit, question } of units) {
     const asker = askerOf(context, unit);
     try {
       const ask = await prepare(question, asker);
       const taken = await reserve(ask, asker, "queue");
-      if (taken !== "busy" && taken.isNew) reserved.push({ call: taken.call, endpoint: ask.endpoint, params: ask.params });
+      if (taken !== "busy" && taken.isNew) batch.push({ call: taken.call, params: ask.params });
     } catch (error) {
       // This question says why when its turn to be taken comes; the others are ordered.
       if (!(error instanceof StepError) || error.kind !== "unit") throw error;
     }
   }
-  const batches = [...Map.groupBy(reserved, ({ endpoint }) => endpoint)].flatMap(([endpoint, all]) => Array.from({ length: Math.ceil(all.length / PER_ORDER) }, (_, i) => ({ endpoint, batch: all.slice(i * PER_ORDER, (i + 1) * PER_ORDER) })));
-  for (const [index, { endpoint, batch }] of batches.entries()) {
-    try {
-      await place(endpoint, batch);
-    } catch (error) {
-      // None of the rest was sent.
-      for (const { call } of batches.slice(index + 1).flatMap(({ batch: rest }) => rest)) await settle(call, { state: "released", code: "not_ordered", cost: 0 });
-      throw error;
-    }
-  }
+  return batch;
 }
 
-async function place(endpoint: Endpoint, batch: { call: Call; params: Record<string, unknown> }[]) {
+/** What may pass by itself is asked at the next look, not at once: a short outage must not use up every try. */
+async function putOff(meaning: Meaning, code: string, login: Login): Promise<never> {
+  if (meaning === "stopped") return refuse(meaning, code, login);
+  await noteProviderError(PROVIDER, code);
+  throw new StepError("later", code);
+}
+
+async function place(endpoint: Endpoint, batch: Batch, login: Login) {
   const release = async (code: string) => {
     for (const { call } of batch) await settle(call, { state: "released", code, cost: 0 });
   };
-  let login: Login;
-  try {
-    login = await openDoor();
-    const known = await readBalance(login);
-    if (known.ok && known.balance.amount <= 0) await stop("no_balance");
-  } catch (error) {
-    await release(error instanceof StepError ? error.code : "not_ordered");
-    throw error;
-  }
   let received: Received;
   try {
     received = await send(login, endpoint.queue!.post, { method: "POST", body: batch.map(({ call, params }) => toSend(endpoint, params, call.id).body) });
@@ -68,16 +80,19 @@ async function place(endpoint: Endpoint, batch: { call: Call; params: Record<str
     if (!(error instanceof TransportError)) throw error;
     // Sent, and nobody knows what became of it: the collector looks every one up by its tag.
     if (error.sent) return;
-    await release("not_sent");
-    // Not at once: a network that is away for a moment must not use up every try.
-    throw new StepError("later", "not_sent");
+    await release("not_ordered");
+    return putOff("passing", "not_sent", login);
   }
   const opened = openAnswer(received);
   if (!("tasks" in opened)) {
     if (opened.meaning === "unknown") return;
-    if (opened.meaning === "ours" || opened.meaning === "inactive") for (const { call } of batch) await settle(call, { state: "failed", code: opened.code, statusCode: opened.statusCode, cost: 0 });
-    else await release(opened.code);
-    return refuse(opened.meaning, opened.code, login);
+    if (opened.meaning === "ours" || opened.meaning === "inactive") {
+      // Each question of this batch says so when its turn to be taken comes; other batches go on.
+      for (const { call } of batch) await settle(call, { state: "failed", code: opened.code, statusCode: opened.statusCode, cost: 0 });
+      return;
+    }
+    await release("not_ordered");
+    return putOff(opened.meaning, opened.code, login);
   }
   let refusal: (() => Promise<never>) | undefined;
   for (const task of opened.tasks) {
@@ -87,7 +102,7 @@ async function place(endpoint: Endpoint, batch: { call: Call; params: Record<str
     if (verdict.state === "queued" && task.id) await settle(call, { state: "ordered", taskId: task.id, statusCode: task.status_code, cost: task.cost });
     else {
       await settle(call, { ...endingOf(verdict, task), state: verdict.state === "released" ? "released" : "failed", code: verdict.code ?? "not_understood" });
-      if (verdict.state === "released") refusal ??= () => refuse(verdict.meaning, verdict.code!, login);
+      if (verdict.state === "released") refusal ??= () => putOff(verdict.meaning, verdict.code!, login);
     }
   }
   return refusal?.();
@@ -131,6 +146,8 @@ export function queueStep<Q extends QueueQuestion>({ key, platform, questions, s
   };
 }
 
+/** An endpoint that a later version no longer has is left alone. */
+const KNOWN = inArray(providerCall.endpoint, Object.keys(ENDPOINTS));
 /** How many answers one round fetches, and how many at once. */
 const PER_ROUND = 200;
 const AT_ONCE = 5;
@@ -150,15 +167,23 @@ export async function collectOrders(now = new Date()) {
   const [paused] = await db.select().from(providerError).where(and(eq(providerError.provider, PROVIDER), eq(providerError.code, "credentials_refused"), sql`${providerError.pausedAt} is not null`));
   if (paused) return;
 
-  const lost = await db.select().from(providerCall).where(and(eq(providerCall.mode, "queue"), eq(providerCall.state, "sending"), lt(providerCall.createdAt, before(LOOK_UP_AFTER_MS)))).orderBy(asc(providerCall.createdAt));
+  const lost = await db.select().from(providerCall).where(and(eq(providerCall.mode, "queue"), KNOWN, eq(providerCall.state, "sending"), lt(providerCall.createdAt, before(LOOK_UP_AFTER_MS)))).orderBy(asc(providerCall.createdAt));
   for (const [family, calls] of Map.groupBy(lost, (call) => endpointOf(call.endpoint).family)) await lookUp(login, family, calls, now);
 
-  const ordered = await db.select().from(providerCall).where(eq(providerCall.state, "ordered")).orderBy(sql`${providerCall.checkedAt} asc nulls first`, asc(providerCall.createdAt));
+  const ordered = await db.select().from(providerCall).where(and(KNOWN, eq(providerCall.state, "ordered"))).orderBy(sql`${providerCall.checkedAt} asc nulls first`, asc(providerCall.createdAt));
   const ready = new Set<string>();
   for (const name of new Set(ordered.map((call) => call.endpoint))) for (const id of await readyTasks(login, endpointOf(name))) ready.add(id);
   // One that is fetched leaves the list, also when the worker died before storing it, so every order is asked about at times.
   const due = ordered.filter((call) => ready.has(call.taskId!) || (call.checkedAt ?? call.createdAt) < before(15 * 60_000)).slice(0, PER_ROUND);
-  for (let i = 0; i < due.length; i += AT_ONCE) await Promise.all(due.slice(i, i + AT_ONCE).map((call) => fetchOrder(login, call, now)));
+  for (let i = 0; i < due.length; i += AT_ONCE) await Promise.all(
+      due.slice(i, i + AT_ONCE).map((call) =>
+        // One answer that cannot be stored must not keep the others from coming.
+        fetchOrder(login, call, now).catch(async (error: unknown) => {
+          console.error(`order not collected: ${error instanceof Error ? error.name : "error"}`);
+          await withoutQueryValues(db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered"))));
+        }),
+      ),
+    );
 }
 
 async function readyTasks(login: Login, endpoint: Endpoint): Promise<string[]> {
@@ -177,19 +202,27 @@ async function fetchOrder(login: Login, call: Call, now: Date) {
     return;
   }
   const opened = openAnswer(received);
-  if (!("tasks" in opened) || !opened.tasks[0]) return;
+  if (!("tasks" in opened)) {
+    // Fetching needs no balance; anything else that stops it is said on the screens and stops the work.
+    if (opened.meaning === "stopped" && opened.code !== "no_balance") await refuse(opened.meaning, opened.code, login).catch((error) => {
+      if (!(error instanceof StepError)) throw error;
+    });
+    return;
+  }
+  if (!opened.tasks[0]) return;
   const [task] = opened.tasks;
-  const verdict = judge(task, call.parameters ? { endpoint, parameters: call.parameters } : null);
+  // It was charged when it was ordered, whatever the answer repeats: a failure is no reason to pay again.
+  const cost = call.cost === null ? task.cost : Number(call.cost);
+  const verdict = judge({ ...task, cost }, call.parameters ? { endpoint, parameters: call.parameters } : null);
   const old = now.getTime() - call.createdAt.getTime() > LOST_AFTER_MS;
   if (verdict.state === "queued" || verdict.meaning === "gone") {
     // Lost only once the provider itself, asked after the limit, does not have it.
-    if (old || task.status_code === 40403 || task.status_code === 40105) await settle(call, { state: "lost", code: "did_not_come_back", statusCode: task.status_code });
+    if (old || task.status_code === 40403 || task.status_code === 40105) await settle(call, { state: "lost", code: old ? "did_not_come_back" : "task_gone", statusCode: task.status_code });
     else await db.update(providerCall).set({ checkedAt: now }).where(and(eq(providerCall.id, call.id), eq(providerCall.state, "ordered")));
     return;
   }
   if (verdict.meaning === "stopped" || verdict.meaning === "busy") return;
-  // The order was charged when it was set, so what the answer repeats is not added.
-  await settle(call, { ...endingOf(verdict, task), cost: call.cost === null ? task.cost : undefined }, received);
+  await settle(call, { ...endingOf(verdict, task), cost }, received);
 }
 
 /** Finds orders by their tag. One is free to be ordered again only when the provider's whole list shows our tags and not this one. */
@@ -203,7 +236,8 @@ async function lookUp(login: Login, family: Family, calls: Call[], now: Date) {
     const age = now.getTime() - call.createdAt.getTime();
     if (found) await settle(call, { state: "ordered", taskId: found.id, cost: found.cost });
     else if (listed.complete && age > ABSENT_AFTER_MS && others.length) await settle(call, { state: "released", code: "not_taken", cost: 0 });
-    else if (age > GIVE_UP_AFTER_MS) await settle(call, { state: "unknown", code: "outcome_unknown" });
+    // Without the whole list nothing is known yet, and a paid answer would be given up.
+    else if (age > (listed.complete ? GIVE_UP_AFTER_MS : LOST_AFTER_MS)) await settle(call, { state: "unknown", code: "outcome_unknown" });
   }
 }
 
@@ -215,13 +249,13 @@ export async function correctCosts(now = new Date()) {
   const login = await currentLogin();
   if (!login) return;
   const from = new Date(now.getTime() - 3 * 24 * HOUR_MS);
-  const recent = await db.selectDistinct({ endpoint: providerCall.endpoint }).from(providerCall).where(and(sql`${providerCall.createdAt} >= ${from}`));
+  const recent = await db.selectDistinct({ endpoint: providerCall.endpoint }).from(providerCall).where(and(KNOWN, gte(providerCall.createdAt, from)));
   for (const family of new Set(recent.map(({ endpoint }) => endpointOf(endpoint).family))) {
     const { tasks } = await listTasks(login, family, from, now);
     for (const { id, tag, cost } of tasks) {
       if (cost === undefined) continue;
       const mine = tag && /^[0-9a-f-]{36}$/.test(tag) ? or(eq(providerCall.taskId, id), eq(providerCall.id, tag)) : eq(providerCall.taskId, id);
-      await db.update(providerCall).set({ cost: String(cost) }).where(and(mine, or(isNull(providerCall.cost), sql`${providerCall.cost} <> ${String(cost)}::numeric`), inArray(providerCall.state, ["ordered", "done", "partial", "empty", "wrong_place", "unknown", "lost", "failed"])));
+      await db.update(providerCall).set({ cost: String(cost) }).where(and(mine, or(isNull(providerCall.cost), sql`${providerCall.cost} <> ${String(cost)}::numeric`), inArray(providerCall.state, ["ordered", "done", "partial", "empty", "wrong_place", "unknown", "lost", "failed", "released"])));
     }
   }
 }

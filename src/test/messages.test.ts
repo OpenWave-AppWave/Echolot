@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
+import { METRICS } from "@/lib/metrics";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
 
@@ -35,7 +36,12 @@ it("every reason a provider or a step can give has a text", () => {
   const sources = globSync("src/platform/{providers,runs}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));
   for (const [, code] of sources.matchAll(/(?:StepError\("\w+", |stop\(|state: "(?:failed|lost|wrong_place|unknown)", code: )"(\w+)"/g)) codes.add(code);
-  for (const code of ["outcome_unknown", "wrong_place", "no_answer", "not_understood", "too_large"]) codes.add(code);
+  for (const code of ["outcome_unknown", "wrong_place", "place_unconfirmed", "question_changed", "no_answer", "not_understood", "too_large"]) codes.add(code);
   expect(codes.size).toBeGreaterThan(25);
   for (const code of codes) expect(en.runs.reasons, code).toHaveProperty(code);
+});
+
+it("every figure has a name and a meaning, and nothing else has", () => {
+  expect(Object.keys(en.metrics).sort()).toEqual(Object.keys(METRICS).sort());
+  for (const metric of Object.values(en.metrics)) expect(Object.keys(metric).sort()).toEqual(["name", "what"]);
 });

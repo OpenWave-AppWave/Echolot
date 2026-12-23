@@ -90,3 +90,23 @@ it("[R.4] a raw answer is never changed, and is deleted only when it is old and 
   await ask({ siteId, runStepId: await stepOf(siteId, "cycle"), unit: "q", ...settled, rawResponseId: zero });
   expect(await drop(zero)).toBe(appendOnly);
 });
+
+it("a site can be removed in whatever order the database follows its references", async () => {
+  // The order comes from the numbers the constraints got, which differ between databases. The one made last goes last.
+  for (const last of ["run", "raw_response", "provider_call"]) {
+    const { id: siteId } = await newSite(`order-${last.replace("_", "-")}.example`);
+    const runStepId = await stepOf(siteId);
+    const [raw] = await db.insert(rawResponse).values({ siteId, body: Buffer.from("x"), bytes: 1 }).returning();
+    await ask({ siteId, runStepId, unit: "q", ...settled, rawResponseId: raw.id });
+    const undone = await db
+      .transaction(async (tx) => {
+        const name = `${last}_site_id_site_id_fk`;
+        await tx.execute(sql.raw(`alter table "${last}" drop constraint "${name}"`));
+        await tx.execute(sql.raw(`alter table "${last}" add constraint "${name}" foreign key (site_id) references site(id) on delete ${last === "provider_call" ? "set null" : "cascade"}`));
+        await tx.delete(site).where(eq(site.id, siteId));
+        throw new Error("removed");
+      })
+      .catch((error: unknown) => (error as { cause?: Error }).cause?.message ?? (error as Error).message);
+    expect(undone, last).toBe("removed");
+  }
+});

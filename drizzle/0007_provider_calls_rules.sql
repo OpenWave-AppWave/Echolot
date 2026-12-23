@@ -40,6 +40,10 @@ BEGIN
 
   IF OLD.site_id IS NOT NULL AND NEW.site_id IS NULL THEN
     IF EXISTS (SELECT 1 FROM site WHERE id = OLD.site_id) THEN RAISE EXCEPTION 'provider_call belongs to its site'; END IF;
+    -- Its steps and raw answers go in the same statement. Left to their own cascades, whose order nobody chooses, one would be
+    -- checked while the other already points at nothing.
+    NEW.run_step_id := NULL;
+    NEW.raw_response_id := NULL;
     NEW.unit := NULL;
     NEW.ask_key := NULL;
     NEW.shared := false;
