@@ -301,7 +301,8 @@
         "role_changed": "Role changed",
         "member_deactivated": "Access removed",
         "member_reactivated": "Access restored",
-        "job_retried": "Failed job run again"
+        "job_retried": "Failed job run again",
+        "site_removed": "Site removed"
       }
     },
     "ownPassword": "Your Echolot password",

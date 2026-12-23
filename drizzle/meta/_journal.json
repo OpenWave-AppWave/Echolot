@@ -15,6 +15,20 @@
       "when": 1798043113008,
       "tag": "0001_account_event_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798048913431,
+      "tag": "0002_sites_and_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798048914521,
+      "tag": "0003_sites_and_runs_rules",
+      "breakpoints": true
     }
   ]
 }

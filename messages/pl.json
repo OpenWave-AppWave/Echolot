@@ -301,7 +301,8 @@
         "role_changed": "Zmiana roli",
         "member_deactivated": "Dostęp odebrany",
         "member_reactivated": "Dostęp przywrócony",
-        "job_retried": "Ponowiono nieudane zadanie"
+        "job_retried": "Ponowiono nieudane zadanie",
+        "site_removed": "Usunięto stronę"
       }
     },
     "ownPassword": "Twoje hasło do Echolot",
