@@ -45,7 +45,7 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
       .filter((step) => underWay || step.status !== "queued" || step.startedAt)
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
+        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: underWay && step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
       });
     const spoken = shown.some(({ state }) => state === "live" || state === "late" || state === "attention");
     if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind, ended: !underWay });
@@ -91,7 +91,7 @@ export function flowSignature(rows: FlowRow[], now: Date, timeZone: string) {
   const minutes = (at: Date) => Math.floor((now.getTime() - at.getTime()) / 60_000);
   const time = (row: FlowRow) => {
     if (row.kind === "step") return row.state === "late" && row.at ? minutes(row.at) : null;
-    if (row.kind === "plan") return [row.at, row.at <= now, minutes(row.at) < -60 ? Math.floor(minutes(row.at) / 60) : minutes(row.at)];
+    if (row.kind === "plan") return [row.at, row.at <= now, minutes(row.at) < -60 ? Math.round(minutes(row.at) / 60) : minutes(row.at)];
     return row.kind === "source" ? row.at : row.kind === "worker" ? row.since : null;
   };
   return JSON.stringify([now.toLocaleDateString("en-CA", { timeZone }), rows.map((row) => [row.id, row.state, "done" in row ? [row.done, row.total] : null, "code" in row ? row.code : null, time(row)])]);

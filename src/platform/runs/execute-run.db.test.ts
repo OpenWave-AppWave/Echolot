@@ -147,7 +147,8 @@ describe("errors", () => {
 
   it("a step that finds nothing to do is not done", async () => {
     const { runId } = await queued();
-    await execute(runId, [step("none", [])]);
+    await execute(runId, [step("none", [], undefined, { provider: "never_asked" })]);
+    expect(await db.$count(providerError, eq(providerError.provider, "never_asked"))).toBe(0);
     expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "no_units" }]);
     expect(await status(runId)).toBe("failed");
   });

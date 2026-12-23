@@ -15,7 +15,7 @@ export async function SiteFrame({ id, children }: { id: string; children: ReactN
     // Once the page lost its connection, nobody knows whether work goes on: the marks stand still.
     <div className="grid min-w-0 gap-6 [&:has([data-disconnected])_.animate-live]:animate-none">
       <PageHeader title={<span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>} description={site.brand} />
-      <Live siteId={site.id} after={after} />
+      <Live siteId={site.id} timeZone={site.timeZone} after={after} />
       <SiteStatus id={site.id} />
       <SectionTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }, { href: `/sites/${site.id}/settings`, label: t("tabs.settings") }]} />
       {children}

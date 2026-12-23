@@ -9,7 +9,7 @@
   },
   "home": {
     "title": "No site yet",
-    "description": "After the first site is added you will see its result here and what is happening now.",
+    "description": "After the first site is added you will see its result here and what is happening now. Adding a site on a screen comes in one of the next versions.",
     "list": "Sites",
     "site": "Site",
     "now": "What is happening now"
@@ -53,7 +53,7 @@
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
-    "because": "{what}: {reason}",
+    "because": "{what}. Reason: {reason}",
     "dataUntil": "{what}, data until: {when}",
     "runQueued": "In the queue: {run}",
     "runUnderWay": "Under way: {run}",
@@ -95,7 +95,7 @@
       "ready": "Sources ready: {ready} of {all}",
       "step": "Step {step} of {all}",
       "finished": "Finished",
-      "notRunning": "Nothing is being counted now",
+      "notRunning": "Nothing is running now",
       "notCounted": "No score yet",
       "notCountedYet": "Scores appear after a measurement",
       "sources": {
@@ -176,9 +176,9 @@
       "endedHelp": "The run ended before its first step started."
     },
     "overdue": "Its time has passed: {when}, {run}",
-    "repeatLater": "{what}: {reason}. You can repeat it when the run ends",
+    "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
     "holds": "Held back: {results}",
-    "disconnected": "No connection since {when}. The page shows how things stood then."
+    "disconnected": "No connection since {when}. You see how things stood then."
   },
   "site": {
     "tabs": {

@@ -9,7 +9,7 @@
   },
   "home": {
     "title": "Nie ma jeszcze żadnej strony",
-    "description": "Po dodaniu pierwszej strony zobaczysz tu jej wynik i to, co się teraz dzieje.",
+    "description": "Po dodaniu pierwszej strony zobaczysz tu jej wynik i to, co się teraz dzieje. Dodawanie stron na ekranie pojawi się w jednej z następnych wersji.",
     "list": "Strony",
     "site": "Strona",
     "now": "Co się teraz dzieje"
@@ -33,9 +33,9 @@
       "test": "przebieg testowy"
     },
     "steps": {
-      "test_read": "Czytamy stronę testową",
-      "test_ask": "Pytamy {platform}",
-      "test_count": "Liczymy wynik testu"
+      "test_read": "Czytanie strony testowej",
+      "test_ask": "Pytania do {platform}",
+      "test_count": "Liczenie wyniku testu"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -53,7 +53,7 @@
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
-    "because": "{what}: {reason}",
+    "because": "{what}. Powód: {reason}",
     "dataUntil": "{what}, dane do: {when}",
     "runQueued": "W kolejce: {run}",
     "runUnderWay": "Trwa: {run}",
@@ -95,7 +95,7 @@
       "ready": "Gotowe źródła: {ready} z {all}",
       "step": "Krok {step} z {all}",
       "finished": "Zakończone",
-      "notRunning": "Teraz nic się nie liczy",
+      "notRunning": "Teraz nic nie trwa",
       "notCounted": "Jeszcze bez oceny",
       "notCountedYet": "Oceny pojawią się po pomiarze",
       "sources": {
@@ -176,9 +176,9 @@
       "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
     },
     "overdue": "Termin minął: {when}, {run}",
-    "repeatLater": "{what}: {reason}. Powtórzysz to po zakończeniu przebiegu",
+    "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
     "holds": "Wstrzymane: {results}",
-    "disconnected": "Brak połączenia od {when}. Strona pokazuje stan z tamtej chwili."
+    "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili."
   },
   "site": {
     "tabs": {

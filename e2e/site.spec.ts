@@ -80,7 +80,7 @@ test("a run that waits in the queue and one that broke in the middle are not sho
     sql(`with r as (update run set status = 'failed', started_at = now(), finished_at = now() where site_id = '${id}' returning id)
          insert into run_step (run_id, position, key, platform, status, done, total, started_at) select r.id, v.* from r, (values (0, 'test_read', null, 'done', 3, 3, now()), (1, 'test_ask', 'ChatGPT', 'queued', 4, 6, now())) v`);
     await page.reload();
-    await expect(page.getByTestId("site-status")).toContainText(/Needs you: Asking ChatGPT, 4 of 6: cut off before the end.*Held back: Choice/);
+    await expect(page.getByTestId("site-status")).toContainText(/Needs you: Asking ChatGPT, 4 of 6. Reason: cut off before the end.*Held back: Choice/);
     await expect(page.getByRole("button", { name: /^AI assistants/ })).toBeVisible();
     await expect(page.getByRole("group", { name: "Where the data comes from" })).toContainText("Sources ready: 1 of 2");
     await expect(page.getByRole("group", { name: "Where the data comes from" })).not.toContainText("Finished");
@@ -103,9 +103,10 @@ test("[S.3] a failed run and a cut source say what happened; the run has one but
     sql(`delete from site_source where site_id = '${id}'`);
     await page.goto(`/sites/${id}`);
     const status = page.getByTestId("site-status");
-    await expect(status).toContainText("Needs you: Asking ChatGPT, 2 of 6: no answer in time");
+    await expect(status).toContainText("Needs you: Asking ChatGPT, 2 of 6. Reason: no answer in time");
     await expect(status.getByRole("button")).toHaveCount(1);
     await status.getByRole("button", { name: "Run again" }).click();
+    await expect(status).toBeFocused();
     await expect(status).toContainText("Working:", { timeout: 15_000 });
   } finally {
     remove(id);
@@ -119,7 +120,7 @@ test("[S.6] the switch in the account stops the mark, and the words stay the sam
     await signIn(page, createMember("still", "member"), { path: `/sites/${id}` });
     const status = page.getByTestId("site-status");
     await expect(status.locator(".animate-live")).toHaveCount(1);
-    const words = await status.innerText();
+    const words = (await status.textContent())!;
     await page.goto("/settings");
     await Promise.all([page.waitForResponse((response) => response.request().method() === "POST"), page.getByLabel("Motion while the app works").uncheck()]);
     await page.goto(`/sites/${id}`);
@@ -141,7 +142,7 @@ test("[S.6] a page that lost its connection says since when it shows the past, a
     expect(await moves()).not.toBe("none");
     await page.context().setOffline(true);
     await page.clock.fastForward("02:05");
-    const lost = page.getByText(/^No connection since \d/);
+    const lost = page.getByText(/^No connection since \w+day/);
     await expect(lost).toBeVisible();
     expect(await moves()).toBe("none");
     await page.context().setOffline(false);
@@ -156,7 +157,7 @@ test("[S.6] a page that lost its connection says since when it shows the past, a
 });
 
 test("a member downloads the site's data; only an admin removes the site, by typing its address", async ({ browser }) => {
-  const [host, page, colleague] = [newHost("remove"), await newUserPage(browser), await newUserPage(browser)];
+  const [host, page, colleague] = [newHost(`remove-${"longname".repeat(5)}`), await newUserPage(browser, { viewport: { width: 390, height: 800 } }), await newUserPage(browser)];
   const id = createSite(host);
   try {
     await signIn(colleague, createMember("reader", "member"), { path: `/sites/${id}/settings` });
@@ -168,6 +169,7 @@ test("a member downloads the site's data; only an admin removes the site, by typ
     await page.getByRole("button", { name: "Remove the site" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("textbox")).toBeFocused();
+    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.keyboard.type("example.com");
     await page.keyboard.press("Enter");
     await expect(dialog).toContainText("This is not the address of this site.");

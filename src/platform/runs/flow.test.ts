@@ -51,6 +51,12 @@ it("[S.3] a paused provider and a failed step need a person and carry the reason
   }
 });
 
+it("[S.3] a run that broke while a provider was paused can be started again", () => {
+  const row = (status: "waiting" | "failed") => flowRows(facts({ runs: [run(status, [step("ask", { status: "waiting", errorCode: "no_balance" })])] }), now)[0];
+  expect(row("waiting")).toMatchObject({ state: "attention", paused: true, ended: false });
+  expect(row("failed")).toMatchObject({ state: "attention", paused: false, ended: true });
+});
+
 it("[S.6] nothing works while the worker is silent, and the sentence says since when", () => {
   const runs = [run("running", [step("ask")])];
   expect(states({ runs, workerSeenAt: ago(119) })).toEqual({ ask: "live" });

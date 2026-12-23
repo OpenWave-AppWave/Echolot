@@ -15,12 +15,14 @@ export type Evidence = { name: string; about: string; facts: string[]; events: (
 export function FlowView({ still, sources, work, results, evidence }: { still: boolean; sources: Part<FlowSource>; work: Part<FlowStep>; results: Part<FlowResult>; evidence: Record<string, Evidence> }) {
   const t = useTranslations("runs");
   const [shown, setShown] = useState<string | null>(null);
+  const [opened, setOpened] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const open = <T extends { id: string }>(row: T) => ({
     ...row,
     onOpen: (button: HTMLButtonElement) => {
       opener.current = button;
       setShown(row.id);
+      setOpened(true);
     },
   });
   const seen = shown === null ? undefined : evidence[shown];
@@ -33,7 +35,7 @@ export function FlowView({ still, sources, work, results, evidence }: { still: b
         work={{ ...work, rows: work.rows.map(open) as FlowStep[] }}
         results={{ ...results, rows: results.rows.map(open) as FlowResult[] }}
       />
-      <Sheet open={seen !== undefined} onOpenChange={(next) => !next && setShown(null)}>
+      <Sheet open={opened && seen !== undefined} onOpenChange={setOpened}>
         <SheetContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();

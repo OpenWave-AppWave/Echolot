@@ -28,6 +28,7 @@ export function RemoveSite({ id, address }: { id: string; address: string }) {
         <Button variant="destructive">{t("site.remove.button")}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent
+        className="[overflow-wrap:anywhere]"
         // The dialog would start at Cancel; here there is something to type first.
         onOpenAutoFocus={(event) => {
           event.preventDefault();

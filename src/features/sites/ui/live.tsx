@@ -11,7 +11,7 @@ import { SILENT_AFTER_MS } from "@/platform/runs/flow";
  * it shows the past, and since when.
  * A hidden tab holds no connection: browsers allow only a few, and somebody may have many tabs of the app open.
  */
-export function Live({ siteId, after }: { siteId?: string; after: number }) {
+export function Live({ siteId, timeZone, after }: { siteId?: string; timeZone?: string; after: number }) {
   const router = useRouter();
   const t = useTranslations("runs");
   const format = useFormatter();
@@ -114,10 +114,10 @@ export function Live({ siteId, after }: { siteId?: string; after: number }) {
     // A page drawn again brings a newer `after`; the open stream is already past it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId]);
-  if (lostAt === null) return null;
+  // Always there: a screen reader announces a text that changes, not an element that appears together with it.
   return (
-    <p role="status" data-disconnected="" className="text-sm text-destructive">
-      {t("disconnected", { when: format.dateTime(lostAt, { hour: "numeric", minute: "2-digit" }) })}
+    <p role="status" data-disconnected={lostAt === null ? undefined : ""} className={lostAt === null ? "sr-only" : "text-sm text-destructive"}>
+      {lostAt !== null && t("disconnected", { when: format.dateTime(lostAt, { weekday: "long", hour: "numeric", minute: "2-digit", timeZone }) })}
     </p>
   );
 }

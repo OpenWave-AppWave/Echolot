@@ -1,6 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { cn } from "cn";
+import { hitClass } from "@/components/ui/control";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
@@ -26,7 +28,8 @@ export async function SitesList() {
         <Table aria-label={t("home.list")}>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("home.site")}</TableHead>
+              {/* Narrow: half, or the table would break addresses to make room for the sentence. */}
+              <TableHead className="w-1/2 @xl/main:w-auto">{t("home.site")}</TableHead>
               <TableHead>{t("home.now")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -37,7 +40,7 @@ export async function SitesList() {
               return (
                 <TableRow key={site.id}>
                   <TableCell className="align-top whitespace-normal">
-                    <Link href={`/sites/${site.id}`} className="font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+                    <Link href={`/sites/${site.id}`} className={cn(hitClass, "inline-block font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline")}>
                       {site.host + site.basePath}
                     </Link>
                     <p className="text-text-secondary">{site.brand}</p>

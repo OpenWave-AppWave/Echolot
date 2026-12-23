@@ -6,6 +6,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { settle } from "@/lib/settle";
 import { runAgainAction } from "../actions/sites";
+import { STATUS_ID } from "./state";
 
 export function RunAgain({ siteId, runId }: { siteId: string; runId: string }) {
   const t = useTranslations();
@@ -19,7 +20,8 @@ export function RunAgain({ siteId, runId }: { siteId: string; runId: string }) {
       onClick={() =>
         startTransition(async () => {
           const result = await settle(runAgainAction)(siteId, runId);
-          if (!result.ok) toast({ variant: "error", title: t(`errors.${result.error}`) });
+          if (result.ok) document.getElementById(STATUS_ID)?.focus();
+          else toast({ variant: "error", title: t(`errors.${result.error}`) });
         })
       }
     >

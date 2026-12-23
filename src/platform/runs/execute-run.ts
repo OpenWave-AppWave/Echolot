@@ -102,7 +102,8 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   } catch (error) {
     if (!(error instanceof StepFailure)) throw error;
     const { kind, code } = error.reason;
-    if (definition.provider) await (kind === "provider" ? pauseProvider(definition.provider, code) : noteProviderError(definition.provider, code));
+    // Nothing was asked, so it is no error of the provider.
+    if (definition.provider && code !== "no_units") await (kind === "provider" ? pauseProvider(definition.provider, code) : noteProviderError(definition.provider, code));
     return endStep(claimed, step, kind === "provider" ? "waiting" : "failed", code);
   }
   await endStep(claimed, step, "done");

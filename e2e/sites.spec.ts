@@ -31,9 +31,12 @@ test("a run streams to two open pages, also over a broken connection, and the se
 test("the list reads the same in both languages, themes and widths, and has no accessibility finding", async ({ browser }) => {
   const host = newHost("list");
   const id = createSite(host);
-  sql(`insert into site_source (site_id, kind, state, last_error_code) values ('${id}', 'gsc', 'needs_attention', 'timeout')`);
+  // It works and needs a person: the list says the more urgent of the two.
+  sql(`insert into site_source (site_id, kind, state, last_error_code) values ('${id}', 'gsc', 'needs_attention', 'timeout');
+       with r as (insert into run (site_id, kind, status, started_at) values ('${id}', 'monthly', 'running', now()) returning id)
+       insert into run_step (run_id, position, key, status, done, total, started_at) select id, 0, 'test_read', 'running', 1, 3, now() from r`);
   try {
-    for (const [locale, colorScheme, width, sentence] of [["pl-PL", "light", 390, "Wymaga CiebieSearch Console: brak odpowiedzi na czas"], ["en-GB", "dark", 1440, "Needs youSearch Console: no answer in time"]] as const) {
+    for (const [locale, colorScheme, width, sentence] of [["pl-PL", "light", 390, "Wymaga CiebieSearch Console. Powód: brak odpowiedzi na czas"], ["en-GB", "dark", 1440, "Needs youSearch Console. Reason: no answer in time"]] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, viewport: { width, height: 900 } });
       // The language of the first visit stays with the member.
       await signIn(page, createMember("list"));

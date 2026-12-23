@@ -35,12 +35,14 @@ export function mapRows(rows: FlowRow[]): FlowMapRows {
     return row ? [{ id, row, stepIds: found.filter(({ kind }) => kind === "step").map((step) => step.id) }] : [];
   };
   const steps = rows.filter((row) => row.kind === "step");
+  // Runs come newest first: what an older one left behind says nothing once a newer one did the same work.
+  const stepsWith = (keys: string[]) => steps.filter(({ key }) => keys.includes(key)).filter(({ runId, ended }, _, found) => !ended || runId === found[0].runId);
   const sources = SOURCES.flatMap(({ id, source, steps: keys, feeds }) =>
-    place<Step | Source>(id, [...rows.filter((row) => row.kind === "source").filter((row) => row.source === source), ...steps.filter(({ key }) => keys.includes(key))]).map((placed) => ({ ...placed, feeds })),
+    place<Step | Source>(id, [...rows.filter((row) => row.kind === "source").filter((row) => row.source === source), ...stepsWith(keys)]).map((placed) => ({ ...placed, feeds })),
   );
   return {
     sources,
-    work: WORK.flatMap(({ id, steps: keys }) => place(id, steps.filter(({ key }) => keys.includes(key)))),
+    work: WORK.flatMap(({ id, steps: keys }) => place(id, stepsWith(keys))),
     results: RESULTS.map((id) => ({ id, restsOn: sources.filter(({ feeds }) => feeds.includes(id)).map((source) => source.id) })).filter(({ restsOn }) => restsOn.length > 0),
   };
 }

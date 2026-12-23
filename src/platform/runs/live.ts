@@ -101,6 +101,9 @@ async function sendEvents() {
 }
 
 async function look() {
+  // First of all, so that nothing below can put it off.
+  for (const listener of [...listeners]) if (!(await stillSignedIn(listener.by))) listener.end();
+  if (!listeners.size) return;
   const now = new Date();
   const wanted = [...listeners];
   const only = wanted.every(({ siteId }) => siteId) ? [...new Set(wanted.map(({ siteId }) => siteId!))] : undefined;
@@ -108,10 +111,6 @@ async function look() {
   const all = JSON.stringify([...signatures]);
   for (const listener of wanted) {
     if (!listeners.has(listener)) continue;
-    if (!(await stillSignedIn(listener.by))) {
-      listener.end();
-      continue;
-    }
     const stands = listener.siteId ? signatures.get(listener.siteId) : all;
     // Also at the first look: nobody knows what changed between the drawing of the page and now.
     // Said also when nothing changed: a page that hears nothing for long knows that it shows the past.
