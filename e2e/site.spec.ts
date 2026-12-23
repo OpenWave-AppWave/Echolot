@@ -141,10 +141,13 @@ test("[S.6] a page that lost its connection says since when it shows the past, a
     const moves = () => mark.evaluate((element) => getComputedStyle(element).animationName);
     expect(await moves()).not.toBe("none");
     await page.context().setOffline(true);
-    await page.clock.fastForward("02:05");
     const lost = page.getByText(/^No connection since \w+day/);
-    await expect(lost).toBeVisible();
-    expect(await moves()).toBe("none");
+    // An open stream may still bring its last word after the connection is cut.
+    await expect(async () => {
+      await page.clock.fastForward("02:05");
+      await expect(lost).toBeVisible({ timeout: 2000 });
+      expect(await moves()).toBe("none");
+    }).toPass({ timeout: 30_000 });
     await page.context().setOffline(false);
     await expect(async () => {
       await page.clock.fastForward("01:00");
