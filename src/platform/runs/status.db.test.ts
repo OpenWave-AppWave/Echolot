@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { adminChange } from "@/platform/auth/access";
@@ -11,6 +11,8 @@ const by = { id: "status-admin", sessionId: "status-session" };
 let worker: PgBoss | undefined;
 
 beforeAll(async () => {
+  // As on a new instance: another test file may have started the queue.
+  await db.execute(sql`drop schema if exists pgboss cascade`);
   const now = new Date();
   await db.insert(user).values({ id: by.id, name: "Admin", email: "status.admin@db-test.example", role: "admin", emailVerified: true, createdAt: now, updatedAt: now });
   await db.insert(session).values({ id: by.sessionId, token: "status-token", userId: by.id, expiresAt: new Date(now.getTime() + 3_600_000), updatedAt: now });

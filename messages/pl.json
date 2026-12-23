@@ -440,6 +440,10 @@
     "temporary_expired": "To hasło tymczasowe wygasło. Poproś administratora o nowe.",
     "inactive": "Ta osoba nie ma teraz dostępu. Najpierw go przywróć.",
     "role_changed": "Rola zmieniła się w międzyczasie. Odśwież stronę.",
+    "site_gone": "Tej strony już nie ma.",
+    "run_under_way": "Taki przebieg już trwa dla tej strony. Poczekaj, aż się skończy.",
+    "run_without_steps": "Tego przebiegu nie da się jeszcze uruchomić: nie ma w nim żadnych kroków.",
+    "test_run_refused": "Przebieg testowy działa tylko lokalnie.",
     "job_gone": "To zadanie nie jest już nieudane. Odśwież stronę.",
     "job_waiting": "Takie samo zadanie już czeka w kolejce.",
     "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie."

@@ -440,6 +440,10 @@
     "temporary_expired": "This temporary password has expired. Ask an admin for a new one.",
     "inactive": "This person has no access now. Restore it first.",
     "role_changed": "The role has changed meanwhile. Reload the page.",
+    "site_gone": "This site no longer exists.",
+    "run_under_way": "A run of this kind is already under way for this site. Wait until it ends.",
+    "run_without_steps": "This run cannot start yet: it has no steps.",
+    "test_run_refused": "The test run works only locally.",
     "job_gone": "This job is no longer failed. Reload the page.",
     "job_waiting": "The same job already waits in the queue.",
     "queue_unavailable": "The queue does not answer. Check the worker and try again."
