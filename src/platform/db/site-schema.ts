@@ -278,7 +278,7 @@ export const finding = pgTable(
     check(
       "finding_evidence_check",
       sql`case ${table.evidence}
-        when 'confirmed' then num_nulls(${table.tool}, ${table.measuredAt}, ${table.parameters}, ${table.rawResponseId}) = 0 and num_nonnulls(${table.confirmedBy}, ${table.missingAccess}) = 0
+        when 'confirmed' then length(trim(${table.tool})) > 0 and num_nulls(${table.tool}, ${table.measuredAt}, ${table.parameters}, ${table.rawResponseId}) = 0 and num_nonnulls(${table.confirmedBy}, ${table.missingAccess}) = 0
         when 'hypothesis' then length(trim(${table.confirmedBy})) > 0 and ${table.confirmedBy} is not null and num_nonnulls(${table.tool}, ${table.measuredAt}, ${table.parameters}, ${table.rawResponseId}, ${table.missingAccess}) = 0
         when 'needs_access' then length(trim(${table.missingAccess})) > 0 and ${table.missingAccess} is not null and num_nonnulls(${table.tool}, ${table.measuredAt}, ${table.parameters}, ${table.rawResponseId}, ${table.confirmedBy}) = 0
         else false end`,

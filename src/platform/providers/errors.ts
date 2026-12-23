@@ -1,4 +1,4 @@
-import { desc, isNotNull, sql } from "drizzle-orm";
+import { desc, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { providerError } from "@/platform/db/schema";
 
@@ -10,7 +10,8 @@ export async function noteProviderError(provider: string, code: string) {
   await db
     .insert(providerError)
     .values({ provider, ...row })
-    .onConflictDoUpdate({ target: providerError.provider, set: row })
+    // The reason of a pause stays until somebody deals with it.
+    .onConflictDoUpdate({ target: providerError.provider, set: row, setWhere: isNull(providerError.pausedAt) })
     .catch(() => console.error(`error of ${provider} not stored`));
 }
 

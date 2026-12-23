@@ -5,17 +5,19 @@ import { createMember, createSite, expect, measure, newUserPage, signIn, sql, te
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
 
-test("the page of a site shows a run live: the sentence, the strip and the map, then what comes next", async ({ browser }) => {
+test("[S.7] the page of a site shows a run live: the sentence, the map, and in the strip what runs, what happened and what comes next", async ({ browser }) => {
   test.setTimeout(60_000);
   const [host, page] = [newHost("page"), await newUserPage(browser)];
   const id = createSite(host);
+  sql(`insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days 1 hour')`);
   try {
     await signIn(page, createMember("page"), { path: `/sites/${id}` });
     const status = page.getByTestId("site-status");
     const strip = page.getByRole("list", { name: "In the background now" });
     await expect(page.getByRole("heading", { level: 1, name: host })).toBeVisible();
-    await expect(status).toContainText("Nothing is planned now");
-    await expect(page.getByText("Nothing has happened yet.")).toBeVisible();
+    await expect(status).toContainText("Next time:");
+    await expect(strip.getByRole("listitem")).toHaveCount(1);
+    await expect(strip).toContainText(/Then: next measurement.*in 3 days/);
     // [S.6] The mark pulses because the worker reports, also when nothing is measured.
     await expect(status.locator(".animate-live")).toHaveCount(1);
 
@@ -25,27 +27,66 @@ test("the page of a site shows a run live: the sentence, the strip and the map, 
     await expect(status).toContainText(/Working: Asking ChatGPT, [1-5] of 6/, { timeout: 15_000 });
     await expect(map.getByRole("list", { name: "What we take" }).getByRole("listitem")).toHaveCount(2);
     await expect(map).toContainText("Step 1 of 2");
-    // [S.7] What runs now and the last three stored events, nothing else.
-    await expect(strip.getByRole("listitem")).toHaveCount(4);
+    // What runs now, the last three stored events and the next plan, nothing else.
+    await expect(strip.getByRole("listitem")).toHaveCount(5);
     await expect(strip.getByRole("listitem").first()).toContainText("now");
     // At most two marks pulse on a screen.
     expect(await page.locator(".animate-live").count()).toBeLessThanOrEqual(2);
-    await expect(status).toContainText("Nothing is planned now", { timeout: 20_000 });
+    await expect(status).toContainText("Next time:", { timeout: 20_000 });
     await expect(strip.getByRole("listitem").first()).toContainText("Finished: test run");
-
-    // [S.4] Every row opens its evidence, and the focus comes back.
-    await page.getByRole("link", { name: "Where the data comes from" }).click();
-    const row = page.getByRole("button", { name: /^AI assistants/ });
-    await row.click();
-    const sheet = page.getByRole("dialog", { name: "AI assistants" });
-    await expect(sheet.getByRole("list", { name: "Last events" }).getByRole("listitem")).toHaveCount(8);
-    await expect(sheet).toContainText("Asking ChatGPT: stored result 6 of 6");
-    await page.keyboard.press("Escape");
-    await expect(row).toBeFocused();
   } finally {
     remove(id);
   }
   await expect(page.getByRole("heading", { level: 1, name: "No such site" })).toBeVisible({ timeout: 25_000 });
+});
+
+test("[S.4] a row of the map opens its last events, how it stands and its next time, and the focus comes back", async ({ browser }) => {
+  const [host, page] = [newHost("evidence"), await newUserPage(browser)];
+  const id = createSite(host);
+  try {
+    sql(`with r as (insert into run (site_id, kind, status, started_at, finished_at) values ('${id}', 'cycle', 'done', now(), now()) returning id),
+           s as (insert into run_step (run_id, position, key, platform, status, done, total, started_at) select id, 0, 'test_ask', 'ChatGPT', 'done', 30, 30, now() from r returning id, run_id)
+         insert into run_event (site_id, run_id, run_step_id, type, done, total) select '${id}', run_id, s.id, 'result_stored', n, 30 from s, generate_series(1, 30) n order by n;
+         insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days');
+         insert into site_source (site_id, kind, state, last_success_at) values ('${id}', 'bing', 'connected', now())`);
+    await signIn(page, createMember("evidence"), { path: `/sites/${id}/data` });
+    const row = page.getByRole("button", { name: /^AI assistants/ });
+    await row.click();
+    const sheet = page.getByRole("dialog", { name: "AI assistants" });
+    const events = sheet.getByRole("list", { name: "Last events" }).getByRole("listitem");
+    await expect(events).toHaveCount(20);
+    await expect(events.first()).toContainText("Asking ChatGPT: stored result 30 of 30");
+    await expect(sheet).toContainText("Done: Asking ChatGPT, 30 of 30");
+    await expect(sheet).toContainText("Next time:");
+    await page.keyboard.press("Escape");
+    await expect(row).toBeFocused();
+    // The next measurement is no promise of this source.
+    await page.getByRole("button", { name: /^Bing/ }).click();
+    await expect(page.getByRole("dialog", { name: "Bing" })).toContainText("data until");
+    await expect(page.getByRole("dialog", { name: "Bing" })).not.toContainText("Next time:");
+  } finally {
+    remove(id);
+  }
+});
+
+test("a run that waits in the queue and one that broke in the middle are not shown as empty or finished", async ({ browser }) => {
+  const [host, page] = [newHost("cut"), await newUserPage(browser)];
+  const id = createSite(host);
+  try {
+    // Of a kind without a queue, so no worker takes it.
+    sql(`insert into run (site_id, kind, status) values ('${id}', 'monthly', 'queued')`);
+    await signIn(page, createMember("cut"), { path: `/sites/${id}/data` });
+    await expect(page.getByText("The map appears when the first step starts.")).toBeVisible();
+    sql(`with r as (update run set status = 'failed', started_at = now(), finished_at = now() where site_id = '${id}' returning id)
+         insert into run_step (run_id, position, key, platform, status, done, total, started_at) select r.id, v.* from r, (values (0, 'test_read', null, 'done', 3, 3, now()), (1, 'test_ask', 'ChatGPT', 'queued', 4, 6, now())) v`);
+    await page.reload();
+    await expect(page.getByTestId("site-status")).toContainText(/Needs you: Asking ChatGPT, 4 of 6: cut off before the end.*Held back: Choice/);
+    await expect(page.getByRole("button", { name: /^AI assistants/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Where the data comes from" })).toContainText("Sources ready: 1 of 2");
+    await expect(page.getByRole("group", { name: "Where the data comes from" })).not.toContainText("Finished");
+  } finally {
+    remove(id);
+  }
 });
 
 test("[S.3] a failed run and a cut source say what happened; the run has one button, which starts it again", async ({ browser }) => {
@@ -62,7 +103,7 @@ test("[S.3] a failed run and a cut source say what happened; the run has one but
     sql(`delete from site_source where site_id = '${id}'`);
     await page.goto(`/sites/${id}`);
     const status = page.getByTestId("site-status");
-    await expect(status).toContainText("Needs you: Asking ChatGPT: no answer in time");
+    await expect(status).toContainText("Needs you: Asking ChatGPT, 2 of 6: no answer in time");
     await expect(status.getByRole("button")).toHaveCount(1);
     await status.getByRole("button", { name: "Run again" }).click();
     await expect(status).toContainText("Working:", { timeout: 15_000 });
@@ -71,20 +112,44 @@ test("[S.3] a failed run and a cut source say what happened; the run has one but
   }
 });
 
-test("[S.6] a silent worker stops the mark and says since when; so does the switch in the account, with the same words", async ({ browser }) => {
+test("[S.6] the switch in the account stops the mark, and the words stay the same", async ({ browser }) => {
   const [host, page] = [newHost("still"), await newUserPage(browser)];
   const id = createSite(host);
   try {
-    await signIn(page, createMember("still", "member"), { path: "/settings" });
+    await signIn(page, createMember("still", "member"), { path: `/sites/${id}` });
+    const status = page.getByTestId("site-status");
+    await expect(status.locator(".animate-live")).toHaveCount(1);
+    const words = await status.innerText();
+    await page.goto("/settings");
     await Promise.all([page.waitForResponse((response) => response.request().method() === "POST"), page.getByLabel("Motion while the app works").uncheck()]);
     await page.goto(`/sites/${id}`);
-    const status = page.getByTestId("site-status");
-    await expect(status).toContainText("Nothing is planned now");
+    await expect(status).toHaveText(words);
     await expect(page.locator(".animate-live")).toHaveCount(0);
-    sql(`update site set worker_seen_at = now() - interval '10 minutes' where id = '${id}'`);
-    await page.reload();
-    await expect(status).toContainText(/Needs you: Background work stands still, last sign: .*An administrator can repair this/);
-    await expect(status.locator(".animate-live")).toHaveCount(0);
+  } finally {
+    remove(id);
+  }
+});
+
+test("[S.6] a page that lost its connection says since when it shows the past, and its marks stand still until it is back", async ({ browser }) => {
+  const [host, page] = [newHost("lost"), await newUserPage(browser)];
+  const id = createSite(host);
+  try {
+    await page.clock.install();
+    await signIn(page, createMember("lost"), { path: `/sites/${id}` });
+    const mark = page.getByTestId("site-status").locator(".animate-live");
+    const moves = () => mark.evaluate((element) => getComputedStyle(element).animationName);
+    expect(await moves()).not.toBe("none");
+    await page.context().setOffline(true);
+    await page.clock.fastForward("02:05");
+    const lost = page.getByText(/^No connection since \d/);
+    await expect(lost).toBeVisible();
+    expect(await moves()).toBe("none");
+    await page.context().setOffline(false);
+    await expect(async () => {
+      await page.clock.fastForward("01:00");
+      await expect(lost).toHaveCount(0, { timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+    expect(await moves()).not.toBe("none");
   } finally {
     remove(id);
   }

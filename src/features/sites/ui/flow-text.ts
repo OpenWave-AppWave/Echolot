@@ -25,14 +25,15 @@ export function flowText(row: FlowRow, words: Words): string {
       if (row.state === "attention") return t("runs.because", { what: t(`runs.sources.${row.source}`), reason: reason(row.code) });
       return row.at ? t("runs.dataUntil", { what: t(`runs.sources.${row.source}`), when: siteTime(row.at, words) }) : t(`runs.sources.${row.source}`);
     case "run":
-      return t(row.state === "attention" ? "runs.runFailed" : row.state === "live" ? "runs.runStarting" : "runs.runQueued", { run: t(`runs.kinds.${row.runKind}`) });
+      return t(row.state === "attention" ? "runs.runFailed" : row.state === "live" ? "runs.runUnderWay" : "runs.runQueued", { run: t(`runs.kinds.${row.runKind}`) });
     case "plan":
-      return t("runs.next", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) });
+      return t(row.at > words.now ? "runs.next" : "runs.overdue", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) });
     case "step": {
       const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
-      if (row.state === "attention") return t("runs.because", { what, reason: reason(row.code) });
       if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: lateTime(row.at, words) });
-      return row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
+      const counted = row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
+      if (row.state === "attention" || row.code) return t(row.state === "attention" ? "runs.because" : "runs.repeatLater", { what: counted, reason: reason(row.code) });
+      return counted;
     }
   }
 }
@@ -50,6 +51,7 @@ export function eventText({ type, code, done, total, runKind, key, platform }: F
   const run = runKind ? t(`runs.kinds.${runKind}`) : "";
   const what = key ? (t.has(`runs.steps.${key}`) ? t(`runs.steps.${key}`, { platform: platform ?? "" }) : key) : "";
   if (type === "run_finished") return t(code === "done" ? "runs.events.run_done" : "runs.events.run_failed", { run });
+  if (type === "step_failed") return t("runs.events.step_failed", { what: total === null ? what : t("runs.count", { what, done: done ?? 0, total }) });
   return t(`runs.events.${type}`, { run, what, done: done ?? 0, total: total ?? 0 });
 }
 const EVENT_MARK = { result_stored: "success", step_done: "success", step_waiting: "warning", step_failed: "danger" } as const;

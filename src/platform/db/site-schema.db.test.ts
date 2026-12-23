@@ -59,6 +59,7 @@ it("[R.1] a finding is stored only with exactly the record its evidence label as
   expect(await store("needs_access", { missingAccess: "Search Console" })).toBe("stored");
 
   for (const missing of Object.keys(measured)) expect(await store("confirmed", { ...measured, [missing]: null }), missing).toBe("finding_evidence_check");
+  expect(await store("confirmed", { ...measured, tool: " " })).toBe("finding_evidence_check");
   expect(await store("confirmed", { ...measured, confirmedBy: "x" })).toBe("finding_evidence_check");
   expect(await store("hypothesis", {})).toBe("finding_evidence_check");
   expect(await store("hypothesis", { confirmedBy: " " })).toBe("finding_evidence_check");

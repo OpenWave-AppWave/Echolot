@@ -1,5 +1,6 @@
 import { StatusLine } from "@/components/status-line";
 import { type FlowRow, leadingRow, needsPerson } from "@/platform/runs/flow";
+import { mapRows } from "../map";
 import { flowText } from "./flow-text";
 import { rowAction } from "./row-action";
 import { sitePage } from "./site-parts";
@@ -11,6 +12,8 @@ export async function SiteStatus({ id }: { id: string }) {
   const lead = leadingRow(rows);
   const needs = needsPerson(rows);
   const silent = rows.some(({ kind }) => kind === "worker");
+  // What stands still because of it: the results that rest on this source.
+  const held = needs && needs.kind !== "worker" ? mapRows(rows).sources.filter(({ row }) => row === needs).flatMap(({ feeds }) => feeds.map((id) => t(`runs.map.results.${id}.name`))) : [];
   const say = (row: FlowRow) => {
     const action = rowAction(row, { t, siteId: site.id, admin: user.role === "admin" });
     return (
@@ -27,7 +30,7 @@ export async function SiteStatus({ id }: { id: string }) {
       <StatusLine
         tone={lead?.state === "attention" ? "error" : lead?.state === "late" ? "stale" : "ok"}
         live={!silent && !user.reduceMotion}
-        items={[lead ? say(lead) : t("runs.nothingPlanned"), needs && needs !== lead ? say(needs) : null]}
+        items={[lead ? say(lead) : t("runs.nothingPlanned"), needs && needs !== lead ? say(needs) : null, held.length > 0 && t("runs.holds", { results: words.format.list(held) })]}
       />
     </div>
   );

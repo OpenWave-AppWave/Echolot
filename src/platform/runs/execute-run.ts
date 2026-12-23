@@ -80,6 +80,8 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   if (paused) return endStep(claimed, step, "waiting", paused.code);
   try {
     const units = [...new Set(await attempt(() => definition.units(context), context.signal, timing))];
+    // Nothing to do is not "done": the step had nothing to measure.
+    if (!units.length) throw new StepFailure({ kind: "final", code: "no_units" });
     await whileHeld(claimed, async (tx) => {
       const usualGapMs = step.startedAt ? step.usualGapMs : await usualGap(tx, claimed, step.key);
       await tx.update(runStep).set({ status: "running", total: units.length, errorCode: null, startedAt: step.startedAt ?? new Date(), usualGapMs }).where(eq(runStep.id, step.id));
@@ -138,16 +140,16 @@ async function attempt<T>(work: () => Promise<T> | T, signal: AbortSignal, { tri
   }
 }
 
-/** The median time between events of this step in the last 10 finished runs of the kind for this site, or null. */
+/** The median time a result of this step took in the last 10 finished runs of the kind for this site, or null. */
 async function usualGap(tx: Tx, { siteId, kind }: Claimed, key: string): Promise<number | null> {
   const { rows } = await tx.execute<{ gap: number | null }>(sql`
     select round(percentile_cont(0.5) within group (order by gap))::int as gap from (
-      select extract(epoch from e.at - lag(e.at) over (partition by e.run_step_id order by e.id)) * 1000 as gap
+      select e.type, extract(epoch from e.at - lag(e.at) over (partition by e.run_step_id order by e.id)) * 1000 as gap
       from run_event e join run_step s on s.id = e.run_step_id
-      where s.key = ${key} and s.status = 'done' and s.run_id in (
+      where e.type in ('step_started', 'result_stored') and s.key = ${key} and s.status = 'done' and s.run_id in (
         select id from run where site_id = ${siteId} and kind = ${kind} and status in ('done', 'partial') order by created_at desc limit 10
       )
-    ) gaps where gap is not null`);
+    ) gaps where gap is not null and type = 'result_stored'`);
   return rows[0].gap;
 }
 

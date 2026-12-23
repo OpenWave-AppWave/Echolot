@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
-import { leadingRow, urgency } from "@/platform/runs/flow";
+import { leadingRow, needsPerson, urgency } from "@/platform/runs/flow";
 import { lastEventId, siteFlows } from "@/platform/runs/flow-data";
 import { flowText } from "./flow-text";
 import { Live } from "./live";
@@ -32,7 +32,8 @@ export async function SitesList() {
           </TableHeader>
           <TableBody>
             {sorted.map(({ site, rows }) => {
-              const row = leadingRow(rows);
+              // One sentence only, so the most urgent one; the page of the site also says what runs.
+              const row = needsPerson(rows) ?? leadingRow(rows);
               return (
                 <TableRow key={site.id}>
                   <TableCell className="align-top whitespace-normal">

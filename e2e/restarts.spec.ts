@@ -30,6 +30,25 @@ test("a worker killed in the middle of a step loses nothing and repeats nothing"
   }
 });
 
+test("[S.6] an open page stops its mark and says since when, once the worker is silent", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const id = createSite(`e2e-silent-${randomBytes(4).toString("hex")}.example`);
+  const page = await newUserPage(browser);
+  try {
+    await signIn(page, createMember("silent", "member"), { path: `/sites/${id}` });
+    const status = page.getByTestId("site-status");
+    await expect(status.locator(".animate-live")).toHaveCount(1);
+    worker("stop");
+    // As if it had stopped ten minutes ago; the page is not loaded again.
+    sql(`update site set worker_seen_at = now() - interval '10 minutes' where id = '${id}'`);
+    await expect(status).toContainText(/Needs you: Background work stands still, last sign: .*An administrator can repair this/, { timeout: 25_000 });
+    await expect(page.locator(".animate-live")).toHaveCount(0);
+  } finally {
+    worker("up", "-d", "--wait");
+    sql(`delete from site where id = '${id}'`);
+  }
+});
+
 test("a page that is open while the web app restarts stays, and is live again afterwards", async ({ browser }) => {
   test.setTimeout(120_000);
   const host = `e2e-restart-${randomBytes(4).toString("hex")}.example`;

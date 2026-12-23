@@ -47,14 +47,16 @@
     "reasons": {
       "unknown": "unknown error",
       "step_unknown": "this version of the app does not know this step",
-      "timeout": "no answer in time"
+      "timeout": "no answer in time",
+      "interrupted": "cut off before the end",
+      "no_units": "there was nothing to check"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
     "because": "{what}: {reason}",
     "dataUntil": "{what}, data until: {when}",
     "runQueued": "In the queue: {run}",
-    "runStarting": "Starting: {run}",
+    "runUnderWay": "Under way: {run}",
     "runFailed": "Did not succeed: {run}",
     "next": "Next time: {when}, {run}",
     "nothingPlanned": "Nothing is planned now",
@@ -65,11 +67,10 @@
     "tellAdmin": "An administrator can repair this",
     "sentence": "{state}: {what}",
     "now": "now",
-    "then": "Then: {run}",
+    "then": "Then: {run}, {when}",
     "quiet": "Nothing has happened yet. Every event appears here at once.",
     "background": "In the background now",
     "lastEvents": "Last events",
-    "noEvents": "There are no events yet.",
     "events": {
       "run_queued": "In the queue: {run}",
       "run_started": "Started: {run}",
@@ -170,8 +171,14 @@
           "name": "Effect",
           "asks": "How many people come from assistants?"
         }
-      }
-    }
+      },
+      "queuedHelp": "The map appears when the first step starts.",
+      "endedHelp": "The run ended before its first step started."
+    },
+    "overdue": "Its time has passed: {when}, {run}",
+    "repeatLater": "{what}: {reason}. You can repeat it when the run ends",
+    "holds": "Held back: {results}",
+    "disconnected": "No connection since {when}. The page shows how things stood then."
   },
   "site": {
     "tabs": {

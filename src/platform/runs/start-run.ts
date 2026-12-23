@@ -7,7 +7,7 @@ import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { queueOf } from "./steps";
 
-type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknown> };
+type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknown>; questionSetId?: string | null };
 
 /** Stores a run and gives it to the worker, both or neither. One run of a kind at a time for a site. */
 export async function startRun(boss: PgBoss, start: Start): Promise<Result<{ runId: string }>> {
@@ -22,10 +22,10 @@ export async function startRun(boss: PgBoss, start: Start): Promise<Result<{ run
   }
 }
 
-async function queueRun(tx: Tx, boss: PgBoss, { siteId, kind, parameters = {} }: Start): Promise<Result<{ runId: string }>> {
+async function queueRun(tx: Tx, boss: PgBoss, { siteId, kind, parameters = {}, questionSetId }: Start): Promise<Result<{ runId: string }>> {
   const [found] = await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("key share");
   if (!found) return { ok: false, error: "site_gone" };
-  const [{ id }] = await tx.insert(run).values({ siteId, kind, parameters }).returning({ id: run.id });
+  const [{ id }] = await tx.insert(run).values({ siteId, kind, parameters, questionSetId }).returning({ id: run.id });
   await boss.send(queueOf(kind), { runId: id }, { id, db: fromDrizzle(tx, sql) });
   await appendEvent(tx, { siteId, runId: id, type: "run_queued" });
   return { ok: true, runId: id };
@@ -53,8 +53,8 @@ export async function dropRunJobs(tx: Tx, runIds: string[]) {
   if (rows[0].there && runIds.length) await tx.execute(sql`delete from pgboss.job where data->>'runId' in ${runIds}`);
 }
 
-/** Starts a run that ended with a failure once more, as a new run with the same parameters. */
+/** Starts a run that ended with a failure once more, as a new run with the same parameters and questions. */
 export async function runAgain(boss: PgBoss, siteId: string, runId: string): Promise<Result<{ runId: string }>> {
   const [ended] = await db.select().from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.status, ["failed", "partial"])));
-  return ended ? startRun(boss, { siteId, kind: ended.kind, parameters: ended.parameters }) : { ok: false, error: "run_changed" };
+  return ended ? startRun(boss, { siteId, kind: ended.kind, parameters: ended.parameters, questionSetId: ended.questionSetId }) : { ok: false, error: "run_changed" };
 }

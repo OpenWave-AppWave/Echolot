@@ -40,6 +40,10 @@ describe("[S.2] longer than usual", () => {
 });
 
 it("[S.3] a paused provider and a failed step need a person and carry the reason", () => {
+  // A step that failed while others go on: nobody can do anything yet, but the reason is there.
+  const rows = flowRows(facts({ runs: [run("running", [step("read", { status: "failed", errorCode: "timeout" }), step("ask")])] }), now);
+  expect(rows).toMatchObject([{ id: "read", state: "waiting", code: "timeout" }, { id: "ask", state: "live" }]);
+  expect(needsPerson(rows)).toBeNull();
   for (const status of ["waiting", "failed"] as const) {
     const rows = flowRows(facts({ runs: [run(status === "waiting" ? "waiting" : "partial", [step("ask", { status, errorCode: "no_balance" }), step("read", { status: "done" })])] }), now);
     expect(needsPerson(rows)).toMatchObject({ id: "ask", state: "attention", code: "no_balance" });
@@ -55,7 +59,7 @@ it("[S.6] nothing works while the worker is silent, and the sentence says since 
   expect(lead({ runs, workerSeenAt: null })).toMatchObject({ kind: "worker", since: null });
 });
 
-it("[O.10] the count is what is stored, whatever the job is doing", () => {
+it("the count is what is stored, whatever the job is doing", () => {
   expect(lead({ runs: [run("running", [step("ask", { done: 31, total: 72 })])] })).toMatchObject({ done: 31, total: 72 });
 });
 
@@ -74,14 +78,30 @@ describe("the sentence", () => {
   });
   it("speaks of a run that waits in the queue, and of one that broke before a step could say why", () => {
     expect(lead({ runs: [run("queued", [])], plans: [plan] })).toMatchObject({ kind: "run", state: "waiting" });
-    expect(states({ runs: [run("failed", [step("read", { status: "done" }), step("ask", { status: "queued" })])] })).toEqual({ "run-trial": "attention", read: "done" });
+    expect(states({ runs: [run("failed", [step("read", { status: "done" }), step("ask", { status: "queued", startedAt: null })])] })).toEqual({ "run-trial": "attention", read: "done" });
+    // One that had begun keeps its row, its results and says that it was cut off.
+    expect(flowRows(facts({ runs: [run("failed", [step("read", { status: "done" }), step("ask", { status: "queued" })])] }), now)).toMatchObject([{ id: "read", state: "done", code: null }, { id: "ask", state: "attention", done: 1, code: "interrupted", ended: true }]);
   });
 });
 
 it("the signature changes with a state, a count and a minute of delay, not with every second", () => {
-  const signed = (seconds: number, at = now) => flowSignature(flowRows(facts({ workerSeenAt: at, runs: [run("running", [step("ask", { lastEventAt: ago(seconds), usualGapMs: 10_000 })])] }), at), at);
+  const signed = (seconds: number, at = now) => flowSignature(flowRows(facts({ workerSeenAt: at, runs: [run("running", [step("ask", { lastEventAt: ago(seconds), usualGapMs: 10_000 })])] }), at), at, "Europe/Warsaw");
   expect(signed(5)).toBe(signed(9));
   expect(signed(5)).not.toBe(signed(65));
   expect(signed(65)).toBe(signed(100));
   expect(signed(65)).not.toBe(signed(125));
+});
+
+it("the signature also changes with a new reason, a moved plan, the time left and a new day", () => {
+  const signed = (values: Partial<FlowFacts>, at = now) => flowSignature(flowRows(facts({ workerSeenAt: at, ...values }), at), at, "Europe/Warsaw");
+  const source = (lastErrorCode: string, lastSuccessAt: Date) => ({ sources: [{ kind: "gsc" as const, state: "needs_attention" as const, lastErrorCode, lastSuccessAt }] });
+  expect(signed(source("timeout", now))).not.toBe(signed(source("signed_out", now)));
+  expect(signed(source("timeout", now))).not.toBe(signed(source("timeout", ago(60))));
+  const due = (seconds: number) => signed({ plans: [{ kind: "cycle", startsAt: ago(-seconds) }] });
+  expect(due(3 * 86_400)).not.toBe(due(4 * 86_400));
+  const later = (seconds: number, plan: Date) => signed({ plans: [{ kind: "cycle", startsAt: plan }] }, ago(-seconds));
+  expect(later(0, ago(-200))).not.toBe(later(61, ago(-200)));
+  expect(later(199, ago(-200))).not.toBe(later(200, ago(-200)));
+  // Midnight in Warsaw is 23:00 UTC.
+  expect(signed({}, new Date("2026-12-28T22:59:00Z"))).not.toBe(signed({}, new Date("2026-12-28T23:00:00Z")));
 });

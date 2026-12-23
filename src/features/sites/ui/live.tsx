@@ -1,14 +1,21 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { SILENT_AFTER_MS } from "@/platform/runs/flow";
 
 /**
  * Draws the page again when an event is stored, at most once a second. `after` is the newest event the page was drawn with.
+ * The stream speaks every 15 s also when nothing changed. Once it is silent for as long as a worker may be, the page says that
+ * it shows the past, and since when.
  * A hidden tab holds no connection: browsers allow only a few, and somebody may have many tabs of the app open.
  */
 export function Live({ siteId, after }: { siteId?: string; after: number }) {
   const router = useRouter();
+  const t = useTranslations("runs");
+  const format = useFormatter();
+  const [lostAt, setLostAt] = useState<number | null>(null);
   useEffect(() => {
     let seen = after;
     let source: EventSource | undefined;
@@ -17,6 +24,12 @@ export function Live({ siteId, after }: { siteId?: string; after: number }) {
     let drawnAt = 0;
     let failures = 0;
     let interrupted = false;
+    let heardAt = Date.now();
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    const waitForSilence = (atLeast = 0) => {
+      clearTimeout(silence);
+      silence = setTimeout(() => setLostAt(heardAt), Math.max(atLeast, heardAt + SILENT_AFTER_MS - Date.now()));
+    };
 
     const draw = () => {
       drawing ??= setTimeout(() => {
@@ -33,7 +46,12 @@ export function Live({ siteId, after }: { siteId?: string; after: number }) {
       }, Math.max(0, drawnAt + 1000 - Date.now()));
     };
     const url = () => `/api/live?after=${seen}${siteId ? `&site=${siteId}` : ""}`;
-    const note = (event: MessageEvent) => (seen = Number(event.lastEventId) || seen);
+    const note = (event: MessageEvent) => {
+      seen = Number(event.lastEventId) || seen;
+      heardAt = Date.now();
+      setLostAt(null);
+      waitForSilence();
+    };
     const close = () => {
       clearTimeout(retry);
       source?.close();
@@ -49,6 +67,7 @@ export function Live({ siteId, after }: { siteId?: string; after: number }) {
         if (interrupted) draw();
         interrupted = false;
       });
+      source.addEventListener("alive", note);
       for (const type of ["stored", "changed"]) source.addEventListener(type, (event) => { note(event); draw(); });
       source.onerror = () => {
         interrupted = true;
@@ -74,20 +93,31 @@ export function Live({ siteId, after }: { siteId?: string; after: number }) {
     const show = () => {
       if (document.hidden) {
         interrupted = true;
+        clearTimeout(silence);
         close();
-      } else if (!source) open();
+      } else {
+        // A tab that was hidden for long gets a moment to connect before it says that it cannot.
+        waitForSilence(5000);
+        if (!source) open();
+      }
     };
     let stopped = false;
-    if (!document.hidden) open();
+    if (!document.hidden) show();
     document.addEventListener("visibilitychange", show);
     return () => {
       stopped = true;
       close();
+      clearTimeout(silence);
       clearTimeout(drawing);
       document.removeEventListener("visibilitychange", show);
     };
     // A page drawn again brings a newer `after`; the open stream is already past it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId]);
-  return null;
+  if (lostAt === null) return null;
+  return (
+    <p role="status" data-disconnected="" className="text-sm text-destructive">
+      {t("disconnected", { when: format.dateTime(lostAt, { hour: "numeric", minute: "2-digit" }) })}
+    </p>
+  );
 }

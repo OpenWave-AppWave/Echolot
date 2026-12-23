@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
-import { db } from "@/platform/db/client";
+import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { executeRun, failRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
@@ -19,19 +19,20 @@ const boss = new PgBoss({ connectionString: process.env.DATABASE_URL!, supervise
 boss.on("error", (error) => console.error("pg-boss error", error instanceof Error ? error.message : error));
 await boss.start();
 
+// The queue keeps the error of a failed job, so a failed query leaves its values out.
 // A run ends or is given back between two units when the worker stops; the next worker goes on from the last stored one.
 const stopping = new AbortController();
 await boss.createQueue(DEAD_RUNS);
-await boss.work<{ runId: string }>(DEAD_RUNS, async ([job]) => failRun(job.data.runId));
+await boss.work<{ runId: string }>(DEAD_RUNS, async ([job]) => withoutQueryValues(failRun(job.data.runId)));
 for (const kind of Object.keys(RUNS) as RunKind[]) {
   const queue = queueOf(kind);
   await boss.createQueue(queue, RUN_QUEUE);
   await boss.updateQueue(queue, RUN_QUEUE);
-  await boss.work<{ runId: string }>(queue, { localConcurrency: 4 }, async ([job]) => executeRun(job.data.runId, RUNS, AbortSignal.any([job.signal, stopping.signal])));
+  await boss.work<{ runId: string }>(queue, { localConcurrency: 4 }, async ([job]) => withoutQueryValues(executeRun(job.data.runId, RUNS, AbortSignal.any([job.signal, stopping.signal]))));
 }
 const RETENTION = "retention";
 await boss.createQueue(RETENTION);
-await boss.work(RETENTION, () => foldOldEvents());
+await boss.work(RETENTION, () => withoutQueryValues(foldOldEvents()));
 // A worker that was off at that hour does it when it is back.
 await boss.schedule(RETENTION, "40 3 * * *", null, { tz: "Europe/Warsaw", missed: "once" });
 console.log("worker ready");

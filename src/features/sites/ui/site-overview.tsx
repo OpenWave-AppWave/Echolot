@@ -9,8 +9,8 @@ export async function SiteOverview({ id }: { id: string }) {
   const underWay = rows.some((row) => (row.kind === "step" || row.kind === "run") && !row.ended);
   return (
     <div className="grid min-w-0 gap-10">
-      {underWay && <SiteFlow id={id} />}
       <BackgroundStrip id={id} />
+      {underWay && <SiteFlow id={id} />}
       {!underWay && <EmptyState title={t("site.noResult")} description={t("site.noResultHelp")} />}
     </div>
   );

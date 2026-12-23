@@ -8,8 +8,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 
 type Closed<T> = T extends unknown ? Omit<T, "onOpen"> : never;
 type Part<T> = Omit<FlowPart<never>, "rows"> & { rows: Closed<T>[] };
-/** What a row opens into: its last events, and when it happens next. */
-export type Evidence = { name: string; about: string; next: string | null; events: ({ id: string } & Pick<TimelineEntryProps, "at" | "time" | "marker" | "title">)[] };
+/** What a row opens into: how it stands, when it happens next, and its last events. */
+export type Evidence = { name: string; about: string; facts: string[]; events: ({ id: string } & Pick<TimelineEntryProps, "at" | "time" | "marker" | "title">)[] };
 
 /** The flow map with the sheet its rows open. Everything it says comes ready from the server. */
 export function FlowView({ still, sources, work, results, evidence }: { still: boolean; sources: Part<FlowSource>; work: Part<FlowStep>; results: Part<FlowResult>; evidence: Record<string, Evidence> }) {
@@ -46,8 +46,12 @@ export function FlowView({ still, sources, work, results, evidence }: { still: b
           </SheetHeader>
           {seen && (
             <div className="grid gap-5 overflow-y-auto px-4 pb-4">
-              {seen.next && <p className="text-sm">{seen.next}</p>}
-              {seen.events.length ? <TimelineList label={t("lastEvents")} items={seen.events} /> : <p className="text-sm text-text-secondary">{t("noEvents")}</p>}
+              <ul className="grid gap-1.5 text-sm">
+                {seen.facts.map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+              {seen.events.length > 0 && <TimelineList label={t("lastEvents")} items={seen.events} />}
             </div>
           )}
         </SheetContent>

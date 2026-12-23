@@ -122,13 +122,15 @@ it("old events become daily counts in the site's time zone; point zero and the l
   await db.delete(site).where(eq(site.id, siteId));
 });
 
-it("a failed run starts again as a new one with the same parameters, once", async () => {
+it("a failed run starts again as a new one with the same parameters and questions, once", async () => {
   const { id: siteId } = await newSite("again.example");
-  const [failed] = await db.insert(run).values({ siteId, kind: "trial", status: "partial", parameters: { city: "Warszawa" } }).returning();
+  const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
+  const [failed] = await db.insert(run).values({ siteId, questionSetId: set.id, kind: "trial", status: "partial", parameters: { city: "Warszawa" } }).returning();
   const tries = await Promise.all([1, 2, 3].map(() => runAgain(boss, siteId, failed.id)));
   expect(tries.filter(({ ok }) => ok)).toHaveLength(1);
   const runs = await db.select().from(run).where(eq(run.siteId, siteId));
-  expect(runs.map(({ parameters }) => parameters)).toEqual([{ city: "Warszawa" }, { city: "Warszawa" }]);
+  expect(runs).toHaveLength(2);
+  for (const one of runs) expect(one).toMatchObject({ parameters: { city: "Warszawa" }, questionSetId: set.id });
   const { id: stranger } = await newSite("stranger.example");
   expect(await runAgain(boss, stranger, failed.id)).toEqual({ ok: false, error: "run_changed" });
 });

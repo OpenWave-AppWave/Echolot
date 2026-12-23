@@ -13,10 +13,10 @@ const PER_MEMBER = 12;
 /** Further behind than this a page is better drawn again than told everything. */
 const CATCH_UP = 5000;
 
-type Listener = { by: SignedIn; siteId: string | null; cursor: number; send: (text: string) => void; end: () => void };
+/** `told`: what this page last heard of how its sites stand. */
+type Listener = { by: SignedIn; siteId: string | null; cursor: number; told?: string; send: (text: string) => void; end: () => void };
 const listeners = new Set<Listener>();
-const signatures = new Map<string, string>();
-let timer: NodeJS.Timeout | undefined;
+let looping = false;
 let ticks = 0;
 let stopping = false;
 
@@ -25,8 +25,9 @@ let stopping = false;
  * Null when this member already has too many open, or the server is stopping.
  */
 export async function openStream({ by, siteId, after }: { by: SignedIn; siteId: string | null; after: number | null }, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
-  if (stopping || [...listeners].filter((listener) => listener.by.id === by.id).length >= PER_MEMBER) return null;
   const newest = await lastEventId();
+  // Nothing is awaited between this count and the new listener, so requests that come at once cannot all pass it.
+  if (stopping || [...listeners].filter((listener) => listener.by.id === by.id).length >= PER_MEMBER) return null;
   // An id from the future is from a database that was restored: start from what there is.
   const behind = after === null || after > newest || newest - after > CATCH_UP;
   const encoder = new TextEncoder();
@@ -35,7 +36,6 @@ export async function openStream({ by, siteId, after }: { by: SignedIn; siteId: 
     start(controller) {
       const leave = () => {
         if (!listeners.delete(listener)) return;
-        if (!listeners.size) stop();
         try {
           controller.close();
         } catch {
@@ -56,16 +56,12 @@ export async function openStream({ by, siteId, after }: { by: SignedIn; siteId: 
 
 const message = (event: string, data: unknown = null, id?: number) => `${id === undefined ? "" : `id: ${id}\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
+/** One loop, however often pages come and go: only its own end ends it. */
 function begin() {
-  if (timer) return;
-  timer = setTimeout(tick, pace.tickMs);
   process.off("SIGTERM", endAll).once("SIGTERM", endAll);
-}
-
-function stop() {
-  clearTimeout(timer);
-  timer = undefined;
-  signatures.clear();
+  if (looping) return;
+  looping = true;
+  setTimeout(tick, pace.tickMs);
 }
 
 /** A server that stops would wait for its open streams. The pages come back to the new one by themselves, not to this one. */
@@ -82,7 +78,8 @@ async function tick() {
     // The database is away: the streams stay open and go on from their cursors.
     console.error(`live: ${error instanceof Error ? error.name : "error"}`);
   }
-  if (listeners.size) timer = setTimeout(tick, pace.tickMs);
+  if (listeners.size) setTimeout(tick, pace.tickMs);
+  else looping = false;
 }
 
 async function sendEvents() {
@@ -91,6 +88,8 @@ async function sendEvents() {
     const from = Math.min(...[...listeners].map(({ cursor }) => cursor));
     const events = await db.select({ id: runEvent.id, siteId: runEvent.siteId, type: runEvent.type }).from(runEvent).where(gt(runEvent.id, from)).orderBy(asc(runEvent.id)).limit(PAGE);
     for (const listener of listeners) {
+      // It came during the query, which began after its cursor: the next one starts early enough for it.
+      if (listener.cursor < from) continue;
       for (const { id, siteId, type } of events) {
         if (id <= listener.cursor) continue;
         listener.cursor = id;
@@ -105,24 +104,19 @@ async function look() {
   const now = new Date();
   const wanted = [...listeners];
   const only = wanted.every(({ siteId }) => siteId) ? [...new Set(wanted.map(({ siteId }) => siteId!))] : undefined;
-  const flows = await siteFlows(only, now);
-  const changed = new Set<string>();
-  for (const { site, rows } of flows) {
-    const signature = flowSignature(rows, now);
-    // Also at the first look: nobody knows what changed between the drawing of the page and now.
-    if (signatures.get(site.id) !== signature) changed.add(site.id);
-    signatures.set(site.id, signature);
-  }
-  const there = new Set(flows.map(({ site }) => site.id));
-  for (const id of only ?? signatures.keys()) if (!there.has(id) && signatures.delete(id)) changed.add(id);
+  const signatures = new Map((await siteFlows(only, now)).map(({ site, rows }) => [site.id, flowSignature(rows, now, site.timeZone)]));
+  const all = JSON.stringify([...signatures]);
   for (const listener of wanted) {
     if (!listeners.has(listener)) continue;
-    if (!(await stillSignedIn(listener.by))) listener.end();
-    else if (listener.siteId && !there.has(listener.siteId)) {
-      listener.send(message("changed"));
+    if (!(await stillSignedIn(listener.by))) {
       listener.end();
-    } else if (listener.siteId ? changed.has(listener.siteId) : changed.size) listener.send(message("changed"));
-    // A line of comment, so that no proxy takes the silence for a dead connection.
-    else listener.send(": still here\n\n");
+      continue;
+    }
+    const stands = listener.siteId ? signatures.get(listener.siteId) : all;
+    // Also at the first look: nobody knows what changed between the drawing of the page and now.
+    // Said also when nothing changed: a page that hears nothing for long knows that it shows the past.
+    listener.send(message(stands !== undefined && stands === listener.told ? "alive" : "changed", null, listener.cursor));
+    listener.told = stands;
+    if (stands === undefined) listener.end();
   }
 }

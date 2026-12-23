@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { providerError, run, runEvent, type RunKind, runPlan, runResult, runStep, site } from "@/platform/db/schema";
+import { noteProviderError, pausedProviders } from "@/platform/providers/errors";
 import { newSite } from "@/test/sites";
 import { appendEvent } from "./events";
 import { executeRun, failRun } from "./execute-run";
@@ -73,7 +74,7 @@ describe("starting", () => {
 });
 
 describe("working", () => {
-  it("does the steps in order and stores each result with its event and its count", async () => {
+  it("[O.10] does the steps in order and stores each result with its event and its count", async () => {
     const { runId } = await queued();
     await execute(runId, [step("read", ["a", "b"]), step("ask", ["c"], undefined, { platform: "chatgpt" })]);
     expect(await status(runId)).toBe("done");
@@ -144,6 +145,13 @@ describe("errors", () => {
     expect(await status(runId)).toBe("partial");
   });
 
+  it("a step that finds nothing to do is not done", async () => {
+    const { runId } = await queued();
+    await execute(runId, [step("none", [])]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "no_units" }]);
+    expect(await status(runId)).toBe("failed");
+  });
+
   it("an unknown error ends its step at once and leaves no message behind", async () => {
     const { runId } = await queued();
     const work = vi.fn(async () => { throw new Error("secret of a client"); });
@@ -165,6 +173,10 @@ describe("errors", () => {
       expect(await status(runId)).toBe("waiting");
     }
     expect(await startRun(boss, { siteId: first.siteId, kind: "trial" })).toEqual({ ok: false, error: "run_under_way" });
+
+    // Work that was already under way fails for another reason: the one of the pause stays.
+    await noteProviderError("answers", "timeout");
+    expect((await pausedProviders()).map(({ code }) => code)).toEqual(["no_balance"]);
 
     await db.update(providerError).set({ pausedAt: null });
     broke.mockImplementation(async () => undefined as never);
@@ -208,6 +220,17 @@ it("the usual time between events comes from earlier finished runs of the same s
   expect(gaps[0].gap).toBeNull();
   expect(gaps[1].gap).toBeGreaterThanOrEqual(55);
   expect(gaps[1].gap).toBeLessThan(1000);
+});
+
+it("[S.2] the usual time of a step with one unit is the time of that unit", async () => {
+  const { siteId, runId } = await queued();
+  const slow = step("one", ["a"], async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  await execute(runId, [slow]);
+  const again = await startRun(boss, { siteId, kind: "trial" });
+  if (!again.ok) throw new Error(again.error);
+  await execute(again.runId, [slow]);
+  const [{ gap }] = await db.select({ gap: runStep.usualGapMs }).from(runStep).where(eq(runStep.runId, again.runId));
+  expect(gap).toBeGreaterThanOrEqual(95);
 });
 
 it("a reader who goes on after the last id it saw misses no event of simultaneous writers", async () => {

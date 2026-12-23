@@ -13,7 +13,7 @@ export async function BackgroundStrip({ id }: { id: string }) {
   const items = [
     ...rows.filter(({ kind, state }) => kind === "step" && (state === "live" || state === "late")).map((row) => entry(row.id, now, t("runs.now"), row.state === "late" ? "warning" : "contact", flowText(row, words))),
     ...events.map((event) => entry(`event-${event.id}`, event.at, siteTime(event.at, words), eventMark(event.type), eventText(event, words))),
-    ...rows.filter((row) => row.kind === "plan").slice(0, 1).map((row) => entry(row.id, row.at, siteTime(row.at, words), "neutral", t("runs.then", { run: t(`runs.kinds.${row.runKind}`) }))),
+    ...rows.filter((row) => row.kind === "plan").slice(0, 1).map((row) => entry(row.id, row.at, words.format.relativeTime(row.at, now), row.at > now ? "neutral" : "warning", row.at > now ? t("runs.then", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) }) : flowText(row, words))),
   ];
   return (
     <Panel title={t("runs.background")} variant="plain">

@@ -42,10 +42,10 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
     const underWay = status === "queued" || status === "running" || status === "waiting";
     const shown = steps
       // In a run that ended, a step nobody started waits for nothing: the row of the run says what happened.
-      .filter((step) => underWay || step.status !== "queued")
+      .filter((step) => underWay || step.status !== "queued" || step.startedAt)
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: stepState(step, at, alive, now), runId, runKind, ended: !underWay, paused: step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode, at };
+        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
       });
     const spoken = shown.some(({ state }) => state === "live" || state === "late" || state === "attention");
     if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind, ended: !underWay });
@@ -57,9 +57,10 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
 
 function stepState({ status, usualGapMs }: FlowStepFacts, lastEvent: Date | null, alive: boolean, now: Date): FlowState {
   if (status === "done") return "done";
-  // Both a failed step and one whose provider is paused go on only after somebody acts.
-  if (status === "failed" || status === "waiting") return "attention";
-  if (status === "queued" || !alive) return "waiting";
+  // Its provider is paused: it goes on only after somebody acts.
+  if (status === "waiting") return "attention";
+  // A failed step can be repeated once the run has ended; until then nobody can do anything about it.
+  if (status === "failed" || status === "queued" || !alive) return "waiting";
   // Without an earlier run nobody knows what is usual.
   return usualGapMs !== null && lastEvent && now.getTime() - lastEvent.getTime() > 2 * usualGapMs ? "late" : "live";
 }
@@ -85,6 +86,13 @@ const URGENCY: FlowState[] = ["attention", "late", "live", "waiting", "done", "o
 export const mostUrgent = <T extends FlowRow>(rows: T[]): T | null => rows.toSorted((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state))[0] ?? null;
 export const urgency = (rows: FlowRow[]) => Math.min(...rows.map(({ state }) => URGENCY.indexOf(state)), URGENCY.length);
 
-/** Changes when something the page says changes, also when only time passed. */
-export const flowSignature = (rows: FlowRow[], now: Date) =>
-  JSON.stringify(rows.map((row) => [row.id, row.state, "done" in row ? row.done : 0, row.state === "late" && "at" in row && row.at ? Math.floor((now.getTime() - row.at.getTime()) / 60_000) : 0]));
+/** Changes when something the page says changes, also when only time passed: a minute of delay, the time left, a new day. */
+export function flowSignature(rows: FlowRow[], now: Date, timeZone: string) {
+  const minutes = (at: Date) => Math.floor((now.getTime() - at.getTime()) / 60_000);
+  const time = (row: FlowRow) => {
+    if (row.kind === "step") return row.state === "late" && row.at ? minutes(row.at) : null;
+    if (row.kind === "plan") return [row.at, row.at <= now, minutes(row.at) < -60 ? Math.floor(minutes(row.at) / 60) : minutes(row.at)];
+    return row.kind === "source" ? row.at : row.kind === "worker" ? row.since : null;
+  };
+  return JSON.stringify([now.toLocaleDateString("en-CA", { timeZone }), rows.map((row) => [row.id, row.state, "done" in row ? [row.done, row.total] : null, "code" in row ? row.code : null, time(row)])]);
+}

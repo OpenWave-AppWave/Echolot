@@ -47,14 +47,16 @@
     "reasons": {
       "unknown": "nieznany błąd",
       "step_unknown": "ta wersja aplikacji nie zna tego kroku",
-      "timeout": "brak odpowiedzi na czas"
+      "timeout": "brak odpowiedzi na czas",
+      "interrupted": "przerwane przed końcem",
+      "no_units": "nie było czego sprawdzić"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
     "because": "{what}: {reason}",
     "dataUntil": "{what}, dane do: {when}",
     "runQueued": "W kolejce: {run}",
-    "runStarting": "Zaczyna się: {run}",
+    "runUnderWay": "Trwa: {run}",
     "runFailed": "Nie udało się: {run}",
     "next": "Następny raz: {when}, {run}",
     "nothingPlanned": "Nic nie jest teraz zaplanowane",
@@ -65,11 +67,10 @@
     "tellAdmin": "Naprawi to administrator",
     "sentence": "{state}: {what}",
     "now": "teraz",
-    "then": "Potem: {run}",
+    "then": "Potem: {run}, {when}",
     "quiet": "Nic się jeszcze nie wydarzyło. Każde zdarzenie pojawi się tu od razu.",
     "background": "Teraz w tle",
     "lastEvents": "Ostatnie zdarzenia",
-    "noEvents": "Nie ma jeszcze żadnych zdarzeń.",
     "events": {
       "run_queued": "W kolejce: {run}",
       "run_started": "Zaczęło się: {run}",
@@ -170,8 +171,14 @@
           "name": "Efekt",
           "asks": "Ile osób przychodzi z asystentów?"
         }
-      }
-    }
+      },
+      "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
+      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
+    },
+    "overdue": "Termin minął: {when}, {run}",
+    "repeatLater": "{what}: {reason}. Powtórzysz to po zakończeniu przebiegu",
+    "holds": "Wstrzymane: {results}",
+    "disconnected": "Brak połączenia od {when}. Strona pokazuje stan z tamtej chwili."
   },
   "site": {
     "tabs": {
