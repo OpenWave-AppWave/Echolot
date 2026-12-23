@@ -8,8 +8,8 @@
     "en": "English"
   },
   "home": {
-    "title": "Echolot is running",
-    "description": "This version has no features yet."
+    "title": "No site yet",
+    "description": "This version has accounts and settings. Adding a site to measure comes in the next one."
   },
   "toast": {
     "label": "Notifications",
@@ -29,7 +29,15 @@
     "copy": "Copy",
     "copied": "Copied",
     "close": "Close",
-    "copyFailed": "Could not copy. Select the text and copy it yourself."
+    "copyFailed": "Could not copy. Select the text and copy it yourself.",
+    "email": "Email",
+    "password": "Password",
+    "name": "Full name",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "never": "never",
+    "you": "You"
   },
   "filters": {
     "applied": "Applied filters",
@@ -108,5 +116,336 @@
     "mute": "Mute",
     "error": "The recording could not be played. Reload the page or download the file.",
     "seekTo": "Play from {time}"
+  },
+  "authBrand": {
+    "title": "See whether AI assistants find, read and cite a site."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalid": "Invalid email or password.",
+    "tooMany": "Too many attempts. Try again in {seconds} s.",
+    "forgot": "Forgot your password?",
+    "subtitle": "You get an account from an invite by an admin of this instance."
+  },
+  "passwordReset": {
+    "title": "Reset password",
+    "subtitle": "Enter your account email. If it belongs to a member, we send a link to set a new password.",
+    "send": "Send link",
+    "sending": "Sending…",
+    "sent": "If this address belongs to an Echolot account, a link is on its way. It works once, for 1 hour. Check spam too.",
+    "toSignIn": "Back to sign-in",
+    "resetTitle": "Set a new password",
+    "newPassword": "New password",
+    "repeat": "Repeat new password",
+    "save": "Save and sign in",
+    "saving": "Saving…",
+    "invalidTitle": "Link no longer valid",
+    "invalidBody": "The link was used, replaced by a newer one or is older than 1 hour.",
+    "again": "Request a new link",
+    "mail": {
+      "subject": "Reset your Echolot password",
+      "body": "Someone (hopefully you) asked to reset the password of your Echolot account.\n\nSet a new password here. The link works once, for 1 hour:\n{url}\n\nIf it wasn't you, ignore this email: your password stays the same.",
+      "preheader": "A link to set a new password, valid for 1 hour.",
+      "heading": "Reset your password",
+      "intro": "Someone (hopefully you) asked to reset the password of your Echolot account. The link below works once, for 1 hour.",
+      "button": "Set a new password",
+      "fallback": "Button not working? Paste this address into your browser:",
+      "ignore": "If it wasn't you, ignore this email: your password stays the same."
+    },
+    "notConfigured": "This instance sends no email now, so there is no reset link. Ask an admin to set a temporary password for you.",
+    "resetSubtitle": "You will be signed in here, and every other session of this account ends. Open invites you sent stop working."
+  },
+  "newPassword": {
+    "title": "Set a new password",
+    "submit": "Set password",
+    "body": "You signed in with a temporary password. Set your own to continue."
+  },
+  "invite": {
+    "title": "Join Echolot",
+    "subtitle": "Invite for {email}",
+    "submit": "Create account",
+    "submitting": "Creating account…",
+    "passwordHelp": "At least 12 characters.",
+    "invalidTitle": "Invite no longer valid",
+    "signedInBody": "Sign out to accept the invite for another account.",
+    "toSignIn": "Go to sign-in",
+    "invalidBody": "The link was used, withdrawn or has expired. Ask an admin for a new one.",
+    "signedInTitle": "You are signed in as {email}"
+  },
+  "nav": {
+    "home": "Home",
+    "settings": "Settings",
+    "signOutFailed": "You are still signed in: the server did not answer. Try again."
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "label": "Sections of settings",
+      "account": "Account",
+      "team": "Team",
+      "instance": "Instance"
+    },
+    "account": {
+      "profile": "Profile",
+      "saved": "Saved.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "repeatPassword": "Repeat new password",
+      "changePassword": "Change password",
+      "languageHelp": "Applies to the whole interface on all your devices.",
+      "passwordTitle": "Password",
+      "passwordHelp": "At least 12 characters. Your other sessions and the invites you sent end.",
+      "passwordChanged": "Password changed. Your other sessions and open invites have ended.",
+      "mailWaits": "System mail waits for you: you answer for its server, so it stopped with your old password. <link>Confirm it</link>.",
+      "appearance": "Language and theme",
+      "themeHelp": "The theme is kept in this browser.",
+      "sessions": {
+        "title": "Where you are signed in",
+        "help": "End a session you do not recognise, then change your password.",
+        "device": "Browser",
+        "since": "Signed in",
+        "used": "Last used",
+        "actions": "Actions",
+        "on": "{browser} on {system}",
+        "unknown": "Unknown browser",
+        "this": "This one",
+        "end": "End",
+        "endFor": "End the session: {device}",
+        "ended": "Session ended"
+      }
+    }
+  },
+  "team": {
+    "invite": {
+      "title": "Invite someone",
+      "submit": "Create link",
+      "created": "Invite link for {email}",
+      "shownOnce": "This link is shown only now. Valid until {date}.",
+      "submitMail": "Send invite",
+      "mailed": "Invite emailed to {email}.",
+      "mail": {
+        "subject": "{name} invited you to Echolot",
+        "preheader": "Create your account: the link works once, for 48 hours.",
+        "heading": "Join Echolot",
+        "button": "Create my account",
+        "fallback": "Button not working? Paste this address into your browser:",
+        "footer": "The link works once and for 48 hours. Not expecting this? Ignore this email.",
+        "body": "{name} invited you to the team’s Echolot.\n\nCreate your account here. The link works once, for 48 hours:\n{url}\n\nNot expecting this? Ignore this email.",
+        "intro": "{name} invited you to Echolot, the team’s tool for checking how AI assistants see a site. Create your account with the button below."
+      },
+      "help": "The link works once, for 48 hours. This instance sends no email, so pass the link on yourself.",
+      "helpMail": "We email the link and show it here. It works once, for 48 hours.",
+      "mailFailed": "The email did not go out ({reason}). Pass the link on yourself."
+    },
+    "members": {
+      "title": "Members",
+      "name": "Person",
+      "status": "Status",
+      "lastSignIn": "Last sign-in",
+      "actions": "Actions",
+      "actionsFor": "Actions for {name}",
+      "needsPassword": "Needs a new password",
+      "active": "Active",
+      "deactivated": "No access",
+      "deactivatedTitle": "Without access ({count})"
+    },
+    "temporaryPassword": {
+      "action": "Set temporary password",
+      "title": "Temporary password for {name}",
+      "confirm": "Set password",
+      "result": "Give this password to {name}. It is shown only now and works for {hours} hours.",
+      "body": "All of their sessions end and their open invites stop working. They sign in with this password within {hours} hours and set their own."
+    },
+    "reactivate": {
+      "title": "Restore access: {name}?",
+      "action": "Restore access",
+      "body": "They come back with the role {role} and their old password. If somebody else may know it, set a temporary password right after this."
+    },
+    "invites": {
+      "title": "Open invites",
+      "empty": "No open invites.",
+      "email": "Email",
+      "createdBy": "Invited by",
+      "expires": "Expires",
+      "revoke": "Withdraw",
+      "revokeFor": "Withdraw the invite for {email}",
+      "revoked": "Invite withdrawn"
+    },
+    "events": {
+      "title": "History",
+      "empty": "No events yet.",
+      "event": "Event",
+      "actor": "By",
+      "target": "Concerns",
+      "when": "When",
+      "system": "System",
+      "help": "The latest 50 entries, and accounts to check from the last 30 days. Nobody can change or delete them.",
+      "cli": "Command line",
+      "types": {
+        "member_created": "Account created",
+        "invite_accepted": "Invite accepted",
+        "temporary_password_set": "Temporary password set",
+        "temporary_password_ended": "Temporary password ended",
+        "password_reset_requested": "Password reset requested",
+        "password_reset": "Password reset by email",
+        "password_changed": "Password changed",
+        "accounts_to_check": "Accounts they let people into: check them",
+        "smtp_saved": "System mail server saved",
+        "smtp_removed": "System mail server removed",
+        "smtp_unconfirmed": "Mail server waits to be confirmed",
+        "smtp_confirmed": "Mail server confirmed",
+        "invite_created": "Invite made",
+        "invite_revoked": "Invite withdrawn",
+        "role_changed": "Role changed",
+        "member_deactivated": "Access removed",
+        "member_reactivated": "Access restored",
+        "job_retried": "Failed job run again"
+      }
+    },
+    "ownPassword": "Your Echolot password",
+    "readOnly": "Admins invite people and change access.",
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "role": "Role",
+    "roleHelp": "An admin manages access, keys and the instance. A member works with sites.",
+    "changeRole": {
+      "toAdmin": "Make an admin",
+      "toMember": "Take the admin role",
+      "titleAdmin": "Make {name} an admin?",
+      "titleMember": "Take the admin role from {name}?",
+      "bodyAdmin": "This person will be able to invite people, take access away, yours included, and change the mail server.",
+      "bodyMember": "This person stays signed in as a member. Their open invites and the temporary passwords they set stop working. If they answer for the mail server, it waits for another admin.",
+      "confirm": "Change role"
+    },
+    "deactivate": {
+      "action": "Remove access",
+      "title": "Remove access: {name}?",
+      "confirm": "Remove access",
+      "body": "They are signed out at once and cannot sign in. Their open invites, reset links and the temporary passwords they set stop working. Their work and history stay."
+    }
+  },
+  "connection": {
+    "wrong_password": "wrong login or password (for Google use an app password)",
+    "host_not_found": "server not found",
+    "connection_refused": "the server refused the connection",
+    "tls_error": "TLS or certificate error",
+    "timeout": "the server did not answer in time",
+    "address_not_allowed": "this server address is not allowed",
+    "port_not_allowed": "port not allowed",
+    "connection_failed": "could not connect",
+    "not_configured": "system mail is not set up",
+    "unconfirmed": "system mail waits for an admin to confirm its server"
+  },
+  "mailServer": {
+    "title": "Mail server",
+    "intro": "Echolot sends invites and password reset links through it. Use a transactional service or a mailbox meant for this.",
+    "on": "Works",
+    "off": "Not set: invites and reset links are not emailed.",
+    "waits": "Waits for confirmation",
+    "savedBy": "{name} answers for it since {date}.",
+    "fields": {
+      "host": "SMTP server",
+      "port": "Port",
+      "username": "Login",
+      "password": "Password",
+      "fromEmail": "Sender address",
+      "fromName": "Sender name"
+    },
+    "passwordKeep": "Leave empty to keep the saved password (same server and login only).",
+    "fromHelp": "The provider must allow this address (verified sender or domain).",
+    "save": "Test and save",
+    "saved": "Signed in to the server and saved.",
+    "portHelp": "465 (SSL/TLS) or 587 (STARTTLS)",
+    "removeConfirm": "Remove server",
+    "ownPasswordHelp": "Every password reset link goes through this server, so we check that it is you.",
+    "confirm": {
+      "submit": "Confirm the server",
+      "why": "Nothing is sent through {host} now. The admin who answered for it lost access or the role, or changed their password. If this is still your server, confirm it with your password. If you do not know it, save another one below."
+    },
+    "notice": {
+      "subject": "Echolot: the system mail server changed",
+      "changed": "{name} set another system mail server on {when}: {host}.",
+      "removed": "{name} removed the system mail server on {when}.",
+      "check": "Password reset links and invites go through this server. If your team did not plan this change, check it now and change the passwords of the people involved.",
+      "button": "Open settings",
+      "footer": "Sent to every active admin through the previous mail server."
+    },
+    "remove": "Remove server",
+    "removeTitle": "Remove the mail server?",
+    "removeBody": "Invites and reset links will not be emailed until you save a server again. All open invites and reset links end now.",
+    "removed": "Mail server removed",
+    "confirmed": "Mail server confirmed",
+    "connection": "Not saved: {reason}.",
+    "invalid": "Check the field “{field}”."
+  },
+  "instance": {
+    "title": "Background work",
+    "running": "Background work runs. Last report: <b>{when}</b>.",
+    "silent": "Background work has been silent since <b>{when}</b>. Nothing is measured or sent. Check the worker container and its logs.",
+    "never": "The worker has not reported yet. Start the worker container.",
+    "startedAt": "Worker running since",
+    "waiting": "Jobs waiting",
+    "active": "Jobs in progress",
+    "failedCount": "Failed in the last 7 days",
+    "noData": "no data",
+    "failed": {
+      "title": "Failed jobs",
+      "empty": "No failed job in the last 7 days.",
+      "recent": "The newest {shown} of {count}.",
+      "job": "Job",
+      "when": "Failed",
+      "code": "Error",
+      "actions": "Actions",
+      "retry": "Run again",
+      "retryFor": "Run again: {job}",
+      "retried": "The job waits in the queue again"
+    },
+    "providers": {
+      "title": "Last error of each provider",
+      "empty": "No provider has reported an error yet.",
+      "name": "Provider",
+      "mail": "Mail server"
+    },
+    "unknownError": "unknown error, see the worker log",
+    "asOf": "Queue as of {when}."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "invalid_email": "Enter a valid email address.",
+    "invalid_locale": "Unsupported language.",
+    "password_too_short": "The password needs at least 12 characters.",
+    "password_too_long": "The password can have at most 128 characters.",
+    "password_mismatch": "The passwords do not match.",
+    "already_member": "This person already has an account.",
+    "invite_open": "There is already an open invite for this address.",
+    "invite_invalid": "This invite is no longer valid.",
+    "signed_in": "Sign out to accept the invite.",
+    "same_as_temporary": "The new password must differ from the temporary one.",
+    "reset_rate_limited": "Too many attempts. Try again in 15 minutes.",
+    "reset_invalid": "The link is no longer valid. Request a new one.",
+    "self": "You cannot do this to your own account.",
+    "not_found": "Not found. Reload the page.",
+    "unauthorized": "Your session, role or password changed meanwhile. Reload the page.",
+    "smtp_password_required": "Enter the password: the server or login changed.",
+    "smtp_changed": "Somebody changed the server meanwhile. Check what is saved now and confirm again.",
+    "password_compromised": "This password appeared in known data breaches. Choose another one.",
+    "invalid_name": "Enter a name: up to 100 characters, no links.",
+    "wrong_password": "Wrong password.",
+    "rate_limited": "Too many attempts. Try again in 15 minutes.",
+    "temporary_expired": "This temporary password has expired. Ask an admin for a new one.",
+    "inactive": "This person has no access now. Restore it first.",
+    "role_changed": "The role has changed meanwhile. Reload the page.",
+    "job_gone": "This job is no longer failed. Reload the page.",
+    "job_waiting": "The same job already waits in the queue.",
+    "queue_unavailable": "The queue does not answer. Check the worker and try again."
+  },
+  "notFound": {
+    "title": "There is no such page",
+    "description": "The address is wrong or the page was removed.",
+    "home": "Go to the start page"
   }
 }

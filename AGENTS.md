@@ -34,6 +34,7 @@ approves a set of questions; the app measures point zero, repeats the measuremen
 | Local stack (web 3004, PostgreSQL 5436) | `docker compose up --build -d --wait`, with `COMPOSE_FILE` set in `.env` |
 | Development on the host | `docker compose up -d db`, `pnpm db:migrate`, then `pnpm dev` and `pnpm dev:worker` |
 | Lint with import rules, types, unit tests | `pnpm lint`, `pnpm typecheck`, `pnpm test` |
+| Tests of stored data (need the local database) | `pnpm test:db` |
 | Build | `pnpm build && pnpm build:server` |
 | Smoke and e2e (need the local stack) | `pnpm test:smoke`, `pnpm test:e2e` |
 | New migration | edit `src/platform/db/schema.ts`, then `pnpm db:generate` |

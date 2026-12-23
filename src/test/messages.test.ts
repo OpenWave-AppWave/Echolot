@@ -1,0 +1,24 @@
+import { globSync, readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { accountEvent } from "@/platform/db/schema";
+import en from "../../messages/en.json";
+import pl from "../../messages/pl.json";
+
+const leaves = (value: object, path = ""): [string, string][] => Object.entries(value).flatMap(([key, v]) => (typeof v === "string" ? [[path + key, v]] : leaves(v, `${path}${key}.`)));
+const holes = (text: string) => [...new Set(text.match(/\{\w+|<\w+>/g))].sort();
+
+it("both languages have the same texts with the same values in them", () => {
+  const [a, b] = [new Map(leaves(en)), new Map(leaves(pl))];
+  expect([...a.keys()].sort()).toEqual([...b.keys()].sort());
+  for (const [key, text] of a) expect(holes(b.get(key)!), key).toEqual(holes(text));
+});
+
+it("every kind of event and every error an action can give has a text", () => {
+  for (const type of accountEvent.type.enumValues) expect(en.team.events.types, type).toHaveProperty(type);
+  const sources = globSync("src/{features,platform}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
+  const codes = new Set([...sources.matchAll(/ok: false, error: "(\w+)"/g)].map((m) => m[1]));
+  // Shown with their reason or field instead, or only on the command line.
+  for (const code of ["connection", "smtp_invalid", "email_taken"]) codes.delete(code);
+  expect(codes.size).toBeGreaterThan(15);
+  for (const code of codes) expect(en.errors, code).toHaveProperty(code);
+});

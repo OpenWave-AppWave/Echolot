@@ -1,0 +1,104 @@
+import { execFileSync } from "node:child_process";
+import { randomBytes, randomInt } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
+import { test as base, type Browser, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
+import { ImapFlow } from "imapflow";
+
+export { expect };
+
+export type Member = { email: string; name: string; password: string };
+
+// Locally there is no proxy, so each browser context gets its own client address for the sign-in limits.
+const clientIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+
+export const test = base.extend({
+  context: async ({ context }, provide) => {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": clientIp() });
+    await provide(context);
+  },
+});
+
+export async function newUserPage(browser: Browser, options: BrowserContextOptions = {}): Promise<Page> {
+  const context = await browser.newContext({ locale: "en-GB", ...options, extraHTTPHeaders: { "x-forwarded-for": clientIp() } });
+  return context.newPage();
+}
+
+export const uniqueEmail = (label: string) => `${label}.${Date.now()}.${randomBytes(3).toString("hex")}@example.com`;
+export const newPassword = () => `e2e-${randomBytes(15).toString("base64url")}`;
+
+/** Makes a member with the command an operator uses (password on stdin). */
+export function createMember(label: string, role: "admin" | "member" = "admin"): Member {
+  const member = { email: uniqueEmail(label), name: `${label[0].toUpperCase()}${label.slice(1)} ${randomBytes(2).toString("hex")}`, password: newPassword() };
+  const command = ["compose", "exec", "-T", "web", "node", "cli.mjs", "create-member", "--email", member.email, "--name", member.name, "--role", role, "--password-stdin"];
+  execFileSync("docker", command, { input: `${member.password}\n`, stdio: ["pipe", "ignore", "inherit"] });
+  return member;
+}
+
+/** Signs in and, unless a failure is expected, waits until the app has left the sign-in page. */
+export async function signIn(page: Page, member: Pick<Member, "email" | "password">, { path = "/sign-in", expectSuccess = true } = {}) {
+  await page.goto(path);
+  // Not by label: the same helper serves both languages.
+  await page.locator("#email").fill(member.email);
+  await page.locator("#password").fill(member.password);
+  await page.locator('form button[type="submit"]').click();
+  if (expectSuccess) await expect(page).not.toHaveURL(/\/sign-in/);
+}
+
+/** The form's own message (Next.js also renders an empty role=alert route announcer). */
+export const formAlert = (page: Page) => page.locator("form").getByRole("alert");
+
+/** Signed in as `name`: the home page is open and the account menu names the member. */
+export async function expectSignedIn(page: Page, name: string) {
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Account menu: ${name}` })).toBeVisible();
+}
+
+export async function signOut(page: Page) {
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+}
+
+/** Runs SQL in the local database, for a state that the screens cannot make. */
+export const sql = (query: string) => execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "echolot", "-d", "echolot", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: query, encoding: "utf8" }).trim();
+
+/** A toast by its text: the visible item, not Radix's announcement that lives about a second. */
+export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /^(Notifications|Powiadomienia)/ }).getByRole("listitem").filter({ hasText: text });
+
+/** Picks an option of the design system's Select. */
+export async function choose(trigger: Locator, option: string) {
+  await trigger.click();
+  await trigger.page().getByRole("option", { name: option, exact: true }).click();
+}
+
+/** WCAG 2.1 AA violations of the page once its entrance animations have finished: axe measures the contrast that is painted. */
+export async function wcagViolations(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+  await expect(page).toHaveTitle(/./);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
+}
+
+/** Messages GreenMail delivered to an address; it makes the account, with the address as password, on the first one. */
+export async function inbox(address: string) {
+  // GreenMail's self-signed test certificate on the loopback; never used outside e2e.
+  const client = new ImapFlow({ host: "127.0.0.1", port: 3996, secure: true, tls: { rejectUnauthorized: false }, auth: { user: address, pass: address }, logger: false });
+  const messages: { subject: string; from: string; body: string; source: string }[] = [];
+  try {
+    await client.connect();
+  } catch {
+    return messages;
+  }
+  try {
+    await client.mailboxOpen("INBOX");
+    for await (const m of client.fetch("1:*", { envelope: true, source: true })) {
+      const source = m.source?.toString() ?? "";
+      // Quoted-printable: soft line breaks out, bytes back.
+      const bytes = source.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+      messages.push({ subject: m.envelope?.subject ?? "", from: m.envelope?.from?.[0]?.address ?? "", body: Buffer.from(bytes, "latin1").toString("utf8"), source });
+    }
+    return messages;
+  } finally {
+    await client.logout();
+  }
+}

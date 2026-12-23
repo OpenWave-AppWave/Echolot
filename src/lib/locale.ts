@@ -4,8 +4,9 @@ export const LOCALE_COOKIE = "NEXT_LOCALE";
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 
-/** The visitor's cookie first, then the browser's preference, then English. */
-export function pickLocale(cookieLocale: string | null | undefined, acceptLanguage: string | null | undefined): Locale {
+/** The member's own setting first, then the visitor's cookie, then the browser's preference, then English. */
+export function pickLocale(memberLocale: string | null | undefined, cookieLocale: string | null | undefined, acceptLanguage: string | null | undefined): Locale {
+  if (isLocale(memberLocale)) return memberLocale;
   if (isLocale(cookieLocale)) return cookieLocale;
   const preferred = (acceptLanguage ?? "")
     .split(",")
@@ -19,3 +20,7 @@ export function pickLocale(cookieLocale: string | null | undefined, acceptLangua
     .find((entry) => isLocale(entry.language));
   return preferred ? (preferred.language as Locale) : "en";
 }
+
+/** A request's locale before the member has picked one: the visitor's cookie, then the browser's preference. */
+export const requestLocale = (headers: Headers | undefined) =>
+  pickLocale(null, new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=([^;]+)`).exec(headers?.get("cookie") ?? "")?.[1], headers?.get("accept-language"));
