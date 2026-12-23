@@ -1,0 +1,43 @@
+# Echolot
+
+English | [Polski](README.pl.md)
+
+[![ci](https://github.com/OpenWave-AppWave/Echolot/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenWave-AppWave/Echolot/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/OpenWave-AppWave/Echolot)](LICENSE)
+
+Echolot is an open-source, self-hosted app that shows, with evidence, whether AI assistants find, read, understand and
+cite a website, and what to change next.
+
+An echo sounder sends a ping and reads the depth from the echo. Echolot sends the questions customers really ask to AI
+assistants and checks whether your site comes back in the answer. The first measurement is point zero; every later one
+is compared with it.
+
+## Project status
+
+Early development. There is no release yet and nothing here is ready to run in production. Releases appear on the
+[releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
+
+## Run it locally
+
+You need Docker, Node 24 or newer and pnpm 12 (through corepack).
+
+1. Copy `.env.example` to `.env`. Set `POSTGRES_PASSWORD`, put the same password in `DATABASE_URL` and uncomment
+   `COMPOSE_FILE`.
+2. Run `docker compose up --build -d --wait`.
+3. Open <http://localhost:3004>. The page says that Echolot is running; there are no features yet.
+
+Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:
+[AGENTS.md](AGENTS.md).
+
+## Contributing
+
+Echolot is open source, not open contribution: the code is free to use, change and fork, and only the
+OpenWave-AppWave team develops it here. Bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Report a vulnerability privately, as described in [SECURITY.md](.github/SECURITY.md).
+
+## License
+
+[MIT](LICENSE), © 2026 OpenWave-AppWave. Echolot is not affiliated with the providers it connects to; their names belong
+to their owners. You use your own provider accounts and keys, under those providers' terms.

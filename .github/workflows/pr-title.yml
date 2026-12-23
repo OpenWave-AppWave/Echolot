@@ -1,0 +1,44 @@
+name: pr-title
+
+# The title becomes the squash commit on main, and release-please reads it to pick the next version. The job reads only
+# the title: it never checks out or runs code from the pull request, uses no action and needs no token.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  # release.yml starts this check on the release pull request and passes its title.
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Pull request title to check
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title
+        # The title goes in through an environment variable, never into the script text, so a crafted title cannot
+        # inject shell code.
+        env:
+          TITLE: ${{ github.event.pull_request.title || inputs.title }}
+        run: |
+          types='feat|fix|docs|test|ci|build|chore|refactor|perf'
+          pattern="^(${types})(\([a-z0-9-]+\))?!?: [^[:space:]].*[^.[:space:]]$"
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Title OK: $TITLE"
+          else
+            echo "::error::The title must look like 'type(scope): description', without a full stop at the end."
+            echo "Types: ${types//|/, }. The scope is optional."
+            echo "Add ! before the colon for a breaking change. Got: $TITLE"
+            exit 1
+          fi

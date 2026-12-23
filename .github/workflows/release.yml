@@ -1,0 +1,87 @@
+name: release
+
+# release-please keeps one release pull request open on main. Merging it tags vX.Y.Z, publishes the GitHub release and
+# updates CHANGELOG.md and the version in package.json. The release, and only the release, is what goes to production:
+# merging any other pull request deploys nothing.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      # Release Please labels its pull request through the issues API.
+      issues: write
+      pull-requests: write
+      # A pull request opened with GITHUB_TOKEN triggers no workflow, so this job starts the required checks on it.
+      actions: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Run the required checks on the release pull request
+        if: steps.release.outputs.pr != ''
+        # The pull request goes in through the environment, never into the script text.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=$(jq -r '.headBranchName // empty' <<< "$PR")
+          title=$(jq -r '.title // empty' <<< "$PR")
+          if [ -z "$branch" ] || [ -z "$title" ]; then
+            echo "::error::release-please returned a pull request without a branch or title"
+            exit 1
+          fi
+          gh workflow run ci.yml --ref "$branch"
+          gh workflow run secret-scan.yml --ref "$branch"
+          gh workflow run pr-title.yml --ref "$branch" -f title="$title"
+
+  deploy:
+    name: Deploy the release
+    needs: release-please
+    # Off until the repository variable DEPLOY_ENABLED is "true", so a fork or an instance without a server skips it.
+    if: needs.release-please.outputs.release_created == 'true' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Ask Coolify to deploy the tagged commit
+        # Coolify builds the head of main. It must still be the tagged commit: when another change landed in between,
+        # stop here instead of shipping code that is in no release.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          SHA: ${{ needs.release-please.outputs.sha }}
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tag or sha"; exit 1; }
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$head" != "$SHA" ]; then
+            echo "::error::main moved past $TAG. Merge the next release pull request to deploy."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 --request POST "$COOLIFY_DEPLOY_WEBHOOK" \
+            --header "Authorization: Bearer $COOLIFY_TOKEN" > /dev/null
+          echo "Deployment of $TAG ($SHA) requested."
