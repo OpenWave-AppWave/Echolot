@@ -34,7 +34,8 @@ export async function saveDataforseo(input: { login: string; password: string },
 /** What the provider says now, for a page that is already shown; null when it was asked often enough. */
 export async function askTool(): Promise<LoginCheck | null> {
   const login = await currentLogin();
-  if (!login || !allow("key-check:page", 10, 60_000)) return null;
+  // The call is free. The limit is for a page that reloads without end, not for a team that looks at it.
+  if (!login || !allow("key-check:page", 60, 60_000)) return null;
   const checked = await checkLogin(login, 5_000);
   if (checked.ok) await keepBalance(checked.balance);
   return checked;

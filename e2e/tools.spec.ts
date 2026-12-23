@@ -18,6 +18,8 @@ async function connect(page: Page, own: string, password = LOGIN.password) {
 
 test.beforeEach(async () => {
   forget();
+  // A run that was cut off leaves its site, and the table would show it twice.
+  sql("delete from site where host like 'e2e-balance-%' or host like 'e2e-no-cost-%'");
   await control({ reset: true });
 });
 test.afterAll(async () => {
