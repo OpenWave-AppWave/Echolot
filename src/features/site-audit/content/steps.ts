@@ -24,7 +24,7 @@ import { CARD_VERSION, cardQuestion, TOPICS_VERSION, topicsQuestion } from "./pr
 import { contentOf } from "./walk";
 
 /** What other features know and this one needs. */
-export type Joined = { wrongStatements: (siteId: string, runId: string) => Promise<WrongStatements>; openDisagreements: (siteId: string) => Promise<number | null> };
+export type Joined = { wrongStatements: (siteId: string, runId: string, /** Without what was read later. */ isAlone?: boolean) => Promise<WrongStatements>; openDisagreements: (siteId: string) => Promise<number | null> };
 const FIRMS = 3;
 
 type Probe = typeof siteProbe.$inferSelect;

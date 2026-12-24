@@ -45,10 +45,10 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
   const counted = !live && !uncounted && scored;
   // Its three sentences lead, and the second of them says what stops the website.
   const zero = counted && counted.kind === "point_zero" ? counted : null;
-  const said = zero && (await withoutQueryValues(reportOf(id, zero.runId)));
+  const said = zero && (await withoutQueryValues(reportOf(id, zero.runId, true)));
   return (
     <div className="grid min-w-0 gap-10" data-testid="site-result">
-      {zero && <Summary siteId={id} summary={summaryOf({ answers: said?.answers ?? [], stages: zero.stages, first: work?.now[0] ?? null })} stages={zero.stages} language={said?.us.language ?? null} more={<Link href={`/sites/${id}/runs/${zero.runId}`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("report.open")}</Link>} t={t} format={format} />}
+      {zero && <Summary siteId={id} summary={summaryOf({ answers: said?.answers ?? [], stages: zero.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={zero.stages} language={said?.us.language ?? null} more={<Link href={`/sites/${id}/runs/${zero.runId}`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("report.open")}</Link>} t={t} format={format} />}
       <div className="grid max-w-2xl" data-testid="score">
         <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>

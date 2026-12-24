@@ -1,7 +1,35 @@
 import { expect, it } from "vitest";
-import { notCheckedOf } from "./not-checked";
+import { ACCESSES, notCheckedOf } from "./not-checked";
+import type { StagePoints } from "./rubric";
+
+const stages = (...points: (0 | 1 | 2 | 3 | null)[]): StagePoints[] => points.map((one, i) => ({ stage: (i + 1) as 1, points: one, verdict: null, decided: [], missing: [], unread: [] }));
+const ready = { state: "ready", reason: null };
 
 it("[R.10] what was not checked is never empty: the accesses are asked for also when every check was read", () => {
-  expect(notCheckedOf([])).toEqual({ checks: [], accesses: ["search_console", "bing_webmaster_tools", "ga4", "listing_panel", "server_logs", "cdn_panel", "cms", "fact_sheet"] });
-  expect(notCheckedOf(["bing_current", "real_bot_access"])).toMatchObject({ checks: ["bing_current", "real_bot_access"], accesses: { length: 8 } });
+  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES });
+  expect(ACCESSES).toHaveLength(8);
+});
+
+it("[R.10] names the stages without points, and says when nothing was scored", () => {
+  expect(notCheckedOf({ scored: { stages: stages(1, null, 3, 2, null), notChecked: ["bing_current"] }, platforms: [], answers: [] })).toMatchObject({ isScored: true, stages: [2, 5], checks: ["bing_current"] });
+  expect(notCheckedOf({ scored: null, platforms: [], answers: [] })).toMatchObject({ isScored: false, stages: [], checks: [] });
+});
+
+it("[R.10] names every assistant that was not asked, with the reason, and the answers that did not come or were not read", () => {
+  const read = (standing: string) => ({ platform: "chatgpt" as const, outcome: { standing } });
+  const { gaps } = notCheckedOf({
+    scored: null,
+    platforms: [
+      { platform: "chatgpt", plan: ready, asked: 6, missing: [{}, {}] },
+      { platform: "gemini", plan: { state: "not_asked", reason: "language_not_supported" }, asked: 6, missing: [{}, {}, {}] },
+      { platform: "claude", plan: null, asked: 6, missing: [{}] },
+    ],
+    answers: [read("ours"), read("unread"), read("absent"), read("unread")],
+  });
+  expect(gaps).toEqual([
+    { platform: "chatgpt", kind: "missing", count: 2, of: 6 },
+    { platform: "chatgpt", kind: "unread", count: 2, of: 4 },
+    { platform: "gemini", kind: "not_asked", reason: "language_not_supported" },
+    { platform: "claude", kind: "not_reached" },
+  ]);
 });

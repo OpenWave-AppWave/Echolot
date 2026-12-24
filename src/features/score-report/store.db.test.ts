@@ -5,7 +5,7 @@ import { db } from "@/platform/db/client";
 import { answer, answerReading, answerSource, answerStatement, finding, question, questionSet, run, runPlatform, runScore, site, siteProbe, sourceDomain, statementDecision, task } from "@/platform/db/schema";
 import { reportOf } from "@/features/answers/server";
 import { asked, newMember, newSite } from "@/test/sites";
-import { rescore } from "./steps";
+import { rescore, scoreStep } from "./steps";
 import { type Deps, scoring } from "./store";
 
 const register = (more: Partial<Awaited<ReturnType<Deps["registerOf"]>>> = {}): Deps => ({ registerOf: async () => ({ isBuilt: true, findings: [], ...more }) });
@@ -128,4 +128,36 @@ it("a count of an older run does not take away the score of the run that was cou
   const older = await scoring(siteId, runId, register());
   for (const store of [older, current]) await db.transaction(store!);
   expect(await scores(newer)).toHaveLength(1);
+});
+
+it("[W8c] a later reading of its answers leaves point zero the score it has, and a correction by a person changes it", async () => {
+  const { by, siteId, runId, answers } = await measured();
+  const step = async (own: string, deps: Deps) => {
+    const store = await scoreStep([], deps).run("score", { siteId, runId: own, runStepId: own, parameters: {}, signal: new AbortController().signal });
+    await db.transaction(async (tx) => void (await store!(tx)));
+  };
+  await step(runId, register({ isBuilt: false }));
+  const before = await scores(runId);
+  const [{ id: later }] = await db.insert(run).values({ siteId, kind: "analysis", status: "running", createdAt: new Date(Date.now() + 60_000) }).returning({ id: run.id });
+  for (const answerId of answers) await db.insert(answerReading).values({ siteId, answerId, runId: later, model: "example/newer", promptVersion: 2, madeWith: "two", refused: false, treatment: "not_named", quote: null, recommended: [], readAt: new Date(Date.now() + 60_000) });
+  await db.delete(sourceDomain);
+  await step(later, register());
+  expect(await scores(runId)).toEqual(before);
+
+  const { key } = (await reportOf(siteId, runId, true))!.answers.find(({ id }) => id === answers[0])!.statements[0];
+  await db.insert(statementDecision).values({ answerId: answers[0], statement: key, verdict: "correct", by });
+  await rescore(siteId, register());
+  expect(await scores(runId)).toHaveLength(2);
+});
+
+it("[W8c] a point zero whose answers nobody read is scored again once somebody reads them", async () => {
+  const { siteId, runId, answers } = await measured();
+  await db.delete(answerReading);
+  await rescore(siteId, register());
+  expect(await gateOf(runId)).toContain("facts");
+  const [{ id: later }] = await db.insert(run).values({ siteId, kind: "analysis", status: "running", createdAt: new Date(Date.now() + 60_000) }).returning({ id: run.id });
+  for (const answerId of answers) await db.insert(answerReading).values({ siteId, answerId, runId: later, model: "example/newer", promptVersion: 2, madeWith: "two", refused: false, treatment: "described", quote: null, recommended: [] });
+  const store = await scoreStep([], register()).run("score", { siteId, runId: later, runStepId: later, parameters: {}, signal: new AbortController().signal });
+  await db.transaction(async (tx) => void (await store!(tx)));
+  expect(await gateOf(runId)).not.toContain("facts");
 });

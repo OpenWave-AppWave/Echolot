@@ -1,6 +1,6 @@
 export { type Analysis, analysisOf } from "./analysis/page";
 export { saidIn } from "./analysis/checked";
-export { figure, vacancies } from "./analysis/figures";
+export { figure, isRepeated, vacancies } from "./analysis/figures";
 export { type AnswerNow, type Report, reportOf } from "./analysis/judged";
 export { checkModel } from "./analysis/model-check";
 export { readingSteps, typeHost } from "./analysis/steps";

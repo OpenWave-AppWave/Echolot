@@ -75,7 +75,7 @@ export type Mention = Awaited<ReturnType<typeof mentionsOf>>[number];
  */
 export async function analysisOf(siteId: string, runId?: string) {
   const measured = await lastMeasured(siteId, runId);
-  const report = measured && (await reportOf(siteId, measured.run.id));
+  const report = measured && (await reportOf(siteId, measured.run.id, !!runId));
   if (!measured || !report) return null;
   const [reader] = await db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"))).orderBy(desc(run.createdAt)).limit(1);
   const last = !runId && reader && reader.createdAt > measured.run.createdAt ? reader : null;

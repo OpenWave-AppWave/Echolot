@@ -14,16 +14,18 @@ import { type Analysis, analysisOf } from "@/features/answers/server";
 import { detailsIn, ReportComparison } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
 import { UNDER_WAY } from "@/platform/db/schema";
+import { reasonText } from "@/platform/providers/reasons";
 import { HORIZONS, horizonsOf } from "../horizons";
-import { notCheckedOf } from "../not-checked";
+import { type Gap, notCheckedOf } from "../not-checked";
+import { doNow } from "../queue";
 import { inOrder, type MapTopic } from "../question-map";
-import { mapOf, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
+import { mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import { summaryOf } from "../summary";
 import { codeName, type Format, foundName, placeName, type T, titleOf } from "./guide-text";
 import { PrintButton } from "./print-button";
 import { MARK, oursText } from "./question-map";
-import { missingOf, resultNow, stepOf, stopOf, taskPath } from "./site-result";
+import { missingOf, stepOf, stopOf, taskPath } from "./site-result";
 import { Summary } from "./summary";
 import { STATE } from "./task-page";
 
@@ -48,7 +50,8 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
         {back}
       </section>
     );
-  const [data, scored, map, tasks, topics, { work }] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId)), resultNow(siteId)]);
+  const [data, scored, map, tasks, topics] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId))]);
+  const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
   const [regions, languages] = (["region", "language"] as const).map((type) => new Intl.DisplayNames(locale, { type }));
   // Where the assistants were asked from is stored with the run; the profile may have changed since.
@@ -78,7 +81,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
         />
         {zero.status === "partial" && <p className="max-w-2xl text-sm" data-testid="partial">{t("report.partial")}</p>}
       </header>
-      {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
+      {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
       <Score scored={scored} day={day} language={language} t={t} format={format} />
       {data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel>}
       <Questions siteId={siteId} map={map} topics={topics} t={t} />
@@ -86,20 +89,20 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       {data && <ReportSources data={data} />}
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} t={t} />
-      <Method data={data} questions={zero.questions} t={t} />
+      <NotChecked scored={scored} data={data} t={t} />
+      <Method data={data} questions={zero.questions} t={t} format={format} />
     </article>
   );
 }
 
-/** What gave a stage its points: the first thing found wrong with what was seen, or how many checks found nothing. */
+/** What gave a stage its points: a flaw that was confirmed, then one that is still a guess, or how many checks found nothing. */
 function evidenceOf({ decided }: StagePoints, language: string | null, t: T, format: Format): string | null {
-  const wrong = decided.filter(({ state }) => state === "wrong" || state === "maybe").map((one) => ({ one, detail: detailsIn(one, { t, format, language })[0] }));
+  const wrong = (["wrong", "maybe"] as const).map((sort) => decided.filter(({ state }) => state === sort)).find((of) => of.length)?.map((one) => ({ one, detail: detailsIn(one, { t, format, language })[0] }));
   const good = decided.filter(({ state }) => state === "good");
-  const { one, detail } = wrong.find(({ detail }) => detail) ?? wrong[0] ?? {};
+  const { one, detail } = wrong?.find(({ detail }) => detail) ?? wrong?.[0] ?? {};
   if (!one) return good.length ? t("report.evidenceGood", { count: good.length, name: codeName(good[0].code, t) }) : null;
   const value = detail && (Array.isArray(detail.value) ? detail.value[0] : detail.value);
-  return t("report.evidence", { what: [codeName(one.code, t), detail && `${detail.label}: ${value}`].filter(Boolean).join(", ") });
+  return t("report.evidence", { label: t(`tasks.evidence.${one.state === "wrong" ? "confirmed" : "hypothesis"}`), what: [codeName(one.code, t), detail && `${detail.label}: ${value}`].filter(Boolean).join(", ") });
 }
 
 function Score({ scored, day, language, t, format }: { scored: Scored | null; day: string; language: string | null; t: T; format: Format }) {
@@ -173,14 +176,14 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
               {!plan[horizon].length ? <p className="text-sm text-text-secondary">{t("report.horizonEmpty")}</p> : (
                 <ol>
                   {plan[horizon].map(({ task, waits }) => {
-                    const [reason] = task.reasons;
+                    const reason = task.reasons.find(({ evidence }) => evidence === "confirmed") ?? task.reasons[0];
                     return (
                       <li key={task.id} className="grid gap-1 break-inside-avoid border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
                         <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={taskPath(siteId, task.id)} className="font-medium underline underline-offset-4">{titleOf(task, t)}</Link><Badge variant={STATE[task.state]}>{t(`tasks.state.${task.state}`)}</Badge></p>
                         <p>{placeName(task, t)}</p>
-                        {reason && <p className="text-text-secondary">{t("report.evidence", { what: `${foundName(reason, t)}, ${format.dateTime(new Date(reason.measuredAt), { dateStyle: "medium", timeZone })}` })}</p>}
+                        {reason && <p className="text-text-secondary">{t("report.evidence", { label: t(`tasks.evidence.${reason.evidence}`), what: `${foundName(reason, t)}, ${format.dateTime(new Date(reason.measuredAt), { dateStyle: "medium", timeZone })}` })}</p>}
                         <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground"><span>{t(`report.phase.${task.phase}`)}</span><span>{t(`tasks.effort.${task.effort}`)}</span><span>{t(`tasks.owner.${task.owner}`)}</span></p>
-                        {waits && <p className="text-xs text-muted-foreground">{t("report.waits")}</p>}
+                        {waits && <p className="text-xs text-muted-foreground">{t(`report.waits.${waits}`)}</p>}
                       </li>
                     );
                   })}
@@ -195,17 +198,27 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 }
 
 /** Never empty: some things can only be seen by somebody who was let in. */
-function NotChecked({ scored, t }: { scored: Scored | null; t: T }) {
-  const { checks, accesses } = notCheckedOf(scored?.notChecked ?? []);
+function NotChecked({ scored, data, t }: { scored: Scored | null; data: Analysis | null; t: T }) {
+  const { isScored, stages, gaps, checks, accesses } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [] });
+  const gapText = (one: Gap) => {
+    const platform = t(`answers.platform.${one.platform}`);
+    if (one.kind === "not_reached") return t("report.gap.not_reached", { platform });
+    return one.kind === "not_asked" ? t("report.gap.not_asked", { platform, reason: reasonText(t, one.reason) }) : t(`report.gap.${one.kind}`, { platform, count: one.count, of: one.of });
+  };
+  const unseen = [
+    { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
+    { title: t("report.gaps"), rows: data ? gaps.map(gapText) : [t("report.nobodyAsked")] },
+    { title: t("report.unread"), rows: checks.map((code) => codeName(code, t)) },
+  ];
   return (
     <Panel variant="plain" title={t("report.notChecked")} description={t("audit.notCheckedHelp")} data-testid="report-not-checked">
       <div className="grid gap-6 text-sm">
-        {checks.length > 0 && (
-          <section className="grid gap-2">
-            <h3 className="font-medium">{t("report.unread")}</h3>
-            <ul className="grid list-disc gap-1 pl-5 marker:text-muted-foreground">{checks.map((code) => <li key={code}>{codeName(code, t)}</li>)}</ul>
+        {unseen.filter(({ rows }) => rows.length).map(({ title, rows }) => (
+          <section key={title} className="grid gap-2">
+            <h3 className="font-medium">{title}</h3>
+            <ul className="grid list-disc gap-1 pl-5 marker:text-muted-foreground">{rows.map((one) => <li key={one}>{one}</li>)}</ul>
           </section>
-        )}
+        ))}
         <section className="grid gap-2 break-inside-avoid">
           <h3 className="font-medium">{t("report.accessTitle")}</h3>
           <Facts items={accesses.map((key) => ({ key, label: t(`report.access.${key}.name`), value: t(`report.access.${key}.what`) }))} />
@@ -218,16 +231,22 @@ function NotChecked({ scored, t }: { scored: Scored | null; t: T }) {
 /** Only what each maker documents of its own product. What it says of an API or of a plan for companies is not said of the app. */
 const ENGINES = ["chatgpt", "google", "gemini", "claude", "perplexity", "copilot"] as const;
 
-function Method({ data, questions, t }: { data: Analysis | null; questions: number; t: T }) {
-  const reader = data?.report.chosen?.version;
+function Method({ data, questions, t, format }: { data: Analysis | null; questions: number; t: T; format: Format }) {
+  const chosen = data?.report.chosen;
+  const read = chosen ? chosen.read - chosen.failed : 0;
+  const isDone = (key: string) => !!data?.measured.steps.some((one) => one.key === key && one.status === "done");
+  const platforms = data?.measured.platforms ?? [];
+  // Only what came back is said to have been collected.
+  const collected = [platforms.some(({ valid }) => valid) && "answers", isDone("read_google") && "results", isDone("crawl_site") && "walk"].filter((one) => one !== false);
+  const limits = ["once", "place", "databases", isDone("probe_site") && "bots", read > 0 && "model"].filter((one) => one !== false);
   return (
     <Panel variant="plain" title={t("report.method")} data-testid="report-method">
       <div className="grid gap-8 text-sm">
         <section className="grid max-w-2xl gap-2">
           <h3 className="font-medium">{t("report.how")}</h3>
-          <p>{t("report.tools")}</p>
-          <p>{t("report.repeated", { count: questions })}</p>
-          <p>{reader ? t("report.reader", { model: reader.model, version: reader.promptVersion }) : t("report.noReader")}</p>
+          <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
+          <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
+          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
         <section className="grid max-w-2xl gap-2" data-testid="engines">
@@ -237,7 +256,7 @@ function Method({ data, questions, t }: { data: Analysis | null; questions: numb
         </section>
         <section className="grid max-w-2xl gap-2">
           <h3 className="font-medium">{t("report.limits")}</h3>
-          <ul className="grid list-disc gap-2 pl-5 marker:text-muted-foreground">{(["once", "place", "databases", "bots", "model"] as const).map((one) => <li key={one}>{t(`report.limit.${one}`)}</li>)}</ul>
+          <ul className="grid list-disc gap-2 pl-5 marker:text-muted-foreground">{limits.map((one) => <li key={one}>{t(`report.limit.${one}`)}</li>)}</ul>
         </section>
       </div>
     </Panel>

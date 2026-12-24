@@ -15,8 +15,9 @@ export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
   units: () => ["score"],
   async run(_, { siteId, runId }) {
     const [own] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, runId));
-    const scored = own?.kind === "trial" || own?.kind === "point_zero" ? runId : await lastMeasured(siteId);
-    return (scored && (await scoring(siteId, scored, deps))) || undefined;
+    const isMeasured = own?.kind === "trial" || own?.kind === "point_zero";
+    const scored = isMeasured ? runId : await lastMeasured(siteId);
+    return (scored && (await scoring(siteId, scored, deps, !isMeasured))) || undefined;
   },
 });
 

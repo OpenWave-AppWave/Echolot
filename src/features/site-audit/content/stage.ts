@@ -18,7 +18,7 @@ export async function contentNow(siteId: string, { wrongStatements, openDisagree
   if (!found) return null;
   const { proofs, firms } = found;
   const { answers } = found.content;
-  const content = { ...found.content, answers: answers && heldNow(answers, { said: await wrongStatements(siteId, last.id), disagreements: runId ? answers.disagreements : await openDisagreements(siteId) }) };
+  const content = { ...found.content, answers: answers && heldNow(answers, { said: await wrongStatements(siteId, last.id, !!runId), disagreements: runId ? answers.disagreements : await openDisagreements(siteId) }) };
   const [understanding, citation] = [understandingChecks(content), citationChecks(content)];
   return { about, run: last, content, proofs, firms, understanding: { checks: sorted(understanding), ...understandingVerdict(content, understanding) }, citation: { checks: sorted(citation), ...citationVerdict(content, citation) } };
 }

@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { loose } from "@/lib/text";
 import { reasonText } from "@/platform/providers/reasons";
 import type { FigureName } from "../analysis/figures";
-import { type Analysis, cellOf } from "../analysis/page";
+import { type Analysis, cellOf, type Claim } from "../analysis/page";
 import { ASKING } from "../platforms";
 import { Amount, cellText, DOMAINS, kindOf, type T } from "./analysis";
 import { DecidedBy, Said, VerdictBadge } from "./reading";
@@ -22,7 +22,7 @@ function othersIn(here: Analysis["report"]["answers"], t: T): string {
   if (!read.length) return t("audit.noData");
   const names = read.flatMap(({ outcome: { list, place } }) => [...new Map(list.filter((_, i) => i + 1 !== place).map((name) => [loose(name), name])).values()]);
   const by = [...Map.groupBy(names, loose).values()].sort((a, b) => b.length - a.length);
-  return by.length ? by.map((same) => `${same[0]}: ${t("analysis.fraction", { hits: same.length, of: read.length })}`).join(", ") : t("report.nobody");
+  return by.length ? by.map((same) => `${same[0]}: ${t("analysis.fraction", { hits: same.length, of: read.length })}`).join(", ") : t(read.some(({ outcome }) => outcome.recommended) ? "report.nobodyElse" : "report.nobody");
 }
 
 /** The figures, then every question on every platform that searches the web. */
@@ -94,36 +94,51 @@ export async function ReportAnswers({ data: { figures, measured, report: { chose
   );
 }
 
+function Claims({ label, rows, language, timeZone, t }: { label: string; rows: Claim[]; language: string; timeZone: string; t: T }) {
+  return (
+    <Table aria-label={label}>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">{t("report.saying")}</TableHead>
+          <TableHead scope="col">{t("report.verdict")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((one) => (
+          <TableRow key={`${one.in[0].answerId} ${one.in[0].key}`}>
+            <TableCell className="h-auto py-3 align-top whitespace-normal">
+              <Said one={one} language={language} />
+              <span className="block text-xs text-muted-foreground">{t("analysis.saidIn", { count: one.in.length, platforms: one.platforms.map((platform) => t(`answers.platform.${platform}`)).join(", ") })}</span>
+            </TableCell>
+            <TableCell className="h-auto py-3 align-top whitespace-normal"><span className="grid justify-items-start gap-1"><VerdictBadge {...one} /><DecidedBy decided={one.decided} timeZone={timeZone} /></span></TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 /** What the answers say of the firm that does not agree with the register, and how much nobody could judge. */
 export async function ReportClaims({ data: { claims, report: { us, answers } }, timeZone }: { data: Analysis; timeZone: string }) {
   const t = await getTranslations();
   const judged = claims.filter(({ verdict }) => verdict);
-  const wrong = judged.filter(({ verdict }) => verdict !== "correct");
+  const wrong = judged.filter(({ verdict }) => verdict === "stale" || verdict === "invented");
+  // Something left out, or said of another firm, is no wrong fact about ours.
+  const others = judged.filter(({ verdict }) => verdict === "incomplete" || verdict === "collision");
+  const correct = judged.length - wrong.length - others.length;
   const open = claims.length - judged.length;
   const isRead = answers.some(({ outcome }) => outcome.standing !== "unread");
   return (
     <Panel variant="plain" title={t("report.wrong")} description={t("report.wrongHelp")} data-testid="report-claims">
       <div className="grid gap-3 text-sm">
-        {!isRead ? <p>{t("audit.noData")}</p> : !claims.length ? <p>{t("analysis.noClaims")}</p> : !wrong.length ? <p>{judged.length ? t("report.noWrong", { count: judged.length }) : t("report.noneJudged")}</p> : (
-          <Table aria-label={t("report.wrong")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">{t("report.saying")}</TableHead>
-                <TableHead scope="col">{t("report.verdict")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {wrong.map((one) => (
-                <TableRow key={`${one.in[0].answerId} ${one.in[0].key}`}>
-                  <TableCell className="h-auto py-3 align-top whitespace-normal">
-                    <Said one={one} language={us.language} />
-                    <span className="block text-xs text-muted-foreground">{t("analysis.saidIn", { count: one.in.length, platforms: one.platforms.map((platform) => t(`answers.platform.${platform}`)).join(", ") })}</span>
-                  </TableCell>
-                  <TableCell className="h-auto py-3 align-top whitespace-normal"><span className="grid justify-items-start gap-1"><VerdictBadge {...one} /><DecidedBy decided={one.decided} timeZone={timeZone} /></span></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        {!isRead ? <p>{t("audit.noData")}</p> : !claims.length ? <p>{t("analysis.noClaims")}</p> : !wrong.length ? <p>{correct ? t("report.noWrong", { count: correct }) : t(judged.length ? "report.noneWrong" : "report.noneJudged")}</p> : (
+          <Claims label={t("report.wrong")} rows={wrong} language={us.language} timeZone={timeZone} t={t} />
+        )}
+        {others.length > 0 && (
+          <section className="grid gap-2">
+            <h3 className="font-medium">{t("report.otherClaims")}</h3>
+            <Claims label={t("report.otherClaims")} rows={others} language={us.language} timeZone={timeZone} t={t} />
+          </section>
         )}
         {open > 0 && <p className="text-text-secondary">{t("report.unjudged", { count: open })}</p>}
       </div>

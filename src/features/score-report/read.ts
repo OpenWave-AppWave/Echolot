@@ -98,7 +98,7 @@ export async function mapOf(siteId: string, runId?: string) {
   if (!about) return null;
   const [states, report, questions] = await Promise.all([
     held ? db.select({ topicId: topicAnswer.topicId, state: topicAnswer.state, quote: topicAnswer.quote, missing: topicAnswer.missing, page: page.address }).from(topicAnswer).leftJoin(page, eq(page.id, topicAnswer.pageId)).where(eq(topicAnswer.runId, held.id)) : [],
-    measured ? reportOf(siteId, measured.id) : null,
+    measured ? reportOf(siteId, measured.id, !!runId) : null,
     measured ? db.select({ id: question.id, topicId: question.topicId, basket: question.basket }).from(question).innerJoin(questionSet, eq(questionSet.id, question.questionSetId)).innerJoin(run, eq(run.questionSetId, questionSet.id)).where(eq(run.id, measured.id)).orderBy(asc(question.position)) : [],
   ]);
   return {

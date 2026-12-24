@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, firm, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, firm, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import ReportPage from "./page";
 
@@ -80,13 +80,15 @@ describe("[W8c] the report of point zero", () => {
     expect(order).toEqual(order.toSorted((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(0);
     // Who is recommended instead never names the firm itself, and a platform without an answer has no data, not a zero.
+    expect(text).toContain("Who else is recommended");
     expect(text).toMatch(/ChatGPT 1 of 3 Rywal: 3 of 3 Gemini no data missing: 3 no data/);
   });
 
-  it("quotes a wrong statement word for word beside its verdict, and cuts a very long one at a word", async () => {
+  it("quotes a wrong statement beside its verdict, and cuts a very long one at a word", async () => {
     const { id, runId } = await measured({ quote: LONG });
     const text = await section(id, runId, "summary");
-    expect(text).toContain("ChatGPT says, word for word:");
+    expect(text).toContain("ChatGPT says:");
+    expect(text).not.toContain("word for word");
     expect(text).toContain("żółta jaźń i gęś");
     expect(text).toContain("The quote is cut.");
     expect(text).not.toContain("koniec");
@@ -96,7 +98,7 @@ describe("[W8c] the report of point zero", () => {
   it("plans the tasks as they are now, without the dismissed and the gone ones, each with its evidence and phase", async () => {
     const { id, runId } = await measured();
     const text = await html(id, runId).then((all) => plain(all.split('data-testid="report-plan"')[1].split('data-testid="report-not-checked"')[0]));
-    for (const said of ["Quick wins, up to 2 weeks", "Foundation, up to 6 weeks", "Ongoing work", "/otwarte", "/zrobione", "To do", "Done", `Evidence: ${en.audit.checks.title.name}`, "Code of the website"]) expect(text, said).toContain(said);
+    for (const said of ["Quick wins, up to 2 weeks", "Foundation, up to 6 weeks", "Ongoing work", "/otwarte", "/zrobione", "To do", "Done", `Confirmed: ${en.audit.checks.title.name}`, "Code of the website"]) expect(text, said).toContain(said);
     expect(text).not.toMatch(/odrzucone|zniknelo/);
   });
 
@@ -115,6 +117,98 @@ describe("[W8c] the report of point zero", () => {
   it("holds each question of the run in five columns", async () => {
     const { id, runId } = await measured();
     expect(await section(id, runId, "report-map")).toMatch(/Kto naprawi ekspres\? Not answered 1 of 3 answers rywal\.example: 3 of 3 none/);
+  });
+
+  it("says who else is recommended: nobody else when only we are, and nobody when nobody is", async () => {
+    const { id, runId } = await measured();
+    await db.update(answerReading).set({ recommended: [{ name: "Example", quote: "Example" }] }).where(eq(answerReading.treatment, "described"));
+    await db.update(answerReading).set({ recommended: [] }).where(eq(answerReading.treatment, "not_named"));
+    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT 1 of 3 nobody else Gemini/);
+    await db.update(answerReading).set({ recommended: [] });
+    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT 1 of 3 nobody Gemini/);
+  });
+
+  it("counts the first sentence as the figures do, and leaves out nothing without saying so", async () => {
+    const { id, runId } = await measured();
+    expect(await section(id, runId, "summary")).toContain("Assistants recommend the firm in 1 of 3 answers to buying questions. They name it in 1 of these 3 answers.");
+    await db.delete(answerReading).where(eq(answerReading.treatment, "described"));
+    const text = await section(id, runId, "summary");
+    expect(text).toContain("Too few answers to buying questions could be counted to say how often assistants recommend the firm. Counted: 2.");
+    expect(text).toContain("None of the answers that could be counted speaks of the firm, so there is nothing to quote. Counted: 2.");
+    expect(text).toContain("Answers left out: unread: 1.");
+    expect(text).not.toMatch(/recommend the firm in/);
+  });
+
+  it("the third sentence speaks of now, with the points of point zero", async () => {
+    const { id, runId } = await measured();
+    expect(await section(id, runId, "summary")).toMatch(/The first task now: “.*” \(\/otwarte\)\. It belongs to stage 3, “Open to bots”, which had 1 of 3 points at point zero\./);
+  });
+
+  it("tasks that wait behind a shut funnel are said to wait, not to be missing", async () => {
+    const { id, runId } = await measured();
+    const shut = STAGES.map((one) => (one.stage === 3 ? { ...one, points: 0 } : one));
+    await db.update(runScore).set({ stages: shut }).where(eq(runScore.runId, runId));
+    await db.update(task).set({ stage: 4 });
+    const text = await section(id, runId, "summary");
+    expect(text).toContain("1 task of stages 4 and 5 will come later. First the website has to be in Google and let the bots in.");
+    expect(text).not.toContain(en.report.noTask);
+    await db.update(task).set({ state: "dismissed" }).where(eq(task.state, "open"));
+    expect(await section(id, runId, "summary")).toContain(en.report.noTask);
+  });
+
+  it("a guess is never printed as evidence, and a confirmed reason comes before it", async () => {
+    const { id, runId } = await measured();
+    const flaw = (code: string, state: string) => ({ code, state, routes: [], details: {}, rawId: null });
+    const decide = (...decided: object[]) => db.update(runScore).set({ stages: STAGES.map((one) => (one.stage === 3 ? { ...one, decided } : one)) }).where(eq(runScore.runId, runId));
+    await decide(flaw("noindex", "maybe"));
+    expect(await section(id, runId, "report-score")).toContain(`To confirm: ${en.audit.checks.noindex.name}`);
+    await decide(flaw("noindex", "maybe"), flaw("title", "wrong"));
+    expect(await section(id, runId, "report-score")).toContain(`Confirmed: ${en.audit.checks.title.name}`);
+
+    const reason = (code: string, evidence: "confirmed" | "hypothesis") => ({ code, stage: 3, details: {}, evidence, tool: "read_website" as const, measuredAt: new Date().toISOString(), rawResponseId: null });
+    const plan = async () => plain((await html(id, runId)).split('data-testid="report-plan"')[1].split('data-testid="report-not-checked"')[0]);
+    await db.update(task).set({ reasons: [reason("noindex", "hypothesis")] });
+    expect(await plan()).toContain(`To confirm: ${en.audit.checks.noindex.name}`);
+    expect(await plan()).not.toContain("Confirmed:");
+    await db.update(task).set({ reasons: [reason("noindex", "hypothesis"), reason("title", "confirmed")] });
+    expect(await plan()).toContain(`Confirmed: ${en.audit.checks.title.name}`);
+  });
+
+  it("keeps what is incomplete or about another firm apart from the wrong facts", async () => {
+    const { id, runId } = await measured();
+    const [{ readingId }] = await db.select({ readingId: answerStatement.readingId }).from(answerStatement);
+    await db.update(answerStatement).set({ verdict: "correct", unchecked: null });
+    await db.insert(answerStatement).values((["incomplete", "collision"] as const).map((verdict, i) => ({ readingId, position: i + 2, type: "price" as const, quote: "Polecam Rywal", value: `fakt ${verdict}`, priceOf: "firm" as const, verdict })));
+    const text = plain((await html(id, runId)).split('data-testid="report-claims"')[1].split('data-testid="report-sources"')[0]);
+    expect(text).toContain("The checked facts agree with the register: 1.");
+    expect(text).toMatch(/Incomplete, or about another firm .*fakt collision.*fakt incomplete/);
+  });
+
+  it("[R.10] names the assistants that were not asked, the answers nobody read and the stages without points", async () => {
+    const { id, runId } = await measured();
+    const unseen = async () => plain((await html(id, runId)).split('data-testid="report-not-checked"')[1].split('data-testid="report-method"')[0]);
+    await db.insert(runPlatform).values({ runId, platform: "perplexity", state: "not_asked", reason: "language_not_supported", language: "pl" });
+    await db.delete(answerReading).where(eq(answerReading.treatment, "described"));
+    await db.update(runScore).set({ score: null, stages: STAGES.map((one) => (one.stage === 2 ? { ...one, points: null } : one)) });
+    const text = await unseen();
+    for (const said of [`Perplexity: not asked. Reason: ${en.runs.reasons.language_not_supported}.`, "Gemini: answers that did not come, 3 of 3.", "ChatGPT: answers that nobody read, 1 of 3.", "Claude: not asked, because the measurement ended before it.", "Stage 2: Among the candidates"]) expect(text, said).toContain(said);
+    await db.delete(runScore);
+    expect(await unseen()).toContain(en.report.nothingScored);
+  });
+
+  it("the method says only what happened in this run", async () => {
+    const { id, runId } = await measured();
+    const method = async () => plain((await html(id, runId)).split('data-testid="report-method"')[1]);
+    const before = await method();
+    expect(before).toContain("Collected through DataForSEO: the answers.");
+    expect(before).toContain("Answers read: 3 of 3, by the model example/reader, instruction version 1.");
+    for (const never of [en.report.reread, en.report.fromMemory, en.report.limit.bots, "the search results", "the walk through"]) expect(before).not.toContain(never);
+    await db.insert(runStep).values(["read_google", "crawl_site", "reread_site", "probe_site"].map((key, position) => ({ runId, key, position, status: "done" as const })));
+    await db.insert(runPlatform).values({ runId, platform: "claude_memory", state: "ready", language: "pl" });
+    const after = await method();
+    for (const said of ["Collected through DataForSEO: the answers, the search results, and the walk through the website.", en.report.reread, en.report.fromMemory, en.report.limit.bots]) expect(after, said).toContain(said);
+    await db.delete(answerReading);
+    expect(await method()).toContain(en.report.noReader);
   });
 
   it("without competitors, answers or a score says why, and never a zero", async () => {

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, mentionData, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, mentionData, page, pageReading, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
 import { lastAnswered } from "./versions";
@@ -163,4 +163,42 @@ it("[W4b] the kind of a website that Google showed for this site can be correcte
   expect(await typeDomain(other.siteId, other.by, { host: "katalog.example", type: "directory" })).toEqual({ ok: false, error: "not_found" });
   expect(await typeDomain(one.siteId, one.by, { host: "katalog.example", type: "directory" })).toEqual({ ok: true });
   expect(await db.select({ type: sourceDomain.type, typedBy: sourceDomain.typedBy }).from(sourceDomain)).toEqual([{ type: "directory", typedBy: "member" }]);
+});
+
+/** An analysis that ended after point zero: another model read the same answers, and the website has another title. */
+async function readLater(siteId: string, answers: string[]) {
+  const [{ id: later }] = await db.insert(run).values({ siteId, kind: "analysis", status: "done", createdAt: new Date(Date.now() + 60_000) }).returning({ id: run.id });
+  for (const answerId of answers) await db.insert(answerReading).values({ siteId, answerId, runId: later, model: "example/newer", promptVersion: 2, madeWith: "two", refused: false, treatment: "not_named", quote: null, recommended: [], readAt: new Date(Date.now() + 60_000) });
+  return later;
+}
+
+it("[W8c] a later reading by another model, with another title on the website, leaves the report of point zero as it was", async () => {
+  const { by, siteId, runId, answers } = await read("reread.example", [OURS, { ...OURS, repetition: 2 }, { ...OURS, repetition: 3 }]);
+  const address = "/oferta";
+  await db.insert(answerSource).values({ answerId: answers[0], position: 1, url: `https://reread.example${address}`, host: "reread.example", title: "Naprawa ekspresów", cited: true });
+  const [{ id: pageId }] = await db.insert(page).values({ siteId, address, kind: "offer", studied: true }).returning({ id: page.id });
+  const titled = (of: string, title: string, at = new Date()) => db.insert(pageReading).values({ siteId, runId: of, pageId, address, how: "html" as const, title, at });
+  await titled(runId, "Naprawa ekspresów");
+  const before = (await analysisOf(siteId, runId))!;
+  expect(before.report.chosen!.version.model).toBe("example/reader");
+  expect(before.figures.find(({ name }) => name === "titles_fresh")!.searched).toMatchObject({ fraction: { hits: 1, of: 1 } });
+
+  await titled(await readLater(siteId, answers), "Serwis i przeglądy", new Date(Date.now() + 60_000));
+  // The screen speaks of the website and the answers as they are read now.
+  const now = (await analysisOf(siteId))!;
+  expect(now.report.chosen!.version.model).toBe("example/newer");
+  expect(now.figures.find(({ name }) => name === "titles_fresh")!.searched).toMatchObject({ fraction: { hits: 0, of: 1 } });
+  const after = (await analysisOf(siteId, runId))!;
+  expect(after).toEqual(before);
+
+  // The word of a person counts in both.
+  await decide(siteId, by, { statements: after.claims[0].in, verdict: "correct" });
+  expect((await analysisOf(siteId, runId))!.claims[0]).toMatchObject({ verdict: "correct", decided: {} });
+});
+
+it("[W8c] a point zero that no model could read speaks through the first run that read it", async () => {
+  const { siteId, runId, answers } = await read("unread.example", [{ ...OURS, unread: true }]);
+  expect((await analysisOf(siteId, runId))!.report.chosen).toBeNull();
+  await readLater(siteId, answers);
+  expect((await analysisOf(siteId, runId))!.report).toMatchObject({ isOwn: false, chosen: { version: { model: "example/newer" }, read: 1 } });
 });

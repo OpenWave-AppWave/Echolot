@@ -223,14 +223,21 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
 - Audit zero is measured once for a site, with the approved questions. Its result is point zero, which later results are
   compared with. One that ended in part counts; only one that failed can be started again.
 - A trial run has a score and evidence, and proposes no tasks. Advice starts after audit zero. No trial is made after it.
-- The result begins with three sentences: how often assistants recommend the firm, with one quote; what stops the website;
-  and the first task. Code writes them. The quote stands word for word in a stored answer, a wrong statement first, and a
-  long one is cut at a word. The third sentence names the stage the task belongs to and promises no result.
-- Every figure of the report comes from that one run, whatever was measured later; a correction by a person is counted in.
+- The result begins with three sentences: how often assistants recommend and name the firm, with one quote; what stops the
+  website; and the first task of today. Code writes them. The first counts answers to buying questions with a web search, and
+  says "too few" until one question has three of them. It names the answers left out.
+- The quote is one that code found in a stored answer; spaces, quotation marks and signs of formatting may differ. A wrong
+  statement comes first, and a long one is cut at a word around the wrong value. The third sentence names the stage the task
+  belongs to, with its points at point zero, and promises no result.
+- Every figure of the report comes from that one run: its answers, its reading of them, the titles it read and its score.
+  A later reading, also by another model, changes none of them; a correction by a person is counted in. Only when point zero
+  could read none of its answers does the first later run that reads them speak for it.
   The plan shows the tasks as they are on the day you open it, without the dismissed ones.
 - The plan has three horizons: up to 2 weeks for changes with a real impact and little work, up to 6 weeks for the rest,
-  and ongoing work such as reviews and places on other websites.
-- "What we did not check" is never empty. It lists the checks without a result and the access to ask for.
+  and ongoing work such as reviews and places on other websites. Data of a page that still lacks its prices or facts wait.
+- What is only a guess is marked "To confirm". Facts that are incomplete or about another firm stand apart from wrong ones.
+- "What we did not check" is never empty. It lists the stages without points, the assistants that were not asked and why,
+  the answers that did not come or were not read, the checks without a result and the access to ask for.
 
 ## Where the assistants search
 

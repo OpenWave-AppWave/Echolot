@@ -32,6 +32,14 @@ export function choose(rows: Row[], valid: number): Chosen | null {
   return best ?? null;
 }
 
+/** What a run read itself, whatever read its answers later. One that could read nothing speaks through the first run that did. */
+export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: boolean } {
+  const byRun = Map.groupBy(rows.filter(({ problem }) => !problem).toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime()), (one) => one.runId);
+  const isOwn = byRun.has(runId);
+  const from = isOwn ? runId : (byRun.keys().next().value ?? runId);
+  return { rows: rows.filter((one) => one.runId === from), isOwn };
+}
+
 /** The answers of a run that may be judged, with their readings in every version. */
 export async function readingsOf(runId: string) {
   const answers = await db.select().from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid"))).orderBy(asc(answer.answeredAt), asc(answer.id));
