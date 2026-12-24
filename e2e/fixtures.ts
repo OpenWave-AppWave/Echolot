@@ -81,7 +81,7 @@ export const web = (...args: string[]) => compose(...args, "web");
 
 /** An invented site, made in the database until a screen can add one. */
 export function createSite(host: string) {
-  return sql(`insert into site (host, display_url, brand, country, language) values ('${host}', 'https://${host}', 'Example', 'PL', 'pl') returning id`);
+  return sql(`insert into site (host, display_url, brand, country, language, confirmed_at) values ('${host}', 'https://${host}', 'Example', 'PL', 'pl', now()) returning id`);
 }
 /** Starts the run of three fake steps with the command an operator uses. */
 export const measure = (host: string) => compose("exec", "-T", "web", "node", "cli.mjs", "measure", "--site", host, "--kind", "test");

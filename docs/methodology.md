@@ -15,6 +15,16 @@ some of them. A site can drop out at each step:
 
 The stages work in order. The lowest stage counted from the top is the bottleneck, and work starts there.
 
+## What a site says about itself
+
+- The home page, the offer, about, pricing and one post are read, chosen from the site map and the menu.
+- A page is read without JavaScript and with it. Words that appear only with JavaScript do not reach most assistants' bots.
+- A fact counts only when its sentence is on the page, word for word. A number that is not in that sentence is dropped.
+- Two different prices, times, opening hours or phone numbers for one thing are a contradiction and are shown side by side.
+- "Not on the website" is said only when every page that should have been read was read.
+- What a language model proposes about the firm is a proposal until a person confirms it.
+- Competitors are the firms that Google shows for the services, with the count of searches where each one appeared.
+
 ## How answers are measured
 
 - The set of questions is approved once and frozen. A changed set is a new version; versions are never mixed.

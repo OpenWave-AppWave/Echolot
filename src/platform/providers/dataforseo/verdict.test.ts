@@ -84,6 +84,28 @@ it("[R.4] an answer that can only repeat our place has to repeat it", () => {
   for (const data of [null, {}, { location_code: 2616 }, { language_code: "pl" }]) expect(said(data)).toMatchObject({ state: "wrong_place", code: "place_unconfirmed" });
 });
 
+it("[W0.3] [W1.4] what is read about a website asks for that website only, and counts as an answer", () => {
+  const filters = ["domain", "=", "kowalski.example"];
+  const PLACE = { location_code: 2616, language_code: "pl" };
+  const questions = {
+    page_text: { url: "https://kowalski.example/", enable_javascript: false, markdown_view: true },
+    domain_technologies: { target: "kowalski.example" },
+    domain_age: { filters, limit: 1 },
+    listings: { filters, limit: 10 },
+    site_competitors: { target: "kowalski.example", ...PLACE, exclude_top_domains: true, limit: 20 },
+  } as const;
+  for (const [name, parameters] of Object.entries(questions)) {
+    const one = endpoint(name as EndpointName);
+    expect(one.params.safeParse(parameters).success, name).toBe(true);
+    expect(judge({ status_code: 20000, data: parameters, result: [{ ...fixture(name)[0], ...("location_code" in parameters && PLACE) }] }, { endpoint: one, parameters }), name).toMatchObject({ state: "done" });
+    // Without the website the provider would give, and charge for, everybody's rows.
+    for (const key of ["filters", "target", "url"].filter((key) => key in parameters)) expect(one.params.safeParse({ ...parameters, [key]: undefined }).success, name).toBe(false);
+  }
+  expect(endpoint("domain_age").params.safeParse({ filters: ["domain", "like", "%"], limit: 1 }).success).toBe(false);
+  const elsewhere = { ...fixture("site_competitors")[0], ...PLACE, location_code: 2840 };
+  expect(judge({ status_code: 20000, data: questions.site_competitors, result: [elsewhere] }, { endpoint: endpoint("site_competitors"), parameters: questions.site_competitors })).toMatchObject({ state: "wrong_place" });
+});
+
 describe("[D.3] one read serves every receiver", () => {
   it("reads each block the method names", () => {
     const serp = readSerp(answer());

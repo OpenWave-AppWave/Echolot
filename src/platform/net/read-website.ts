@@ -75,7 +75,7 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Require
       signal: stop.signal,
       headers: { host: url.host, "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5", "accept-encoding": "gzip, br, deflate" },
     });
-    request.on("error", (error: NodeJS.ErrnoException) => fail(error.code === "CERT_HAS_EXPIRED" ? "certificate_expired" : isCertificate(error) ? "certificate_invalid" : "website_unreachable"));
+    request.on("error", (error: NodeJS.ErrnoException) => fail(connectionProblem(error)));
     request.on("response", (response) => {
       const { statusCode: status = 0, headers } = response;
       if (status >= 300 && status < 400 && headers.location) return done({ status, headers, text: "" });
@@ -106,7 +106,8 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Require
   }
 }
 
-const isCertificate = ({ code = "" }: NodeJS.ErrnoException) => /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|ALTNAME/.test(code);
+export const connectionProblem = ({ code = "" }: NodeJS.ErrnoException): WebsiteErrorCode =>
+  code === "CERT_HAS_EXPIRED" ? "certificate_expired" : /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|ALTNAME/.test(code) ? "certificate_invalid" : "website_unreachable";
 
 function unpacked(response: Readable, encoding = "identity"): Readable | null {
   const open = { gzip: createGunzip, "x-gzip": createGunzip, br: createBrotliDecompress, deflate: createInflate }[encoding.trim().toLowerCase()];

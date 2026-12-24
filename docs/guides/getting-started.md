@@ -17,11 +17,15 @@ From an empty instance to a colleague who is signed in.
    that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
    form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
    the tool wait for it.
-5. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
+5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
+   (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
+   with the reason for each. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
+   read, or a tool that is not connected, does not stop you: fill in the profile yourself.
+6. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
-6. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
+7. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
    shown once and works for 48 hours.
-7. Your colleague opens the link, types a name and a password, and is signed in.
+8. Your colleague opens the link, types a name and a password, and is signed in.
 
 ## Roles
 
@@ -29,7 +33,7 @@ From an empty instance to a colleague who is signed in.
 |---|---|---|
 | Own name, language, password, sessions | yes | yes |
 | See who is in the team | yes | yes |
-| See sites, download a site's data, start a failed run again | yes | yes |
+| Add sites, change their profile and facts, download a site's data, start a failed run again | yes | yes |
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | See the state and cost of the tools | yes | yes |

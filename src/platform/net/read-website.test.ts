@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GuardError } from "./net-guard";
-import { readWebsite, type WebsiteError } from "./read-website";
+import { connectionProblem, readWebsite, type WebsiteError } from "./read-website";
 
 let answer: RequestListener;
 const asked: { host?: string; url?: string; headers: object }[] = [];
@@ -78,4 +78,16 @@ it("says why nothing was read, and gives up in time", async () => {
   const stop = new AbortController();
   answer = () => stop.abort(new Error("stopped"));
   await expect(readWebsite("https://slow.example/", { signal: stop.signal })).rejects.toThrow("stopped");
+});
+
+it("[W0.1] tells an expired certificate from an invalid one and from silence", () => {
+  const said = (code?: string) => connectionProblem(Object.assign(new Error(), { code }));
+  expect(said("CERT_HAS_EXPIRED")).toBe("certificate_expired");
+  for (const code of ["DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "ERR_TLS_CERT_ALTNAME_INVALID", "CERT_NOT_YET_VALID"]) expect(said(code), code).toBe("certificate_invalid");
+  for (const code of ["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", undefined]) expect(said(code), code).toBe("website_unreachable");
+});
+
+it("leaves out a character that no database takes", async () => {
+  answer = (_, response) => response.end("a\0b");
+  expect((await readWebsite("https://a.example/")).text).toBe("ab");
 });
