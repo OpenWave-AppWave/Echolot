@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* **score-report:** audit zero from start to the printed report ([#27](https://github.com/OpenWave-AppWave/Echolot/issues/27)) ([274388f](https://github.com/OpenWave-AppWave/Echolot/commit/274388f303fae8bd3f5c2b3c9867947ac08603d0))
+
 ## [0.6.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.5.0...v0.6.0) (2026-12-24)
 
 
