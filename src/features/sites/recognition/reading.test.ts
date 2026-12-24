@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inStructuredData, numbersLeft } from "./claims";
 import { linksOf, problemOf, structuredData, titleOf } from "@/lib/html";
-import { pageText } from "./page-text";
+import { pageText } from "@/platform/providers/dataforseo";
 import { contradictions, dataDiffers, ownerQuestions } from "./register";
 import { platformOf } from "./profile";
 import { chooseRoutes, kindOf } from "./routes";

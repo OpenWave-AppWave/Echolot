@@ -10,7 +10,7 @@ import { pauseProvider } from "@/platform/providers/errors";
 import { siteAt } from "@/test/websites/websites";
 import { competitorsOf } from "./competitors";
 import { closeFact, confirmFact, registerOf } from "./facts";
-import { pageText } from "./page-text";
+import { pageText } from "@/platform/providers/dataforseo";
 import { proposalsOf } from "./proposal";
 import { profileOf } from "./profile";
 import { needsJavaScript, readingsOf, usable } from "./readings";

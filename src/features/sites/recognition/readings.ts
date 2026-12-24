@@ -2,21 +2,17 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "@/platform/db/client";
 import { fact, page, pageReading, rawResponse, type ReadingKind, site } from "@/platform/db/schema";
-import { type OwnReading, packedAnswer } from "@/platform/net/visit-website";
+import { type OwnReading, packedAnswer, SITEMAP_BYTES } from "@/platform/net/visit-website";
 import { takeTurn } from "@/platform/net/turn";
-import { type Answer, askNow, storedAnswer } from "@/platform/providers/dataforseo";
+import { type Answer, askNow, isEmpty, OF_THE_WEBSITE, type PageText, pageText, storedAnswer } from "@/platform/providers/dataforseo";
 import { readRaw } from "@/platform/providers/raw-answer";
 import { type StepContext, StepError } from "@/platform/runs/steps";
 import { problemOf, structuredData, titleOf, visibleText } from "@/lib/html";
-import { isEmpty, type PageText, pageText } from "./page-text";
 import { wordCount } from "@/lib/text";
 
 /** Words of a cookie notice or of "please wait". */
 const NOTICE = 100;
 const KEPT = z.object({ address: z.string(), status: z.number(), text: z.string() });
-const MB = 1024 * 1024;
-/** For all sitemaps of one website together: 50 000 addresses are about 8 MB, and eight pages are wanted. */
-export const SITEMAP_BYTES = 20 * MB;
 
 export type Packed = { row: Partial<typeof pageReading.$inferInsert> & { at: Date }; body: Buffer | null; bytes: number };
 /** A visit with everything it got, ready to be stored, so that whatever was concluded can be computed again. */
@@ -38,8 +34,6 @@ export async function visited({ runId }: Pick<Where, "runId">, how: ReadingKind,
   return row && !row.problem ? (KEPT.safeParse(await readRaw(row.rawResponseId, SITEMAP_BYTES * 2)).data ?? null) : null;
 }
 
-/** What the website itself did to the provider's reader; anything else is a trouble of the provider. */
-const OF_THE_WEBSITE = ["page_too_short", "page_not_found", "page_too_slow"];
 type Text = PageText & { callId: string | null; at: Date };
 
 /** The text of a page as the provider reads it. Always a new visit: a stored one would hide what was corrected since. */

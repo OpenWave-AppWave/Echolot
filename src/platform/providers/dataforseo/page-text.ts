@@ -1,12 +1,12 @@
 import { z } from "zod";
-import type { Answer } from "@/platform/providers/dataforseo";
-import { problemOf } from "@/lib/html";
+import type { Answer } from "./calls";
+import { EMPTY_WORDS, problemOf } from "@/lib/html";
 import { evened, numbersIn, wordCount } from "@/lib/text";
 
 const ITEM = z.looseObject({ status_code: z.int().nullish(), page_content: z.unknown().optional(), page_as_markdown: z.string().nullish() });
 
-/** Fewer words than this without JavaScript is a page that shows nothing. */
-const EMPTY_WORDS = 30;
+/** What the website itself did to the provider's reader; anything else is a trouble of the provider. */
+export const OF_THE_WEBSITE = ["page_too_short", "page_not_found", "page_too_slow"];
 /** As much of a page as the model takes; no page a person reads is longer. */
 const MOST_CHARACTERS = 200_000;
 export type PageText = { text: string; statusCode: number | null; words: number; problem: string | null };

@@ -1,3 +1,4 @@
+import { EMPTY_WORDS } from "@/lib/html";
 import { loose } from "@/lib/text";
 
 /** One page as the provider's reader got it, without or with JavaScript. */
@@ -5,8 +6,6 @@ export type Rendered = { status: number | null; problem: string | null; title: s
 /** `hypothesis`: fewer words alone, which a consent notice or a clock makes too. */
 export type Outcome = { state: "same" | "missing" | "fewer_words" | "same_everywhere" | "empty" | "unknown"; headings: string[]; amounts: string[]; words: [number, number] | null };
 
-/** Fewer words than this without JavaScript is a page that shows nothing. */
-const EMPTY = 30;
 const TOLERATED = 0.1;
 const isRead = (one: Rendered | null | undefined): one is Rendered & { words: number } => !!one && !one.problem && one.words !== null;
 
@@ -20,9 +19,9 @@ export function compareRendering(plain: Rendered | null, js: Rendered | null, ot
     return all.filter((one) => !there.has(loose(one)));
   };
   const [headings, amounts] = [lacks(plain.headings, js.headings), plain.amounts && js.amounts ? lacks(plain.amounts, js.amounts) : []];
-  const less = js.words > EMPTY && plain.words < js.words * (1 - TOLERATED);
+  const less = js.words > EMPTY_WORDS && plain.words < js.words * (1 - TOLERATED);
   const gone = { headings, amounts, words };
-  if (plain.words < EMPTY && less) return { state: "empty", ...gone };
+  if (plain.words < EMPTY_WORDS && js.words > 2 * plain.words) return { state: "empty", ...gone };
   const read = others.filter(isRead);
   // The same title everywhere with all the text in place is a slip in the titles, not a page built in the browser.
   if ((less || headings.length > 0) && read.length > 0 && read.every((one) => one.title === plain.title && one.canonical === plain.canonical)) return { state: "same_everywhere", ...gone };

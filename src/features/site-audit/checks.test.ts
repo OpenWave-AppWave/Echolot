@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOTS, checksOf, type Got, type Material, type Route, verdictOf } from "./checks";
+import { BOTS, checksOf, isNoise, listedIn, type Got, type Material, type Route, verdictOf } from "./checks";
 import { type AuditCode, AUDIT_CODES } from "./codes";
 import { pageFacts } from "./page-facts";
 import type { Rendered } from "./rendering";
@@ -14,9 +14,9 @@ const route = (address: string, { head, body, page, ...more }: Partial<Route> & 
 };
 const clean = (more: Partial<Material> = {}): Material => ({
   host: "firm.example", platform: null, languages: 1, logsConnected: false, routes: [route("/"), route("/oferta")],
-  bots: BOTS.map(({ token }) => ({ bot: token, got: got(`${HOME}/`) })), secondPlace: "no_block_seen",
+  bots: BOTS.map(({ token }) => ({ bot: token, got: got(`${HOME}/`) })), secondPlace: { seen: "no_block_seen", rawId: "second" },
   robots: { ...got(`${HOME}/robots.txt`), text: `User-agent: *\nAllow: /\nSitemap: ${HOME}/sitemap.xml` },
-  sitemap: { got: got(`${HOME}/sitemap.xml`), addresses: [`${HOME}/`, `${HOME}/oferta`], index: false },
+  sitemap: { got: got(`${HOME}/sitemap.xml`), total: 2, listed: ["/", "/oferta"], noise: [], noisy: 0, partly: false },
   missing: got(`${HOME}/brak`, { status: 404 }), http: got("http://firm.example/", { final: `${HOME}/`, hops: [{ address: "http://firm.example/", status: 301 }] }),
   otherHost: got("https://www.firm.example/", { final: `${HOME}/` }), files: [{ path: "/llms.txt", got: got(`${HOME}/llms.txt`, { status: 404 }) }], markdown: [], copies: { hosts: [], rawId: null }, ...more,
 });
@@ -69,7 +69,7 @@ it("[W2.5] [C7] names the bots that robots.txt keeps out, with the line that doe
 it("[W2.3] [W2.6] [F8.2] a refusal is a block, a 200 proves nothing, and panels and logs need access", () => {
   const some = clean({ bots: [{ bot: "GPTBot", got: got(`${HOME}/`, { challenge: true }) }, { bot: "bingbot", got: got(`${HOME}/`) }] });
   expect(check(some, "bot_refused")).toMatchObject({ state: "wrong", details: { bots: ["GPTBot"] } });
-  expect(check(clean({ secondPlace: "blocked" }), "bot_refused")).toMatchObject({ state: "wrong", details: { bots: ["GPTBot"], places: 1 } });
+  expect(check(clean({ secondPlace: { seen: "blocked", rawId: "second" } }), "bot_refused")).toMatchObject({ state: "wrong", rawId: "second", details: { bots: ["GPTBot"], places: 1 } });
   expect(stateOf(clean(), "real_bot_access")).toBe("access");
   expect(stateOf(clean(), "cloudflare_training")).toBe("good");
   expect(stateOf(clean({ routes: [route("/", { got: got(`${HOME}/`, { headers: { "cf-ray": "1" } }) })] }), "cloudflare_training")).toBe("access");
@@ -108,13 +108,19 @@ it("[F7.2] title, description, canonical, sitemap and languages", () => {
   const twins = clean({ routes: [route("/", { page: "<title>Firma</title>" }), route("/oferta", { page: "<title>Firma</title>" })] });
   for (const code of ["title", "description", "canonical"] as const) expect(check(twins, code)).toMatchObject({ state: "wrong", routes: ["/", "/oferta"] });
   const sitemap = clean().sitemap!;
-  expect(stateOf(clean({ sitemap: { ...sitemap, addresses: [] } }), "sitemap_missing")).toBe("wrong");
-  expect(stateOf(clean({ sitemap: { got: got(`${HOME}/sitemap.xml`, { status: null, problem: "website_too_slow" }), addresses: [], index: false } }), "sitemap_missing")).toBe("unknown");
+  expect(stateOf(clean({ sitemap: { ...sitemap, total: 0, listed: [] } }), "sitemap_missing")).toBe("wrong");
+  expect(stateOf(clean({ sitemap: { ...sitemap, got: got(`${HOME}/sitemap.xml`, { status: null, problem: "website_too_slow" }), total: 0, listed: [] } }), "sitemap_missing")).toBe("unknown");
   expect(stateOf(clean(robots("User-agent: *\nAllow: /")), "sitemap_unlisted")).toBe("wrong");
-  expect(check(clean({ sitemap: { ...sitemap, addresses: [`${HOME}/`] } }), "sitemap_route_missing")).toMatchObject({ state: "wrong", routes: ["/oferta"] });
-  expect(stateOf(clean({ sitemap: { ...sitemap, index: true, addresses: [`${HOME}/`] } }), "sitemap_route_missing")).toBe("unknown");
+  expect(check(clean({ sitemap: { ...sitemap, listed: ["/"] } }), "sitemap_route_missing")).toMatchObject({ state: "wrong", routes: ["/oferta"] });
+  expect(stateOf(clean({ sitemap: { ...sitemap, partly: true, listed: ["/"] } }), "sitemap_route_missing")).toBe("unknown");
   expect(stateOf(clean({ languages: 2 }), "hreflang_missing")).toBe("wrong");
   expect(stateOf(clean(), "hreflang_missing")).toBeUndefined();
+});
+
+it("a page is in the sitemap by its own or its canonical address, and labels and files there are noise", () => {
+  const routes = [{ address: "/", url: `${HOME}/`, canonical: null }, { address: "/a", url: `${HOME}/a`, canonical: `${HOME}/b` }, { address: "/c", url: `${HOME}/c`, canonical: null }];
+  expect(listedIn([HOME, `${HOME}/b/`], routes)).toEqual(["/", "/a"]);
+  expect(["/tag/kawa/", "/?attachment_id=4", "/a.JPG", "/oferta/tagi"].map((one) => isNoise(HOME + one))).toEqual([true, true, true, false]);
 });
 
 it("[Q.2] addresses: a real 404, https, one step, one host, a canonical that is the page", () => {
@@ -146,7 +152,7 @@ describe("[P.2] WordPress", () => {
     expect(stateOf(wp({ routes: [route("/", { body: data("#a") + data("#b") })] }), "wp_two_firms")).toBe("wrong");
     expect(stateOf(wp({ routes: [route("/", { body: data("#a") + data("#a") })] }), "wp_two_firms")).toBe("good");
     expect(stateOf(wp({ routes: [route("/", { head: '<script src="https://www.googletagmanager.com/gtm.js?id=x"></script>' })] }), "wp_data_by_script")).toBe("maybe");
-    expect(check(wp({ sitemap: { ...clean().sitemap!, addresses: [`${HOME}/`, `${HOME}/tag/kawa/`, `${HOME}/a.jpg`] } }), "wp_sitemap_noise")).toMatchObject({ state: "wrong", details: { count: 2 } });
+    expect(check(wp({ sitemap: { ...clean().sitemap!, noise: [`${HOME}/tag/kawa/`, `${HOME}/a.jpg`], noisy: 2 } }), "wp_sitemap_noise")).toMatchObject({ state: "wrong", details: { count: 2 } });
     expect(stateOf(wp({ routes: [route("/", { page: "<title>x</title><h2>Twoja zgoda na ciasteczka</h2><p>Zaakceptuj</p>" })] }), "wp_consent_wall")).toBe("maybe");
     expect(check(wp({ copies: { hosts: ["staging.firm.example"], rawId: "s" } }), "test_copy")).toMatchObject({ state: "wrong", rawId: "s" });
   });

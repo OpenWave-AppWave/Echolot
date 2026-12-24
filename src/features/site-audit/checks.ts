@@ -22,9 +22,10 @@ export type Material = {
   routes: Route[];
   bots: { bot: Bot; got: Got }[];
   /** The home page under the name of GPTBot from the provider's address. */
-  secondPlace: "blocked" | "no_block_seen" | "unknown" | null;
+  secondPlace: { seen: "blocked" | "no_block_seen" | "unknown"; rawId: string | null } | null;
   robots: (Got & { text: string }) | null;
-  sitemap: { got: Got | null; addresses: string[]; index: boolean } | null;
+  /** `listed`: the studied pages it names. `noise`: addresses that are no pages for a reader. `partly`: there is more than was read. */
+  sitemap: { got: Got; total: number; listed: string[]; noise: string[]; noisy: number; partly: boolean } | null;
   missing: Got | null;
   http: Got | null;
   /** The home page with `www` when the site has none, or without it. */
@@ -39,7 +40,7 @@ export type State = "good" | "wrong" | "maybe" | "access" | "unknown" | "note";
 export type Check = { code: AuditCode; state: State; strength: "strong" | "medium" | "cheap"; details: Record<string, string | number | string[]>; routes: string[]; rawId: string | null };
 
 const MB = 1024 * 1024;
-const isPage = ({ got, facts }: Route): boolean => !!got && !got.problem && got.status === 200 && !!facts;
+const isPage = ({ got, facts }: Route): boolean => !!got && !got.problem && !got.challenge && got.status === 200 && !!facts;
 const asks = (all: Directives[], wanted: (ask: string) => boolean) => all.filter(({ asks: said }) => said.some(wanted)).map(({ of }) => of);
 const same = (a: string, b: string) => a.replace(/\/$/, "") === b.replace(/\/$/, "");
 
@@ -79,7 +80,7 @@ export function checksOf(m: Material): Check[] {
   const browserIn = !!home && isPage(home);
   const kept = m.bots.filter(({ got }) => refused(got));
   if (!browserIn || !m.bots.length) say("bot_refused", "unknown", "strong");
-  else if (kept.length || m.secondPlace === "blocked") say("bot_refused", "wrong", "strong", { rawId: kept[0]?.got.rawId ?? null, details: { bots: kept.length ? kept.map(({ bot }) => bot) : ["GPTBot"], places: Number(kept.length > 0) + Number(m.secondPlace === "blocked") } });
+  else if (kept.length || m.secondPlace?.seen === "blocked") say("bot_refused", "wrong", "strong", { rawId: kept[0]?.got.rawId ?? m.secondPlace?.rawId ?? null, details: { bots: kept.length ? kept.map(({ bot }) => bot) : ["GPTBot"], places: Number(kept.length > 0) + Number(m.secondPlace?.seen === "blocked") } });
   else say("bot_refused", m.bots.every(({ got }) => got.status === 200) ? "good" : "unknown", "strong");
   say("real_bot_access", m.logsConnected ? "note" : "access", "strong");
   if (!home?.got || home.got.status === null) say("cloudflare_training", "unknown", "strong");
@@ -119,18 +120,17 @@ export function checksOf(m: Material): Check[] {
   };
   for (const key of ["title", "description", "canonical"] as const) each(key, "medium", repeats(key));
   const { sitemap } = m;
-  if (!sitemap?.got || (sitemap.got.status === null && sitemap.got.problem)) for (const code of ["sitemap_missing", "sitemap_unlisted", "sitemap_route_missing"] as const) say(code, "unknown", "medium");
+  if (!sitemap || sitemap.got.status === null) for (const code of ["sitemap_missing", "sitemap_unlisted", "sitemap_route_missing"] as const) say(code, "unknown", "medium");
   else {
-    const has = sitemap.got.status === 200 && sitemap.addresses.length > 0;
+    const has = sitemap.got.status === 200 && sitemap.total > 0;
     const { rawId } = sitemap.got;
     say("sitemap_missing", has ? "good" : "wrong", "medium", { rawId });
     if (!has) for (const code of ["sitemap_unlisted", "sitemap_route_missing"] as const) say(code, "unknown", "medium");
     else {
       say("sitemap_unlisted", state === "read" && rules.sitemaps.length ? "good" : state === "read" || state === "none" ? "wrong" : "unknown", "medium", { rawId: file?.rawId ?? rawId });
-      const listed = new Set(sitemap.addresses.map((address) => address.replace(/\/$/, "")));
-      const absent = m.routes.filter(({ url, facts }) => !listed.has(url.replace(/\/$/, "")) && !(facts?.canonical && listed.has(facts.canonical.replace(/\/$/, ""))));
-      // An index was read in part only, so what it lacks is not known.
-      say("sitemap_route_missing", !absent.length ? "good" : sitemap.index ? "unknown" : "wrong", "medium", { rawId, routes: sitemap.index ? [] : absent.map(({ address }) => address) });
+      const absent = m.routes.filter(({ address }) => !sitemap.listed.includes(address));
+      // Only a part of it was read, so what it lacks is not known.
+      say("sitemap_route_missing", !absent.length ? "good" : sitemap.partly ? "unknown" : "wrong", "medium", { rawId, routes: sitemap.partly ? [] : absent.map(({ address }) => address) });
     }
   }
   if (m.languages > 1) each("hreflang_missing", "medium", ({ facts }) => facts.counts.hreflang === 0);
@@ -153,9 +153,8 @@ export function checksOf(m: Material): Check[] {
     say("wp_noindex_everywhere", pages.length === 0 ? "unknown" : pages.length > 1 && pages.every((route) => out(route as Route & { facts: PageFacts }).includes("robots")) ? "wrong" : "good", "strong", { rawId: pages[0]?.got!.rawId, routes: [] });
     each("wp_two_firms", "medium", ({ facts }) => new Set(facts.firms.filter(Boolean)).size > 1);
     each("wp_data_by_script", "medium", ({ facts }) => facts.tagManager && !facts.types.length, () => ({}), "maybe");
-    const noise = (sitemap?.addresses ?? []).filter((address) => /\/(?:tag|attachment)\/|[?&]attachment_id=|\.(?:jpe?g|png|webp|pdf)$/i.test(address));
-    const wrongRoutes = pages.filter((route) => sitemap?.addresses.some((address) => same(address, route.url)) && (route.got!.hops.length > 0 || out(route as Route & { facts: PageFacts }).length > 0));
-    say("wp_sitemap_noise", !sitemap?.addresses.length ? "unknown" : noise.length || wrongRoutes.length ? "wrong" : "good", "medium", { rawId: sitemap?.got?.rawId, details: noise.length ? { files: noise.slice(0, 5), count: noise.length } : {}, routes: wrongRoutes.map(({ address }) => address) });
+    const wrongRoutes = pages.filter((route) => sitemap?.listed.includes(route.address) && (route.got!.hops.length > 0 || out(route as Route & { facts: PageFacts }).length > 0));
+    say("wp_sitemap_noise", !sitemap?.total ? "unknown" : sitemap.noisy || wrongRoutes.length ? "wrong" : sitemap.partly ? "unknown" : "good", "medium", { rawId: sitemap?.got.rawId, details: sitemap?.noisy ? { files: sitemap.noise, count: sitemap.noisy } : {}, routes: wrongRoutes.map(({ address }) => address) });
     each("wp_consent_wall", "medium", ({ facts }) => facts.words < 120 && facts.headings.some((one) => /cookie|ciastecz|zgod[ay]|consent/i.test(one)), () => ({}), "maybe");
   }
   if (m.platform === "nextjs") {
@@ -179,6 +178,14 @@ export function checksOf(m: Material): Check[] {
 
 /** `null`: the website could not be reached, so nobody knows. */
 export type StageVerdict = "works" | "partial" | "gap" | "needs_access" | null;
+/** The address of a studied page in a sitemap, by its own address or its canonical one. */
+export const listedIn = (addresses: string[], routes: { address: string; url: string; canonical: string | null }[]) => {
+  const there = new Set(addresses.map((one) => one.replace(/\/$/, "")));
+  return routes.filter(({ url, canonical }) => [url, canonical].some((one) => one && there.has(one.replace(/\/$/, "")))).map(({ address }) => address);
+};
+/** Files, labels and pages of attachments, which WordPress puts there by itself. */
+export const isNoise = (address: string) => /\/(?:tag|attachment)\/|[?&]attachment_id=|\.(?:jpe?g|png|webp|pdf)$/i.test(address);
+
 export function verdictOf(m: Material, checks: Check[]): { verdict: StageVerdict; first: AuditCode | null } {
   const home = m.routes.find(({ kind }) => kind === "home");
   const is = (code: AuditCode) => checks.find((one) => one.code === code)?.state === "wrong";

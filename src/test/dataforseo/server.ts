@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
-import { answerAs, readAs, siteAt, siteNamed } from "../websites/websites.ts";
+import { answerAs, readAs, siteAt, siteNamed, visitAs } from "../websites/websites.ts";
 
 // A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
@@ -116,7 +116,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if ("location_code" in first && !("location_name" in first)) Object.assign(first, { location_code: data.location_code, language_code: data.language_code });
     if ("keyword" in first) first.keyword = decoded(String(data.keyword));
     if (name === "site_phrases" || name === "site_competitors") first.target = data.target;
-    if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()) };
+    if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()), ...visitAs(String(data.url), data.enable_javascript === true, String(data.custom_user_agent ?? "")) };
     const items = first.items as Record<string, unknown>[];
     if (["phrase_overview", "ai_volume", "phrase_trend"].includes(name)) {
       const phrases = data.keywords as string[];

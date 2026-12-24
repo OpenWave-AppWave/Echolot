@@ -71,6 +71,9 @@ export const languageOf = (html: string) => /<html\b[^<>]{0,1000}?\slang\s*=\s*[
 export const READING_PROBLEMS = ["reader_refused", "page_not_found", "page_broken"] as const;
 type ReadingProblem = (typeof READING_PROBLEMS)[number];
 
+/** Fewer words than this without JavaScript is a page that shows nothing. */
+export const EMPTY_WORDS = 30;
+
 const CHALLENGE = /just a moment|checking your browser|verify(?:ing)? (?:that )?you are (?:a )?human|enable javascript and cookies|attention required|cf-chl|(?:complete|solve|rozwiąż) (?:the |a )?captcha/i;
 
 /** Why a reading may not be used, or null. A page that asks "are you human" is not the website, whatever it says. */
