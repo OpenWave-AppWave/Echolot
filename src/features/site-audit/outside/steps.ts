@@ -200,7 +200,7 @@ const readFirms: StepDefinition = {
 const FILMS = ["youtube.com", "youtu.be", "vimeo.com"];
 const isFilm = (host: string) => FILMS.some((one) => host === one || host.endsWith(`.${one}`));
 /** Around a listing, in kilometres. */
-export const RADIUS = 20;
+const RADIUS = 20;
 const FILM_SERVICES = 3;
 /** A name with the quotation marks that make it one, as the provider's search in texts takes it. */
 const exactly = (name: string) => `"${name.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200)}"`;

@@ -71,7 +71,7 @@ export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdic
 /** Whether a place on the map or in the panel is ours, by what the live results tell of it. */
 const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us) === true || (!!cid && ids.has(cid));
 const idsOf = (listings: Listing[]) => new Set(listings.flatMap(({ id }) => id ?? []));
-export const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
+const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
 
 export type Place = { phrase: string; /** Null: the phrase was not read. */ got: Results | null; at: Date | null; rawId: string | null; rank: number | null; page: string | null; onMap: boolean | null; isTen: boolean; isHit: boolean };
 /** Where the firm stands for each phrase that was to be read. */
@@ -87,7 +87,7 @@ export function placesOn(m: Outside): Place[] {
   });
 }
 
-export type Range = "1-3" | "4-10" | "11-20" | "beyond";
+type Range = "1-3" | "4-10" | "11-20" | "beyond";
 export const rangeOf = (rank: number | null): Range => (rank === null || rank > 20 ? "beyond" : rank <= 3 ? "1-3" : rank <= 10 ? "4-10" : "11-20");
 
 /** Rankings, directories and marketplaces are one thing for a firm: none of them is a page it could put up as its offer. */
@@ -106,7 +106,7 @@ export function mainKind(m: Outside, got: Results): { kind: ResultKind | null; k
 
 /** Websites where a firm has a profile or an entry, and where another firm's title with our name is no other firm. */
 const AROUND: ResultKind[] = ["social", "reviews", "list", "marketplace", "forum", "article"];
-export function profilesOf(m: Outside) {
+function profilesOf(m: Outside) {
   const read = m.pages.flatMap(({ facts }) => (facts?.profiles ? [facts] : []));
   const [sameAs, linked] = [new Set(read.flatMap(({ profiles }) => profiles!.map(pageOf))), new Set(read.flatMap(({ outside }) => (outside ?? []).map(pageOf)))];
   const seen = [m.brand, m.brandService].flatMap((got) => firstTen(got?.facts ?? ({ organic: [] } as unknown as Results)));

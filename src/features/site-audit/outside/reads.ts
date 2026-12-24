@@ -80,7 +80,7 @@ const GAP = z.looseObject({ keyword_data: z.looseObject({ keyword: z.string(), k
 export const readGap = (answer: Answer<"phrase_gap">) => rowsOf(answer, GAP).map(({ keyword_data: { keyword, keyword_info: info, search_intent_info: intent }, first_domain_serp_element: at }) => ({ phrase: cut(keyword)!, volume: info?.search_volume ?? null, intent: cut(intent?.main_intent), rank: at?.rank_group ?? null, url: cut(at?.url, 2000) }));
 
 /** Links from domains with a higher score look like spam. A starting value, and the only place that says it. */
-export const MOST_SPAM = 30;
+const MOST_SPAM = 30;
 const TOTAL = z.looseObject({ total_count: number, items: z.array(z.unknown()).nullish() });
 /** `isWhole`: every row there is was given, so what is counted here is the number and not "at least". */
 const isWhole = (answer: Answer) => {

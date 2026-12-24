@@ -2,7 +2,7 @@ import { kindOf } from "@/lib/routes";
 import type { SourceType } from "@/platform/db/answer-kinds";
 
 /** What stands behind one result of a search. */
-export const RESULT_KINDS = ["offer", "pricing", "article", "list", "marketplace", "reviews", "forum", "social"] as const;
+const RESULT_KINDS = ["offer", "pricing", "article", "list", "marketplace", "reviews", "forum", "social"] as const;
 export type ResultKind = (typeof RESULT_KINDS)[number];
 export type HostType = { type: SourceType | null; typedBy: "rule" | "model" | "member" };
 
