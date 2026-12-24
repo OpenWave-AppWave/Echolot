@@ -1,24 +1,31 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { accountEvent, appSetting, providerCall, providerError } from "@/platform/db/schema";
+import { accountEvent, appSetting, modelCall, providerCall, providerError } from "@/platform/db/schema";
 import { connection, monthCosts, removeLogin, resume } from "@/platform/providers/dataforseo";
+import * as openrouter from "@/platform/providers/openrouter";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
+import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
 import { newSite } from "@/test/sites";
 import { must, person, signedIn, step } from "./fixtures";
-import { askTool, resumeDataforseo, saveDataforseo, skipTools, toolsWait } from "./tools";
+import { askOpenrouter, askTool, resumeDataforseo, resumeOpenrouter, saveDataforseo, saveOpenrouter, skipTools, toolsWait } from "./tools";
 
 const fake = await startFake();
+const models = await startFakeModels();
 beforeEach(async () => {
   vi.stubEnv("DATAFORSEO_TEST_URL", fake.url);
   vi.stubEnv("DATAFORSEO_LOGIN", undefined);
   vi.stubEnv("DATAFORSEO_PASSWORD", undefined);
+  vi.stubEnv("OPENROUTER_TEST_URL", models.url);
+  vi.stubEnv("OPENROUTER_API_KEY", undefined);
   fake.control({ reset: true });
+  models.control({ reset: true });
   await db.delete(providerError);
   await db.delete(appSetting);
 });
 afterAll(async () => {
   await fake.close();
+  await models.close();
   await db.$client.end();
 });
 
@@ -128,4 +135,94 @@ it("the costs of 100,000 calls are counted in under a second", async () => {
   expect(Number(costs.total) - Number(before.total)).toBeCloseTo(120, 4);
   expect(costs.sites.find((site) => site.siteId === siteId)).toMatchObject({ calls: 100_000 });
   expect(await db.$count(providerCall, eq(providerCall.siteId, siteId))).toBe(100_000);
+});
+
+const choice = { reading: MODEL.id, writing: null };
+
+it("[K.1] stores a key and models that answer, the key sealed, and tells who did it; work that stood still goes on", async () => {
+  const admin = await person("admin");
+  await db.insert(providerError).values({ provider: "openrouter", code: "not_connected", pausedAt: new Date() });
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice, writing: SMALL.id }, await signedIn(admin), admin.password));
+  expect(await toolsWait()).toBe(false);
+  const state = await openrouter.connection();
+  expect(state).toMatchObject({ from: "settings", stored: { by: "admin", key: true }, reading: MODEL, writing: SMALL, paused: null, lastError: null });
+  expect(models.asked.map(({ model }) => model)).toEqual([MODEL.id, SMALL.id]);
+  expect(await askOpenrouter()).toEqual({ ok: true, left: 12.5 });
+  const everything = JSON.stringify([state, await db.select().from(appSetting), await db.select().from(accountEvent), await db.select().from(modelCall)]);
+  expect(everything).not.toContain(FAKE_KEY);
+  expect(await db.select({ type: accountEvent.type, detail: accountEvent.detail }).from(accountEvent).where(eq(accountEvent.actorId, admin.id))).toEqual([{ type: "tool_saved", detail: "openrouter" }]);
+});
+
+it("[K.1] a refused key or model, a member and a wrong own password store nothing, and what worked still works", async () => {
+  const [admin, member] = [await person("admin"), await person("member", "member")];
+  const by = await signedIn(admin);
+  expect(await saveOpenrouter(choice, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "not_connected" });
+  expect(await saveOpenrouter({ key: "invented-wrong", ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "key_refused" });
+  expect(await saveOpenrouter({ key: FAKE_KEY, reading: "example/keeps-data", writing: null }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "model_unavailable", model: "example/keeps-data" });
+  // Nothing was paid so far.
+  expect(models.asked).toEqual([]);
+  models.control({ replies: [{ status: 503 }] });
+  expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "no_private_provider", model: MODEL.id });
+  expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(member), member.password)).toEqual({ ok: false, error: "unauthorized" });
+  expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, by, "not mine")).toEqual({ ok: false, error: "wrong_password" });
+  expect(await db.$count(appSetting)).toBe(0);
+  expect(await db.$count(providerError)).toBe(0);
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, by, admin.password));
+  expect(await saveOpenrouter({ key: "invented-wrong", reading: SMALL.id, writing: null }, by, admin.password)).toMatchObject({ detail: "key_refused" });
+  expect(await openrouter.connection()).toMatchObject({ from: "settings", reading: MODEL });
+});
+
+it("[K.1] a model alone is changed without the password and is asked first; the key stays", async () => {
+  const admin = await person("admin");
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
+  must(await saveOpenrouter({ reading: SMALL.id, writing: null }, await signedIn(admin), ""));
+  expect((await openrouter.current())).toMatchObject({ key: FAKE_KEY, reading: SMALL });
+  expect(models.asked.at(-1)?.model).toBe(SMALL.id);
+  // A key from the server wins, and the models are still chosen here.
+  vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+  must(await saveOpenrouter(choice, await signedIn(admin), ""));
+  expect(await openrouter.connection()).toMatchObject({ from: "server", reading: MODEL });
+});
+
+it("[K.2] removing forgets the key, keeps the models, and does not bring the first screen back", async () => {
+  const admin = await person("admin");
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
+  must(await step(admin, openrouter.removeKey));
+  expect(await openrouter.connection()).toMatchObject({ from: null, stored: { key: false }, reading: MODEL });
+  expect(JSON.stringify(await db.select().from(appSetting))).toContain('\\"sealed\\":null');
+  expect(await askOpenrouter()).toBeNull();
+  expect(await toolsWait()).toBe(false);
+});
+
+it("[S.3] resuming the model checks the key, its limit and the name of the model first, for free", async () => {
+  const admin = await person("admin");
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
+  models.control({ reset: true, left: 0 });
+  await db.insert(providerError).values({ provider: "openrouter", code: "key_limit", pausedAt: new Date() });
+  const resumed = async (seen: string) => resumeOpenrouter(await signedIn(admin), seen);
+  expect(await resumed("key_limit")).toMatchObject({ detail: "key_limit" });
+  models.control({ keyStatus: 401 });
+  expect(await resumed("key_limit")).toMatchObject({ detail: "key_refused" });
+  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  expect(await resumed("key_limit")).toMatchObject({ detail: "model_changed", model: MODEL.id });
+  models.control({});
+  expect(await resumed("no_credits")).toEqual({ ok: false, error: "pause_changed" });
+  expect((await openrouter.connection()).paused).toMatchObject({ code: "key_limit" });
+  must(await resumed("key_limit"));
+  expect((await openrouter.connection()).paused).toBeNull();
+  expect(models.asked).toEqual([]);
+});
+
+it("[L.1] a model that another one answers for is not resumed but saved again, and then works under its new name", async () => {
+  const admin = await person("admin");
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
+  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  await db.insert(providerError).values({ provider: "openrouter", code: "model_changed", pausedAt: new Date() });
+  expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_changed" });
+  must(await saveOpenrouter(choice, await signedIn(admin), ""));
+  expect(await openrouter.connection()).toMatchObject({ reading: { canonical: "anthropic/claude-sonnet-5.6-20270101" }, paused: null });
+  // One that left the list has to be replaced.
+  await db.update(appSetting).set({ value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) }).where(eq(appSetting.name, "openrouter"));
+  vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+  expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_unavailable", model: "example/left" });
 });

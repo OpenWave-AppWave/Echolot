@@ -23,7 +23,7 @@ Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
 2. Uruchom `docker compose up --build -d --wait`.
 3. Załóż konto: `docker compose exec web node cli.mjs create-member --email ty@example.com --name "Imię Nazwisko"`.
 4. Otwórz <http://localhost:3004> i zaloguj się. Działają konta, role, ustawienia, lista stron i połączenie
-   z DataForSEO. Dodawanie strony na ekranie będzie następne.
+   z DataForSEO i OpenRouter. Dodawanie strony na ekranie będzie następne.
 
 Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md), polecenia:
 [docs/reference/cli.md](docs/reference/cli.md), zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:

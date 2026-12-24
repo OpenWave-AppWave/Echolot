@@ -77,7 +77,7 @@ function whileHeld<T>({ id, siteId, lease }: Claimed, work: (tx: Tx) => Promise<
 async function executeStep(claimed: Claimed, step: Step, definition: StepDefinition, context: StepContext, timing: Timing) {
   const { siteId, id: runId } = claimed;
   const paused = definition.provider ? (await pausedProviders()).find(({ provider }) => provider === definition.provider) : undefined;
-  if (paused) return endStep(claimed, step, "waiting", paused.code);
+  if (paused) return endStep(claimed, step, "waiting", paused.code, paused.provider);
   let pending = false;
   let failed: StepFailure | undefined;
   try {
@@ -122,7 +122,8 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   } catch (error) {
     if (!(error instanceof StepFailure)) throw error;
     const { kind, code } = error.reason;
-    const provider = definition.provider ?? error.reason.provider;
+    // The one that failed: a step of one provider may ask another on the way.
+    const provider = error.reason.provider ?? definition.provider;
     // Nothing was asked, so it is no error of the provider.
     if (provider && code !== "no_units") {
       if (kind !== "provider") await noteProviderError(provider, code);
@@ -133,8 +134,9 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   }
   // It stays running, without a worker, until the run is looked at again.
   if (pending) return;
-  if (failed && definition.provider) await noteProviderError(definition.provider, failed.reason.code);
-  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code);
+  const blamed = failed && (failed.reason.provider ?? definition.provider);
+  if (blamed) await noteProviderError(blamed, failed!.reason.code);
+  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code, definition.provider ?? null);
 }
 
 const endStep = (claimed: Claimed, step: Step, status: "done" | "waiting" | "failed", errorCode: string | null = null, provider = step.provider) =>

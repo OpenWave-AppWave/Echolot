@@ -36,7 +36,10 @@ it("every reason a provider or a step can give has a text", () => {
   const sources = globSync("src/platform/{providers,runs}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));
   for (const [, code] of sources.matchAll(/(?:StepError\("\w+", |stop\(|state: "(?:failed|lost|wrong_place|unknown)", code: )"(\w+)"/g)) codes.add(code);
-  for (const code of ["outcome_unknown", "wrong_place", "place_unconfirmed", "question_changed", "no_answer", "not_understood", "too_large"]) codes.add(code);
+  // What the reading of a model's answer gives, and what the screen of the tools adds.
+  for (const [, code] of readFileSync("src/platform/providers/openrouter/verdict.ts", "utf8").matchAll(/(?:(?:pause|wait|end|failed)\(|_key_limit: |_budget: |_credits: |code: )"(\w+)"/g)) codes.add(code);
+  for (const [, code] of readFileSync("src/features/accounts/tools.ts", "utf8").matchAll(/refused\((?:listed \? )?"(\w+)"(?: : "(\w+)")?/g)) codes.add(code);
+  for (const code of ["models_unreadable", "outcome_unknown", "wrong_place", "place_unconfirmed", "question_changed", "no_answer", "not_understood", "too_large"]) codes.add(code);
   expect(codes.size).toBeGreaterThan(25);
   for (const code of codes) expect(en.runs.reasons, code).toHaveProperty(code);
 });

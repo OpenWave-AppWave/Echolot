@@ -28,16 +28,30 @@ it("every page inside the frame checks the member itself: a layout does not run 
 
 const source = read("src/**/*.{ts,tsx,cjs}").filter(({ file }) => !/\.test\.ts$|^src\/test\//.test(file));
 /** `live.tsx` asks the app itself; `targets.ts` only checks an address. */
-const NETWORK = ["src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/mail/connection.ts"];
-const DOOR = "src/platform/providers/dataforseo/";
+const NETWORK = ["src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/http.ts", "src/platform/providers/mail/connection.ts"];
 
-it("[R.4] nothing outside its door calls DataForSEO or reaches past the door", () => {
+it.each([
+  ["[R.4]", "dataforseo", "api.dataforseo.com"],
+  ["[L.1]", "openrouter", "https://openrouter.ai\""],
+])("%s nothing outside its door calls %s or reaches past the door", (_, name, address) => {
+  const DOOR = `src/platform/providers/${name}/`;
   const outside = source.filter(({ file }) => !file.startsWith(DOOR));
   for (const { file, text } of outside) {
-    expect(text, file).not.toContain("api.dataforseo.com");
-    expect(text, `${file} must import the folder, not a file in it`).not.toMatch(/providers\/dataforseo\//);
+    expect(text, file).not.toContain(address);
+    expect(text, `${file} must import the folder, not a file in it`).not.toMatch(new RegExp(`providers/${name}/`));
   }
-  expect(source.filter(({ text }) => text.includes("api.dataforseo.com")).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
+  expect(source.filter(({ text }) => text.includes(address)).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
+});
+
+it("only the two doors use what talks to a provider's host", () => {
+  const users = source.filter(({ text }) => /\bexchange\b.*from "@\/platform\/providers\/http"/.test(text)).map(({ file }) => file);
+  expect(users.sort()).toEqual(["src/platform/providers/dataforseo/http.ts", "src/platform/providers/openrouter/http.ts"]);
+});
+
+it("[L.1] the question to a model is put together in one place, which stays behind the door", () => {
+  const door = readFileSync("src/platform/providers/openrouter/index.ts", "utf8");
+  expect(door).not.toMatch(/buildRequest|postQuestion/);
+  expect(source.filter(({ text }) => text.includes("chat/completions")).map(({ file }) => file)).toEqual(["src/platform/providers/openrouter/http.ts"]);
 });
 
 it("only these files open a connection; a new one is a decision", () => {

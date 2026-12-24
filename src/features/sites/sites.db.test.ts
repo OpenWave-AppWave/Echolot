@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, finding, firm, page, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteSource, user } from "@/platform/db/schema";
+import { accountEvent, finding, firm, modelCall, page, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteSource, user } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -49,6 +49,7 @@ async function fullSite(host: string) {
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
   const [raw] = await db.insert(rawResponse).values({ siteId, body: gzipSync(`{"of":"${host}"}`), bytes: 20 }).returning();
   await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "k", shared: true, parameters: {}, state: "done", cost: "0.0012", rawResponseId: raw.id, readAt: new Date(), settledAt: new Date() });
+  await db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", modelReturned: "example/m", siteId, askKey: "k", state: "done", cost: "0.001", rawResponseId: raw.id, settledAt: new Date() });
   return { siteId, runId: started.runId };
 }
 

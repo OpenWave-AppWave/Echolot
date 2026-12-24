@@ -91,3 +91,63 @@ export const providerCall = pgTable(
     check("provider_call_answer_check", sql`${table.state} not in ('done', 'partial', 'empty') or ${table.readAt} is not null`),
   ],
 );
+
+/** As in `provider_call`; a model answers at once, so nothing is ordered. */
+export const MODEL_CALL_STATES = ["sending", "done", "failed", "unknown", "released"] as const;
+export type ModelCallState = (typeof MODEL_CALL_STATES)[number];
+
+/**
+ * One request to a language model, stored before it is sent. A unit of a step may take several, one after another; the index
+ * keeps two processes from sending the same one. Triggers refuse a deletion and a change of what was asked; when its site is
+ * removed, only the amount and the model stay.
+ */
+export const modelCall = pgTable(
+  "model_call",
+  {
+    /** Also the mark around the input in the request. */
+    id: uuid("id").primaryKey().defaultRandom(),
+    job: text("job").notNull(),
+    promptVersion: integer("prompt_version").notNull(),
+    modelAsked: text("model_asked").notNull(),
+    modelReturned: text("model_returned"),
+    /** Who ran the model, when the answer says it. */
+    provider: text("provider"),
+    /** The answer's id at the provider. */
+    generationId: text("generation_id"),
+    siteId: uuid("site_id").references(() => site.id, { onDelete: "set null" }),
+    runStepId: uuid("run_step_id").references(() => runStep.id, { onDelete: "set null" }),
+    unit: text("unit"),
+    attempt: smallint("attempt").default(1).notNull(),
+    /** Hash of everything that was asked, so that a unit never gets the answer to another question. */
+    askKey: text("ask_key"),
+    state: text("state", { enum: MODEL_CALL_STATES }).default("sending").notNull(),
+    /** The app's own short name, never the provider's message. */
+    code: text("code"),
+    statusCode: integer("status_code"),
+    /** When the provider allows the next request. */
+    retryAt: instant("retry_at"),
+    tokensIn: integer("tokens_in"),
+    tokensOut: integer("tokens_out"),
+    /** Part of `tokens_out`. */
+    tokensReasoning: integer("tokens_reasoning"),
+    /** In US dollars. Null is "no data", never nothing. */
+    cost: numeric("cost"),
+    rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
+    durationMs: integer("duration_ms"),
+    createdAt: instant("created_at").defaultNow().notNull(),
+    settledAt: instant("settled_at"),
+  },
+  (table) => [
+    uniqueIndex("model_call_unit_idx").on(table.runStepId, table.unit, table.attempt),
+    index("model_call_cost_idx").on(table.createdAt, table.siteId, table.cost),
+    index("model_call_raw_idx").on(table.rawResponseId),
+    index("model_call_open_idx").on(table.createdAt).where(sql`state = 'sending'`),
+    index("model_call_retry_idx").on(table.retryAt).where(sql`retry_at is not null`),
+    check("model_call_state_check", sql`${table.state} in (${oneOf(MODEL_CALL_STATES)})`),
+    check("model_call_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
+    check("model_call_version_check", sql`${table.promptVersion} > 0 and ${table.attempt} > 0`),
+    check("model_call_amounts_check", sql`${table.cost} >= 0 and ${table.tokensIn} >= 0 and ${table.tokensOut} >= 0 and ${table.tokensReasoning} >= 0`),
+    check("model_call_settled_check", sql`(${table.settledAt} is null) = (${table.state} = 'sending')`),
+    check("model_call_answer_check", sql`${table.state} <> 'done' or ${table.modelReturned} is not null`),
+  ],
+);

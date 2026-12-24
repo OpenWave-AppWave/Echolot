@@ -1,40 +1,55 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { type ReactNode, Suspense } from "react";
+import { Fragment, type ReactNode, Suspense } from "react";
+import { Facts } from "@/components/facts";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { StatusLine } from "@/components/status-line";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { usd } from "@/lib/metrics";
+import { money, usd } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
+import * as dataforseo from "@/platform/providers/dataforseo";
+import type { Trouble } from "@/platform/providers/errors";
+import * as openrouter from "@/platform/providers/openrouter";
 import { reasonText } from "@/platform/providers/reasons";
-import { connection, type Connection, type LoginCheck, monthCosts } from "@/platform/providers/dataforseo";
-import { skipToolsAction } from "../actions/tools";
-import { askTool } from "../tools";
+import { skipToolsAction, type Tool } from "../actions/tools";
+import { askOpenrouter, askTool } from "../tools";
 import { DataforseoLogin } from "./dataforseo-form";
+import { OpenrouterConnection } from "./openrouter-form";
 import { ResumeToolButton } from "./row-button";
 
-const KEYS_PAGE = "https://app.dataforseo.com/api-access";
+const KEYS_PAGE: Record<Tool, string> = { dataforseo: "https://app.dataforseo.com/api-access", openrouter: "https://openrouter.ai/settings/keys" };
+/** The provider refuses what is saved, so only another login or key helps. */
+const REFUSED: Record<Tool, string> = { dataforseo: "credentials_refused", openrouter: "key_refused" };
+/** Pauses that end with a change in the form, and those that end at the provider or in either place. */
+const IN_FORM = ["key_refused", "model_changed", "no_private_provider", "access_refused"];
+const ADVISED = ["key_limit", "guardrail_budget", "workspace_budget", "no_credits", "access_refused", "no_private_provider", "model_changed"] as const;
+const dataforseoNeeds = ({ from, paused }: dataforseo.Connection) => from === null || paused?.code === REFUSED.dataforseo;
+const openrouterNeeds = ({ from, reading, paused }: openrouter.Connection) => from === null || reading === null || IN_FORM.includes(paused?.code ?? "");
 
 /** The tools of the instance with their state and cost. Everybody sees it; only an admin changes anything. */
 export async function ToolsSettings({ admin }: { admin: boolean }) {
   return (
     <>
       <Dataforseo admin={admin} />
-      <DataforseoCosts />
+      <Openrouter admin={admin} />
+      <ToolCosts tool="dataforseo" costs={dataforseo.monthCosts} />
+      <ToolCosts tool="openrouter" costs={openrouter.monthCosts} />
     </>
   );
 }
 
 /** The first screen of a new instance: the same rows, and a way past them. */
 export async function ConnectTools() {
-  const [t, { from, paused }] = await Promise.all([getTranslations("tools"), withoutQueryValues(connection())]);
+  const [t, data, model] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection())]);
   return (
     <>
       <Dataforseo admin />
-      {from ? (
-        <Link href="/" className={buttonVariants({ variant: paused?.code === "credentials_refused" ? "secondary" : "default", className: "justify-self-start" })}>
+      <Openrouter admin />
+      {data.from || model.from ? (
+        // The next step is the tool that still needs something; without one it is the app.
+        <Link href="/" className={buttonVariants({ variant: dataforseoNeeds(data) || openrouterNeeds(model) ? "secondary" : "default", className: "justify-self-start" })}>
           {t("goOn")}
         </Link>
       ) : (
@@ -49,88 +64,235 @@ export async function ConnectTools() {
   );
 }
 
-async function Dataforseo({ admin }: { admin: boolean }) {
-  const [t, state] = await Promise.all([getTranslations("tools"), withoutQueryValues(connection())]);
-  const link = (chunks: ReactNode) => (
-    <a href={KEYS_PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-      {chunks}
-    </a>
-  );
+async function ToolPanel({ tool, children }: { tool: Tool; children: ReactNode }) {
+  const t = await getTranslations("tools");
   return (
-    <Panel aria-label={t("dataforseo.name")} title={t("dataforseo.name")} description={t("dataforseo.purpose")}>
-      <div className="grid gap-5">
-        {/* What is stored is there at once; what the provider says now comes when it answers. No button before that: it would take the focus with it. */}
-        <Suspense fallback={<State state={state} check={state.from ? "asking" : null} admin={false} />}>
-          <StateNow state={state} admin={admin} />
-        </Suspense>
-        {state.from !== "server" && admin && (
-          <>
-            {!state.stored && <p className="text-sm text-text-secondary">{t.rich("dataforseo.where", { link })}</p>}
-            <DataforseoLogin saved={state.stored !== null} attention={state.from === null || state.paused?.code === "credentials_refused"} />
-          </>
-        )}
-        {!admin && !state.from && <p className="text-sm text-text-secondary">{t("adminOnly")}</p>}
-      </div>
+    <Panel aria-label={t(`${tool}.name`)} title={t(`${tool}.name`)} description={t(`${tool}.purpose`)}>
+      <div className="grid gap-5">{children}</div>
     </Panel>
   );
 }
 
-async function StateNow({ state, admin }: { state: Connection; admin: boolean }) {
-  return <State state={state} check={state.from ? await withoutQueryValues(askTool()) : null} admin={admin} />;
+const keysLink = (tool: Tool) =>
+  function KeysLink(chunks: ReactNode) {
+    return (
+      <a href={KEYS_PAGE[tool]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+        {chunks}
+      </a>
+    );
+  };
+
+async function Where({ tool }: { tool: Tool }) {
+  const t = await getTranslations("tools");
+  return <p className="text-sm text-text-secondary">{t.rich(`${tool}.where`, { link: keysLink(tool) })}</p>;
 }
 
-async function State({ state, check, admin }: { state: Connection; check: LoginCheck | "asking" | null; admin: boolean }) {
+async function AdminOnly() {
+  return <p className="text-sm text-text-secondary">{(await getTranslations("tools"))("adminOnly")}</p>;
+}
+
+/** What the provider said a moment ago: still being asked, not asked, or its answer. */
+type Check = "asking" | "not_asked" | { ok: true } | { ok: false; code: string };
+type StatusProps = {
+  tool: Tool;
+  state: Trouble & { from: "server" | "settings" | null; stored: { at: Date; by: string | null } | null };
+  check: Check;
+  admin: boolean;
+  /** Nothing left to spend, in words. */
+  empty?: ReactNode;
+  /** What else stops it, and what is only good to know. */
+  wrong?: ReactNode[];
+  notes?: ReactNode[];
+};
+
+async function ToolStatus({ tool, state, check, admin, empty, wrong = [], notes = [] }: StatusProps) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
   const reason = (code: string) => reasonText(t, code);
   if (!state.from)
     return (
       <div className="pl-4">
-        <StatusLine tone={state.stored ? "error" : "stale"} items={[t(state.stored ? "tools.unreadable" : "tools.dataforseo.missing"), state.stored && admin && t("tools.typeAgain")]} />
+        <StatusLine tone={state.stored ? "error" : "stale"} items={[t(`tools.${tool}.${state.stored ? "unreadable" : "missing"}`), state.stored && admin && t("tools.typeAgain")]} />
       </div>
     );
   const { paused, lastError } = state;
-  const answer = check === "asking" ? null : check;
-  const refused = answer && !answer.ok ? answer.code : null;
-  // Read before the pause: a balance that is known now says more than one from yesterday.
-  // One read with a login that is refused now may be of another account.
-  const balance = answer?.ok ? answer.balance : refused === "credentials_refused" ? null : state.balance;
-  const empty = balance !== null && balance.amount <= 0;
-  const origin = state.from === "server" ? t("tools.fromServer") : state.stored?.by ? t("tools.savedBy", { name: state.stored.by, date: when(state.stored.at) }) : t("tools.savedAt", { date: when(state.stored!.at) });
+  const answered = typeof check === "object" ? check : null;
+  const refused = answered && !answered.ok ? answered.code : null;
+  const silent = refused === "no_answer";
+  const stopped = [paused, empty, ...wrong].some(Boolean);
   const items = [
     paused && (
       <span key="paused" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="text-destructive">{t("tools.paused", { when: when(paused.at), reason: reason(paused.code) })}</span>
         {/* No taller than the line, as in the sentence of a site. */}
-        {admin && <span className="@xl/main:-my-1.5"><ResumeToolButton code={paused.code} /></span>}
+        {admin && <span className="@xl/main:-my-1.5"><ResumeToolButton tool={tool} code={paused.code} /></span>}
       </span>
     ),
-    refused && refused !== paused?.code && <span key="refused" className={refused === "no_answer" ? undefined : "text-destructive"}>{t("tools.notNow", { reason: reason(refused) })}</span>,
-    (empty || paused?.code === "no_balance") && <span key="empty" className="text-destructive">{t("tools.dataforseo.empty")}</span>,
-    state.from === "server" && [refused, paused?.code].includes("credentials_refused") && t("tools.fixOnServer"),
+    refused && refused !== paused?.code && <span key="refused" className={silent ? undefined : "text-destructive"}>{t("tools.notNow", { reason: reason(refused) })}</span>,
+    empty && <span key="empty" className="text-destructive">{empty}</span>,
+    ...wrong.map((text, i) => text && <span key={`wrong-${i}`} className="text-destructive">{text}</span>),
+    state.from === "server" && [refused, paused?.code].includes(REFUSED[tool]) && t(`tools.${tool}.fixOnServer`),
     check === "asking" && t("tools.checking"),
-    check === null && t("tools.notChecked"),
-    answer?.ok && !paused && !empty && t("tools.works"),
-    origin,
+    check === "not_asked" && t("tools.notChecked"),
+    answered?.ok && !stopped && t("tools.works"),
+    ...notes,
+    state.from === "server" ? t(`tools.${tool}.fromServer`) : state.stored?.by ? t("tools.savedBy", { name: state.stored.by, date: when(state.stored.at) }) : t("tools.savedAt", { date: when(state.stored!.at) }),
     lastError && !paused && t("tools.lastError", { when: when(lastError.at), reason: reason(lastError.code) }),
   ];
   return (
-    <div className="grid gap-5">
-      <div className="pl-4">
-        <StatusLine tone={paused || empty || (refused && refused !== "no_answer") ? "error" : answer?.ok ? "ok" : "stale"} items={items} />
-      </div>
-      <Figure label={t("metrics.provider_balance.name")} value={balance && format.number(balance.amount, { ...usd, maximumFractionDigits: 2 })} note={balance ? `${t("tools.asOf", { when: when(balance.at) })}. ${t("metrics.provider_balance.what")}` : t("tools.balanceUnknown")} tone={empty ? "bad" : "neutral"} />
+    <div className="pl-4">
+      <StatusLine tone={stopped || (refused && !silent) ? "error" : answered?.ok ? "ok" : "stale"} items={items} />
     </div>
   );
 }
 
-async function DataforseoCosts() {
-  const [t, format, costs] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(monthCosts())]);
-  const amount = (cost: string | null) => (cost === null ? t("tools.noData") : format.number(Number(cost), usd));
+async function Dataforseo({ admin }: { admin: boolean }) {
+  const state = await withoutQueryValues(dataforseo.connection());
+  return (
+    <ToolPanel tool="dataforseo">
+      {/* What is stored is there at once; what the provider says now comes when it answers. No button before that: it would take the focus with it. */}
+      <Suspense fallback={<DataforseoState state={state} check="asking" admin={false} />}>
+        <DataforseoNow state={state} admin={admin} />
+      </Suspense>
+      {state.from !== "server" && admin && (
+        <>
+          {!state.stored && <Where tool="dataforseo" />}
+          <DataforseoLogin saved={state.stored !== null} attention={dataforseoNeeds(state)} />
+        </>
+      )}
+      {!admin && !state.from && <AdminOnly />}
+    </ToolPanel>
+  );
+}
+
+async function DataforseoNow({ state, admin }: { state: dataforseo.Connection; admin: boolean }) {
+  return <DataforseoState state={state} check={(state.from && (await withoutQueryValues(askTool()))) || "not_asked"} admin={admin} />;
+}
+
+async function DataforseoState({ state, check, admin }: { state: dataforseo.Connection; check: dataforseo.LoginCheck | "asking" | "not_asked"; admin: boolean }) {
+  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
+  const answer = typeof check === "object" ? check : null;
+  // Read before the pause: a balance that is known now says more than one from yesterday.
+  // One read with a login that is refused now may be of another account.
+  const balance = answer?.ok ? answer.balance : answer?.code === REFUSED.dataforseo ? null : state.balance;
+  const empty = balance !== null && balance.amount <= 0;
+  const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <>
+      <ToolStatus tool="dataforseo" state={state} check={check} admin={admin} empty={(empty || state.paused?.code === "no_balance") && t("tools.dataforseo.empty")} />
+      {state.from && <Figure label={t("metrics.provider_balance.name")} value={balance && format.number(balance.amount, { ...usd, maximumFractionDigits: 2 })} note={balance ? `${t("tools.asOf", { when: when(balance.at) })}. ${t("metrics.provider_balance.what")}` : t("tools.balanceUnknown")} tone={empty ? "bad" : "neutral"} />}
+    </>
+  );
+}
+
+async function Openrouter({ admin }: { admin: boolean }) {
+  const [state, format] = await Promise.all([withoutQueryValues(openrouter.connection()), getFormatter()]);
+  const amount = (value: number) => format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  // Not awaited: the form is there before the list is.
+  const list = admin ? openrouter.listModels() : null;
+  const options = list?.then((models) => models && models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${amount(priceIn)} / ${format.number(priceOut, usd)}` })));
+  return (
+    <ToolPanel tool="openrouter">
+      <Suspense fallback={<OpenrouterState state={state} check="asking" models={null} admin={false} />}>
+        <OpenrouterNow state={state} admin={admin} />
+      </Suspense>
+      {options && (
+        <>
+          {(!state.from || state.paused?.code === REFUSED.openrouter) && <Where tool="openrouter" />}
+          <OpenrouterConnection
+            saved={state.from === "server" ? state.reading !== null : state.stored?.key === true}
+            removable={state.stored?.key === true}
+            attention={openrouterNeeds(state)}
+            from={state.from}
+            reading={state.reading?.id ?? openrouter.DEFAULT_MODEL}
+            writing={state.writing?.id ?? null}
+            options={options}
+          />
+        </>
+      )}
+      {!admin && !state.from && <AdminOnly />}
+    </ToolPanel>
+  );
+}
+
+async function OpenrouterNow({ state, admin }: { state: openrouter.Connection; admin: boolean }) {
+  const [check, models] = state.from ? await Promise.all([withoutQueryValues(askOpenrouter()), openrouter.listModels()]) : [null, null];
+  return <OpenrouterState state={state} check={check ?? "not_asked"} models={models} admin={admin} />;
+}
+
+async function OpenrouterState({ state, check, models, admin }: { state: openrouter.Connection; check: openrouter.KeyCheck | "asking" | "not_asked"; models: openrouter.ListedModel[] | null; admin: boolean }) {
+  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
+  const { reading, writing } = state;
+  const answer = typeof check === "object" && check.ok ? check : null;
+  const empty = answer !== null && answer.left !== null && answer.left <= 0;
+  const chosen = [reading, writing].filter((model) => model !== null);
+  const listed = (id: string) => models?.find((model) => model.id === id);
+  const price = (amount: number) => money(format, amount);
+  const name = (model: openrouter.Model) => listed(model.id)?.name ?? model.id;
+  const paused = ADVISED.find((code) => code === state.paused?.code);
+  const link = keysLink("openrouter");
+  // What to do is for those who can do it.
+  const advice = (code: (typeof ADVISED)[number]) => admin && <Fragment key="advice"> {t.rich(`tools.openrouter.advice.${code}`, { link })}</Fragment>;
+  const about = (model: openrouter.Model) => {
+    const found = listed(model.id);
+    return found ? t("tools.openrouter.modelPrice", { name: found.name, in: price(found.priceIn), out: price(found.priceOut) }) : model.id;
+  };
+  return (
+    <>
+      <ToolStatus
+        tool="openrouter"
+        // Models alone are no connection.
+        state={{ ...state, stored: state.from || state.stored?.key ? state.stored : null }}
+        check={check}
+        admin={admin}
+        empty={paused ? advice(paused) : empty && <>{t("tools.openrouter.empty")}{advice("key_limit")}</>}
+        wrong={[!reading && t("tools.openrouter.noModel"), ...chosen.map((model) => models && !listed(model.id) && <>{t("tools.openrouter.modelGone", { model: model.id })}{admin && ` ${t("tools.openrouter.chooseAnother")}`}</>)]}
+        notes={[
+          ...chosen.map((model) => {
+            const expires = (listed(model.id) ?? model).expires;
+            return expires && t("tools.openrouter.modelLeaves", { model: name(model), date: format.dateTime(new Date(expires), { dateStyle: "long", timeZone: "UTC" }) });
+          }),
+          check !== "asking" && state.from && !models && t("tools.openrouter.listUnreadable"),
+        ]}
+      />
+      {state.from && (
+        <>
+          {reading && (
+            <Facts
+              items={[
+                { key: "reading", label: t("tools.openrouter.reading"), value: about(reading) },
+                { key: "writing", label: t("tools.openrouter.writing"), value: writing ? about(writing) : t("tools.openrouter.same") },
+              ]}
+            />
+          )}
+          <Figure
+            label={t("metrics.key_limit_left.name")}
+            value={answer && (answer.left === null ? t("tools.openrouter.noLimit") : money(format, answer.left))}
+            note={
+              answer ? (
+                <>
+                  {t("tools.asOf", { when: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}. {answer.left !== null ? t("metrics.key_limit_left.what") : admin ? t.rich("tools.openrouter.setLimit", { link }) : t("tools.openrouter.mayAll")}
+                </>
+              ) : (
+                t(check === "asking" ? "tools.checking" : "tools.openrouter.limitUnknown")
+              )
+            }
+            tone={empty ? "bad" : "neutral"}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+async function ToolCosts({ tool, costs: read }: { tool: Tool; costs: typeof dataforseo.monthCosts }) {
+  const [t, format, costs] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(read())]);
+  const title = t("tools.costs", { name: t(`tools.${tool}.name`) });
+  const amount = (cost: string | null) => (cost === null ? t("tools.noData") : money(format, Number(cost)));
   const calls = costs.sites.reduce((sum, site) => sum + site.calls, 0);
   const since = t("tools.since", { date: format.dateTime(costs.since, { dateStyle: "long", timeZone: "Europe/Warsaw" }) });
   return (
-    <Panel variant="plain" aria-label={t("tools.costs")} title={t("tools.costs")} description={t("metrics.provider_cost.what")}>
+    <Panel variant="plain" aria-label={title} title={title} description={t("metrics.provider_cost.what")}>
       {calls === 0 ? (
         <p className="text-sm text-text-secondary">{t("tools.noCosts")}</p>
       ) : (

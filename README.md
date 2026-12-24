@@ -24,8 +24,8 @@ You need Docker, Node 24 or newer and pnpm 12 (through corepack).
    `BETTER_AUTH_SECRET` and `ENCRYPTION_KEYS` as its comments show and uncomment `COMPOSE_FILE`.
 2. Run `docker compose up --build -d --wait`.
 3. Make your account: `docker compose exec web node cli.mjs create-member --email you@example.com --name "Your Name"`.
-4. Open <http://localhost:3004> and sign in. Accounts, roles, settings, the list of sites and the connection
-   to DataForSEO work; adding a site on a screen comes next.
+4. Open <http://localhost:3004> and sign in. Accounts, roles, settings, the list of sites and the connections
+   to DataForSEO and OpenRouter work; adding a site on a screen comes next.
 
 Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md). Commands:
 [docs/reference/cli.md](docs/reference/cli.md). Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:

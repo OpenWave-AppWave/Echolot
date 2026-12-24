@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
-import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
 import { and, count, desc, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, type Tx, withoutQueryValues } from "@/platform/db/client";
 import { type CallMode, type CallState, providerCall, rawResponse, site } from "@/platform/db/schema";
-import { pauseProvider, pausedProviders } from "@/platform/providers/errors";
+import { pausedProviders, stopProvider } from "@/platform/providers/errors";
+import { readRaw, untilStored } from "@/platform/providers/raw-answer";
 import { StepError } from "@/platform/runs/steps";
 import { currentLogin } from "./credentials";
 import { encodeQuestion, type Endpoint, endpoint as endpointOf, type EndpointName, type Question } from "./endpoints";
@@ -67,10 +66,7 @@ export async function openDoor() {
   return login!;
 }
 
-export async function stop(code: string): Promise<never> {
-  await pauseProvider(PROVIDER, code);
-  throw new StepError("provider", code, PROVIDER);
-}
+export const stop = (code: string) => stopProvider(PROVIDER, code);
 
 const DAY_MS = 86_400_000;
 const sameQuestion = ({ siteId, askKey }: Prepared) => and(siteId ? eq(providerCall.siteId, siteId) : isNull(providerCall.siteId), eq(providerCall.askKey, askKey));
@@ -138,44 +134,34 @@ export async function reserve(ask: Prepared, asker: Asker, mode: CallMode): Prom
 
 export type Ending = { state: CallState; code?: string | null; statusCode?: number | null; cost?: number; taskId?: string; returnedLocation?: number | null; returnedLanguage?: string | null; readAt?: Date | null; durationMs?: number };
 
-/**
- * Stores how a call ended, with the raw answer, in one transaction. What was paid for is in memory only until then, so a
- * database that is away for a moment is waited for.
- */
-export async function settle(call: Pick<Call, "id">, { cost, ...ending }: Ending, raw?: Pick<Received, "packed" | "bytes">): Promise<Call> {
-  for (let tried = 1; ; tried++) {
-    try {
-      return await withoutQueryValues(db.transaction(async (tx) => {
-        // The site first, as everywhere: a removal of it at the same time waits instead of blocking both.
-        await tx.execute(sql`select 1 from ${site} where id = (select site_id from ${providerCall} where ${providerCall.id} = ${call.id}) for key share`);
-        const [before] = await tx.select().from(providerCall).where(eq(providerCall.id, call.id)).for("update");
-        if (before.settledAt) return before;
-        const open = ending.state === "ordered";
-        // Nothing of a removed site is stored any more; what it cost is.
-        const removed = before.askKey === null;
-        const keep = raw && !removed;
-        const [stored] = keep ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: raw.packed, bytes: raw.bytes }).returning({ id: rawResponse.id }) : [];
-        const answered = ["done", "partial", "empty"].includes(ending.state);
-        const [after] = await tx
-          .update(providerCall)
-          .set({
-            ...ending,
-            ...(removed && { returnedLocation: null, returnedLanguage: null }),
-            // Without the provider's own time it is the time of asking: never later than the reading, so never too fresh.
-            readAt: ending.readAt ?? (answered ? before.createdAt : null),
-            ...(cost !== undefined && { cost: String(cost) }),
-            rawResponseId: stored?.id ?? null,
-            settledAt: open ? null : new Date(),
-          })
-          .where(eq(providerCall.id, call.id))
-          .returning();
-        return after;
-      }));
-    } catch (error) {
-      if (tried >= 6) throw error;
-      await pause(500 * 2 ** tried);
-    }
-  }
+/** Stores how a call ended, with the raw answer, in one transaction. */
+export function settle(call: Pick<Call, "id">, { cost, ...ending }: Ending, raw?: Pick<Received, "packed" | "bytes">): Promise<Call> {
+  return untilStored(async (tx) => {
+    // The site first, as everywhere: a removal of it at the same time waits instead of blocking both.
+    await tx.execute(sql`select 1 from ${site} where id = (select site_id from ${providerCall} where ${providerCall.id} = ${call.id}) for key share`);
+    const [before] = await tx.select().from(providerCall).where(eq(providerCall.id, call.id)).for("update");
+    if (before.settledAt) return before;
+    const open = ending.state === "ordered";
+    // Nothing of a removed site is stored any more; what it cost is.
+    const removed = before.askKey === null;
+    const keep = raw && !removed;
+    const [stored] = keep ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: raw.packed, bytes: raw.bytes }).returning({ id: rawResponse.id }) : [];
+    const answered = ["done", "partial", "empty"].includes(ending.state);
+    const [after] = await tx
+      .update(providerCall)
+      .set({
+        ...ending,
+        ...(removed && { returnedLocation: null, returnedLanguage: null }),
+        // Without the provider's own time it is the time of asking: never later than the reading, so never too fresh.
+        readAt: ending.readAt ?? (answered ? before.createdAt : null),
+        ...(cost !== undefined && { cost: String(cost) }),
+        rawResponseId: stored?.id ?? null,
+        settledAt: open ? null : new Date(),
+      })
+      .where(eq(providerCall.id, call.id))
+      .returning();
+    return after;
+  });
 }
 
 /** How a finished task ends its call. */
@@ -189,16 +175,14 @@ export const endingOf = (verdict: Verdict, task: Task): Ending => ({
   cost: task.cost,
 });
 
-const unpack = promisify(gunzip);
-
 /** The answer a settled call holds. One that failed or came from a wrong place cannot be had. */
 export async function answerOf<K extends EndpointName>(call: Call, reused: boolean): Promise<Answer<K>> {
   const about = { callId: call.id, rawResponseId: call.rawResponseId, endpoint: call.endpoint as K, parameters: call.parameters ?? {}, readAt: call.readAt, reused, confirmed: endpointOf(call.endpoint).confirms };
   if (call.state === "empty") return { ...about, confirmed: call.statusCode === 20000 ? about.confirmed : call.returnedLocation === null ? "none" : "echo", state: "empty", reason: call.code ?? "no_results" };
   if (call.state !== "done" && call.state !== "partial") throw new StepError("unit", call.code ?? (call.state === "unknown" ? "outcome_unknown" : call.state));
-  const [raw] = call.rawResponseId ? await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, call.rawResponseId)) : [];
-  if (!raw) throw new StepError("unit", "raw_answer_gone");
-  const opened = openAnswer({ httpStatus: 200, json: JSON.parse((await unpack(raw.body, { maxOutputLength: LIMITS.unpacked })).toString("utf8")) });
+  const json = await readRaw(call.rawResponseId, LIMITS.unpacked);
+  if (!json) throw new StepError("unit", "raw_answer_gone");
+  const opened = openAnswer({ httpStatus: 200, json });
   const task = "tasks" in opened ? opened.tasks[0] : undefined;
   return { ...about, state: call.state, result: task?.result ?? [] };
 }

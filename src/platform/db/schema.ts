@@ -95,7 +95,7 @@ export const accountEvent = pgTable(
   ],
 );
 
-export const APP_SETTINGS = ["system_smtp", "dataforseo", "dataforseo_balance", "tools_skipped"] as const;
+export const APP_SETTINGS = ["system_smtp", "dataforseo", "dataforseo_balance", "tools_skipped", "openrouter"] as const;
 
 /** Settings of the whole instance, one JSON value each; secrets inside are sealed (`encryptSecret`). */
 export const appSetting = pgTable(

@@ -84,7 +84,25 @@
       "site_gone": "strona została usunięta z aplikacji",
       "place_unconfirmed": "odpowiedź nie mówi, którego miejsca dotyczy",
       "question_changed": "odpowiedź dotyczy innego pytania",
-      "status": "nieznany status dostawcy: {status}"
+      "status": "nieznany status dostawcy: {status}",
+      "key_refused": "dostawca odrzucił klucz",
+      "key_limit": "limit wydatków klucza jest wyczerpany",
+      "guardrail_budget": "budżet ustawiony w zasadach konta u dostawcy jest wyczerpany",
+      "workspace_budget": "budżet przestrzeni roboczej u dostawcy jest wyczerpany",
+      "no_credits": "na koncie u dostawcy nie ma środków",
+      "credits_in_flight": "środki są zajęte przez trwające zapytania",
+      "access_refused": "dostawca odmówił dostępu temu kluczowi",
+      "no_private_provider": "żaden dostawca tego modelu nie gwarantuje teraz, że nie przechowa treści",
+      "rate_refused": "dostawca nie przyjmie tego pytania, także później",
+      "content_blocked": "filtr dostawcy zablokował treść",
+      "answer_cut": "odpowiedź nie zmieściła się w limicie długości",
+      "model_refused": "model odmówił odpowiedzi, musi to sprawdzić człowiek",
+      "wrong_shape": "model dwa razy odpowiedział w złej postaci, musi to sprawdzić człowiek",
+      "model_changed": "odpowiedział inny model niż wybrany",
+      "input_too_long": "tekst jest za długi, żeby przeczytać go w całości",
+      "model_not_chosen": "nie wybrano modelu",
+      "model_unavailable": "tego modelu nie ma na liście dostępnych",
+      "models_unreadable": "listy modeli nie da się teraz wczytać"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -215,7 +233,7 @@
     "holds": "Wstrzymane: {results}",
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
     "seeTools": "Zobacz narzędzia",
-    "cost": "Koszt DataForSEO, {run} ({when}): {cost}."
+    "cost": "Koszt {name}, {run} ({when}): {cost}."
   },
   "site": {
     "tabs": {
@@ -739,20 +757,32 @@
     },
     "provider_cost": {
       "name": "Koszt w tym miesiącu",
-      "what": "Suma kwot, które DataForSEO pobrało za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pomiarów z powodu kosztu."
+      "what": "Suma kwot, które dostawca pobrał za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pracy z powodu kosztu."
     },
     "provider_run_cost": {
       "name": "Koszt przebiegu",
-      "what": "Suma kwot, które DataForSEO pobrało za zapytania jednego przebiegu."
+      "what": "Suma kwot, które dostawca pobrał za zapytania jednego przebiegu."
     },
     "provider_calls": {
       "name": "Zapytania",
       "what": "Liczba wysłanych zapytań, także tych bez odpowiedzi."
+    },
+    "key_limit_left": {
+      "name": "Zostało z limitu klucza",
+      "what": "Tyle ten klucz może jeszcze wydać, w dolarach. To nie jest saldo konta w OpenRouter."
+    },
+    "model_price_in": {
+      "name": "Cena czytania",
+      "what": "Dolary za milion tokenów, które model czyta. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
+    },
+    "model_price_out": {
+      "name": "Cena pisania",
+      "what": "Dolary za milion tokenów, które model pisze. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
     }
   },
   "tools": {
     "title": "Podłącz narzędzia",
-    "intro": "Stąd Echolot bierze dane do pomiarów. Podłączasz raz, dla wszystkich stron.",
+    "intro": "Z tych narzędzi korzysta Echolot. Podłączasz je raz, dla wszystkich stron.",
     "skip": "Pomiń na razie",
     "skipHelp": "Podłączysz później w ustawieniach.",
     "goOn": "Przejdź do aplikacji",
@@ -760,17 +790,14 @@
     "save": "Sprawdź i zapisz",
     "saved": "Zapisano. Połączenie działa",
     "notSaved": "Nie zapisano: {reason}.",
-    "ownPasswordHelp": "Z tego konta płacisz za pomiary, dlatego sprawdzamy, że to Ty.",
+    "ownPasswordHelp": "Podłączasz płatne konto, dlatego sprawdzamy, że to Ty.",
     "remove": "Odłącz",
-    "removeTitle": "Odłączyć DataForSEO?",
-    "removeBody": "Login i hasło znikną z aplikacji, a pomiary, które z nich korzystają, będą czekać. Zapisane wyniki zostają.",
-    "removed": "DataForSEO odłączone",
+    "removeTitle": "Odłączyć {name}?",
+    "removed": "Odłączono: {name}",
     "works": "Działa.",
-    "fromServer": "Login i hasło są ustawione na serwerze.",
     "savedBy": "Podłączenie: {name}, {date}.",
     "savedAt": "Podłączono {date}.",
-    "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania.",
-    "paused": "Pomiary z tego narzędzia stoją od {when}. Powód: {reason}.",
+    "paused": "Praca z tym narzędziem stoi od {when}. Powód: {reason}.",
     "notNow": "Sprawdzenie teraz się nie udało: {reason}.",
     "lastError": "Ostatni błąd, {when}: {reason}.",
     "resume": "Wznów",
@@ -778,7 +805,7 @@
     "resumed": "Praca wznowiona",
     "asOf": "Stan z {when}",
     "balanceUnknown": "brak danych: dostawca jeszcze go nie podał",
-    "costs": "Koszt DataForSEO",
+    "costs": "Koszt {name}",
     "since": "od {date}.",
     "incomplete": "Kwota jest niepełna: przynajmniej jednego kosztu nie znamy.",
     "noCosts": "W tym miesiącu nie było jeszcze żadnego zapytania.",
@@ -794,14 +821,61 @@
       "loginHelp": "Zwykle Twój adres e-mail z DataForSEO.",
       "password": "Hasło API",
       "passwordHelp": "Zapisujemy je zaszyfrowane i nigdy nie pokazujemy.",
-      "empty": "Saldo jest puste. Doładuj konto w DataForSEO."
+      "empty": "Saldo jest puste. Doładuj konto w DataForSEO.",
+      "removeBody": "Login i hasło znikną z aplikacji, a pomiary, które z nich korzystają, będą czekać. Zapisane wyniki zostają.",
+      "fromServer": "Login i hasło są ustawione na serwerze.",
+      "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania.",
+      "fixOnServer": "Popraw login i hasło na serwerze."
     },
     "checking": "Sprawdzamy połączenie…",
-    "fixOnServer": "Popraw login i hasło na serwerze.",
-    "typeAgain": "Wpisz je jeszcze raz.",
+    "typeAgain": "Wpisz dane jeszcze raz.",
     "notResumed": "Nie wznowiono: {reason}.",
     "noData": "brak danych",
     "partly": "(niepełny)",
-    "notChecked": "Połączenie nie zostało teraz sprawdzone: za dużo sprawdzeń w ciągu minuty."
+    "notChecked": "Połączenie nie zostało teraz sprawdzone: za dużo sprawdzeń w ciągu minuty.",
+    "notSavedModel": "Nie zapisano. Model {model}: {reason}.",
+    "removeFor": "Odłącz: {name}",
+    "openrouter": {
+      "name": "OpenRouter",
+      "purpose": "Model językowy, który czyta strony i odpowiedzi oraz przygotowuje propozycje. Wszystkie liczby i oceny liczy kod.",
+      "missing": "Niepodłączone. Bez niego Echolot nie rozpozna firmy na stronie i nie odczyta odpowiedzi asystentów.",
+      "where": "Klucz utworzysz na stronie <link>API Keys w OpenRouter</link>. Ustaw mu tam od razu limit wydatków.",
+      "key": "Klucz API",
+      "keyHelp": "Zapisujemy go zaszyfrowany i nigdy nie pokazujemy.",
+      "keyKept": "Zostaw puste, jeśli klucz się nie zmienia.",
+      "reading": "Model do czytania",
+      "readingHelp": "Czyta strony i odpowiedzi. Na liście: najwyższa cena w dolarach za milion tokenów, czytanie / pisanie.",
+      "writing": "Model do pisania",
+      "writingHelp": "Pisze szkice, na przykład artykułów.",
+      "same": "Ten sam co do czytania",
+      "choose": "Wybierz model",
+      "search": "Szukaj modelu",
+      "listUnreadable": "Listy modeli nie da się teraz wczytać. Odśwież stronę za kilka minut.",
+      "modelPrice": "{name}. Za milion tokenów najwyżej {in} za czytanie i {out} za pisanie.",
+      "noModel": "Nie wybrano modelu, więc praca z tym narzędziem czeka.",
+      "modelGone": "Modelu {model} nie ma już na liście.",
+      "modelLeaves": "Model {model} będzie dostępny do {date}.",
+      "noLimit": "bez limitu",
+      "setLimit": "Ten klucz może wydać wszystko, co jest na koncie. <link>Ustaw mu limit w OpenRouter</link>.",
+      "limitUnknown": "brak danych: klucz nie został teraz sprawdzony",
+      "empty": "Limit klucza jest wyczerpany.",
+      "removeBody": "Klucz zniknie z aplikacji, a praca, która potrzebuje modelu, będzie czekać. Wybrane modele i zapisane wyniki zostają.",
+      "fromServer": "Klucz jest ustawiony na serwerze.",
+      "unreadable": "Zapisanego klucza nie da się odczytać: zmienił się klucz szyfrowania.",
+      "fixOnServer": "Popraw klucz na serwerze.",
+      "loadingList": "Wczytujemy listę modeli…",
+      "chooseAnother": "Wybierz inny.",
+      "mayAll": "Ten klucz może wydać wszystko, co jest na koncie.",
+      "advice": {
+        "key_limit": "<link>Zwiększ limit klucza w OpenRouter</link>.",
+        "guardrail_budget": "Zwiększ budżet w OpenRouter.",
+        "workspace_budget": "Zwiększ budżet w OpenRouter.",
+        "no_credits": "Doładuj konto w OpenRouter.",
+        "access_refused": "<link>Sprawdź uprawnienia klucza w OpenRouter</link> albo podaj inny klucz.",
+        "no_private_provider": "Wybierz inny model albo wznów później.",
+        "model_changed": "Zapisz model jeszcze raz albo wybierz inny."
+      }
+    },
+    "saving": "Sprawdzamy…"
   }
 }
