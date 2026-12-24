@@ -1,0 +1,7 @@
+/** Every check of stage 3, in the order a person reads them. Each has its texts in `audit.checks`. */
+export const AUDIT_CODES = [
+  "robots_unreadable", "robots_blocks_bot", "bot_refused", "real_bot_access", "cloudflare_training", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js", "fewer_words",
+  "title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "hreflang_missing", "soft_404", "no_https", "redirect_chain", "two_addresses", "resources_blocked", "html_size",
+  "wp_noindex_everywhere", "wp_two_firms", "wp_data_by_script", "wp_sitemap_noise", "wp_consent_wall", "next_metadata_in_body", "next_internal_host", "test_copy", "google_extended", "llms", "markdown",
+] as const;
+export type AuditCode = (typeof AUDIT_CODES)[number];

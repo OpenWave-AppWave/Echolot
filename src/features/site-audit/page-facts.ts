@@ -1,0 +1,162 @@
+import { structuredData, unescaped } from "@/lib/html";
+import { evened, numbersIn, wordCount } from "@/lib/text";
+
+// What the HTML of a page says to a machine. A stranger wrote it, so it is walked once from the first sign to the last.
+
+type Tag = { name: string; closes: boolean; marks: string; /** The text since the tag before. */ before: string };
+/** No real tag is longer. */
+const TAG = 20_000;
+
+/** The tags of a page with the text before each. What stands in scripts, styles and comments is not text. */
+function* tagsIn(html: string): Generator<Tag> {
+  const lower = html.toLowerCase();
+  let [at, text] = [0, ""];
+  const past = (end: string, from: number) => {
+    const found = lower.indexOf(end, from);
+    return found < 0 ? html.length : found;
+  };
+  while (at < html.length) {
+    const open = html.indexOf("<", at);
+    if (open < 0) break;
+    text += html.slice(at, open);
+    if (html.startsWith("<!--", open)) {
+      at = past("-->", open + 4) + 3;
+      continue;
+    }
+    if (!/[a-z/!?]/i.test(html[open + 1] ?? "")) {
+      text += "<";
+      at = open + 1;
+      continue;
+    }
+    let [end, quote] = [open + 1, ""];
+    for (; end < html.length && end - open < TAG; end++) {
+      const sign = html[end];
+      if (quote) quote = sign === quote ? "" : quote;
+      else if (sign === ">") break;
+      // A quote opens a value only after "=": anywhere else it is a slip of the author.
+      else if ((sign === '"' || sign === "'") && /=\s{0,9}$/.test(html.slice(Math.max(open, end - 10), end))) quote = sign;
+    }
+    const [, slash, name] = /^<(\/?)([a-z][a-z0-9-]{0,40})/i.exec(html.slice(open, open + 50)) ?? [];
+    at = end + 1;
+    if (!name) continue;
+    yield { name: name.toLowerCase(), closes: slash === "/", marks: html.slice(open + 1 + slash.length + name.length, end), before: text };
+    text = "";
+    if (!slash && /^(?:script|style|template)$/i.test(name)) at = past(`</${name.toLowerCase()}`, at);
+  }
+  yield { name: "", closes: true, marks: "", before: text + html.slice(at) };
+}
+
+const marksOf = (marks: string) => new Map([...marks.matchAll(/([^\s=/"'<>]{1,100})(?:\s{0,9}=\s{0,9}(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?/g)].map(([, name, double, single, bare]) => [name.toLowerCase(), unescaped(double ?? single ?? bare ?? "").trim()]));
+
+/** What one `robots` tag or header asks for, and of whom: `robots` is everybody. */
+export type Directives = { of: string; asks: string[] };
+/** `googlebot: noindex, nofollow` or `noindex`; the header may stand several times and come as one line. */
+export function directivesIn(header: string | string[] | undefined): Directives[] {
+  const found: Directives[] = [];
+  for (const line of [header ?? []].flat())
+    for (const part of line.split(",")) {
+      const [, of, asks] = /^\s*(?:([a-z][\w-]*)\s*:\s*(?!\s))?(.*)$/i.exec(part)!;
+      // "max-snippet: 0" is a request with a value, not the name of a bot.
+      const isValue = !!of && /^(?:max-snippet|max-image-preview|max-video-preview|unavailable_after)$/i.test(of);
+      if ((of && !isValue) || !found.length) found.push({ of: of && !isValue ? of.toLowerCase() : "robots", asks: [] });
+      const said = (isValue ? `${of}:${asks}` : asks).toLowerCase().replace(/\s+/g, "");
+      if (said) found.at(-1)!.asks.push(said);
+    }
+  return found;
+}
+
+const AMOUNT = /(?:[$€£]\s?\d[\d .,]{0,14}|\d[\d .,]{0,14}\s?(?:zł|pln|eur|usd|gbp|chf|czk|kč|€|\$|£)(?![\p{L}\p{N}]))/giu;
+/** The amounts of a text, each once and in one form. */
+export const amountsIn = (text: string) => [...new Set([...evened(text).matchAll(AMOUNT)].map(([found]) => `${numbersIn(found)[0]} ${found.replace(/[\d\s.,]/g, "").toLowerCase().replace("zł", "pln").replace("€", "eur").replace("$", "usd").replace("£", "gbp")}`))];
+
+type Head = { title: string | null; description: string | null; canonical: string | null };
+export type PageFacts = {
+  bytes: number;
+  /** The first of each, wherever it stands, and what stands in `<head>`. */
+  title: string | null; description: string | null; canonical: string | null; head: Head;
+  directives: Directives[];
+  counts: { h1: number; h2: number; main: number; hreflang: number };
+  headings: string[];
+  types: string[];
+  /** The `@id` of every organisation the structured data describes; one without an id counts as "". */
+  firms: string[];
+  words: number;
+  /** Words under `data-nosnippet`. */
+  hiddenWords: number;
+  amounts: string[];
+  /** Scripts, styles and images, as absolute addresses. */
+  resources: string[];
+  /** Canonical, Open Graph and the addresses of the structured data. */
+  named: string[];
+  tagManager: boolean;
+};
+const RESOURCES = 200;
+const HEADINGS = 100;
+
+export function pageFacts(html: string, address: string, bytes = Buffer.byteLength(html)): PageFacts {
+  const head: Head = { title: null, description: null, canonical: null };
+  const all: Head = { ...head };
+  const facts: PageFacts = { bytes, ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
+  let inHead = true;
+  /** The text of the title, or of the heading that is open. */
+  let open: { name: string; text: string } | null = null;
+  let hidden = null as { name: string; depth: number } | null;
+  const texts: string[] = [];
+  const say = (key: keyof Head, value: string | undefined) => {
+    if (!value) return;
+    all[key] ??= value.slice(0, 2000);
+    if (inHead) head[key] ??= value.slice(0, 2000);
+  };
+  const absolute = (value: string | undefined) => (value ? (URL.parse(value, address)?.href ?? null) : null);
+  for (const { name, closes, marks, before } of tagsIn(html)) {
+    const text = unescaped(before);
+    if (open) open.text += ` ${text}`;
+    if (open?.name !== "title" && text.trim()) {
+      texts.push(text);
+      if (hidden) facts.hiddenWords += wordCount(text);
+    }
+    if (hidden?.name === name) hidden = { name, depth: hidden.depth + (closes ? -1 : 1) };
+    if (hidden?.depth === 0) hidden = null;
+    if (closes) {
+      if (name === "head") inHead = false;
+      if (open?.name === name) {
+        const said = open.text.replace(/\s+/g, " ").trim();
+        if (name === "title") say("title", said);
+        else if (said && facts.headings.length < HEADINGS) facts.headings.push(said.slice(0, 300));
+        open = null;
+      }
+      continue;
+    }
+    if (name === "body") inHead = false;
+    if (name === "title" || /^h[1-3]$/.test(name)) open = { name, text: "" };
+    if (name === "h1" || name === "h2" || name === "main") facts.counts[name]++;
+    if (!marks.trim()) continue;
+    const of = marksOf(marks);
+    if (!hidden && of.has("data-nosnippet") && /^(?:span|div|section)$/.test(name)) hidden = { name, depth: 1 };
+    if (name === "meta") {
+      const [key, content] = [(of.get("name") ?? of.get("property") ?? "").toLowerCase(), of.get("content")];
+      if (key === "description") say("description", content);
+      else if (key === "robots" || /^[a-z-]*bot[a-z-]*$/.test(key)) facts.directives.push({ of: key, asks: (content ?? "").toLowerCase().split(",").map((one) => one.replace(/\s+/g, "")).filter(Boolean) });
+      else if (key === "og:url" || key === "og:image") facts.named.push(absolute(content) ?? "");
+    }
+    if (name === "link") {
+      const [kinds, href] = [(of.get("rel") ?? "").toLowerCase().split(/\s+/), absolute(of.get("href"))];
+      if (kinds.includes("canonical") && href) {
+        say("canonical", href);
+        facts.named.push(href);
+      }
+      if (kinds.includes("alternate") && of.get("hreflang")) facts.counts.hreflang++;
+      if (kinds.includes("stylesheet") && href) facts.resources.push(href);
+    }
+    if (name === "script" || name === "img") facts.resources.push(absolute(of.get("src")) ?? "");
+  }
+  for (const one of structuredData(html)) {
+    const types = [one["@type"]].flat().filter((type) => typeof type === "string");
+    facts.types.push(...types);
+    if (types.some((type) => /(?:Organization|LocalBusiness)$/.test(type)) && (one.name || one["@id"])) facts.firms.push(typeof one["@id"] === "string" ? one["@id"] : "");
+    if (typeof one.url === "string") facts.named.push(absolute(one.url) ?? "");
+  }
+  const whole = texts.join(" ");
+  const once = (values: string[], most = RESOURCES) => [...new Set(values)].filter(Boolean).slice(0, most);
+  return { ...facts, ...all, types: once(facts.types).sort(), firms: [...new Set(facts.firms)], resources: once(facts.resources), named: once(facts.named), words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
+}
