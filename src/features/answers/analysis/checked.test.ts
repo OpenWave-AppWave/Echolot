@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checked } from "./checked";
+import { checked, saidIn } from "./checked";
 import { type ReadByModel, readingQuestion } from "./prompt";
 
 const TEXT = `1. **Serwis Kowalski** – przegląd ekspresu kosztuje 200 zł, działa od 2011 roku.
@@ -108,4 +108,16 @@ it("the answer is handed over as data, apart from the instructions", () => {
   const { instructions, input } = readingQuestion({ question: "Kto naprawia ekspresy?", text: TEXT }, { name: "Serwis Kowalski", names: [], website: "kowalski.example", city: "Kraków", services: [], notUs: [] }, register);
   expect(instructions).not.toContain("Kowalski");
   expect(JSON.parse(input)).toMatchObject({ answer: TEXT, register: [{ number: 1, value: "250 zł" }, { number: 2 }] });
+});
+
+describe("words of an answer with links", () => {
+  it("drops addresses, also with brackets or a title, and keeps the words", () => {
+    const said = saidIn('Zobacz [cennik](https://example.com/a_(b) "Cennik") i [ofertę](https://example.com/oferta) firmy.');
+    expect(said("Zobacz cennik i ofertę firmy.")).toBe(true);
+  });
+  it("takes a moment on a text made of links that never end", () => {
+    const from = performance.now();
+    saidIn("[a](".repeat(8000))("a");
+    expect(performance.now() - from).toBeLessThan(500);
+  });
 });

@@ -8,8 +8,8 @@ export type Unchecked = "not_ours" | "no_listing" | "page_changed" | "other_serv
 export type Statement = { type: StatementType; quote: string; value: string; priceOf: PriceOwner | null; factId: string | null; /** Null: there is nothing to compare it with, for the reason in `unchecked`. */ verdict: Verdict | null; unchecked: Unchecked | null };
 export type CheckedReading = { refused: boolean; recommended: Recommended[]; treatment: Treatment; quote: string | null; statements: Statement[] };
 
-/** The words a reader sees, without the signs of markdown and the addresses of links. */
-const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\([^)\s]{0,2000}[^)]{0,300}\)/g, "$1").replace(/[*_`#|]+/g, " ");
+/** The words a reader sees, without the signs of markdown and the addresses of links. The parts of the pattern cannot overlap: it runs on the text of an answer while a page is drawn. */
+const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\((?:[^()\s]|\([^()\s]{0,200}\)){0,2000}(?:\s[^()]{0,300})?\)/g, "$1").replace(/[*_`#|]+/g, " ");
 
 /** Whether words stand in an answer, as it is written or as a reader sees it. */
 export function saidIn(text: string): (quote: string) => boolean {
