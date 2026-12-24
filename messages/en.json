@@ -9,7 +9,7 @@
   },
   "home": {
     "title": "No site yet",
-    "description": "After the first site is added you will see its result here and what is happening now. Adding a site on a screen comes in one of the next versions.",
+    "description": "Add the address of your website. The app reads it and proposes a profile of the firm for you to check.",
     "list": "Sites",
     "site": "Site",
     "now": "What is happening now"
@@ -35,7 +35,12 @@
     "steps": {
       "test_read": "Reading the test page",
       "test_ask": "Asking {platform}",
-      "test_count": "Counting the test result"
+      "test_count": "Counting the test result",
+      "read_home": "Finding the pages",
+      "read_pages": "Reading the pages",
+      "read_facts": "Listing the facts",
+      "build_register": "Looking for contradictions",
+      "read_market": "Checking the market"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -102,7 +107,21 @@
       "input_too_long": "the text is too long to be read as a whole",
       "model_not_chosen": "no model is chosen",
       "model_unavailable": "this model is not on the list of available ones",
-      "models_unreadable": "the list of models cannot be read now"
+      "models_unreadable": "the list of models cannot be read now",
+      "site_not_read": "no page could be read",
+      "market_unknown": "the type of business, the country or the language is not known yet",
+      "host_not_found": "there is no website under this name",
+      "address_not_allowed": "this address is not public",
+      "website_address_refused": "the website leads to an address the app does not open",
+      "certificate_expired": "the certificate of the website has expired",
+      "certificate_invalid": "the certificate of the website is not valid",
+      "website_unreachable": "the website does not answer",
+      "website_too_slow": "the website did not answer within 10 seconds",
+      "website_too_large": "the page is too large",
+      "website_unreadable": "the website answers in an unknown form",
+      "redirect_loop": "the website redirects without an end",
+      "reader_refused": "the website did not let our reader in",
+      "page_broken": "the page answered with an error"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -229,6 +248,7 @@
       "endedHelp": "The run ended before its first step started."
     },
     "overdue": "Its time has passed: {when}, {run}",
+    "goesOn": "{what}. Reason: {reason}. It goes on by itself",
     "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
     "holds": "Held back: {results}",
     "disconnected": "No connection since {when}. You see how things stood then.",
@@ -252,14 +272,7 @@
     },
     "facts": {
       "title": "Site details",
-      "address": "Address",
-      "brand": "Brand and its variants",
-      "businessType": "Type of business",
-      "city": "City",
-      "country": "Country",
-      "language": "Language",
-      "services": "Services, the most important first",
-      "timeZone": "Time zone"
+      "about": "Address: {address}. Time zone: {timeZone}."
     },
     "export": {
       "title": "Download the site's data",
@@ -726,7 +739,20 @@
     "queue_unavailable": "The queue does not answer. Check the worker and try again.",
     "address_differs": "This is not the address of this site. Type it exactly as in the question.",
     "run_changed": "This run changed in the meantime. Refresh the page.",
-    "pause_changed": "The reason of the pause changed in the meantime. Reload the page."
+    "pause_changed": "The reason of the pause changed in the meantime. Reload the page.",
+    "address_invalid": "This is not the address of a website. Enter for example example.com.",
+    "host_not_found": "There is no website under this name. Check the spelling.",
+    "address_not_allowed": "This address is not public, so it cannot be measured.",
+    "website_address_refused": "This website leads to an address the app does not open.",
+    "too_many_attempts": "Too many attempts. Try again in an hour.",
+    "profile_incomplete": "Fill in the brand, the country and the language. There can be up to 5 competitors.",
+    "city_unknown": "The data provider does not know this city in the chosen country. Enter the nearest larger one or leave it empty.",
+    "city_several": "There are several cities of this name. Choose the right one in the field “Which of them?”.",
+    "city_unchecked": "The city cannot be checked with the data provider now. Leave it empty or try later.",
+    "pages_elsewhere": "Enter only pages of this website, for example /offer.",
+    "pages_too_many": "Keep up to 8 pages, the home page among them.",
+    "fact_incomplete": "Fill in the fact, where it is written and the date.",
+    "fact_changed": "This fact changed in the meantime. Reload the page."
   },
   "notFound": {
     "title": "There is no such page",
@@ -778,6 +804,38 @@
     "model_price_out": {
       "name": "Price of writing",
       "what": "US dollars for a million tokens that the model writes, at the dearest provider that keeps no content."
+    },
+    "pages_read": {
+      "name": "Pages read",
+      "what": "How many of the chosen pages could be read in the last reading."
+    },
+    "home_words": {
+      "name": "Words on the home page",
+      "what": "How many words show without JavaScript and with it. Most bots of assistants see only the first."
+    },
+    "facts": {
+      "name": "Facts",
+      "what": "Different statements in the register that hold now."
+    },
+    "contradictions": {
+      "name": "Contradictions",
+      "what": "Places where the website gives two versions of one thing."
+    },
+    "firm_searches": {
+      "name": "Searches with this firm",
+      "what": "In how many searches for the services the firm was among the first ten in Google, of those that answered."
+    },
+    "firm_maps": {
+      "name": "Maps with this firm",
+      "what": "In how many of those searches the firm was in the map."
+    },
+    "firm_phrases": {
+      "name": "Shared phrases",
+      "what": "For how many phrases Google shows both websites, by DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Rating of the listing",
+      "what": "The average of ratings in Google, out of 5."
     }
   },
   "tools": {
@@ -877,5 +935,220 @@
       }
     },
     "saving": "Checking…"
+  },
+  "addSite": {
+    "title": "Add a site",
+    "step": "Step {number} of {of}: give the address of your website.",
+    "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now.",
+    "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong.",
+    "stepQuestions": "Step {number} of {of}: put together the questions your customers ask.",
+    "saved": "The profile is saved. You can change it in the settings of the site.",
+    "address": "Address of the website",
+    "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en.",
+    "button": "Read the website",
+    "starting": "Starting to read the website",
+    "expect": "Usually up to 2 minutes. You can close this tab and come back later.",
+    "recognise": "Read the website",
+    "recogniseAgain": "Read the website again",
+    "goOn": "Finish the profile",
+    "unfinished": "The profile waits to be checked",
+    "questions": "Next: questions",
+    "questionsWhy": "This version of the app does not put questions together yet.",
+    "seeNext": "See the next step",
+    "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google."
+  },
+  "reading": {
+    "title": "What was read",
+    "when": "As of {when}",
+    "notes": "Notes",
+    "redirected": "{from} leads to {to}. The app uses the second one.",
+    "refused": "The website did not let our reader in. It may treat the bots of AI assistants the same way. Fill in the profile yourself, everything else goes on.",
+    "homeProblem": "The home page could not be read: {reason}. Fill in the profile yourself.",
+    "certificate": "A browser warns about this website: {reason}.",
+    "scripted": "Pages that are empty until JavaScript runs: {pages}. Most bots of AI assistants do not run it, so they read nothing there.",
+    "unread": "Pages read: {read} of {all}. Not read: {pages}.",
+    "noListing": "The database of Google listings has no firm with the address {host}. A listing without the website may still exist.",
+    "sharedName": "For “{name}” Google does not show this website among the first ten. It shows: {others}.",
+    "cities": "The website names other cities too: {cities}. Choose the one most customers come from.",
+    "noCity": "The website names no city, so the market is the whole country.",
+    "pages": "Pages",
+    "pagesRead": "{read} of {all} read",
+    "words": "Words on the home page",
+    "homeWords": "{plain, number} without JavaScript, {js, number} with it",
+    "register": "Facts about the firm",
+    "registerCount": "{facts, number}, contradictions: {contradictions, number}",
+    "age": "Domain registered",
+    "ageUnknown": "No data: the provider does not know the date",
+    "technologies": "What the website runs on",
+    "noTechnologies": "No data: the provider recognised no technology",
+    "listing": "Google listings with this address",
+    "rating": "rated {rating, number} ({votes, number} reviews)",
+    "ratingOnly": "rated {rating, number}, number of reviews: no data",
+    "before": "{value} (as of {when})"
+  },
+  "profile": {
+    "who": "The firm",
+    "market": "Market",
+    "website": "Website",
+    "brand": "Brand",
+    "brandVariants": "Other ways to write the brand",
+    "brandVariantsHelp": "One per line. They tell the app that an assistant speaks about you.",
+    "businessType": "Type of business",
+    "services": "Services or products",
+    "servicesHelp": "The most important first, one per line.",
+    "country": "Country of the customers",
+    "language": "Language of the website",
+    "city": "City",
+    "cityHelp": "Leave it empty when customers are all over the country.",
+    "whichCity": "Which of them?",
+    "pages": "Pages that are read",
+    "pagesHelp": "Up to 8, one per line: the home page, the offer, about, pricing, one post.",
+    "platform": "What the website is built with",
+    "platforms": {
+      "nextjs": "Next.js",
+      "wordpress": "WordPress",
+      "other": "something else"
+    },
+    "voice": "How the website speaks of the firm",
+    "voices": {
+      "i": "I",
+      "we": "we",
+      "neutral": "neither"
+    },
+    "gender": "Grammatical gender",
+    "genders": {
+      "feminine": "feminine",
+      "masculine": "masculine"
+    },
+    "unknown": "not known",
+    "firms": "Competitors",
+    "firmsHelp": "Firms that Google shows for your services. Keep up to 5, none is fine too.",
+    "noFirms": "Google showed no other firms. Searches checked: {count}. Portals and directories are left out.",
+    "firmsNotRead": "Competitors have not been checked yet. That needs the type of business, the country, the language and the services.",
+    "reasons": {
+      "searches": "Among the first ten in Google: {count} of {asked} searches",
+      "maps": "In the maps: {count} of {asked}",
+      "phrases": "Phrases shared with your website: {count, number}",
+      "unknown": "No stored reason"
+    },
+    "required": {
+      "brand": "Enter the brand.",
+      "country": "Choose the country.",
+      "language": "Choose the language."
+    },
+    "confirm": "Save the profile",
+    "saved": "The profile is saved",
+    "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again.",
+    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one."
+  },
+  "register": {
+    "panel": "Facts about the firm",
+    "panelHelp": "Prices, times, people and numbers from the website. The answers of assistants are compared with them.",
+    "open": "See the facts ({count, number})",
+    "title": "Facts: {count, number}",
+    "help": "Each fact has its sentence from the website or the date of the owner's answer.",
+    "empty": "There are no facts yet",
+    "emptyHelp": "They appear once the website has been read. You can also add them below.",
+    "fact": "Fact",
+    "source": "From",
+    "state": "State",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Not confirmed",
+    "confirm": "The owner confirms",
+    "confirmFor": "The owner confirms: {name}",
+    "close": "No longer true",
+    "closeFor": "No longer true: {name}",
+    "confirmedToast": "The fact is confirmed",
+    "closedToast": "The fact went to the history",
+    "newTab": "opens in a new tab",
+    "quote": "“{quote}”",
+    "dataToo": "Also in the structured data",
+    "dataNot": "Not in the structured data",
+    "dataNotRead": "The structured data was not read",
+    "sources": {
+      "site": "website",
+      "owner": "Owner: {reference}, {date}",
+      "document": "Document: {reference}, {date}"
+    },
+    "types": {
+      "name": "name",
+      "person": "person",
+      "address": "address",
+      "phone": "phone",
+      "email": "email",
+      "hours": "hours",
+      "service": "service",
+      "price": "price",
+      "timeline": "time",
+      "number": "number",
+      "differentiator": "what sets it apart",
+      "not_done": "what the firm does not do",
+      "client": "client",
+      "education": "education",
+      "event": "event"
+    },
+    "contradictions": "Contradictions: {count, number}",
+    "contradictionsHelp": "An assistant may give any of these versions. Correct them on the website or ask the owner.",
+    "differs": "Differs",
+    "toCheck": "To check",
+    "inData": "in the structured data of the page",
+    "codes": {
+      "price_differs": "Two prices: {subject}",
+      "price_to_check": "Two prices, and one does not say its terms: {subject}",
+      "time_differs": "Two different times: {subject}",
+      "hours_differ": "Two versions of the opening hours",
+      "name_differs": "Two ways to write the name",
+      "phone_differs": "Two different phone numbers",
+      "data_price_differs": "One price in the text, another in the structured data: {subject}",
+      "data_phone_differs": "One phone number in the text, another in the structured data",
+      "confirmed_fact_gone": "A confirmed fact is gone from the website"
+    },
+    "add": "Add a fact",
+    "addHelp": "What the owner answered or what a document says. Such a fact is confirmed at once.",
+    "addButton": "Add the fact",
+    "added": "The fact is added",
+    "form": {
+      "type": "Kind",
+      "subject": "What it is about",
+      "subjectHelp": "For example the name of a service. It can be empty.",
+      "value": "Fact",
+      "source": "From",
+      "owner": "the owner's answer",
+      "document": "a document",
+      "reference": "Where it is written",
+      "referenceHelp": "For example: an email from the owner or the name of the document.",
+      "sourceDate": "Date",
+      "dateLater": "Enter today or an earlier date."
+    },
+    "alsoOn": "Also on: {pages}",
+    "notNow": "(this place was not checked this time)"
+  },
+  "owner": {
+    "title": "Questions to the owner",
+    "help": "Copy and send them. The app sends nothing.",
+    "list": "List of questions",
+    "copy": "Copy the questions",
+    "intro": "Questions about {host}. Where the website already says something, it is under the question.",
+    "siteSays": "The website says: {values}. Is that right?",
+    "notFound": "It is not on the pages that were read ({count}).",
+    "notChecked": "Not known whether the website says it: {read} of {all} pages were read.",
+    "questions": {
+      "name": "What is the full name of the firm, and how should it be written? Who is the face of the firm?",
+      "services": "Which services or products do you offer, the most important for the firm first?",
+      "prices": "What does each service cost: from and to, with or without tax, and what does it depend on?",
+      "time": "How long does a quote take, how long the work, and how many rounds of corrections are there?",
+      "area": "Where does the firm work: in which cities and regions, and what is done remotely?",
+      "difference": "What does the firm do differently from its competitors? Please give an example from your work.",
+      "refusals": "Which work does the firm not take?",
+      "clients": "Which customers may be named with their consent, and in what role: directly or through an agency?",
+      "education": "Which education, certificates, talks and publications may be given? Please add links.",
+      "contact": "What are the contact details, the opening hours and the time to answer?",
+      "reviews": "Which reviews may be quoted: with the full name or without?",
+      "profiles": "Which profiles on the web belong to the firm?",
+      "process": "How does the work go step by step, from the first talk to the end?",
+      "terms": "What are the terms: advance payment, guarantee, contract, cancelling?"
+    },
+    "more": "The website gives {count, number} more; they are in the register of facts.",
+    "missing": "Not on the pages that were read: {what}."
   }
 }

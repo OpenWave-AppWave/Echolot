@@ -1,0 +1,29 @@
+{
+  "cost": 0.0132,
+  "result": [
+    {
+      "se_type": "google",
+      "target": "",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 2,
+      "items_count": 2,
+      "items": [
+        {
+          "se_type": "google",
+          "domain": "rywal.example",
+          "avg_position": 7.5,
+          "sum_position": 90,
+          "intersections": 12
+        },
+        {
+          "se_type": "google",
+          "domain": "trzeci.example",
+          "avg_position": 14,
+          "sum_position": 70,
+          "intersections": 5
+        }
+      ]
+    }
+  ]
+}

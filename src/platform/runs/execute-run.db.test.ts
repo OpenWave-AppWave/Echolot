@@ -185,6 +185,56 @@ describe("errors", () => {
     expect(await status(first.runId)).toBe("done");
   });
 
+  it("[W0.5] a step waits for those it needs, and a refusal before the first question is no error of its provider", async () => {
+    await db.delete(providerError);
+    const { runId } = await queued();
+    const asked = vi.fn(async () => {});
+    const steps = (type: string | null) => [
+      step("read", ["a"], async () => { if (!type) throw new StepError("provider", "no_credits"); }, { provider: "model" }),
+      step("market", [], asked, { provider: "answers", needs: ["read"], units: () => { if (type === "unknown") throw new StepError("final", "type_unknown"); return ["a"]; } }),
+    ];
+    await execute(runId, steps(null));
+    expect(await stepsOf(runId)).toMatchObject([{ status: "waiting" }, { status: "queued", errorCode: null }]);
+    expect(await status(runId)).toBe("waiting");
+    expect(asked).not.toHaveBeenCalled();
+    await db.delete(providerError);
+    await execute(runId, steps("local"));
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(await status(runId)).toBe("done");
+
+    const second = await queued();
+    await execute(second.runId, steps("unknown"));
+    expect(await stepsOf(second.runId)).toMatchObject([{ status: "done" }, { status: "failed", errorCode: "type_unknown" }]);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(await db.$count(providerError)).toBe(0);
+  });
+
+  it("does units side by side up to the limit, and stores what is under way before a failure ends the step", async () => {
+    await db.delete(providerError);
+    const { runId } = await queued();
+    let now = 0;
+    let most = 0;
+    const work = vi.fn(async (unit: string) => {
+      most = Math.max(most, ++now);
+      await new Promise((done) => setTimeout(done, unit === "b" ? 5 : 40));
+      now--;
+      if (unit === "b") throw new StepError("provider", "no_balance");
+    });
+    await execute(runId, [step("read", ["a", "b", "c", "d", "e"], work, { provider: "answers", atOnce: 3 })]);
+    expect(most).toBe(3);
+    expect(work.mock.calls.map(([unit]) => unit)).toEqual(["a", "b", "c"]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "waiting", done: 2, total: 5 }]);
+    await db.delete(providerError);
+  });
+
+  it("[S.3] a step whose provider asks for time says so and starts clean when it goes on", async () => {
+    const { runId } = await queued();
+    await execute(runId, [step("ask", ["a"], async () => { throw new StepError("later", "too_many"); })]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "running", errorCode: "too_many" }]);
+    await execute(runId, [step("ask", ["a"])]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "done", errorCode: null }]);
+  });
+
   it("[L.1] a step that asks a second provider on the way pauses that one, and the first goes on", async () => {
     await db.delete(providerError);
     const [first, second] = [await queued(), await queued()];

@@ -240,7 +240,7 @@ it("the month's total is the sum of what the provider charged, to the last digit
   await askNow(model(1), { ...a, unit: "m" });
   await askNow(daily, b);
   const costs = await monthCosts();
-  const sum = (Math.round(Number(before.total) * 1e4) + 12 + 296 + 12) / 1e4;
+  const sum = (Math.round(Number(before.total) * 1e8) + 320 * 1e4) / 1e8;
   expect(Number(costs.total)).toBe(sum);
   expect(costs.sites.find(({ siteId }) => siteId === a.siteId)).toMatchObject({ cost: "0.0308", calls: 2 });
   expect(await runCost(a.runId)).toMatchObject({ total: "0.0308", complete: true });

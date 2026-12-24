@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { withoutQueryValues } from "@/platform/db/client";
 import { leadingRow, needsPerson, urgency } from "@/platform/runs/flow";
 import { lastEventId, siteFlows } from "@/platform/runs/flow-data";
+import { AddSite } from "./add-site";
 import { flowText } from "./flow-text";
 import { Live } from "./live";
 import { STATE_BADGE } from "./state";
@@ -23,7 +24,7 @@ export async function SitesList() {
     <>
       <Live after={after} />
       {sorted.length === 0 ? (
-        <EmptyState title={t("home.title")} description={t("home.description")} />
+        <EmptyState title={t("home.title")} description={t("home.description")} action={<AddSite label={t("addSite.title")} />} />
       ) : (
         <Table aria-label={t("home.list")}>
           <TableHeader>
@@ -43,7 +44,7 @@ export async function SitesList() {
                     <Link href={`/sites/${site.id}`} className={cn(hitClass, "inline-block font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline")}>
                       {site.host + site.basePath}
                     </Link>
-                    <p className="text-text-secondary">{site.brand}</p>
+                    <p className="text-text-secondary">{site.confirmedAt ? site.brand : t("addSite.unfinished")}</p>
                   </TableCell>
                   <TableCell className="align-top whitespace-normal">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

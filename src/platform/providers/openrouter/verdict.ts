@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storable } from "@/lib/storable";
 import type { ModelCallState } from "@/platform/db/schema";
 import type { Received } from "@/platform/providers/http";
 import type { Model } from "./request";
@@ -105,7 +106,7 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
 /** The text as the demanded result, or null when it is not one. */
 export function parseResult<T>(content: string | null, schema: z.ZodType<T>): { result: T } | null {
   try {
-    const parsed = schema.safeParse(JSON.parse(content ?? ""));
+    const parsed = schema.safeParse(JSON.parse(content ?? "", storable));
     return parsed.success ? { result: parsed.data } : null;
   } catch {
     return null;

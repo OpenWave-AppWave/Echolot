@@ -1,0 +1,26 @@
+{
+  "cost": 0.0003,
+  "result": [
+    {
+      "crawl_progress": "finished",
+      "crawl_status": null,
+      "items_count": 1,
+      "items": [
+        {
+          "type": "content_parsing_element",
+          "fetch_time": "2026-12-23 08:15:00 +00:00",
+          "status_code": 200,
+          "page_content": {
+            "header": null,
+            "footer": null,
+            "main_topic": null,
+            "secondary_topic": null,
+            "table_content": null,
+            "contacts": null
+          },
+          "page_as_markdown": "# Serwis ekspresów\n\nDiagnoza kosztuje 120 zł."
+        }
+      ]
+    }
+  ]
+}

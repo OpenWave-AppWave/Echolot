@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
-import { instant, oneOf } from "./auth-schema";
+import { instant, oneOf, user } from "./auth-schema";
 
 // Everything the app knows about a site. One record for one thing: a page and a firm are rows with an identifier that
 // other tables refer to, never a list inside a site. All of it goes with the site.
@@ -11,6 +11,13 @@ const createdAt = () => instant("created_at").defaultNow().notNull();
 
 export const SITE_STATUSES = ["setup", "active"] as const;
 export const BUSINESS_TYPES = ["local_service", "national_service", "ecommerce", "personal_brand"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+
+/** What the website is built with, as far as the app gives other instructions for it. */
+export const PLATFORMS = ["nextjs", "wordpress", "other"] as const;
+/** How the site speaks of the firm: "I", "we", or neither. */
+export const VOICES = ["i", "we", "neutral"] as const;
+export const GENDERS = ["feminine", "masculine"] as const;
 
 export const site = pgTable(
   "site",
@@ -20,16 +27,25 @@ export const site = pgTable(
     host: text("host").notNull(),
     basePath: text("base_path").default("").notNull(),
     displayUrl: text("display_url").notNull(),
-    brand: text("brand").notNull(),
+    /** What was pasted, when it led to another address. */
+    typedAddress: text("typed_address"),
+    /** Null until a person has confirmed the profile: nothing takes a guess for it. */
+    brand: text("brand"),
     brandVariants: text("brand_variants").array().default([]).notNull(),
     businessType: text("business_type", { enum: BUSINESS_TYPES }),
-    country: text("country").notNull(),
-    language: text("language").notNull(),
+    country: text("country"),
+    language: text("language"),
     city: text("city"),
     /** The city in DataForSEO's list of locations. */
     locationCode: integer("location_code"),
     /** The most important first. */
     services: text("services").array().default([]).notNull(),
+    platform: text("platform", { enum: PLATFORMS }),
+    voice: text("voice", { enum: VOICES }),
+    gender: text("gender", { enum: GENDERS }),
+    /** When a person confirmed all of this. */
+    confirmedAt: instant("confirmed_at"),
+    confirmedBy: text("confirmed_by").references(() => user.id),
     status: text("status", { enum: SITE_STATUSES }).default("setup").notNull(),
     timeZone: text("time_zone").default("Europe/Warsaw").notNull(),
     /** When the worker last reported for this site: its mark pulses while this is fresh. */
@@ -40,10 +56,29 @@ export const site = pgTable(
     unique("site_address_unique").on(table.host, table.basePath),
     check("site_status_check", sql`${table.status} in (${oneOf(SITE_STATUSES)})`),
     check("site_business_type_check", sql`${table.businessType} in (${oneOf(BUSINESS_TYPES)})`),
+    check("site_platform_check", sql`${table.platform} in (${oneOf(PLATFORMS)})`),
+    check("site_voice_check", sql`${table.voice} in (${oneOf(VOICES)})`),
+    check("site_gender_check", sql`${table.gender} in (${oneOf(GENDERS)})`),
+    check("site_confirmed_check", sql`(${table.confirmedAt} is null and ${table.status} = 'setup') or num_nulls(${table.brand}, ${table.country}, ${table.language}) = 0`),
   ],
 );
 
-export const page = pgTable("page", { id: id(), siteId: siteId(), address: text("address").notNull(), createdAt: createdAt() }, (table) => [unique("page_address_unique").on(table.siteId, table.address)]);
+export const PAGE_KINDS = ["home", "offer", "about", "pricing", "post", "other"] as const;
+export type PageKind = (typeof PAGE_KINDS)[number];
+
+export const page = pgTable(
+  "page",
+  {
+    id: id(),
+    siteId: siteId(),
+    address: text("address").notNull(),
+    kind: text("kind", { enum: PAGE_KINDS }),
+    /** One of the 3 to 8 pages that are read closely. */
+    studied: boolean("studied").default(false).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("page_address_unique").on(table.siteId, table.address), check("page_kind_check", sql`${table.kind} in (${oneOf(PAGE_KINDS)})`)],
+);
 
 /** A competitor. At most 5 are active at once (trigger); one that leaves keeps its row with the date. */
 export const firm = pgTable(
@@ -54,7 +89,7 @@ export const firm = pgTable(
     name: text("name").notNull(),
     host: text("host"),
     listingId: text("listing_id"),
-    /** Why it is on the list: where it was seen. */
+    /** Why it is on the list: the counts of where it was seen, as JSON. */
     reason: text("reason").notNull(),
     since: instant("since").defaultNow().notNull(),
     until: instant("until"),
@@ -261,7 +296,9 @@ export const finding = pgTable(
     stage: smallint("stage").notNull(),
     strength: text("strength", { enum: STRENGTHS }).notNull(),
     receiver: text("receiver", { enum: RECEIVERS }).notNull(),
-    claim: text("claim").notNull(),
+    /** What was found, as a short name of its text; the names and numbers in that text are in `details`. */
+    code: text("code").notNull(),
+    details: jsonb("details").$type<Record<string, unknown>>().default({}).notNull(),
     evidence: text("evidence", { enum: EVIDENCE_LABELS }).notNull(),
     tool: text("tool"),
     measuredAt: instant("measured_at"),
@@ -275,6 +312,7 @@ export const finding = pgTable(
   },
   (table) => [
     index("finding_site_idx").on(table.siteId, table.stage),
+    check("finding_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
     check("finding_stage_check", sql`${table.stage} between 1 and 5`),
     check("finding_strength_check", sql`${table.strength} in (${oneOf(STRENGTHS)})`),
     check("finding_receiver_check", sql`${table.receiver} in (${oneOf(RECEIVERS)})`),

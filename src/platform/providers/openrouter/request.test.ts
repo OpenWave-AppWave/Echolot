@@ -4,6 +4,7 @@ import { MODEL, SMALL } from "@/test/openrouter/server";
 import { JOBS } from "./jobs";
 import { buildRequest } from "./request";
 import { strictSchema } from "./schema";
+import { parseResult } from "./verdict";
 
 const parts = { job: "read_site", schema: { type: "object" }, instructions: "Read the page.", input: "Serwis ekspresów", mark: "m1", moreRoom: false } as const;
 
@@ -52,4 +53,8 @@ it.each([
   ["a pair", z.object({ a: z.tuple([z.string(), z.number()]) })],
 ])("[L.1] refuses a schema that cannot be strict: %s", (_, schema) => {
   expect(() => strictSchema(schema)).toThrow("the schema cannot be strict");
+});
+
+it("a character that no database takes does not lose the paid answer", () => {
+  expect(parseResult('{"name":"a\\u0000b","list":["\\ud800x"]}', z.object({ name: z.string(), list: z.array(z.string()) }))).toEqual({ result: { name: "ab", list: ["�x"] } });
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { readBy } from "../websites/websites.ts";
 
 // A fake OpenRouter with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses nothing but
 // Node.js. Its answers have the shapes of the documentation read on 2026-12-24.
@@ -47,7 +48,7 @@ export type Behaviour = {
   canonical?: string;
 };
 type Schema = { type?: string; properties?: Record<string, Schema>; items?: Schema; enum?: unknown[]; const?: unknown; anyOf?: Schema[] };
-type Asked = { model: string; response_format: { json_schema: { schema: Schema } } } & Record<string, unknown>;
+type Asked = { model: string; messages: { content: string }[]; response_format: { json_schema: { name: string; schema: Schema } } } & Record<string, unknown>;
 
 /** The smallest value of the demanded shape. */
 function sample(schema: Schema): unknown {
@@ -56,6 +57,11 @@ function sample(schema: Schema): unknown {
   if (schema.anyOf) return sample(schema.anyOf[0]);
   if (schema.type === "object") return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, one]) => [name, sample(one)]));
   return { array: [], string: "invented", integer: 1, number: 1, boolean: true }[schema.type ?? ""] ?? null;
+}
+
+/** What is asked about an invented website is answered from it; anything else gets the smallest value. */
+function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
+  return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
 }
 
 const COST = 0.00123;
@@ -135,7 +141,7 @@ export function fakeModels() {
       usage: { prompt_tokens: 210, completion_tokens: reply.tokensOut ?? 95, completion_tokens_details: { reasoning_tokens: 40 }, ...(reply.cost !== null && { cost: reply.cost ?? COST }) },
     };
     if (reply.error) return json({ ...about, error: { ...reply.error, message: "invented message" } }, 200, reply.headers);
-    const content = reply.refusal || reply.empty ? null : reply.content === undefined ? JSON.stringify(sample(question.response_format.json_schema.schema)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
+    const content = reply.refusal || reply.empty ? null : reply.content === undefined ? JSON.stringify(answerTo(question)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
     return json({ ...about, choices: [{ finish_reason: reply.finish ?? "stop", message: { role: "assistant", content, refusal: reply.refusal ?? null } }] });
   }
   return { handle, control, asked: () => asked, paths: () => paths };

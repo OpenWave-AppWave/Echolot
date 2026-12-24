@@ -12,10 +12,12 @@ export const encodeQuestion = (text: string) => text.replaceAll("%", "%25").repl
 const question = z.string().trim().min(1).refine((text) => encodeQuestion(text).length <= 700);
 const place = { location_code: z.int().positive(), language_code: z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/) };
 const device = z.enum(["desktop", "mobile"]);
+/** Rows about one website only: without the filter these two give, and charge for, everybody's. */
+const ofDomain = z.tuple([z.literal("domain"), z.literal("="), z.string().min(1)]);
 const depth = z.int().min(10).max(100).multipleOf(10);
 
 /** The products of the provider; each has its own lists of tasks. */
-export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "appendix";
+export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "domain_analytics" | "business_data" | "appendix";
 
 export type Endpoint = {
   doc: string;
@@ -128,6 +130,47 @@ export const ENDPOINTS = {
     params: z.strictObject({ url: z.url({ protocol: /^https?$/ }), accept_language: z.string().min(2), custom_user_agent: z.string().min(1).optional(), enable_javascript: z.boolean() }),
     confirms: "none",
     websites: ["url"],
+  },
+  /** The text of a page as a reader gets it. Its structured data is not in the answer. */
+  page_text: {
+    doc: "https://docs.dataforseo.com/v3/on_page/content_parsing/live/",
+    family: "on_page",
+    live: { path: "on_page/content_parsing/live", method: "POST" },
+    params: z.strictObject({ url: z.url({ protocol: /^https?$/ }), accept_language: z.string().min(2).optional(), enable_javascript: z.boolean(), markdown_view: z.literal(true) }),
+    confirms: "none",
+    websites: ["url"],
+  },
+  domain_technologies: {
+    doc: "https://docs.dataforseo.com/v3/domain_analytics/technologies/domain_technologies/live/",
+    family: "domain_analytics",
+    live: { path: "domain_analytics/technologies/domain_technologies/live", method: "POST" },
+    params: z.strictObject({ target: z.string().min(1) }),
+    confirms: "none",
+    websites: ["target"],
+  },
+  domain_age: {
+    doc: "https://docs.dataforseo.com/v3/domain_analytics/whois/overview/live/",
+    family: "domain_analytics",
+    live: { path: "domain_analytics/whois/overview/live", method: "POST" },
+    params: z.strictObject({ filters: ofDomain, limit: z.literal(1) }),
+    confirms: "none",
+    websites: ["filters"],
+  },
+  listings: {
+    doc: "https://docs.dataforseo.com/v3/business_data/business_listings/search/live/",
+    family: "business_data",
+    live: { path: "business_data/business_listings/search/live", method: "POST" },
+    params: z.strictObject({ filters: ofDomain, limit: z.int().min(1).max(100) }),
+    confirms: "none",
+    websites: ["filters"],
+  },
+  site_competitors: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/competitors_domain/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/competitors_domain/live", method: "POST" },
+    params: z.strictObject({ target: z.string().min(1), ...place, exclude_top_domains: z.literal(true), limit: z.int().min(1).max(100) }),
+    confirms: "result",
+    websites: ["target"],
   },
 } satisfies Record<string, Endpoint>;
 

@@ -9,7 +9,7 @@
   },
   "home": {
     "title": "Nie ma jeszcze żadnej strony",
-    "description": "Po dodaniu pierwszej strony zobaczysz tu jej wynik i to, co się teraz dzieje. Dodawanie stron na ekranie pojawi się w jednej z następnych wersji.",
+    "description": "Dodaj adres swojej strony. Aplikacja przeczyta ją i zaproponuje profil firmy, a Ty go sprawdzisz.",
     "list": "Strony",
     "site": "Strona",
     "now": "Co się teraz dzieje"
@@ -35,7 +35,12 @@
     "steps": {
       "test_read": "Czytanie strony testowej",
       "test_ask": "Pytania do {platform}",
-      "test_count": "Liczenie wyniku testu"
+      "test_count": "Liczenie wyniku testu",
+      "read_home": "Szukanie podstron",
+      "read_pages": "Czytanie podstron",
+      "read_facts": "Wypisywanie faktów",
+      "build_register": "Szukanie sprzeczności",
+      "read_market": "Sprawdzanie rynku"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -102,7 +107,21 @@
       "input_too_long": "tekst jest za długi, żeby przeczytać go w całości",
       "model_not_chosen": "nie wybrano modelu",
       "model_unavailable": "tego modelu nie ma na liście dostępnych",
-      "models_unreadable": "listy modeli nie da się teraz wczytać"
+      "models_unreadable": "listy modeli nie da się teraz wczytać",
+      "site_not_read": "nie udało się przeczytać żadnej podstrony",
+      "market_unknown": "nie wiadomo jeszcze, jaki to rodzaj firmy, kraj albo język",
+      "host_not_found": "nie ma strony pod tą nazwą",
+      "address_not_allowed": "ten adres nie jest publiczny",
+      "website_address_refused": "strona prowadzi pod adres, którego aplikacja nie otwiera",
+      "certificate_expired": "certyfikat strony wygasł",
+      "certificate_invalid": "certyfikat strony jest nieprawidłowy",
+      "website_unreachable": "strona nie odpowiada",
+      "website_too_slow": "strona nie odpowiedziała w 10 sekund",
+      "website_too_large": "strona jest za duża",
+      "website_unreadable": "strona odpowiada w nieznanej postaci",
+      "redirect_loop": "strona przekierowuje bez końca",
+      "reader_refused": "strona nie wpuściła naszego czytnika",
+      "page_broken": "strona odpowiedziała błędem"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -229,6 +248,7 @@
       "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
     },
     "overdue": "Termin minął: {when}, {run}",
+    "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
     "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
     "holds": "Wstrzymane: {results}",
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
@@ -252,14 +272,7 @@
     },
     "facts": {
       "title": "Dane strony",
-      "address": "Adres",
-      "brand": "Marka i jej warianty",
-      "businessType": "Rodzaj działalności",
-      "city": "Miasto",
-      "country": "Kraj",
-      "language": "Język",
-      "services": "Usługi, od najważniejszej",
-      "timeZone": "Strefa czasu"
+      "about": "Adres: {address}. Strefa czasu: {timeZone}."
     },
     "export": {
       "title": "Pobierz dane strony",
@@ -726,7 +739,20 @@
     "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie.",
     "address_differs": "To nie jest adres tej strony. Wpisz go dokładnie tak, jak w pytaniu.",
     "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę.",
-    "pause_changed": "Powód zatrzymania zmienił się w międzyczasie. Odśwież stronę."
+    "pause_changed": "Powód zatrzymania zmienił się w międzyczasie. Odśwież stronę.",
+    "address_invalid": "To nie jest adres strony. Wpisz na przykład example.com.",
+    "host_not_found": "Nie ma strony pod tą nazwą. Sprawdź, czy nie ma literówki.",
+    "address_not_allowed": "Ten adres nie jest publiczny, więc nie da się go zmierzyć.",
+    "website_address_refused": "Ta strona prowadzi pod adres, którego aplikacja nie otwiera.",
+    "too_many_attempts": "Za dużo prób. Spróbuj ponownie za godzinę.",
+    "profile_incomplete": "Uzupełnij markę, kraj i język. Konkurentów może być najwyżej 5.",
+    "city_unknown": "Dostawca danych nie zna tego miasta w wybranym kraju. Wpisz najbliższe większe albo zostaw puste.",
+    "city_several": "Jest kilka miast o tej nazwie. Wybierz właściwe w polu „Które z nich?”.",
+    "city_unchecked": "Nie da się teraz sprawdzić miasta u dostawcy danych. Zostaw puste albo spróbuj później.",
+    "pages_elsewhere": "Wpisz tylko podstrony tej strony, na przykład /oferta.",
+    "pages_too_many": "Zostaw najwyżej 8 podstron razem ze stroną główną.",
+    "fact_incomplete": "Uzupełnij fakt, miejsce zapisu i datę.",
+    "fact_changed": "Ten fakt zmienił się w międzyczasie. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -778,6 +804,38 @@
     "model_price_out": {
       "name": "Cena pisania",
       "what": "Dolary za milion tokenów, które model pisze. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
+    },
+    "pages_read": {
+      "name": "Przeczytane podstrony",
+      "what": "Ile wybranych podstron udało się przeczytać w ostatnim czytaniu."
+    },
+    "home_words": {
+      "name": "Słowa na stronie głównej",
+      "what": "Ile słów widać bez JavaScriptu, a ile z nim. Większość botów asystentów widzi tylko te pierwsze."
+    },
+    "facts": {
+      "name": "Fakty",
+      "what": "Różne stwierdzenia w rejestrze, które teraz obowiązują."
+    },
+    "contradictions": {
+      "name": "Sprzeczności",
+      "what": "Miejsca, w których strona podaje dwie wersje jednej rzeczy."
+    },
+    "firm_searches": {
+      "name": "Wyszukiwania z tą firmą",
+      "what": "W ilu wyszukiwaniach usług firma była w pierwszej dziesiątce Google, spośród tych, które dały wynik."
+    },
+    "firm_maps": {
+      "name": "Mapy z tą firmą",
+      "what": "W ilu z tych wyszukiwań firma była na mapie."
+    },
+    "firm_phrases": {
+      "name": "Wspólne frazy",
+      "what": "Na ile fraz Google pokazuje obie strony, według DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Ocena wizytówki",
+      "what": "Średnia ocen w Google, w skali do 5."
     }
   },
   "tools": {
@@ -877,5 +935,220 @@
       }
     },
     "saving": "Sprawdzamy…"
+  },
+  "addSite": {
+    "title": "Dodaj stronę",
+    "step": "Krok {number} z {of}: podaj adres swojej strony.",
+    "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić.",
+    "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza.",
+    "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci.",
+    "saved": "Profil jest zapisany. Zmienisz go w ustawieniach strony.",
+    "address": "Adres strony",
+    "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en.",
+    "button": "Przeczytaj stronę",
+    "starting": "Zaczynamy czytać stronę",
+    "expect": "Zwykle do 2 minut. Możesz zamknąć tę kartę i wrócić później.",
+    "recognise": "Przeczytaj stronę",
+    "recogniseAgain": "Przeczytaj stronę jeszcze raz",
+    "goOn": "Dokończ profil",
+    "unfinished": "Profil czeka na sprawdzenie",
+    "questions": "Dalej: pytania",
+    "questionsWhy": "Ta wersja aplikacji nie układa jeszcze pytań.",
+    "seeNext": "Zobacz następny krok",
+    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google."
+  },
+  "reading": {
+    "title": "Co przeczytaliśmy",
+    "when": "Stan z {when}",
+    "notes": "Uwagi",
+    "redirected": "{from} prowadzi pod adres {to}. Dalej używamy tego drugiego.",
+    "refused": "Strona nie wpuściła naszego czytnika. Tak samo może traktować boty asystentów AI. Wypełnij profil samodzielnie, reszta działa dalej.",
+    "homeProblem": "Nie udało się przeczytać strony głównej: {reason}. Wypełnij profil samodzielnie.",
+    "certificate": "Przeglądarka ostrzeże przed tą stroną: {reason}.",
+    "scripted": "Puste podstrony, dopóki nie zadziała JavaScript: {pages}. Większość botów asystentów AI go nie uruchamia, więc nic tam nie czyta.",
+    "unread": "Przeczytane podstrony: {read} z {all}. Nie udało się: {pages}.",
+    "noListing": "W bazie wizytówek Google nie ma firmy z adresem {host}. Wizytówka może istnieć bez adresu strony.",
+    "sharedName": "Na „{name}” Google nie pokazuje tej strony w pierwszej dziesiątce. Pokazuje: {others}.",
+    "cities": "Na stronie są też inne miasta: {cities}. Wybierz to, z którego jest najwięcej klientów.",
+    "noCity": "Strona nie podaje miasta, więc rynek to cały kraj.",
+    "pages": "Podstrony",
+    "pagesRead": "{read} z {all} przeczytane",
+    "words": "Słowa na stronie głównej",
+    "homeWords": "{plain, number} bez JavaScriptu, {js, number} z JavaScriptem",
+    "register": "Fakty o firmie",
+    "registerCount": "{facts, number}, sprzeczności: {contradictions, number}",
+    "age": "Domena zarejestrowana",
+    "ageUnknown": "Brak danych: dostawca nie zna daty rejestracji",
+    "technologies": "Na czym działa strona",
+    "noTechnologies": "Brak danych: dostawca nie rozpoznał technologii",
+    "listing": "Wizytówki Google z tym adresem",
+    "rating": "ocena {rating, number} ({votes, number} opinii)",
+    "ratingOnly": "ocena {rating, number}, liczba opinii: brak danych",
+    "before": "{value} (stan z {when})"
+  },
+  "profile": {
+    "who": "Firma",
+    "market": "Rynek",
+    "website": "Strona",
+    "brand": "Marka",
+    "brandVariants": "Inne zapisy marki",
+    "brandVariantsHelp": "Każdy w osobnym wierszu. Po nich poznamy, że asystent mówi o Tobie.",
+    "businessType": "Rodzaj działalności",
+    "services": "Usługi albo produkty",
+    "servicesHelp": "Od najważniejszej, każda w osobnym wierszu.",
+    "country": "Kraj, w którym są klienci",
+    "language": "Język strony",
+    "city": "Miasto",
+    "cityHelp": "Zostaw puste, jeśli klienci są w całym kraju.",
+    "whichCity": "Które z nich?",
+    "pages": "Podstrony, które czytamy",
+    "pagesHelp": "Do 8, każda w osobnym wierszu: strona główna, oferta, o firmie, cennik, jeden wpis.",
+    "platform": "Na czym zbudowana jest strona",
+    "platforms": {
+      "nextjs": "Next.js",
+      "wordpress": "WordPress",
+      "other": "coś innego"
+    },
+    "voice": "Jak strona mówi o firmie",
+    "voices": {
+      "i": "ja",
+      "we": "my",
+      "neutral": "bezosobowo"
+    },
+    "gender": "Forma czasowników",
+    "genders": {
+      "feminine": "żeńska",
+      "masculine": "męska"
+    },
+    "unknown": "nie wiadomo",
+    "firms": "Konkurenci",
+    "firmsHelp": "Firmy, które Google pokazuje na Twoje usługi. Zostaw najwyżej 5, może nie być żadnej.",
+    "noFirms": "Google nie pokazał innych firm. Sprawdzone wyszukiwania: {count}. Portali i katalogów tu nie ma.",
+    "firmsNotRead": "Konkurentów jeszcze nie sprawdzono. Do tego potrzebne są rodzaj działalności, kraj, język i usługi.",
+    "reasons": {
+      "searches": "W pierwszej dziesiątce Google: {count} z {asked} wyszukiwań",
+      "maps": "W mapach: {count} z {asked}",
+      "phrases": "Wspólne frazy z Twoją stroną: {count, number}",
+      "unknown": "Bez zapisanego powodu"
+    },
+    "required": {
+      "brand": "Wpisz markę.",
+      "country": "Wybierz kraj.",
+      "language": "Wybierz język."
+    },
+    "confirm": "Zapisz profil",
+    "saved": "Profil zapisany",
+    "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
+    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego."
+  },
+  "register": {
+    "panel": "Fakty o firmie",
+    "panelHelp": "Ceny, terminy, osoby i liczby ze strony. Z nimi porównamy odpowiedzi asystentów.",
+    "open": "Zobacz fakty ({count, number})",
+    "title": "Fakty: {count, number}",
+    "help": "Każdy fakt ma zdanie ze strony albo datę odpowiedzi właściciela.",
+    "empty": "Nie ma jeszcze faktów",
+    "emptyHelp": "Pojawią się po przeczytaniu strony. Możesz też dodać je niżej.",
+    "fact": "Fakt",
+    "source": "Skąd",
+    "state": "Stan",
+    "confirmed": "Potwierdzony",
+    "unconfirmed": "Niepotwierdzony",
+    "confirm": "Właściciel potwierdza",
+    "confirmFor": "Właściciel potwierdza: {name}",
+    "close": "Nieaktualny",
+    "closeFor": "Nieaktualny: {name}",
+    "confirmedToast": "Fakt potwierdzony",
+    "closedToast": "Fakt trafił do historii",
+    "newTab": "otwiera się w nowej karcie",
+    "quote": "„{quote}”",
+    "dataToo": "Jest też w danych strukturalnych",
+    "dataNot": "Nie ma go w danych strukturalnych",
+    "dataNotRead": "Danych strukturalnych nie odczytano",
+    "sources": {
+      "site": "strona",
+      "owner": "Właściciel: {reference}, {date}",
+      "document": "Dokument: {reference}, {date}"
+    },
+    "types": {
+      "name": "nazwa",
+      "person": "osoba",
+      "address": "adres",
+      "phone": "telefon",
+      "email": "e-mail",
+      "hours": "godziny",
+      "service": "usługa",
+      "price": "cena",
+      "timeline": "czas",
+      "number": "liczba",
+      "differentiator": "wyróżnik",
+      "not_done": "czego firma nie robi",
+      "client": "klient",
+      "education": "wykształcenie",
+      "event": "wydarzenie"
+    },
+    "contradictions": "Sprzeczności: {count, number}",
+    "contradictionsHelp": "Asystent może podać dowolną z tych wersji. Popraw je na stronie albo zapytaj właściciela.",
+    "differs": "Różni się",
+    "toCheck": "Do sprawdzenia",
+    "inData": "w danych strukturalnych strony",
+    "codes": {
+      "price_differs": "Dwie ceny: {subject}",
+      "price_to_check": "Dwie ceny, a jedna nie mówi, czego dotyczy: {subject}",
+      "time_differs": "Dwa różne czasy: {subject}",
+      "hours_differ": "Dwie wersje godzin otwarcia",
+      "name_differs": "Dwa zapisy nazwy",
+      "phone_differs": "Dwa różne telefony",
+      "data_price_differs": "Inna cena w treści i w danych strukturalnych: {subject}",
+      "data_phone_differs": "Inny telefon w treści i w danych strukturalnych",
+      "confirmed_fact_gone": "Potwierdzony fakt zniknął ze strony"
+    },
+    "add": "Dodaj fakt",
+    "addHelp": "To, co właściciel odpowiedział albo co jest w dokumencie. Taki fakt jest od razu potwierdzony.",
+    "addButton": "Dodaj fakt",
+    "added": "Fakt dodany",
+    "form": {
+      "type": "Rodzaj",
+      "subject": "Czego dotyczy",
+      "subjectHelp": "Na przykład nazwa usługi. Może być puste.",
+      "value": "Fakt",
+      "source": "Skąd",
+      "owner": "odpowiedź właściciela",
+      "document": "dokument",
+      "reference": "Gdzie to jest zapisane",
+      "referenceHelp": "Na przykład: e-mail od właściciela albo nazwa dokumentu.",
+      "sourceDate": "Z dnia",
+      "dateLater": "Podaj dzisiejszą albo wcześniejszą datę."
+    },
+    "alsoOn": "Także na: {pages}",
+    "notNow": "(tym razem nie sprawdzono tego miejsca)"
+  },
+  "owner": {
+    "title": "Pytania do właściciela",
+    "help": "Skopiuj i wyślij. Aplikacja niczego nie wysyła.",
+    "list": "Lista pytań",
+    "copy": "Kopiuj pytania",
+    "intro": "Pytania o {host}. Gdzie strona już coś mówi, jest to pod pytaniem.",
+    "siteSays": "Strona mówi: {values}. Czy to się zgadza?",
+    "notFound": "Nie ma tego na przeczytanych podstronach ({count}).",
+    "notChecked": "Nie wiemy, czy strona to mówi: przeczytane podstrony to {read} z {all}.",
+    "questions": {
+      "name": "Jak brzmi pełna nazwa firmy i jak ma być zapisywana? Kto jest twarzą firmy?",
+      "services": "Jakie usługi lub produkty są w ofercie, od najważniejszej dla firmy?",
+      "prices": "Ile kosztuje każda usługa: od ilu do ilu, netto czy brutto i od czego to zależy?",
+      "time": "Ile trwa wycena, ile realizacja i ile jest rund poprawek?",
+      "area": "Gdzie firma działa: w jakich miastach i regionach, a co robi zdalnie?",
+      "difference": "Co firma robi inaczej niż konkurencja? Prosimy o przykład z realizacji.",
+      "refusals": "Jakich zleceń firma nie przyjmuje?",
+      "clients": "Których klientów można wymienić za ich zgodą i w jakiej roli: bezpośrednio czy przez agencję?",
+      "education": "Jakie wykształcenie, certyfikaty, wystąpienia i publikacje można podać? Prosimy o linki.",
+      "contact": "Jakie są dane kontaktowe, godziny pracy i czas odpowiedzi?",
+      "reviews": "Które opinie można zacytować: z imieniem i nazwiskiem czy bez?",
+      "profiles": "Które profile w sieci należą do firmy?",
+      "process": "Jak wygląda praca krok po kroku, od pierwszej rozmowy do końca?",
+      "terms": "Jakie są warunki: zaliczka, gwarancja, umowa, rezygnacja?"
+    },
+    "more": "Strona podaje jeszcze {count, number}, są w rejestrze faktów.",
+    "missing": "Na przeczytanych podstronach nie ma: {what}."
   }
 }
