@@ -2,7 +2,7 @@ import { storable } from "./storable";
 
 // What the app takes from the HTML of a page. Every pattern stops at the next tag, so a hostile page costs linear time.
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
 export const unescaped = (text: string) => text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,6}));/gi, (whole, decimal?: string, hex?: string, name?: string) => {
   if (name) return ENTITIES[name.toLowerCase()] ?? whole;
   const code = decimal ? Number(decimal) : parseInt(hex!, 16);
@@ -34,6 +34,9 @@ const between = function* (html: string, start: RegExp, end: string) {
   }
 };
 
+/** What stands in the blocks of JSON-LD, as it was sent. */
+export const dataBlocks = (html: string) => [...between(html, /<script\b[^<>]{0,500}application\/ld\+json[^<>]{0,500}>/gi, "</script")];
+
 /** Every object of the page's structured data, however deep. A block that cannot be read is left out. */
 export function structuredData(html: string): Record<string, unknown>[] {
   const found: Record<string, unknown>[] = [];
@@ -42,7 +45,7 @@ export function structuredData(html: string): Record<string, unknown>[] {
     if (!Array.isArray(value)) found.push(value as Record<string, unknown>);
     for (const one of Object.values(value)) walk(one, depth + 1);
   };
-  for (const text of between(html, /<script\b[^<>]{0,500}application\/ld\+json[^<>]{0,500}>/gi, "</script")) {
+  for (const text of dataBlocks(html)) {
     try {
       walk(JSON.parse(text, storable), 0);
     } catch {}

@@ -101,10 +101,38 @@ function readAnswer(input: string) {
   };
 }
 
+const inputIn = <T>(input: string) => JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as T;
+const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).filter((one) => one.split(" ").length > 3);
+/** Points for an invented page with sentences that stand on it, but for one it made up. */
+function proposeCard(input: string) {
+  const sentences = sentencesIn(inputIn<{ text: string }>(input).text);
+  const find = (what: RegExp) => sentences.find((one) => what.test(one)) ?? "";
+  const [fact, only, not, any] = [find(/\d+ (?:zł|dni|miesi)/), find(/^Tylko /), find(/^Nie /), sentences[0] ?? ""];
+  const graded = (key: string, good: string) => (good ? { key, points: 2, good, bad: "" } : { key, points: 0, good: "", bad: any });
+  return {
+    goal: "Zamówienie rozmowy",
+    criteria: [graded("standalone", fact), graded("units", fact), { key: "names", points: 2, good: "Tego zdania nie ma na żadnej podstronie.", bad: "" }, { key: "differentiator", points: only ? 2 : 0, good: only, bad: "" }, { key: "not_for", points: not ? 2 : 0, good: not, bad: "" }, { key: "person", points: 1, good: any, bad: any }],
+    elements: [{ key: "process", state: find(/^Najpierw /) ? "broken" : "missing", quote: find(/^Najpierw /) }, { key: "gets", state: "missing", quote: "" }, { key: "proof", state: "missing", quote: "" }],
+  };
+}
+/** The price and the time are looked for on the pages; anything else is not answered. */
+function findAnswers(input: string) {
+  const { questions, pages } = inputIn<{ questions: { number: number; question: string }[]; pages: { number: number; text: string }[] }>(input);
+  return {
+    topics: questions.map(({ number, question }) => {
+      const what = /ile kosztuj|cen/i.test(question) ? /\d ?zł/ : /ile trwa|jak długo/i.test(question) ? /\d+ dni/ : null;
+      const found = what && pages.flatMap((page) => sentencesIn(page.text).filter((one) => what.test(one)).map((quote) => ({ page: page.number, quote })))[0];
+      return found ? { number, answered: "yes", ...found, missing: "" } : { number, answered: "no", page: null, quote: "", missing: "Nie ma o tym ani słowa." };
+    }),
+  };
+}
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   if (name === "word_questions") return wordQuestions(messages[1].content);
   if (name === "read_answer") return readAnswer(messages[1].content);
+  if (name === "propose_card") return proposeCard(messages[1].content);
+  if (name === "find_answers") return findAnswers(messages[1].content);
   if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(messages[1].content)?.[1] === "poradnik" ? "guide" : null };
   return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
 }

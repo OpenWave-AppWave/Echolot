@@ -1,0 +1,20 @@
+{
+  "cost": 0.075,
+  "result": [
+    {
+      "crawl_progress": "finished",
+      "crawl_status": {
+        "max_crawl_pages": 500,
+        "pages_in_queue": 0,
+        "pages_crawled": 0
+      },
+      "crawl_gateway_address": "192.0.2.1",
+      "crawl_stop_reason": "empty_queue",
+      "domain_info": {
+        "name": "",
+        "total_pages": 0,
+        "extended_crawl_status": "no_errors"
+      }
+    }
+  ]
+}

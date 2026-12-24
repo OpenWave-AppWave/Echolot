@@ -45,7 +45,7 @@ export async function keepProbe(tx: Tx, { siteId, runId }: Where, probe: Probe, 
   const [raw] = packed && !isSame ? await tx.insert(rawResponse).values({ siteId, ...packed }).returning({ id: rawResponse.id }) : [];
   await tx.insert(siteProbe).values({ siteId, runId, ...probe, finalAddress: answer?.address ?? null, statusCode: answer?.status ?? null, problem: error?.code ?? null, facts: isSame ? {} : facts, rawResponseId: raw?.id, at });
   if (!now || !before) return;
-  for (const field of ["title", "description", "canonical"] as const) if (before[field] !== now[field]) await recordSiteChange(tx, { siteId, pageId: probe.pageId, at, field, before: before[field], after: now[field], planned: false }, runId);
+  for (const field of ["title", "description", "canonical"] as const) if (before[field]?.replace(/\s+/g, " ").replace(/&nbsp;/g, " ") !== now[field]?.replace(/\s+/g, " ")) await recordSiteChange(tx, { siteId, pageId: probe.pageId, at, field, before: before[field], after: now[field], planned: false }, runId);
   const [gone, came] = [before.amounts.filter((one) => !now.amounts.includes(one)), now.amounts.filter((one) => !before.amounts.includes(one))];
   if (gone.length || came.length) await recordSiteChange(tx, { siteId, pageId: probe.pageId, at, field: "price", before: gone.join(", ") || null, after: came.join(", ") || null, planned: false }, runId);
 }

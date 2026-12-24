@@ -7,21 +7,32 @@ import type { Platform } from "@/platform/db/answer-kinds";
 import type { Proof } from "../material";
 import type { ResultKind } from "../outside/page-kind";
 import { markOf } from "./mark";
-import type { AnyCheck } from "./stage-parts";
+import { type AnyCheck, nothingOf } from "./stage-parts";
 
 /** Amounts and words of the website, in its own language. */
-const IN_LANGUAGE = ["headings", "phrases", "titles", "gone"];
+const IN_LANGUAGE = ["headings", "phrases", "titles", "gone", "sentences"];
+/** Details whose values are codes with a text of their own. */
+const CODED = { elements: "elements", proposed: "elements", features: "features", pagesMissing: "ownPages", lacks: "ownPages" } as const;
 const YES = ["bingbot", "inBing", "onMapOnly", "mixed"];
 
+/** Good for something found, not for nothing found: the screen says what and how often. */
+const COUNTED = ["own_cited", "ahead_of_cited"];
 /** One check: what it means, what was seen, on which pages, and the stored answer it stands on. */
 export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, language }: { check: AnyCheck; proof: Proof | null; /** What would open what nobody sees from outside, and what would settle a guess. */ missing: string; settledBy: string; /** Where a page of the website is described; null when nowhere. */ link: (address: string) => { href: string; name: string } | null; timeZone: string; language: string | null }) {
   const [t, format] = [useTranslations("audit"), useFormatter()];
   const platform = useTranslations("answers.platform");
   const { code, state, details, routes } = check;
+  const nothing = nothingOf(check);
+  /** Amounts of money in the way of the person's language; titles of the page tool by their own names. */
+  const worded = (key: string, one: string) => {
+    if (key === "prices") return one.replace(/(?<![\w./-])\d+(?:\.\d+)?(?= [A-Z]{3}\b)/g, (amount) => format.number(Number(amount)));
+    return code === "meta_guidance" ? one.replace(/^(title|description):/, (_, name: "title" | "description") => `${t(`pageSheet.${name}`)}:`) : wordOf(key, one);
+  };
   const wordOf = (key: string, one: string) => {
     if (key === "of") return one === "robots" ? t("everybody") : one;
     if (key === "kinds") return t(`resultKinds.${one as ResultKind}`);
     if (key === "missing" || key === "fields") return t(`listingFields.${one as "phone"}`);
+    if (key in CODED) return t(`${CODED[key as "features"]}.${one as "price"}`);
     if (key === "platforms") return platform(one as Platform);
     return key === "amounts" ? one.toUpperCase() : one;
   };
@@ -33,26 +44,26 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
     if (key === "radius") return t("kilometres", { size: Number(value) });
     if (!Array.isArray(value)) return typeof value === "string" ? value : format.number(value, { useGrouping: key !== "status" });
     if (!value.length) return t("nothing");
-    if (["of", "kinds", "missing", "fields", "platforms"].includes(key)) return value.map((one) => wordOf(key, one)).join(", ");
+    if (["of", "kinds", "missing", "fields", "platforms", ...Object.keys(CODED)].includes(key)) return value.map((one) => wordOf(key, one)).join(", ");
     return (
-      <ul className="grid gap-1" lang={IN_LANGUAGE.includes(key) ? (language ?? undefined) : undefined}>
-        {value.map((one) => <li key={one}>{wordOf(key, one)}</li>)}
+      <ul className="grid gap-1" lang={code === "accessibility" && key === "found" ? "en" : IN_LANGUAGE.includes(key) ? (language ?? undefined) : undefined}>
+        {value.map((one, i) => <li key={`${one} ${i}`}>{worded(key, one)}</li>)}
       </ul>
     );
   };
   // Nothing was seen of a status that never came.
-  const seen = state === "good" ? [] : Object.entries(details).filter(([key]) => key !== "status");
+  const seen = state === "good" && !COUNTED.includes(code) ? [] : Object.entries(details).filter(([key]) => key !== "status");
   return (
     <>
       <div className="grid justify-items-start gap-3">
-        <Badge variant={markOf(check)}>{t(`state.${state}`)}</Badge>
-        {(state === "good" || state === "unknown") && <p className="text-sm font-medium">{t(state === "good" ? "passed" : "open")}</p>}
-        <p className="text-sm">{t(`checks.${code}.what`)}</p>
+        <Badge variant={markOf(check)}>{t(nothing ? "notApplicable" : `state.${state}`)}</Badge>
+        {(state === "good" || state === "unknown") && !(state === "good" && COUNTED.includes(code)) && <p className="text-sm font-medium">{t(state === "good" ? "passed" : "open")}</p>}
+        <p className="text-sm">{nothing ? t(`checks.${nothing}.none`) : t(`checks.${code}.what`)}</p>
         {state === "access" && <p className="text-sm">{missing}</p>}
       </div>
       {seen.length > 0 && (
         <Part title={t("seen")}>
-          <Facts items={seen.map(([key, value]) => ({ key, label: t(`details.${key}`), value: shown(key, value), wide: Array.isArray(value) }))} />
+          <Facts items={seen.map(([key, value]) => ({ key, label: t(code === "ahead_of_cited" ? "details.ahead" : `details.${key}`), value: shown(key, value), wide: Array.isArray(value) }))} />
         </Part>
       )}
       {routes.length > 0 && (

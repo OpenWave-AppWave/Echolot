@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, firm, site } from "@/platform/db/schema";
+import { answer, answerSource, firm, providerCall, site } from "@/platform/db/schema";
 import { StepError } from "@/platform/runs/steps";
 import type { Endpoint } from "./endpoints";
 
@@ -20,6 +20,10 @@ function hostsIn(value: unknown): string[] {
  * that an answer about it named.
  */
 export async function checkWebsites(endpoint: Endpoint, params: Record<string, unknown>, siteId: string | null) {
+  if (endpoint.ofCrawl) {
+    const [mine] = siteId ? await db.select({ id: providerCall.id }).from(providerCall).where(and(eq(providerCall.siteId, siteId), eq(providerCall.endpoint, "site_crawl"), eq(providerCall.taskId, String(params.id)))) : [];
+    if (!mine) throw new StepError("unit", "website_not_ours");
+  }
   const hosts = (endpoint.websites ?? []).flatMap((name) => hostsIn(params[name])).map(bare);
   if (!hosts.length) return;
   const known = siteId

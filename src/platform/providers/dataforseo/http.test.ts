@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { FAKE_LOGIN, type Fake, startFake } from "@/test/dataforseo/server";
-import { send, TransportError } from "./http";
+import { fetchPicture, send, TransportError } from "./http";
 
 const fake: Fake = await startFake();
 vi.stubEnv("DATAFORSEO_TEST_URL", fake.url);
@@ -50,4 +50,11 @@ it("[K.1] an error names neither the login nor what was sent or answered", async
   const error = await post().catch((e: unknown) => e as Error);
   const all = JSON.stringify(error, Object.getOwnPropertyNames(error as object)) + String((error as Error).cause);
   for (const secret of [FAKE_LOGIN.password, FAKE_LOGIN.login, "Basic", "keyword"]) expect(all).not.toContain(secret);
+});
+
+it("a picture is taken only from the provider's own address, without the password, and only when it is one", async () => {
+  // The fake answers with 400 when a password comes along.
+  expect((await fetchPicture("https://api.dataforseo.com/cdn/screenshot/invented-picture")).type).toBe("image/png");
+  for (const address of ["https://example.com/cdn/screenshot/a", "http://api.dataforseo.com/cdn/screenshot/a", "https://api.dataforseo.com/cdn/screenshot/../../v3/appendix/user_data", "https://api.dataforseo.com@example.com/cdn/screenshot/a"])
+    expect(await fetchPicture(address).catch(({ code }: { code: string }) => code), address).toBe("not_understood");
 });

@@ -37,6 +37,13 @@ describe("statuses of the provider", () => {
   });
 });
 
+it("a crawl that is still under way is waited for, not read as a finished one", () => {
+  const crawl = { endpoint: endpoint("site_crawl"), parameters: {} };
+  const task = (crawl_progress: string): Task => ({ id: "t", status_code: 20000, cost: 0, data: {}, result: [{ ...fixture("site_crawl")[0], crawl_progress }] });
+  expect(judge(task("in_progress"), crawl)).toMatchObject({ state: "queued", code: null });
+  expect(judge(task("finished"), crawl)).toMatchObject({ state: "done" });
+});
+
 describe("[R.4] an answer counts only for what was asked", () => {
   it("takes the provider's own time as the date of the result", () => {
     expect(judge(good({ datetime: "2026-12-20 23:59:00 +00:00" }), asked)).toMatchObject({ state: "done", readAt: new Date("2026-12-20T23:59:00Z"), returnedLocation: 2616, returnedLanguage: "pl" });

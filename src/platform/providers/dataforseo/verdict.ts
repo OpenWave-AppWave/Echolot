@@ -40,6 +40,7 @@ const RESULT = z.looseObject({
   language_code: text,
   datetime: TIME.nullish().catch(null),
   items_count: z.int().nullish().catch(null),
+  crawl_progress: text,
   item_types: z.array(z.unknown()).nullish().catch(null),
   items: z.array(z.looseObject({ fetch_time: TIME.nullish().catch(null) }).catch({})).nullish().catch(null),
 });
@@ -70,7 +71,8 @@ export function judge(task: Task, asked: Asked | null): Verdict {
   const first = RESULT.safeParse(task.result?.[0]).data;
   const place = first ?? (meaning === "empty" ? ECHO.safeParse(task.data).data : undefined);
   const base = { meaning, statusCode: task.status_code, returnedLocation: place?.location_code ?? null, returnedLanguage: place?.language_code ?? null, readAt: first?.datetime ?? first?.items?.[0]?.fetch_time ?? null };
-  if (meaning === "queued") return { ...base, state: "queued", code: null };
+  // An ordered crawl answers with what it has while it is still under way.
+  if (meaning === "queued" || (meaning === "done" && asked?.endpoint.queue && first?.crawl_progress === "in_progress")) return { ...base, state: "queued", code: null };
   if (meaning === "empty") return { ...base, state: wrong(task, first, asked, false) ? "wrong_place" : "empty", code };
   if (meaning === "done" || meaning === "partial") {
     const problem = wrong(task, first, asked, true);

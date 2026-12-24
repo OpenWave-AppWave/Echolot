@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Claim, checkedClaims, checkedProfile, factKey, inStructuredData, numbersLeft } from "./claims";
 import { type Competition, competitorsOf, isPortal } from "./competitors";
 import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, type RegisterFact } from "./register";
-import { hoursIn, priceIn, timeIn } from "./terms";
+import { hoursIn, priceIn, timeIn } from "@/lib/terms";
 import { sentencesOf } from "@/lib/text";
 
 const PAGE = "Serwis Kowalski\nLogo\nLogo od 1 200 zł netto.\nZadzwoń: +48 123 456 789\nPracujemy od 2011 roku.\nNaprawiliśmy 3 400 ekspresów i 12 młynków.";

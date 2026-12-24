@@ -140,6 +140,51 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed
   title, description, canonical address or amount. It is no measurement and changes no verdict.
 
+## Whether the content can be understood and cited
+
+- Every studied page gets a card with twelve criteria of 0 to 2 points. A model proposes six of them with sentences of the
+  page. Code looks every sentence up on the page and drops the points of one that is not there. Code counts the other six
+  and the sum. A person can change what the model proposed.
+- A criterion that nobody could judge is neither met nor missed. A page meets the card when it has 85% of all points even
+  with those counted as nothing. It misses the card when it stays below that even with those counted as met.
+- What only the model misses on a page is a question for the owner, also when it alone keeps a card under 85%. A finding
+  needs something that code can show.
+- "No remarks" is said only when every studied page was read. A page of fewer than 30 words without scripts was not read:
+  that it shows nothing is said by the stage about bots.
+- When the model saw only a part of a long page, nothing is said to be missing from it.
+- The length of a title or a description is guidance. Only a missing one counts against a page.
+- Typography is judged in Polish and praise without cover in Polish and English. In other languages neither is judged.
+- Prices in structured data are compared with those of the same service, in the same currency. A sentence or a table row
+  that names the service counts before the heading over it. "From" and a range agree with a price inside them. A net or
+  hourly price is not compared with one that does not say so. Without the name of the service a difference is only a
+  question, and a price without a currency leaves the check open.
+- Files for machines, such as Markdown versions and llms.txt, are held against the pages in the same way.
+- When an assistant gives a wrong value, it is first looked for on the website's own pages. "Nothing wrong" is said only
+  when every answer of the run was read.
+- Lighthouse measures accessibility and speed on a phone. The first full measurement and the monthly ones take the middle of five,
+  others one, and the page says how many. Speed changes no verdict.
+- The walk through the website follows its links and its sitemap, up to 500 addresses, two seconds apart, at most once
+  a week, and only where robots.txt allows it. What it finds is reported even when it stopped early. That nothing is broken,
+  repeated or unlinked is said only when it ran out of addresses; unlinked pages also need the whole sitemap.
+- Tab stops, visible focus, sideways scrolling and repeated page descriptions are not measured, and are always listed as
+  not checked.
+
+## Whether there is a reason to cite the website
+
+- Up to three competitors that assistants cited are read, one page each: the one cited most. Echolot comes under its own
+  name and stays out of what robots.txt closes to it. Their sentences are shown as evidence and go nowhere else.
+- A cited page that shows no text is left out of the comparison, and one that robots.txt closes is not measured either.
+- Something that no cited competitor has means a price, sentences with figures, opinions or what sets the firm apart. When
+  only the model sees the last one, it is a question until a person agrees.
+- Accessibility and speed are measured on the home page and the first three offer pages.
+- What at least two cited pages have and no own offer page has is a finding.
+- Each question of the bank is held against the pages that were read. It counts as answered when a sentence near the start of a
+  section answers it with a fact. A question that was not checked is not called unanswered, and neither is one when the model
+  did not get the whole text of the pages.
+- A figure means an amount, a time or a quantity of the offer: not an address, a registration number or a founding year.
+- The stage works when the offer has numbers and something that sets the firm apart, has nothing less than the cited
+  competitors and at least one thing that none of them has, and assistants cite the website.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

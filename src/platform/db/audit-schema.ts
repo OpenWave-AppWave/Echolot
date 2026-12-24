@@ -18,7 +18,13 @@ export const SITE_KINDS = ["page", "file", "sitemap", "missing", "variant", "mar
  * Here `address` holds what was asked about: a phrase, the name of a part, or an address.
  */
 export const OUTSIDE_KINDS = ["google", "phrase", "labs", "links", "listing", "web", "cited", "firm", "firm_page", "firm_file"] as const;
-export const PROBE_KINDS = [...SITE_KINDS, ...OUTSIDE_KINDS] as const;
+/**
+ * What stands on the pages and how they work. `content`: a page as it was read, the files for machines, or the answers that
+ * were held against it. `lighthouse`: one measurement of a page. `picture`: how it looks. `crawl`: the whole website.
+ * `firm_content`, `firm_lighthouse`: the page of a competitor that assistants cite.
+ */
+export const CONTENT_KINDS = ["content", "lighthouse", "picture", "crawl", "firm_content", "firm_lighthouse"] as const;
+export const PROBE_KINDS = [...SITE_KINDS, ...OUTSIDE_KINDS, ...CONTENT_KINDS] as const;
 export type ProbeKind = (typeof PROBE_KINDS)[number];
 
 /** One request of an audit and what came back. A failed one is a row too: what was not read is not "in order". */
@@ -50,7 +56,7 @@ export const siteProbe = pgTable(
     index("site_probe_site_idx").on(table.siteId, table.at),
     index("site_probe_page_idx").on(table.pageId, table.at),
     index("site_probe_firm_idx").on(table.firmId, table.at),
-    check("site_probe_firm_check", sql`(${table.kind} in ('firm', 'firm_page', 'firm_file')) = (${table.firmId} is not null)`),
+    check("site_probe_firm_check", sql`(${table.kind} in ('firm', 'firm_page', 'firm_file', 'firm_content', 'firm_lighthouse')) = (${table.firmId} is not null)`),
     check("site_probe_kind_check", sql`${table.kind} in (${oneOf(PROBE_KINDS)})`),
     check("site_probe_problem_check", sql`${table.problem} ~ '^\\w{1,40}$'`),
   ],

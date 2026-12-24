@@ -3,7 +3,7 @@ import { createMember, expect, signIn, sql } from "./fixtures";
 
 // The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
 export const FAKE = "http://127.0.0.1:3009";
-const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example", "wzor.example", "wpis.example"];
+const HOSTS = ["ogrody.example", "kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example", "wzor.example", "wpis.example"];
 export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from source_domain where host like '%.example'; delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
 
 /** Both tools connected, as an admin does it on the screen. */

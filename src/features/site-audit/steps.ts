@@ -5,6 +5,7 @@ import { type OwnReading, packedAnswer, readSitemap, visit } from "@/platform/ne
 import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, readSerp, readVisit, storedAnswer } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
+import { ABOUT, CONTACT } from "./content/site-checks";
 import { AGENTS } from "./agents";
 import { BOTS, type Check, checksOf, isInner, isNoise, listedIn } from "./checks";
 import { AUDIT_CODES, type AuditCode, SETTLED_BY } from "./codes";
@@ -91,7 +92,7 @@ const probeSite: StepDefinition = {
     const read = await probesOf(runId, "page");
     const routes = pages.map(({ address }) => ({ address, url: at(address), canonical: (read.find((row) => row.address === address)?.facts as ProbeFacts | undefined)?.page?.canonical ?? null }));
     const noise = addresses.filter(isNoise);
-    const about = { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly };
+    const about = { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly, about: addresses.some((one) => ABOUT.test(one)), contact: addresses.some((one) => CONTACT.test(one)) };
     return async (tx) => {
       for (const [i, { address, got, facts, packed }] of files.entries()) await keepProbe(tx, context, { kind: "sitemap", address: i ? address : "sitemap" }, got, { ...facts, ...(!i && { about }) }, packed);
     };

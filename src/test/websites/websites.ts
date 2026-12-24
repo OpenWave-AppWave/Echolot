@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 // is asked about it, so that they agree. Nothing but Node.js, as in the other fakes.
 
 type Claim = { type: string; subject: string | null; value: string; quote: string };
-type Page = { title: string; /** The lines a person reads. */ lines: string[]; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean; /** Leads to this address. */ to?: string; /** What stands in its head besides the title. */ head?: string };
+type Page = { title: string; /** The lines a person reads. */ lines: string[]; /** Its HTML, where paragraphs say too little. */ body?: string; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean; /** Leads to this address. */ to?: string; /** What stands in its head besides the title. */ head?: string };
 type Website = {
   host: string;
   language: string;
@@ -133,6 +133,44 @@ const WEBSITES: Website[] = [
     pages: { "/": { title: brand, lines: [brand, `Naprawiamy krany w Krakowie, numer ${i + 1}.`] }, "/oferta/kran": { title: `Naprawa kranu: ${brand}`, lines: ["Naprawa kranu", "Naprawa kranu 150 zł"] } },
     profile: profile(brand, { city: "Kraków", services: [`Naprawa kranu ${host.split(".")[0]}`] }),
   })),
+  {
+    // Its price in the data is not the price on the page, one link leads nowhere, and one page has no link to it.
+    host: "ogrody.example",
+    language: "pl",
+    tidy: true,
+    pages: {
+      "/": {
+        title: "Ogrody Lipa",
+        lines: ["Ogrody Lipa", "Projektujemy i sadzimy ogrody w Krakowie od 2014 roku."],
+        links: { "/oferta/projekt": "Projekt ogrodu", "/oferta/nasadzenia": "Nasadzenia", "/o-nas": "O nas", "/blog/wiosna": "Wiosna w ogrodzie", "/nie-ma": "Promocja" },
+        data: { "@type": "LocalBusiness", "@id": "https://ogrody.example/#firma", name: "Ogrody Lipa", areaServed: "Kraków" },
+        body: '<main><h1>Ogrody Lipa</h1><p>Ogrody Lipa projektują i sadzą ogrody w Krakowie od 2014 roku.</p><p>Tylko Ogrody Lipa dają na rośliny 24 miesiące gwarancji.</p><p>Projektujemy ogrody przy domach i na dachach, dobieramy rośliny do gleby i światła, a po roku przyjeżdżamy sprawdzić, co się przyjęło.</p><img src="/ogrod.jpg"><a href="/oferta/projekt">Projekt ogrodu</a> <a href="/oferta/nasadzenia">Nasadzenia</a> <a href="/o-nas">O nas</a> <a href="/blog/wiosna">Wiosna w ogrodzie</a> <a href="/nie-ma">Promocja</a> <a href="tel:+48123000111">Zadzwoń</a></main>',
+      },
+      "/oferta/projekt": {
+        title: "Projekt ogrodu w Krakowie",
+        lines: ["Projekt ogrodu", "Projekt ogrodu kosztuje 1 500 zł brutto."],
+        data: { "@type": "Service", name: "Projekt ogrodu", offers: { "@type": "Offer", price: "1800", priceCurrency: "PLN" } },
+        body: '<main><h1>Projekt ogrodu</h1><p>Projekt ogrodu kosztuje 1 500 zł brutto.</p><p>Nie projektujemy ogrodów mniejszych niż 50 m2.</p><p>Najpierw mierzymy działkę i badamy glebę, potem rysujemy trzy szkice, a z wybranego robimy pełny projekt z listą roślin.</p><h2>Ile trwa projekt ogrodu?</h2><p>21 dni od pomiaru działki.</p><h2>Czy dojeżdżacie poza Kraków?</h2><p>Tak, do 40 km od Krakowa.</p><a href="/">Ogrody Lipa</a> <a href="mailto:lipa@example.com">Napisz</a></main>',
+      },
+      "/oferta/nasadzenia": {
+        title: "Nasadzenia",
+        lines: ["Nasadzenia", "Zapewniamy najlepsze i kompleksowe nasadzenia."],
+        body: '<h1>Nasadzenia</h1><h4>Rośliny</h4><p>Zapewniamy najlepsze i kompleksowe nasadzenia dla każdego klienta.</p><p>Sadzimy drzewa, krzewy i byliny, a po pracy sprzątamy teren i zostawiamy krótki opis, jak podlewać rośliny w pierwszych tygodniach.</p><div onclick="zamow()">Zamów</div><a href="/cennik-2026.pdf">Cennik</a>',
+      },
+      "/o-nas": { title: "O nas", lines: ["O nas", "Firmę prowadzi Ewa Lipa."], links: { "/": "Ogrody Lipa" } },
+      "/blog/wiosna": { title: "Wiosna w ogrodzie", lines: ["Wiosna w ogrodzie", "W marcu przytnij róże i odkryj byliny, które były okryte na zimę, a trawnik zostaw w spokoju, dopóki ziemia nie obeschnie po roztopach."], links: { "/": "Ogrody Lipa" } },
+      "/oferta/stara": { title: "O nas", lines: ["Dawna oferta", "Tej podstrony nikt już nie szuka."] },
+    },
+    sitemap: ["/", "/oferta/projekt", "/oferta/nasadzenia", "/o-nas", "/blog/wiosna", "/oferta/stara"],
+    profile: profile("Ogrody Lipa", { city: "Kraków", cityEnglish: "Krakow", services: ["Projekt ogrodu", "Nasadzenia"] }),
+    claims: [claim("name", "Ogrody Lipa"), price("Projekt ogrodu", "1 500 zł brutto", "Projekt ogrodu kosztuje 1 500 zł brutto.")],
+  },
+  // A competitor whose pages say more: assistants cite it.
+  {
+    host: "zielen.example",
+    language: "pl",
+    pages: { "/": { title: "Zieleń", lines: ["Zieleń", "Projekt ogrodu od 1 200 zł."], body: '<main><h1>Zieleń</h1><p>Projekt ogrodu kosztuje od 1 200 zł brutto.</p><table><tr><th>Usługa</th><th>Cena</th></tr><tr><td>Nasadzenia</td><td>90 zł za m2</td></tr></table><h2>Ile to trwa?</h2><p>14 dni od wizyty.</p><h2>Czy jest gwarancja?</h2><p>Tak, 12 miesięcy na rośliny.</p><p>Ocena 4,9 z 87 opinii w Google, a każdy ogród pokazujemy na zdjęciach przed pracą i po niej.</p></main>' } },
+  },
   // Competitors: one that is open, one that asks to be left alone, and one that does not answer.
   { host: "rywal.example", language: "pl", pages: { "/": { title: "Rywal", lines: ["Rywal", "Naprawiamy ekspresy w całym mieście i przywozimy sprzęt zastępczy na czas naprawy, żeby biuro nie zostało rano bez kawy, a rachunek wysyłamy tego samego dnia."], links: { "/oferta": "Oferta", "/cennik": "Cennik", "/prywatne/ceny": "Ceny" } }, "/oferta": { title: "Oferta Rywala", lines: ["Oferta", "Naprawa od 180 zł."] }, "/cennik": { title: "Cennik Rywala", lines: ["Cennik", "Naprawa od 180 zł."] } }, robots: "User-agent: Echolot\nDisallow: /cennik\n\n", sitemap: ["/", "/oferta", "/cennik"] },
   { host: "trzeci.example", language: "pl", pages: { "/": { title: "Trzeci", lines: ["Trzeci"] } }, robots: "User-agent: Echolot\nDisallow: /\n\n" },
@@ -149,6 +187,8 @@ export const siteAt = (host: string) => WEBSITES.find((one) => one.host === bare
 export const siteOffering = (phrase: string) => WEBSITES.find((one) => ((one.profile?.services as string[] | undefined) ?? []).some((service) => phrase.toLowerCase().includes(service.toLowerCase())));
 /** The pages of a website as Google lists them. */
 export const pagesAt = (host: string) => Object.entries(siteAt(host)?.pages ?? {}).map(([path, { title }]) => ({ url: `https://${bare(host)}${path}`, title: (path === "/" && siteAt(host)!.shownAs) || title }));
+/** Every link of a website, and what the page it leads to answers. */
+export const linksAt = (host: string) => Object.entries(siteAt(host)?.pages ?? {}).flatMap(([path, { links = {} }]) => Object.entries(links).filter(([to]) => to.startsWith("/")).map(([to, text]) => ({ from: `https://${bare(host)}${path}`, to: `https://${bare(host)}${to}`, text, status: siteAt(host)!.pages[to] ? (siteAt(host)!.pages[to].status ?? 200) : 404 })));
 export const siteNamed = (name: string) => WEBSITES.find((one) => one.profile?.brand.toLowerCase() === name.toLowerCase());
 
 /** What a reader gets there; null for a website that is not invented here. */
@@ -195,7 +235,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const page = site.pages[path];
   if (!page) return send(404, "<title>404</title>");
   if (page.to) return send(302, "", "text/html", { location: page.to });
-  const body = page.scripted ? '<div id="root"></div><script src="/_next/static/app.js"></script>' : `${page.lines.map((line) => `<p>${line}</p>`).join("")}${Object.entries(page.links ?? {}).map(([to, text]) => `<a href="${to}">${text}</a>`).join("")}`;
+  const body = page.scripted ? '<div id="root"></div><script src="/_next/static/app.js"></script>' : page.body ?? `${page.lines.map((line) => `<p>${line}</p>`).join("")}${Object.entries(page.links ?? {}).map(([to, text]) => `<a href="${to}">${text}</a>`).join("")}`;
   const about = `<title>${site.shell ?? page.title}</title>${page.head ?? ""}${site.tidy ? `<meta name="description" content="${site.shell ?? page.lines[1]}"><link rel="canonical" href="${site.shell ? "/" : path}">` : ""}`;
   const isLate = site.late && !/bingbot/i.test(request.headers["user-agent"] ?? "");
   send(page.status ?? 200, `<!doctype html><html lang="${site.language}">${isLate ? "<head></head><body>" : ""}${about}${page.data ? `<script type="application/ld+json">${JSON.stringify(page.data)}</script>` : ""}${isLate ? "" : "<body>"}${body}</body></html>`, "text/html; charset=utf-8", site.headers);

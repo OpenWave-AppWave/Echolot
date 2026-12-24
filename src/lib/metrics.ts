@@ -53,6 +53,19 @@ export const METRICS = {
   linking_domains: { unit: "count", source: "database", rhythm: "cycle" },
   /** Pages with the firm's name in the provider's database of texts. */
   brand_mentions: { unit: "count", source: "database", rhythm: "cycle" },
+  /** Of the 24 points of a page's card; criteria that nobody could judge are named beside it. */
+  card_points: { unit: "points", source: "website", rhythm: "cycle" },
+  /** Of 100, as Lighthouse gives them on a phone; the middle of all measurements of one run. */
+  page_performance: { unit: "points", source: "website", rhythm: "cycle" },
+  page_accessibility: { unit: "points", source: "website", rhythm: "cycle" },
+  /** Addresses of the website that its own links lead to and that do not answer. */
+  broken_links: { unit: "count", source: "website", rhythm: "month" },
+  /** Pages of the sitemap that no page links to. */
+  orphan_pages: { unit: "count", source: "website", rhythm: "month" },
+  /** Titles that more than one page has. */
+  repeated_titles: { unit: "count", source: "website", rhythm: "month" },
+  /** Of the questions held against the pages: those that a page answers with a fact. */
+  questions_answered: { unit: "count", source: "website", rhythm: "cycle" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
   // `minimum`: answers to the same question from which a figure about buying questions speaks.
   brand_presence: { unit: "share", source: "answers", rhythm: "cycle" },

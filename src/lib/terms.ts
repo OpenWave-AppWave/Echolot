@@ -1,4 +1,4 @@
-import { evened, numbersIn } from "@/lib/text";
+import { evened, numbersIn } from "./text";
 
 // What a price, a time and opening hours say, in a form that can be compared. Anything not understood is null, never a guess.
 
