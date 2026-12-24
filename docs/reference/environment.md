@@ -13,6 +13,7 @@
 | `ALLOW_TEST_RUNS` | tests only | `1` allows a run made of fake steps. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `DATAFORSEO_TEST_URL` | tests only | Address of the fake DataForSEO. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `OPENROUTER_TEST_URL` | tests only | The same for the fake OpenRouter |
+| `WEBSITES_TEST_URL` | tests only | Address of a server that answers for every website whose name ends with `.example` |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |
 
 The web app and the worker check their variables when they start and stop with a message that names what is missing, never its value.

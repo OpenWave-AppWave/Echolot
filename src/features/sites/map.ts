@@ -9,8 +9,8 @@ type Source = Extract<FlowRow, { kind: "source" }>;
  * which results rest on it. A feature adds the keys of its steps here.
  */
 const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string[] }[] = [
-  { id: "site", steps: ["test_read"], feeds: ["fetch", "understanding", "citation"] },
-  { id: "google", source: "dataforseo", steps: [], feeds: ["index", "choice"] },
+  { id: "site", steps: ["test_read", "read_home", "read_pages", "read_facts"], feeds: ["fetch", "understanding", "citation"] },
+  { id: "google", source: "dataforseo", steps: ["read_market"], feeds: ["index", "choice"] },
   { id: "assistants", steps: ["test_ask"], feeds: ["choice", "citation"] },
   { id: "gsc", source: "gsc", steps: [], feeds: ["index"] },
   { id: "bing", source: "bing", steps: [], feeds: ["index"] },
@@ -18,9 +18,9 @@ const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string
   { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
 ];
 const WORK: { id: string; steps: string[] }[] = [
-  { id: "collect", steps: ["test_read", "test_ask"] },
+  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market"] },
   { id: "check", steps: [] },
-  { id: "compare", steps: [] },
+  { id: "compare", steps: ["build_register"] },
   { id: "count", steps: ["test_count"] },
 ];
 const RESULTS = ["index", "choice", "fetch", "understanding", "citation", "effect"];

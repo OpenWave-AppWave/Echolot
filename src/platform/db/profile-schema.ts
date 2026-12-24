@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
+import { FACT_TYPES } from "./fact-types";
 import { modelCall, providerCall, rawResponse } from "./provider-schema";
 import { page, run, site } from "./site-schema";
 
@@ -61,8 +62,7 @@ export const siteProposal = pgTable(
   (table) => [primaryKey({ columns: [table.siteId, table.field] }), check("site_proposal_field_check", sql`${table.field} in (${oneOf(PROPOSAL_FIELDS)})`)],
 );
 
-export const FACT_TYPES = ["name", "person", "address", "phone", "email", "hours", "service", "price", "timeline", "number", "differentiator", "not_done", "client", "education", "event"] as const;
-export type FactType = (typeof FACT_TYPES)[number];
+export { FACT_TYPES, type FactType } from "./fact-types";
 export const FACT_SOURCES = ["site", "owner", "document"] as const;
 export type FactSource = (typeof FACT_SOURCES)[number];
 

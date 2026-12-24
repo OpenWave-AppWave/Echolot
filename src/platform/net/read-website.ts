@@ -7,7 +7,7 @@ import { GuardError, resolvePublicHost } from "./net-guard";
 
 // The app's own visit to a website somebody typed. It sends no cookie, no form and nothing about the app but its name.
 
-export type WebsiteErrorCode = GuardError["code"] | "address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop";
+export type WebsiteErrorCode = GuardError["code"] | "website_address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop";
 export class WebsiteError extends Error {
   constructor(
     readonly code: WebsiteErrorCode,
@@ -48,7 +48,7 @@ export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs 
 /** The two ports of the web only: any other is somebody's service. */
 function checked(address: string, from: string): URL {
   const url = URL.parse(address);
-  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || !["", "80", "443"].includes(url.port)) throw new WebsiteError("address_refused", from);
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password || !["", "80", "443"].includes(url.port)) throw new WebsiteError("website_address_refused", from);
   url.hash = "";
   return url;
 }

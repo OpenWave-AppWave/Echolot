@@ -33,9 +33,11 @@ it("every kind of run, source, event and business has a text", () => {
 });
 
 it("every reason a provider or a step can give has a text", () => {
-  const sources = globSync("src/platform/{providers,runs}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
+  const sources = globSync("src/{platform/{providers,runs},features/sites/recognition}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));
   for (const [, code] of sources.matchAll(/(?:StepError\("\w+", |stop\(|state: "(?:failed|lost|wrong_place|unknown)", code: )"(\w+)"/g)) codes.add(code);
+  // What a visit to a website ends with, and what is wrong with a page.
+  for (const file of ["src/platform/net/read-website.ts", "src/features/sites/recognition/html.ts"]) for (const [, code] of readFileSync(file, "utf8").matchAll(/"((?:website|certificate|reader|page|redirect|host|address)_\w+)"/g)) codes.add(code);
   // What the reading of a model's answer gives, and what the screen of the tools adds.
   for (const [, code] of readFileSync("src/platform/providers/openrouter/verdict.ts", "utf8").matchAll(/(?:(?:pause|wait|end|failed)\(|_key_limit: |_budget: |_credits: |code: )"(\w+)"/g)) codes.add(code);
   for (const [, code] of readFileSync("src/features/accounts/tools.ts", "utf8").matchAll(/refused\((?:listed \? )?"(\w+)"(?: : "(\w+)")?/g)) codes.add(code);

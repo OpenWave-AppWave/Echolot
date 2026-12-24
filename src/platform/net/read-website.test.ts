@@ -48,8 +48,8 @@ it("[W0.1] the guard is asked about every address of the way, and only the web's
   }
   for (const location of ["http://out.example:5432/", "file:///etc/passwd", "ftp://out.example/", "http://name:word@out.example/"]) {
     answer = (_, response) => response.writeHead(302, { location }).end();
-    expect(await refused("https://out.example/")).toBe("address_refused");
-    expect(await refused(location)).toBe("address_refused");
+    expect(await refused("https://out.example/")).toBe("website_address_refused");
+    expect(await refused(location)).toBe("website_address_refused");
   }
 });
 

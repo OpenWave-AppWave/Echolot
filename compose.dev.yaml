@@ -48,6 +48,7 @@ services:
     environment:
       DATAFORSEO_TEST_URL: &fake-provider http://fake-providers:3009
       OPENROUTER_TEST_URL: *fake-provider
+      WEBSITES_TEST_URL: *fake-provider
       # The fake ones must never receive real credentials that a developer keeps in .env.
       DATAFORSEO_LOGIN: ""
       DATAFORSEO_PASSWORD: ""
@@ -68,6 +69,7 @@ services:
       DATABASE_URL: *local-db
       DATAFORSEO_TEST_URL: *fake-provider
       OPENROUTER_TEST_URL: *fake-provider
+      WEBSITES_TEST_URL: *fake-provider
       DATAFORSEO_LOGIN: ""
       DATAFORSEO_PASSWORD: ""
       OPENROUTER_API_KEY: ""

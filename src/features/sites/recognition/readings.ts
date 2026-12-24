@@ -30,7 +30,8 @@ export async function keepVisit(tx: Tx, { siteId, runId }: Where, how: ReadingKi
   const row = { siteId, runId, pageId, address, how };
   if (!answer) return void (await tx.insert(pageReading).values({ ...row, problem: error.code, at: new Date() }).onConflictDoNothing());
   const { asked, hops, address: final, status, headers, text } = answer;
-  const { "set-cookie": _, ...kept } = headers;
+  const kept = { ...headers };
+  delete kept["set-cookie"];
   const body = Buffer.from(JSON.stringify({ asked, hops, address: final, status, headers: kept, text }));
   const [raw] = await tx.insert(rawResponse).values({ siteId, body: gzipSync(body), bytes: body.length }).returning({ id: rawResponse.id });
   const seen = how === "html" ? visibleText(text) : "";

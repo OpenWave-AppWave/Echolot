@@ -7,7 +7,11 @@ import { adminChange, type Result } from "@/platform/auth/access";
 import { requireAdmin, requireMember, signedIn } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { queue } from "@/platform/runs/queue";
-import { runAgain } from "@/platform/runs/start-run";
+import { allow } from "@/platform/net/rate-limit";
+import { runAgain, startRun } from "@/platform/runs/start-run";
+import { addSite } from "../recognition/add-site";
+import { addFact, closeFact, confirmFact, FACT_INPUT } from "../recognition/facts";
+import { confirmProfile, PROFILE_INPUT } from "../recognition/profile";
 import { removeSite } from "../remove";
 
 const id = z.uuid();
@@ -32,4 +36,57 @@ export async function runAgainAction(siteId: string, runId: string): Promise<Res
   const result = await withoutQueryValues(runAgain(boss, site.data, run.data));
   revalidatePath(`/sites/${site.data}`, "layout");
   return result.ok ? { ok: true } : result;
+}
+
+export async function addSiteAction(typed: string): Promise<Result> {
+  const { user } = await requireMember();
+  const address = z.string().trim().min(1).max(2048).safeParse(typed);
+  if (!address.success) return { ok: false, error: "address_invalid" };
+  const result = await withoutQueryValues(addSite(await queue().catch(() => null), user.id, address.data));
+  if (!result.ok) return result;
+  revalidatePath("/");
+  redirect(result.known ? `/sites/${result.siteId}` : `/sites/new?site=${result.siteId}`);
+}
+
+export async function confirmProfileAction(siteId: string, values: unknown) {
+  const { user } = await requireMember();
+  const site = id.safeParse(siteId);
+  if (!site.success) return { ok: false as const, error: "site_gone" };
+  const input = PROFILE_INPUT.safeParse(values);
+  if (!input.success) return { ok: false as const, error: "profile_incomplete" };
+  const result = await withoutQueryValues(confirmProfile(site.data, user.id, input.data));
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+/** Reads the website and its market once more. A paid run, so a person starts it only so often. */
+export async function recogniseAction(siteId: string): Promise<Result> {
+  const { user } = await requireMember();
+  const site = id.safeParse(siteId);
+  if (!site.success) return { ok: false, error: "site_gone" };
+  if (!allow(`site-read:${user.id}`, 20, 3_600_000)) return { ok: false, error: "too_many_attempts" };
+  const boss = await queue().catch(() => null);
+  if (!boss) return { ok: false, error: "queue_unavailable" };
+  const result = await withoutQueryValues(startRun(boss, { siteId: site.data, kind: "recognition" }));
+  revalidatePath("/", "layout");
+  return result.ok ? { ok: true } : result;
+}
+
+export async function addFactAction(siteId: string, values: unknown): Promise<Result> {
+  const { user } = await requireMember();
+  const [site, input] = [id.safeParse(siteId), FACT_INPUT.safeParse(values)];
+  if (!site.success) return { ok: false, error: "site_gone" };
+  if (!input.success) return { ok: false, error: "fact_incomplete" };
+  const result = await withoutQueryValues(addFact(site.data, user.id, input.data));
+  revalidatePath(`/sites/${site.data}`, "layout");
+  return result;
+}
+
+export async function changeFactAction(siteId: string, factId: string, change: "confirm" | "close"): Promise<Result> {
+  const { user } = await requireMember();
+  const [site, fact, what] = [id.safeParse(siteId), id.safeParse(factId), z.enum(["confirm", "close"]).safeParse(change)];
+  if (!site.success || !fact.success || !what.success) return { ok: false, error: "fact_changed" };
+  const result = await withoutQueryValues(what.data === "confirm" ? confirmFact(site.data, user.id, fact.data) : closeFact(site.data, fact.data));
+  revalidatePath(`/sites/${site.data}`, "layout");
+  return result;
 }

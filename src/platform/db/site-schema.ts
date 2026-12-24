@@ -89,7 +89,7 @@ export const firm = pgTable(
     name: text("name").notNull(),
     host: text("host"),
     listingId: text("listing_id"),
-    /** Why it is on the list: where it was seen. */
+    /** Why it is on the list: the counts of where it was seen, as JSON. */
     reason: text("reason").notNull(),
     since: instant("since").defaultNow().notNull(),
     until: instant("until"),
