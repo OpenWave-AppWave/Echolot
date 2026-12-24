@@ -10,6 +10,6 @@ it("[S.4] a platform that was not asked is told as such, never as finished", () 
   const skipped = { ...event, code: "place_not_supported", done: 0, total: null };
   expect(eventText(event, { t })).toContain("5 of 5");
   expect(eventMark(event)).toBe("success");
-  expect(eventText(skipped, { t })).toBe("Asking Gemini. Not asked: location not supported");
+  expect(eventText(skipped, { t })).toBe("Asking Gemini. Skipped: location not supported");
   expect(eventMark(skipped)).toBe("system");
 });

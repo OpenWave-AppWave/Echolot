@@ -1,0 +1,52 @@
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { db } from "@/platform/db/client";
+import { appSetting, modelCall, providerError } from "@/platform/db/schema";
+import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
+import { model } from "./model";
+
+const fake = await startFakeModels();
+vi.stubEnv("OPENROUTER_TEST_URL", fake.url);
+vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+const said = vi.spyOn(console, "log").mockImplementation(() => {});
+const failed = vi.spyOn(console, "error").mockImplementation(() => {});
+const refuse = vi.fn(() => 64);
+const choose = async (reading: typeof MODEL | null) => {
+  const value = JSON.stringify({ sealed: null, reading, writing: null });
+  await db.insert(appSetting).values({ name: "openrouter", value }).onConflictDoUpdate({ target: appSetting.name, set: { value } });
+};
+beforeEach(async () => {
+  vi.clearAllMocks();
+  fake.control({ reset: true });
+  await db.delete(providerError);
+  await choose(MODEL);
+});
+afterAll(async () => {
+  await fake.close();
+  await db.$client.end();
+});
+const lines = () => said.mock.calls.map(([line]) => String(line));
+
+it("[L.3] a model that reads too little is refused, with its agreement, where it differs and the cost", async () => {
+  const before = await db.$count(modelCall);
+  expect(await model("check", refuse)).toBe(2);
+  expect(await db.$count(modelCall)).toBe(before + 30);
+  expect(lines()[0]).toBe(`${MODEL.id}, instructions 1`);
+  expect(lines()).toContainEqual(expect.stringMatching(/^recommended: \d+ of 30 \(\d+%\), too low$/));
+  expect(lines()).toContainEqual(expect.stringMatching(/^facts: \d+ of \d+ \(\d+%\)/));
+  expect(lines()).toContainEqual(expect.stringMatching(/^ {2}answer \d+: /));
+  expect(lines()).toContain("cost: 0.0369 USD");
+  expect(lines().at(-1)).toMatch(/^do not use this model/);
+});
+
+it("without a chosen model or with a key that is refused it says so and judges nothing", async () => {
+  await choose(null);
+  expect(await model("check", refuse)).toBe(1);
+  expect(failed).toHaveBeenLastCalledWith("the check did not finish: model not chosen");
+  await db.delete(providerError);
+  await choose(MODEL);
+  fake.control({ reset: true, always: { status: 401 } });
+  expect(await model("check", refuse)).toBe(1);
+  expect(failed).toHaveBeenCalledTimes(2);
+  expect(said).not.toHaveBeenCalled();
+  expect(await model("measure", refuse)).toBe(64);
+});

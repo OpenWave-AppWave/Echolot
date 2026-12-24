@@ -1,9 +1,9 @@
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "@/platform/db/client";
-import { page, pageReading, rawResponse, type ReadingKind, site } from "@/platform/db/schema";
+import { fact, page, pageReading, rawResponse, type ReadingKind, site } from "@/platform/db/schema";
 import { readWebsite, type WebsiteAnswer, WebsiteError } from "@/platform/net/read-website";
 import { type Answer, askNow, storedAnswer } from "@/platform/providers/dataforseo";
 import { readRaw } from "@/platform/providers/raw-answer";
@@ -70,6 +70,9 @@ export async function readText(url: string, js: boolean, language: string | null
 
 export const keepText = (tx: Tx, { siteId, runId }: Where, how: "plain" | "js", address: string, pageId: string, { statusCode, problem, words, callId, at }: Text) =>
   tx.insert(pageReading).values({ siteId, runId, pageId, address, how, statusCode, problem, words: problem ? null : words, callId, at }).onConflictDoNothing();
+
+/** Some of what is known from this page was only there with its scripts. */
+export const hasScriptedFacts = async (pageId: string) => (await db.select({ id: fact.id }).from(fact).innerJoin(pageReading, eq(pageReading.id, fact.pageReadingId)).where(and(eq(fact.pageId, pageId), isNull(fact.until), eq(pageReading.how, "js"))).limit(1)).length > 0;
 
 type Reading = typeof pageReading.$inferSelect;
 export type PageReadings = { page: typeof page.$inferSelect; html?: Reading; plain?: Reading; js?: Reading };

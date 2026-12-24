@@ -58,6 +58,8 @@ const PATHS: Record<string, string> = {
   "serp/google/ai_mode": "google_ai_mode",
   "ai_optimization/llm_mentions/search_mentions": "mentions",
   "ai_optimization/llm_mentions/locations_and_languages": "mentions_places",
+  "ai_optimization/llm_mentions/multi_target_metrics": "mentions_compared",
+  "ai_optimization/llm_mentions/top_mentioned_domains": "mentions_domains",
   "dataforseo_labs/google/ranked_keywords": "site_phrases",
   "on_page/instant_pages": "page_visit",
   "on_page/content_parsing": "page_text",
@@ -132,6 +134,11 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     }
     // Asked without search, a model names no source.
     if (name === "claude_model" && data.web_search === false) Object.assign(first, { web_search: false, fan_out_queries: null, search_results: null, items: [{ type: "message", sections: [{ type: "text", text: "Nie mam o tej firmie danych.", annotations: null }] }] });
+    // The last of the firms is one the database does not know.
+    if (name === "mentions_compared") {
+      const known = (data.targets as { key: string }[]).slice(0, -1).map(({ key }, i) => ({ ...items[0], key, total: { mentions: 3 + 4 * i, ai_search_volume: 120 } }));
+      Object.assign(first, { total_count: known.length, items_count: known.length, items: known });
+    }
     if (name === "domain_technologies") Object.assign(first, { domain: data.target }, siteAt(String(data.target))?.technologies && { technologies: siteAt(String(data.target))!.technologies });
     if (name === "listings" || name === "domain_age") {
       const domain = (data.filters as string[])[2];

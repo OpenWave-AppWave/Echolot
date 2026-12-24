@@ -1,0 +1,26 @@
+{
+  "cost": 0.11,
+  "result": [
+    {
+      "total_count": 2,
+      "offset": 0,
+      "items_count": 2,
+      "items": [
+        {
+          "domain": "poradnik.example",
+          "total": {
+            "mentions": 14,
+            "ai_search_volume": 900
+          }
+        },
+        {
+          "domain": "katalog.example",
+          "total": {
+            "mentions": 6,
+            "ai_search_volume": 300
+          }
+        }
+      ]
+    }
+  ]
+}

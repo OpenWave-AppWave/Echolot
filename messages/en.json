@@ -31,7 +31,8 @@
       "monthly": "monthly measurement",
       "drift": "check for changes",
       "test": "test run",
-      "questions": "collecting questions"
+      "questions": "collecting questions",
+      "analysis": "reading of answers"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -55,7 +56,12 @@
       "ask_google_ai_mode": "Asking AI Mode in Google",
       "ask_chatgpt_memory": "Asking ChatGPT, from memory",
       "ask_gemini_memory": "Asking Gemini, from memory",
-      "ask_claude_memory": "Asking Claude, from memory"
+      "ask_claude_memory": "Asking Claude, from memory",
+      "reread_site": "Reading the website again",
+      "read_answers": "Reading the answers",
+      "type_sources": "Sorting the sources",
+      "read_mentions": "Asking the mention database",
+      "count_noise": "Counting the spread"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -149,7 +155,12 @@
       "not_prepared": "the places and models could not be chosen",
       "place_not_supported": "location not supported",
       "language_not_supported": "language not supported",
-      "incomplete": "some of it gave nothing usable"
+      "incomplete": "some of it gave nothing usable",
+      "no_answers": "there are no answers to read yet",
+      "all_typed": "all sources are sorted already",
+      "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
+      "no_point_zero": "the spread is counted at point zero",
+      "reading_model_changed": "the model was changed during the reading; start the reading again"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -283,7 +294,7 @@
     "disconnected": "No connection since {when}. You see how things stood then.",
     "seeTools": "See the tools",
     "cost": "Cost of {name}, {run} ({when}): {cost}.",
-    "skipped": "{what}. Not asked: {reason}"
+    "skipped": "{what}. Skipped: {reason}"
   },
   "site": {
     "tabs": {
@@ -292,7 +303,8 @@
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
-      "answers": "Answers"
+      "answers": "Answers",
+      "ai": "What AI says"
     },
     "noResult": "No result yet",
     "noResultHelp": "The result appears here after the first finished measurement.",
@@ -791,7 +803,12 @@
     "topic_gone": "This question is no longer in the bank. Refresh the page.",
     "profile_not_confirmed": "First check and save the profile of the firm.",
     "paste_too_long": "Paste at most 500 questions and 50,000 characters at once.",
-    "bank_full": "The bank is full, it holds 3,000 questions."
+    "bank_full": "The bank is full, it holds 3,000 questions.",
+    "input_invalid": "This could not be saved. Reload the page and try again.",
+    "statement_changed": "This statement has changed in the meantime. Reload the page.",
+    "answer_gone": "This answer is gone. Reload the page.",
+    "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
+    "lookalikes_full": "The list is full: it holds 50 entries."
   },
   "notFound": {
     "title": "There is no such page",
@@ -895,6 +912,62 @@
     "answers_collected": {
       "name": "Answers collected",
       "what": "Answers that can be used, out of all that were asked for. A question asked three times counts three times. When Google shows no answer, that counts too. A broken answer does not count and never means that the firm is absent."
+    },
+    "answers_read": {
+      "name": "Answers read",
+      "what": "How many usable answers the chosen model has read. Unread ones are in no figure."
+    },
+    "brand_presence": {
+      "name": "Firm described",
+      "what": "Answers to questions about the firm in which the assistant says something about it. “I do not know this firm” does not count."
+    },
+    "buying_presence": {
+      "name": "Firm in buying answers",
+      "what": "Answers to buying questions that name your firm. Answers in which it is unclear who is meant stand apart."
+    },
+    "answers_recommended": {
+      "name": "Recommendations",
+      "what": "Answers to buying questions that offer your firm as a choice. A mere mention or a warning does not count."
+    },
+    "answers_first": {
+      "name": "First place",
+      "what": "Answers to buying questions in which your firm is the first one recommended."
+    },
+    "share_of_voice": {
+      "name": "Share of recommendations",
+      "what": "Recommendations of your firm out of those of your firm and the saved competitors, in buying questions only. Without competitors in the profile there is nothing to compare with."
+    },
+    "own_cited": {
+      "name": "Your website as a source",
+      "what": "Answers that name your website as a source. A page that was found but not named does not count."
+    },
+    "facts_correct": {
+      "name": "Correct facts",
+      "what": "Statements about your firm that agree with the register of facts. Statements about another firm, or with nothing to compare them with, do not count."
+    },
+    "titles_fresh": {
+      "name": "Titles up to date",
+      "what": "How many of the cited titles of your pages match today’s. An old title means that the assistant knows an older version of the page."
+    },
+    "models_remember": {
+      "name": "Models that know the firm",
+      "what": "How many models describe the firm from memory, without searching the web."
+    },
+    "answers_vacant": {
+      "name": "Nobody recommended",
+      "what": "Answers to buying questions that recommend no firm. That place is still free."
+    },
+    "answers_noise": {
+      "name": "Spread between repetitions",
+      "what": "The highest result minus the lowest among the three repetitions of point zero. A later change within it is not a change."
+    },
+    "domain_answers": {
+      "name": "Answers with this source",
+      "what": "How many answers to buying questions name this domain as a source."
+    },
+    "database_mentions": {
+      "name": "Mentions in the database",
+      "what": "How many answers in the DataForSEO database hold these words. The database counts words, so it cannot tell whether your firm is meant."
     }
   },
   "tools": {
@@ -1412,5 +1485,188 @@
     "stopped": "The measurement stopped before its end.",
     "time": "answer {repetition} of {times}",
     "noMemory": "Perplexity always searches the web, so it has no answer from memory."
+  },
+  "analysis": {
+    "emptyTitle": "There is nothing to read yet",
+    "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
+    "noAnswers": "No usable answer has arrived yet.",
+    "notReadAll": "The answers are collected, but nobody has read them yet.",
+    "readOf": "{done} of {total} answers read.",
+    "readFailed": "Not possible: {count}. Reason: {reasons}.",
+    "readMissing": "Unread: {count}.",
+    "readBy": "Read by {model}, instructions {version}.",
+    "domainsTyped": "Every cited source has its kind.",
+    "domainsUntyped": "Sources of an unknown kind: {count}.",
+    "noReference": "This is a single measurement. There will be something to compare it with after the next one.",
+    "read": "Read the answers",
+    "readAgain": "Read again",
+    "readStarted": "The reading has started",
+    "figures": "Figures",
+    "figuresHelp": "Answers with a web search and answers from a model’s memory are counted apart, because they change at a different pace.",
+    "searched": "With a web search",
+    "memory": "From memory",
+    "fraction": "{hits} of {of}",
+    "decidedOf": "of these confirmed by a person: {count}",
+    "noise": "spread between repetitions: {points} pp",
+    "value": {
+      "few": "Too little data: no buying question has three read answers yet",
+      "none": "No data: there is nothing to count",
+      "apart": "Does not apply"
+    },
+    "table": "Questions and platforms",
+    "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a field to see what was read.",
+    "tableMemory": "From the models’ memory",
+    "tableMemoryHelp": "The same models without a web search. They are asked about the firm only.",
+    "question": "Question",
+    "cell": {
+      "notAsked": "not asked",
+      "noResult": "no result",
+      "noData": "no data",
+      "noAnswer": "Google shows no answer",
+      "missing": "missing: {count}",
+      "unread": "unread: {count}",
+      "refused": "refused: {count}",
+      "uncertain": "unclear who is meant: {count}",
+      "memory": "without a web search: {count}"
+    },
+    "answerNumber": "answer {number}",
+    "wholeAnswer": "The whole answer and its sources",
+    "notRead": "This answer could not be read: {reason}. It is in no figure.",
+    "notReadYet": "Nobody has read this answer yet. It is in no figure.",
+    "standing": {
+      "ours": "Speaks of your firm",
+      "unknown": "Says that it does not know your firm",
+      "collision": "Speaks of another firm with a similar name",
+      "uncertain": "Unclear whether your firm is meant",
+      "absent": "Your firm is not in it",
+      "refused": "The assistant refused to answer"
+    },
+    "says": {
+      "recommended": "Recommends it.",
+      "described": "Describes it but does not recommend it.",
+      "named": "Only names it.",
+      "place": "Place {place} of {of}.",
+      "cited": "Names your website as a source.",
+      "found": "Found your website but did not name it as a source.",
+      "notCited": "Does not name your website as a source.",
+      "nobody": "Recommends nobody."
+    },
+    "quoted": "“{quote}”",
+    "offers": "Recommended firms ({count}):",
+    "statements": "What it says about the firm and prices",
+    "registerSays": "In the register: {value}",
+    "kinds": {
+      "rating": "rating",
+      "reviews": "number of reviews"
+    },
+    "choices": {
+      "correct": "Correct",
+      "stale": "Out of date",
+      "incomplete": "Incomplete",
+      "invented": "Not on the pages that were read",
+      "collision": "About another firm",
+      "market": "Market price",
+      "other_firm": "Another firm’s price"
+    },
+    "unchecked": {
+      "not_ours": "Not about your firm",
+      "no_listing": "No listing to compare with",
+      "page_changed": "To check: your page changed or did not open",
+      "other_service": "To check: unclear which service it is about"
+    },
+    "proposal": "Proposed by the app",
+    "decidedBy": "Decided by {name}, {when}",
+    "agree": "Agree",
+    "agreeWith": "Agree: {about}",
+    "change": "Change the verdict",
+    "changeOf": "Change the verdict: {about}",
+    "takeBack": "Undo",
+    "takeBackOf": "Undo the decision: {about}",
+    "decided": "Saved",
+    "isUs": "This is my firm",
+    "isUsIn": "This is my firm: {about}",
+    "isNotUs": "This is another firm",
+    "isNotUsIn": "This is another firm: {about}",
+    "ruledUs": "A person confirmed that this is your firm.",
+    "ruledNotUs": "A person confirmed that this is another firm.",
+    "claims": "Facts to check",
+    "claimsHelp": "What the assistants say about the firm next to the register of facts. The app proposes a verdict and you confirm or change it. The most urgent come first.",
+    "noClaims": "No answer that was read states a fact about your firm.",
+    "claimsMore": "Others: {count}. They will appear as you decide the ones above.",
+    "saidIn": "Answers: {count} ({platforms})",
+    "vacant": "Free places",
+    "vacantHelp": "Buying questions whose answers often recommend nobody. These are the easiest to win.",
+    "sources": "Where the answers come from",
+    "sourcesHelp": "You can correct the kind of a source.",
+    "noSources": "No answer to a buying question names a source.",
+    "ownCited": "Your website is a source of {cited} of {of} buying answers.",
+    "ownFound": "In others the assistant found it but did not name it: {count}.",
+    "inAnswers": "answers: {count}",
+    "namedIn": "your firm in {hits} of {of}",
+    "rival": "Competitor: {name}",
+    "untyped": "Unknown kind",
+    "typeOf": "Kind of source: {host}",
+    "domainsMore": "Other sources: {count}.",
+    "types": {
+      "listing": "Listing or map",
+      "price_page": "Price page",
+      "ranking": "Ranking",
+      "directory": "Directory",
+      "reviews": "Reviews",
+      "guide": "Guide or article",
+      "forum": "Forum",
+      "portfolio": "Portfolio or social media",
+      "competitor": "Another firm"
+    },
+    "database": "Mention database",
+    "databaseHelp": "Separate data that is in none of the figures above. Country: {country}, as of {when}.",
+    "databases": {
+      "google": "Google AI Overviews",
+      "chat_gpt": "ChatGPT"
+    },
+    "parts": {
+      "named": "“{about}”, {platform}",
+      "compared": "Next to competitors, {platform}",
+      "sources": "Sources for “{about}”, {platform}",
+      "search_results": "Pages found for “{about}”, {platform}"
+    },
+    "partState": {
+      "empty": "The database has nothing on this.",
+      "not_supported": "The database does not cover this country or language."
+    },
+    "names": "Is it really your firm?",
+    "namesHelp": "See which words in the answers were taken for your name, and list the firms it must not be confused with.",
+    "toNames": "Check the names",
+    "back": "Back to the results",
+    "found": "The name in the answers",
+    "foundHelp": "First the answers in which it is unclear who is meant. Your decision changes the figures at once.",
+    "foundEmpty": "No answer holds the firm’s name",
+    "foundEmptyHelp": "If the firm is also known by another name, add it in the settings of the site.",
+    "why": {
+      "named": "Taken for your name.",
+      "not_us": "Left out: it is on the list “not to be confused with”.",
+      "other_case": "Left out: written in lower case, so it is an ordinary word.",
+      "no_context": "Left out: it may be an ordinary word, and neither the city nor a service stands near it."
+    },
+    "lookalikes": "Not to be confused with",
+    "lookalikesHelp": "Firms with a similar name. They stop counting at once in every stored answer.",
+    "lookalikeKind": "What you enter",
+    "lookalikeKinds": {
+      "words": "name",
+      "host": "website"
+    },
+    "lookalikeValue": {
+      "words": "Full name of the other firm",
+      "host": "Address of its website"
+    },
+    "lookalikeHelp": {
+      "words": "For example the name with its city, as it stands in the answers.",
+      "host": "For example example.com."
+    },
+    "lookalikeAdd": "Add to the list",
+    "lookalikeAdded": "Added",
+    "lookalikeDrop": "Remove",
+    "lookalikeDropOf": "Remove from the list: {value}",
+    "lookalikeDropped": "Removed from the list"
   }
 }

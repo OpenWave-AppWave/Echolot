@@ -1,6 +1,6 @@
 # Command line
 
-The image has two commands for the operator. They need the same `DATABASE_URL` as the app.
+The image has three commands for the operator. They need the same `DATABASE_URL` as the app.
 
 ## create-member
 
@@ -38,6 +38,23 @@ only.
 | 0 | The run is in the queue; the command prints its id |
 | 1 | Wrong arguments, no connection to the database, or the worker has never run |
 | 2 | No such site, a run of this kind is under way, the run has no steps yet, or no set of questions is approved |
+
+## model check
+
+```
+node cli.mjs model check
+```
+
+Lets the model chosen for reading in Settings, Tools read 30 invented answers and compares it with what a person read in
+them: who is recommended and in what order, the facts about the firm and their verdicts, whether the answer speaks of the
+firm, and refusals. Run it before the first measurement and before you change the model. It makes about 30 paid calls to
+OpenRouter and prints what they cost.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | At least 90% agreement on recommendations and on facts |
+| 1 | The check did not finish: no connection, no model chosen, no credit |
+| 2 | The agreement is lower: do not use this model |
 
 ## Nobody can sign in as an admin
 

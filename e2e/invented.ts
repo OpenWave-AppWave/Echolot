@@ -4,7 +4,7 @@ import { createMember, expect, signIn, sql } from "./fixtures";
 // The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
 export const FAKE = "http://127.0.0.1:3009";
 const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example"];
-export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
+export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from source_domain where host like '%.example'; delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
 
 /** Both tools connected, as an admin does it on the screen. */
 export async function connected(page: Page) {
@@ -36,4 +36,22 @@ export async function anew() {
   forget();
   await fetch(`${FAKE}/control`, { method: "POST", body: '{"reset":true}' });
   await fetch(`${FAKE}/openrouter/control`, { method: "POST", body: '{"reset":true}' });
+}
+
+const QUESTIONS = [["brand", "Co wiesz o firmie Serwis Kowalski?"], ["buying", "Kto w Krakowie naprawi ekspres i ile to kosztuje?"], ["informational", "Jak często odkamieniać ekspres?"]];
+
+/** A site with approved questions, as the screens before this one leave it. */
+export function approved(host: string) {
+  const [siteId, setId] = [crypto.randomUUID(), crypto.randomUUID()];
+  sql(`
+    insert into site (id, host, display_url, brand, country, language, time_zone, city, location_code, services, confirmed_at) values ('${siteId}', '${host}', 'https://${host}', 'Serwis Kowalski', 'PL', 'pl', 'Europe/Warsaw', 'Kraków', 9000002, '{naprawa}', now());
+    insert into question_set (id, site_id, version) values ('${setId}', '${siteId}', 1);
+    ${QUESTIONS.map(([basket, text], i) => `with t as (insert into topic (site_id, question, key, subject, source, source_text) values ('${siteId}', '${text}', 'k${i}', 'other', 'profile', 'x') returning id)
+    insert into question (question_set_id, topic_id, position, text, basket, source, source_text) select '${setId}', id, ${i + 1}, '${text}', '${basket}', 'profile', 'x' from t;`).join("\n")}
+    update question_set set approved_at = now(), approved_by = (select id from "user" limit 1) where id = '${setId}';`);
+  return siteId;
+}
+/** The run looks at the provider's queue once a minute; a test does not wait that long. */
+export async function ended(siteId: string) {
+  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
 }

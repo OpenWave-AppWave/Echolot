@@ -12,7 +12,7 @@ import { marketOf } from "./market";
 import { readAge, readListings, readShared, readTechnologies } from "./market-reads";
 import { isEmpty } from "./page-text";
 import { proposalsOf, propose, proposedBy } from "./proposal";
-import { contentOf, keepText, keepVisit, type Packed, packed, readingsOf, readText, SITEMAP_BYTES, siteOf, usable, visit, visited } from "./readings";
+import { contentOf, hasScriptedFacts, keepText, keepVisit, type Packed, packed, readingsOf, readText, SITEMAP_BYTES, siteOf, usable, visit, visited } from "./readings";
 import { contradictions, dataDiffers, type RegisterFact } from "./register";
 import { chooseRoutes, SITEMAP_ROWS, sitemapOf, sitemapsIn } from "./routes";
 import { sentencesOf, wordsOf } from "@/lib/text";
@@ -99,8 +99,6 @@ const readPages: StepDefinition = {
     };
   },
 };
-
-const hasScriptedFacts = async (pageId: string) => (await db.select({ id: fact.id }).from(fact).innerJoin(pageReading, eq(pageReading.id, fact.pageReadingId)).where(and(eq(fact.pageId, pageId), isNull(fact.until), eq(pageReading.how, "js"))).limit(1)).length > 0;
 
 /** The current facts the site itself says. */
 const openFacts = (tx: Pick<Tx, "select">, siteId: string) => tx.select().from(fact).where(and(eq(fact.siteId, siteId), eq(fact.source, "site"), isNull(fact.until)));

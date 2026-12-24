@@ -1,0 +1,57 @@
+import { loose, numbersIn, wordsOf } from "@/lib/text";
+import type { PriceOwner, Recommended, StatementType, Treatment, Verdict } from "@/platform/db/answer-kinds";
+import { mentions } from "./detect";
+import type { ReadByModel, RegisterRow } from "./prompt";
+
+export type Listing = { rating: number | null; votes: number | null } | null;
+export type Unchecked = "not_ours" | "no_listing" | "page_changed" | "other_service";
+export type Statement = { type: StatementType; quote: string; value: string; priceOf: PriceOwner | null; factId: string | null; /** Null: there is nothing to compare it with, for the reason in `unchecked`. */ verdict: Verdict | null; unchecked: Unchecked | null };
+export type CheckedReading = { refused: boolean; recommended: Recommended[]; treatment: Treatment; quote: string | null; statements: Statement[] };
+
+/** The words a reader sees, without the signs of markdown and the addresses of links. */
+export const plainOf = (markdown: string) => markdown.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#|]+/g, " ");
+
+/**
+ * What stays of a reading: only what stands in the answer, with verdicts that the register or the listing bears out. The
+ * model proposes, this code refuses, and a person decides.
+ */
+export function checked(read: ReadByModel, text: string, register: RegisterRow[], listing: Listing): CheckedReading {
+  const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
+  const said = (quote: string) => inPlain(plainOf(quote)) || inText(quote);
+  const recommended = read.recommended.filter(({ name, quote }, i, all) => loose(name) && said(name) && said(quote) && all.findIndex((one) => loose(one.name) === loose(name)) === i);
+  const statements = read.statements.flatMap(({ type, quote, value, price_of, register: number, verdict: proposed }): Statement[] => {
+    if (!value.trim() || !said(quote)) return [];
+    const row = (number && register[number - 1]) || null;
+    const priceOf = type === "price" ? (price_of ?? "firm") : null;
+    const about = { type, quote, value, priceOf };
+    if (priceOf && priceOf !== "firm") return [{ ...about, factId: null, verdict: null, unchecked: "not_ours" }];
+    if (proposed === "collision") return [{ ...about, factId: null, verdict: proposed, unchecked: null }];
+    if (type === "rating" || type === "reviews") {
+      const verdict = nextToListing(type, value, listing);
+      return [{ ...about, factId: null, verdict, unchecked: verdict ? null : "no_listing" }];
+    }
+    // "It does not say" is worth nothing when we do not know it either.
+    if (proposed === "incomplete" && !row) return [];
+    if (!row || proposed === "invented") return [{ ...about, factId: row?.id ?? null, verdict: "invented", unchecked: null }];
+    // The register may be the old one of the two: its sentence is not on the page any more, or the page did not open.
+    if (!row.holds) return [{ ...about, factId: row.id, verdict: null, unchecked: "page_changed" }];
+    // The same amount for another service is not a right answer.
+    if (type === "price" && row.subject && register.filter((one) => one.type === "price").length > 1 && !(row.subject.match(/[\p{L}\p{N}]{4,}/gu) ?? [row.subject]).some((word) => mentions(quote, word))) return [{ ...about, factId: row.id, verdict: null, unchecked: "other_service" }];
+    const known = new Set(numbersIn(`${row.value} ${row.subject ?? ""}`));
+    return [{ ...about, factId: row.id, verdict: proposed === "correct" && !numbersIn(value).every((one) => known.has(one)) ? "stale" : proposed, unchecked: null }];
+  });
+  const { treatment, quote } = read.our_firm;
+  // Without words of the answer that show it, what stays is what is certain: some statement about the firm, or nothing.
+  const shown = treatment === "not_named" || said(quote);
+  return { refused: read.refused, recommended, treatment: shown ? treatment : statements.some(({ verdict }) => verdict && verdict !== "collision") ? "described" : "not_named", quote: shown && treatment !== "not_named" ? quote : null, statements };
+}
+
+/** The website cannot tell what its reviews say: the listing can. */
+function nextToListing(type: "rating" | "reviews", value: string, listing: Listing): Verdict | null {
+  const known = type === "rating" ? listing?.rating : listing?.votes;
+  if (known === null || known === undefined) return null;
+  const said = numbersIn(value).map(Number);
+  // No number, or none at all: "there are no reviews".
+  if (!said.length || (said[0] === 0 && known > 0)) return known > 0 ? "incomplete" : "correct";
+  return said[0] === (type === "rating" ? Math.round(known * 10) / 10 : known) || said[0] === known ? "correct" : "stale";
+}

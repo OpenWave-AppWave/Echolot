@@ -220,8 +220,10 @@ describe("what goes wrong", () => {
     expect(await fault(askNow(mentions("chat_gpt", 2616), { siteId }))).toBe("unit not_supported");
     expect(await fault(askNow(mentions("google", 2004), { siteId }))).toBe("unit not_supported");
     expect(await askNow(mentions("google", 2616), { siteId })).toMatchObject({ state: "done", confirmed: "echo" });
-    // The list of markets was read once for all three.
-    expect(fake.log.map(({ path }) => path)).toEqual(["ai_optimization/llm_mentions/locations_and_languages", "ai_optimization/llm_mentions/search_mentions/live"]);
+    const paths = fake.log.map(({ path }) => path);
+    // The list of markets was read once for all three, or today already for another site.
+    expect(paths.filter((path) => path.endsWith("locations_and_languages")).length).toBeLessThanOrEqual(1);
+    expect(paths.filter((path) => !path.endsWith("locations_and_languages"))).toEqual(["ai_optimization/llm_mentions/search_mentions/live"]);
   });
 
   it("a website that is not the site's or a stored firm's is refused before paying", async () => {

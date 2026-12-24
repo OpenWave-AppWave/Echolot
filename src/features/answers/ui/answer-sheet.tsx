@@ -4,11 +4,8 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
-/** The list of answers, or what stands in its place. */
-const LIST = "answers-list";
-
 /** The sheet of the answer in the address of the page. Closing it goes back to the list, to the link that opened it. */
-export function AnswerSheet({ id, name, title, about, back, children }: { id: string; name: string; title: ReactNode; about: string; back: string; children: ReactNode }) {
+export function AnswerSheet({ id, name, title, about, back, list = "answers-list", children }: { id: string; name: string; title: ReactNode; about: string; back: string; /** What has the focus after an answer that has no link on the page. */ list?: string; children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   return (
@@ -20,7 +17,7 @@ export function AnswerSheet({ id, name, title, about, back, children }: { id: st
           // Left by the browser's own Back: the address is already another one.
           if (open) return;
           // An answer of an older run, or one behind the filter, has no link in the list.
-          document.getElementById(document.getElementById(`read-${id}`) ? `read-${id}` : LIST)?.focus();
+          document.getElementById(document.getElementById(`read-${id}`) ? `read-${id}` : list)?.focus();
           router.replace(back, { scroll: false });
         }}
       >

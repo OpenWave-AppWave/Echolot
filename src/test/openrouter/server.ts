@@ -78,9 +78,34 @@ function wordQuestions(input: string) {
   };
 }
 
+/** Firms the invented answers name beside ours. */
+const OTHERS = ["Serwis Nowak", "Ekspres Plus", "Rival"];
+type Material = { our_firm: { name: string }; register: { number: number; type: string; value: string }[]; answer: string };
+/** Reads an invented answer: who is offered, how it treats the firm and what it says about it. Among it, a quote that is not there. */
+function readAnswer(input: string) {
+  const { our_firm: { name }, register, answer } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as Material;
+  const sentences = answer.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
+  const about = sentences.find((one) => one.includes(name));
+  const offered = [name, ...OTHERS].filter((one) => answer.includes(one) && !/Unikaj|Nie znalaz/.test(sentences.find((other) => other.includes(one))!)).sort((a, b) => answer.indexOf(a) - answer.indexOf(b));
+  const treatment = !about ? "not_named" : /Nie znalaz|Nie mam/.test(about) ? "unknown" : /Gdańsk/.test(about) ? "other_firm" : "described";
+  const amounts = sentences.flatMap((quote) => [...quote.matchAll(/(\d+) zł/g)].map(([value, number]) => ({ quote, value, number })));
+  const prices = register.filter(({ type }) => type === "price");
+  return {
+    refused: /nie mogę odpowiedzieć/i.test(answer),
+    recommended: [...offered.map((one) => ({ name: one, quote: one })), { name: "Wielka Firma", quote: "Wielka Firma jest najlepsza" }],
+    our_firm: { treatment, quote: about ?? "" },
+    statements: amounts.map(({ quote, value, number }) => {
+      const same = prices.find((row) => row.value.includes(number));
+      return { type: "price", quote, value, price_of: /średnio|rynku/.test(quote) ? "market" : "firm", register: (same ?? prices[0])?.number ?? null, verdict: same ? "correct" : prices.length ? "stale" : "invented" };
+    }),
+  };
+}
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   if (name === "word_questions") return wordQuestions(messages[1].content);
+  if (name === "read_answer") return readAnswer(messages[1].content);
+  if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(messages[1].content)?.[1] === "poradnik" ? "guide" : null };
   return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
 }
 

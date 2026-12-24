@@ -165,7 +165,7 @@ export async function profileOf(siteId: string) {
   return {
     site: saved, run: latest ?? null, steps, proposals, pages, firms, otherMarket, values, facts: facts.length, contradictions: findings.length,
     /** When a proposal was read, if that was before the last run. */
-    before: (field: ProposalField) => (dates[field] && dates[field].runId !== latest?.id ? dates[field].at : null),
+    before: (field: ProposalField) => (dates[field] && latest && dates[field].at < latest.createdAt ? dates[field].at : null),
     /** Changes when there is something new to fill the form with. */
     version: Object.values(proposals).length ? `${latest?.id}-${Object.keys(proposals).length}-${latest?.finishedAt?.getTime() ?? 0}` : "",
     reading: {
