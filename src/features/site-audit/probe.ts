@@ -31,8 +31,8 @@ export function factsOf({ answer }: OwnReading, host: string): ProbeFacts {
   // Text that was cut may end in half a sign, which the database refuses.
   return JSON.parse(JSON.stringify(found), storable) as ProbeFacts;
 }
-/** What of a page is worth keeping a look for: its size and its files change at every visit of some websites. */
-const told = ({ title, description, canonical, headings, amounts, types, directives }: PageFacts) => ({ title, description, canonical, headings, amounts, types, directives });
+/** What a look reports. Its answer is kept as the proof of a change, and of nothing else: some websites differ at every visit. */
+const told = ({ title, description, canonical, amounts }: PageFacts) => ({ title, description, canonical, amounts });
 
 type Where = { siteId: string; runId: string };
 type Probe = { kind: ProbeKind; address: string; agent?: string; pageId?: string | null };

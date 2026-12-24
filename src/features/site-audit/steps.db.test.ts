@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { finding, page, providerCall, providerError, rawResponse, run, runEvent, runResult, runStep, site, siteChange, siteProbe, websiteTurn } from "@/platform/db/schema";
@@ -174,6 +174,19 @@ describe("[S.8] a look", () => {
     ]);
     expect(await db.$count(runEvent, and(eq(runEvent.runId, runId), eq(runEvent.type, "site_changed")))).toBe(3);
     expect(await findingsOf(runId)).toEqual([]);
+    // The answer that shows the change is kept, and only that one.
+    expect(await raws()).toBe(3);
+    expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), isNotNull(siteProbe.rawResponseId)))).toBe(1);
+  });
+  it("a heading that is another one at every visit keeps no answer", async () => {
+    const siteId = await known("wzor.example");
+    await measured(siteId, "drift");
+    const offer = siteAt("wzor.example")!.pages["/oferta/stoly"];
+    const { lines } = offer;
+    offer.lines = [...lines, "Dziś jest piątek."];
+    await measured(siteId, "drift");
+    offer.lines = lines;
+    expect([await changesOf(siteId), await db.$count(rawResponse, eq(rawResponse.siteId, siteId))]).toEqual([[], 2]);
   });
   it("a page that does not open is no change", async () => {
     const siteId = await known("wzor.example");

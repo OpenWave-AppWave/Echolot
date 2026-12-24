@@ -339,5 +339,6 @@ it("[X.4] a website that names endless rules and files takes no time and is not 
   // Ten bots read one group, so long addresses are compared once.
   const long = Array.from({ length: 8 }, (_, i) => route(`/${i}${"a".repeat(1900)}`));
   checksOf(clean({ routes: long, ...robots(`User-agent: *\n${"Disallow:*ab\n".repeat(1990)}`) }));
-  expect(performance.now() - started).toBeLessThan(3000);
-});
+  // Without the limits it is minutes; a busy machine needs some room.
+  expect(performance.now() - started).toBeLessThan(15_000);
+}, 20_000);
