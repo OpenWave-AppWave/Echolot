@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.2.0...v0.3.0) (2026-12-24)
+
+
+### Features
+
+* **answers:** ask the approved questions on every assistant and keep each answer ([#17](https://github.com/OpenWave-AppWave/Echolot/issues/17)) ([44dda64](https://github.com/OpenWave-AppWave/Echolot/commit/44dda64d285ff927f6139225197872ab80bf55bc))
+* **answers:** read every answer and show who is recommended and what is wrong ([#18](https://github.com/OpenWave-AppWave/Echolot/issues/18)) ([d4937ce](https://github.com/OpenWave-AppWave/Echolot/commit/d4937ce65df7034bd8ad55f79a94d36d87784a34))
+* **providers:** one client for the language model and its row on the tools page ([#13](https://github.com/OpenWave-AppWave/Echolot/issues/13)) ([75d5e80](https://github.com/OpenWave-AppWave/Echolot/commit/75d5e80e19f27ac8dddc80bbfe2e7c361ee38034))
+* **questions:** collect customers' questions and approve the set that is measured ([#16](https://github.com/OpenWave-AppWave/Echolot/issues/16)) ([065f87a](https://github.com/OpenWave-AppWave/Echolot/commit/065f87a7427ceb86233ea711a3b0d67f6822c3c3))
+* **site-audit:** judge whether search engines hold the website and whether the firm is a candidate ([#20](https://github.com/OpenWave-AppWave/Echolot/issues/20)) ([da499e3](https://github.com/OpenWave-AppWave/Echolot/commit/da499e3862a65618032e938215b61a073e03d78f))
+* **site-audit:** show whether the bots of AI assistants can read the website ([#19](https://github.com/OpenWave-AppWave/Echolot/issues/19)) ([a6e9b52](https://github.com/OpenWave-AppWave/Echolot/commit/a6e9b5284dffad55b5f0795979471f97cec72728))
+* **sites:** add a site, recognise it and keep a register of its facts ([#15](https://github.com/OpenWave-AppWave/Echolot/issues/15)) ([2839e67](https://github.com/OpenWave-AppWave/Echolot/commit/2839e676c1e3dec1d173db167e6c1990ffa7b168))
+
 ## [0.2.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 
