@@ -4,7 +4,7 @@ import type { Answer, EndpointName } from "@/platform/providers/dataforseo";
 import { readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
 
 type Item = Record<string, unknown>;
-const about = { callId: "c", rawResponseId: "r", parameters: { load_async_ai_overview: true }, readAt: null, reused: false, confirmed: "result" } as const;
+const about = { callId: "c", taskId: null, rawResponseId: "r", parameters: { load_async_ai_overview: true }, readAt: null, reused: false, confirmed: "result" } as const;
 const given = <K extends EndpointName>(endpoint: K, change: (first: Item & { items: Item[] }) => object = () => ({})): Answer<K> => {
   const { result } = JSON.parse(readFileSync(`src/test/dataforseo/fixtures/${endpoint}.json`, "utf8")) as { result: (Item & { items: Item[] })[] };
   return { ...about, endpoint, state: "done", result: [{ ...result[0], ...change(result[0]) }, ...result.slice(1)] };

@@ -72,7 +72,14 @@
       "read_listing": "Sprawdzanie wizytówki i wzmianek",
       "type_hosts": "Rozpoznawanie stron w wynikach",
       "visit_cited": "Odwiedzanie cytowanych podstron",
-      "judge_outside": "Ocena widoczności w wyszukiwarkach"
+      "judge_outside": "Ocena widoczności w wyszukiwarkach",
+      "read_content": "Czytanie treści podstron",
+      "propose_cards": "Ocena zdań na podstronach",
+      "find_answers": "Szukanie odpowiedzi na pytania klientów",
+      "measure_pages": "Mierzenie szybkości i dostępności",
+      "take_pictures": "Robienie zrzutów ekranu",
+      "crawl_site": "Przejście przez całą witrynę",
+      "judge_content": "Ocena treści i powodów do cytowania"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -823,7 +830,8 @@
     "answer_gone": "Tej odpowiedzi już nie ma. Odśwież stronę.",
     "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
-    "run_not_needed": "Strona była sprawdzana przed chwilą."
+    "run_not_needed": "Strona była sprawdzana przed chwilą.",
+    "card_gone": "Tej karty już nie ma. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1019,6 +1027,34 @@
     "brand_mentions": {
       "name": "Wzmianki o firmie",
       "what": "Ile tekstów w bazie DataForSEO ma nazwę firmy. Może obejmować inne firmy o tej nazwie."
+    },
+    "card_points": {
+      "name": "Punkty karty",
+      "what": "Suma za dwanaście kryteriów, najwyżej 24. Część punktów proponuje model na podstawie zdań z podstrony, resztę i sumę liczy kod."
+    },
+    "page_performance": {
+      "name": "Szybkość",
+      "what": "Wynik Lighthouse na telefonie, od 0 do 100. Przy kilku pomiarach to wynik środkowy."
+    },
+    "page_accessibility": {
+      "name": "Dostępność",
+      "what": "Wynik Lighthouse, od 0 do 100. Automat znajduje tylko część problemów."
+    },
+    "broken_links": {
+      "name": "Niedziałające adresy",
+      "what": "Własne adresy, do których prowadzą linki na stronie, a które nie odpowiadają albo zwracają błąd."
+    },
+    "orphan_pages": {
+      "name": "Podstrony bez linków",
+      "what": "Podstrony z mapy witryny, do których nie prowadzi żaden link na stronie."
+    },
+    "repeated_titles": {
+      "name": "Powtórzone tytuły",
+      "what": "Tytuły, które ma więcej niż jedna podstrona."
+    },
+    "questions_answered": {
+      "name": "Pytania z odpowiedzią",
+      "what": "Pytania z banku, na które przeczytane podstrony odpowiadają konkretem, spośród sprawdzonych."
     }
   },
   "tools": {
@@ -1822,7 +1858,8 @@
       "owner_answer": "Odpowiedź właściciela: czy druga firma to ktoś inny.",
       "google_maps": "Sprawdzenie w Mapach Google po nazwie i adresie.",
       "whole_sitemap": "Przejrzenie wszystkich podstron: może taka już jest.",
-      "owner_says": "Odpowiedź właściciela."
+      "owner_says": "Odpowiedź właściciela.",
+      "looking": "Otwarcie tego miejsca i sprawdzenie na własne oczy."
     },
     "seen": "Co widać",
     "details": {
@@ -1880,7 +1917,27 @@
       "mentions": "Wzmianki",
       "mixed": "Może obejmować inne firmy o tej nazwie",
       "domains": "Domeny z linkami",
-      "domainsAtLeast": "Domeny z linkami, co najmniej"
+      "domainsAtLeast": "Domeny z linkami, co najmniej",
+      "found": "Co znaleziono",
+      "points": "Punkty",
+      "elements": "Czego brakuje",
+      "proposed": "Według modelu",
+      "prices": "W danych lub pliku / na podstronie (– to brak)",
+      "sentences": "Zdania na podstronie",
+      "wrong": "Wartość z odpowiedzi / w rejestrze",
+      "wrongInAnswers": "Błędne wartości w odpowiedziach",
+      "searched": "Przejrzane podstrony",
+      "answersRead": "Odpowiedzi",
+      "type": "Typ",
+      "pagesMissing": "Nie znaleziono",
+      "lacks": "Czego brakuje",
+      "features": "Czego brakuje",
+      "cited": "Odpowiedzi z tą stroną jako źródłem",
+      "open": "Bez pełnej odpowiedzi",
+      "checked": "Sprawdzone pytania",
+      "bank": "Pytania w banku",
+      "times": "Pomiary każdej podstrony",
+      "ahead": "Co ma tylko ta strona"
     },
     "yes": "jest",
     "no": "nie ma",
@@ -1897,7 +1954,10 @@
       "links_domains": "Baza linków DataForSEO",
       "links_places": "Baza linków DataForSEO",
       "listings": "Baza wizytówek DataForSEO",
-      "brand_mentions": "Baza tekstów DataForSEO"
+      "brand_mentions": "Baza tekstów DataForSEO",
+      "lighthouse": "Lighthouse przez DataForSEO",
+      "site_crawl": "Czytnik całej witryny DataForSEO",
+      "page_picture": "Zrzut ekranu DataForSEO"
     },
     "evidenceTool": "Skąd",
     "evidenceAt": "Kiedy",
@@ -2167,6 +2227,176 @@
       "link_places": {
         "name": "Miejsca, które linkują do konkurentów",
         "what": "Te strony linkują do co najmniej dwóch konkurentów, a do tej strony nie. Posłużą do planu linków, nie są osobnym zadaniem."
+      },
+      "card_low": {
+        "name": "Za mało punktów na karcie",
+        "what": "Zdania z tej podstrony trudno wyciąć i zacytować. Próg to 85% punktów karty, także przy najlepszym wyniku kryteriów, których nie dało się ocenić."
+      },
+      "page_elements": {
+        "name": "Braki na stronie oferty",
+        "what": "Strona usługi potrzebuje ośmiu elementów, między innymi ceny, pytań z odpowiedziami i kontaktu. Lista pokazuje, czego brakuje albo co jest niepełne."
+      },
+      "faq_not_in_html": {
+        "name": "Pytania bez odpowiedzi w HTML",
+        "what": "Pytanie jest na podstronie, a odpowiedzi nie ma w HTML z serwera. Jeśli dodaje ją dopiero kliknięcie, boty jej nie widzą."
+      },
+      "page_outline": {
+        "name": "Nieczytelny układ podstrony",
+        "what": "Podstrona powinna mieć jeden nagłówek H1, kolejne poziomy bez przeskoków i jeden element main. Po tym maszyna poznaje, co jest najważniejsze."
+      },
+      "not_links": {
+        "name": "Elementy klikalne, które nie są linkami",
+        "what": "Działają tylko dzięki skryptowi. Bot nie przejdzie dalej, a osoba z klawiaturą może ich nie otworzyć."
+      },
+      "no_names": {
+        "name": "Linki, przyciski i pola bez nazwy",
+        "what": "Czytnik ekranu powie tylko „link” albo „pole”. Maszyna też nie wie, do czego to służy."
+      },
+      "image_alt": {
+        "name": "Obrazy bez opisu",
+        "what": "Obraz nie ma atrybutu alt. Jeśli to tylko ozdoba, wystarczy pusty alt."
+      },
+      "contact_by_script": {
+        "name": "Nie widać kontaktu bez skryptów",
+        "what": "W HTML z serwera nie ma linku z telefonem ani adresem e-mail na żadnej przeczytanej podstronie."
+      },
+      "accessibility": {
+        "name": "Dostępność według Lighthouse",
+        "what": "Próg to 95 punktów na 100. Automat znajduje tylko część problemów, więc dobry wynik nie oznacza pełnej dostępności."
+      },
+      "data_none": {
+        "name": "Brak danych strukturalnych",
+        "what": "Strona główna albo podstrona oferty nie mówi maszynie wprost, kim jest firma i co sprzedaje."
+      },
+      "data_broken": {
+        "name": "Danych strukturalnych nie da się odczytać",
+        "what": "Blok danych ma błąd składni, więc wyszukiwarka pominie go w całości."
+      },
+      "data_entity": {
+        "name": "Firma bez stałego identyfikatora",
+        "what": "Główny opis firmy powinien mieć stały @id. Dzięki niemu inne podstrony wskazują tę samą firmę.",
+        "none": "Strona główna nie ma danych strukturalnych"
+      },
+      "data_position": {
+        "name": "Powtórzona pozycja na liście w danych",
+        "what": "Dwie pozycje listy mają ten sam numer."
+      },
+      "data_faq_unseen": {
+        "name": "Pytania tylko w danych strukturalnych",
+        "what": "Dane podają pytania, których nie ma w tekście podstrony. Zasady Google wymagają, żeby osoba czytająca też je widziała."
+      },
+      "rating_unseen": {
+        "name": "Ocena, której nie widać na podstronie",
+        "what": "Dane strukturalne podają ocenę, a w tekście nie ma żadnych opinii. Za to grozi ręczna kara Google."
+      },
+      "data_more": {
+        "name": "Czego jeszcze nie ma w danych",
+        "what": "To podpowiedź, nie błąd. Brak żadnego z tych pól sam nie szkodzi."
+      },
+      "price_in_data": {
+        "name": "Inna cena w danych, inna na podstronie",
+        "what": "Asystent może podać dowolną z nich. Porównujemy ceny tej samej usługi w tej samej walucie; „od” i widełki liczą się jako zgodne.",
+        "none": "Nie ma cen do porównania"
+      },
+      "price_only_in_data": {
+        "name": "Cena tylko w danych strukturalnych",
+        "what": "Tej kwoty nie ma w tekście podstrony. Może być na obrazie albo dodaje ją skrypt."
+      },
+      "price_in_file": {
+        "name": "Inna cena w pliku dla maszyn",
+        "what": "Wersja Markdown albo plik llms.txt podaje cenę, której nie ma na podstronie.",
+        "none": "Nie ma plików dla maszyn do porównania"
+      },
+      "answer_from_page": {
+        "name": "Błędne odpowiedzi biorą się ze strony",
+        "what": "Asystent podał nieaktualną albo zmyśloną wartość. Najpierw szukamy jej na własnych podstronach: jeśli tam jest, wystarczy ją poprawić u siebie.",
+        "none": "Błędnych wartości z odpowiedzi nie znaleźliśmy na stronie"
+      },
+      "facts_disagree": {
+        "name": "Sprzeczności w rejestrze faktów",
+        "what": "Rejestr zna miejsca, w których strona podaje dwie wersje jednej rzeczy. Szczegóły są na ekranie faktów."
+      },
+      "facts_in_file": {
+        "name": "Cennik albo warunki tylko w pliku",
+        "what": "Nazwa linku wskazuje, że cennik lub warunki są w pliku albo po zalogowaniu. To domysł po nazwie: treść może też być na podstronie."
+      },
+      "hidden_text": {
+        "name": "Tekst poza ekranem",
+        "what": "Tekst jest w HTML, ale przesunięty albo tak mały, że nikt go nie widzi. Wyszukiwarki mogą to uznać za oszustwo."
+      },
+      "pages_by_city": {
+        "name": "Podstrony, które różnią się tylko nazwami",
+        "what": "Prawie cały tekst jest ten sam. Jeśli różni je tylko miasto, Google może je uznać za strony tworzone pod wyszukiwarkę."
+      },
+      "broken_links": {
+        "name": "Niedziałające linki wewnętrzne",
+        "what": "Linki na stronie prowadzą do adresów, które nie odpowiadają albo zwracają błąd."
+      },
+      "orphan_pages": {
+        "name": "Podstrony, do których nic nie prowadzi",
+        "what": "Są w mapie witryny, ale nie linkuje do nich żadna inna podstrona."
+      },
+      "titles_repeated": {
+        "name": "Powtórzone tytuły",
+        "what": "Kilka podstron ma ten sam tytuł. Po tytule nie da się wtedy wybrać właściwej."
+      },
+      "links_say_nothing": {
+        "name": "Linki typu „więcej”",
+        "what": "Tekst linku nie mówi, dokąd prowadzi."
+      },
+      "about_contact": {
+        "name": "Brak strony o firmie albo kontaktu",
+        "what": "Szukamy ich w linkach przeczytanych podstron. Po nich sprawdza się, kto stoi za ofertą."
+      },
+      "article_signed": {
+        "name": "Artykuł bez autora albo daty",
+        "what": "Bez nich nie wiadomo, kto to napisał i czy jest aktualne.",
+        "none": "Nie znaleźliśmy artykułów"
+      },
+      "meta_guidance": {
+        "name": "Długość tytułu i opisu",
+        "what": "Orientacyjnie: tytuł 30–60 znaków, opis 70–160. Google sam decyduje, ile pokaże, więc to nie jest błąd."
+      },
+      "no_numbers": {
+        "name": "Oferta bez liczb",
+        "what": "Na podstronie oferty nie ma zdania z konkretną liczbą, na przykład z ceną lub czasem. Nie ma czego zacytować."
+      },
+      "no_differentiator": {
+        "name": "Nie widać, czym firma się wyróżnia",
+        "what": "Na przeczytanych podstronach nie ma zdania o tym, co ta firma robi albo ma inaczej niż inne. Hasła i pochwały się nie liczą."
+      },
+      "behind_cited": {
+        "name": "Cytowani konkurenci mają coś więcej",
+        "what": "Mają to co najmniej dwie cytowane podstrony konkurentów, a nie ma żadna podstrona tej oferty."
+      },
+      "own_cited": {
+        "name": "Cytowanie własnych podstron",
+        "what": "W ilu odpowiedziach asystentów z tego pomiaru źródłem jest ta strona."
+      },
+      "questions_unanswered": {
+        "name": "Pytania klientów bez odpowiedzi",
+        "what": "Przeczytane podstrony nie odpowiadają na te pytania albo robią to bez konkretu. Posłużą do planu treści."
+      },
+      "numbers_unregistered": {
+        "name": "Liczby spoza rejestru faktów",
+        "what": "Nikt nie potwierdził tych liczb. Sprawdź je i dodaj do rejestru, zanim trafią do nowych tekstów."
+      },
+      "language_marks": {
+        "name": "Drobiazgi w pisowni",
+        "what": "Myślniki, odstępy w kwotach i cudzysłowy inne, niż przyjęło się w polszczyźnie."
+      },
+      "adjectives": {
+        "name": "Pochwały bez pokrycia",
+        "what": "Słowa takie jak „najlepszy” czy „kompleksowy” w zdaniu bez liczby. Asystent raczej ich nie zacytuje."
+      },
+      "speed": {
+        "name": "Szybkość na telefonie",
+        "what": "Wynik Lighthouse. To informacja: nie zmienia oceny etapu, a pojedynczy pomiar potrafi się różnić o kilkanaście punktów."
+      },
+      "ahead_of_cited": {
+        "name": "Coś, czego nie mają cytowani konkurenci",
+        "what": "Przynajmniej jedna rzecz do zacytowania jest na podstronie oferty, a nie ma jej żadna cytowana podstrona konkurentów.",
+        "none": "Nie znaleźliśmy niczego, czego nie mają cytowani konkurenci"
       }
     },
     "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
@@ -2306,6 +2536,181 @@
     "evidenceDevice": "Urządzenie",
     "mobile": "telefon",
     "desktop": "komputer",
-    "nothingFound": "Wśród wykonanych sprawdzeń nic nie wymaga poprawy."
+    "nothingFound": "Wśród wykonanych sprawdzeń nic nie wymaga poprawy.",
+    "understanding": {
+      "title": "Czy treść da się zrozumieć i zacytować?",
+      "lead": {
+        "works": "Treść ofert ma dość konkretów, a dane się zgadzają.",
+        "partial": "Treść jest czytelna, ale nie w pełni. Zacznij od: „{first}”.",
+        "gap": "Oferta nie ma nagłówków, pytań z odpowiedziami ani danych, z których maszyna odczyta fakty."
+      },
+      "always": {
+        "tab": "Czy klawisz Tab nie zatrzymuje się w zamkniętym menu.",
+        "focus": "Czy przy obsłudze klawiaturą widać, gdzie się jest.",
+        "scroll": "Czy strona nie przewija się na boki na wąskim ekranie telefonu.",
+        "other_pages": "Treść podstron, które nie zostały wybrane do badania.",
+        "descriptions": "Czy opisy stron w wynikach wyszukiwania się powtarzają.",
+        "other_offers": "Dostępność pozostałych podstron oferty: Lighthouse mierzy trzy pierwsze."
+      }
+    },
+    "citation": {
+      "title": "Czy jest powód, żeby cytować tę stronę?",
+      "lead": {
+        "works": "Oferta ma coś, czego nie mają cytowani konkurenci, a asystenci wskazują tę stronę jako źródło.",
+        "partial": "Są powody, ale za słabe. Zacznij od: „{first}”.",
+        "gap": "Na podstronach oferty nie ma liczb ani niczego, co odróżnia firmę od innych."
+      },
+      "always": {
+        "firms": "Podstrony konkurentów, których asystenci nie zacytowali w tym pomiarze.",
+        "pages": "Treść własnych podstron, które nie zostały wybrane do badania."
+      }
+    },
+    "card": {
+      "title": "Karty podstron",
+      "help": "Dwanaście kryteriów, każde za 0–2 punkty. Otwórz podstronę, żeby zobaczyć zdania, z których wynikają punkty.",
+      "times": "Dostępność i szybkość, liczba pomiarów każdej podstrony: {count, plural, =1 {#.} other {#; liczy się wynik środkowy.}}",
+      "points": "{points, number} z {all, number}",
+      "judged": "ocenione kryteria: {count, number} z {all, number}",
+      "spread": "od {low, number} do {high, number}",
+      "noText": "Bez skryptów nie widać tekstu, który dałoby się ocenić.",
+      "robots": "Plik robots.txt tej strony nie pozwala naszej sondzie wejść.",
+      "of": "Karta: {page}",
+      "about": "Własna podstrona, stan z {when}",
+      "aboutFirm": "Podstrona konkurenta cytowana przez asystentów, stan z {when}",
+      "sum": "Punkty",
+      "unread": "Model nie przeczytał tej podstrony, więc część kryteriów czeka na następny pomiar.",
+      "elements": "Osiem elementów strony usługi",
+      "page": "Podstrona",
+      "goal": "Cel według modelu",
+      "has": "Znaki: {length, number}, usługa: {service}, miasto: {city}, liczba: {number}",
+      "factsHere": "Fakty z rejestru na tej podstronie",
+      "factsMissing": "Fakty o tej usłudze, których tu nie ma",
+      "phone": "Pomiar na telefonie",
+      "performance": "Szybkość",
+      "accessibility": "Dostępność",
+      "lcp": "Czas do pokazania głównej treści",
+      "cls": "Przesunięcia układu",
+      "seconds": "{value} s",
+      "measurements": "Pomiary",
+      "versions": "{count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}}, Lighthouse {versions}",
+      "places": "{count, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}}",
+      "notMeasured": "Tej podstrony nie zmierzono.",
+      "notJudged": "Nie oceniono",
+      "good": "Dobrze:",
+      "bad": "Do poprawy:",
+      "corrected": "Punkty podane przez osobę z zespołu.",
+      "change": "Zmień punkty",
+      "changeOf": "Zmień punkty: {about}",
+      "takeBack": "Cofnij zmianę",
+      "takeBackOf": "Cofnij zmianę: {about}",
+      "measured": "{count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}}",
+      "saving": "Zapisujemy…",
+      "saved": "Zapisane.",
+      "byModel": "Według modelu",
+      "narrow": "Dostępność i szybkość są na karcie podstrony."
+    },
+    "criteria": {
+      "standalone": "Zdania zrozumiałe po wycięciu",
+      "answer_first": "Odpowiedź na początku",
+      "units": "Liczby z jednostką i warunkiem",
+      "names": "Nazwy zamiast „my” i „tutaj”",
+      "customer_questions": "Pytania klientów",
+      "differentiator": "Czym firma się wyróżnia",
+      "not_for": "Czego firma nie robi",
+      "no_praise": "Bez pustych pochwał",
+      "person": "Jedna osoba w całym tekście",
+      "typography": "Pisownia i typografia",
+      "one_truth": "Te same ceny w tekście i danych",
+      "dates": "Aktualna data"
+    },
+    "why": {
+      "no_faq": "Nie ma pytań z odpowiedziami.",
+      "not_checked": "Pytań klientów nie porównano z tą podstroną.",
+      "no_bank_question": "Są pytania, ale żadne pytanie z banku nie ma tu odpowiedzi.",
+      "language_unknown": "Tego kryterium nie oceniamy w języku tej podstrony.",
+      "nothing_to_compare": "W danych strukturalnych nie ma ceny do porównania.",
+      "dated": "Podstrona ma datę z ostatniego roku.",
+      "old_date": "Data jest starsza niż rok.",
+      "no_date": "Nie ma żadnej daty.",
+      "not_read": "Model nie przeczytał tej podstrony.",
+      "quote_not_found": "Zdania podanego przez model nie ma na podstronie, więc punktów nie liczymy.",
+      "lacks_it": "Nie ma takiego zdania.",
+      "page_cut": "Podstrona jest dłuższa niż to, co przeczytał model, więc braku nie da się stwierdzić."
+    },
+    "elements": {
+      "price": "Cena",
+      "faq": "Pytania z odpowiedziami",
+      "process": "Przebieg z czasem kroków",
+      "gets": "Co się dostaje",
+      "title": "Tytuł",
+      "description": "Opis",
+      "proof": "Dowody: realizacje i opinie",
+      "contact": "Kontakt"
+    },
+    "elementStates": {
+      "present": "Jest",
+      "broken": "Niepełne",
+      "missing": "Brak"
+    },
+    "features": {
+      "price": "Cena w tekście",
+      "faq": "Pytania z odpowiedziami",
+      "reviews": "Opinie",
+      "data": "Dane strukturalne",
+      "table": "Tabela",
+      "numbers": "Zdania z liczbami",
+      "differentiator": "Czym firma się wyróżnia"
+    },
+    "ownPages": {
+      "about": "strona o firmie",
+      "contact": "kontakt",
+      "author": "autor",
+      "date": "data"
+    },
+    "compare": {
+      "title": "Porównanie z cytowanymi konkurentami",
+      "help": "Najlepsza własna podstrona oferty obok najczęściej cytowanej podstrony każdego konkurenta, najwyżej trzech.",
+      "what": "Co porównujemy",
+      "ours": "Ta strona: {page}",
+      "length": "Słowa na podstronie",
+      "none": "Asystenci nie zacytowali w tym pomiarze żadnego z obserwowanych konkurentów.",
+      "noAnswers": "Ten pomiar nie ma odpowiedzi asystentów, z których dałoby się wybrać podstrony.",
+      "unread": "{firm}: podstrony nie przeczytano. {reason}",
+      "partly": "Nie wszystkie odpowiedzi asystentów zostały przeczytane, więc nie wiadomo, czy któryś cytował konkurenta."
+    },
+    "questions": {
+      "title": "Pytania klientów",
+      "help": "Czy odpowiada na nie strona. Mowa tylko o przeczytanych podstronach: {pages, number}. Czy strona odpowiada, ocenia model; cytat sprawdza kod.",
+      "none": "Bank pytań był pusty, gdy zaczął się pomiar.",
+      "unread": "W tym pomiarze pytań nie porównano ze stroną.",
+      "notChecked": "Nie sprawdzono: {count, number}.",
+      "yes": "Jest odpowiedź",
+      "partly": "Bez konkretu",
+      "no": "Brak odpowiedzi",
+      "unknown": "Nie sprawdzono",
+      "missing": "Brakuje:",
+      "no_fact": "konkretu w zdaniu, które odpowiada.",
+      "buried": "odpowiedzi na początku sekcji: stoi dalej w tekście.",
+      "all": "Pokaż wszystkie pytania: {count, number}",
+      "less": "Pokaż mniej pytań"
+    },
+    "crawl": {
+      "title": "Cała witryna",
+      "help": "Przejście po linkach, {when}. Odwiedzone adresy: {count, number}.",
+      "unread": "W tym pomiarze nie udało się przejść przez całą witrynę.",
+      "robots": "Plik robots.txt nie pozwala czytnikowi DataForSEO przejść przez witrynę.",
+      "failed": "Czytnik DataForSEO nie otworzył witryny, więc nic o niej nie wiemy.",
+      "linksPartly": "Linków jest więcej, niż przeczytano.",
+      "cutShort": "Nie wiadomo: przeczytano tylko część witryny.",
+      "noSitemap": "Nie wiadomo: nie mamy całej mapy witryny.",
+      "cut": "Witryna jest większa niż limit przejścia: {count, number}. Reszty nie sprawdzono."
+    },
+    "pictures": {
+      "title": "Jak wygląda strona",
+      "help": "Zrzuty z dnia pomiaru. Kliknij, żeby otworzyć cały.",
+      "phone": "{page}, telefon",
+      "wide": "{page}, komputer"
+    },
+    "notApplicable": "Nie dotyczy"
   }
 }

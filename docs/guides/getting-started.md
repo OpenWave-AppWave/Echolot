@@ -30,8 +30,14 @@ From an empty instance to a colleague who is signed in.
    The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
    say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
-   The same run asks your website as a browser and under the names of the assistants' bots. The tab "Overview" then says
-   whether they can read it, what stops them and what could not be checked.
+   The same run asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
+   shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
+   whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what
+   stops it and what could not be checked. For the last one, open a page to see its card with the sentences behind the
+   points; a point that the model judged can be changed and the change undone.
+   For that DataForSEO also measures pages with Lighthouse, takes pictures of them and, at most once a week, walks through
+   up to 500 addresses of the website. All of it is charged to your account. [How the results are
+   counted](../methodology.md).
 7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
 8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
@@ -44,7 +50,7 @@ From an empty instance to a colleague who is signed in.
 |---|---|---|
 | Own name, language, password, sessions | yes | yes |
 | See who is in the team | yes | yes |
-| Add sites, change their profile, facts and questions, download a site's data, start a failed run again | yes | yes |
+| Add sites, change their profile, facts, questions and page points, download a site's data, start a failed run again | yes | yes |
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | See the state and cost of the tools | yes | yes |

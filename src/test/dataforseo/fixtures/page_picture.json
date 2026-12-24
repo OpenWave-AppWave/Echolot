@@ -1,0 +1,16 @@
+{
+  "cost": 0.004,
+  "result": [
+    {
+      "crawl_progress": "finished",
+      "crawl_status": null,
+      "error_message": null,
+      "items_count": 1,
+      "items": [
+        {
+          "image": "https://api.dataforseo.com/cdn/screenshot/invented-picture"
+        }
+      ]
+    }
+  ]
+}

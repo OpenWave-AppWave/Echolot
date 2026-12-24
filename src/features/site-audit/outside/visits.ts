@@ -1,6 +1,7 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { linksOf, visibleText } from "@/lib/html";
 import { isOwn, pageOf } from "@/lib/own-address";
+import { storable } from "@/lib/storable";
 import { accessOf, parseRobots, robotsState } from "@/lib/robots";
 import { chooseRoutes, isAside, kindOf } from "@/lib/routes";
 import { siteAddress } from "@/lib/site-address";
@@ -121,12 +122,23 @@ export const visitCited = (after: string[]): StepDefinition => {
 type Packed = Awaited<ReturnType<typeof packedAnswer>>;
 async function storeVisit(tx: Tx, { siteId, runId }: StepContext, about: About, { answer: given, error }: OwnReading, facts: object, packed: Packed | null) {
   const [raw] = packed ? await tx.insert(rawResponse).values({ siteId, ...packed }).returning({ id: rawResponse.id }) : [];
-  await tx.insert(siteProbe).values({ siteId, runId, ...about, finalAddress: given?.address, statusCode: given?.status, problem: error?.code, facts: facts as Record<string, unknown>, rawResponseId: raw?.id, at: given?.at ?? new Date() });
+  await tx.insert(siteProbe).values({ siteId, runId, ...about, finalAddress: given?.address, statusCode: given?.status, problem: error?.code, // What a stranger's page holds may be text that the database refuses.
+    facts: JSON.parse(JSON.stringify(facts), storable) as Record<string, unknown>, rawResponseId: raw?.id, at: given?.at ?? new Date() });
 }
-async function keepVisit(context: StepContext, about: About, got: OwnReading, facts: object): Promise<StoreUnit> {
+export async function keepVisit(context: StepContext, about: About, got: OwnReading, facts: object): Promise<StoreUnit> {
   const packed = got.answer ? await packedAnswer(got.answer) : null;
   return (tx) => storeVisit(tx, context, about, got, facts, packed);
 }
+
+/** Which pages of a stranger's website the app may open under its own name, by the rules of that website. */
+export const allowedBy = (robots: string, host: string) => {
+  const rules = parseRobots(robots);
+  return (address: string) => {
+    const url = URL.parse(address);
+    // Another website has rules of its own, which were not read.
+    return !!url && siteAddress(address)?.host === host && accessOf(rules, ROBOT_NAME, url.pathname + url.search).allowed;
+  };
+};
 
 /**
  * The first picture of each competitor's website, with which later ones are compared. It is a stranger's: the app comes under
@@ -155,12 +167,7 @@ export const snapshotFirms: StepDefinition = {
     await add("firm_file", `robots ${host}`, robots, { state });
     // A website that does not answer, or whose rules cannot be read, is left alone.
     if (state === "stops") return store;
-    const rules = parseRobots(state === "read" ? robots.answer!.text : "");
-    const mayRead = (address: string) => {
-      const url = URL.parse(address);
-      // Another website has rules of its own, which were not read.
-      return !!url && siteAddress(address)?.host === host && accessOf(rules, ROBOT_NAME, url.pathname + url.search).allowed;
-    };
+    const mayRead = allowedBy(state === "read" ? robots.answer!.text : "", host);
     const refused = (address: string): StoreUnit => async (tx) => void (await tx.insert(siteProbe).values({ siteId: context.siteId, runId: context.runId, kind: "firm_page", address, firmId: rival.id, problem: "robots_refused", at: new Date() }));
     const closed: string[] = [];
     let home: OwnReading | null = null;

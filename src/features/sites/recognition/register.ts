@@ -1,5 +1,5 @@
 import type { FactSource, FactType } from "@/platform/db/schema";
-import { compared, hoursIn, namesDay, namesMoney, type Price, priceIn, timeIn, timesCompared } from "./terms";
+import { compared, hoursIn, namesDay, namesMoney, type Price, priceIn, timeIn, timesCompared } from "@/lib/terms";
 import { evened, loose, numbersIn } from "@/lib/text";
 
 /** A fact as the register is computed from it. */

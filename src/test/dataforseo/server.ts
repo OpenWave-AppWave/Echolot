@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { gzipSync } from "node:zlib";
-import { answerAs, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
+import { crc32, deflateSync, gzipSync } from "node:zlib";
+import { answerAs, linksAt, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
 
 // A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
@@ -63,6 +63,12 @@ const PATHS: Record<string, string> = {
   "dataforseo_labs/google/ranked_keywords": "site_phrases",
   "on_page/instant_pages": "page_visit",
   "on_page/content_parsing": "page_text",
+  "on_page/lighthouse": "lighthouse",
+  "on_page/page_screenshot": "page_picture",
+  "on_page/pages": "crawl_pages",
+  "on_page/links": "crawl_links",
+  // Its orders and its summary have no name of their own in the path.
+  "on_page/": "site_crawl",
   "domain_analytics/technologies/domain_technologies": "domain_technologies",
   "domain_analytics/whois/overview": "domain_age",
   "business_data/business_listings/search": "listings",
@@ -89,6 +95,24 @@ const PATHS: Record<string, string> = {
   "ai_optimization/ai_keyword_data/locations_and_languages": "ai_volume_places",
 };
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { cost: number; result: Record<string, unknown>[] };
+
+/** A grey page with darker lines where text would stand, so that a picture shows on the screen. */
+const PICTURE = picture(390, 844);
+function picture(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8; // bits of one grey value
+  const rows = Array.from({ length: height }, (_, y) => Buffer.from([0, ...Array.from({ length: width }, (_, x) => (y % 40 < 12 && x > 24 && x < width - 24 - (y % 7) * 20 ? 140 : 232))]));
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), chunk("IDAT", deflateSync(Buffer.concat(rows))), chunk("IEND", Buffer.alloc(0))]);
+}
 
 const stamp = (at: number) => `${new Date(at).toISOString().slice(0, 19).replace("T", " ")} +00:00`;
 /** The provider reads `%xx` as a sign and `+` as a space. */
@@ -146,6 +170,18 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const read = readAs(String(data.url), data.enable_javascript === true);
       Object.assign(items[0], { fetch_time: stamp(Date.now()), ...(read && { status_code: read.status, page_as_markdown: read.text, page_content: null }) });
     }
+    // The walk through a website sees what the website has: its pages, its links, and what they lead to.
+    const walked = name === "site_crawl" ? String(data.target) : name.startsWith("crawl_") ? String(tasks.find(({ id }) => id === data.id)?.data.target) : null;
+    if (walked) {
+      const there = pagesAt(walked);
+      Object.assign(first.crawl_status as object, { pages_crawled: there.length });
+      if (name === "site_crawl") Object.assign(first.domain_info as object, { name: walked, total_pages: there.length });
+      const links = linksAt(walked);
+      if (name === "crawl_pages") first.items = there.map(({ url, title }) => ({ ...items[0], url, meta: { title, canonical: null }, checks: { is_orphan_page: new URL(url).pathname !== "/" && !links.some(({ to }) => to === url) } }));
+      if (name === "crawl_links") first.items = links.map(({ from, to, text, status }) => ({ ...items[0], link_from: from, link_to: to, text, page_to_status_code: status, is_broken: status !== 200 }));
+      if (name !== "site_crawl") Object.assign(first, { items_count: (first.items as unknown[]).length, total_items_count: (first.items as unknown[]).length });
+    }
+    if (name === "lighthouse") Object.assign(first, { requestedUrl: data.url, finalUrl: data.url });
     // Asked without search, a model names no source.
     if (name === "claude_model" && data.web_search === false) Object.assign(first, { web_search: false, fan_out_queries: null, search_results: null, items: [{ type: "message", sections: [{ type: "text", text: "Nie mam o tej firmie danych.", annotations: null }] }] });
     // The last of the firms is one the database does not know.
@@ -210,6 +246,9 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     }
     if (path === "log") return json({ log, mostOpen, tasks });
 
+    // The pictures lie on the provider's host for anybody who has the address: a password sent there would be given away.
+    if (path.startsWith("cdn/screenshot/")) return void response.writeHead(request.headers.authorization ? 400 : 200, { "content-type": "image/png", "content-length": PICTURE.length }).end(PICTURE);
+
     const envelope = (list: unknown[], status = 20000) => json({ version: "0.1.fake", status_code: status, status_message: "invented message", time: "0 sec.", cost: 0, tasks_count: list.length, tasks_error: 0, tasks: status === 20000 ? list : null });
     const free = (result: unknown, status = 20000) => envelope([{ id: randomUUID(), status_code: status, status_message: "Ok.", cost: 0, result_count: 1, path: path.split("/"), data: {}, result }]);
     const { login, password } = FAKE_LOGIN;
@@ -243,9 +282,9 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if (now.raw && "text" in now.raw) return response.writeHead(now.raw.status, { "content-type": "text/html" }).end(now.raw.text);
     if (now.raw) return response.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync(Buffer.alloc(now.raw.zerosMb * 1024 * 1024)));
     if (now.code?.at === "top") return envelope([], now.code.status);
-    if (balance <= 0 && !route.includes("/task_get/")) return envelope([], 40200);
+    if (balance <= 0 && !/\/task_get\/|on_page\/summary\//.test(route)) return envelope([], 40200);
 
-    const collect = /\/task_get\/(?:advanced\/)?(.+)$/.exec(route)?.[1];
+    const collect = /(?:\/task_get\/(?:advanced\/)?|on_page\/summary\/)(.+)$/.exec(route)?.[1];
     if (collect) {
       const task = tasks.find(({ id }) => id === collect);
       if (!task) return free(null, 40401);
@@ -281,7 +320,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     },
     /** How often each tag was given to the provider. */
     get sent() {
-      return log.flatMap(({ path: to, tags }) => (to.includes("/id_list") || to.includes("/task_get/") ? [] : tags));
+      return log.flatMap(({ path: to, tags }) => (/\/id_list$|\/task_get\/|on_page\/summary\//.test(to) ? [] : tags));
     },
     get tasks() {
       return tasks;

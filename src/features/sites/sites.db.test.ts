@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user } from "@/platform/db/schema";
+import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -67,6 +67,9 @@ async function fullSite(host: string) {
   await db.insert(siteProbe).values({ siteId, runId: started.runId, pageId: address.id, kind: "page", address: "/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProbe).values({ siteId, runId: started.runId, firmId: rival.id, kind: "firm_page", address: "https://rival.example/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProposal).values({ siteId, field: "profile", value: {}, runId: started.runId });
+  await db.insert(pageCard).values({ siteId, runId: started.runId, pageId: address.id, address: "/", promptVersion: 1, problem: "unusable" });
+  const [wanted] = await db.select({ id: topic.id }).from(topic).where(eq(topic.siteId, siteId));
+  await db.insert(topicAnswer).values({ runId: started.runId, topicId: wanted.id, state: "no", missing: "a price", model: "example/m", promptVersion: 1 });
   return { siteId, runId: started.runId };
 }
 

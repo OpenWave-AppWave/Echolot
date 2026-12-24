@@ -1,0 +1,30 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "crawl_progress": "finished",
+      "crawl_status": {
+        "max_crawl_pages": 500,
+        "pages_in_queue": 0,
+        "pages_crawled": 0
+      },
+      "total_items_count": 0,
+      "items_count": 1,
+      "items": [
+        {
+          "type": "anchor",
+          "domain_from": "",
+          "domain_to": "",
+          "page_from": "",
+          "page_to": "",
+          "link_from": "",
+          "link_to": "",
+          "direction": "internal",
+          "is_broken": false,
+          "text": "",
+          "page_to_status_code": 200
+        }
+      ]
+    }
+  ]
+}

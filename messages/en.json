@@ -72,7 +72,14 @@
       "read_listing": "Checking the listing and mentions",
       "type_hosts": "Recognising websites in the results",
       "visit_cited": "Visiting cited pages",
-      "judge_outside": "Judging visibility in search engines"
+      "judge_outside": "Judging visibility in search engines",
+      "read_content": "Reading the content of the pages",
+      "propose_cards": "Judging the sentences of the pages",
+      "find_answers": "Looking for answers to customers’ questions",
+      "measure_pages": "Measuring speed and accessibility",
+      "take_pictures": "Taking pictures of the pages",
+      "crawl_site": "Walking through the whole website",
+      "judge_content": "Judging the content and the reasons to cite"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -823,7 +830,8 @@
     "answer_gone": "This answer is gone. Reload the page.",
     "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
     "lookalikes_full": "The list is full: it holds 50 entries.",
-    "run_not_needed": "The website was checked a moment ago."
+    "run_not_needed": "The website was checked a moment ago.",
+    "card_gone": "This card no longer exists. Reload the page."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1019,6 +1027,34 @@
     "brand_mentions": {
       "name": "Mentions of the firm",
       "what": "How many texts in the DataForSEO database hold the name of the firm. It may include other firms with this name."
+    },
+    "card_points": {
+      "name": "Points of the card",
+      "what": "The sum of twelve criteria, 24 at most. The model proposes some of the points from sentences of the page; code counts the rest and the sum."
+    },
+    "page_performance": {
+      "name": "Speed",
+      "what": "The Lighthouse result on a phone, from 0 to 100. With several measurements it is the middle one."
+    },
+    "page_accessibility": {
+      "name": "Accessibility",
+      "what": "The Lighthouse result, from 0 to 100. A machine finds only some of the problems."
+    },
+    "broken_links": {
+      "name": "Broken addresses",
+      "what": "Own addresses that links of the website lead to and that are gone or return an error."
+    },
+    "orphan_pages": {
+      "name": "Pages without links",
+      "what": "Pages of the sitemap that no link of the website leads to."
+    },
+    "repeated_titles": {
+      "name": "Repeated titles",
+      "what": "Titles that more than one page has."
+    },
+    "questions_answered": {
+      "name": "Questions answered",
+      "what": "Questions of the bank that the pages read answer with a fact, of those that were checked."
     }
   },
   "tools": {
@@ -1822,7 +1858,8 @@
       "owner_answer": "The owner's answer: whether the second firm is somebody else.",
       "google_maps": "A look at Google Maps by name and address.",
       "whole_sitemap": "A look through all pages: there may be one already.",
-      "owner_says": "An answer from the owner."
+      "owner_says": "An answer from the owner.",
+      "looking": "Opening the place and looking at it."
     },
     "seen": "What was seen",
     "details": {
@@ -1880,7 +1917,27 @@
       "mentions": "Mentions",
       "mixed": "May include other firms with this name",
       "domains": "Linking domains",
-      "domainsAtLeast": "Linking domains, at least"
+      "domainsAtLeast": "Linking domains, at least",
+      "found": "What was found",
+      "points": "Points",
+      "elements": "What is missing",
+      "proposed": "As the model reads it",
+      "prices": "In the data or file / on the page (– means none)",
+      "sentences": "Sentences of the page",
+      "wrong": "Value in the answers / in the register",
+      "wrongInAnswers": "Wrong values in the answers",
+      "searched": "Pages looked through",
+      "answersRead": "Answers",
+      "type": "Type",
+      "pagesMissing": "Not found",
+      "lacks": "What is missing",
+      "features": "What is missing",
+      "cited": "Answers with this website as a source",
+      "open": "Without a full answer",
+      "checked": "Questions checked",
+      "bank": "Questions in the bank",
+      "times": "Measurements of each page",
+      "ahead": "What only this website has"
     },
     "yes": "yes",
     "no": "no",
@@ -1897,7 +1954,10 @@
       "links_domains": "DataForSEO database of links",
       "links_places": "DataForSEO database of links",
       "listings": "DataForSEO database of listings",
-      "brand_mentions": "DataForSEO database of texts"
+      "brand_mentions": "DataForSEO database of texts",
+      "lighthouse": "Lighthouse, through DataForSEO",
+      "site_crawl": "The DataForSEO walk through the website",
+      "page_picture": "The DataForSEO picture"
     },
     "evidenceTool": "Source",
     "evidenceAt": "When",
@@ -2167,6 +2227,176 @@
       "link_places": {
         "name": "Places that link to competitors",
         "what": "These websites link to two competitors or more and not to this one. They feed the plan of links and are no task of their own."
+      },
+      "card_low": {
+        "name": "Too few points on the card",
+        "what": "Sentences of this page are hard to cut out and cite. The threshold is 85% of the points of the card, even if every criterion that could not be judged were met."
+      },
+      "page_elements": {
+        "name": "Gaps on the offer page",
+        "what": "A service page needs eight elements, among them a price, questions with answers and a contact. The list shows what is missing or incomplete."
+      },
+      "faq_not_in_html": {
+        "name": "Questions without answers in the HTML",
+        "what": "The question stands on the page, but its answer is not in the HTML the server sends. If only a click adds it, bots do not see it."
+      },
+      "page_outline": {
+        "name": "Unclear structure of a page",
+        "what": "A page should have one H1, levels of headings without gaps, and one main element. This tells a machine what matters most."
+      },
+      "not_links": {
+        "name": "Clickable elements that are no links",
+        "what": "They work only in a script. A bot cannot follow them, and a person with a keyboard may not be able to open them."
+      },
+      "no_names": {
+        "name": "Links, buttons and fields without a name",
+        "what": "A screen reader says only “link” or “field”. A machine does not know what it is for either."
+      },
+      "image_alt": {
+        "name": "Images without a description",
+        "what": "The image has no alt attribute. For a decoration an empty alt is enough."
+      },
+      "contact_by_script": {
+        "name": "No contact without scripts",
+        "what": "In the HTML of the server no page that was read has a link with a phone number or an e-mail address."
+      },
+      "accessibility": {
+        "name": "Accessibility by Lighthouse",
+        "what": "The threshold is 95 points of 100. A machine finds only some of the problems, so a good result does not mean full accessibility."
+      },
+      "data_none": {
+        "name": "No structured data",
+        "what": "The home page or an offer page does not tell a machine directly who the firm is and what it sells."
+      },
+      "data_broken": {
+        "name": "Structured data cannot be read",
+        "what": "A block of data has a syntax error, so a search engine skips all of it."
+      },
+      "data_entity": {
+        "name": "The firm has no stable identifier",
+        "what": "The main description of the firm should have a stable @id, so that other pages point to the same firm.",
+        "none": "The home page has no structured data"
+      },
+      "data_position": {
+        "name": "A repeated position in a list of the data",
+        "what": "Two items of a list have the same number."
+      },
+      "data_faq_unseen": {
+        "name": "Questions only in the structured data",
+        "what": "The data give questions that the text of the page does not have. The rules of Google require that visitors see them too."
+      },
+      "rating_unseen": {
+        "name": "A rating that the page does not show",
+        "what": "The structured data give a rating, but the text shows no reviews. Google may apply a manual penalty."
+      },
+      "data_more": {
+        "name": "What else the data do not have",
+        "what": "A hint, not a flaw. None of these fields does harm when it is missing."
+      },
+      "price_in_data": {
+        "name": "One price in the data, another on the page",
+        "what": "An assistant may give either. Prices of the same service in the same currency are compared; “from” and ranges count as agreement.",
+        "none": "No prices to compare"
+      },
+      "price_only_in_data": {
+        "name": "A price only in the structured data",
+        "what": "This amount is not in the text of the page. It may be in an image, or a script adds it."
+      },
+      "price_in_file": {
+        "name": "Another price in a file for machines",
+        "what": "The Markdown version or the file llms.txt gives a price that the page does not have.",
+        "none": "No files for machines to compare"
+      },
+      "answer_from_page": {
+        "name": "Wrong answers come from the website",
+        "what": "An assistant gave an outdated or invented value. We look for it on the own pages first: if it stands there, correcting it there is enough.",
+        "none": "We did not find the wrong values of the answers on the website"
+      },
+      "facts_disagree": {
+        "name": "Contradictions in the register of facts",
+        "what": "The register knows places where the website gives two versions of one thing. The details are on the screen of facts."
+      },
+      "facts_in_file": {
+        "name": "A price list or terms only in a file",
+        "what": "The name of the link suggests that prices or terms are in a file or behind a login. This is a guess from the name: the page may have them too."
+      },
+      "hidden_text": {
+        "name": "Text out of sight",
+        "what": "The text is in the HTML, but moved away or so small that nobody sees it. Search engines may take this for cheating."
+      },
+      "pages_by_city": {
+        "name": "Pages that differ only in names",
+        "what": "Almost all of the text is the same. If only the city differs, Google may take them for pages made for search engines."
+      },
+      "broken_links": {
+        "name": "Broken internal links",
+        "what": "Links of the website lead to addresses that are gone or return an error."
+      },
+      "orphan_pages": {
+        "name": "Pages that nothing leads to",
+        "what": "They are in the sitemap, but no other page links to them."
+      },
+      "titles_repeated": {
+        "name": "Repeated titles",
+        "what": "Several pages have the same title, so the title does not tell which one to choose."
+      },
+      "links_say_nothing": {
+        "name": "Links such as “more”",
+        "what": "The words of the link do not say where it leads."
+      },
+      "about_contact": {
+        "name": "No page about the firm or no contact",
+        "what": "We look for them in the links of the pages that were read. They show who stands behind the offer."
+      },
+      "article_signed": {
+        "name": "An article without an author or a date",
+        "what": "Without them nobody knows who wrote it and whether it is current.",
+        "none": "We found no articles"
+      },
+      "meta_guidance": {
+        "name": "Length of the title and description",
+        "what": "As a guide: 30 to 60 characters for a title, 70 to 160 for a description. Google decides how much to show, so this is no flaw."
+      },
+      "no_numbers": {
+        "name": "An offer without numbers",
+        "what": "The offer page has no sentence with a concrete number, for example a price or a time. There is nothing to cite."
+      },
+      "no_differentiator": {
+        "name": "Nothing says what sets the firm apart",
+        "what": "The pages that were read have no sentence about what this firm does or has that others do not. Slogans and praise do not count."
+      },
+      "behind_cited": {
+        "name": "Cited competitors have more",
+        "what": "At least two cited pages of competitors have it, and no page of this offer does."
+      },
+      "own_cited": {
+        "name": "Citations of the own pages",
+        "what": "How many answers of the assistants in this measurement name this website as a source."
+      },
+      "questions_unanswered": {
+        "name": "Questions of customers without an answer",
+        "what": "The pages that were read do not answer these questions, or answer without a fact. They feed the content plan."
+      },
+      "numbers_unregistered": {
+        "name": "Numbers outside the register of facts",
+        "what": "Nobody has confirmed these numbers. Check them and add them to the register before they go into new texts."
+      },
+      "language_marks": {
+        "name": "Small marks of spelling",
+        "what": "Dashes, spaces in amounts and quotation marks that differ from Polish usage."
+      },
+      "adjectives": {
+        "name": "Praise without cover",
+        "what": "Words such as “best” or “comprehensive” in a sentence without a number. An assistant is unlikely to cite them."
+      },
+      "speed": {
+        "name": "Speed on a phone",
+        "what": "The result of Lighthouse. For information: it does not change the verdict, and single measurements may differ by more than ten points."
+      },
+      "ahead_of_cited": {
+        "name": "Something the cited competitors lack",
+        "what": "At least one thing that can be quoted stands on a page of this offer and on no cited page of a competitor.",
+        "none": "We found nothing that the cited competitors lack"
       }
     },
     "passed": "We did not find this problem. What we looked for:",
@@ -2306,6 +2536,181 @@
     "evidenceDevice": "Device",
     "mobile": "phone",
     "desktop": "computer",
-    "nothingFound": "Among the checks that were made, nothing needs correcting."
+    "nothingFound": "Among the checks that were made, nothing needs correcting.",
+    "understanding": {
+      "title": "Can the content be understood and cited?",
+      "lead": {
+        "works": "The offers have enough concretes, and the data agree.",
+        "partial": "The content can be read, but not fully. Start with: “{first}”.",
+        "gap": "The offer has no headings, no questions with answers and no data from which a machine could read facts."
+      },
+      "always": {
+        "tab": "Whether the Tab key stops inside a closed menu.",
+        "focus": "Whether a person with a keyboard sees where they are.",
+        "scroll": "Whether the page scrolls sideways on a narrow phone.",
+        "other_pages": "The content of pages that were not chosen for the study.",
+        "descriptions": "Whether the descriptions of pages in search results repeat.",
+        "other_offers": "Accessibility of the other offer pages: Lighthouse measures the first three."
+      }
+    },
+    "citation": {
+      "title": "Is there a reason to cite this website?",
+      "lead": {
+        "works": "The offer has something the cited competitors lack, and assistants name this website as a source.",
+        "partial": "There are reasons, but weak ones. Start with: “{first}”.",
+        "gap": "The offer pages have no numbers and nothing that sets the firm apart."
+      },
+      "always": {
+        "firms": "Pages of competitors that no assistant cited in this measurement.",
+        "pages": "The content of own pages that were not chosen for the study."
+      }
+    },
+    "card": {
+      "title": "Cards of the pages",
+      "help": "Twelve criteria with 0 to 2 points each. Open a page to see the sentences behind the points.",
+      "times": "Accessibility and speed, measurements of each page: {count, plural, =1 {#.} other {#; the middle one counts.}}",
+      "points": "{points, number} of {all, number}",
+      "judged": "criteria judged: {count, number} of {all, number}",
+      "spread": "from {low, number} to {high, number}",
+      "noText": "Without scripts there is no text to judge.",
+      "robots": "The robots.txt of this website does not let our probe in.",
+      "of": "Card: {page}",
+      "about": "Own page, as of {when}",
+      "aboutFirm": "A page of a competitor that assistants cite, as of {when}",
+      "sum": "Points",
+      "unread": "The model did not read this page, so some criteria wait for the next measurement.",
+      "elements": "Eight elements of a service page",
+      "page": "The page",
+      "goal": "Its goal, as the model reads it",
+      "has": "Characters: {length, number}, service: {service}, city: {city}, number: {number}",
+      "factsHere": "Facts of the register on this page",
+      "factsMissing": "Facts about this service that are not here",
+      "phone": "Measured on a phone",
+      "performance": "Speed",
+      "accessibility": "Accessibility",
+      "lcp": "Time until the main content shows",
+      "cls": "Shifts of the layout",
+      "seconds": "{value} s",
+      "measurements": "Measurements",
+      "versions": "{count, plural, one {# measurement} other {# measurements}}, Lighthouse {versions}",
+      "places": "{count, plural, one {# place} other {# places}}",
+      "notMeasured": "This page was not measured.",
+      "notJudged": "Not judged",
+      "good": "Good:",
+      "bad": "To fix:",
+      "corrected": "Points given by a member of the team.",
+      "change": "Change the points",
+      "changeOf": "Change the points: {about}",
+      "takeBack": "Undo the change",
+      "takeBackOf": "Undo the change: {about}",
+      "measured": "{count, plural, one {# measurement} other {# measurements}}",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "byModel": "By the model",
+      "narrow": "Accessibility and speed are on the card of the page."
+    },
+    "criteria": {
+      "standalone": "Sentences that stand on their own",
+      "answer_first": "The answer comes first",
+      "units": "Numbers with a unit and a condition",
+      "names": "Names instead of “we” and “here”",
+      "customer_questions": "Questions of customers",
+      "differentiator": "What sets the firm apart",
+      "not_for": "What the firm does not do",
+      "no_praise": "No empty praise",
+      "person": "One person throughout the text",
+      "typography": "Spelling and typography",
+      "one_truth": "The same prices in the text and the data",
+      "dates": "A current date"
+    },
+    "why": {
+      "no_faq": "There are no questions with answers.",
+      "not_checked": "The questions of customers were not held against this page.",
+      "no_bank_question": "There are questions, but none from the bank is answered here.",
+      "language_unknown": "This criterion is not judged in the language of this page.",
+      "nothing_to_compare": "The structured data have no price to compare.",
+      "dated": "The page has a date from the last year.",
+      "old_date": "The date is more than a year old.",
+      "no_date": "There is no date.",
+      "not_read": "The model did not read this page.",
+      "quote_not_found": "The sentence the model gave is not on the page, so there are no points.",
+      "lacks_it": "There is no such sentence.",
+      "page_cut": "The page is longer than what the model read, so a lack cannot be established."
+    },
+    "elements": {
+      "price": "Price",
+      "faq": "Questions with answers",
+      "process": "Process with the time of its steps",
+      "gets": "What the customer gets",
+      "title": "Title",
+      "description": "Description",
+      "proof": "Proof: work and opinions",
+      "contact": "Contact"
+    },
+    "elementStates": {
+      "present": "Present",
+      "broken": "Incomplete",
+      "missing": "Missing"
+    },
+    "features": {
+      "price": "Price in the text",
+      "faq": "Questions with answers",
+      "reviews": "Reviews",
+      "data": "Structured data",
+      "table": "A table",
+      "numbers": "Sentences with numbers",
+      "differentiator": "What sets the firm apart"
+    },
+    "ownPages": {
+      "about": "a page about the firm",
+      "contact": "a contact",
+      "author": "an author",
+      "date": "a date"
+    },
+    "compare": {
+      "title": "Beside the cited competitors",
+      "help": "The best own offer page beside the most cited page of each competitor, three at most.",
+      "what": "What is compared",
+      "ours": "This website: {page}",
+      "length": "Words on the page",
+      "none": "In this measurement no assistant cited any of the watched competitors.",
+      "noAnswers": "This measurement has no answers of assistants to choose the pages from.",
+      "unread": "{firm}: the page was not read. {reason}",
+      "partly": "Not every answer of the assistants was read, so nobody can say whether one cited a competitor."
+    },
+    "questions": {
+      "title": "Questions of customers",
+      "help": "Whether the website answers them. Only the pages that were read count: {pages, number}. The model judges whether a page answers; code checks the quote.",
+      "none": "The bank of questions was empty when the measurement began.",
+      "unread": "In this measurement the questions were not held against the website.",
+      "notChecked": "Not checked: {count, number}.",
+      "yes": "Answered",
+      "partly": "Without the fact",
+      "no": "Not answered",
+      "unknown": "Not checked",
+      "missing": "Missing:",
+      "no_fact": "a fact in the sentence that answers.",
+      "buried": "the answer at the start of a section: it stands deeper in the text.",
+      "all": "Show all questions: {count, number}",
+      "less": "Show fewer questions"
+    },
+    "crawl": {
+      "title": "The whole website",
+      "help": "A walk along the links, {when}. Addresses visited: {count, number}.",
+      "unread": "In this measurement the whole website could not be crawled.",
+      "robots": "The robots.txt does not let the DataForSEO reader walk through the website.",
+      "failed": "The DataForSEO reader could not open the website, so nothing is known.",
+      "linksPartly": "There are more links than were read.",
+      "cutShort": "Not known: only a part of the website was read.",
+      "noSitemap": "Not known without a whole sitemap.",
+      "cut": "The website is larger than the limit of the walk: {count, number}. The rest was not checked."
+    },
+    "pictures": {
+      "title": "What the website looks like",
+      "help": "Pictures from the day of the measurement. Click to open the whole one.",
+      "phone": "{page}, phone",
+      "wide": "{page}, computer"
+    },
+    "notApplicable": "Does not apply"
   }
 }

@@ -22,3 +22,20 @@ export type OutsideCode = IndexCode | CandidateCode;
 /** Which access would answer what nobody outside can see. */
 export const OPENED_BY: Partial<Record<OutsideCode, "bing" | "backlinks">> = { bing_current: "bing", links: "backlinks" };
 export const OUTSIDE_SETTLED_BY: Partial<Record<OutsideCode, "google_maps" | "owner_says" | "whole_sitemap">> = { listing_missing: "google_maps", listing_twice: "google_maps", name_collision: "owner_says", profiles_unlisted: "owner_says", page_type_mismatch: "whole_sitemap" };
+
+/** Stage 4: whether a page can be understood by a machine and by a person with a screen reader. */
+export const UNDERSTANDING_CODES = [
+  "card_low", "page_elements", "faq_not_in_html", "page_outline", "not_links", "no_names", "image_alt", "contact_by_script", "accessibility",
+  "data_none", "data_broken", "data_entity", "data_position", "data_faq_unseen", "rating_unseen", "data_more",
+  "price_in_data", "price_only_in_data", "price_in_file", "answer_from_page", "facts_disagree", "facts_in_file", "hidden_text", "pages_by_city",
+  "broken_links", "orphan_pages", "titles_repeated", "links_say_nothing", "about_contact", "article_signed", "meta_guidance",
+] as const;
+export type UnderstandingCode = (typeof UNDERSTANDING_CODES)[number];
+/** Stage 5: whether there is a reason to cite these pages. */
+export const CITATION_CODES = ["no_numbers", "no_differentiator", "behind_cited", "ahead_of_cited", "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed"] as const;
+export type CitationCode = (typeof CITATION_CODES)[number];
+export type ContentCode = UnderstandingCode | CitationCode;
+export const CONTENT_SETTLED_BY: Partial<Record<ContentCode, "browser_without_scripts" | "owner_says" | "looking" | "rich_results_test" | "whole_sitemap">> = {
+  faq_not_in_html: "browser_without_scripts", contact_by_script: "browser_without_scripts", data_none: "rich_results_test", price_in_data: "owner_says", price_only_in_data: "browser_without_scripts", price_in_file: "owner_says",
+  answer_from_page: "owner_says", facts_in_file: "looking", hidden_text: "looking", pages_by_city: "looking", page_elements: "owner_says", no_differentiator: "owner_says", behind_cited: "looking", ahead_of_cited: "looking", about_contact: "whole_sitemap",
+};

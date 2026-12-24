@@ -19,6 +19,8 @@ export type Call = typeof providerCall.$inferSelect;
 
 type About<K extends EndpointName> = {
   callId: string;
+  /** What the provider calls it; other calls may ask about it. */
+  taskId: string | null;
   rawResponseId: string | null;
   endpoint: K;
   parameters: Record<string, unknown>;
@@ -177,7 +179,7 @@ export const endingOf = (verdict: Verdict, task: Task): Ending => ({
 
 /** The answer a settled call holds. One that failed or came from a wrong place cannot be had. */
 export async function answerOf<K extends EndpointName>(call: Call, reused: boolean): Promise<Answer<K>> {
-  const about = { callId: call.id, rawResponseId: call.rawResponseId, endpoint: call.endpoint as K, parameters: call.parameters ?? {}, readAt: call.readAt, reused, confirmed: endpointOf(call.endpoint).confirms };
+  const about = { callId: call.id, taskId: call.taskId, rawResponseId: call.rawResponseId, endpoint: call.endpoint as K, parameters: call.parameters ?? {}, readAt: call.readAt, reused, confirmed: endpointOf(call.endpoint).confirms };
   if (call.state === "empty") return { ...about, confirmed: call.statusCode === 20000 ? about.confirmed : call.returnedLocation === null ? "none" : "echo", state: "empty", reason: call.code ?? "no_results" };
   if (call.state !== "done" && call.state !== "partial") throw new StepError("unit", call.code ?? (call.state === "unknown" ? "outcome_unknown" : call.state));
   const json = await readRaw(call.rawResponseId, LIMITS.unpacked);

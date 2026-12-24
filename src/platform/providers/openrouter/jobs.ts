@@ -11,6 +11,7 @@ export const JOBS = {
   read_answer: { model: "reading", input: 60_000, maxTokens: 8000 },
   classify_source: { model: "reading", input: 20_000, maxTokens: 4000 },
   propose_card: { model: "reading", input: 200_000, maxTokens: 12_000 },
+  find_answers: { model: "reading", input: 200_000, maxTokens: 12_000 },
   explain: { model: "reading", input: 60_000, maxTokens: 8000 },
   write_article: { model: "writing", input: 200_000, maxTokens: 24_000 },
   draft_reply: { model: "writing", input: 20_000, maxTokens: 4000 },
