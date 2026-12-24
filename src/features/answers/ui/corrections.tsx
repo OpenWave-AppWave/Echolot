@@ -13,6 +13,13 @@ import type { Result } from "@/platform/auth/access";
 import { SOURCE_TYPES, type SourceType, type Verdict, VERDICTS } from "@/platform/db/answer-kinds";
 import { addLookalikeAction, decideAction, dropLookalikeAction, readAnswersAction, ruleAction, typeDomainAction } from "../actions/answers";
 
+/** What else rests on such a word of a person: another feature judges it anew. */
+export type Corrected = (siteId: string) => Promise<Result>;
+const also = async (act: Promise<Result>, corrected: Corrected, siteId: string) => {
+  const result = await act;
+  return result.ok ? corrected(siteId) : result;
+};
+
 /** Sends one correction. A failure is a message; what the page shows afterwards is what was stored. `done` is said where the page does not show it at once. */
 function useCorrection() {
   const t = useTranslations();
@@ -105,17 +112,17 @@ export function Rule({ siteId, answerId, about, isUs, moves = false }: { siteId:
   );
 }
 
-export function DomainType({ siteId, host, type }: { siteId: string; host: string; type: SourceType | null }) {
+export function DomainType({ siteId, host, type, corrected }: { siteId: string; host: string; type: SourceType | null; corrected: Corrected }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
   return (
     <div className="w-48">
-      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => typeDomainAction(siteId, host, value), t("decided"))} />
+      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => also(typeDomainAction(siteId, host, value), corrected, siteId), t("decided"))} />
     </div>
   );
 }
 
-export function AddLookalike({ siteId }: { siteId: string }) {
+export function AddLookalike({ siteId, corrected }: { siteId: string; corrected: Corrected }) {
   const all = useTranslations();
   const t = useTranslations("analysis");
   const toast = useToast();
@@ -131,7 +138,7 @@ export function AddLookalike({ siteId }: { siteId: string }) {
         event.preventDefault();
         start(async () => {
           setError(undefined);
-          const result = await settle(addLookalikeAction)(siteId, { kind, value });
+          const result = await settle(() => also(addLookalikeAction(siteId, { kind, value }), corrected, siteId))();
           if (!result.ok) return setError(result.error);
           setValue("");
           toast({ title: t("lookalikeAdded") });
@@ -151,11 +158,11 @@ export function AddLookalike({ siteId }: { siteId: string }) {
   );
 }
 
-export function DropLookalike({ siteId, kind, value }: { siteId: string; kind: "words" | "host"; value: string }) {
+export function DropLookalike({ siteId, kind, value, corrected }: { siteId: string; kind: "words" | "host"; value: string; corrected: Corrected }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
   return (
-    <Button type="button" size="sm" variant="ghost" pending={pending} aria-label={t("lookalikeDropOf", { value })} onClick={() => send(() => dropLookalikeAction(siteId, { kind, value }), t("lookalikeDropped"), () => document.getElementById("lookalikes")?.focus())}>
+    <Button type="button" size="sm" variant="ghost" pending={pending} aria-label={t("lookalikeDropOf", { value })} onClick={() => send(() => also(dropLookalikeAction(siteId, { kind, value }), corrected, siteId), t("lookalikeDropped"), () => document.getElementById("lookalikes")?.focus())}>
       {t("lookalikeDrop")}
     </Button>
   );

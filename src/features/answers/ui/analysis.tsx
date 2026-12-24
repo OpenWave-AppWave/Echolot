@@ -19,7 +19,7 @@ import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, ty
 import { ASKING } from "../platforms";
 import { siteNow } from "../reports";
 import { AddressSheet } from "@/platform/shell/address-sheet";
-import { Decide, DomainType, ReadAnswers } from "./corrections";
+import { type Corrected, Decide, DomainType, ReadAnswers } from "./corrections";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
 type T = Awaited<ReturnType<typeof getTranslations<never>>>;
@@ -29,7 +29,7 @@ const DOMAINS = 20;
 const CLAIMS = 30;
 
 /** What the assistants say about the firm: figures, questions by platform, facts to confirm and where the answers come from. */
-export async function Analysis({ id, search, nextStep }: { id: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode }) {
+export async function Analysis({ id, search, nextStep, corrected }: { id: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode; corrected: Corrected }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const [t, format, locale, site, data] = await Promise.all([getTranslations(), getFormatter(), getLocale(), siteNow(id), withoutQueryValues(analysisOf(id))]);
   if (!site) notFound();
@@ -76,7 +76,7 @@ export async function Analysis({ id, search, nextStep }: { id: string; search: R
           {([false, true] as const).map((memory) => <Questions key={`${memory}`} data={data} memory={memory} here={here} language={language} t={t} />)}
           <Claims claims={data.claims} siteId={id} language={language} timeZone={timeZone} t={t} />
           <Vacant free={data.vacant} answers={answers} language={language} t={t} />
-          <Sources data={data} siteId={id} t={t} />
+          <Sources data={data} siteId={id} corrected={corrected} t={t} />
         </>
       )}
       <Database mentions={data.mentions} country={new Intl.DisplayNames(locale, { type: "region" }).of(data.report.us.country) ?? data.report.us.country} t={t} format={format} timeZone={timeZone} />
@@ -226,7 +226,7 @@ function Vacant({ free, answers, language, t }: { free: Data["vacant"]; answers:
   );
 }
 
-function Sources({ data: { domains: { all, own } }, siteId, t }: { data: Data; siteId: string; t: T }) {
+function Sources({ data: { domains: { all, own } }, siteId, corrected, t }: { data: Data; siteId: string; corrected: Corrected; t: T }) {
   return (
     <Panel variant="plain" title={t("analysis.sources")} description={`${t("metrics.domain_answers.what")} ${t("analysis.sourcesHelp")}`}>
       <div className="grid gap-4">
@@ -242,7 +242,7 @@ function Sources({ data: { domains: { all, own } }, siteId, t }: { data: Data; s
                   <span className="tabular-nums">{t("analysis.inAnswers", { count: one.answers })}</span>
                   <span className="text-text-secondary">{one.placed ? t("analysis.namedIn", { hits: one.named, of: one.placed }) : t("tools.noData")}</span>
                 </div>
-                {one.rival ? <span className="text-text-secondary @2xl:w-48">{t("analysis.rival", { name: one.rival })}</span> : <DomainType siteId={siteId} host={one.host} type={one.type} />}
+                {one.rival ? <span className="text-text-secondary @2xl:w-48">{t("analysis.rival", { name: one.rival })}</span> : <DomainType siteId={siteId} host={one.host} type={one.type} corrected={corrected} />}
               </li>
             ))}
           </ul>

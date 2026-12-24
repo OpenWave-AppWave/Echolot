@@ -15,7 +15,7 @@ import { siteLookalike } from "@/platform/db/schema";
 import type { AnswerNow } from "../analysis/judged";
 import { analysisOf } from "../analysis/page";
 import { siteNow } from "../reports";
-import { AddLookalike, DropLookalike, Rule } from "./corrections";
+import { AddLookalike, type Corrected, DropLookalike, Rule } from "./corrections";
 
 const AROUND = 90;
 const AT_ONCE = 25;
@@ -23,7 +23,7 @@ const AT_ONCE = 25;
 const ORDER = ["uncertain", "collision", "absent", "ours", "unknown"] as const;
 
 /** Where the answers hold the firm's name: what was taken for the firm, what was not and why, and what it is not to be confused with. */
-export async function Names({ id, search, nextStep }: { id: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode }) {
+export async function Names({ id, search, nextStep, corrected }: { id: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode; corrected: Corrected }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const show = z.coerce.number().int().min(1).max(40).catch(1).parse(search.show);
   const [t, site, data, lookalikes] = await Promise.all([getTranslations(), siteNow(id), withoutQueryValues(analysisOf(id)), withoutQueryValues(db.select().from(siteLookalike).where(eq(siteLookalike.siteId, id)).orderBy(asc(siteLookalike.kind), asc(siteLookalike.value)))]);
@@ -60,12 +60,12 @@ export async function Names({ id, search, nextStep }: { id: string; search: Reco
               {lookalikes.map(({ kind, value }) => (
                 <li key={`${kind} ${value}`} className="flex items-center justify-between gap-4 border-b border-border py-2 text-sm">
                   <span className="min-w-0 [overflow-wrap:anywhere]">{value} <span className="text-text-secondary">{t(`analysis.lookalikeKinds.${kind}`)}</span></span>
-                  <DropLookalike siteId={id} kind={kind} value={value} />
+                  <DropLookalike siteId={id} kind={kind} value={value} corrected={corrected} />
                 </li>
               ))}
             </ul>
           )}
-          <AddLookalike siteId={id} />
+          <AddLookalike siteId={id} corrected={corrected} />
         </div>
       </Panel>
     </div>

@@ -43,6 +43,16 @@ export const METRICS = {
   answers_collected: { unit: "count", source: "answers", rhythm: "cycle" },
   /** Of the usable answers of a run: those that one version of the reading has read. */
   answers_read: { unit: "count", source: "answers", rhythm: "cycle" },
+  /** Of the phrases chosen to be read: those with the firm among the first five results or on the map. Below eight there is no verdict. */
+  phrases_high: { unit: "count", source: "google", rhythm: "cycle", minimum: 8 },
+  /** Next to the median of at least five other listings of the category in the city. */
+  listing_reviews: { unit: "count", source: "google", rhythm: "cycle", minimum: 5 },
+  /** Phrases with the website in the first ten, as the provider estimates once a week. Never added to our own readings. */
+  phrases_estimated: { unit: "count", source: "database", rhythm: "cycle" },
+  /** Domains with a link that passes its weight on and does not look like spam. */
+  linking_domains: { unit: "count", source: "database", rhythm: "cycle" },
+  /** Pages with the firm's name in the provider's database of texts. */
+  brand_mentions: { unit: "count", source: "database", rhythm: "cycle" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
   // `minimum`: answers to the same question from which a figure about buying questions speaks.
   brand_presence: { unit: "share", source: "answers", rhythm: "cycle" },

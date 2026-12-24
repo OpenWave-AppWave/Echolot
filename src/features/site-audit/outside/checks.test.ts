@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { CANDIDATE_CODES, INDEX_CODES, OUTSIDE_SETTLED_BY } from "../codes";
 import type { BusinessType } from "@/platform/db/schema";
+import en from "../../../../messages/en.json";
 import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, placesOn, rangeOf, reviewsOf } from "./checks";
 import type { Category, Listing, Outside, Part, Result, Results } from "./material";
 import type { HostType } from "./page-kind";
@@ -235,4 +237,17 @@ it("[W4a] an empty database is said beside what the live results show, and is no
   expect(candidate(good({ rank: refused("not_supported") })).labs_visibility.state).toBe("unknown");
   expect(candidate(good({ mentions: part({} as never, { isEmpty: true }) })).mentions).toMatchObject({ state: "note", details: { known: 0 } });
   expect(candidate(good({ clean: part({ domains: 0, isWhole: true, first: [] }, { isEmpty: true }) })).links.details).toEqual({ known: 0 });
+});
+
+it("every check of both stages always answers, and each code, detail, tool and way to settle it has a text", () => {
+  const rich = good({ own: listings(listing({ hasHours: false, phone: "+48 999 888 777" }), listing({ id: "2" })), brand: part(results([hit(1, "https://inny.example/", "Wzór"), hit(2, "https://linkedin.com/in/x", "Wzór")])), rank: part({ rank: { first3: 1, first10: 2, to20: 3, phrases: 9, visits: 1 } }), clean: part({ domains: 5, isWhole: false, first: [] }), mentions: part({ count: 3, hosts: [{ host: "a.example", count: 1 }], tone: { positive: 1, negative: 1, neutral: 1 } }), phrases: phrases(times(8, results(offers()))), titles: part({ said: [said("old")], named: 1 }) });
+  for (const m of [good(), rich, good({ phrases: null, brand: null, site: null, titles: null, cited: null, own: null, named: null })]) {
+    expect(indexChecks(m).map(({ code }) => code).sort()).toEqual([...INDEX_CODES].sort());
+    expect(candidateChecks(m).map(({ code }) => code).sort()).toEqual([...CANDIDATE_CODES].sort());
+    for (const { code, details } of [...indexChecks(m), ...candidateChecks(m)]) {
+      expect(en.audit.checks).toHaveProperty(code);
+      for (const key of Object.keys(details)) expect(en.audit.details, `${code} ${key}`).toHaveProperty(key);
+    }
+  }
+  for (const by of Object.values(OUTSIDE_SETTLED_BY)) expect(en.audit.settledBy).toHaveProperty(by);
 });
