@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
+import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { TimelineList } from "@/components/timeline-list";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
 import { AddressSheet } from "@/platform/shell/address-sheet";
-import { type Check, refused, type Route, type StageVerdict } from "../checks";
+import { type Check, gateOf, refused, type Route, type StageVerdict } from "../checks";
 import { AUDIT_CODES } from "../codes";
 import { type Measured, stageNow } from "../stage";
 import { CheckSheet } from "./check-sheet";
@@ -24,7 +25,7 @@ const VERDICT = { works: "success", partial: "warning", gap: "danger", needs_acc
 const LIST = "audit-checks";
 
 /** Stage 3: whether the bots of the assistants can come in and read, with the evidence of every check and page. */
-export async function AccessStage({ id, search }: { id: string; search: Record<string, string | string[] | undefined> }) {
+export async function AccessStage({ id, disagreements, search }: { id: string; /** Open ones between the facts of the website; null when they were not read. */ disagreements: number | null; search: Record<string, string | string[] | undefined> }) {
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(stageNow(id))]);
   if (!now) return null;
@@ -46,6 +47,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
   // A lone "/" is hard to hit and says nothing when it is read out.
   const pageName = ({ kind, address: path }: Pick<Route, "kind" | "address">) => (kind === "home" ? t("audit.home") : path);
   const homeProblem = material.routes.find(({ kind }) => kind === "home")?.got?.problem;
+  const gate = gateOf(material, disagreements);
   const number = (value: number | null) => (value === null ? t("audit.noData") : format.number(value));
   return (
     <div className="grid min-w-0 gap-10" data-testid="access-stage">
@@ -58,6 +60,10 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
           <Badge variant={VERDICT[word]} data-testid="verdict">{t(`audit.verdict.${word}`)}</Badge>
           <p>{t(`audit.lead.${word}`, { first: first ? nameOf(first) : "" })}</p>
           {homeProblem && <p>{t("audit.homeProblem", { reason: reasonText(t, homeProblem) })}</p>}
+        </div>
+        <div className="mt-6 max-w-2xl" data-testid="gate">
+          <h3 className="text-sm font-medium">{t(gate.passed ? "audit.gate.passed" : gate.passed === false ? "audit.gate.failed" : "audit.gate.open")}</h3>
+          <Facts items={(["opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.yes" : "audit.no") }))} />
         </div>
       </Panel>
       <Panel variant="plain" headingLevel={3} title={<span id={LIST} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={t("audit.checksHelp")}>
@@ -124,7 +130,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
               {state === "access" && <span className="text-text-secondary">. {t(`audit.missing.${code === "cloudflare_training" ? "cloudflare" : "logs"}`)}</span>}
             </li>
           ))}
-          {(["other_pages", "previews"] as const).map((key) => <li key={key}>{t(`audit.always.${key}`)}</li>)}
+          {(["other_pages", "amounts", "previews"] as const).map((key) => <li key={key}>{t(`audit.always.${key}`)}</li>)}
         </ul>
       </Panel>
       {changes.length > 0 && (

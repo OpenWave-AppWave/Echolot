@@ -6,7 +6,7 @@ import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, readSerp, readVisit, storedAnswer } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { AGENTS } from "./agents";
-import { BOTS, checksOf, isNoise, listedIn } from "./checks";
+import { BOTS, checksOf, isInner, isNoise, listedIn } from "./checks";
 import { AUDIT_CODES, SETTLED_BY } from "./codes";
 import { materialOf } from "./material";
 import { amountsIn } from "./page-facts";
@@ -67,7 +67,7 @@ const probeSite: StepDefinition = {
     const one = async (probe: { kind: ProbeKind; address: string; agent?: string; pageId?: string | null }, url: string, how: Parameters<typeof visit>[2] = browser): Promise<StoreUnit> => {
       if (isDead) return async (tx) => void (await tx.insert(siteProbe).values({ siteId, runId, ...probe, problem: "not_tried", facts: factsOf(NOT_TRIED, host), at: new Date() }));
       const got = await visit(url, context, how);
-      const text = probe.address === "/robots.txt" ? { text: (got.answer?.text ?? "").slice(0, ROBOTS_CHARACTERS) } : {};
+      const text = probe.address === "/robots.txt" ? { text: (got.answer?.text ?? "").slice(0, ROBOTS_CHARACTERS).replaceAll("\0", "").toWellFormed() } : {};
       const packed = got.answer && (await packedAnswer(got.answer));
       return (tx) => keepProbe(tx, context, probe, got, { ...factsOf(got, host), ...text }, packed ?? null);
     };
@@ -87,11 +87,11 @@ const probeSite: StepDefinition = {
     const [robots] = await probesOf(runId, "file", "/robots.txt");
     const files: { address: string; got: OwnReading; facts: ProbeFacts; packed: Awaited<ReturnType<typeof packedAnswer>> | null }[] = [];
     const known = { answer: { status: robots.statusCode ?? 0, text: (robots.facts as { text?: string }).text ?? "" } } as OwnReading;
-    const { partly, addresses } = await readSitemap(known, { start: home.finalAddress ?? displayUrl, host }, context, async (address, got) => void files.push({ address, got: { ...got, ...(got.answer && { answer: { ...got.answer, text: "" } }) } as OwnReading, facts: factsOf(got, host), packed: got.answer ? await packedAnswer(got.answer) : null }));
+    const { partly, hreflang, addresses } = await readSitemap(known, { start: home.finalAddress ?? displayUrl, host }, context, async (address, got) => void files.push({ address, got: { ...got, ...(got.answer && { answer: { ...got.answer, text: "" } }) } as OwnReading, facts: factsOf(got, host), packed: got.answer ? await packedAnswer(got.answer) : null }));
     const read = await probesOf(runId, "page");
     const routes = pages.map(({ address }) => ({ address, url: at(address), canonical: (read.find((row) => row.address === address)?.facts as ProbeFacts | undefined)?.page?.canonical ?? null }));
     const noise = addresses.filter(isNoise);
-    const about = { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, partly };
+    const about = { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly };
     return async (tx) => {
       for (const [i, { address, got, facts, packed }] of files.entries()) await keepProbe(tx, context, { kind: "sitemap", address: i ? address : "sitemap" }, got, { ...facts, ...(!i && { about }) }, packed);
     };

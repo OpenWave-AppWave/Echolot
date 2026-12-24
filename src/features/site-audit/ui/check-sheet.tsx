@@ -14,8 +14,8 @@ export function CheckSheet({ check, measured, pageName, pageLink, timeZone, lang
   const { code, state, details, routes, rawId } = check;
   const proof = rawId ? measured.proofs.get(rawId) : undefined;
   const shown = (key: string, value: string | number | string[]): ReactNode => {
-    if (key === "blocked") return t(value ? "yes" : "no");
-    if (key === "kilobytes") return t("kilobytes", { size: Number(value) });
+    if (key === "blocked" || key === "bingbot") return t(value ? "yes" : "no");
+    if (key === "kilobytes" || key === "mainAt") return t("kilobytes", { size: Number(value) });
     if (key === "of") return (value as string[]).map((one) => (one === "robots" ? t("everybody") : one)).join(", ");
     if (!Array.isArray(value)) return format.number(value as number, { useGrouping: key !== "status" });
     if (!value.length) return t("nothing");
@@ -27,7 +27,7 @@ export function CheckSheet({ check, measured, pageName, pageLink, timeZone, lang
     );
   };
   // Nothing was seen of a status that never came.
-  const seen = state === "good" ? [] : Object.entries(details).filter(([key, value]) => !(key === "status" && !value));
+  const seen = state === "good" ? [] : Object.entries(details).filter(([key]) => key !== "status");
   return (
     <>
       <div className="grid justify-items-start gap-3">
@@ -60,7 +60,9 @@ export function CheckSheet({ check, measured, pageName, pageLink, timeZone, lang
               items={[
                 { key: "tool", label: t("evidenceTool"), value: t(`tool.${proof.tool}`) },
                 { key: "at", label: t("evidenceAt"), value: format.dateTime(proof.measuredAt, { dateStyle: "long", timeStyle: "short", timeZone }) },
-                { key: "address", label: t("evidenceAddress"), value: `${proof.parameters.url}` },
+                { key: "address", label: t("evidenceAddress"), value: `${proof.parameters.url}`, wide: true },
+                ...(proof.parameters.status ? [{ key: "status", label: t("details.status"), value: `${proof.parameters.status}` }] : []),
+                ...(proof.parameters.final && proof.parameters.final !== proof.parameters.url ? [{ key: "final", label: t("pageSheet.leads"), value: `${proof.parameters.final}`, wide: true }] : []),
                 { key: "agent", label: t("evidenceAgent"), value: proof.parameters.agent === "browser" ? t("browser") : `${proof.parameters.agent}` },
               ]}
             />

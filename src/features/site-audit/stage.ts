@@ -22,7 +22,8 @@ export async function stageNow(siteId: string) {
   if (!found) return { about, measured: null, changes };
   const { material, proofs } = found;
   const checks = checksOf(material).sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
-  const bots = BOTS.map(({ token, role }) => ({ token, role, closed: closedTo(material, token), got: material.bots.find(({ bot }) => bot === token)?.got ?? null }));
+  const closed = closedTo(material);
+  const bots = BOTS.map(({ token, role }) => ({ token, role, closed: closed(token), got: material.bots.find(({ bot }) => bot === token)?.got ?? null }));
   return { about, changes, measured: { run: last, material, proofs, checks, bots, ...verdictOf(material, checks) } };
 }
 export type Measured = NonNullable<NonNullable<Awaited<ReturnType<typeof stageNow>>>["measured"]>;

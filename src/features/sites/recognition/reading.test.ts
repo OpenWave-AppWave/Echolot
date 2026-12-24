@@ -40,7 +40,9 @@ describe("[W0.2] the pages that are studied", () => {
     expect(chooseRoutes({ home: "https://firm.example/", basePath: "", links: [], sitemap: ["https://firm.example//other.example/oferta", `https://firm.example/oferta/${"ą".repeat(400)}`] })).toEqual([{ address: "/", kind: "home" }]);
   });
   it("come from a sitemap or an index of them", () => {
-    expect(sitemapOf('<urlset><url><loc> https://a.example/x?a=1&amp;b=2 </loc></url><url><loc><![CDATA[https://a.example/y]]></loc></url></urlset>')).toEqual({ index: false, addresses: ["https://a.example/x?a=1&b=2", "https://a.example/y"] });
+    expect(sitemapOf('<urlset><url><loc> https://a.example/x?a=1&amp;b=2 </loc></url><url><loc><![CDATA[https://a.example/y]]></loc></url></urlset>')).toEqual({ index: false, hreflang: false, addresses: ["https://a.example/x?a=1&b=2", "https://a.example/y"] });
+    // A picture on a page is no page, and other languages are named beside the address.
+    expect(sitemapOf('<urlset><url><loc>https://a.example/x</loc><image:image><image:loc>https://a.example/x.jpg</image:loc></image:image><xhtml:link rel="alternate" hreflang="en" href="https://a.example/en/x"/></url></urlset>')).toEqual({ index: false, hreflang: true, addresses: ["https://a.example/x"] });
     expect(sitemapOf("<sitemapindex><sitemap><loc>https://a.example/1.xml</loc></sitemap></sitemapindex>").index).toBe(true);
     expect(sitemapOf(`<urlset>${"<url><loc>https://a.example/1</loc></url>".repeat(50_010)}</urlset>`).addresses).toHaveLength(50_000);
     expect(sitemapsIn("User-agent: *\nDisallow: /x\nSitemap: https://a.example/map.xml\n sitemap:https://a.example/2.xml")).toEqual(["https://a.example/map.xml", "https://a.example/2.xml"]);

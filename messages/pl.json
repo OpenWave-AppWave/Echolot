@@ -300,7 +300,8 @@
     "skipped": "{what}. Pominięte: {reason}",
     "looked": "Strona sprawdzona, {changes, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
     "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron, zmiany: {changes}",
-    "lookedSame": "Strona sprawdzona, bez zmian"
+    "lookedSame": "Strona sprawdzona, bez zmian",
+    "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu"
   },
   "site": {
     "tabs": {
@@ -1707,7 +1708,7 @@
     },
     "lead": {
       "works": "Nie widać nic, co zatrzymuje boty. Pewność dadzą dopiero logi serwera.",
-      "partial": "Boty wchodzą na stronę, ale jest coś ważnego do poprawy. Zacznij od: „{first}”.",
+      "partial": "Jest coś ważnego do poprawy. Zacznij od: „{first}”.",
       "gap": "Asystenci nie dostają treści tej strony albo nie wolno im jej użyć. Główna przeszkoda: „{first}”.",
       "needs_access": "Strona nie wpuściła naszej sondy, nawet jako przeglądarki. Czy wpuszcza boty, pokażą tylko logi serwera albo panel zapory.",
       "none": "Za mało danych na ocenę. Czego nie udało się sprawdzić, jest na liście niżej."
@@ -1762,7 +1763,8 @@
     "notCheckedHelp": "Brak wyniku nie znaczy, że jest dobrze.",
     "always": {
       "other_pages": "Podstrony, które nie zostały wybrane do badania.",
-      "previews": "Kopie testowe pod innymi domenami, na przykład podglądy u dostawcy hostingu."
+      "previews": "Kopie testowe pod innymi domenami, na przykład podglądy u dostawcy hostingu.",
+      "amounts": "Kwoty na pozostałych podstronach: z JavaScriptem i bez niego porównujemy je na jednej."
     },
     "missing": {
       "logs": "Potrzebne logi serwera.",
@@ -1784,7 +1786,9 @@
       "another_measurement": "Następny pomiar.",
       "browser_without_scripts": "Otwarcie podstrony w przeglądarce z wyłączonym JavaScriptem.",
       "rich_results_test": "Test wyników z elementami rozszerzonymi w Google.",
-      "project_settings": "Ustawienia projektu Next.js."
+      "project_settings": "Ustawienia projektu Next.js.",
+      "opening_it": "Otwarcie tego adresu: czy to robocza kopia, czy osobny produkt.",
+      "owner_answer": "Odpowiedź właściciela: czy druga firma to ktoś inny."
     },
     "seen": "Co widać",
     "details": {
@@ -1800,7 +1804,11 @@
       "words": "Słowa bez JavaScriptu",
       "all": "Słowa z JavaScriptem",
       "kilobytes": "Największy rozmiar",
-      "blocked": "Zakaz dla Google-Extended"
+      "blocked": "Zakaz dla Google-Extended",
+      "statuses": "Kody odpowiedzi",
+      "hops": "Przekierowania po kolei",
+      "bingbot": "Bingbot dostaje je w nagłówku",
+      "mainAt": "Główny tekst zaczyna się po"
     },
     "yes": "jest",
     "no": "nie ma",
@@ -1814,7 +1822,7 @@
     },
     "evidenceTool": "Skąd",
     "evidenceAt": "Kiedy",
-    "evidenceAddress": "Adres",
+    "evidenceAddress": "Adres, o który pytaliśmy",
     "evidenceAgent": "Pod jaką nazwą",
     "browser": "przeglądarka",
     "kilobytes": "{size, number} kB",
@@ -1947,11 +1955,7 @@
       },
       "wp_two_firms": {
         "name": "WordPress: dwa opisy firmy w danych",
-        "what": "Dwie wtyczki opisują firmę osobno w danych strukturalnych, więc wygląda to jak dwie firmy. Zostaw jedną."
-      },
-      "wp_data_by_script": {
-        "name": "WordPress: dane strukturalne ze skryptu",
-        "what": "W HTML nie ma danych strukturalnych, a strona ładuje Menedżera tagów. Jeśli dodaje je on, boty bez JavaScriptu ich nie widzą."
+        "what": "Dane strukturalne opisują dwie firmy. Często robią to dwie wtyczki opisujące tę samą firmę osobno; wtedy zostaw jedną. Jeśli druga to klient albo spółka matka, wszystko jest w porządku."
       },
       "wp_sitemap_noise": {
         "name": "WordPress: zbędne adresy w mapie witryny",
@@ -1963,7 +1967,7 @@
       },
       "next_metadata_in_body": {
         "name": "Next.js: tytuł poza nagłówkiem strony",
-        "what": "GPTBot dostaje tytuł, opis albo adres kanoniczny w treści strony, a Bingbot w nagłówku. Dopisz boty asystentów do ustawienia htmlLimitedBots."
+        "what": "GPTBot dostaje tytuł, opis albo adres kanoniczny w treści strony zamiast w nagłówku. Ustawienie htmlLimitedBots zastępuje domyślną listę botów, więc wpisz tam boty asystentów razem z tą listą."
       },
       "next_internal_host": {
         "name": "Next.js: adres roboczy w kodzie",
@@ -1971,7 +1975,7 @@
       },
       "test_copy": {
         "name": "Kopia testowa w Google",
-        "what": "Google pokazuje roboczą kopię strony, która konkuruje z prawdziwą. Zamknij ją hasłem."
+        "what": "Google pokazuje adres, który wygląda na roboczą kopię strony. Taka kopia konkuruje z prawdziwą. Zamknij ją hasłem."
       },
       "google_extended": {
         "name": "Google-Extended w robots.txt",
@@ -1984,11 +1988,27 @@
       "markdown": {
         "name": "Podstrony w Markdownie",
         "what": "Dodatek dla narzędzi, które czytają zwykły tekst. Odnotowujemy, nie oceniamy."
+      },
+      "page_status": {
+        "name": "Podstrony, które się nie otwierają",
+        "what": "Podstrona powinna odpowiadać kodem 200. Przy innym kodzie bot nie dostaje treści, a wyszukiwarka po pewnym czasie usuwa adres."
+      },
+      "data_by_script": {
+        "name": "Dane strukturalne w HTML",
+        "what": "Dane strukturalne powinny być w HTML, który wysyła serwer. Jeśli dodaje je Menedżer tagów, boty bez JavaScriptu ich nie widzą."
       }
     },
     "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
     "open": "Nie wiadomo, czy to dotyczy tej strony. Czego szukaliśmy:",
     "home": "Strona główna (/)",
-    "homeProblem": "Strona główna: {reason}."
+    "homeProblem": "Strona główna: {reason}.",
+    "gate": {
+      "passed": "Strona jest w pełni czytelna dla botów",
+      "failed": "Do pełnej czytelności czegoś brakuje",
+      "open": "Nie wiadomo jeszcze, czy strona jest w pełni czytelna",
+      "opens": "Każda zbadana podstrona się otwiera",
+      "same": "Bez JavaScriptu jest ta sama treść",
+      "agrees": "Fakty na stronie się zgadzają"
+    }
   }
 }

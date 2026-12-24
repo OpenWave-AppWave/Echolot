@@ -12,6 +12,8 @@ type Website = {
   sitemap?: string[];
   /** Behaves as a website should: https, one host, a description and a canonical address on every page. */
   tidy?: boolean;
+  /** Its sitemap is an index, and names the one file twice. */
+  indexed?: boolean;
   /** Added to robots.txt. */
   robots?: string;
   /** Whoever has one of these in its name is asked whether it is human. */
@@ -98,8 +100,8 @@ const WEBSITES: Website[] = [
     language: "pl",
     tidy: true,
     pages: {
-      "/": { title: "Stolarnia Wzór", lines: ["Stolarnia Wzór", "Robimy stoły i ławy z dębu i jesionu na wymiar, od pomiaru w domu klienta po wniesienie gotowego mebla, a każdy stół ma imię stolarza, który go zrobił, i datę."], links: { "/oferta/stoly": "Stoły" } },
-      "/oferta/stoly": { title: "Stoły na wymiar", lines: ["Stoły na wymiar", "Stół z dębu od 3 200 zł brutto.", "Blat ma 4 cm grubości, olejujemy go trzy razy i uczymy, jak robić to samemu raz w roku, żeby drewno nie szarzało i nie piło wody z kubków."] },
+      "/": { title: "Stolarnia Wzór", data: { "@type": "LocalBusiness", "@id": "https://wzor.example/#firma", name: "Stolarnia Wzór" }, lines: ["Stolarnia Wzór", "Robimy stoły i ławy z dębu i jesionu na wymiar, od pomiaru w domu klienta po wniesienie gotowego mebla, a każdy stół ma imię stolarza, który go zrobił, i datę."], links: { "/oferta/stoly": "Stoły" } },
+      "/oferta/stoly": { title: "Stoły na wymiar", data: { "@type": "Service", name: "Stoły na wymiar" }, lines: ["Stoły na wymiar", "Stół z dębu od 3 200 zł brutto.", "Blat ma 4 cm grubości, olejujemy go trzy razy i uczymy, jak robić to samemu raz w roku, żeby drewno nie szarzało i nie piło wody z kubków."] },
     },
     sitemap: ["/", "/oferta/stoly"],
   },
@@ -116,7 +118,7 @@ const WEBSITES: Website[] = [
   },
   { host: "zakaz.example", language: "pl", tidy: true, robots: "User-agent: GPTBot\nDisallow: /\n", pages: { "/": { title: "Kwiaciarnia Zakaz", lines: ["Kwiaciarnia Zakaz", "Układamy bukiety z kwiatów z okolicznych ogrodów i dowozimy je rowerem po mieście w dwie godziny od zamówienia, a w sobotę także o świcie, zanim otworzą się urzędy."] } }, sitemap: ["/"] },
   { host: "zapora.example", language: "pl", tidy: true, refuses: /GPTBot|ClaudeBot/, headers: { server: "cloudflare", "cf-ray": "8123-WAW" }, pages: { "/": { title: "Rowery Zapora", lines: ["Rowery Zapora", "Naprawiamy rowery miejskie i górskie od ręki, a w zimie przechowujemy je w suchej piwnicy z numerem na ramie, tak że na wiosnę każdy wraca do swojego właściciela."] } }, sitemap: ["/"] },
-  { host: "wpis.example", language: "pl", tidy: true, pages: { "/": { title: "Gabinet Wpis", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Gabinet Wpis", "Prowadzimy gabinet masażu w starej kamienicy, w cichym pokoju od podwórza, i umawiamy wizyty tak, żeby nikt nie czekał na korytarzu dłużej niż pięć minut."] }, "/oferta/masaz": { title: "Masaż pleców", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Masaż pleców", "Masaż pleców 150 zł", "Trwa godzinę, a przed nim pytamy o urazy i pracę, bo inaczej masuje się plecy kierowcy, a inaczej kogoś, kto cały dzień siedzi przy biurku."] } }, sitemap: ["/", "/oferta/masaz"] },
+  { host: "wpis.example", language: "pl", tidy: true, indexed: true, pages: { "/": { title: "Gabinet Wpis", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Gabinet Wpis", "Prowadzimy gabinet masażu w starej kamienicy, w cichym pokoju od podwórza, i umawiamy wizyty tak, żeby nikt nie czekał na korytarzu dłużej niż pięć minut."] }, "/oferta/masaz": { title: "Masaż pleców", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Masaż pleców", "Masaż pleców 150 zł", "Trwa godzinę, a przed nim pytamy o urazy i pracę, bo inaczej masuje się plecy kierowcy, a inaczej kogoś, kto cały dzień siedzi przy biurku."] } }, sitemap: ["/", "/oferta/masaz"] },
   { host: "strumien.example", language: "pl", tidy: true, late: true, pages: { "/": { title: "Żagle Strumień", lines: ["Żagle Strumień", "Szyjemy żagle do małych łodzi i naprawiamy je przez zimę, a na wiosnę sami sprawdzamy na jeziorze, czy leżą tak, jak powinny, zanim oddamy je właścicielom łodzi."] } }, sitemap: ["/"] },
   { host: "stary.example", language: "pl", redirect: "https://www.kowalski.example/", pages: {} },
   { host: "zgubiona.example", language: "pl", pages: { "/": { title: "404", lines: ["404"], status: 404 } } },
@@ -163,7 +165,8 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   if (site.challenge) return send(403, "<title>Just a moment...</title><p>Ray ID 8123</p>");
   if (site.tidy && (host.startsWith("www.") || request.headers["x-forwarded-proto"] === "http")) return send(301, "", "text/html", { location: `https://${bare(host)}${path}` });
   if (path === "/robots.txt") return send(200, `User-agent: *\nAllow: /\n${site.robots ?? ""}${site.sitemap ? `Sitemap: https://${host}/sitemap.xml` : ""}`, "text/plain");
-  if (path === "/sitemap.xml" && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
+  if (path === "/sitemap.xml" && site.indexed) return send(200, `<sitemapindex>${`<sitemap><loc>https://${host}/page-sitemap.xml</loc></sitemap>`.repeat(2)}</sitemapindex>`, "application/xml");
+  if ((path === "/sitemap.xml" || (site.indexed && path === "/page-sitemap.xml")) && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
   if (site.refuses?.test(request.headers["user-agent"] ?? "")) return send(200, "<title>Just a moment...</title><p>Ray ID 8123</p>", "text/html", { "cf-mitigated": "challenge" });
   const page = site.pages[path];
   if (!page) return send(404, "<title>404</title>");

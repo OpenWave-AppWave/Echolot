@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { problemOf, visibleText } from "@/lib/html";
+import { storable } from "@/lib/storable";
 import { siteAddress } from "@/lib/site-address";
 import { wordCount } from "@/lib/text";
 import type { Tx } from "@/platform/db/client";
@@ -10,24 +11,28 @@ import { recordSiteChange } from "@/platform/runs/events";
 import { directivesIn, type PageFacts, pageFacts } from "./page-facts";
 
 /** What is kept of one request besides the raw answer, so that a screen does not unpack megabytes. */
-export type ProbeFacts = { page: PageFacts | null; challenge: boolean; headers: Record<string, string>; hops: { address: string; status: number }[]; bytes: number };
+export type ProbeFacts = { /** The whole address that was asked for. */ asked?: string; page: PageFacts | null; challenge: boolean; headers: Record<string, string>; hops: { address: string; status: number }[]; bytes: number };
 /** The headers W2 names, and what tells a challenge from a page. */
 const HEADERS = ["link", "vary", "x-robots-tag", "server", "cf-ray", "cf-mitigated", "content-type"];
 const REFUSALS = [401, 403, 407, 429, 451];
 
 export function factsOf({ answer }: OwnReading, host: string): ProbeFacts {
   if (!answer) return { page: null, challenge: false, headers: {}, hops: [], bytes: 0 };
-  const { status, text, address, hops } = answer;
+  const { asked, status, text, address, hops } = answer;
   const headers = Object.fromEntries(HEADERS.flatMap((name) => (answer.headers[name] ? [[name, [answer.headers[name]].flat().join(", ").slice(0, 2000)]] : [])));
   const seen = visibleText(text);
   // A challenge is one whatever its status; a plain refusal says so by its status.
-  const challenge = headers["cf-mitigated"] === "challenge" || (!REFUSALS.includes(status) && problemOf(status, seen, wordCount(seen)) === "reader_refused");
+  const challenge = headers["cf-mitigated"] === "challenge" || problemOf(REFUSALS.includes(status) ? 200 : status, seen, wordCount(seen)) === "reader_refused";
   const bytes = Buffer.byteLength(text);
   // An address that leads to another website says nothing about this one.
   const isPage = status === 200 && !challenge && siteAddress(address)?.host === host && /html/i.test(headers["content-type"] ?? "html");
   const facts = isPage ? pageFacts(text, address, bytes) : null;
-  return { page: facts && { ...facts, directives: [...facts.directives, ...directivesIn(headers["x-robots-tag"])] }, challenge, headers, hops, bytes };
+  const found: ProbeFacts = { asked, page: facts && { ...facts, directives: [...facts.directives, ...directivesIn(headers["x-robots-tag"])] }, challenge, headers, hops, bytes };
+  // Text that was cut may end in half a sign, which the database refuses.
+  return JSON.parse(JSON.stringify(found), storable) as ProbeFacts;
 }
+/** What of a page is worth keeping a look for: its size and its files change at every visit of some websites. */
+const told = ({ title, description, canonical, headings, amounts, types, directives }: PageFacts) => ({ title, description, canonical, headings, amounts, types, directives });
 
 type Where = { siteId: string; runId: string };
 type Probe = { kind: ProbeKind; address: string; agent?: string; pageId?: string | null };
@@ -36,7 +41,7 @@ export async function keepProbe(tx: Tx, { siteId, runId }: Where, probe: Probe, 
   const at = answer?.at ?? new Date();
   const now = probe.kind === "page" && !probe.agent && probe.pageId ? (facts as ProbeFacts).page : null;
   const before = now && (await pageBefore(tx, probe.pageId!, at));
-  const isSame = isLook && !!before && isDeepStrictEqual(before, now);
+  const isSame = isLook && !!before && isDeepStrictEqual(told(before), told(now));
   const [raw] = packed && !isSame ? await tx.insert(rawResponse).values({ siteId, ...packed }).returning({ id: rawResponse.id }) : [];
   await tx.insert(siteProbe).values({ siteId, runId, ...probe, finalAddress: answer?.address ?? null, statusCode: answer?.status ?? null, problem: error?.code ?? null, facts: isSame ? {} : facts, rawResponseId: raw?.id, at });
   if (!now || !before) return;

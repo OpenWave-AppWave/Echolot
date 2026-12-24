@@ -13,7 +13,7 @@ const HEADINGS = 100;
 export function readPage(answer: Answer<"page_visit">) {
   const { status_code: status = null, meta } = (answer.state === "empty" ? undefined : PAGE.safeParse((answer.result[0] as { items?: unknown[] } | undefined)?.items?.[0]).data) ?? {};
   const words = meta?.content?.plain_text_word_count ?? null;
-  const headings = Object.entries(meta?.htags ?? {}).filter(([name]) => /^h[1-3]$/i.test(name)).flatMap(([, texts]) => texts.map((one) => one.replace(/\s+/g, " ").trim().slice(0, 300)));
+  const headings = Object.entries(meta?.htags ?? {}).filter(([name]) => /^h[1-3]$/i.test(name)).flatMap(([, texts]) => texts.map((one) => one.replace(/\s+/g, " ").trim().slice(0, 300).toWellFormed()));
   return { status, problem: status === null ? "page_broken" : problemOf(status, meta?.title ?? "", words ?? 0), title: meta?.title?.trim() || null, canonical: meta?.canonical || null, words, headings: headings.filter(Boolean).slice(0, HEADINGS) };
 }
 
@@ -23,6 +23,7 @@ export function readPage(answer: Answer<"page_visit">) {
  */
 export function readVisit(answer: Answer<"page_visit">): "blocked" | "no_block_seen" | "unknown" {
   const { status, problem } = readPage(answer);
-  if (problem === "reader_refused") return "blocked";
-  return status !== null && status >= 200 && status < 400 ? "no_block_seen" : "unknown";
+  if (status === null) return "unknown";
+  // Firewalls also answer with 406 or 503. Whether a browser gets the same is for the caller to compare.
+  return problem !== "reader_refused" && status >= 200 && status < 400 ? "no_block_seen" : "blocked";
 }

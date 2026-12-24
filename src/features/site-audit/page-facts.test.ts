@@ -45,3 +45,14 @@ it("[X.4] a hostile page takes no time", () => {
   directivesIn("a:".repeat(20_000));
   expect(performance.now() - started).toBeLessThan(6000);
 });
+
+it("what is kept of a page stays small whatever the page says", () => {
+  const url = `https://a.example/${"p".repeat(1900)}`;
+  const long = "x".repeat(5000);
+  const hostile = [
+    "<img src=a>".repeat(900_000),
+    Array.from({ length: 50_000 }, (_, i) => `<img src="/${i}-${long.slice(0, 100)}"><meta name="robots" content="${long}${i}">`).join("").slice(0, 10_000_000),
+    `<script type="application/ld+json">${JSON.stringify([{ "@type": Array.from({ length: 300_000 }, (_, i) => `T${i}`) }, ...Array.from({ length: 2000 }, (_, i) => ({ "@type": "Organization", name: "A", "@id": `${i}${long.slice(0, 500)}`, url: `/${i}` }))])}</script>`,
+  ];
+  for (const one of hostile) expect(JSON.stringify(pageFacts(one, url)).length).toBeLessThan(600_000);
+});

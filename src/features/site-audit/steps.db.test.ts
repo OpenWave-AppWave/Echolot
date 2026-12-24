@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { finding, page, providerCall, providerError, rawResponse, run, runEvent, runResult, runStep, site, siteChange, siteProbe, websiteTurn } from "@/platform/db/schema";
 import { pauseProvider } from "@/platform/providers/errors";
+import { lastLook } from "@/platform/runs/flow-data";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newSite } from "@/test/sites";
@@ -82,6 +83,25 @@ describe("[W2.1] [W2.3] [W2.7] the invented websites give what is known about th
       expect(await db.$count(rawResponse, eq(rawResponse.id, one.rawResponseId!))).toBe(1);
     }
   });
+  it("[W2.5] an index that names a file twice is read once", async () => {
+    const runId = await measured(await known("wpis.example", "wordpress"));
+    expect((await db.select({ address: siteProbe.address }).from(siteProbe).where(and(eq(siteProbe.runId, runId), eq(siteProbe.kind, "sitemap"))).orderBy(asc(siteProbe.at))).map(({ address }) => address)).toEqual(["sitemap", "https://wpis.example/page-sitemap.xml"]);
+    expect((await stepsOf(runId)).probe_site).toBe("done");
+  });
+  it("[W2.7] the evidence names the address that was asked, and where it led", async () => {
+    const siteId = await known("bezmapy.example");
+    const runId = await measured(siteId);
+    const { material, proofs } = (await materialOf(siteId, runId))!;
+    expect(proofs.get(material.missing!.rawId!)!.parameters).toMatchObject({ url: `https://bezmapy.example/echolot-${runId.slice(0, 8)}`, status: 404, how: "missing" });
+    expect(proofs.get(material.http!.rawId!)!.parameters).toMatchObject({ url: "http://bezmapy.example", hops: [] });
+  });
+  it("[W2.1] the files are kept with their size and type, and both ways of asking for Markdown", async () => {
+    const runId = await measured(await known("wzor.example"));
+    const probes = await db.select().from(siteProbe).where(eq(siteProbe.runId, runId));
+    expect(probes.find(({ address }) => address === "/robots.txt")).toMatchObject({ statusCode: 200, facts: { bytes: expect.any(Number), headers: { "content-type": "text/plain" }, asked: "https://wzor.example/robots.txt" } });
+    expect(probes.filter(({ address }) => address.startsWith("/llms")).map(({ statusCode }) => statusCode)).toEqual([404, 404]);
+    expect(probes.filter(({ kind }) => kind === "markdown" || kind === "accept").map(({ kind, statusCode }) => `${kind} ${statusCode}`).sort()).toEqual(["accept 200", "accept 200", "markdown 404", "markdown 404"]);
+  });
   it("[P.3] a title that comes in the body for GPTBot only is a guess", async () => {
     const runId = await measured(await known("strumien.example", "nextjs"));
     expect(await codes(runId, "hypothesis")).toEqual(["next_metadata_in_body"]);
@@ -136,7 +156,10 @@ describe("[S.8] a look", () => {
     const raws = () => db.$count(rawResponse, eq(rawResponse.siteId, siteId));
     await measured(siteId, "drift");
     expect([await changesOf(siteId), await raws(), await db.$count(providerCall, eq(providerCall.siteId, siteId))]).toEqual([[], 2, 0]);
+    // The first look had nothing to compare with.
+    expect(await lastLook(siteId)).toMatchObject({ changes: 0, pages: 2, closed: 0, compared: false });
     await measured(siteId, "drift");
+    expect(await lastLook(siteId)).toMatchObject({ changes: 0, closed: 0, compared: true });
     expect([await changesOf(siteId), await raws()]).toEqual([[], 2]);
     const offer = siteAt("wzor.example")!.pages["/oferta/stoly"];
     const { title, lines } = { ...offer };

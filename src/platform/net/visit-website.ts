@@ -39,15 +39,21 @@ export async function readSitemap(robots: OwnReading, { start, host }: { start: 
     left -= Buffer.byteLength(got.answer?.text ?? "");
     await keep(address, got);
     if (got.answer?.status !== 200) partly = true;
-    return got.answer?.status === 200 ? sitemapOf(got.answer.text) : { index: false, addresses: [] };
+    return got.answer?.status === 200 ? sitemapOf(got.answer.text) : { index: false, addresses: [], hreflang: false };
   };
   const main = await read(first);
-  if (!main.index) return { first, partly, addresses: main.addresses };
-  const children = main.addresses.filter(isOwn);
+  if (!main.index) return { first, partly, addresses: main.addresses, hreflang: main.hreflang };
+  // In one spelling and once: an index may name a file twice.
+  const children = [...new Set(main.addresses.filter(isOwn).map((address) => new URL(address).href))].filter((address) => address !== first);
   partly ||= children.length > CHILD_SITEMAPS;
   const addresses: string[] = [];
-  for (const address of children.slice(0, CHILD_SITEMAPS)) for (const row of (await read(address)).addresses) addresses.push(row);
-  return { first, partly, addresses };
+  let { hreflang } = main;
+  for (const address of children.slice(0, CHILD_SITEMAPS)) {
+    const child = await read(address);
+    hreflang ||= child.hreflang;
+    for (const row of child.addresses) addresses.push(row);
+  }
+  return { first, partly, addresses, hreflang };
 }
 
 /** Everything a visit got, ready to be stored, so that whatever was concluded can be computed again. A cookie is a secret of the website. */

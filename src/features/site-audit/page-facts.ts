@@ -1,4 +1,4 @@
-import { structuredData, unescaped } from "@/lib/html";
+import { languageOf, structuredData, unescaped } from "@/lib/html";
 import { evened, numbersIn, wordCount } from "@/lib/text";
 
 // What the HTML of a page says to a machine. A stranger wrote it, so it is walked once from the first sign to the last.
@@ -72,6 +72,8 @@ export const amountsIn = (text: string) => [...new Set([...evened(text).matchAll
 type Head = { title: string | null; description: string | null; canonical: string | null };
 export type PageFacts = {
   bytes: number;
+  /** What `<html lang>` says. */
+  language: string | null;
   /** The first of each, wherever it stands, and what stands in `<head>`. */
   title: string | null; description: string | null; canonical: string | null; head: Head;
   directives: Directives[];
@@ -80,6 +82,8 @@ export type PageFacts = {
   types: string[];
   /** The `@id` of every organisation the structured data describes; one without an id counts as "". */
   firms: string[];
+  /** Bytes before the main text begins; null when the page marks no main text and has no heading. */
+  mainAt: number | null;
   words: number;
   /** Words under `data-nosnippet`. */
   hiddenWords: number;
@@ -91,12 +95,21 @@ export type PageFacts = {
   tagManager: boolean;
 };
 const RESOURCES = 200;
+/** Of a list a stranger's page may make as long as it likes, and of one value in it. */
+const VALUES = 100;
+const LONGEST = 300;
+/** No website names its files with more, and each is held against every rule of robots.txt. */
+const LONGEST_ADDRESS = 500;
 const HEADINGS = 100;
 
 export function pageFacts(html: string, address: string, bytes = Buffer.byteLength(html)): PageFacts {
   const head: Head = { title: null, description: null, canonical: null };
   const all: Head = { ...head };
-  const facts: PageFacts = { bytes, ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
+  const start = [/<main\b/i, /<h1\b/i].map((one) => html.search(one)).find((at) => at >= 0) ?? -1;
+  const facts: PageFacts = { bytes, language: languageOf(html), ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], mainAt: start < 0 ? null : Buffer.byteLength(html.slice(0, start)), words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
+  const [resources, named] = [new Set<string>(), new Set<string>()];
+  /** Stops while it collects: a page of 10 MB may name a million files. */
+  const add = (to: Set<string>, url: string | null) => void (url && url.length <= LONGEST_ADDRESS && to.size < RESOURCES && to.add(url));
   let inHead = true;
   /** The text of the title, or of the heading that is open. */
   let open: { name: string; text: string } | null = null;
@@ -136,27 +149,29 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
     if (name === "meta") {
       const [key, content] = [(of.get("name") ?? of.get("property") ?? "").toLowerCase(), of.get("content")];
       if (key === "description") say("description", content);
-      else if (key === "robots" || /^[a-z-]*bot[a-z-]*$/.test(key)) facts.directives.push({ of: key, asks: (content ?? "").toLowerCase().split(",").map((one) => one.replace(/\s+/g, "")).filter(Boolean) });
-      else if (key === "og:url" || key === "og:image") facts.named.push(absolute(content) ?? "");
+      else if (facts.directives.length < VALUES && (key === "robots" || /^[a-z-]*bot[a-z-]*$/.test(key))) facts.directives.push({ of: key.slice(0, LONGEST), asks: (content ?? "").slice(0, LONGEST).toLowerCase().split(",").map((one) => one.replace(/\s+/g, "")).filter(Boolean) });
+      else if (key === "og:url" || key === "og:image") add(named, absolute(content));
     }
     if (name === "link") {
       const [kinds, href] = [(of.get("rel") ?? "").toLowerCase().split(/\s+/), absolute(of.get("href"))];
       if (kinds.includes("canonical") && href) {
         say("canonical", href);
-        facts.named.push(href);
+        add(named, href);
       }
       if (kinds.includes("alternate") && of.get("hreflang")) facts.counts.hreflang++;
-      if (kinds.includes("stylesheet") && href) facts.resources.push(href);
+      if (kinds.includes("stylesheet")) add(resources, href);
     }
-    if (name === "script" || name === "img") facts.resources.push(absolute(of.get("src")) ?? "");
+    if (name === "script" || name === "img") add(resources, absolute(of.get("src")));
   }
+  const [found, firms] = [new Set<string>(), new Set<string>()];
   for (const one of structuredData(html)) {
-    const types = [one["@type"]].flat().filter((type) => typeof type === "string");
-    facts.types.push(...types);
-    if (types.some((type) => /(?:Organization|LocalBusiness)$/.test(type)) && (one.name || one["@id"])) facts.firms.push(typeof one["@id"] === "string" ? one["@id"] : "");
-    if (typeof one.url === "string") facts.named.push(absolute(one.url) ?? "");
+    const types = [one["@type"]].flat().filter((type) => typeof type === "string").slice(0, VALUES).map((type) => type.slice(0, LONGEST));
+    for (const type of types) if (found.size < VALUES) found.add(type);
+    if (types.some((type) => /(?:Organization|LocalBusiness)$/.test(type)) && (one.name || one["@id"]) && firms.size < VALUES) firms.add(typeof one["@id"] === "string" ? one["@id"].slice(0, LONGEST) : "");
+    if (typeof one.url === "string") add(named, absolute(one.url));
+    // An address of a test host hides in any field: "@id", "logo", "image".
+    for (const value of Object.values(one).flatMap((said) => (Array.isArray(said) ? said.slice(0, VALUES) : [said]))) if (typeof value === "string" && /^https?:\/\//i.test(value)) add(named, value);
   }
   const whole = texts.join(" ");
-  const once = (values: string[], most = RESOURCES) => [...new Set(values)].filter(Boolean).slice(0, most);
-  return { ...facts, ...all, types: once(facts.types).sort(), firms: [...new Set(facts.firms)], resources: once(facts.resources), named: once(facts.named), words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
+  return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
 }

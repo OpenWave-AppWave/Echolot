@@ -73,7 +73,9 @@ export async function lastLook(siteId: string) {
       id: runEvent.id, at: runEvent.at,
       changes: sql<number>`(select count(*)::int from ${runEvent} e where e.run_id = ${run.id} and e.type = 'site_changed')`,
       pages: db.$count(siteProbe, eq(siteProbe.runId, run.id)),
-      closed: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), or(isNull(siteProbe.statusCode), ne(siteProbe.statusCode, 200)))),
+      closed: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), or(isNull(siteProbe.statusCode), ne(siteProbe.statusCode, 200), sql`${siteProbe.facts}->>'challenge' = 'true'`))),
+      /** Without an earlier reading there was nothing to compare with. */
+      compared: sql<boolean>`exists (select 1 from ${siteProbe} p where p.site_id = ${run.siteId} and p.run_id <> ${run.id} and p.kind = 'page' and p.agent = 'browser' and p.facts->>'page' is not null and p.at < ${run.createdAt})`,
     })
     .from(runEvent)
     .innerJoin(run, eq(run.id, runEvent.runId))

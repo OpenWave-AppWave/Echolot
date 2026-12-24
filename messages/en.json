@@ -300,7 +300,8 @@
     "skipped": "{what}. Skipped: {reason}",
     "looked": "Website checked, {changes, plural, one {# change} other {# changes}}",
     "lookClosed": "Website checked, {closed} of {pages} pages do not open, changes: {changes}",
-    "lookedSame": "Website checked, nothing changed"
+    "lookedSame": "Website checked, nothing changed",
+    "lookedFirst": "Website checked for the first time, changes will show from the next time"
   },
   "site": {
     "tabs": {
@@ -1707,7 +1708,7 @@
     },
     "lead": {
       "works": "Nothing was seen that stops bots. Only the server logs can confirm that.",
-      "partial": "Bots get in, but something important needs fixing. Start with: “{first}”.",
+      "partial": "Something important needs fixing. Start with: “{first}”.",
       "gap": "The assistants do not get the content of this website, or may not use it. The main obstacle: “{first}”.",
       "needs_access": "The website did not let our probe in, not even as a browser. Whether it lets bots in, only the logs of the server or the panel of the firewall can show.",
       "none": "Not enough data for a verdict. What could not be checked is on the list below."
@@ -1762,7 +1763,8 @@
     "notCheckedHelp": "No result does not mean that all is well.",
     "always": {
       "other_pages": "Pages that were not chosen for the study.",
-      "previews": "Test copies under other domains, for example previews at the hosting provider."
+      "previews": "Test copies under other domains, for example previews at the hosting provider.",
+      "amounts": "Amounts on the other pages: with and without JavaScript they are compared on one."
     },
     "missing": {
       "logs": "The logs of the server are needed.",
@@ -1784,7 +1786,9 @@
       "another_measurement": "The next measurement.",
       "browser_without_scripts": "Opening the page in a browser with JavaScript switched off.",
       "rich_results_test": "The Rich Results Test of Google.",
-      "project_settings": "The settings of the Next.js project."
+      "project_settings": "The settings of the Next.js project.",
+      "opening_it": "Opening the address: whether it is a working copy or a product of its own.",
+      "owner_answer": "The owner's answer: whether the second firm is somebody else."
     },
     "seen": "What was seen",
     "details": {
@@ -1800,7 +1804,11 @@
       "words": "Words without JavaScript",
       "all": "Words with JavaScript",
       "kilobytes": "Largest size",
-      "blocked": "Ban for Google-Extended"
+      "blocked": "Ban for Google-Extended",
+      "statuses": "Response codes",
+      "hops": "Redirects in order",
+      "bingbot": "Bingbot gets them in the head",
+      "mainAt": "The main text begins after"
     },
     "yes": "yes",
     "no": "no",
@@ -1814,7 +1822,7 @@
     },
     "evidenceTool": "Source",
     "evidenceAt": "When",
-    "evidenceAddress": "Address",
+    "evidenceAddress": "Address we asked for",
     "evidenceAgent": "Under which name",
     "browser": "a browser",
     "kilobytes": "{size, number} kB",
@@ -1947,11 +1955,7 @@
       },
       "wp_two_firms": {
         "name": "WordPress: two descriptions of the firm",
-        "what": "Two plugins describe the firm separately in the structured data, so it looks like two firms. Keep one."
-      },
-      "wp_data_by_script": {
-        "name": "WordPress: structured data from a script",
-        "what": "The HTML holds no structured data, and the page loads Tag Manager. If that adds them, bots without JavaScript do not see them."
+        "what": "The structured data describe two firms. Often two plugins describe the same firm separately; then keep one. If the other is a client or a parent company, all is well."
       },
       "wp_sitemap_noise": {
         "name": "WordPress: needless addresses in the sitemap",
@@ -1963,7 +1967,7 @@
       },
       "next_metadata_in_body": {
         "name": "Next.js: the title outside the head",
-        "what": "GPTBot gets the title, the description or the canonical address in the body of the page, and Bingbot gets it in the head. Add the bots of the assistants to the htmlLimitedBots setting."
+        "what": "GPTBot gets the title, the description or the canonical address in the body of the page and not in the head. The htmlLimitedBots setting replaces the default list of bots, so put the bots of the assistants there together with that list."
       },
       "next_internal_host": {
         "name": "Next.js: a development address in the code",
@@ -1971,7 +1975,7 @@
       },
       "test_copy": {
         "name": "A test copy in Google",
-        "what": "Google shows a working copy of the website, which competes with the real one. Close it with a password."
+        "what": "Google shows an address that looks like a working copy of the website. Such a copy competes with the real one. Close it with a password."
       },
       "google_extended": {
         "name": "Google-Extended in robots.txt",
@@ -1984,11 +1988,27 @@
       "markdown": {
         "name": "Pages in Markdown",
         "what": "An extra for tools that read plain text. It is noted, not judged."
+      },
+      "page_status": {
+        "name": "Pages that do not open",
+        "what": "A page should answer with code 200. With another one a bot gets no content, and after a while a search engine drops the address."
+      },
+      "data_by_script": {
+        "name": "Structured data in the HTML",
+        "what": "Structured data should be in the HTML the server sends. If Tag Manager adds them, bots without JavaScript do not see them."
       }
     },
     "passed": "We did not find this problem. What we looked for:",
     "open": "It is not known whether this applies here. What we looked for:",
     "home": "Home page (/)",
-    "homeProblem": "Home page: {reason}."
+    "homeProblem": "Home page: {reason}.",
+    "gate": {
+      "passed": "The website is fully readable for bots",
+      "failed": "Something is missing for full readability",
+      "open": "It is not known yet whether the website is fully readable",
+      "opens": "Every studied page opens",
+      "same": "The content is the same without JavaScript",
+      "agrees": "The facts on the website agree"
+    }
   }
 }

@@ -20,6 +20,9 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
   await expect(page.getByTestId("verdict")).toHaveText("Gap");
   await expect(stage(page)).toContainText("The main obstacle: “Hidden from search results (noindex)”.");
 
+  await expect(page.getByTestId("gate")).toContainText("Every studied page opens");
+  await expect(page.getByTestId("gate")).toContainText("no data");
+
   // By keyboard: a check opens with what was seen and where from, leads to a page, and gives the focus back.
   const check = stage(page).getByRole("table", { name: "Checks" }).getByRole("link", { name: "Hidden from search results (noindex)" });
   await check.focus();

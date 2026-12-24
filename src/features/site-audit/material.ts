@@ -9,8 +9,8 @@ type Row = typeof siteProbe.$inferSelect;
 export type Proof = { tool: string; measuredAt: Date; parameters: Record<string, unknown> };
 
 const gotOf = ({ address, finalAddress, statusCode, problem, facts, rawResponseId, at }: Row): Got => {
-  const { challenge = false, headers = {}, hops = [] } = facts as Partial<ProbeFacts>;
-  return { address, final: finalAddress, status: statusCode, problem, challenge, headers, hops, rawId: rawResponseId, at };
+  const { asked = address, challenge = false, headers = {}, hops = [] } = facts as Partial<ProbeFacts>;
+  return { address, asked, final: finalAddress, status: statusCode, problem, challenge, headers, hops, rawId: rawResponseId, at };
 };
 const pageOf = (row: Row | undefined) => (row?.facts as Partial<ProbeFacts> | undefined)?.page ?? null;
 const FROM_PROVIDER = ["plain", "js", "plain_text", "js_text", "second_place"];
@@ -42,13 +42,11 @@ export async function materialOf(siteId: string, runId: string) {
     return facts && { facts, rawId: row!.rawResponseId };
   };
   const [home, robots, map, second, search] = [read[0]?.address ?? "/", find("file", "/robots.txt"), find("sitemap", "sitemap"), find("second_place", read[0]?.address ?? "/", "GPTBot"), find("search", "copies")];
-  const list = (map?.facts as { about?: Omit<NonNullable<Material["sitemap"]>, "got"> } | undefined)?.about ?? { total: 0, listed: [], noise: [], noisy: 0, partly: false };
+  const list = (map?.facts as { about?: Omit<NonNullable<Material["sitemap"]>, "got"> } | undefined)?.about ?? { total: 0, listed: [], noise: [], noisy: 0, inner: [], hreflang: false, partly: false };
   const routes = read.map(({ address, kind }) => ({ address, url: new URL(address, about.displayUrl).href, kind, got: got("page", address), facts: pageOf(find("page", address)), plain: rendered("plain", address), js: rendered("js", address), renderedRawId: find("plain", address)?.rawResponseId ?? null, asGptBot: as("GPTBot", address), asBingbot: as("bingbot", address) }));
   const material: Material = {
     host: about.host,
     platform: about.platform,
-    // Two languages of one website stand under addresses of their own: "/pl/oferta" and "/en/offer".
-    languages: new Set(read.flatMap(({ address }) => /^\/([a-z]{2})(?:\/|$)/.exec(address)?.[1] ?? [])).size,
     logsConnected: logs?.state === "connected",
     routes,
     bots: BOTS.flatMap(({ token }) => {
@@ -65,6 +63,6 @@ export async function materialOf(siteId: string, runId: string) {
     markdown: rows.filter(({ kind }) => kind === "markdown" || kind === "accept").map((row) => ({ address: row.address, got: gotOf(row) })),
     copies: search ? { hosts: (search.facts as { hosts: string[] }).hosts, rawId: search.rawResponseId } : null,
   };
-  const proofs = new Map<string, Proof>(rows.flatMap((row) => (row.rawResponseId ? [[row.rawResponseId, { tool: row.kind === "search" ? "google_results" : FROM_PROVIDER.includes(row.kind) ? "page_visit" : "read_website", measuredAt: row.at, parameters: { url: row.finalAddress ?? (row.address.startsWith("/") ? new URL(row.address, about.displayUrl).href : about.displayUrl), how: row.kind, agent: row.agent } }] as const] : [])));
+  const proofs = new Map<string, Proof>(rows.flatMap((row) => (row.rawResponseId ? [[row.rawResponseId, { tool: row.kind === "search" ? "google_results" : FROM_PROVIDER.includes(row.kind) ? "page_visit" : "read_website", measuredAt: row.at, parameters: { url: (row.facts as Partial<ProbeFacts>).asked ?? (row.address.startsWith("/") ? new URL(row.address, about.displayUrl).href : about.displayUrl), final: row.finalAddress, status: row.statusCode, hops: (row.facts as Partial<ProbeFacts>).hops ?? [], how: row.kind, agent: row.agent } }] as const] : [])));
   return { material, proofs, pageIds: new Map(pages.map(({ id, address }) => [address, id])), rows };
 }
