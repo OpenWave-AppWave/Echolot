@@ -5,13 +5,13 @@ import type { SourceType } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { mentionData, run, runStep, sourceDomain } from "@/platform/db/schema";
 import { lastMeasured, type Measured } from "../reports";
-import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, vacancies } from "./figures";
+import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, partsOf, rankBasis, vacancies } from "./figures";
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
 
-/** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. */
-export type Value = { state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "few" | "none" | "apart" };
+/** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. `rank`: too few answers to speak of a place. */
+export type Value = { state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "rank"; fraction: Fraction; cited: number; platforms: number } | { state: "few" | "none" | "apart" };
 const ONLY: Partial<Record<FigureName, Side>> = { models_remember: "memory", own_cited: "searched", titles_fresh: "searched" };
 
 const LEAVES_OUT: Partial<Record<FigureName, AnswerNow["basket"]>> = { brand_presence: "brand", buying_presence: "buying", answers_recommended: "buying", answers_first: "buying" };
@@ -23,6 +23,10 @@ function valueOf(name: FigureName, side: Side, { answers, us }: Report, isZero: 
   // Next to nobody a share is always the whole.
   if (!fraction.of || (name === "share_of_voice" && !us.rivals.length)) return { state: "none" };
   if (needsRepetitions(name) && !isRepeated(name, here)) return { state: "few" };
+  if (name === "answers_first") {
+    const { isEnough, cited, platforms } = rankBasis(partsOf(name, here, side));
+    if (!isEnough) return { state: "rank", fraction, cited, platforms };
+  }
   // Counted from the stored answers each time, so that no correction leaves an old one behind.
   const noise = isZero ? noiseOf(name, here, side) : null;
   return { state: "known", fraction, noise: noise && noise.spread, decided: name === "facts_correct" ? here.flatMap(({ verdicts }) => verdicts).filter(({ verdict, decided }) => decided && verdict !== null && verdict !== "collision").length : 0, unclear: here.filter(({ basket, outcome }) => basket === LEAVES_OUT[name] && outcome.standing === "uncertain").length };

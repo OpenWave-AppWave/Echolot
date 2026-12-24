@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { money } from "@/lib/metrics";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code } from "@/platform/db/question-kinds";
 import { run, runStep } from "@/platform/db/schema";
@@ -17,6 +18,7 @@ import { RunProgress } from "@/platform/shell/run-progress";
 import { demandOf } from "@/platform/db/question-kinds";
 import { current, demandFor } from "../demand";
 import { firmNow } from "../firm";
+import { type Offer, offersOf } from "../offer";
 import { setsOf, type SetWithQuestions, topicsOf } from "../sets";
 import { phrasesOf } from "../topics";
 import { Bank, type BankTopic } from "./bank";
@@ -28,7 +30,7 @@ const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
 /** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, nextStep }: { id: string; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode }) {
+export async function Questions({ id, nextStep, map }: { id: string; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
@@ -77,8 +79,10 @@ export async function Questions({ id, nextStep }: { id: string; /** What comes n
           }}
         />
       )}
+      {!draft && approved && map(bank)}
       {!draft && approved && <Approved set={approved} siteId={id} timeZone={firm.timeZone} />}
       {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
+      <Offers offers={offersOf(firm.services, current(phrases, firm))} />
       <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
       {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
     </div>
@@ -114,6 +118,29 @@ function Approved({ set, siteId, timeZone }: { set: SetWithQuestions; siteId: st
         );
       })}
     </div>
+  );
+}
+
+/** One sentence for each service, the one to put forward first. Without a count nothing is said about it. */
+function Offers({ offers }: { offers: Offer[] }) {
+  const [t, format] = [useTranslations(), useFormatter()];
+  if (!offers.length) return null;
+  const said = (one: Offer) => {
+    if (one.state === "first") return t("offers.first", { phrase: one.phrase, median: one.median, cpc: money(format, one.cpc) });
+    if (one.state === "asked") return t("offers.asked", { phrase: one.phrase, median: one.median });
+    return t(`offers.${one.state}`, { count: one.phrases });
+  };
+  return (
+    <Panel variant="plain" title={t("offers.title")} description={`${t("offers.help")} ${t("metrics.phrase_demand.what")} ${t("metrics.phrase_cpc.what")}`}>
+      <ol className="grid max-w-2xl" data-testid="offers">
+        {offers.map((one) => (
+          <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
+            <span className="font-medium">{one.service}</span>
+            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{said(one)}</span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

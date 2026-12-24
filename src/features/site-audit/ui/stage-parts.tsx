@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { isOwn, ownOf } from "@/lib/own-address";
 import type { Check, StageVerdict } from "../checks";
 import type { AuditCode, ContentCode, OutsideCode } from "../codes";
 import { markOf } from "./mark";
@@ -13,6 +14,11 @@ export type AnyCheck = Check<AuditCode | OutsideCode | ContentCode>;
 const NOTHING = ["price_in_data", "price_in_file", "article_signed", "data_entity", "answer_from_page", "ahead_of_cited"] as const;
 export const nothingOf = ({ code, state }: Pick<AnyCheck, "code" | "state">) => (state === "note" ? NOTHING.find((one) => one === code) : undefined);
 const VERDICT = { works: "success", partial: "warning", gap: "danger", needs_access: "neutral", none: "neutral" } as const satisfies Record<Exclude<StageVerdict, null> | "none", string>;
+
+type Site = Parameters<typeof ownOf>[0];
+/** Opens the sheet of a page of this website; null for the address of somebody else. */
+export const pageLink = (site: Site, address: (to: { page: string }) => string, t: T) => (page: string) =>
+  page.startsWith("/") || isOwn(page, ownOf(site)) ? { href: address({ page }), name: page === "/" ? t("audit.home") : page } : null;
 
 /** The word of a stage and the sentence that says why. */
 export function Verdict({ verdict, lead, testId, t }: { verdict: StageVerdict; lead: Record<Exclude<StageVerdict, null> | "none", string>; testId: string; t: T }) {

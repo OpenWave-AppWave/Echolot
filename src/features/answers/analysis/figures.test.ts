@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalBusiness } from "@/platform/db/answer-kinds";
-import { figure, isRepeated, type Judged, noiseOf, vacancies } from "./figures";
+import { figure, FIGURES, isRepeated, type Judged, noiseOf, partsOf, rankBasis, vacancies } from "./figures";
 import { type Firm, type Given, outcomeOf } from "./outcome";
 
 const FIRM: Firm = { names: { names: ["Serwis Kowalski"], context: ["Kraków", "Naprawa ekspresu"], notUs: [] }, own: [{ host: "kowalski.example", basePath: "" }], notUs: ["inny-kowalski.example"] };
@@ -92,6 +92,34 @@ describe("[W5e] figures counted by hand", () => {
     const rows = [judged({ ...nobody, questionId: "a" }), judged({ ...absent, questionId: "a", repetition: 2 }), judged({ ...nobody, questionId: "b" }), judged({ ...absent, questionId: "c" }), judged({ ...nobody, questionId: "d", businesses: [card("Serwis Nowak")] })];
     expect(figure("answers_vacant", rows, "searched")).toEqual({ hits: 2, of: 5 });
     expect(vacancies(rows).map(({ questionId, hits, of }) => [questionId, hits, of])).toEqual([["b", 1, 1], ["a", 1, 2]]);
+  });
+});
+
+describe("[M.2] a figure and its rows", () => {
+  it("every figure is the sum of the answers it opens, and none of them adds more than it is counted from", () => {
+    const rows = [judged({ rivals: ["Serwis Nowak"], verdicts: [{ verdict: "correct", decided: false }, { verdict: "stale", decided: false }], titles: [true, false, null] }), judged({ ...absent, rivals: ["Serwis Nowak"] }), judged({ basket: "brand" }), judged({ reading: null }), judged({ basket: "brand", basis: "memory", platform: "claude_memory" })];
+    for (const name of FIGURES)
+      for (const side of ["searched", "memory"] as const) {
+        const parts = partsOf(name, rows, side);
+        expect(figure(name, rows, side), name).toEqual({ hits: parts.reduce((sum, { hits }) => sum + hits, 0), of: parts.reduce((sum, { of }) => sum + of, 0) });
+        expect(parts.every(({ hits, of }) => hits <= of), name).toBe(true);
+      }
+    expect(partsOf("facts_correct", rows, "searched")[0]).toMatchObject({ one: rows[0], hits: 1, of: 2 });
+  });
+});
+
+describe("[O.4] a place among the recommended", () => {
+  const cited = { sources: [{ url: "https://kowalski.example/cennik", host: "kowalski.example", cited: true }] };
+  const answers = (count: number, citing: number, platforms: Judged["platform"][] = ["chatgpt", "gemini"]) => Array.from({ length: count }, (_, i) => judged({ platform: platforms[i % platforms.length], ...(i < citing && cited) }));
+  const isEnough = (rows: Judged[]) => rankBasis(partsOf("answers_first", rows, "searched")).isEnough;
+  it("needs 30 answers, 3 that cite the website and 2 platforms", () => {
+    expect(isEnough(answers(30, 3))).toBe(true);
+    expect(isEnough(answers(29, 3))).toBe(false);
+    expect(isEnough(answers(30, 2))).toBe(false);
+    expect(isEnough(answers(30, 3, ["chatgpt"]))).toBe(false);
+  });
+  it("an answer nobody could read, or place, is not one of the thirty", () => {
+    expect(isEnough([...answers(29, 3), judged({ reading: null, platform: "gemini" })])).toBe(false);
   });
 });
 

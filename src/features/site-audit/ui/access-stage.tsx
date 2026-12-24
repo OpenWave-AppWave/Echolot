@@ -4,7 +4,6 @@ import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
-import { TimelineList } from "@/components/timeline-list";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
@@ -13,11 +12,11 @@ import { type Check, gateOf, refused, type Route } from "../checks";
 import { AUDIT_CODES, SETTLED_BY } from "../codes";
 import { type Measured, stageNow } from "../stage";
 import { CheckSheet } from "./check-sheet";
-import { PageSheet } from "./page-sheet";
-import { Checks, NotChecked, type T, Verdict } from "./stage-parts";
+import { Changes } from "./changes";
+import { Checks, NotChecked, pageLink, type T, Verdict } from "./stage-parts";
 
 /** The address is typed by anybody: what it does not say well is as if it said nothing. */
-const SHOWN = z.object({ check: z.enum(AUDIT_CODES).optional().catch(undefined), page: z.string().max(2048).optional().catch(undefined), all: z.literal("1").optional().catch(undefined) });
+const SHOWN = z.object({ check: z.enum(AUDIT_CODES).optional().catch(undefined), all: z.literal("1").optional().catch(undefined) });
 const LIST = "audit-checks";
 
 /** Stage 3: whether the bots of the assistants can come in and read, with the evidence of every check and page. */
@@ -25,7 +24,8 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(stageNow(id))]);
   if (!now) return null;
-  const { measured, changes, about: { timeZone, language } } = now;
+  const { measured, changes, about } = now;
+  const { timeZone, language } = about;
   if (!measured) return <EmptyState title={t("audit.empty")} description={t("audit.emptyHelp")} />;
   const { run, material, checks, bots, verdict, first } = measured;
   const isAll = !!shown.all;
@@ -34,16 +34,10 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
     return `/sites/${id}${query ? `?${query}` : ""}`;
   };
   const check = checks.find(({ code }) => code === shown.check);
-  const route = material.routes.find((one) => one.address === shown.page);
   const nameOf = (code: Check["code"]) => t(`audit.checks.${code}.name`);
   const named = first ? nameOf(first) : "";
   // A lone "/" is hard to hit and says nothing when it is read out.
   const pageName = ({ kind, address: path }: Pick<Route, "kind" | "address">) => (kind === "home" ? t("audit.home") : path);
-  /** An old address that leads elsewhere is no studied page. */
-  const pageLinkOf = (page: string) => {
-    const one = material.routes.find((candidate) => candidate.address === page);
-    return one ? { href: address({ page }), name: pageName(one) } : null;
-  };
   const homeProblem = material.routes.find(({ kind }) => kind === "home")?.got?.problem;
   const gate = gateOf(material, checks, disagreements);
   const number = (value: number | null) => (value === null ? t("audit.noData") : format.number(value));
@@ -92,36 +86,12 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
       <NotChecked checks={checks} address={address} always={(["other_pages", "amounts", "previews"] as const).map((key) => t(`audit.always.${key}`))} missing={({ code }) => t(`audit.missing.${code === "cloudflare_training" ? "cloudflare" : "logs"}`)} testId="not-checked" t={t} />
       {changes.length > 0 && (
         <Panel variant="plain" headingLevel={3} title={t("audit.changesTitle")} description={t("audit.changesHelp")}>
-          <TimelineList
-            label={t("audit.changesTitle")}
-            items={changes.map(({ id: key, at, field, before, after, address: page }) => ({
-              id: key,
-              at: at.toISOString(),
-              time: format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }),
-              marker: "neutral",
-              title: <span className="[overflow-wrap:anywhere]">{t(`audit.changed.${field!}`, { page })}</span>,
-              children: (
-                <dl className="grid gap-1 text-sm [overflow-wrap:anywhere]">
-                  {([["before", before], ["after", after]] as const).map(([name, value]) => (
-                    <div key={name} className="flex gap-2">
-                      <dt className="w-12 shrink-0 text-muted-foreground">{t(`audit.${name}`)}</dt>
-                      <dd lang={value ? (language ?? undefined) : undefined}>{(field === "price" ? value?.toUpperCase() : value) ?? t("audit.nothing")}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ),
-            }))}
-          />
+          <Changes changes={changes} timeZone={timeZone} language={language} />
         </Panel>
       )}
       {check && (
         <AddressSheet key={check.code} id={check.code} list={LIST} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
-          <CheckSheet check={check} proof={check.rawId ? (measured.proofs.get(check.rawId) ?? null) : null} missing={t(`audit.missing.${check.code === "cloudflare_training" ? "cloudflare" : "logs"}`)} settledBy={t(`audit.settledBy.${SETTLED_BY[check.code] ?? "another_measurement"}`)} link={pageLinkOf} timeZone={timeZone} language={language} />
-        </AddressSheet>
-      )}
-      {!check && route && (
-        <AddressSheet key={route.address} id={route.address} list={LIST} name={pageName(route)} title={pageName(route)} about={t("audit.pageSheet.about", { when: format.dateTime(route.got?.at ?? run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }) })} back={address({})}>
-          <PageSheet route={route} measured={measured} checkLink={(code) => address({ check: code })} language={language} />
+          <CheckSheet check={check} proof={check.rawId ? (measured.proofs.get(check.rawId) ?? null) : null} missing={t(`audit.missing.${check.code === "cloudflare_training" ? "cloudflare" : "logs"}`)} settledBy={t(`audit.settledBy.${SETTLED_BY[check.code] ?? "another_measurement"}`)} link={pageLink(about, address, t)} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}
     </div>

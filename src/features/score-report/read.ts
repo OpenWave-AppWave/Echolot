@@ -1,8 +1,12 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull } from "drizzle-orm";
+import { reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { fact, run, runScore, runStep, site, task, taskDecision, UNDER_WAY, user } from "@/platform/db/schema";
+import { answer, fact, page, question, questionSet, run, runScore, runStep, site, task, taskDecision, topicAnswer, UNDER_WAY, user } from "@/platform/db/schema";
+import type { BusinessType } from "@/platform/db/schema";
 import type { GateReason } from "./gate";
+import { placeOf } from "./proposals";
+import { askedOf } from "./question-map";
 import { doNow, type QueueTask } from "./queue";
 import { type Stage, type StagePoints, STAGES, stagesOf } from "./rubric";
 
@@ -41,7 +45,7 @@ export async function resultOf(siteId: string) {
     db.select({ row: runScore, at: run.createdAt }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(eq(runScore.siteId, siteId)).orderBy(desc(run.createdAt), desc(runScore.version)).limit(1),
     db.select().from(task).where(and(eq(task.siteId, siteId), inArray(task.state, ["open", "accepted"]), isNull(task.goneAt))),
   ]);
-  const scored = last && { runId: last.row.runId, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[] };
+  const scored = last && { runId: last.row.runId, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[], businessType: ((last.row.inputs as { businessType?: BusinessType | null }).businessType ?? null) };
   const citedOn = Number((last?.row.inputs as { citedOn?: number } | undefined)?.citedOn ?? 0);
   return {
     timeZone: about?.timeZone,
@@ -65,3 +69,40 @@ export async function taskOf(siteId: string, taskId: string) {
   return { ...found, decisions, facts };
 }
 export type TaskNow = NonNullable<Awaited<ReturnType<typeof taskOf>>>;
+
+const ENDED = ["done", "partial", "failed"] as const;
+/** What is known of the questions of customers beside their demand: the pages that answer them, the answers of assistants and the tasks. Each from the last measurement that has it. */
+export async function mapOf(siteId: string) {
+  const lastWith = async (rows: Parameters<typeof exists>[0]) => (await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.status, [...ENDED]), exists(rows))).orderBy(desc(run.createdAt)).limit(1)).at(0) ?? null;
+  const [[about], held, measured, tasks] = await Promise.all([
+    db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
+    lastWith(db.select().from(topicAnswer).where(eq(topicAnswer.runId, run.id))),
+    lastWith(db.select().from(answer).where(eq(answer.runId, run.id))),
+    db.select({ id: task.id, topicId: task.topicId, state: task.state }).from(task).where(and(eq(task.siteId, siteId), isNotNull(task.topicId), isNull(task.goneAt))),
+  ]);
+  if (!about) return null;
+  const [states, report, questions] = await Promise.all([
+    held ? db.select({ topicId: topicAnswer.topicId, state: topicAnswer.state, quote: topicAnswer.quote, missing: topicAnswer.missing, page: page.address }).from(topicAnswer).leftJoin(page, eq(page.id, topicAnswer.pageId)).where(eq(topicAnswer.runId, held.id)) : [],
+    measured ? reportOf(siteId, measured.id) : null,
+    measured ? db.select({ id: question.id, topicId: question.topicId, basket: question.basket }).from(question).innerJoin(questionSet, eq(questionSet.id, question.questionSetId)).innerJoin(run, eq(run.questionSetId, questionSet.id)).where(eq(run.id, measured.id)).orderBy(asc(question.position)) : [],
+  ]);
+  return {
+    about, held, measured,
+    answered: new Map(states.map((one) => [one.topicId, one])),
+    asked: new Map(report ? questions.map(({ id, topicId, basket }) => [topicId, askedOf(basket, report.answers.filter(({ questionId }) => questionId === id), report.us.own)] as const) : []),
+    tasks: new Map(tasks.map((one) => [one.topicId!, one])),
+  };
+}
+
+/** The tasks about one page, whichever address of it they name. Null: nothing was scored yet, so nobody knows. */
+export async function tasksOn(siteId: string, isPage: (address: string) => boolean) {
+  const [[about], [scored], tasks] = await Promise.all([
+    db.select({ host: site.host }).from(site).where(eq(site.id, siteId)),
+    db.select({ id: runScore.id }).from(runScore).where(eq(runScore.siteId, siteId)).limit(1),
+    db.select({ task, address: page.address }).from(task).leftJoin(page, eq(page.id, task.pageId)).where(and(eq(task.siteId, siteId), isNull(task.goneAt))).orderBy(desc(task.impact), asc(task.createdAt)),
+  ]);
+  if (!about || !scored) return null;
+  const routes = ({ reasons }: TaskRow) => reasons.flatMap(({ details }) => (Array.isArray(details.routes) ? details.routes.filter((one) => typeof one === "string") : []));
+  // A place that is no address is a service or a question.
+  return tasks.filter(({ task: one, address }) => [address, placeOf(one.place, about.host), ...routes(one)].some((place) => !!place && /^(?:\/|https?:)/i.test(place) && isPage(place))).map(({ task: one }) => one);
+}

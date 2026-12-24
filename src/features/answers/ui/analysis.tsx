@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Ledger } from "@/components/ledger";
 import { LinkChip } from "@/components/link-chip";
 import { Panel } from "@/components/panel";
+import { RankBars } from "@/components/rank-bars";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Platform } from "@/platform/db/answer-kinds";
@@ -15,10 +17,12 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
 import { RunProgress } from "@/platform/shell/run-progress";
+import { type FigureName, FIGURES, partsOf, RANK_NEEDS } from "../analysis/figures";
 import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, type Value } from "../analysis/page";
 import { ASKING } from "../platforms";
 import { siteNow } from "../reports";
 import { AddressSheet } from "@/platform/shell/address-sheet";
+import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { type Corrected, Decide, DomainType, ReadAnswers } from "./corrections";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
@@ -26,6 +30,8 @@ type T = Awaited<ReturnType<typeof getTranslations<never>>>;
 type Format = Awaited<ReturnType<typeof getFormatter>>;
 const CELL = z.object({ question: z.uuid(), platform: z.enum(PLATFORMS) });
 const DOMAINS = 20;
+/** Bars compare named things only from three on, and at most twelve can be told apart. */
+const BARS = { least: 3, most: 12 };
 const CLAIMS = 30;
 
 /** What the assistants say about the firm: figures, questions by platform, facts to confirm and where the answers come from. */
@@ -46,6 +52,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
   const here = `/sites/${id}/ai`;
   const asked = CELL.safeParse(search).data;
   const opened = asked && cellOf(answers, measured, asked.question, asked.platform).here;
+  const counted = z.enum(FIGURES).safeParse(search.figure).data;
   const held = works && steps.some(({ status }) => status === "waiting");
   const noReading = !chosen || chosen.read === chosen.failed;
   return (
@@ -66,6 +73,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
                   <div className="grid content-start">
                     <h3 className="text-sm font-medium">{t(`metrics.${name}.name`)}</h3>
                     <p className="text-xs text-muted-foreground">{t(`metrics.${name}.what`)}</p>
+                    <p className="text-xs text-muted-foreground"><FigureLink metric={name} href={`${here}?figure=${name}`} /></p>
                   </div>
                   <Amount label={t("analysis.searched")} value={searched} t={t} format={format} />
                   <Amount label={t("analysis.memory")} value={memory} t={t} format={format} />
@@ -85,6 +93,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
           <Link href={`${here}/names`} className={buttonVariants({ variant: "secondary" })}>{t("analysis.toNames")}</Link>
         </Panel>
       )}
+      {!noReading && counted && <Counted name={counted} data={data} siteId={id} back={here} measured={format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone })} language={language} t={t} format={format} />}
       {asked && opened && opened.length > 0 && (
         <AddressSheet key={`${asked.question}-${asked.platform}`} id={`${asked.question}-${asked.platform}`} list="questions-table" name={`${code(opened[0].position)} ${opened[0].question}`} title={<>{code(opened[0].position)} <span lang={language}>{opened[0].question}</span></>} about={t(`answers.platform.${asked.platform}`)} back={here}>
           {opened.map((one) => {
@@ -129,10 +138,46 @@ function Amount({ label, value, t, format }: { label: string; value: Value; t: T
           {value.unclear > 0 && <span className="text-text-secondary">{t("analysis.cell.uncertain", { count: value.unclear })}</span>}
           {value.noise !== null && <span className="text-text-secondary">{t("analysis.noise", { points: format.number(value.noise * 100, { maximumFractionDigits: 0 }) })}</span>}
         </>
+      ) : value.state === "rank" ? (
+        <>
+          <span className="text-text-secondary">{t("analysis.value.rank", RANK_NEEDS)}</span>
+          <span className="text-text-secondary">{t("analysis.rankBasis", { hits: value.fraction.hits, of: value.fraction.of, cited: value.cited, platforms: value.platforms })}</span>
+        </>
       ) : (
         <span className="text-text-secondary">{t(`analysis.value.${value.state}`)}</span>
       )}
     </div>
+  );
+}
+
+/** A figure with the answers it is counted from. Each opens as it was stored. */
+function Counted({ name, data: { figures, report: { answers } }, siteId, back, measured, language, t, format }: { name: FigureName; data: Data; siteId: string; back: string; measured: string; language: string; t: T; format: Format }) {
+  const { searched, memory } = figures.find((one) => one.name === name)!;
+  const sides = ([["searched", searched], ["memory", memory]] as const).filter(([, { state }]) => state !== "apart").map(([side, value]) => ({ side, value, parts: partsOf(name, answers, side).filter(({ of }) => of) }));
+  const total = (parts: { of: number }[]) => format.number(parts.reduce((sum, { of }) => sum + of, 0));
+  return (
+    <FigureSheet
+      metric={name}
+      value={<span className="grid gap-3">{sides.map(({ side, value }) => <Amount key={side} label={t(`analysis.${side}`)} value={value} t={t} format={format} />)}</span>}
+      of={<span className="grid">{sides.map(({ side, parts }) => <span key={side}>{t(`analysis.${side}`)}: {t(`analysis.countedIn.${name === "facts_correct" ? "facts" : name === "titles_fresh" ? "titles" : name === "models_remember" ? "models" : name === "share_of_voice" ? "recommendations" : "answers"}`, { count: total(parts) })}</span>)}</span>}
+      measured={measured}
+      back={back}
+    >
+      {sides.every(({ parts }) => !parts.length) && <p className="text-sm text-text-secondary">{t("analysis.value.none")}</p>}
+      {sides.map(({ side, parts }) => parts.length > 0 && (
+        <ul key={side} aria-label={t(`analysis.${side}`)} className="grid">
+          {parts.toSorted((a, b) => b.hits / b.of - a.hits / a.of || a.one.position - b.one.position).map(({ one, hits, of }) => (
+            <li key={one.id} className="flex items-start justify-between gap-4 border-b border-border py-2 text-sm">
+              <Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="grid min-w-0 underline-offset-4 hover:underline [overflow-wrap:anywhere]">
+                <span className="underline underline-offset-4">{code(one.position)} <span lang={language}>{one.question}</span></span>
+                <span className="text-xs text-muted-foreground">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</span>
+              </Link>
+              {of === 1 ? <Badge variant={hits ? "success" : "neutral"}>{t(hits ? "audit.yes" : "audit.no")}</Badge> : <span className="shrink-0 tabular-nums">{t("analysis.fraction", { hits, of })}</span>}
+            </li>
+          ))}
+        </ul>
+      ))}
+    </FigureSheet>
   );
 }
 
@@ -226,11 +271,18 @@ function Vacant({ free, answers, language, t }: { free: Data["vacant"]; answers:
   );
 }
 
-function Sources({ data: { domains: { all, own } }, siteId, corrected, t }: { data: Data; siteId: string; corrected: Corrected; t: T }) {
+function Sources({ data: { domains: { all, own }, report: { us: { host } } }, siteId, corrected, t }: { data: Data; siteId: string; corrected: Corrected; t: T }) {
+  const kindOf = ({ rival, type }: (typeof all)[number]) => (rival ? t("analysis.rival", { name: rival }) : t(type ? `analysis.types.${type}` : "analysis.untyped"));
+  const text = (hits: number) => t("analysis.inAnswers", { hits, of: own.of });
+  const bars = [
+    ...(own.cited ? [{ key: "own", name: host, own: t("analysis.ownSite"), count: own.cited, text: text(own.cited) }] : []),
+    ...all.map((one) => ({ key: one.host, name: one.host, detail: kindOf(one), count: one.answers, text: text(one.answers) })),
+  ].toSorted((a, b) => b.count - a.count).slice(0, BARS.most);
   return (
     <Panel variant="plain" title={t("analysis.sources")} description={`${t("metrics.domain_answers.what")} ${t("analysis.sourcesHelp")}`}>
       <div className="grid gap-4">
         {own.of > 0 && <p className="text-sm">{t("analysis.ownCited", own)} {own.found > 0 && t("analysis.ownFound", { count: own.found })}</p>}
+        {bars.length >= BARS.least && <RankBars label={t("analysis.sources")} items={bars} emptyNote={t("analysis.noSources")} />}
         {all.length === 0 ? (
           <p className="text-sm text-text-secondary">{t("analysis.noSources")}</p>
         ) : (
@@ -239,7 +291,7 @@ function Sources({ data: { domains: { all, own } }, siteId, corrected, t }: { da
               <li key={one.host} className="grid gap-x-6 gap-y-2 border-b border-border py-3 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:items-center">
                 <div className="min-w-0"><LinkChip href={`https://${one.host}/`} newTab={t("register.newTab")}>{one.host}</LinkChip></div>
                 <div className="grid">
-                  <span className="tabular-nums">{t("analysis.inAnswers", { count: one.answers })}</span>
+                  <span className="tabular-nums">{text(one.answers)}</span>
                   <span className="text-text-secondary">{one.placed ? t("analysis.namedIn", { hits: one.named, of: one.placed }) : t("tools.noData")}</span>
                 </div>
                 {one.rival ? <span className="text-text-secondary @2xl:w-48">{t("analysis.rival", { name: one.rival })}</span> : <DomainType siteId={siteId} host={one.host} type={one.type} corrected={corrected} />}

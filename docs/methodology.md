@@ -39,6 +39,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The volume of questions to assistants is an estimate by the data provider. Where it has none for a country, the page says
   so; the number of another country is never shown.
 - Questions outside the set stay in a bank. Two forms of one question are one entry.
+- Services stand in the order of demand, each by its most searched phrase. One is called unsearched only when every phrase
+  was counted and none was searched; otherwise there is no data.
 
 ## How answers are measured
 
@@ -80,6 +82,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Answers with a web search and answers from a model's memory are counted apart and never added up.
 - Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
   three read answers. The share of recommendations needs a competitor to compare with.
+- A first place is a figure only from 30 answers, 3 that cite the website and 2 assistants. Below that the raw counts stand
+  with the reason. "How it is counted" next to a figure opens its meaning, unit, date and the stored rows behind it.
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
 - Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
 

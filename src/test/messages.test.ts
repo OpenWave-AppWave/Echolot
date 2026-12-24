@@ -40,6 +40,13 @@ it("[M.1] every figure of the answers is registered with its unit, source and rh
   for (const metric of Object.values(METRICS)) expect(metric).toMatchObject({ unit: expect.any(String), source: expect.any(String), rhythm: expect.any(String) });
 });
 
+it("[M.3] every unit and source a figure can have is said in words", () => {
+  for (const { unit, source } of Object.values(METRICS)) {
+    expect(en.figure.units, unit).toHaveProperty(unit);
+    expect(en.figure.sources, source).toHaveProperty(source);
+  }
+});
+
 it("every reason a provider or a step can give has a text", () => {
   const sources = globSync("src/{platform/{providers,runs},features/sites/recognition}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));

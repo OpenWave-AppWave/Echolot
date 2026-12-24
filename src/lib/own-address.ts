@@ -20,6 +20,9 @@ export function pageOf(url: string): string | null {
   return `${address.host}${address.basePath}${searchParams.size ? `?${searchParams}` : ""}`;
 }
 
+/** The same for an address as the app keeps it: a path of the website, or a whole address. */
+export const pageKey = (address: string, host: string) => pageOf(URL.parse(address, `https://${host}/`)?.href ?? "");
+
 /** Whether an address lies on the firm's website, on a subdomain of it too. */
 export function isOwn(url: string, own: Own): boolean {
   const address = siteAddress(url);

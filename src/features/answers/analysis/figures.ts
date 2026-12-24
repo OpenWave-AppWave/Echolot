@@ -23,43 +23,60 @@ export type FigureName = (typeof FIGURES)[number];
 /** Always a count and what it is counted from. `of` 0: there is no data, which is not zero. */
 export type Fraction = { hits: number; of: number };
 
-const share = (rows: Judged[], hit: (one: Judged) => boolean): Fraction => ({ hits: rows.filter(hit).length, of: rows.length });
+/** What one answer adds to a figure. */
+export type Part<One extends Judged = Judged> = Fraction & { one: One };
+const share = <One extends Judged>(rows: One[], hit: (one: Judged) => boolean): Part<One>[] => rows.map((one) => ({ one, hits: Number(hit(one)), of: 1 }));
+const sum = (parts: Fraction[]): Fraction => parts.reduce((all, { hits, of }) => ({ hits: all.hits + hits, of: all.of + of }), { hits: 0, of: 0 });
 const isRead = ({ outcome }: Judged) => outcome.standing !== "unread" && outcome.standing !== "refused";
 /** Answers of which it is known whether they speak of the firm. A name nobody can place is neither a hit nor a miss. */
 const isPlain = (one: Judged) => isRead(one) && one.outcome.standing !== "uncertain";
 const isOurs = ({ outcome }: Judged) => outcome.standing === "ours";
 
-const COUNTED: Record<Exclude<FigureName, "models_remember">, (rows: Judged[]) => Fraction> = {
-  brand_presence: (rows) => share(rows.filter((one) => one.basket === "brand" && isPlain(one)), ({ outcome }) => outcome.described),
-  buying_presence: (rows) => share(rows.filter((one) => one.basket === "buying" && isPlain(one)), isOurs),
-  answers_recommended: (rows) => share(rows.filter((one) => one.basket === "buying" && isPlain(one)), ({ outcome }) => outcome.recommended),
-  answers_first: (rows) => share(rows.filter((one) => one.basket === "buying" && isPlain(one)), ({ outcome }) => outcome.first),
-  // Answers in which a firm is recommended, ours next to all of its competitors.
-  share_of_voice: (rows) => {
-    const buying = rows.filter((one) => one.basket === "buying" && isPlain(one));
-    const ours = buying.filter(({ outcome }) => outcome.recommended).length;
-    return { hits: ours, of: ours + buying.reduce((sum, { rivals }) => sum + rivals.length, 0) };
-  },
-  own_cited: (rows) => share(rows.filter(({ outcome }) => outcome.standing !== "refused"), ({ outcome }) => outcome.cited),
-  facts_correct: (rows) => {
-    const about = rows.flatMap(({ verdicts }) => verdicts).filter(({ verdict }) => verdict !== null && verdict !== "collision");
-    return { hits: about.filter(({ verdict }) => verdict === "correct").length, of: about.length };
-  },
-  titles_fresh: (rows) => {
-    const read = rows.flatMap(({ titles }) => titles).filter((one) => one !== null);
-    return { hits: read.filter(Boolean).length, of: read.length };
-  },
-  answers_vacant: (rows) => share(rows.filter((one) => one.basket === "buying" && isRead(one)), ({ outcome }) => !outcome.list.length),
-};
-
-/** One figure for the answers that searched, or for those from memory. The two are never added up: they change at another pace. */
-export function figure(name: FigureName, answers: Judged[], side: Side): Fraction {
-  if (name === "models_remember") {
-    // Asked without a search on purpose; an app that chose not to search is not a model that was asked what it knows.
-    const models = Map.groupBy(answers.filter((one) => one.platform.endsWith("_memory") && one.basket === "brand" && isPlain(one)), ({ platform }) => platform);
-    return side === "searched" ? { hits: 0, of: 0 } : { hits: [...models.values()].filter((of) => of.some(({ outcome }) => outcome.described)).length, of: models.size };
+/** The rows a figure is counted from: the answers that count, each with what it adds. The sum of them is the figure. */
+export function partsOf<One extends Judged>(name: FigureName, answers: One[], side: Side): Part<One>[] {
+  const rows = answers.filter(({ basis }) => sideOf(basis) === side);
+  const buying = rows.filter((one) => one.basket === "buying" && isPlain(one));
+  switch (name) {
+    case "brand_presence":
+      return share(rows.filter((one) => one.basket === "brand" && isPlain(one)), ({ outcome }) => outcome.described);
+    case "buying_presence":
+      return share(buying, isOurs);
+    case "answers_recommended":
+      return share(buying, ({ outcome }) => outcome.recommended);
+    case "answers_first":
+      return share(buying, ({ outcome }) => outcome.first);
+    // Answers in which a firm is recommended, ours next to all of its competitors.
+    case "share_of_voice":
+      return buying.map((one) => ({ one, hits: Number(one.outcome.recommended), of: Number(one.outcome.recommended) + one.rivals.length }));
+    case "own_cited":
+      return share(rows.filter(({ outcome }) => outcome.standing !== "refused"), ({ outcome }) => outcome.cited);
+    case "facts_correct":
+      return rows.map((one) => {
+        const about = one.verdicts.filter(({ verdict }) => verdict !== null && verdict !== "collision");
+        return { one, hits: about.filter(({ verdict }) => verdict === "correct").length, of: about.length };
+      });
+    case "titles_fresh":
+      return rows.map((one) => {
+        const read = one.titles.filter((title) => title !== null);
+        return { one, hits: read.filter(Boolean).length, of: read.length };
+      });
+    case "answers_vacant":
+      return share(rows.filter((one) => one.basket === "buying" && isRead(one)), ({ outcome }) => !outcome.list.length);
+    case "models_remember": {
+      // Asked without a search on purpose; an app that chose not to search is not a model that was asked what it knows.
+      const models = side === "searched" ? [] : [...Map.groupBy(answers.filter((one) => one.platform.endsWith("_memory") && one.basket === "brand" && isPlain(one)), ({ platform }) => platform).values()];
+      return models.map((of) => ({ one: of.find(({ outcome }) => outcome.described) ?? of[0], hits: Number(of.some(({ outcome }) => outcome.described)), of: 1 }));
+    }
   }
-  return COUNTED[name](answers.filter(({ basis }) => sideOf(basis) === side));
+}
+/** One figure for the answers that searched, or for those from memory. The two are never added up: they change at another pace. */
+export const figure = (name: FigureName, answers: Judged[], side: Side): Fraction => sum(partsOf(name, answers, side));
+
+/** What a place among the recommended needs before it is spoken of; below that it says more about chance than about the firm. */
+export const RANK_NEEDS = { answers: 30, cited: 3, platforms: 2 } as const;
+export function rankBasis(parts: Part[]) {
+  const basis = { answers: parts.length, cited: parts.filter(({ one }) => one.outcome.cited).length, platforms: new Set(parts.map(({ one }) => one.platform)).size };
+  return { ...basis, isEnough: basis.answers >= RANK_NEEDS.answers && basis.cited >= RANK_NEEDS.cited && basis.platforms >= RANK_NEEDS.platforms };
 }
 
 /** Repetitions of a buying question from which its figures may be spoken of. */
@@ -84,5 +101,5 @@ export function noiseOf(name: FigureName, answers: Judged[], side: Side): Spread
 /** Questions by how often nobody is recommended: the first is the cheapest to win. */
 export function vacancies(answers: Judged[]) {
   const buying = answers.filter((one) => one.basket === "buying" && isRead(one));
-  return [...Map.groupBy(buying, ({ questionId }) => questionId)].map(([questionId, of]) => ({ questionId, position: of[0].position, ...share(of, ({ outcome }) => !outcome.list.length) })).filter(({ hits }) => hits).sort((a, b) => b.hits / b.of - a.hits / a.of || b.of - a.of || a.position - b.position);
+  return [...Map.groupBy(buying, ({ questionId }) => questionId)].map(([questionId, of]) => ({ questionId, position: of[0].position, ...sum(share(of, ({ outcome }) => !outcome.list.length)) })).filter(({ hits }) => hits).sort((a, b) => b.hits / b.of - a.hits / a.of || b.of - a.of || a.position - b.position);
 }

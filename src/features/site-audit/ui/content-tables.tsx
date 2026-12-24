@@ -1,7 +1,10 @@
 import type { getFormatter } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Figure, FigureRow } from "@/components/figure";
+import { Ledger } from "@/components/ledger";
 import { Panel } from "@/components/panel";
+import { FigureLink, FigureSheet, type Metric } from "@/platform/shell/figure-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CRITERIA } from "../content/card";
@@ -15,7 +18,7 @@ type Format = Awaited<ReturnType<typeof getFormatter>>;
 const SHOWN = 10;
 
 /** What the pages of competitors that assistants cite have, beside one page of ours. */
-export function Comparison({ now: { content, firms }, nameOf, link, t, format }: { now: ContentNow; nameOf: (page: ContentPage) => string; link: (address: string) => string; t: T; format: Format }) {
+export function Comparison({ now: { content, firms }, nameOf, link, page, t, format }: { now: ContentNow; nameOf: (page: ContentPage) => string; link: (address: string) => string; /** The sheet of an own page. */ page: (address: string) => string; t: T; format: Format }) {
   const [ours] = sellingPages(content).filter(isRead).toSorted((a, b) => (b.card?.card.points ?? -1) - (a.card?.card.points ?? -1));
   const read = content.firms.filter(isRead);
   const unread = content.firms.filter((one) => !isRead(one));
@@ -31,7 +34,7 @@ export function Comparison({ now: { content, firms }, nameOf, link, t, format }:
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{t("audit.compare.what")}</TableHead>
-                <TableHead scope="col" className="min-w-28 whitespace-normal [overflow-wrap:anywhere]">{t("audit.compare.ours", { page: nameOf(ours) })}</TableHead>
+                <TableHead scope="col" className="min-w-28 whitespace-normal [overflow-wrap:anywhere]"><Link href={page(ours.address)} scroll={false} className="inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]">{t("audit.compare.ours", { page: nameOf(ours) })}</Link></TableHead>
                 {read.map((one) => (
                   <TableHead key={one.url} scope="col" className="min-w-28 whitespace-normal">
                     <Link id={`read-card-${one.url}`} href={link(one.url)} scroll={false} className="inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]">{firmName(one)}</Link>
@@ -78,7 +81,7 @@ export function Comparison({ now: { content, firms }, nameOf, link, t, format }:
 
 const STATE = { yes: "success", partly: "warning", no: "danger" } as const;
 /** Which questions of customers the pages answer. Only the pages that were read are spoken of. */
-export function Questions({ topics, pages, isAll, siteId, link, language, t }: { topics: TopicNow[]; pages: number; isAll: boolean; siteId: string; link: (address: string) => { href: string; name: string } | null; language: string | null; t: T }) {
+export function Questions({ topics, pages, isAll, siteId, link, address, opened, measured, language, t }: { topics: TopicNow[]; pages: number; isAll: boolean; address: (to: Record<string, string>) => string; opened: unknown; /** When the run began. */ measured: string; siteId: string; link: (address: string) => { href: string; name: string } | null; language: string | null; t: T }) {
   const checked = topics.filter(({ state }) => state);
   const order = ["no", "partly", "yes", null];
   const sorted = topics.toSorted((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
@@ -89,7 +92,7 @@ export function Questions({ topics, pages, isAll, siteId, link, language, t }: {
       <div className="grid min-w-0 gap-3" data-testid="questions-answered">
         {!checked.length ? <p className="text-sm text-text-secondary">{t(topics.length ? "audit.questions.unread" : "audit.questions.none")}</p> : (
           <FigureRow>
-            <Figure label={t("metrics.questions_answered.name")} value={t("audit.of", { count: checked.filter(({ state }) => state === "yes").length, all: checked.length })} note={checked.length < topics.length ? t("audit.questions.notChecked", { count: topics.length - checked.length }) : undefined} />
+            <Figure label={t("metrics.questions_answered.name")} value={t("audit.of", { count: checked.filter(({ state }) => state === "yes").length, all: checked.length })} note={<>{checked.length < topics.length && t("audit.questions.notChecked", { count: topics.length - checked.length })} <FigureLink metric="questions_answered" href={address({ figure: "questions_answered" })} /></>} />
           </FigureRow>
         )}
         {checked.length > 0 && listed.length > 0 && (
@@ -109,29 +112,56 @@ export function Questions({ topics, pages, isAll, siteId, link, language, t }: {
         {checked.length > 0 && (isAll || listed.length < topics.length) && (
           <Link href={`/sites/${siteId}${isAll ? "" : "?all=questions"}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">{isAll ? t("audit.questions.less") : t("audit.questions.all", { count: topics.length })}</Link>
         )}
+        {opened === "questions_answered" && checked.length > 0 && (
+          <FigureSheet metric="questions_answered" value={t("audit.of", { count: checked.filter(({ state }) => state === "yes").length, all: checked.length })} of={t("figure.checkedQuestions", { count: checked.length, all: topics.length })} measured={measured} back={address({})}>
+            <ul className="grid">
+              {sorted.map(({ id, question, state }) => (
+                <li key={id} className="flex items-start justify-between gap-4 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
+                  <Link href={`/sites/${siteId}/questions?topic=${id}`} lang={language ?? undefined} className="min-w-0 underline underline-offset-4">{question}</Link>
+                  <Badge variant={state ? STATE[state] : "neutral"}>{t(`audit.questions.${state ?? "unknown"}`)}</Badge>
+                </li>
+              ))}
+            </ul>
+          </FigureSheet>
+        )}
       </div>
     </Panel>
   );
 }
 
 /** The whole website, as the last walk through it found it. */
-export function Crawl({ content: { crawl, sitemap }, timeZone, t, format }: { content: Content; timeZone: string; t: T; format: Format }) {
+export function Crawl({ content: { crawl, sitemap }, link, address, opened, timeZone, t, format }: { content: Content; link: (address: string) => { href: string; name: string } | null; address: (to: Record<string, string>) => string; opened: unknown; timeZone: string; t: T; format: Format }) {
   const facts = crawl?.facts;
   const isRead = !!facts && facts.status === "no_errors" && facts.read > 0;
   const isCut = !!facts?.most && facts.crawled >= facts.most;
   const isWhole = isRead && ranOut(facts);
   const isOrphans = isWhole && !!sitemap && sitemap.total > 0 && !sitemap.partly;
   const figure = (value: number | undefined, known: boolean) => (known && value !== undefined ? format.number(value) : null);
+  const name = (url: string) => {
+    const page = link(url);
+    return <span className="[overflow-wrap:anywhere]">{page ? <Link href={page.href} scroll={false} className="underline underline-offset-4">{page.name}</Link> : url}</span>;
+  };
+  const list = (rows: { key: string; label: ReactNode; value: ReactNode }[], all: number) => (
+    <>
+      {rows.length > 0 ? <Ledger rows={rows} /> : <p className="text-sm">{t("audit.nothing")}</p>}
+      {all > rows.length && <p className="text-sm text-text-secondary">{t("figure.more", { count: all - rows.length })}</p>}
+    </>
+  );
+  const figures: { metric: Metric; value: string | null; note?: string; rows: ReactNode }[] = !isRead ? [] : [
+    { metric: "broken_links", value: figure(facts.brokenLinks, facts.brokenLinks > 0 || (isWhole && !facts.linksPartly)), note: facts.linksPartly ? t("audit.crawl.linksPartly") : undefined, rows: list(facts.broken.map(({ to, status }) => ({ key: to, label: name(to), value: status })), facts.brokenLinks) },
+    { metric: "orphan_pages", value: figure(facts.orphanPages, isOrphans), note: isOrphans ? undefined : t(isWhole ? "audit.crawl.noSitemap" : "audit.crawl.cutShort"), rows: list(isOrphans ? facts.orphans.map((url) => ({ key: url, label: name(url), value: null })) : [], isOrphans ? facts.orphanPages : 0) },
+    { metric: "repeated_titles", value: figure(facts.repeatedTitles, facts.repeatedTitles > 0 || isWhole), rows: list(facts.titles.map(({ title, pages, count }) => ({ key: title, label: <span className="grid"><span>{title}</span>{pages.map((url) => <span key={url}>{name(url)}</span>)}</span>, value: t("audit.onPages", { count }) })), facts.repeatedTitles) },
+  ];
+  const shown = figures.find(({ metric }) => metric === opened);
   return (
     <Panel variant="plain" headingLevel={3} title={t("audit.crawl.title")} description={isRead ? t("audit.crawl.help", { when: format.dateTime(crawl.at, { dateStyle: "medium", timeZone }), count: facts.crawled }) : undefined}>
       {!isRead ? <p className="text-sm text-text-secondary">{t(!facts ? "audit.crawl.unread" : facts.status === "forbidden_robots" ? "audit.crawl.robots" : "audit.crawl.failed")}</p> : (
         <div className="grid gap-3">
           <FigureRow>
-            <Figure label={t("metrics.broken_links.name")} value={figure(facts.brokenLinks, facts.brokenLinks > 0 || (isWhole && !facts.linksPartly))} note={facts.linksPartly ? t("audit.crawl.linksPartly") : undefined} />
-            <Figure label={t("metrics.orphan_pages.name")} value={figure(facts.orphanPages, isOrphans)} note={isOrphans ? undefined : t(isWhole ? "audit.crawl.noSitemap" : "audit.crawl.cutShort")} />
-            <Figure label={t("metrics.repeated_titles.name")} value={figure(facts.repeatedTitles, facts.repeatedTitles > 0 || isWhole)} />
+            {figures.map(({ metric, value, note }) => <Figure key={metric} label={t(`metrics.${metric}.name`)} value={value} note={<>{note} <FigureLink metric={metric} href={address({ figure: metric })} /></>} />)}
           </FigureRow>
           {isCut && <p className="text-sm">{t("audit.crawl.cut", { count: facts.most! })}</p>}
+          {shown && <FigureSheet metric={shown.metric} value={shown.value} of={t("figure.crawled", { count: facts.crawled, links: facts.links })} measured={format.dateTime(crawl.at, { dateStyle: "long", timeZone })} back={address({})}>{shown.value === null ? <p className="text-sm text-text-secondary">{shown.note ?? t("audit.crawl.cutShort")}</p> : shown.rows}</FigureSheet>}
         </div>
       )}
     </Panel>

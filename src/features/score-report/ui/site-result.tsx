@@ -6,11 +6,13 @@ import { EmptyState } from "@/components/empty-state";
 import { Figure } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { type ProfileStep, StageProfile } from "@/components/stage-profile";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
+import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import type { GateReason } from "../gate";
 import { type OpenTask, resultOf } from "../read";
 import type { StagePoints } from "../rubric";
-import { bottleneckOf } from "../score";
+import { bottleneckOf, weightsFor } from "../score";
 import { codeName, type Format, placeName, type T, titleOf } from "./guide-text";
 
 /** Read once per request: the next step and the result speak of the same tasks. */
@@ -30,18 +32,20 @@ const TONE = { works: "success", partial: "warning", gap: "danger", needs_access
 const EVIDENCE = { 1: "#index-checks", 2: "#candidate-checks", 3: "#audit-checks", 4: "#understanding-checks", 5: "#citation-checks" } as const;
 
 /** The score, what stops the website and at most three things to do. Nothing before the first measurement. */
-export async function SiteResult({ id }: { id: string }) {
+export async function SiteResult({ id, search }: { id: string; search: Record<string, string | string[] | undefined> }) {
   const [t, format, { timeZone, live, uncounted, scored, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
   if (!live && !scored && !uncounted) return null;
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
   const stages = live ?? (uncounted ? null : scored?.stages);
   const unread = scored?.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`)) ?? [];
   const note = live ? t("score.live") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : scored!.score === null ? t("score.noPoints", { stages: format.list(unread), when: day(scored!.at) }) : `${t("score.unit", { when: day(scored!.at) })} ${t("score.comparedLater")}`;
+  const counted = !live && !uncounted && scored;
   return (
     <div className="grid min-w-0 gap-10" data-testid="site-result">
       <div className="grid max-w-2xl" data-testid="score">
-        <Figure size="lg" label={t("metrics.site_score.name")} value={live || uncounted || !scored || scored.score === null ? null : format.number(scored.score)} note={note} />
+        <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>
+      {counted && search.figure === "site_score" && <ScoreSheet siteId={id} scored={counted} measured={day(counted.at)} t={t} format={format} />}
       {stages && (
         <Panel variant="plain" title={t("score.stages")}>
           <div className="grid gap-6">
@@ -53,6 +57,35 @@ export async function SiteResult({ id }: { id: string }) {
       )}
       {work && <DoNow siteId={id} work={work} t={t} />}
     </div>
+  );
+}
+
+/** The score as it is added up: the points of each stage, and what they bring of the weight of the stage. */
+function ScoreSheet({ siteId, scored: { score, stages, businessType }, measured, t, format }: { siteId: string; scored: NonNullable<Awaited<ReturnType<typeof resultOf>>["scored"]>; measured: string; t: T; format: Format }) {
+  const weights = weightsFor(businessType);
+  const unread = stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`));
+  return (
+    <FigureSheet metric="site_score" value={score === null ? t("figure.scoreNone", { stages: format.list(unread) }) : t("audit.of", { count: score, all: 100 })} of={t("figure.scoreOf")} measured={measured} reference={t("score.comparedLater")} back={`/sites/${siteId}`}>
+      <Table aria-label={t("figure.rows")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{t("figure.stage")}</TableHead>
+            <TableHead scope="col" className="text-right">{t("figure.points")}</TableHead>
+            <TableHead scope="col" className="text-right whitespace-normal">{t("figure.adds")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {stages.map(({ stage, points }) => (
+            <TableRow key={stage}>
+              <TableHead scope="row" className="h-auto py-2 whitespace-normal">{stage}. {t(`score.stage.${stage}`)}</TableHead>
+              <TableCell className="text-right">{points === null ? t("audit.noData") : t("audit.of", { count: points, all: 3 })}</TableCell>
+              <TableCell className="text-right">{points === null ? t("audit.noData") : t("figure.addsOf", { value: format.number((points * weights[stage]) / 3, { maximumFractionDigits: 1 }), weight: weights[stage] })}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <p className="text-xs text-muted-foreground">{t("figure.scoreRule")}</p>
+    </FigureSheet>
   );
 }
 

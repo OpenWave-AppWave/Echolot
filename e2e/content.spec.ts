@@ -75,7 +75,7 @@ test("the last two stages pass axe and never scroll sideways, in both languages 
   sql(`insert into site_probe (id, site_id, run_id, kind, address, firm_id, status_code, facts, at)
     select gen_random_uuid(), p.site_id, p.run_id, 'firm_content', 'https://zielen.example/', f.id, 200, p.facts, now() from site_probe p join firm f on f.site_id = p.site_id and f.host = 'zielen.example'
     where p.site_id = '${siteId}' and p.kind = 'content' and p.address = '/oferta/projekt' on conflict do nothing`);
-  const PAGES = { stages: "", all: "?all=understanding", questions: "?all=questions", check: "?check=price_in_data", card: `?card=${encodeURIComponent("/oferta/projekt")}` };
+  const PAGES = { stages: "", all: "?all=understanding", questions: "?all=questions", check: "?check=price_in_data", card: `?page=${encodeURIComponent("/oferta/projekt")}` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
