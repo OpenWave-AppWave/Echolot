@@ -31,14 +31,14 @@ export function factsOf({ answer }: OwnReading, host: string): ProbeFacts {
 
 type Where = { siteId: string; runId: string };
 type Probe = { kind: ProbeKind; address: string; agent?: string; pageId?: string | null };
-/** Stores one request. A look keeps the raw answer only when the page says something else than the last time. */
+/** Stores one request. A look keeps the answer and what it says only when that is something else than the last time. */
 export async function keepProbe(tx: Tx, { siteId, runId }: Where, probe: Probe, { answer, error }: OwnReading, facts: Record<string, unknown>, packed: Awaited<ReturnType<typeof packedAnswer>> | null, isLook = false) {
   const at = answer?.at ?? new Date();
   const now = probe.kind === "page" && !probe.agent && probe.pageId ? (facts as ProbeFacts).page : null;
   const before = now && (await pageBefore(tx, probe.pageId!, at));
   const isSame = isLook && !!before && isDeepStrictEqual(before, now);
   const [raw] = packed && !isSame ? await tx.insert(rawResponse).values({ siteId, ...packed }).returning({ id: rawResponse.id }) : [];
-  await tx.insert(siteProbe).values({ siteId, runId, ...probe, finalAddress: answer?.address ?? null, statusCode: answer?.status ?? null, problem: error?.code ?? null, facts, rawResponseId: raw?.id, at });
+  await tx.insert(siteProbe).values({ siteId, runId, ...probe, finalAddress: answer?.address ?? null, statusCode: answer?.status ?? null, problem: error?.code ?? null, facts: isSame ? {} : facts, rawResponseId: raw?.id, at });
   if (!now || !before) return;
   for (const field of ["title", "description", "canonical"] as const) if (before[field] !== now[field]) await recordSiteChange(tx, { siteId, pageId: probe.pageId, at, field, before: before[field], after: now[field], planned: false }, runId);
   const [gone, came] = [before.amounts.filter((one) => !now.amounts.includes(one)), now.amounts.filter((one) => !before.amounts.includes(one))];

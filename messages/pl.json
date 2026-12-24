@@ -60,7 +60,11 @@
       "reread_site": "Czytanie strony na nowo",
       "read_answers": "Czytanie odpowiedzi",
       "type_sources": "Rozpoznawanie źródeł",
-      "read_mentions": "Pytanie bazy wzmianek"
+      "read_mentions": "Pytanie bazy wzmianek",
+      "probe_site": "Sprawdzanie, co widzą boty",
+      "render_pages": "Czytanie podstron z JavaScriptem i bez",
+      "judge_access": "Ocena dostępu dla botów",
+      "look_site": "Sprawdzanie zmian na stronie"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -158,7 +162,8 @@
       "no_answers": "nie ma jeszcze odpowiedzi do przeczytania",
       "all_typed": "wszystkie źródła są już rozpoznane",
       "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
-      "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz"
+      "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz",
+      "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -245,7 +250,7 @@
         },
         "check": {
           "name": "Sprawdzamy",
-          "does": "Czy każda odpowiedź jest pełna"
+          "does": "Czy boty mogą wejść i przeczytać stronę"
         },
         "compare": {
           "name": "Porównujemy",
@@ -292,7 +297,10 @@
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
     "seeTools": "Zobacz narzędzia",
     "cost": "Koszt {name}, {run} ({when}): {cost}.",
-    "skipped": "{what}. Pominięte: {reason}"
+    "skipped": "{what}. Pominięte: {reason}",
+    "looked": "Strona sprawdzona, {changes, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+    "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron",
+    "lookedSame": "Strona sprawdzona, bez zmian"
   },
   "site": {
     "tabs": {
@@ -304,8 +312,6 @@
       "answers": "Odpowiedzi",
       "ai": "Co mówi AI"
     },
-    "noResult": "Nie ma jeszcze wyniku",
-    "noResultHelp": "Wynik pojawi się tu po pierwszym zakończonym pomiarze.",
     "businessTypes": {
       "local_service": "usługi lokalne",
       "national_service": "usługi w całym kraju",
@@ -806,7 +812,8 @@
     "statement_changed": "To stwierdzenie zmieniło się w międzyczasie. Odśwież stronę.",
     "answer_gone": "Tej odpowiedzi już nie ma. Odśwież stronę.",
     "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
-    "lookalikes_full": "Lista jest pełna, mieści 50 pozycji."
+    "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
+    "run_not_needed": "Strona była sprawdzana przed chwilą."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -974,6 +981,14 @@
     "own_found": {
       "name": "Strona znaleziona, ale niepodana",
       "what": "Odpowiedzi, przy których asystent znalazł Twoją stronę, ale nie podał jej jako źródła."
+    },
+    "page_words": {
+      "name": "Słowa na podstronie",
+      "what": "Ile słów widać bez JavaScriptu, a ile z nim."
+    },
+    "page_size": {
+      "name": "Rozmiar podstrony",
+      "what": "Rozmiar kodu HTML przed spakowaniem. Google czyta pierwsze 2 MB."
     }
   },
   "tools": {
@@ -1677,5 +1692,299 @@
     "notOurs": "Nie dotyczy Twojej firmy",
     "toCheck": "Do sprawdzenia",
     "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
+  },
+  "audit": {
+    "title": "Czy boty mogą przeczytać stronę",
+    "measured": "Zmierzone: {when}, {run}.",
+    "empty": "Nie ma jeszcze wyniku",
+    "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, czy boty asystentów mogą wejść na stronę i co z niej czytają.",
+    "verdict": {
+      "works": "Działa",
+      "partial": "Częściowo",
+      "gap": "Luka",
+      "needs_access": "Wymaga dostępu",
+      "none": "Nie sprawdzono"
+    },
+    "lead": {
+      "works": "Nie widać nic, co zatrzymuje boty. Pewność dadzą dopiero logi serwera.",
+      "partial": "Boty czytają stronę, ale nie całą albo nie wszystkie. Główna przeszkoda: {first}.",
+      "gap": "Asystenci nie mogą przeczytać tej strony. Główna przeszkoda: {first}.",
+      "needs_access": "Strona nie wpuściła naszej sondy, nawet jako przeglądarki. Czy wpuszcza boty, pokażą tylko logi serwera albo panel zapory.",
+      "none": "Za mało danych na ocenę. Czego nie udało się sprawdzić, jest na liście niżej."
+    },
+    "state": {
+      "good": "W porządku",
+      "wrong": "Do poprawy",
+      "maybe": "Do potwierdzenia",
+      "access": "Wymaga dostępu",
+      "unknown": "Nie sprawdzono",
+      "note": "Odnotowane"
+    },
+    "strength": {
+      "strong": "mocny wpływ",
+      "medium": "średni wpływ",
+      "cheap": "bez wpływu na ocenę"
+    },
+    "checksTitle": "Sprawdzenia",
+    "checksHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć dowód.",
+    "check": "Sprawdzenie",
+    "outcome": "Wynik",
+    "where": "Gdzie",
+    "wholeSite": "cała strona",
+    "onPages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
+    "nothingWrong": "Żadne sprawdzenie nie znalazło nic do poprawy.",
+    "showAll": "Pokaż też sprawdzenia bez uwag: {count}",
+    "showLess": "Pokaż tylko to, co wymaga uwagi",
+    "pagesTitle": "Podstrony",
+    "pagesHelp": "Co z każdej podstrony widzi bot, który nie uruchamia JavaScriptu.",
+    "page": "Podstrona",
+    "wordsPlain": "Słowa bez JavaScriptu",
+    "wordsJs": "Słowa z JavaScriptem",
+    "noData": "brak danych",
+    "botsTitle": "Boty",
+    "botsHelp": "Co mówi im robots.txt i jak serwer odpowiada, gdy pytamy pod ich nazwą. „Nie widać blokady” nie dowodzi, że prawdziwy bot wchodzi.",
+    "bot": "Bot",
+    "role": {
+      "training": "trenuje modele",
+      "search": "buduje wyszukiwarkę",
+      "visit": "wchodzi na prośbę człowieka"
+    },
+    "allowed": "wolno wejść",
+    "banned": "zakaz",
+    "rulesUnknown": "nie wiadomo",
+    "rulesColumn": "robots.txt",
+    "answerColumn": "Odpowiedź serwera",
+    "noBlock": "nie widać blokady",
+    "refusedWith": "odmowa, kod {status}",
+    "challenged": "prośba o potwierdzenie, że to człowiek",
+    "answeredWith": "kod {status}",
+    "notCheckedTitle": "Czego nie udało się sprawdzić",
+    "notCheckedHelp": "Brak wyniku nie znaczy, że jest dobrze.",
+    "always": {
+      "other_pages": "Podstrony, które nie zostały wybrane do badania.",
+      "previews": "Kopie testowe pod innymi domenami, na przykład podglądy u dostawcy hostingu."
+    },
+    "missing": {
+      "logs": "Potrzebne logi serwera.",
+      "cloudflare": "Potrzebny dostęp do panelu Cloudflare."
+    },
+    "changesTitle": "Zmiany na stronie",
+    "changesHelp": "Dziesięć ostatnich, które zauważyła aplikacja.",
+    "changed": {
+      "title": "Zmienił się tytuł: {page}",
+      "description": "Zmienił się opis: {page}",
+      "canonical": "Zmienił się adres kanoniczny: {page}",
+      "price": "Zmieniły się kwoty: {page}"
+    },
+    "before": "Było",
+    "after": "Jest",
+    "nothing": "brak",
+    "settledTitle": "Co to potwierdzi",
+    "settledBy": {
+      "another_measurement": "Następny pomiar.",
+      "browser_without_scripts": "Otwarcie podstrony w przeglądarce z wyłączonym JavaScriptem.",
+      "rich_results_test": "Test wyników z elementami rozszerzonymi w Google.",
+      "project_settings": "Ustawienia projektu Next.js."
+    },
+    "seen": "Co widać",
+    "details": {
+      "status": "Kod odpowiedzi",
+      "bots": "Których botów dotyczy",
+      "rules": "Reguły",
+      "places": "Sprawdzone miejsca z tym wynikiem",
+      "of": "Kogo dotyczy zakaz",
+      "files": "Adresy",
+      "count": "Ile",
+      "headings": "Brakujące nagłówki",
+      "amounts": "Brakujące kwoty",
+      "words": "Słowa bez JavaScriptu",
+      "all": "Słowa z JavaScriptem",
+      "kilobytes": "Największy rozmiar",
+      "blocked": "Zakaz dla Google-Extended"
+    },
+    "yes": "jest",
+    "no": "nie ma",
+    "everybody": "wszystkie boty",
+    "evidence": "Dowód",
+    "noEvidence": "Do tego wyniku nie ma jednej zapisanej odpowiedzi.",
+    "tool": {
+      "read_website": "Nasza sonda",
+      "page_visit": "Czytnik DataForSEO z innego miejsca",
+      "google_results": "Wyniki Google, DataForSEO"
+    },
+    "evidenceTool": "Skąd",
+    "evidenceAt": "Kiedy",
+    "evidenceAddress": "Adres",
+    "evidenceAgent": "Pod jaką nazwą",
+    "browser": "przeglądarka",
+    "kilobytes": "{size, number} kB",
+    "pageSheet": {
+      "about": "Stan z {when}",
+      "answer": "Odpowiedź serwera",
+      "unread": "Nie udało się przeczytać: {reason}.",
+      "leads": "Prowadzi do",
+      "title": "Tytuł",
+      "description": "Opis",
+      "canonical": "Adres kanoniczny",
+      "robots": "Znaczniki dla robotów",
+      "noRobots": "bez zakazów",
+      "headings": "Nagłówki",
+      "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
+      "types": "Dane strukturalne",
+      "words": "Słowa w naszej sondzie",
+      "amounts": "Kwoty bez JavaScriptu",
+      "size": "Rozmiar HTML",
+      "markdown": "Wersja w Markdownie",
+      "headers": "Nagłówki odpowiedzi",
+      "noHeaders": "Serwer nie wysłał żadnego z nagłówków, których szukamy.",
+      "remarks": "Uwagi do tej podstrony",
+      "noRemarks": "Żadne sprawdzenie nie ma uwag do tej podstrony."
+    },
+    "checks": {
+      "robots_unreadable": {
+        "name": "Plik robots.txt",
+        "what": "Bot zaczyna od tego pliku. Gdy serwer odpowiada na niego błędem, roboty Google i asystentów uznają, że nie wolno im wejść nigdzie."
+      },
+      "robots_blocks_bot": {
+        "name": "Reguły dla botów w robots.txt",
+        "what": "Bot, który ma w pliku własną grupę, czyta tylko ją i pomija reguły dla wszystkich. Usuń zakaz z jego grupy, jeśli ma czytać stronę."
+      },
+      "bot_refused": {
+        "name": "Odmowa dla botów",
+        "what": "Przeglądarka wchodzi, a ten sam adres pod nazwą bota dostaje odmowę albo prośbę o potwierdzenie, że jest człowiekiem. Robi to zwykle zapora albo CDN. Dopuść tam boty asystentów."
+      },
+      "real_bot_access": {
+        "name": "Wejścia prawdziwych botów",
+        "what": "Odpowiedź pod pożyczoną nazwą bota mówi tylko, że nie widać blokady. Zapora rozpoznaje boty po adresie, więc pewność dają dopiero logi serwera."
+      },
+      "cloudflare_training": {
+        "name": "Blokada botów w Cloudflare",
+        "what": "Strona stoi za Cloudflare. Czy blokada botów trenujących modele jest tam włączona, widać tylko w panelu. Taka blokada zatrzymuje też roboty Google i Bing."
+      },
+      "noindex": {
+        "name": "Zakaz pokazywania w wynikach",
+        "what": "Znacznik noindex w kodzie albo w nagłówku usuwa podstronę z wyszukiwarek, a asystenci szukają właśnie tam. Usuń go z podstron, które mają sprzedawać."
+      },
+      "snippet_blocked": {
+        "name": "Zakaz cytowania",
+        "what": "Strona zabrania pokazywania fragmentów swojego tekstu (nosnippet), więc odpowiedź AI nie może się na niej oprzeć."
+      },
+      "page_empty": {
+        "name": "Pusta strona bez JavaScriptu",
+        "what": "Bez uruchomienia skryptów na podstronie nie ma prawie nic. Większość botów asystentów skryptów nie uruchamia. Treść musi być w HTML, który wysyła serwer."
+      },
+      "same_everywhere": {
+        "name": "Ta sama strona pod każdym adresem",
+        "what": "Bez skryptów każda podstrona ma ten sam tytuł i adres kanoniczny, a część treści znika. Bot widzi jedną stronę zamiast wielu."
+      },
+      "content_needs_js": {
+        "name": "Treść widoczna tylko z JavaScriptem",
+        "what": "Tych nagłówków albo kwot nie ma w HTML, który wysyła serwer, więc większość botów asystentów ich nie zobaczy."
+      },
+      "fewer_words": {
+        "name": "Mniej tekstu bez JavaScriptu",
+        "what": "Bez skryptów jest ponad 10% słów mniej, ale wszystkie nagłówki są na miejscu. To może być treść albo na przykład okno zgody na ciasteczka."
+      },
+      "title": {
+        "name": "Tytuły podstron",
+        "what": "Każda podstrona potrzebuje własnego tytułu. Po nim wyszukiwarka i asystent poznają, o czym ona jest."
+      },
+      "description": {
+        "name": "Opisy podstron",
+        "what": "Każda podstrona powinna mieć własny opis w kodzie. Google i Bing często pokazują go pod tytułem."
+      },
+      "canonical": {
+        "name": "Adresy kanoniczne",
+        "what": "Adres kanoniczny mówi, pod którym adresem podstrona jest naprawdę. Powinien być na każdej i na każdej inny."
+      },
+      "canonical_differs": {
+        "name": "Adres kanoniczny wskazuje gdzie indziej",
+        "what": "Podstrona sama mówi, że właściwy adres jest inny. Wyszukiwarka pokaże wtedy tamten, a tę pominie."
+      },
+      "sitemap_missing": {
+        "name": "Mapa witryny",
+        "what": "Plik sitemap.xml podaje wyszukiwarkom listę podstron. Bez niego nowe i głęboko schowane podstrony trafiają do nich później."
+      },
+      "sitemap_unlisted": {
+        "name": "Mapa witryny w robots.txt",
+        "what": "Linia „Sitemap:” w robots.txt pokazuje mapę każdemu botowi, także temu, któremu nikt jej nie zgłosił."
+      },
+      "sitemap_route_missing": {
+        "name": "Podstrony spoza mapy witryny",
+        "what": "Tych badanych podstron nie ma w mapie, choć powinny w niej być."
+      },
+      "hreflang_missing": {
+        "name": "Powiązanie wersji językowych",
+        "what": "Strona ma kilka języków, a podstrony nie wskazują swoich odpowiedników (hreflang). Klient może dostać wersję w złym języku."
+      },
+      "soft_404": {
+        "name": "Odpowiedź na adres, którego nie ma",
+        "what": "Pod zmyślonym adresem serwer powinien odpowiedzieć kodem 404 albo 410. Inny kod myli wyszukiwarkę: zbiera puste podstrony."
+      },
+      "no_https": {
+        "name": "Przejście na HTTPS",
+        "what": "Adres zaczynający się od http:// powinien od razu prowadzić na https://."
+      },
+      "redirect_chain": {
+        "name": "Przekierowania",
+        "what": "Stary adres powinien prowadzić do nowego jednym stałym przekierowaniem (301 albo 308). Kilka po kolei albo tymczasowe gubią boty."
+      },
+      "two_addresses": {
+        "name": "Adres z www i bez www",
+        "what": "Oba warianty powinny kończyć się pod jednym adresem. Inaczej strona istnieje dwa razy."
+      },
+      "resources_blocked": {
+        "name": "Zablokowane skrypty, style i obrazy",
+        "what": "Robots.txt zabrania Google albo Bing pobrać pliki, z których składa się strona, więc widzą ją w kawałkach."
+      },
+      "html_size": {
+        "name": "Rozmiar strony",
+        "what": "Google czyta pierwsze 2 MB kodu podstrony, reszty nie widzi. Uwaga pojawia się od 1,5 MB."
+      },
+      "wp_noindex_everywhere": {
+        "name": "WordPress: proszenie wyszukiwarek o pominięcie",
+        "what": "Zakaz jest na każdej badanej podstronie. W WordPressie włącza go jedno pole w Ustawieniach, w części Czytanie, często zapomniane po budowie strony."
+      },
+      "wp_two_firms": {
+        "name": "WordPress: dwa opisy firmy w danych",
+        "what": "Dwie wtyczki opisują firmę osobno w danych strukturalnych, więc wygląda to jak dwie firmy. Zostaw jedną."
+      },
+      "wp_data_by_script": {
+        "name": "WordPress: dane strukturalne ze skryptu",
+        "what": "W HTML nie ma danych strukturalnych, a strona ładuje Menedżera tagów. Jeśli dodaje je on, boty bez JavaScriptu ich nie widzą."
+      },
+      "wp_sitemap_noise": {
+        "name": "WordPress: śmieci w mapie witryny",
+        "what": "Mapa prowadzi do plików, tagów, załączników, przekierowań albo podstron z zakazem. Wyłącz te typy we wtyczce SEO."
+      },
+      "wp_consent_wall": {
+        "name": "WordPress: treść za oknem zgody",
+        "what": "Bez zgody na ciasteczka na podstronie prawie nie ma tekstu. Bot zgody nie kliknie."
+      },
+      "next_metadata_in_body": {
+        "name": "Next.js: tytuł poza nagłówkiem strony",
+        "what": "GPTBot dostaje tytuł, opis albo adres kanoniczny w treści strony, a Bingbot w nagłówku. Dopisz boty asystentów do ustawienia htmlLimitedBots."
+      },
+      "next_internal_host": {
+        "name": "Next.js: adres roboczy w kodzie",
+        "what": "Kod podaje wyszukiwarkom adres z komputera programisty albo z podglądu. Zwykle brakuje ustawienia metadataBase."
+      },
+      "test_copy": {
+        "name": "Kopia testowa w Google",
+        "what": "Google pokazuje roboczą kopię strony, która konkuruje z prawdziwą. Zamknij ją hasłem."
+      },
+      "google_extended": {
+        "name": "Google-Extended w robots.txt",
+        "what": "Ta reguła decyduje o trenowaniu Gemini i o jego odpowiedziach poza wyszukiwarką. Nie wpływa na AI Overview, na AI Mode ani na wynik tego etapu."
+      },
+      "llms": {
+        "name": "Pliki llms.txt",
+        "what": "Dodatek, którego żaden duży asystent nie potwierdził jako źródła. Odnotowujemy, nie oceniamy."
+      },
+      "markdown": {
+        "name": "Podstrony w Markdownie",
+        "what": "Dodatek dla narzędzi, które czytają zwykły tekst. Odnotowujemy, nie oceniamy."
+      }
+    }
   }
 }

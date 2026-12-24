@@ -7,7 +7,7 @@ import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, read
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { AGENTS } from "./agents";
 import { BOTS, checksOf, isNoise, listedIn } from "./checks";
-import { AUDIT_CODES, type AuditCode } from "./codes";
+import { AUDIT_CODES, SETTLED_BY } from "./codes";
 import { materialOf } from "./material";
 import { amountsIn } from "./page-facts";
 import { factsOf, keepProbe, type ProbeFacts } from "./probe";
@@ -169,9 +169,6 @@ const renderPages = (needs: string[]): StepDefinition => ({
 
 /** Whether a bot can come in and read: the third of the five things that have to work. */
 export const FETCH = 3;
-/** What would settle what was only guessed. */
-export const SETTLED_BY: Partial<Record<AuditCode, "browser_without_scripts" | "rich_results_test" | "project_settings">> = { fewer_words: "browser_without_scripts", wp_consent_wall: "browser_without_scripts", wp_data_by_script: "rich_results_test", next_metadata_in_body: "project_settings" };
-
 const judgeAccess: StepDefinition = {
   key: "judge_access",
   needs: ["probe_site", "render_pages"],

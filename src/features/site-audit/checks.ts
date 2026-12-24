@@ -44,6 +44,22 @@ const isPage = ({ got, facts }: Route): boolean => !!got && !got.problem && !got
 const asks = (all: Directives[], wanted: (ask: string) => boolean) => all.filter(({ asks: said }) => said.some(wanted)).map(({ of }) => of);
 const same = (a: string, b: string) => a.replace(/\/$/, "") === b.replace(/\/$/, "");
 
+/** What robots.txt says; `state` is null when nobody could read it. */
+function rulesOf({ robots: file }: Material) {
+  const state = file && (file.status !== null || !file.problem) ? robotsState(file.status, file.text) : null;
+  const rules = state === "read" ? parseRobots(file!.text) : { groups: [], sitemaps: [] };
+  const blocks = (token: string, url: string) => state === "read" && !accessOf(rules, token, new URL(url).pathname + new URL(url).search).allowed;
+  return { file, state, rules, blocks };
+}
+/** The studied pages robots.txt closes to a bot; null when its rules are not known. */
+export function closedTo(m: Material, bot: Bot): string[] | null {
+  const { state, blocks } = rulesOf(m);
+  if (!state || state === "html") return null;
+  return m.routes.filter(({ url }) => state === "stops" || blocks(bot, url)).map(({ address }) => address);
+}
+/** Turned away with a refusal or with the question whether it is human. */
+export const refused = ({ status, challenge }: Got) => challenge || [401, 403, 429].includes(status ?? 0);
+
 /** Everything stage 3 asks, answered from what one run stored. What was not read is unknown, never good and never wrong. */
 export function checksOf(m: Material): Check[] {
   const found: Check[] = [];
@@ -58,10 +74,7 @@ export function checksOf(m: Material): Check[] {
   };
 
   // robots.txt
-  const file = m.robots;
-  const state = file && (file.status !== null || !file.problem) ? robotsState(file.status, file.text) : null;
-  const rules = state === "read" ? parseRobots(file!.text) : { groups: [], sitemaps: [] };
-  const blocks = (token: string, url: string) => state === "read" && !accessOf(rules, token, new URL(url).pathname + new URL(url).search).allowed;
+  const { file, state, rules, blocks } = rulesOf(m);
   if (!state) say("robots_unreadable", "unknown", "strong");
   else say("robots_unreadable", state === "stops" || state === "html" ? "wrong" : "good", state === "html" ? "medium" : "strong", { rawId: file!.rawId, details: { status: file!.status ?? 0 } });
   if (state !== "read" && state !== "none") say("robots_blocks_bot", "unknown", "strong");
@@ -76,7 +89,6 @@ export function checksOf(m: Material): Check[] {
   say("google_extended", state === "read" || state === "none" ? "note" : "unknown", "cheap", { details: { blocked: Number(home ? blocks("Google-Extended", home.url) : false) } });
 
   // Who is let in
-  const refused = ({ status, challenge }: Got) => challenge || [401, 403, 429].includes(status ?? 0);
   const browserIn = !!home && isPage(home);
   const kept = m.bots.filter(({ got }) => refused(got));
   if (!browserIn || !m.bots.length) say("bot_refused", "unknown", "strong");
@@ -191,14 +203,14 @@ export function verdictOf(m: Material, checks: Check[]): { verdict: StageVerdict
   const is = (code: AuditCode) => checks.find((one) => one.code === code)?.state === "wrong";
   if (!home?.got || (home.got.status === null && !home.got.challenge)) return { verdict: null, first: null };
   // Our own visit was refused as well: whether the bots get in, only the owner can see.
-  if (home.got.challenge || [401, 403, 429].includes(home.got.status ?? 0)) return { verdict: "needs_access", first: "real_bot_access" };
+  if (refused(home.got)) return { verdict: "needs_access", first: "real_bot_access" };
   if (home.got.status !== 200) return { verdict: null, first: null };
   const onHome = (code: AuditCode) => is(code) && checks.find((one) => one.code === code)!.routes.includes(home.address);
   const blocked = checks.find((one) => one.code === "robots_blocks_bot");
-  const refused = checks.find((one) => one.code === "bot_refused");
+  const turnedAway = checks.find((one) => one.code === "bot_refused");
   const search = BOTS.filter(({ role }) => role === "search").map(({ token }) => token);
   const stopped = (check: Check | undefined) => (check?.state === "wrong" ? (check.details.bots as string[]) : []);
-  const closed = new Set([...(blocked?.routes.includes(home.address) ? stopped(blocked) : []), ...stopped(refused)]);
+  const closed = new Set([...(blocked?.routes.includes(home.address) ? stopped(blocked) : []), ...stopped(turnedAway)]);
   const gaps: [AuditCode, boolean][] = [
     ["robots_unreadable", is("robots_unreadable") && checks.find((one) => one.code === "robots_unreadable")!.strength === "strong"],
     ["robots_blocks_bot", search.every((bot) => closed.has(bot)) && is("robots_blocks_bot")], ["bot_refused", search.every((bot) => closed.has(bot))],

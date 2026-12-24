@@ -9,13 +9,22 @@ import { queueOf } from "./steps";
 
 type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknown>; questionSetId?: string | null };
 
-/** Stores a run and gives it to the worker, both or neither. One run of a kind at a time for a site. */
-export async function startRun(boss: PgBoss, start: Start): Promise<Result<{ runId: string }>> {
+/**
+ * Stores a run and gives it to the worker, both or neither. One run of a kind at a time for a site.
+ * `unless`: asked while nobody else can start one with it for this site; true starts nothing.
+ */
+export async function startRun(boss: PgBoss, start: Start, unless?: (tx: Tx) => Promise<boolean>): Promise<Result<{ runId: string }>> {
   if (start.kind === "test" && !testRunsAllowed()) return { ok: false, error: "test_run_refused" };
   // The worker makes a queue for every kind that has steps.
   if (!(await boss.getQueue(queueOf(start.kind)))) return { ok: false, error: "run_without_steps" };
   try {
-    return await db.transaction((tx) => queueRun(tx, boss, start));
+    return await db.transaction(async (tx) => {
+      if (unless) {
+        await tx.select({ id: site.id }).from(site).where(eq(site.id, start.siteId)).for("no key update");
+        if (await unless(tx)) return { ok: false, error: "run_not_needed" };
+      }
+      return queueRun(tx, boss, start);
+    });
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, error: "run_under_way" };
     throw error;

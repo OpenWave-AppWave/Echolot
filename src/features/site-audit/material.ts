@@ -65,6 +65,6 @@ export async function materialOf(siteId: string, runId: string) {
     markdown: rows.filter(({ kind }) => kind === "markdown" || kind === "accept").map((row) => ({ address: row.address, got: gotOf(row) })),
     copies: search ? { hosts: (search.facts as { hosts: string[] }).hosts, rawId: search.rawResponseId } : null,
   };
-  const proofs = new Map<string, Proof>(rows.flatMap((row) => (row.rawResponseId ? [[row.rawResponseId, { tool: row.kind === "search" ? "google_results" : FROM_PROVIDER.includes(row.kind) ? "page_visit" : "read_website", measuredAt: row.at, parameters: { address: row.address, how: row.kind, agent: row.agent } }] as const] : [])));
+  const proofs = new Map<string, Proof>(rows.flatMap((row) => (row.rawResponseId ? [[row.rawResponseId, { tool: row.kind === "search" ? "google_results" : FROM_PROVIDER.includes(row.kind) ? "page_visit" : "read_website", measuredAt: row.at, parameters: { url: row.finalAddress ?? (row.address.startsWith("/") ? new URL(row.address, about.displayUrl).href : about.displayUrl), how: row.kind, agent: row.agent } }] as const] : [])));
   return { material, proofs, pageIds: new Map(pages.map(({ id, address }) => [address, id])), rows };
 }

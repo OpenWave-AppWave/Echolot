@@ -41,3 +41,6 @@ export async function dropOldAnswers(atOnce = 1000) {
     if ((rowCount ?? 0) < atOnce) return;
   }
 }
+
+/** Forgets when a website was asked last: after a day it holds nobody back. */
+export const dropOldTurns = () => db.execute(sql`delete from website_turn where at < now() - interval '1 day'`);

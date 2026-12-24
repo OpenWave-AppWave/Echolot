@@ -5,3 +5,6 @@ export const AUDIT_CODES = [
   "wp_noindex_everywhere", "wp_two_firms", "wp_data_by_script", "wp_sitemap_noise", "wp_consent_wall", "next_metadata_in_body", "next_internal_host", "test_copy", "google_extended", "llms", "markdown",
 ] as const;
 export type AuditCode = (typeof AUDIT_CODES)[number];
+
+/** What would settle what was only guessed. */
+export const SETTLED_BY: Partial<Record<AuditCode, "browser_without_scripts" | "rich_results_test" | "project_settings">> = { fewer_words: "browser_without_scripts", wp_consent_wall: "browser_without_scripts", wp_data_by_script: "rich_results_test", next_metadata_in_body: "project_settings" };

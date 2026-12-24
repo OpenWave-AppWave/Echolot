@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { questionSet, run, runEvent, runPlan, runStep, site, siteSource } from "@/platform/db/schema";
+import { questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
 import { type FlowRow, flowRows } from "./flow";
 import { lastWorkerReport } from "./status";
 
@@ -59,6 +59,26 @@ const eventsWithNames = () =>
     .leftJoin(runStep, eq(runStep.id, runEvent.runStepId));
 export type FlowEvent = Awaited<ReturnType<typeof eventsWithNames>>[number];
 
-/** The last things that happened for a site, the newest first; `stepIds`: only in these steps. */
+/**
+ * The last things that happened for a site, the newest first; `stepIds`: only in these steps. Of a look, which every visit
+ * starts, only the changes it found: `lastLook` says the rest in one sentence.
+ */
 export const recentEvents = (siteId: string, limit: number, stepIds?: string[]) =>
-  eventsWithNames().where(and(eq(runEvent.siteId, siteId), stepIds && inArray(runEvent.runStepId, stepIds))).orderBy(desc(runEvent.id)).limit(limit);
+  eventsWithNames().where(and(eq(runEvent.siteId, siteId), stepIds ? inArray(runEvent.runStepId, stepIds) : or(isNull(run.kind), ne(run.kind, "drift"), eq(runEvent.type, "site_changed")))).orderBy(desc(runEvent.id)).limit(limit);
+
+/** The last look at the website that ended: when, how many changes it found, and how many of its pages did not open. */
+export async function lastLook(siteId: string) {
+  const [last] = await db
+    .select({
+      id: runEvent.id, at: runEvent.at,
+      changes: sql<number>`(select count(*)::int from ${runEvent} e where e.run_id = ${run.id} and e.type = 'site_changed')`,
+      pages: db.$count(siteProbe, eq(siteProbe.runId, run.id)),
+      closed: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), or(isNull(siteProbe.statusCode), ne(siteProbe.statusCode, 200)))),
+    })
+    .from(runEvent)
+    .innerJoin(run, eq(run.id, runEvent.runId))
+    .where(and(eq(runEvent.siteId, siteId), eq(run.kind, "drift"), eq(runEvent.type, "run_finished"), eq(runEvent.code, "done")))
+    .orderBy(desc(runEvent.id))
+    .limit(1);
+  return last ?? null;
+}
