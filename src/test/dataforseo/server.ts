@@ -27,6 +27,8 @@ export type Behaviour = {
   /** The same for the free questions: the balance and the lists of tasks. */
   slowFreeMs?: number;
   once?: boolean;
+  /** Only requests with this in their path. */
+  of?: string;
   /** The list of tasks does not show tags, or nothing at all. */
   list?: "no_tags" | "empty" | "fails";
 };
@@ -48,6 +50,12 @@ const PATHS: Record<string, string> = {
   "domain_analytics/whois/overview": "domain_age",
   "business_data/business_listings/search": "listings",
   "dataforseo_labs/google/competitors_domain": "site_competitors",
+  "dataforseo_labs/google/keyword_overview": "phrase_overview",
+  "dataforseo_labs/google/keyword_ideas": "phrase_ideas",
+  "serp/google/autocomplete": "phrase_suggestions",
+  "keywords_data/dataforseo_trends/explore": "phrase_trend",
+  "ai_optimization/ai_keyword_data/keywords_search_volume": "ai_volume",
+  "ai_optimization/ai_keyword_data/locations_and_languages": "ai_volume_places",
 };
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { cost: number; result: Record<string, unknown>[] };
 
@@ -93,6 +101,16 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if (name === "site_phrases" || name === "site_competitors") first.target = data.target;
     if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()) };
     const items = first.items as Record<string, unknown>[];
+    if (["phrase_overview", "ai_volume", "phrase_trend"].includes(name)) {
+      const phrases = data.keywords as string[];
+      // A phrase of five words or more is one the provider has no data for.
+      if (name !== "phrase_trend") first.items = phrases.filter((one) => one.split(" ").length < 5).map((keyword) => ({ ...items[0], keyword }));
+      else {
+        Object.assign(first, { keywords: phrases, location_code: data.location_code });
+        for (const part of items[0].data as { values: number[] }[]) part.values = phrases.map((_, i) => 100 - 10 * i);
+      }
+      if (name !== "phrase_trend") first.items_count = (first.items as unknown[]).length;
+    }
     if (name === "page_text") {
       const read = readAs(String(data.url), data.enable_javascript === true);
       Object.assign(items[0], { fetch_time: stamp(Date.now()), ...(read && { status_code: read.status, page_as_markdown: read.text, page_content: null }) });
@@ -154,7 +172,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if (route.endsWith("/tasks_ready")) return free(behaviour.hold ? [] : tasks.filter((task) => task.endpoint === prefix && !task.collected).map(({ id, tag }) => ({ id, tag })));
 
     log.push({ path: route, tags: posted.map((one) => String(one.tag)) });
-    const now = behaviour;
+    const now = behaviour.of && !route.includes(behaviour.of) ? {} : behaviour;
     if (now.once) behaviour = {};
     mostOpen = Math.max(mostOpen, ++open);
     response.on("close", () => open--);

@@ -1,6 +1,6 @@
 import type { FactSource, FactType } from "@/platform/db/schema";
 import { compared, hoursIn, namesDay, namesMoney, type Price, priceIn, timeIn, timesCompared } from "./terms";
-import { evened, loose, numbersIn } from "./text";
+import { evened, loose, numbersIn } from "@/lib/text";
 
 /** A fact as the register is computed from it. */
 export type RegisterFact = { id: string; type: FactType; subject: string | null; value: string; quote: string | null; source: FactSource; address: string | null; confirmedAt: Date | null };

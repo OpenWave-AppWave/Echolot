@@ -2,7 +2,7 @@ import { z } from "zod";
 import { BUSINESS_TYPES, FACT_TYPES, type FactType, GENDERS, VOICES } from "@/platform/db/schema";
 import type { Question } from "@/platform/providers/openrouter";
 import { priceIn } from "./terms";
-import { evened, numbersIn, stands, wordsOf } from "./text";
+import { evened, numbersIn, stands, wordsOf } from "@/lib/text";
 
 // What the model is asked about a website, and what code lets through. A person confirms the rest.
 

@@ -1,1 +1,1 @@
-export {};
+export { Questions } from "./ui/questions";

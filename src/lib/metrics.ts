@@ -26,6 +26,14 @@ export const METRICS = {
   firm_maps: { unit: "count" },
   firm_phrases: { unit: "count" },
   listing_rating: { unit: "stars" },
+  /** Of a question set: questions of one basket. */
+  set_questions: { unit: "count" },
+  /** Different questions of customers that are known. */
+  bank_questions: { unit: "count" },
+  /** Median of the last 12 months, for the whole country, as Google Ads counts searches. */
+  phrase_demand: { unit: "count" },
+  /** An estimate of the provider, made of questions in Google; nobody measured it in the assistants. */
+  ai_demand: { unit: "count" },
 } as const satisfies Record<string, { unit: "usd" | "count" | "stars" }>;
 
 /** An amount as its provider charges it: a single call may cost a fraction of a cent. */

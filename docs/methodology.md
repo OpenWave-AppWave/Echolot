@@ -25,6 +25,21 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - What a language model proposes about the firm is a proposal until a person confirms it.
 - Competitors are the firms that Google shows for the services, with the count of searches where each one appeared.
 
+## Which questions are asked
+
+- A set has 15 to 20 questions: 4 or 5 name the firm, 7 to 9 look for a firm without naming ours, 4 to 6 ask about the
+  service. At least two ask for a price. A question that looks for a firm and has our name or a competitor's in it is
+  refused: it would give the answer away.
+- Every question shows its source: a phrase people type in Google, a question from "People also ask", a search
+  suggestion, the firm's profile, a customer, or the team. A language model only words questions from these sources; code
+  drops a question without one, or with a number the source does not have. A question reworded into another one becomes
+  the team's. Without a model the wording comes from patterns, and the page says so.
+- Demand is the median of the last 12 months for the whole country, as Google Ads counts it. A month far from the others
+  is marked and does not move it. Fewer than six months is "no data".
+- The volume of questions to assistants is an estimate by the data provider. Where it has none for a country, the page says
+  so; the number of another country is never shown.
+- Questions outside the set stay in a bank. Two forms of one question are one entry.
+
 ## How answers are measured
 
 - The set of questions is approved once and frozen. A changed set is a new version; versions are never mixed.

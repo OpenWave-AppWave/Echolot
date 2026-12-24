@@ -4,7 +4,7 @@ import { linksOf, platformOf, problemOf, structuredData, titleOf } from "./html"
 import { pageText } from "./page-text";
 import { contradictions, dataDiffers, ownerQuestions } from "./register";
 import { chooseRoutes, kindOf, sitemapOf, sitemapsIn } from "./routes";
-import { evened, numbersIn, sentencesOf, stands } from "./text";
+import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
 
 type PageAnswer = Parameters<typeof pageText>[0];
 const answer = (item: object) => ({ state: "done", result: [{ items: [item] }] }) as unknown as PageAnswer;

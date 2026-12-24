@@ -1,0 +1,276 @@
+{
+  "cost": 0.0115,
+  "result": [
+    {
+      "se_type": "google",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 3,
+      "seed_keywords": [],
+      "items_count": 3,
+      "items": [
+        {
+          "se_type": "google",
+          "keyword": "odkamienianie ekspresu",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": 1.1,
+            "search_volume": 320,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 320
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 320
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 320
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": null,
+            "keyword_difficulty": 21,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "informational",
+            "foreign_intent": null
+          }
+        },
+        {
+          "se_type": "google",
+          "keyword": "jak często odkamieniać ekspres",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": null,
+            "search_volume": 110,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 110
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 110
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": null,
+            "keyword_difficulty": 21,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "informational",
+            "foreign_intent": null
+          }
+        },
+        {
+          "se_type": "google",
+          "keyword": "serwis ekspresów do kawy",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": 4.4,
+            "search_volume": 210,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 210
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 210
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 210
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": "naprawa ekspresu",
+            "keyword_difficulty": 21,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "commercial",
+            "foreign_intent": null
+          }
+        }
+      ]
+    }
+  ]
+}

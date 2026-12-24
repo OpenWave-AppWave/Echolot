@@ -15,7 +15,7 @@ import { proposalsOf, propose, proposedBy } from "./proposal";
 import { contentOf, keepText, keepVisit, type Packed, packed, readingsOf, readText, SITEMAP_BYTES, siteOf, usable, visit, visited } from "./readings";
 import { contradictions, dataDiffers, type RegisterFact } from "./register";
 import { chooseRoutes, SITEMAP_ROWS, sitemapOf, sitemapsIn } from "./routes";
-import { sentencesOf, wordsOf } from "./text";
+import { sentencesOf, wordsOf } from "@/lib/text";
 
 /** Sitemaps read from an index: a big website has hundreds, and eight pages are wanted. */
 const CHILD_SITEMAPS = 5;

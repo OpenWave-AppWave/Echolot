@@ -30,7 +30,8 @@
       "cycle": "kolejny pomiar",
       "monthly": "pomiar miesięczny",
       "drift": "kontrola zmian",
-      "test": "przebieg testowy"
+      "test": "przebieg testowy",
+      "questions": "zbieranie pytań"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -40,7 +41,11 @@
       "read_pages": "Czytanie podstron",
       "read_facts": "Wypisywanie faktów",
       "build_register": "Szukanie sprzeczności",
-      "read_market": "Sprawdzanie rynku"
+      "read_market": "Sprawdzanie rynku",
+      "read_suggestions": "Czytanie podpowiedzi Google",
+      "read_demand": "Sprawdzanie, czego ludzie szukają",
+      "read_questions": "Zbieranie pytań z Google",
+      "propose_set": "Układanie zestawu pytań"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -121,7 +126,9 @@
       "website_unreadable": "strona odpowiada w nieznanej postaci",
       "redirect_loop": "strona przekierowuje bez końca",
       "reader_refused": "strona nie wpuściła naszego czytnika",
-      "page_broken": "strona odpowiedziała błędem"
+      "page_broken": "strona odpowiedziała błędem",
+      "no_services": "w profilu nie ma żadnej usługi",
+      "profile_not_confirmed": "profil firmy nie jest potwierdzony"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -260,7 +267,8 @@
       "label": "Części strony",
       "overview": "Przegląd",
       "data": "Skąd są dane",
-      "settings": "Ustawienia"
+      "settings": "Ustawienia",
+      "questions": "Pytania"
     },
     "noResult": "Nie ma jeszcze wyniku",
     "noResultHelp": "Wynik pojawi się tu po pierwszym zakończonym pomiarze.",
@@ -752,7 +760,14 @@
     "pages_elsewhere": "Wpisz tylko podstrony tej strony, na przykład /oferta.",
     "pages_too_many": "Zostaw najwyżej 8 podstron razem ze stroną główną.",
     "fact_incomplete": "Uzupełnij fakt, miejsce zapisu i datę.",
-    "fact_changed": "Ten fakt zmienił się w międzyczasie. Odśwież stronę."
+    "fact_changed": "Ten fakt zmienił się w międzyczasie. Odśwież stronę.",
+    "set_changed": "Ktoś w międzyczasie zmienił ten zestaw. Odśwież stronę.",
+    "set_breaks_rules": "Zestaw nie spełnia jeszcze zasad. Popraw to, co jest na liście.",
+    "question_empty": "Wpisz pytanie słowami.",
+    "topic_gone": "Tego pytania już nie ma w banku. Odśwież stronę.",
+    "profile_not_confirmed": "Najpierw sprawdź i zapisz profil firmy.",
+    "paste_too_long": "Wklej naraz najwyżej 500 pytań i 50 000 znaków.",
+    "bank_full": "Bank jest pełny, mieści 3000 pytań."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -836,6 +851,22 @@
     "listing_rating": {
       "name": "Ocena wizytówki",
       "what": "Średnia ocen w Google, w skali do 5."
+    },
+    "set_questions": {
+      "name": "Pytania w grupie",
+      "what": "Ile pytań zestawu należy do tej grupy."
+    },
+    "bank_questions": {
+      "name": "Bank pytań",
+      "what": "Ile różnych pytań klientów zna aplikacja. Dwie formy jednego pytania liczą się raz."
+    },
+    "phrase_demand": {
+      "name": "Wyszukiwania miesięcznie",
+      "what": "Mediana miesięczna w całym kraju z ostatniego roku (najwyżej 12, najmniej 6 miesięcy), według Google Ads. Jeden nietypowy miesiąc jej nie zmienia."
+    },
+    "ai_demand": {
+      "name": "Pytania do asystentów miesięcznie",
+      "what": "Pytania do asystentów to szacunek DataForSEO na podstawie pytań z Google, a nie liczba zmierzona u asystentów."
     }
   },
   "tools": {
@@ -953,9 +984,11 @@
     "goOn": "Dokończ profil",
     "unfinished": "Profil czeka na sprawdzenie",
     "questions": "Dalej: pytania",
-    "questionsWhy": "Ta wersja aplikacji nie układa jeszcze pytań.",
     "seeNext": "Zobacz następny krok",
-    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google."
+    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google.",
+    "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
+    "audit": "Dalej: audyt zero",
+    "auditWhy": "Ta wersja aplikacji nie robi jeszcze audytu zero."
   },
   "reading": {
     "title": "Co przeczytaliśmy",
@@ -1150,5 +1183,133 @@
     },
     "more": "Strona podaje jeszcze {count, number}, są w rejestrze faktów.",
     "missing": "Na przeczytanych podstronach nie ma: {what}."
+  },
+  "questions": {
+    "title": "Pytania klientów",
+    "intro": "Aplikacja sprawdzi, czego ludzie szukają i o co pytają w związku z Twoimi usługami, i zaproponuje od 15 do 20 pytań. Będziemy je zadawać asystentom przy każdym pomiarze.",
+    "collect": "Zbierz pytania",
+    "collectAgain": "Zbierz pytania jeszcze raz",
+    "starting": "Zaczynamy zbierać pytania",
+    "expect": "Zwykle do 3 minut. Możesz zamknąć tę kartę i wrócić później.",
+    "cost": "To płatne odczyty w DataForSEO i jedno zapytanie do modelu językowego. Koszt zobaczysz w ustawieniach narzędzi.",
+    "noServices": "Najpierw dodaj usługi w ustawieniach strony. Z nich powstają pytania.",
+    "toSettings": "Otwórz ustawienia",
+    "draft": "Wersja {version, number}: do zatwierdzenia",
+    "approved": "Wersja {version, number}: zatwierdzona {when}",
+    "draftHelp": "Popraw pytania tak, jak zadaje je klient. Każde pokazuje, skąd się wzięło.",
+    "approvedHelp": "Te pytania zadajemy przy każdym pomiarze. Nie da się ich zmienić, żeby wyniki można było porównać.",
+    "versions": "Zmiana pytań tworzy wersję {next, number}. Wyników wersji {version, number} i {next, number} nie porównamy ze sobą.",
+    "patterns": "Pytania ułożyła aplikacja według wzorów, bo model językowy nie odpowiedział albo nie jest podłączony. Popraw ich brzmienie albo zbierz pytania jeszcze raz.",
+    "baskets": {
+      "brand": "O firmie",
+      "buying": "Zakupowe",
+      "informational": "Informacyjne"
+    },
+    "basketHelp": {
+      "brand": "Z nazwą firmy. Sprawdzają, co asystent o niej wie.",
+      "buying": "Klient szuka firmy i nie zna Twojej. Bez nazwy firmy.",
+      "informational": "Klient chce się czegoś dowiedzieć przed zakupem."
+    },
+    "basketCount": "{name}: {count, number} (ma być od {least, number} do {most, number})",
+    "basketEmpty": "W tej grupie nie ma jeszcze pytań",
+    "textOf": "Pytanie {code}",
+    "kindOf": "Grupa pytania {code}",
+    "remove": "Usuń",
+    "removeOf": "Usuń pytanie {code}",
+    "add": "Dodaj pytanie",
+    "addTo": "Dodaj pytanie: {name}",
+    "serviceOf": "Usługa w pytaniu {code}",
+    "noService": "bez konkretnej usługi",
+    "sources": {
+      "phrase": "Fraza z Google: {text}",
+      "people_also_ask": "Pytanie z Google: {text}",
+      "autocomplete": "Podpowiedź Google: {text}",
+      "profile": "Z profilu firmy: {text}",
+      "customer": "Pytanie od klienta: {text}",
+      "team": "Dodane przez zespół"
+    },
+    "demand": "Wyszukiwania miesięcznie, {country}: {median, number}. To mediana z {months, number} mies., Google Ads, odczyt {when}",
+    "odd": "Nietypowy miesiąc: {months}. Mediana go nie podnosi.",
+    "noDemand": "za mało danych o liczbie wyszukiwań",
+    "save": "Zapisz zmiany",
+    "saved": "Zmiany zapisane",
+    "unsaved": "Masz niezapisane zmiany.",
+    "approve": "Zatwierdź pytania",
+    "approvedToast": "Pytania zatwierdzone",
+    "approveHelp": "Zatwierdzenie zapisuje tę wersję na stałe. Niczego jeszcze nie mierzy.",
+    "undo": "Odrzuć niezapisane zmiany",
+    "newVersion": "Zmień pytania",
+    "drop": "Odrzuć wersję {version, number}",
+    "dropped": "Obowiązuje poprzednia wersja",
+    "toFix": "Do poprawy przed zatwierdzeniem: {count, number}",
+    "good": "Dobrze wiedzieć",
+    "rules": {
+      "size": "Pytań jest {count, number}. Ma być od 15 do 20.",
+      "share": "{name}: {count, number}. Ma być od {least, number} do {most, number}.",
+      "too_long": "{code}: pytanie ma ponad 500 znaków, asystent go nie przyjmie.",
+      "empty": "{code}: pytanie jest puste.",
+      "twice": "{code} pyta o to samo co {what}.",
+      "brand_in_buying": "{code} zawiera nazwę firmy. Taki wynik niczego nie powie, bo asystent dostał odpowiedź w pytaniu.",
+      "no_brand": "{code} jest w grupie „O firmie”, a nie ma w nim nazwy firmy.",
+      "price": "Pytań o cenę jest {count, number}. Potrzebne są co najmniej 2.",
+      "comparison": "Żadne pytanie nie porównuje firmy z konkurentem. Konkurentów dodasz w ustawieniach strony.",
+      "service": "Żadne pytanie nie dotyczy usługi: {what}.",
+      "maybe_brand": "{code}: jedno ze słów może być nazwą firmy. Sprawdź, czy to zwykłe słowo.",
+      "personal": "{code}: w pytaniu jest adres e-mail albo telefon. Usuń go.",
+      "rival_in_buying": "{code} zawiera nazwę konkurenta. Asystent dostałby go w pytaniu i wynik niczego by nie powiedział."
+    },
+    "bank": "Bank pytań: {count, number}",
+    "bankHelp": "Wszystkie znalezione i dodane pytania. Te spoza zestawu przydadzą się przy treściach na stronę.",
+    "bankEmpty": "Bank jest pusty",
+    "bankEmptyHelp": "Pojawią się tu pytania z Google i te, które wkleisz niżej.",
+    "bankMore": "Pokaż kolejne ({count, number})",
+    "subjectOf": "Temat pytania: {question}",
+    "subjects": {
+      "price": "cena",
+      "problems": "problemy",
+      "comparisons": "porównanie",
+      "reviews": "opinie",
+      "lists": "ranking",
+      "other": "inny"
+    },
+    "use": "Dodaj do zestawu",
+    "useOf": "Dodaj do zestawu: {question}",
+    "used": "W zestawie",
+    "paste": "Wklej pytania od klientów",
+    "pasteHelp": "Jedno w wierszu, na przykład z e-maili i rozmów. Bez nazwisk, adresów i telefonów.",
+    "pasteLabel": "Pytania od klientów",
+    "pasteButton": "Dodaj do banku",
+    "pasted": "Dodano: {added, number}. Już były: {known, number}.",
+    "refused": {
+      "personal": "Wiersz {line, number}: jest w nim adres e-mail albo telefon. Usuń go i dodaj pytanie jeszcze raz.",
+      "too_long": "Wiersz {line, number}: pytanie jest za długie."
+    },
+    "searched": "Czego szukają klienci",
+    "phrase": "Fraza",
+    "aiStates": {
+      "no_data": "brak danych",
+      "not_supported": "dostawca nie ma danych dla tego kraju",
+      "not_read": "nie sprawdzono"
+    },
+    "noVolume": "DataForSEO nie ma wystarczających danych o wyszukiwaniach dla tych usług w tym kraju. Pytania powstały z tego, o co ludzie pytają w Google, i z profilu firmy.",
+    "demandOf": "{phrase}, wyszukiwania miesięcznie, {country}: {median, number}. To mediana z {months, number} mies., Google Ads, odczyt {when}",
+    "ready": "Zestaw spełnia wszystkie zasady.",
+    "approval": "Zatwierdzenie zestawu",
+    "dropQuestion": "Odrzucić wersję {version, number}?",
+    "dropBody": "Zmiany z tej wersji znikną. Obowiązuje wtedy wersja {before, number}.",
+    "leaveQuestion": "Wyjść bez zapisywania?",
+    "leaveBody": "Niezapisane zmiany w pytaniach przepadną.",
+    "leave": "Wyjdź bez zapisywania",
+    "held": "Zbieranie pytań czeka. Powód jest wyżej, przy stanie strony.",
+    "failed": "Nie udało się zebrać pytań",
+    "failedHelp": "Powód jest wyżej, przy stanie strony. Możesz spróbować jeszcze raz.",
+    "basketTotal": "{name}: {count, number}",
+    "asOf": "Stan na {when}.",
+    "againTitle": "Nowe odczyty",
+    "again": {
+      "replace": "Powstanie nowa propozycja i zastąpi pytania, które widzisz wyżej.",
+      "keep": "Nowe pytania trafią do banku. Zestaw, nad którym pracujesz, się nie zmieni.",
+      "version": "Powstanie propozycja wersji {next, number}. Zatwierdzona wersja się nie zmieni."
+    }
   }
 }

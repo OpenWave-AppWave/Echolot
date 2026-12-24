@@ -1,15 +1,16 @@
-import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { run, runEvent, runPlan, runStep, site, siteSource } from "@/platform/db/schema";
+import { questionSet, run, runEvent, runPlan, runStep, site, siteSource } from "@/platform/db/schema";
 import { type FlowRow, flowRows } from "./flow";
 import { lastWorkerReport } from "./status";
 
-export type SiteFlow = { site: typeof site.$inferSelect; rows: FlowRow[] };
+export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean }; rows: FlowRow[] };
 
 /** The flow of these sites, or of all of them. A site that is gone is absent. */
 export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteFlow[]> {
   if (ids?.length === 0) return [];
-  const sites = await db.select().from(site).where(ids && inArray(site.id, ids)).orderBy(asc(site.host), asc(site.basePath));
+  const approved = db.select().from(questionSet).where(and(eq(questionSet.siteId, sql`"site"."id"`), isNotNull(questionSet.approvedAt)));
+  const sites = await db.select({ ...getTableColumns(site), questionsApproved: sql<boolean>`${exists(approved)}` }).from(site).where(ids && inArray(site.id, ids)).orderBy(asc(site.host), asc(site.basePath));
   if (!sites.length) return [];
   const mine = sites.map(({ id }) => id);
   const latest = db.$with("latest").as(db.selectDistinctOn([run.siteId, run.kind]).from(run).where(inArray(run.siteId, mine)).orderBy(run.siteId, run.kind, desc(run.createdAt)));

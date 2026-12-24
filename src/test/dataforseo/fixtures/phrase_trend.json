@@ -1,0 +1,95 @@
+{
+  "cost": 0.001,
+  "result": [
+    {
+      "keywords": [],
+      "type": "web",
+      "location_code": null,
+      "language_code": null,
+      "datetime": "",
+      "items_count": 1,
+      "items": [
+        {
+          "position": 1,
+          "type": "dataforseo_trends_graph",
+          "keywords": [],
+          "data": [
+            {
+              "date_from": "2026-01-01",
+              "date_to": "2026-01-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-02-01",
+              "date_to": "2026-02-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-03-01",
+              "date_to": "2026-03-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-04-01",
+              "date_to": "2026-04-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-05-01",
+              "date_to": "2026-05-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-06-01",
+              "date_to": "2026-06-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-07-01",
+              "date_to": "2026-07-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-08-01",
+              "date_to": "2026-08-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-09-01",
+              "date_to": "2026-09-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-10-01",
+              "date_to": "2026-10-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-11-01",
+              "date_to": "2026-11-28",
+              "timestamp": 0,
+              "values": []
+            },
+            {
+              "date_from": "2026-12-01",
+              "date_to": "2026-12-28",
+              "timestamp": 0,
+              "values": []
+            }
+          ],
+          "averages": []
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { type Claim, checkedClaims, checkedProfile, factKey, inStructuredData, n
 import { type Competition, competitorsOf, isPortal } from "./competitors";
 import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, type RegisterFact } from "./register";
 import { hoursIn, priceIn, timeIn } from "./terms";
-import { sentencesOf } from "./text";
+import { sentencesOf } from "@/lib/text";
 
 const PAGE = "Serwis Kowalski\nLogo\nLogo od 1 200 zł netto.\nZadzwoń: +48 123 456 789\nPracujemy od 2011 roku.\nNaprawiliśmy 3 400 ekspresów i 12 młynków.";
 const claim = (values: Partial<Claim>): Claim => ({ type: "price", subject: "Logo", value: "od 1 200 zł netto", quote: "Logo od 1 200 zł netto.", ...values });

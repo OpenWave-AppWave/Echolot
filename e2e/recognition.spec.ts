@@ -1,41 +1,10 @@
 import type { Page } from "@playwright/test";
 import { choose, createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { add, anew, connected, forget } from "./invented";
 
-// The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
-const FAKE = "http://127.0.0.1:3009";
-const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example"];
-const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
-
-/** Both tools connected, as an admin does it on the screen. */
-async function connected(page: Page) {
-  const admin = createMember("recognition");
-  await signIn(page, admin, { path: "/settings/tools" });
-  await page.getByLabel("API login").fill("tests@example.com");
-  await page.getByLabel("API password").fill("invented-password-1");
-  const data = page.getByRole("region", { name: "DataForSEO", exact: true });
-  await data.getByLabel("Your Echolot password").fill(admin.password);
-  await data.getByRole("button", { name: "Check and save" }).click();
-  await expect(data.getByText("$32.95")).toBeVisible();
-  const model = page.getByRole("region", { name: "OpenRouter", exact: true });
-  await model.getByLabel("API key").fill("invented-key-1");
-  await model.getByLabel("Your Echolot password").fill(admin.password);
-  await model.getByRole("button", { name: "Check and save" }).click();
-  await expect(model.getByRole("button", { name: "Change: OpenRouter" })).toBeVisible();
-}
 const notes = (page: Page) => page.getByTestId("reading-notes");
 const brand = (page: Page) => page.getByLabel("Brand", { exact: true });
-async function add(page: Page, address: string) {
-  await page.goto("/sites/new");
-  await page.getByLabel("Address of the website").fill(address);
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Save the profile" })).toBeVisible({ timeout: 60_000 });
-}
-
-test.beforeEach(async () => {
-  forget();
-  await fetch(`${FAKE}/control`, { method: "POST", body: '{"reset":true}' });
-  await fetch(`${FAKE}/openrouter/control`, { method: "POST", body: '{"reset":true}' });
-});
+test.beforeEach(anew);
 test.afterAll(forget);
 
 test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profile, by keyboard, and can be left halfway", async ({ page }) => {
@@ -69,7 +38,7 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await page.keyboard.type("Serwis Kowalski Kraków");
   await page.keyboard.press("Enter");
   await expect(toast(page, "The profile is saved")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next: questions" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Next: questions" })).toBeVisible();
   await expect(page.getByText("Step 3 of 4: put together the questions your customers ask.")).toBeVisible();
   // The same address again opens the site.
   await page.goto("/sites/new");
@@ -150,7 +119,7 @@ test("without the tools the profile can be filled in by hand, and what comes lat
   await page.getByPlaceholder("Search").fill("Polish");
   await page.getByRole("option", { name: "Polish" }).click();
   await page.getByRole("button", { name: "Save the profile" }).click();
-  await expect(page.getByRole("button", { name: "Next: questions" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next: questions" })).toBeVisible();
   expect(sql("select brand, country, language from site where host = 'kowalski.example'")).toBe("Typed by hand|PL|pl");
 });
 

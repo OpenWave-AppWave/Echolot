@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { loose } from "./text";
+import { loose } from "@/lib/text";
 
 const place = z.object({ country: z.string(), language: z.string(), locationCode: z.int(), city: z.string().nullable() });
 export type Market = z.infer<typeof place>;

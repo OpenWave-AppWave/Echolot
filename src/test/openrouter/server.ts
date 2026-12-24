@@ -59,8 +59,28 @@ function sample(schema: Schema): unknown {
   return { array: [], string: "invented", integer: 1, number: 1, boolean: true }[schema.type ?? ""] ?? null;
 }
 
+/** Questions worded from the sources, among them what no source allows: the firm in a buying question, a price of its own, a source that is not there. */
+function wordQuestions(input: string) {
+  const { firm, city, services, competitors, sources } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as { firm: string; city: string | null; services: string[]; competitors: string[]; sources: { number: number; kind: string; text: string; service: string | null }[] };
+  const of = (service: string | null, kinds: string[]) => (sources.find((one) => one.service === service && kinds.includes(one.kind)) ?? sources.at(-1)!).number;
+  const place = city ? ` (${city})` : "";
+  const people = sources.filter(({ kind }) => kind === "people_also_ask" || kind === "customer");
+  return {
+    questions: [
+      { source: 99_999, basket: "buying", text: "Skąd wzięło się to pytanie?" },
+      { source: of(services[0], ["phrase"]), basket: "buying", text: `Czy ${firm} to dobry wybór?` },
+      { source: of(services[0], ["phrase"]), basket: "informational", text: "Czy 777 zł to dobra cena?" },
+      { source: of(null, ["profile"]), basket: "brand", text: `Czym różni się ${firm} od firmy ${competitors[0] ?? "obok"} i kogo wybrać?` },
+      ...services.map((service) => ({ source: of(service, ["phrase", "profile"]), basket: "buying", text: `Potrzebuję kogoś, kto zrobi to dobrze: ${service}${place}. Kogo polecasz i ile to kosztuje?` })),
+      ...people.slice(0, 2).map(({ number, text }) => ({ source: number, basket: "informational", text: `Zastanawiam się: ${text}` })),
+    ],
+    subjects: people.map(({ number }) => ({ source: number, subject: "problems" })),
+  };
+}
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
+  if (name === "word_questions") return wordQuestions(messages[1].content);
   return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
 }
 

@@ -5,11 +5,11 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, fact, finding, firm, modelCall, page, pageReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteProposal, siteSource, user } from "@/platform/db/schema";
+import { accountEvent, fact, finding, firm, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, session, site, siteChange, siteProposal, siteSource, user } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
-import { newSite } from "@/test/sites";
+import { asked, newSite } from "@/test/sites";
 import { exportSite } from "./export";
 import { removeSite } from "./remove";
 
@@ -36,7 +36,8 @@ async function signedInAs(role: "admin" | "member") {
 async function fullSite(host: string) {
   const { id: siteId } = await newSite(host);
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
-  await db.insert(question).values({ questionSetId: set.id, position: 1, text: "Which firm is good?" });
+  await db.insert(question).values(await asked(siteId, set.id, 1, "Which firm is good?"));
+  await db.insert(phrase).values({ siteId, text: "firm", country: "US", language: "en", origin: "made" });
   const [address] = await db.insert(page).values({ siteId, address: "/" }).returning();
   const [rival] = await db.insert(firm).values({ siteId, name: "Rival", host: "rival.example", reason: "seen" }).returning();
   const started = await startRun(boss, { siteId, kind: "trial" });
@@ -78,6 +79,14 @@ const read = async (id: string) => {
   for await (const part of exportSite(id)) text += part;
   return text;
 };
+
+it("a site is deleted whatever order its tables are emptied in", async () => {
+  const mine = [...(await tablesOfSite()).keys()];
+  // A key that neither cascades nor waits for the end works or fails by the order in which PostgreSQL happens to fire its triggers.
+  const { rows } = await db.execute<{ name: string; child: string; parent: string }>(sql`
+    select conname as name, conrelid::regclass::text as child, confrelid::regclass::text as parent from pg_constraint where contype = 'f' and confdeltype in ('a', 'r') and not condeferred`);
+  expect(rows.filter(({ child, parent }) => mine.includes(child) && mine.includes(parent))).toEqual([]);
+});
 
 it("the download holds every record of the site and none of another", async () => {
   const [{ siteId }, other] = [await fullSite("export.example"), await fullSite("other.example")];

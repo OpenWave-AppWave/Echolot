@@ -5,5 +5,6 @@ export { type Balance, checkLogin, keepBalance, type LoginCheck, monthCosts, run
 export { currentLogin } from "./credentials";
 export type { EndpointName, Question, QueueQuestion } from "./endpoints";
 export { collectOrders, correctCosts, queueStep } from "./orders";
+export { type City, placesOf } from "./places";
 export { type Block, readSerp, type Serp } from "./serp";
 export { readVisit } from "./visit";
