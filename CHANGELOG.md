@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.7.0...v0.8.0) (2026-12-24)
+
+
+### Features
+
+* **score-report:** definition of done, agent brief and cycle runs ([#29](https://github.com/OpenWave-AppWave/Echolot/issues/29)) ([01b8773](https://github.com/OpenWave-AppWave/Echolot/commit/01b877368117dc08c816e2dc06e2694ea9586d5d))
+
 ## [0.7.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
