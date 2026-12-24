@@ -15,7 +15,7 @@ import { factsOf, keepProbe, type ProbeFacts } from "./probe";
 
 const MB = 1024 * 1024;
 /** Google reads 2 MB of a page; one of 10 MB is no page. */
-const PAGE_BYTES = 10 * MB;
+export const PAGE_BYTES = 10 * MB;
 const FILES = ["/robots.txt", "/llms.txt", "/llms-full.txt"];
 /** Of these the text is needed again: crawlers read no more of robots.txt. */
 const ROBOTS_CHARACTERS = 500 * 1024;
@@ -42,6 +42,13 @@ const otherHost = (address: string) => {
   url.hostname = url.hostname.startsWith("www.") ? url.hostname.slice(4) : `www.${url.hostname}`;
   return url.href;
 };
+/** The text of robots.txt as it is stored and judged. */
+export const robotsText = ({ answer }: OwnReading) => (answer?.text ?? "").slice(0, ROBOTS_CHARACTERS).replaceAll("\0", "").toWellFormed();
+/** What the checks need to know of a sitemap, without its thousands of addresses. */
+export function sitemapFacts({ addresses, hreflang, partly }: Pick<Awaited<ReturnType<typeof readSitemap>>, "addresses" | "hreflang" | "partly">, routes: Parameters<typeof listedIn>[1], host: string) {
+  const noise = addresses.filter(isNoise);
+  return { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly, about: addresses.some((one) => ABOUT.test(one)), contact: addresses.some((one) => CONTACT.test(one)) };
+}
 const markdownOf = (path: string) => (path.endsWith("/") ? `${path.slice(0, -1) || "/index"}.md` : `${path}.md`);
 const split = (unit: string) => [unit.slice(0, unit.indexOf(" ")), unit.slice(unit.indexOf(" ") + 1)];
 
@@ -68,7 +75,7 @@ const probeSite: StepDefinition = {
     const one = async (probe: { kind: ProbeKind; address: string; agent?: string; pageId?: string | null }, url: string, how: Parameters<typeof visit>[2] = browser): Promise<StoreUnit> => {
       if (isDead) return async (tx) => void (await tx.insert(siteProbe).values({ siteId, runId, ...probe, problem: "not_tried", facts: factsOf(NOT_TRIED, host), at: new Date() }));
       const got = await visit(url, context, how);
-      const text = probe.address === "/robots.txt" ? { text: (got.answer?.text ?? "").slice(0, ROBOTS_CHARACTERS).replaceAll("\0", "").toWellFormed() } : {};
+      const text = probe.address === "/robots.txt" ? { text: robotsText(got) } : {};
       const packed = got.answer && (await packedAnswer(got.answer));
       return (tx) => keepProbe(tx, context, probe, got, { ...factsOf(got, host), ...text }, packed ?? null);
     };
@@ -88,11 +95,10 @@ const probeSite: StepDefinition = {
     const [robots] = await probesOf(runId, "file", "/robots.txt");
     const files: { address: string; got: OwnReading; facts: ProbeFacts; packed: Awaited<ReturnType<typeof packedAnswer>> | null }[] = [];
     const known = { answer: { status: robots.statusCode ?? 0, text: (robots.facts as { text?: string }).text ?? "" } } as OwnReading;
-    const { partly, hreflang, addresses } = await readSitemap(known, { start: home.finalAddress ?? displayUrl, host }, context, async (address, got) => void files.push({ address, got: { ...got, ...(got.answer && { answer: { ...got.answer, text: "" } }) } as OwnReading, facts: factsOf(got, host), packed: got.answer ? await packedAnswer(got.answer) : null }));
+    const found = await readSitemap(known, { start: home.finalAddress ?? displayUrl, host }, context, async (address, got) => void files.push({ address, got: { ...got, ...(got.answer && { answer: { ...got.answer, text: "" } }) } as OwnReading, facts: factsOf(got, host), packed: got.answer ? await packedAnswer(got.answer) : null }));
     const read = await probesOf(runId, "page");
     const routes = pages.map(({ address }) => ({ address, url: at(address), canonical: (read.find((row) => row.address === address)?.facts as ProbeFacts | undefined)?.page?.canonical ?? null }));
-    const noise = addresses.filter(isNoise);
-    const about = { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly, about: addresses.some((one) => ABOUT.test(one)), contact: addresses.some((one) => CONTACT.test(one)) };
+    const about = sitemapFacts(found, routes, host);
     return async (tx) => {
       for (const [i, { address, got, facts, packed }] of files.entries()) await keepProbe(tx, context, { kind: "sitemap", address: i ? address : "sitemap" }, got, { ...facts, ...(!i && { about }) }, packed);
     };

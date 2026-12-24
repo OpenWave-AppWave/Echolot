@@ -130,20 +130,21 @@ function priceChecks(m: Content, read: Read[], say: Say<UnderstandingCode>) {
   // A price of the data without a currency was not held against anything.
   const unheld = read.some(({ reading }) => reading.data.unclear > 0) || of("open", "absent").length > 0;
   const isAll = isAllRead(m);
-  say("price_in_data", differs.length ? "wrong" : unsure.length ? "maybe" : unheld || !isAll ? "unknown" : of("agree").length ? "good" : "note", "strong", { routes: [...new Set(shown.map(({ at }) => at.address))], rawId: differs[0]?.at.rawId ?? null, details: shown.length ? { prices: pairs(shown), sentences: shown.flatMap(({ page }) => page?.sentence ?? []).slice(0, SHOWN) } : {} });
+  say("price_in_data", differs.length ? "wrong" : unsure.length ? "maybe" : unheld || !isAll ? "unknown" : of("agree").length ? "good" : "note", "strong", { routes: [...new Set(shown.map(({ at }) => at.address))], rawId: differs[0]?.at.rawId ?? null, details: shown.length ? { prices: pairs(shown), services: shown.map(({ name }) => name ?? "").slice(0, SHOWN), at: shown.map(({ at }) => at.address).slice(0, SHOWN), sentences: shown.flatMap(({ page }) => page?.sentence ?? []).slice(0, SHOWN) } : {} });
   say("price_only_in_data", absent.length ? "maybe" : isAll ? "good" : "unknown", "medium", { routes: [...new Set(absent.map(({ at }) => at.address))], details: absent.length ? { prices: pairs(absent) } : {} });
 
   const files = (m.files?.files ?? []).filter(({ count }) => count);
   const sure = files.filter(({ isOfPage }) => isOfPage);
   const listed = sure.length ? sure : files;
-  say("price_in_file", sure.length ? "wrong" : files.length ? "maybe" : m.files && !m.files.partly ? (m.files.files.length ? "good" : "note") : "unknown", "medium", { routes: listed.map(({ address }) => address), rawId: sure[0]?.rawId ?? null, details: listed.length ? { prices: listed.flatMap(({ address, missing, says }) => missing.map(({ amount, currency }) => `${address}: ${amount} ${currency} / ${says?.join(", ") || "–"}`)).slice(0, SHOWN) } : {} });
+  const lines = listed.flatMap(({ address, missing, says }) => missing.map(({ amount, currency, sentence }) => ({ address, sentence, price: `${address}: ${amount} ${currency} / ${says?.join(", ") || "–"}` }))).slice(0, SHOWN);
+  say("price_in_file", sure.length ? "wrong" : files.length ? "maybe" : m.files && !m.files.partly ? (m.files.files.length ? "good" : "note") : "unknown", "medium", { routes: listed.map(({ address }) => address), rawId: sure[0]?.rawId ?? null, details: listed.length ? { prices: lines.map(({ price }) => price), at: lines.map(({ address }) => address), sentences: lines.map(({ sentence }) => sentence) } : {} });
 
   const { answers } = m;
   const named = (answers?.onSite ?? []).filter(({ named: is }) => is);
   const onSite = named.length ? named : (answers?.onSite ?? []);
-  // Nothing wrong among answers that were not all read is not "nothing wrong".
-  const isWhole = !!answers && answers.valid > 0 && answers.read === answers.valid;
-  say("answer_from_page", named.length ? "wrong" : onSite.length ? "maybe" : isWhole ? (answers.wrong ? "note" : "good") : "unknown", "strong", { routes: [...new Set(onSite.map(({ page }) => page))], rawId: named[0]?.rawId ?? null, details: onSite.length ? { wrong: onSite.map(({ value, known }) => (known ? `${value} / ${known}` : value)).slice(0, SHOWN), sentences: onSite.map(({ sentence }) => sentence).slice(0, SHOWN) } : answers ? { wrongInAnswers: answers.wrong, searched: answers.searched, answersRead: answers.read } : {} });
+  // Nothing wrong among answers that were not all read is not "nothing wrong", and what nobody looked for may be here.
+  const isWhole = !!answers && answers.valid > 0 && answers.read === answers.valid && !answers.isUnsought;
+  say("answer_from_page", named.length ? "wrong" : onSite.length ? "maybe" : isWhole ? (answers.wrong ? "note" : "good") : "unknown", "strong", { routes: [...new Set(onSite.map(({ page }) => page))], rawId: named[0]?.rawId ?? null, details: onSite.length ? { wrong: onSite.map(({ value, known }) => (known ? `${value} / ${known}` : value)).slice(0, SHOWN), services: onSite.map(({ subject }) => subject ?? "").slice(0, SHOWN), types: onSite.map(({ type }) => type).slice(0, SHOWN), at: onSite.map(({ page }) => page).slice(0, SHOWN), sentences: onSite.map(({ sentence }) => sentence).slice(0, SHOWN) } : answers ? { wrongInAnswers: answers.wrong, searched: answers.searched, answersRead: answers.read } : {} });
   const disagree = answers?.disagreements ?? null;
   say("facts_disagree", disagree === null ? "unknown" : disagree ? "note" : "good", "strong", { details: disagree ? { count: disagree } : {} });
   const documents = m.files?.documents ?? [];
@@ -178,6 +179,27 @@ export function featuresOf({ reading, card }: Seen): Record<Feature, boolean | n
   if (!reading) return null;
   const points = card?.card.criteria.find(({ key }) => key === "differentiator")?.points ?? null;
   return { price: reading.prices.count > 0 || !!reading.prices.said, faq: reading.faq.count > reading.faqEmpty.length && reading.faq.count > 1, reviews: reading.reviews !== null, data: reading.data.blocks > reading.data.broken, table: reading.tables > 0, numbers: reading.figures > 0, differentiator: points === null ? null : points > 0 };
+}
+
+/** The lowest card of the pages that sell, by its two bounds; null when one of them has no card. */
+export function lowestCard(m: Content): { atLeast: number; atMost: number } | null {
+  const cards = sellingPages(m).map(({ card }) => card?.card);
+  return cards.length && cards.every((one) => !!one) ? { atLeast: Math.min(...cards.map(({ atLeast }) => atLeast)), atMost: Math.min(...cards.map(({ atMost }) => atMost)) } : null;
+}
+/** `holds`: null when a page that may have it was not read. `quote`: the words of the page, found there by code. */
+export type OnOffer = { holds: boolean | null; address: string | null; quote: string | null };
+/** Whether some page that sells gives a price, and whether one describes the process. The model proposes the second. */
+export function offerShows(m: Content): { price: OnOffer; process: OnOffer } {
+  const pages = sellingPages(m);
+  const first = (quoteOf: (page: ContentPage) => string | null, isKnown: (page: ContentPage) => boolean): OnOffer => {
+    const page = pages.find((one) => isRead(one) && quoteOf(one));
+    return { holds: page ? true : pages.length && pages.every(isKnown) ? false : null, address: page?.address ?? null, quote: page ? quoteOf(page) : null };
+  };
+  const processOf = ({ card }: ContentPage) => card?.read?.elements.find(({ key }) => key === "process");
+  return {
+    price: first((page) => page.reading!.prices.first ?? page.reading!.prices.said, isRead),
+    process: first((page) => (processOf(page)?.state === "present" ? processOf(page)!.quote : null), (page) => ["missing", "broken"].includes(processOf(page)?.state ?? "")),
+  };
 }
 
 /** What of a page can be a fact that the others lack. Data, a table or questions are a form, not a reason. */

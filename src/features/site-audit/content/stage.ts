@@ -3,10 +3,12 @@ import { db } from "@/platform/db/client";
 import { run, site, siteProbe } from "@/platform/db/schema";
 import { sorted } from "../stage";
 import { citationChecks, citationVerdict, understandingChecks, understandingVerdict } from "./checks";
+import { heldNow } from "./held";
 import { contentOfRun } from "./material";
+import type { Joined } from "./steps";
 
-/** Stages 4 and 5 as the last measurement that has ended left them, judged now from what it stored. */
-export async function contentNow(siteId: string) {
+/** Stages 4 and 5 as the last measurement that has ended left them, judged now from what it stored and what members corrected. */
+export async function contentNow(siteId: string, { wrongStatements, openDisagreements }: Joined) {
   const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), eq(siteProbe.kind, "content")));
   const [[about], [last]] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
@@ -14,7 +16,9 @@ export async function contentNow(siteId: string) {
   ]);
   const found = about && last && (await contentOfRun(siteId, last.id));
   if (!found) return null;
-  const { content, proofs, firms } = found;
+  const { proofs, firms } = found;
+  const { answers } = found.content;
+  const content = { ...found.content, answers: answers && heldNow(answers, { said: await wrongStatements(siteId, last.id), disagreements: await openDisagreements(siteId) }) };
   const [understanding, citation] = [understandingChecks(content), citationChecks(content)];
   return { about, run: last, content, proofs, firms, understanding: { checks: sorted(understanding), ...understandingVerdict(content, understanding) }, citation: { checks: sorted(citation), ...citationVerdict(content, citation) } };
 }

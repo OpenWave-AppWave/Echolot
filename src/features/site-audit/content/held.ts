@@ -29,8 +29,21 @@ const decoded = (address: string) => {
 
 export type WrongStatement = { type: string; quote: string; value: string; subject: string | null; known: string | null; answers: number };
 export type WrongStatements = { valid: number; read: number; wrong: WrongStatement[] };
+type Said = Pick<WrongStatement, "type" | "value" | "subject">;
 type OnSite = WrongStatement & { page: string; rawId: string | null; sentence: string; /** The sentence, or the heading over it, names the same service. */ named: boolean };
-export type AnswersHeld = { /** Answers that may be judged, and those of them that were read. */ valid: number; read: number; wrong: number; /** Answers with one of our pages among their sources. */ ownCited: number; /** Pages the wrong statements were looked for on. */ searched: number; onSite: OnSite[]; /** Contradictions the register held at that moment; null when it was not built. */ disagreements: number | null };
+export type AnswersHeld = { /** Answers that may be judged, and those of them that were read. */ valid: number; read: number; wrong: number; /** Answers with one of our pages among their sources. */ ownCited: number; /** Pages the wrong statements were looked for on. */ searched: number; /** The wrong statements that were looked for. */ sought?: Said[]; /** One was found wrong later, and nobody looked for it. */ isUnsought?: boolean; onSite: OnSite[]; /** Contradictions the register held at that moment; null when it was not built. */ disagreements: number | null };
+
+/** What is known today of the answers of a run and of the register. */
+export type KnownNow = { said: WrongStatements; disagreements: number | null };
+/** What a run held, with the corrections members have made since. The pages stay as they were read. */
+export function heldNow(held: AnswersHeld, { said, disagreements }: KnownNow): AnswersHeld {
+  const find = <One extends Said>(all: One[], { type, value, subject }: Said) => all.find((one) => one.type === type && one.value === value && one.subject === subject);
+  return {
+    ...held, valid: said.valid, read: said.read, wrong: said.wrong.length, disagreements,
+    onSite: held.onSite.flatMap((one) => { const now = find(said.wrong, one); return now ? [{ ...one, ...now }] : []; }),
+    isUnsought: said.wrong.some((one) => !find(held.sought ?? [], one)),
+  };
+}
 
 /** Where a page itself says what an assistant said wrongly. One place that names the service comes before any other. */
 export function whereSaid(blocks: Block[], { type, value, subject }: Pick<WrongStatement, "type" | "value" | "subject">, prices = () => pagePrices(blocks)): Pick<OnSite, "sentence" | "named"> | null {

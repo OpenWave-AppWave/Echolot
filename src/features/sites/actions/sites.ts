@@ -6,6 +6,7 @@ import { z } from "zod";
 import { adminChange, type Result } from "@/platform/auth/access";
 import { requireAdmin, requireMember, signedIn } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { markCorrected } from "@/platform/db/corrected";
 import { queue } from "@/platform/runs/queue";
 import { allow } from "@/platform/net/rate-limit";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -82,6 +83,7 @@ export async function addFactAction(siteId: string, values: unknown): Promise<Re
   if (!site.success) return { ok: false, error: "site_gone" };
   if (!input.success) return { ok: false, error: "fact_incomplete" };
   const result = await withoutQueryValues(addFact(site.data, user.id, input.data));
+  if (result.ok) await markCorrected(site.data);
   revalidatePath(`/sites/${site.data}`, "layout");
   return result;
 }
@@ -91,6 +93,7 @@ export async function changeFactAction(siteId: string, factId: string, change: "
   const [site, fact, what] = [id.safeParse(siteId), id.safeParse(factId), z.enum(["confirm", "close"]).safeParse(change)];
   if (!site.success || !fact.success || !what.success) return { ok: false, error: "fact_changed" };
   const result = await withoutQueryValues(what.data === "confirm" ? confirmFact(site.data, user.id, fact.data) : closeFact(site.data, fact.data));
+  if (result.ok) await markCorrected(site.data);
   revalidatePath(`/sites/${site.data}`, "layout");
   return result;
 }

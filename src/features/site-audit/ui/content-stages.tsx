@@ -10,6 +10,7 @@ import { isRead, sellingPages } from "../content/checks";
 import { MEASURED_OFFERS } from "../content/limits";
 import type { CitedPage, ContentPage } from "../content/material";
 import { contentNow } from "../content/stage";
+import type { Joined } from "../content/steps";
 import { CardSheet } from "./card-sheet";
 import { CheckSheet } from "./check-sheet";
 import { Comparison, Crawl, Pictures, Questions } from "./content-tables";
@@ -22,9 +23,9 @@ const SHOWN = z.object({ check: z.enum([...UNDERSTANDING_CODES, ...CITATION_CODE
 const CARDS = "audit-cards";
 
 /** Stages 4 and 5: whether a passage of a page can be cut out and cited, and whether there is a reason to cite it. */
-export async function ContentStages({ id, search }: { id: string; search: Record<string, string | string[] | undefined> }) {
+export async function ContentStages({ id, joined, search }: { id: string; joined: Joined; search: Record<string, string | string[] | undefined> }) {
   const shown = SHOWN.parse(search);
-  const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(contentNow(id))]);
+  const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(contentNow(id, joined))]);
   // Another stage says that nothing was measured yet.
   if (!now) return null;
   const { run, content, understanding, citation, proofs, firms, about: { timeZone, language } } = now;

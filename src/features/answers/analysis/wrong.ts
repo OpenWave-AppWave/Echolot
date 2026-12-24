@@ -1,4 +1,4 @@
-import { reportOf } from "./judged";
+import { type AnswerNow, reportOf } from "./judged";
 
 /** What assistants say of the firm and the register does not: a value that is no longer true, or never was. */
 export type WrongStatement = { type: string; quote: string; value: string; /** The service it is about, and what the register says. */ subject: string | null; known: string | null; answers: number };
@@ -6,8 +6,9 @@ export type WrongStatements = { /** Answers of the run that may be judged, and t
 
 /** The word of a person comes before that of the model. A price of the market or of another firm is no statement about ours. */
 export async function wrongStatements(siteId: string, runId: string): Promise<WrongStatements> {
-  const report = await reportOf(siteId, runId);
-  const answers = report?.answers ?? [];
+  return wrongIn((await reportOf(siteId, runId))?.answers ?? []);
+}
+export function wrongIn(answers: AnswerNow[]): WrongStatements {
   const found = new Map<string, WrongStatement>();
   for (const { outcome, statements } of answers) {
     if (outcome.standing !== "ours") continue;

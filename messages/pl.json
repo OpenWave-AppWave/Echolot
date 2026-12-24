@@ -79,7 +79,8 @@
       "measure_pages": "Mierzenie szybkości i dostępności",
       "take_pictures": "Robienie zrzutów ekranu",
       "crawl_site": "Przejście przez całą witrynę",
-      "judge_content": "Ocena treści i powodów do cytowania"
+      "judge_content": "Ocena treści i powodów do cytowania",
+      "score_run": "Wynik i lista zadań"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -154,6 +155,7 @@
       "website_address_refused": "strona prowadzi pod adres, którego aplikacja nie otwiera",
       "certificate_expired": "certyfikat strony wygasł",
       "certificate_invalid": "certyfikat strony jest nieprawidłowy",
+      "connection_refused": "strona odrzuca połączenie",
       "website_unreachable": "strona nie odpowiada",
       "website_too_slow": "strona nie odpowiedziała w 10 sekund",
       "website_too_large": "strona jest za duża",
@@ -161,6 +163,8 @@
       "redirect_loop": "strona przekierowuje bez końca",
       "reader_refused": "strona nie wpuściła naszego czytnika",
       "page_broken": "strona odpowiedziała błędem",
+      "page_moved": "ten adres prowadzi teraz do innej podstrony",
+      "shows_later": "pokaże to dopiero następny pomiar",
       "no_services": "w profilu nie ma żadnej usługi",
       "profile_not_confirmed": "profil firmy nie jest potwierdzony",
       "empty": "odpowiedź była pusta",
@@ -831,7 +835,12 @@
     "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
-    "card_gone": "Tej karty już nie ma. Odśwież stronę."
+    "card_gone": "Tej karty już nie ma. Odśwież stronę.",
+    "task_gone": "Tego zadania już nie ma. Odśwież stronę.",
+    "task_changed": "To zadanie zmieniło się w międzyczasie. Odśwież stronę.",
+    "task_needs_check": "Aplikacja może to sprawdzić sama. Użyj „Zrobione, sprawdź”.",
+    "check_running": "Sprawdzanie tej witryny już trwa. Poczekaj na wynik.",
+    "task_not_visible": "Tej zmiany aplikacja nie zobaczy sama na stronie. Pokaże ją następny pomiar."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1052,6 +1061,10 @@
       "name": "Powtórzone tytuły",
       "what": "Tytuły, które ma więcej niż jedna podstrona."
     },
+    "site_score": {
+      "name": "Wynik strony",
+      "what": "Punkty pięciu etapów, każdy ze swoją wagą, jako liczba od 0 do 100. Porównuje stronę tylko z nią samą w innym czasie."
+    },
     "questions_answered": {
       "name": "Pytania z odpowiedzią",
       "what": "Pytania z banku, na które przeczytane podstrony odpowiadają konkretem, spośród sprawdzonych."
@@ -1174,6 +1187,9 @@
     "questions": "Dalej: pytania",
     "seeNext": "Zobacz następny krok",
     "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google.",
+    "stepTask": "Zadanie {number} z {of}: {title}",
+    "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
+    "openTask": "Otwórz zadanie",
     "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
     "audit": "Dalej: audyt zero",
     "auditWhy": "Ta wersja aplikacji nie robi jeszcze audytu zero."
@@ -1260,7 +1276,10 @@
     "confirm": "Zapisz profil",
     "saved": "Profil zapisany",
     "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
-    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego."
+    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego.",
+    "stops": "Tu łańcuch się zatrzymuje",
+    "noVerdict": "Bez oceny",
+    "score": "{points} z {of}"
   },
   "register": {
     "panel": "Fakty o firmie",
@@ -1763,7 +1782,7 @@
     "title": "Czy boty mogą przeczytać stronę?",
     "measured": "Zmierzone: {when}, {run}.",
     "empty": "Nie ma jeszcze wyniku",
-    "emptyHelp": "Po pomiarze zobaczysz tu, czy boty asystentów mogą wejść na stronę i co z niej czytają.",
+    "emptyHelp": "Po pomiarze zobaczysz tu wynik od 0 do 100, co zatrzymuje stronę i najwyżej trzy zadania na teraz.",
     "verdict": {
       "works": "Działa",
       "partial": "Częściowo",
@@ -2712,5 +2731,609 @@
       "wide": "{page}, komputer"
     },
     "notApplicable": "Nie dotyczy"
+  },
+  "score": {
+    "title": "Wynik",
+    "name": "Wynik strony",
+    "unit": "Na 100, zmierzone {when}.",
+    "comparedLater": "Porównanie wyników w czasie pojawi się w późniejszej wersji. Wynik porównuje stronę tylko z nią samą.",
+    "live": "Policzymy go, gdy pomiar się skończy.",
+    "notCounted": "Pomiar z {when} skończył się bez wyniku. Następny pomiar da nowy wynik.",
+    "noPoints": "Nie ma jeszcze wyniku. Bez punktów: {stages}. Zmierzone {when}.",
+    "under": "Trwa pomiar. Etap dostaje ocenę, gdy skończą się jego sprawdzenia.",
+    "stages": "Pięć etapów",
+    "stage": {
+      "1": "Strona w wyszukiwarkach",
+      "2": "Firma wśród kandydatów",
+      "3": "Dostęp dla botów",
+      "4": "Zrozumiała treść",
+      "5": "Powód do cytowania"
+    },
+    "stops": "Stronę najbardziej zatrzymuje etap {stage}, „{name}”: {points} z 3 punktów.",
+    "matters": {
+      "1": "Asystent nie przekaże tego, czego wyszukiwarka nie ma albo co ma w starej wersji.",
+      "2": "Asystenci wybierają z firm, które stoją wysoko w wynikach i na mapie.",
+      "3": "Asystent nie przeczyta tego, czego jego bot nie może pobrać.",
+      "4": "Asystent cytuje zdania, które da się wyciąć z podstrony razem z faktem.",
+      "5": "Asystent cytuje podstronę, która podaje konkret, jakiego nie mają inne."
+    },
+    "start": "Zacznij od: „{first}”.",
+    "access": "Na etapie {stage}, „{name}”, nie widać błędu. Ma {points} z 3 punktów, bo jednej rzeczy nie da się sprawdzić bez dostępu: „{first}”.",
+    "holds": "Dopóki to się nie zmieni, praca nad etapami 4 i 5 nic nie da.",
+    "weakest": "Nic nie zatrzymuje strony. Najsłabszy jest etap {stage}, „{name}”: {points} z 3 punktów.",
+    "none": "Nic nie zatrzymuje strony: wszystkie pięć etapów jest zaliczonych.",
+    "unknown": "Nie wiadomo jeszcze, co zatrzymuje stronę. Bez punktów: {stages}.",
+    "won": "Zaliczony.",
+    "open": "Jeszcze nie w porządku: {list}.",
+    "openPoints": "Brakuje jeszcze punktów.",
+    "needsAccess": "Bez dostępu nie da się sprawdzić: {list}.",
+    "unread": "Nie przeczytano: {list}.",
+    "unreadAll": "Ten pomiar tego nie sprawdził.",
+    "checking": "Sprawdzenia jeszcze się nie skończyły.",
+    "code": {
+      "price_shown": "Cena na stronie oferty",
+      "process_shown": "Przebieg usługi na stronie oferty",
+      "business_type": "Rodzaj działalności w profilu"
+    },
+    "gap": "Ten pomiar jest niepełny. Brakuje: {list}.",
+    "gate": {
+      "stage": "pełnej oceny etapu {stage}",
+      "metric": "liczby „{name}”",
+      "score": "wyniku",
+      "bottleneck": "tego, co zatrzymuje stronę",
+      "facts": "części przeczytanych odpowiedzi",
+      "sources": "rodzaju części cytowanych stron",
+      "tasks": "pełnego opisu części zadań",
+      "not_checked": "listy rzeczy niesprawdzonych",
+      "labels": "źródła części ustaleń",
+      "questions": "zatwierdzonego zestawu pytań"
+    },
+    "now": "Zrób teraz",
+    "nowHelp": "Najwyżej trzy rzeczy naraz. Następna pojawi się, gdy jedną zrobisz albo odrzucisz.",
+    "more": "W kolejce czeka jeszcze: {count, number}.",
+    "shut": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5 przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
+    "empty": "Nic do zrobienia",
+    "emptyHelp": "Z ostatniego pomiaru nie zostało nic do zrobienia. Następny może przynieść nowe zadania.",
+    "emptyShut": "Zostały zadania z etapów 4 i 5. Pojawią się, gdy strona będzie w Google i wpuści boty."
+  },
+  "tasks": {
+    "back": "Wróć do przeglądu",
+    "guess": "Do sprawdzenia: {title}",
+    "wholeSite": "Cała strona",
+    "offSite": "Poza stroną",
+    "question": "Pytanie: {question}",
+    "effort": {
+      "s": "Mały nakład pracy",
+      "m": "Średni nakład pracy",
+      "l": "Duży nakład pracy"
+    },
+    "owner": {
+      "owner": "Dla właściciela firmy",
+      "us": "Dla opiekuna strony",
+      "developer": "Dla programisty"
+    },
+    "impact": {
+      "1": "Mały wpływ",
+      "2": "Średni wpływ",
+      "3": "Duży wpływ"
+    },
+    "state": {
+      "open": "Do zrobienia",
+      "accepted": "Przyjęte",
+      "done": "Zrobione",
+      "dismissed": "Odrzucone"
+    },
+    "stage": "Etap {stage}, {name}",
+    "noStage": "Poza pięcioma etapami",
+    "why": "Dlaczego",
+    "what": "Co",
+    "where": "Gdzie",
+    "check": "Sprawdź",
+    "reasons": "Co znaleźliśmy",
+    "seen": "Co widać",
+    "evidence": {
+      "confirmed": "Potwierdzone",
+      "hypothesis": "Do potwierdzenia",
+      "needs_access": "Wymaga dostępu"
+    },
+    "measured": "{tool}, {when}",
+    "tool": {
+      "page_text": "Tekst podstrony, DataForSEO",
+      "answers": "Odpowiedzi asystentów"
+    },
+    "symptom": {
+      "facts_old": "Asystenci podają nieaktualne fakty",
+      "facts_invented": "Asystenci podają fakty, których nikt nie potwierdził",
+      "absent_listings": "Asystenci biorą firmy z wizytówek, bez tej",
+      "absent_prices": "Asystenci biorą firmy ze stron z cenami, bez tej",
+      "absent_rankings": "Asystenci biorą firmy z rankingów i katalogów, bez tej",
+      "only_home_cited": "Asystenci cytują tylko stronę główną",
+      "bots_absent": "Żadna odpowiedź nie korzysta z tej strony",
+      "firm_confused": "Asystenci mylą tę firmę z inną"
+    },
+    "hits": "W {hits} z {of} odpowiedzi.",
+    "detail": {
+      "values": "Znalezione wartości",
+      "wrong": "Wartość w odpowiedziach / w faktach",
+      "hosts": "Strony, na których opierają się odpowiedzi",
+      "platforms": "Asystenci",
+      "missing": "Czego brakuje",
+      "demand": "Wyszukiwania w miesiącu",
+      "vacant": "Odpowiedzi, które nikogo nie polecają"
+    },
+    "vacant": "{hits} z {of}",
+    "guessWhat": "Najpierw sprawdź, czy to prawda. Jeśli nie, odrzuć zadanie i napisz dlaczego.",
+    "settles": "Co to rozstrzygnie: {how}",
+    "today": "Dzisiaj",
+    "fresh": "Właściwa wersja, z potwierdzonych faktów: {name}",
+    "ask": "Najpierw jedno pytanie",
+    "askHelp": "Potwierdzone fakty na to nie odpowiadają. Dodaj tam odpowiedź, a pojawi się tutaj gotowa do skopiowania.",
+    "askTwo": "Potwierdzone fakty podają więcej niż jedną wersję. Zamknij błędną, a właściwa pojawi się tutaj gotowa do skopiowania.",
+    "askOpen": "Zapisz odpowiedź w faktach strony. Będzie można się na niej oprzeć na każdej podstronie i w każdym tekście.",
+    "toFacts": "Otwórz fakty",
+    "neutralWhere": "Te kroki pasują do każdej strony. Wybierz platformę w ustawieniach strony, a zobaczysz dokładniejsze.",
+    "checkBy": {
+      "page": "Aplikacja przeczyta podstronę jeszcze raz i poszuka tego samego.",
+      "robots": "Aplikacja przeczyta jeszcze raz robots.txt.",
+      "sitemap": "Aplikacja przeczyta jeszcze raz mapę witryny.",
+      "bot": "Aplikacja wejdzie na stronę jeszcze raz pod nazwami botów.",
+      "next_measurement": "Jedna podstrona tego nie pokaże. Sprawdzi to następny pomiar.",
+      "person": "Aplikacja tego nie zobaczy. Zadanie zamyka Twoje słowo."
+    },
+    "checkLater": "Asystenci mogą dowiedzieć się o zmianie dopiero po kilku dniach albo tygodniach.",
+    "actions": {
+      "accept": "Przyjmij",
+      "accepted": "Zadanie przyjęte",
+      "done": "Zrobione",
+      "doneSaved": "Zadanie oznaczone jako zrobione",
+      "dismiss": "Odrzuć",
+      "dismissTitle": "Odrzucić to zadanie?",
+      "dismissBody": "Zniknie z kolejki i nie wróci po następnym pomiarze. Możesz je tutaj przywrócić.",
+      "reason": "Dlaczego",
+      "reasonHelp": "Na przykład: ta cena jest dobra, tamta podstrona to archiwum.",
+      "reasonMissing": "Napisz w kilku słowach dlaczego.",
+      "dismissed": "Zadanie odrzucone",
+      "reopen": "Przywróć zadanie",
+      "reopened": "Zadanie przywrócone",
+      "copy": "Kopiuj dla wykonawcy",
+      "copyHelp": "Cztery części jako tekst (Markdown), gotowe do wysłania."
+    },
+    "checked": {
+      "button": "Zrobione, sprawdź",
+      "checking": "Sprawdzamy…",
+      "seen": "Widać zmianę na stronie.",
+      "seenHere": "Tutaj widać zmianę. Do sprawdzenia zostało: {pages}.",
+      "still": "To nie jest jeszcze poprawione. Aplikacja nadal widzi:",
+      "unread": "Nie udało się tego sprawdzić: {why}.",
+      "later": "To pokaże następny pomiar: {list}.",
+      "person": "Tego aplikacja nie zobaczy, sprawdź samodzielnie: {list}.",
+      "at": "Sprawdzone {when}: {what}",
+      "atHome": "Sprawdzone {when}."
+    },
+    "doneHow": {
+      "seen": "Aplikacja widzi zmianę na stronie.",
+      "person": "Potwierdzone przez Ciebie.",
+      "later": "Zgłoszone przez Ciebie, sprawdzi to następny pomiar.",
+      "personBy": "Potwierdza to {who}.",
+      "laterBy": "Zgłasza to {who}, sprawdzi to następny pomiar."
+    },
+    "gone": "Ostatni pomiar już tego nie widzi. Nie trzeba nic robić.",
+    "dismissedWhy": "Powód: {reason}",
+    "history": "Co się działo",
+    "kind": {
+      "accepted": "Przyjęte",
+      "done": "Oznaczone jako zrobione",
+      "dismissed": "Odrzucone",
+      "reopened": "Z powrotem w kolejce",
+      "checked": "Sprawdzone"
+    },
+    "by": "{what}, {who}",
+    "app": "aplikacja",
+    "someone": "osoba spoza zespołu",
+    "missingTitle": "Nie ma takiego zadania",
+    "missingHelp": "Zniknęło razem ze stroną albo adres jest niepełny.",
+    "matter": {
+      "google_missing": {
+        "title": "Wprowadź stronę do Google",
+        "why": "Google nie pokazał tej strony ani po adresie, ani po nazwie firmy, a część asystentów szuka właśnie tam.",
+        "what": "Sprawdź, dlaczego Google pomija stronę, usuń powód i poproś Google o ponowną wizytę.",
+        "where": "Otwórz Google Search Console i dodaj stronę, jeśli jej tam nie ma.\nWklej adres strony głównej w pole na górze i przeczytaj powód, który podaje Google.\nUsuń ten powód, a potem wybierz „Poproś o zaindeksowanie”."
+      },
+      "reindex": {
+        "title": "Wymień starą wersję w wyszukiwarkach",
+        "why": "Wyszukiwarki albo asystenci korzystają ze starszej wersji, więc klient słyszy nieaktualne rzeczy.",
+        "what": "Upewnij się, że podstrona ma dzisiejszy tytuł i fakty, a potem poproś wyszukiwarkę o ponowne przeczytanie.",
+        "where": "Otwórz podstronę i sprawdź, czy pokazuje to, co jest prawdą dzisiaj.\nW Google Search Console wklej jej adres w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission.",
+        "where_nextjs": "Odśwież tę trasę (revalidate), żeby serwer wysyłał dzisiejszą wersję, a potem wyczyść pamięć podręczną CDN.\nW Google Search Console wklej adres podstrony w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission.",
+        "where_wordpress": "Wyczyść pamięć podręczną wtyczki, a potem CDN.\nW Google Search Console wklej adres podstrony w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission."
+      },
+      "dead_address": {
+        "title": "Napraw adres, który się nie otwiera",
+        "why": "Klienci i boty trafiają pod adres, pod którym nie ma strony.",
+        "what": "Przywróć podstronę albo skieruj jej adres na stałe na podstronę o tym samym.",
+        "where": "Ustaw jedno stałe przekierowanie (301 albo 308) ze starego adresu prosto na właściwą podstronę.\nW menu i w tekstach zmień linki na nowy adres.",
+        "where_nextjs": "Dodaj adres do redirects w next.config, z permanent ustawionym na true.\nZmień linki w kodzie na nowy adres.\nWdróż stronę.",
+        "where_wordpress": "Dodaj przekierowanie 301 we wtyczce SEO albo we wtyczce do przekierowań.\nW menu i w tekstach zmień linki na nowy adres.\nWyczyść pamięć podręczną strony."
+      },
+      "sitemap": {
+        "title": "Uporządkuj mapę witryny",
+        "why": "Mapa mówi wyszukiwarkom, jakie są podstrony. Tej brakuje, jest niepełna albo ma adresy, których nie powinno tam być.",
+        "what": "Wymień w mapie każdą podstronę, którą mają znaleźć klienci, i nic więcej, a adres mapy podaj w robots.txt.",
+        "where": "Popraw plik sitemap.xml: dopisz brakujące podstrony, usuń przekierowania i podstrony zamknięte dla wyszukiwarek.\nDodaj w robots.txt linię ze słowem Sitemap, dwukropkiem i pełnym adresem pliku.\nZgłoś ten adres w Google Search Console, w części „Mapy witryn”.",
+        "where_nextjs": "Zbuduj listę w app/sitemap.ts z tych samych danych co podstrony.\nPodaj jej adres w app/robots.ts, w polu sitemap.\nWdróż stronę i zgłoś adres w Google Search Console, w części „Mapy witryn”.",
+        "where_wordpress": "W Yoast albo Rank Math włącz mapę witryny i wyłącz w niej załączniki oraz puste tagi.\nSprawdź, czy robots.txt podaje jej adres. Plik na serwerze ma pierwszeństwo przed tym z wtyczki.\nZgłoś adres w Google Search Console, w części „Mapy witryn”."
+      },
+      "phrases": {
+        "title": "Wejdź wyżej na frazy, których szukają klienci",
+        "why": "Asystenci wybierają z firm, które stoją wysoko w wynikach, a ta jest za nisko dla większości wybranych fraz.",
+        "what": "Zacznij od najważniejszej frazy. Jedna podstrona o tej usłudze powinna odpowiadać na nią w całości: cena, co jest w cenie, ile to trwa i najczęstsze pytania.",
+        "where": "Otwórz tabelę fraz na przeglądzie i wybierz jedną frazę.\nRozbuduj podstronę o tej usłudze albo załóż ją, jeśli jej nie ma.\nDodaj do niej linki ze strony głównej i z podobnych podstron."
+      },
+      "page_type": {
+        "title": "Dodaj rodzaj podstrony, który Google pokazuje na te frazy",
+        "why": "Na część fraz Google pokazuje głównie strony innego rodzaju, na przykład rankingi albo poradniki, więc sama oferta tam nie wejdzie.",
+        "what": "Przygotuj podstronę tego rodzaju albo postaraj się o obecność firmy w rankingach i katalogach, które tam stoją.",
+        "where": "Otwórz tabelę fraz na przeglądzie i zobacz, jaki rodzaj stron przeważa.\nPrzygotuj taką podstronę albo napisz do właścicieli tych rankingów i katalogów.\nZ nowej podstrony dodaj link do oferty."
+      },
+      "listing": {
+        "title": "Załóż wizytówkę firmy w Google",
+        "why": "Bez wizytówki firmy nie ma na mapie, a stamtąd asystenci biorą firmy lokalne.",
+        "what": "Załóż jedną wizytówkę z tą samą nazwą, adresem i telefonem co na stronie.",
+        "where": "Wejdź na business.google.com i zaloguj się na konto firmy.\nDodaj firmę: kategorię, adres, telefon, godziny otwarcia i usługi.\nPotwierdź, że firma jest Twoja, w sposób, który zaproponuje Google."
+      },
+      "listing_twice": {
+        "title": "Połącz dwie wizytówki firmy",
+        "why": "Dwie wizytówki pod jednym adresem dzielą opinie firmy między siebie.",
+        "what": "Zostaw tę, która ma więcej opinii, i połącz z nią drugą. Dwa różne adresy to dwa oddziały i mogą tak zostać.",
+        "where": "Otwórz Mapy Google i znajdź obie wizytówki.\nW Profilu Firmy w Google zgłoś słabszą jako duplikat.\nSprawdź, czy ta, która zostaje, ma właściwy telefon, godziny i adres strony."
+      },
+      "listing_fields": {
+        "title": "Uzupełnij wizytówkę firmy",
+        "why": "Z wizytówki Google wie, do jakich pytań pasuje firma, a asystenci korzystają z wizytówek, gdy kogoś polecają.",
+        "what": "Wypełnij puste pola: kategorię, usługi, opis, godziny, telefon i adres strony.",
+        "where": "Otwórz Profil Firmy w Google i wybierz „Edytuj profil”.\nWypełnij brakujące pola.\nNazwę, adres, telefon i godziny zapisz tak samo jak na stronie."
+      },
+      "reviews": {
+        "title": "Zbierz więcej opinii",
+        "why": "Firma ma mniej opinii niż połowa podobnych firm w okolicy, więc jest mniej powodów, żeby ją wybrać.",
+        "what": "Proś o opinię każdego klienta po usłudze. Nie płać za opinie i nie proś tylko zadowolonych: Google zabrania jednego i drugiego.",
+        "where": "W Profilu Firmy w Google skopiuj link do opinii.\nWysyłaj go każdemu klientowi po usłudze, w wiadomości, którą i tak wysyłasz.\nOdpowiadaj na każdą opinię, także złą."
+      },
+      "contact_agrees": {
+        "title": "Podaj wszędzie te same dane firmy",
+        "why": "Strona, wizytówka albo zatwierdzone fakty podają co innego, a asystent może przekazać błędną wersję.",
+        "what": "Ustal, które dane są prawdziwe, i popraw je wszędzie, gdzie się różnią.",
+        "where": "Popraw nazwę, adres i telefon na stronie: w stopce, na podstronie kontaktu i w danych strukturalnych.\nPopraw wizytówkę w Profilu Firmy w Google.\nPopraw inne profile i katalogi z tą firmą.",
+        "where_nextjs": "Trzymaj dane firmy w jednym pliku, z którego korzystają podstrony, stopka i dane strukturalne.\nWdróż stronę.\nPopraw wizytówkę w Profilu Firmy w Google i inne profile firmy.",
+        "where_wordpress": "Trzymaj dane firmy w jednym miejscu, na przykład na stronie opcji, skąd biorą je szablon i wtyczka SEO.\nWyczyść pamięć podręczną strony.\nPopraw wizytówkę w Profilu Firmy w Google i inne profile firmy.",
+        "ask": "Która nazwa, adres i telefon są prawdziwe?"
+      },
+      "name_confused": {
+        "title": "Odróżnij firmę od innych o tej nazwie",
+        "why": "Tej nazwy używają też inne firmy, więc asystent może je pomylić.",
+        "what": "Podawaj pełną nazwę obok miasta i usługi wszędzie, gdzie firma się pojawia.",
+        "where": "Na stronie głównej i na podstronie o firmie użyj pełnej nazwy z miastem i usługą.\nZrób to samo w wizytówce i w profilach firmy.\nJeśli tamta firma nie jest Twoja, dopisz ją do nazw, których nie wolno mylić, na karcie „Co mówi AI”."
+      },
+      "profiles": {
+        "title": "Pokaż, które profile należą do firmy",
+        "why": "Strona nie mówi, które profile są Twoje, więc maszyna nie połączy ich w jedną firmę.",
+        "what": "Wymień adresy profili firmy w danych strukturalnych strony, w polu sameAs.",
+        "where": "Zbierz adresy profili firmy: wizytówka, media społecznościowe, katalogi.\nDodaj je do opisu firmy w danych strukturalnych, w polu sameAs.",
+        "where_nextjs": "Dodaj adresy do pliku z danymi firmy.\nWstaw je do sameAs w opisie Organization w głównym układzie strony.\nWdróż stronę.",
+        "where_wordpress": "W Yoast albo Rank Math otwórz ustawienia firmy i wklej adresy profili.\nWyczyść pamięć podręczną strony."
+      },
+      "robots": {
+        "title": "Wpuść boty w pliku robots.txt",
+        "why": "Plik robots.txt zatrzymuje boty albo pliki, których potrzebują asystenci i wyszukiwarki.",
+        "what": "Zdejmij zakazy z botów, które mają czytać stronę, i dopilnuj, żeby plik otwierał się bez błędu.",
+        "where": "Otwórz plik robots.txt w głównym folderze strony.\nUsuń linie Disallow, które zamykają stronę albo jej pliki przed tymi botami.\nOtwórz adres pliku w przeglądarce i sprawdź, czy się wczytuje.",
+        "where_nextjs": "Popraw reguły w app/robots.ts.\nSprawdź, czy w folderze public nie leży drugi plik robots.txt.\nWdróż stronę.",
+        "where_wordpress": "Popraw reguły w edytorze wtyczki SEO.\nSprawdź, czy na serwerze nie leży plik robots.txt: ma pierwszeństwo przed wtyczką.\nW Ustawieniach, w części „Czytanie”, sprawdź, czy strona nie prosi wyszukiwarek o pominięcie."
+      },
+      "bot_access": {
+        "title": "Wpuść boty przez zaporę",
+        "why": "Przeglądarka wchodzi, a bot asystenta nie, więc asystent nie przeczyta strony.",
+        "what": "Dopuść boty asystentów w zaporze, w CDN albo na hostingu, który je zatrzymuje.",
+        "where": "Zapytaj hosting albo osobę, która prowadzi serwer, co odrzuca boty.\nDodaj wymienione wyżej boty do dozwolonych.\nJeśli strona korzysta z Cloudflare, ustaw Search, Agent i Training na „allow”.",
+        "where_wordpress": "We wtyczce bezpieczeństwa dopuść wymienione wyżej boty i sprawdź jej limity wizyt oraz blokady krajów.\nZapytaj hosting, czy jego zapora też ich nie zatrzymuje.\nJeśli strona korzysta z Cloudflare, ustaw Search, Agent i Training na „allow”."
+      },
+      "noindex": {
+        "title": "Odblokuj podstronę dla wyszukiwarek",
+        "why": "Podstrona prosi wyszukiwarki, żeby ją pominęły, a asystenci szukają właśnie tam.",
+        "what": "Usuń zakaz noindex z podstron, które mają znaleźć klienci.",
+        "where": "Znajdź noindex w kodzie podstrony, w znaczniku robots, albo w nagłówku serwera X-Robots-Tag.\nUsuń go i opublikuj podstronę.",
+        "where_nextjs": "Usuń index: false z pola robots w metadanych trasy albo głównego układu.\nSprawdź w next.config i na hostingu nagłówek X-Robots-Tag.\nWdróż stronę.",
+        "where_wordpress": "W Ustawieniach, w części „Czytanie”, odznacz prośbę o pomijanie strony przez wyszukiwarki.\nWe wtyczce SEO sprawdź samą podstronę: powinna być dopuszczona do wyników.\nWyczyść pamięć podręczną strony."
+      },
+      "snippet_blocked": {
+        "title": "Pozwól cytować podstronę",
+        "why": "Podstrona zabrania pokazywania fragmentów swojego tekstu, więc odpowiedź nie może się na niej oprzeć.",
+        "what": "Usuń zakaz nosnippet albo limit max-snippet ustawiony na zero.",
+        "where": "Znajdź nosnippet albo max-snippet w kodzie podstrony, w znaczniku robots, albo w nagłówku X-Robots-Tag.\nUsuń go i opublikuj podstronę.",
+        "where_nextjs": "Usuń nosnippet i max-snippet z pola robots w metadanych trasy albo głównego układu.\nWdróż stronę.",
+        "where_wordpress": "We wtyczce SEO otwórz zaawansowane ustawienia podstrony i wyłącz zakaz pokazywania fragmentów.\nWyczyść pamięć podręczną strony."
+      },
+      "server_html": {
+        "title": "Pokaż treść bez JavaScriptu",
+        "why": "Część treści pojawia się dopiero po uruchomieniu skryptów, a większość botów asystentów ich nie uruchamia.",
+        "what": "Umieść nagłówki, ceny oraz pytania z odpowiedziami w tym, co wysyła serwer.",
+        "where": "Poproś programistę, żeby serwer wysyłał tę treść w HTML.\nOtwórz podstronę w przeglądarce z wyłączonym JavaScriptem i sprawdź, czy tekst jest na miejscu.",
+        "where_nextjs": "Przenieś treść do komponentu serwerowego.\nPytania i odpowiedzi pokaż w elemencie details, bez skryptu.\nWdróż stronę i zajrzyj do źródła podstrony: tekst powinien tam być.",
+        "where_wordpress": "Zastąp widżet kreatora stron zwykłym blokiem.\nPytania i odpowiedzi pokaż w bloku „Szczegóły”.\nZajrzyj do źródła podstrony, nie do podglądu: tekst powinien tam być."
+      },
+      "title": {
+        "title": "Nadaj podstronie własny tytuł",
+        "why": "Po tytule wyszukiwarki i asystenci poznają, o czym jest podstrona, a tu go brakuje albo się powtarza.",
+        "what": "Napisz tytuł, który mówi, co oferuje podstrona, i dodaj miasto albo nazwę firmy.",
+        "where": "W ustawieniach podstrony znajdź pole na tytuł.\nWpisz tytuł, którego nie ma żadna inna podstrona.\nOpublikuj podstronę.",
+        "where_nextjs": "Ustaw title w metadata albo generateMetadata tej trasy, nie tylko w głównym układzie.\nWdróż stronę.",
+        "where_wordpress": "Otwórz podstronę w edytorze i wpisz tytuł w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+      },
+      "description": {
+        "title": "Nadaj podstronie własny opis",
+        "why": "Wyszukiwarki często pokazują opis pod tytułem, a tu go brakuje albo się powtarza.",
+        "what": "Napisz jedno lub dwa zdania: co oferuje podstrona, dla kogo i w jakiej cenie.",
+        "where": "W ustawieniach podstrony znajdź pole na opis.\nWpisz taki, którego nie ma żadna inna podstrona.\nOpublikuj podstronę.",
+        "where_nextjs": "Ustaw description w metadata albo generateMetadata tej trasy.\nWdróż stronę.",
+        "where_wordpress": "Otwórz podstronę w edytorze i wpisz opis w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+      },
+      "canonical": {
+        "title": "Popraw adres kanoniczny",
+        "why": "Podstrona nie mówi, który adres jest jej własny, albo wskazuje inny, a wyszukiwarka może wtedy pokazać tamten.",
+        "what": "Adresem kanonicznym każdej podstrony powinien być jej własny, pełny adres.",
+        "where": "Znajdź w kodzie podstrony link z rel canonical.\nWstaw w nim pełny adres tej podstrony.\nOpublikuj podstronę.",
+        "where_nextjs": "Ustaw metadataBase w głównym układzie i alternates.canonical w metadanych tej trasy.\nWdróż stronę.",
+        "where_wordpress": "Otwórz podstronę w edytorze i sprawdź adres kanoniczny w zaawansowanych ustawieniach wtyczki SEO. Puste pole oznacza własny adres.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+      },
+      "hreflang": {
+        "title": "Połącz wersje językowe podstron",
+        "why": "Strona ma kilka języków, a podstrony nie wskazują swoich odpowiedników, więc klient może dostać niewłaściwą.",
+        "what": "Na każdej podstronie podaj adres tej samej podstrony w każdym języku, także we własnym.",
+        "where": "Dodaj w nagłówku każdej podstrony linki z hreflang, po jednym na język.\nSprawdź, czy każda para wskazuje na siebie nawzajem.",
+        "where_nextjs": "Ustaw alternates.languages w metadanych każdej trasy.\nWdróż stronę.",
+        "where_wordpress": "W WPML albo Polylang połącz każdą podstronę z jej tłumaczeniami.\nWyczyść pamięć podręczną strony."
+      },
+      "data_missing": {
+        "title": "Opisz firmę i ofertę w danych strukturalnych",
+        "why": "Podstrona nie mówi maszynie wprost, kim jest firma i co sprzedaje.",
+        "what": "Dodaj dane strukturalne z nazwą firmy, adresem, telefonem, usługami i cenami, takie same jak w tekście podstrony.",
+        "where": "Poproś programistę o blok JSON-LD w HTML, który wysyła serwer, a nie przez Menedżera tagów.\nSprawdź podstronę w teście wyników z elementami rozszerzonymi Google.",
+        "where_nextjs": "Zbuduj jeden blok JSON-LD z @graph w komponencie serwerowym, z tego samego pliku danych co podstrona.\nWdróż stronę i sprawdź ją w teście wyników z elementami rozszerzonymi Google.",
+        "where_wordpress": "Uzupełnij dane firmy w Yoast albo Rank Math i dodaj usługę do opisu, który tworzy wtyczka. Nie dodawaj drugiego skryptu.\nWyczyść pamięć podręczną i sprawdź podstronę w teście wyników z elementami rozszerzonymi Google."
+      },
+      "soft_404": {
+        "title": "Zwracaj błąd tam, gdzie nie ma podstrony",
+        "why": "Pod adresem, którego nie ma, serwer mówi, że wszystko jest w porządku, więc wyszukiwarki zbierają puste podstrony.",
+        "what": "Adres bez podstrony powinien odpowiadać kodem 404 albo 410.",
+        "where": "Poproś programistę albo hosting, żeby serwer odpowiadał kodem 404 na adresy, których nie ma.",
+        "where_nextjs": "Wywołaj notFound() tam, gdzie brakuje danych dla trasy, i dodaj stronę not-found.\nWdróż stronę.",
+        "where_wordpress": "Wyłącz wtyczkę albo regułę, która kieruje wszystkie brakujące adresy na stronę główną.\nSprawdź, czy motyw ma szablon 404."
+      },
+      "https": {
+        "title": "Kieruj wszystkich na bezpieczny adres",
+        "why": "Adres zaczynający się od http nie prowadzi sam na https.",
+        "what": "Każdy adres z http powinien prowadzić od razu na ten sam adres z https.",
+        "where": "W panelu hostingu albo CDN włącz wymuszanie https.\nOtwórz stronę z http i sprawdź, czy adres się zmienia."
+      },
+      "redirects": {
+        "title": "Skróć przekierowania",
+        "why": "Stary adres prowadzi przez kilka innych albo tylko tymczasowo, więc bot może nie dotrzeć do celu.",
+        "what": "Każdy stary adres powinien prowadzić do nowego jednym stałym przekierowaniem.",
+        "where": "Zbierz przekierowania z ustawień serwera, CDN i wtyczek.\nZostaw po jednym z każdego starego adresu prosto na końcowy, z kodem 301 albo 308."
+      },
+      "one_address": {
+        "title": "Wybierz jeden adres: z www albo bez",
+        "why": "Strona otwiera się pod oboma, więc dla wyszukiwarki istnieje dwa razy.",
+        "what": "Wybierz jeden i skieruj na niego drugi na stałe.",
+        "where": "W panelu domeny albo hostingu ustaw stałe przekierowanie z jednego adresu na drugi.\nUżywaj wybranego w mapie witryny, w wizytówce i w profilach."
+      },
+      "html_size": {
+        "title": "Odchudź podstronę",
+        "why": "Google czyta pierwsze 2 MB kodu podstrony, a ta zbliża się do tej granicy albo ją przekracza.",
+        "what": "Przenieś do osobnych plików obrazy, style i dane wklejone w kod.",
+        "where": "Zapytaj programistę, co zajmuje najwięcej miejsca w źródle podstrony.\nPrzenieś to do osobnych plików albo wczytuj tylko tam, gdzie jest potrzebne."
+      },
+      "two_firms": {
+        "title": "Zostaw w danych jeden opis firmy",
+        "why": "Dane strukturalne opisują dwie firmy, więc maszyna nie wie, która prowadzi stronę.",
+        "what": "Zostaw jeden opis. Jeśli druga firma to naprawdę ktoś inny, nic nie trzeba zmieniać.",
+        "where": "Znajdź, co dodaje każdy z opisów: motyw, wtyczka SEO czy wklejony skrypt.\nZostaw ten z wtyczki SEO, a drugi wyłącz."
+      },
+      "consent_wall": {
+        "title": "Pokaż tekst przed pytaniem o ciasteczka",
+        "why": "Bez kliknięcia zgody na podstronie prawie nie ma tekstu, a bot nie klika.",
+        "what": "Okno o ciasteczkach może zasłaniać podstronę, ale tekst musi już w niej być.",
+        "where": "W ustawieniach wtyczki do ciasteczek wyłącz wstrzymywanie treści.\nNa zgodę niech czekają tylko skrypty statystyk i reklam.\nOtwórz podstronę w oknie prywatnym i zajrzyj do jej źródła, zanim wyrazisz zgodę."
+      },
+      "next_metadata": {
+        "title": "Przenieś tytuł z powrotem do nagłówka strony",
+        "why": "Część botów dostaje tytuł i opis w środku podstrony, a nie w jej nagłówku.",
+        "what": "Tytuł, opis i adres kanoniczny powinny być w nagłówku dla każdego bota.",
+        "where": "Zrób z tej trasy statyczną, żeby serwer wysyłał ją w całości.\nJeśli musi być dynamiczna, ustaw htmlLimitedBots w next.config. To ustawienie zastępuje domyślną listę, więc skopiuj ją i dopisz boty asystentów.\nWdróż stronę."
+      },
+      "next_host": {
+        "title": "Zamień adres roboczy w kodzie",
+        "why": "Kod podaje wyszukiwarkom adres z komputera programisty albo z podglądu.",
+        "what": "Wszystkie adresy w kodzie powinny zaczynać się od prawdziwego adresu strony.",
+        "where": "Ustaw metadataBase w głównym układzie na prawdziwy adres.\nSprawdź zmienną z adresem strony w ustawieniach budowania.\nWdróż stronę i sprawdź adres kanoniczny w źródle podstrony."
+      },
+      "test_copy": {
+        "title": "Zamknij roboczą kopię strony",
+        "why": "Google pokazuje adres, który wygląda na roboczą kopię, a ta konkuruje z prawdziwą stroną.",
+        "what": "Zabezpiecz kopię hasłem. Jeśli to osobny produkt, zostaw ją otwartą.",
+        "where": "Otwórz ten adres i zobacz, co to jest.\nW panelu hostingu ustaw hasło na całą kopię.\nW Google Search Console poproś o usunięcie jej adresów."
+      },
+      "card": {
+        "title": "Napisz zdania, które da się zacytować",
+        "why": "Z tej podstrony trudno wyciąć zdanie z faktem, więc asystent nie ma czego powtórzyć.",
+        "what": "Zacznij każdą część od zdania, które odpowiada na jedno pytanie i podaje fakt: cenę, czas, liczbę, warunek.",
+        "where": "Zamień nagłówki na pytania, które zadają klienci.\nZaraz pod każdym nagłówkiem odpowiedz w jednym lub dwóch zdaniach z faktem.\nCeny i warunki zbierz w tabeli."
+      },
+      "offer_elements": {
+        "title": "Uzupełnij stronę oferty",
+        "why": "Na podstronie brakuje rzeczy, o które klient pyta przed zakupem, więc asystent ich nie przekaże.",
+        "what": "Dodaj to, czego brakuje na liście wyżej. Pisz tylko to, co jest dzisiaj prawdą.",
+        "where": "Otwórz podstronę w edytorze strony.\nDodaj brakujące części, każdą z własnym nagłówkiem.\nOpublikuj podstronę.",
+        "where_nextjs": "Dodaj brakujące fakty do pliku z danymi usługi.\nPokaż je na podstronie w komponencie serwerowym.\nWdróż stronę.",
+        "where_wordpress": "Otwórz podstronę w edytorze i dodaj brakujące części jako zwykłe bloki.\nOpublikuj podstronę i wyczyść pamięć podręczną.",
+        "ask": "Ile kosztuje usługa, ile trwa i co dostaje klient?"
+      },
+      "contact_in_html": {
+        "title": "Pokaż kontakt bez JavaScriptu",
+        "why": "Telefon i e-mail pojawiają się dopiero po uruchomieniu skryptów, więc wiele botów ich nie widzi.",
+        "what": "Umieść telefon i e-mail na stronie jako zwykłe linki.",
+        "where": "Dodaj w stopce link tel: z numerem i link mailto: z adresem.\nZajrzyj do źródła podstrony: oba powinny tam być."
+      },
+      "outline": {
+        "title": "Uporządkuj nagłówki podstrony",
+        "why": "Nagłówki przeskakują poziomy albo się powtarzają, więc maszyna nie wie, co jest najważniejsze.",
+        "what": "Zostaw jeden nagłówek główny (H1), a pozostałym nadaj poziomy po kolei: H2, a pod nim H3.",
+        "where": "Otwórz podstronę w edytorze i przejrzyj nagłówki po kolei.\nZmień poziomy, a nie tylko wielkość liter.\nOpublikuj podstronę."
+      },
+      "accessibility": {
+        "title": "Usuń bariery na podstronie",
+        "why": "Części rzeczy na podstronie nie użyje osoba z czytnikiem ekranu albo klawiaturą, a maszyna ma ten sam kłopot.",
+        "what": "Nadaj nazwy linkom, przyciskom, polom i obrazom i używaj prawdziwych linków oraz przycisków.",
+        "where": "Przejdź z programistą przez listę wyżej.\nOpisz każdy obraz w kilku słowach albo zostaw pusty opis, jeśli to tylko ozdoba.\nPrzejdź przez podstronę klawiszem Tab i sprawdź, czy wszędzie da się dojść."
+      },
+      "data_broken": {
+        "title": "Napraw dane strukturalne",
+        "why": "Blok danych strukturalnych ma błąd, więc wyszukiwarki pomijają go w całości.",
+        "what": "Popraw błąd, żeby blok dało się odczytać.",
+        "where": "Wklej adres podstrony na validator.schema.org.\nPopraw miejsce, które wskaże: zwykle to przecinek, cudzysłów albo nawias.\nOpublikuj podstronę i sprawdź ją jeszcze raz.",
+        "where_nextjs": "Twórz blok przez JSON.stringify z obiektu, a nie ręcznie.\nWdróż stronę i sprawdź ją na validator.schema.org.",
+        "where_wordpress": "Znajdź, co dodaje blok: wtyczka SEO, motyw czy wklejony skrypt.\nPopraw albo usuń wklejony, a zostaw ten z wtyczki.\nWyczyść pamięć podręczną i sprawdź podstronę na validator.schema.org."
+      },
+      "data_entity": {
+        "title": "Nadaj firmie stały identyfikator w danych",
+        "why": "Opis firmy nie ma @id, więc inne podstrony nie mogą wskazać tej samej firmy.",
+        "what": "Dodaj pole @id do głównego opisu firmy i używaj tego samego na każdej podstronie.",
+        "where": "W danych strukturalnych firmy dodaj @id, na przykład adres strony głównej z końcówką #organization.\nNa innych podstronach odwołuj się do tego @id."
+      },
+      "data_position": {
+        "title": "Ponumeruj po kolei listę w danych",
+        "why": "Dwie pozycje listy w danych strukturalnych mają ten sam numer.",
+        "what": "Nadaj każdej pozycji własny numer, od 1 w górę.",
+        "where": "Znajdź listę w danych strukturalnych podstrony, zwykle to ścieżka nawigacji.\nPopraw pole position w każdej pozycji."
+      },
+      "data_unseen": {
+        "title": "Pokaż na podstronie to, co mówią dane",
+        "why": "Dane strukturalne podają ocenę albo pytania, których czytelnik nie widzi, a za to grozi kara Google.",
+        "what": "Pokaż te same opinie albo pytania w tekście podstrony lub usuń je z danych.",
+        "where": "Porównaj dane strukturalne z tekstem podstrony.\nDodaj brakujące rzeczy do tekstu albo usuń je z danych.\nOpublikuj podstronę."
+      },
+      "price_truth": {
+        "title": "Podaj wszędzie jedną cenę",
+        "why": "Różne miejsca podają różne ceny tej samej usługi, a asystent może powtórzyć dowolną z nich.",
+        "what": "Wstaw właściwą cenę w tekście, w danych strukturalnych i w plikach dla maszyn.",
+        "where": "Popraw cenę w tekście podstrony.\nPopraw ją w danych strukturalnych i w plikach dla maszyn, jeśli strona je ma.\nPoszukaj starej kwoty na całej stronie.",
+        "where_nextjs": "Trzymaj cenę w jednym pliku danych albo w jednym polu CMS, z którego korzystają podstrona, dane strukturalne i stopka.\nPoszukaj starej kwoty w całym kodzie.\nWdróż stronę.",
+        "where_wordpress": "Trzymaj cenę w jednym polu, z którego korzystają szablon i wtyczka SEO.\nPoszukaj starej kwoty na wszystkich podstronach i w widżetach.\nWyczyść pamięć podręczną strony.",
+        "ask": "Która cena jest prawdziwa?"
+      },
+      "price_unseen": {
+        "title": "Napisz cenę w tekście podstrony",
+        "why": "Cena jest tylko w danych strukturalnych, a czytelnik jej nie widzi.",
+        "what": "Napisz tę samą cenę w tekście, razem z tym, co obejmuje.",
+        "where": "Otwórz podstronę w edytorze.\nNapisz cenę jako tekst, a nie obraz, obok nazwy usługi.\nOpublikuj podstronę."
+      },
+      "facts_in_file": {
+        "title": "Przenieś cennik z pliku na podstronę",
+        "why": "Cennik albo warunki są chyba tylko w pliku lub po zalogowaniu, gdzie asystent rzadko zagląda.",
+        "what": "Napisz ceny i warunki na samej podstronie. Plik może zostać obok.",
+        "where": "Otwórz plik i skopiuj ceny albo warunki, o które pytają klienci.\nUmieść je na podstronie jako tabelę albo listę.\nOpublikuj podstronę."
+      },
+      "hidden_text": {
+        "title": "Usuń tekst, którego nikt nie widzi",
+        "why": "Na podstronie jest tekst poza ekranem albo za mały do przeczytania, a wyszukiwarki mogą to uznać za oszustwo.",
+        "what": "Pokaż ten tekst czytelnikowi albo go usuń.",
+        "where": "Poproś programistę o znalezienie w kodzie tekstu wymienionego wyżej.\nPokaż go tam, gdzie jest jego miejsce, albo usuń."
+      },
+      "pages_by_city": {
+        "title": "Daj podobnym podstronom własną treść",
+        "why": "Kilka podstron ma prawie ten sam tekst, a Google może je uznać za zrobione tylko pod wyszukiwarkę.",
+        "what": "Zostaw podstronę tylko tam, gdzie jest coś własnego do powiedzenia. Pozostałe połącz w jedną.",
+        "where": "Dla każdego miasta albo usługi napisz, co jest inne: adres, ceny, ludzie, realizacje.\nPodstrony bez własnej treści połącz w jedną i przekieruj na nią ich adresy."
+      },
+      "orphan_pages": {
+        "title": "Dodaj linki do podstron, do których nic nie prowadzi",
+        "why": "Te podstrony są w mapie witryny, ale nie linkuje do nich żadna inna, więc wyglądają na nieważne.",
+        "what": "Dodaj do każdej link z podstrony o czymś bliskim albo ją usuń, jeśli nikomu nie jest potrzebna.",
+        "where": "Wybierz dla każdej miejsce, w którym czytelnik by jej szukał: menu, oferta albo podobny tekst.\nDodaj link, którego słowa mówią, co tam jest.\nOpublikuj podstrony."
+      },
+      "about_contact": {
+        "title": "Powiedz, kto stoi za ofertą",
+        "why": "Na stronie nie ma podstrony o firmie albo kontaktu, a po nich sprawdza się, z kim ma się do czynienia.",
+        "what": "Dodaj podstronę o firmie i kontakt: kto ją prowadzi, od kiedy, adres, telefon i e-mail.",
+        "where": "Przygotuj podstrony, których brakuje.\nDodaj do nich linki w menu i w stopce.",
+        "ask": "Kto prowadzi firmę, od kiedy i jak klient może się z nią skontaktować?"
+      },
+      "article_signed": {
+        "title": "Podpisz artykuł i dodaj datę",
+        "why": "Bez autora i daty nie wiadomo, kto napisał tekst i czy jest aktualny.",
+        "what": "Podaj imię i nazwisko autora oraz datę ostatniej zmiany.",
+        "where": "Dodaj autora i datę pod tytułem artykułu.\nPołącz nazwisko z podstroną o tej osobie, jeśli taka jest.\nOpublikuj artykuł."
+      },
+      "offer_numbers": {
+        "title": "Podaj ceny i liczby na stronie oferty",
+        "why": "Na podstronie nie ma zdania z konkretną liczbą, więc nie ma czego zacytować.",
+        "what": "Napisz cenę, czas i zakres. Jeśli cena się zmienia, podaj najniższą i powiedz, od czego zależy.",
+        "where": "Najpierw zbierz fakty i dodaj je do faktów strony.\nNapisz je na podstronie pełnymi zdaniami i w tabeli.\nOpublikuj podstronę.",
+        "ask": "Ile kosztuje usługa, ile trwa i co obejmuje cena?"
+      },
+      "differentiator": {
+        "title": "Powiedz, czym firma się wyróżnia",
+        "why": "Podstrony nie mówią, co ta firma robi inaczej niż inne, więc nie ma powodu, żeby wymienić właśnie ją.",
+        "what": "Napisz jedną lub dwie rzeczy, które da się sprawdzić: gwarancję z terminem, sposób pracy, czego firma nie robi. Pochwały się nie liczą.",
+        "where": "Wybierz to, co cenią klienci, a czego nie oferuje konkurencja.\nNapisz to jako zdanie z faktem na stronie głównej i na podstronach oferty.\nOpublikuj podstrony.",
+        "ask": "Co firma robi albo ma, czego nie mają inne w okolicy?"
+      },
+      "behind_cited": {
+        "title": "Dodaj to, co mają cytowani konkurenci",
+        "why": "Asystenci cytują podstrony konkurentów, na których jest coś, czego brakuje na podstronach tej oferty.",
+        "what": "Dodaj te rzeczy z własnymi faktami. Nie kopiuj tekstów konkurencji.",
+        "where": "Zobacz na przeglądzie porównanie z cytowanymi konkurentami.\nDodaj brakującą część na najważniejszej podstronie oferty.\nOpublikuj podstronę."
+      },
+      "facts_agree": {
+        "title": "Podaj jedną wersję faktów",
+        "why": "Strona mówi o jednej rzeczy na dwa sposoby, a asystent może powtórzyć błędny.",
+        "what": "Ustal, która wersja jest prawdziwa, i popraw pozostałe miejsca.",
+        "where": "Popraw każdą podstronę wymienioną wyżej.\nPoszukaj starej wersji na całej stronie, także w stopce.\nOpublikuj podstrony.",
+        "where_nextjs": "Trzymaj ten fakt w jednym pliku danych, z którego korzysta każda podstrona, która go pokazuje.\nPoszukaj starej wersji w całym kodzie.\nWdróż stronę.",
+        "where_wordpress": "Trzymaj ten fakt w jednym polu, z którego korzysta każdy szablon, który go pokazuje.\nPoszukaj starej wersji na wszystkich podstronach i w widżetach.\nWyczyść pamięć podręczną strony.",
+        "ask": "Która wersja jest prawdziwa?"
+      },
+      "facts_outside": {
+        "title": "Popraw to, co o firmie mówią inne strony",
+        "why": "Asystenci podają o firmie rzeczy, których nikt nie potwierdził, i mają je zapewne z innych miejsc.",
+        "what": "Znajdź, skąd bierze się błędna wartość, popraw ją tam, a właściwą podaj na swojej stronie.",
+        "where": "Na karcie „Co mówi AI” otwórz odpowiedź z błędną wartością i obejrzyj jej źródła.\nPopraw tam profil firmy albo napisz do właściciela strony.\nNapisz właściwy fakt na własnej podstronie, jednym jasnym zdaniem."
+      },
+      "price_page": {
+        "title": "Przygotuj podstronę z cenami",
+        "why": "Asystenci polecają firmy ze stron z cenami, a tej firmy wśród nich nie ma.",
+        "what": "Zrób jedną podstronę z tabelą cen, zakresem każdej i odpowiedziami na pytania o koszty.",
+        "where": "Zbierz ceny w faktach strony.\nPrzygotuj podstronę z tabelą i trzema do pięciu pytaniami o koszty.\nDodaj do niej linki w menu i na podstronach oferty.",
+        "ask": "Ile kosztują usługi i co jest w cenie?"
+      },
+      "cited_sources": {
+        "title": "Wejdź do rankingów i katalogów, z których korzystają asystenci",
+        "why": "Asystenci biorą polecenia ze stron wymienionych wyżej, a tej firmy tam nie ma.",
+        "what": "Postaraj się o obecność firmy w tych rankingach i katalogach, z tymi samymi danymi co na stronie.",
+        "where": "Otwórz każdą z tych stron i sprawdź, czy przyjmuje firmy.\nDodaj firmę albo napisz do autora, podając fakty, które da się sprawdzić.\nNie kupuj linków: wyszukiwarki za to karzą."
+      },
+      "offer_pages": {
+        "title": "Wzmocnij podstrony oferty",
+        "why": "Asystenci cytują tylko stronę główną, więc podstrony usług nie dają im własnego powodu.",
+        "what": "Każda ważna usługa powinna mieć własną podstronę z ceną, czasem, zakresem i pytaniami z odpowiedziami.",
+        "where": "Wybierz najważniejszą usługę i rozbuduj jej podstronę.\nDodaj do niej link ze strony głównej z nazwą usługi.\nZrób to samo z następną."
+      },
+      "answer_question": {
+        "title": "Odpowiedz na pytanie klientów",
+        "why": "Klienci o to pytają, a żadna z przeczytanych podstron nie daje pełnej odpowiedzi.",
+        "what": "Odpowiedz w pierwszym zdaniu, z faktem. Potem dodaj warunki i przykład.",
+        "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę."
+      }
+    }
   }
 }

@@ -43,7 +43,8 @@ export async function openedPages(runId: string) {
     .sort((a, b) => Number(b.pageKind === "home") - Number(a.pageKind === "home") || a.address.localeCompare(b.address));
 }
 
-async function aboutUs(siteId: string): Promise<About & { brand: string }> {
+/** Our firm and its facts, against which its pages are read. */
+export async function aboutUs(siteId: string): Promise<About & { brand: string }> {
   const [us, facts] = await Promise.all([usOf(siteId), db.select().from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until))).orderBy(asc(fact.since), asc(fact.id))]);
   return { brand: us.brand, language: us.language, services: us.site.services, city: us.city, phones: us.phones, register: facts.map(({ id, type, subject, value, modelCallId, confirmedAt }) => ({ id, type, subject, value, isKnown: type !== "number" || !!modelCallId || !!confirmedAt })) };
 }
@@ -142,7 +143,7 @@ const readContent = (needs: string[], { wrongStatements, openDisagreements }: Jo
       openDisagreements(siteId),
     ]);
     const ownCited = new Set(sources.filter(({ url }) => isOwn(url, us.own)).map(({ answerId }) => answerId)).size;
-    const held: AnswersHeld = { valid, read: said.read, wrong: said.wrong.length, ownCited, searched: 0, onSite: [], disagreements };
+    const held: AnswersHeld = { valid, read: said.read, wrong: said.wrong.length, ownCited, searched: 0, sought: said.wrong.slice(0, 50).map(({ type, value, subject }) => ({ type, value, subject })), onSite: [], disagreements };
     const looked = [...pages, ...others.filter((row) => row.agent === "browser" && row.statusCode === 200 && pageFactsIn(row))];
     held.searched = looked.length;
     for (const row of looked) {

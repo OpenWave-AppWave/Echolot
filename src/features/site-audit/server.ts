@@ -7,3 +7,9 @@ export { outsideSteps } from "./outside/steps";
 export { auditSteps, LOOK } from "./steps";
 /** Stages 4 and 5: what stands on the pages. `after`: the steps that ask and read the answers. */
 export const contentSteps = (after: string[], joined: Joined) => [...readingContent(after, joined), ...measuringSteps, judgeContent];
+export { AUDIT_CODES, CANDIDATE_CODES, CITATION_CODES, INDEX_CODES, UNDERSTANDING_CODES } from "./codes";
+export type { AuditCode, CandidateCode, CitationCode, IndexCode, UnderstandingCode } from "./codes";
+export type { Check, StageVerdict } from "./checks";
+export type { OnOffer } from "./content/checks";
+export { judgedOf, judgedRun, type JudgedRun, type JudgedStage } from "./judged";
+export { type Look, type Recheck, recheck } from "./recheck";

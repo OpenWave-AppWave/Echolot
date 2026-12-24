@@ -1,5 +1,5 @@
 import { evened } from "@/lib/text";
-import type { Demand, Month, QuestionSource } from "@/platform/db/question-kinds";
+import { type Demand, demandOf, type Month, type QuestionSource } from "@/platform/db/question-kinds";
 import { languageOf } from "./words";
 
 /** Signs the provider refuses in a phrase, and its limits. */
@@ -15,18 +15,6 @@ export function basePhrases(services: string[], language: string, city: string |
       if (fits(phrase) && !found.has(phrase)) found.set(phrase, service);
     }
   return [...found].map(([phrase, service]) => ({ phrase, service }));
-}
-
-const LEAST_MONTHS = 6;
-const ODD = 5;
-/** Demand is the median of the last 12 months, so that one odd month moves nothing. Null: fewer than 6 months are known. */
-export function demandOf(months: Month[]): { median: number; months: number; odd: Month[] } | null {
-  const last = [...months].sort((a, b) => b.year - a.year || b.month - a.month).slice(0, 12);
-  if (last.length < LEAST_MONTHS) return null;
-  const sorted = last.map(({ volume }) => volume).sort((a, b) => a - b);
-  const middle = sorted.length / 2;
-  const median = sorted.length % 2 ? sorted[Math.floor(middle)] : (sorted[middle - 1] + sorted[middle]) / 2;
-  return { median, months: last.length, odd: last.filter(({ volume }) => volume > ODD * median) };
 }
 
 /** What still says something about the firm as its profile is now: another service or city may have been in it before. */

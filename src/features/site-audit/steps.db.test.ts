@@ -120,7 +120,7 @@ describe("[W2.1] [W2.3] [W2.7] the invented websites give what is known about th
     expect(await verdict(gone, runId)).toEqual({ verdict: null, first: null });
     expect(await codes(runId)).toEqual([]);
     // It was asked once and not forty times.
-    expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), eq(siteProbe.problem, "website_unreachable")))).toBe(1);
+    expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), eq(siteProbe.problem, "connection_refused")))).toBe(1);
   });
 });
 

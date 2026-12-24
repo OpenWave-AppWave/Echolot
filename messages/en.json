@@ -79,7 +79,8 @@
       "measure_pages": "Measuring speed and accessibility",
       "take_pictures": "Taking pictures of the pages",
       "crawl_site": "Walking through the whole website",
-      "judge_content": "Judging the content and the reasons to cite"
+      "judge_content": "Judging the content and the reasons to cite",
+      "score_run": "Score and task list"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -154,6 +155,7 @@
       "website_address_refused": "the website leads to an address the app does not open",
       "certificate_expired": "the certificate of the website has expired",
       "certificate_invalid": "the certificate of the website is not valid",
+      "connection_refused": "the website refuses the connection",
       "website_unreachable": "the website does not answer",
       "website_too_slow": "the website did not answer within 10 seconds",
       "website_too_large": "the page is too large",
@@ -161,6 +163,8 @@
       "redirect_loop": "the website redirects without an end",
       "reader_refused": "the website did not let our reader in",
       "page_broken": "the page answered with an error",
+      "page_moved": "this address now leads to another page",
+      "shows_later": "only the next measurement will show it",
       "no_services": "the profile has no service",
       "profile_not_confirmed": "the profile of the firm is not confirmed",
       "empty": "the answer was empty",
@@ -831,7 +835,12 @@
     "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
-    "card_gone": "This card no longer exists. Reload the page."
+    "card_gone": "This card no longer exists. Reload the page.",
+    "task_gone": "This task no longer exists. Reload the page.",
+    "task_changed": "This task changed in the meantime. Reload the page.",
+    "task_needs_check": "The app can see this for itself. Use “Done, check it”.",
+    "check_running": "A check of this site is already running. Wait for its result.",
+    "task_not_visible": "The app cannot see this change on the website by itself. The next measurement will show it."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1052,6 +1061,10 @@
       "name": "Repeated titles",
       "what": "Titles that more than one page has."
     },
+    "site_score": {
+      "name": "Score",
+      "what": "The points of the five stages, each with its weight, as a number from 0 to 100. It compares the website only with itself at another time."
+    },
     "questions_answered": {
       "name": "Questions answered",
       "what": "Questions of the bank that the pages read answer with a fact, of those that were checked."
@@ -1174,6 +1187,9 @@
     "questions": "Next: questions",
     "seeNext": "See the next step",
     "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google.",
+    "stepTask": "Task {number} of {of}: {title}",
+    "stepNothing": "There is nothing to do now. The next measurement may bring new tasks.",
+    "openTask": "Open the task",
     "stepAudit": "Step {number} of {of}: the questions are approved, the zero audit is left.",
     "audit": "Next: zero audit",
     "auditWhy": "This version of the app does not do the zero audit yet."
@@ -1260,7 +1276,10 @@
     "confirm": "Save the profile",
     "saved": "The profile is saved",
     "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again.",
-    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one."
+    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one.",
+    "stops": "The chain stops here",
+    "noVerdict": "No verdict yet",
+    "score": "{points} of {of}"
   },
   "register": {
     "panel": "Facts about the firm",
@@ -1763,7 +1782,7 @@
     "title": "Can bots read the website?",
     "measured": "Measured: {when}, {run}.",
     "empty": "No result yet",
-    "emptyHelp": "After a measurement you will see here whether the bots of the assistants can come in, and what they read.",
+    "emptyHelp": "After a measurement you will see here a score from 0 to 100, what stops the website and at most three things to do now.",
     "verdict": {
       "works": "Works",
       "partial": "Partial",
@@ -2712,5 +2731,609 @@
       "wide": "{page}, computer"
     },
     "notApplicable": "Does not apply"
+  },
+  "score": {
+    "title": "The result",
+    "name": "Score",
+    "unit": "Of 100, measured {when}.",
+    "comparedLater": "Comparing scores over time comes in a later version. The score compares the website only with itself.",
+    "live": "It is counted when the measurement ends.",
+    "notCounted": "The measurement of {when} ended without a score. The next measurement gives a new one.",
+    "noPoints": "There is no score yet. Without points: {stages}. Measured {when}.",
+    "under": "A measurement is under way. A stage gets its word when its checks are done.",
+    "stages": "The five stages",
+    "stage": {
+      "1": "In the search engines",
+      "2": "Among the candidates",
+      "3": "Open to bots",
+      "4": "Clear content",
+      "5": "A reason to cite"
+    },
+    "stops": "Stage {stage}, “{name}”, holds the website back most: {points} of 3 points.",
+    "matters": {
+      "1": "An assistant cannot pass on what a search engine does not hold, or holds in an old version.",
+      "2": "Assistants choose from the firms that stand high in the results and on the map.",
+      "3": "An assistant cannot read what its bot cannot fetch.",
+      "4": "An assistant quotes sentences that can be cut out of a page together with a fact.",
+      "5": "An assistant cites the page that gives something concrete the others lack."
+    },
+    "start": "Start with: “{first}”.",
+    "access": "Nothing wrong was seen at stage {stage}, “{name}”. It has {points} of 3 points, because one thing cannot be checked without access: “{first}”.",
+    "holds": "Until this changes, work on stages 4 and 5 brings nothing.",
+    "weakest": "Nothing stops the website. The weakest is stage {stage}, “{name}”: {points} of 3 points.",
+    "none": "Nothing stops the website: all five stages are won.",
+    "unknown": "It is not known yet what stops the website. Without points: {stages}.",
+    "won": "Won.",
+    "open": "Not in order yet: {list}.",
+    "openPoints": "Points are still missing.",
+    "needsAccess": "It cannot be checked without access: {list}.",
+    "unread": "Not read: {list}.",
+    "unreadAll": "This measurement did not check it.",
+    "checking": "Its checks are not done yet.",
+    "code": {
+      "price_shown": "The price on the page of the offer",
+      "process_shown": "How the service goes, on the page of the offer",
+      "business_type": "The kind of business in the profile"
+    },
+    "gap": "This measurement is incomplete. Missing: {list}.",
+    "gate": {
+      "stage": "a full verdict of stage {stage}",
+      "metric": "the figure “{name}”",
+      "score": "the score",
+      "bottleneck": "what stops the website",
+      "facts": "answers that were all read",
+      "sources": "the kinds of all cited websites",
+      "tasks": "a full description of each task",
+      "not_checked": "the list of what was not checked",
+      "labels": "the source of each finding",
+      "questions": "an approved set of questions"
+    },
+    "now": "Do now",
+    "nowHelp": "At most three things at once. The next one comes when one is done or dismissed.",
+    "more": "Waiting in the queue: {count, number}.",
+    "shut": "{count, plural, one {# task} other {# tasks}} of stages 4 and 5 will come later. First the website has to be in Google and let the bots in.",
+    "empty": "Nothing to do now",
+    "emptyHelp": "The last measurement left nothing open. The next one may bring new tasks.",
+    "emptyShut": "The tasks left belong to stages 4 and 5. They will come when the website is in Google and lets the bots in."
+  },
+  "tasks": {
+    "back": "Back to the overview",
+    "guess": "To check: {title}",
+    "wholeSite": "Whole website",
+    "offSite": "Outside the website",
+    "question": "Question: {question}",
+    "effort": {
+      "s": "Small effort",
+      "m": "Medium effort",
+      "l": "Large effort"
+    },
+    "owner": {
+      "owner": "For the owner of the firm",
+      "us": "For whoever looks after the website",
+      "developer": "For a developer"
+    },
+    "impact": {
+      "1": "Small impact",
+      "2": "Medium impact",
+      "3": "Large impact"
+    },
+    "state": {
+      "open": "To do",
+      "accepted": "Accepted",
+      "done": "Done",
+      "dismissed": "Dismissed"
+    },
+    "stage": "Stage {stage}, {name}",
+    "noStage": "Outside the five stages",
+    "why": "Why",
+    "what": "What",
+    "where": "Where",
+    "check": "Check",
+    "reasons": "What was found",
+    "seen": "What was seen",
+    "evidence": {
+      "confirmed": "Confirmed",
+      "hypothesis": "To confirm",
+      "needs_access": "Needs access"
+    },
+    "measured": "{tool}, {when}",
+    "tool": {
+      "page_text": "Text of the page, DataForSEO",
+      "answers": "Answers of the assistants"
+    },
+    "symptom": {
+      "facts_old": "Assistants give old facts",
+      "facts_invented": "Assistants give facts nobody confirmed",
+      "absent_listings": "Assistants take firms from listings, without this one",
+      "absent_prices": "Assistants take firms from pages with prices, without this one",
+      "absent_rankings": "Assistants take firms from rankings and directories, without this one",
+      "only_home_cited": "Assistants cite only the home page",
+      "bots_absent": "No answer uses the website",
+      "firm_confused": "Assistants take another firm for this one"
+    },
+    "hits": "In {hits} of {of} answers.",
+    "detail": {
+      "values": "Found values",
+      "wrong": "Value in the answers / in the facts",
+      "hosts": "Websites the answers rest on",
+      "platforms": "Assistants",
+      "missing": "What is missing",
+      "demand": "Searches a month",
+      "vacant": "Answers that recommend nobody"
+    },
+    "vacant": "{hits} of {of}",
+    "guessWhat": "First check whether it is true. If not, dismiss the task and write why.",
+    "settles": "What settles it: {how}",
+    "today": "Today",
+    "fresh": "Right version, from the confirmed facts: {name}",
+    "ask": "One question first",
+    "askHelp": "The confirmed facts do not answer it. Add the answer there, and it will show up here ready to copy.",
+    "askTwo": "The confirmed facts give more than one version. Close the wrong one, and the right one will show up here ready to copy.",
+    "askOpen": "Write the answer in the facts of the site, so that every page and text can rest on it.",
+    "toFacts": "Open the facts",
+    "neutralWhere": "These steps fit any website. Choose the platform in the settings of the site to see exact ones.",
+    "checkBy": {
+      "page": "The app reads the page again and looks for the same thing.",
+      "robots": "The app reads robots.txt again.",
+      "sitemap": "The app reads the sitemap again.",
+      "bot": "The app comes to the website again under the names of the bots.",
+      "next_measurement": "One page does not show this. The next measurement checks it.",
+      "person": "The app cannot see this. Your word closes the task."
+    },
+    "checkLater": "Assistants may learn of the change only after days or weeks.",
+    "actions": {
+      "accept": "Accept",
+      "accepted": "Task accepted",
+      "done": "I did it",
+      "doneSaved": "Task marked as done",
+      "dismiss": "Dismiss",
+      "dismissTitle": "Dismiss this task?",
+      "dismissBody": "It leaves the queue and does not come back with the next measurement. You can restore it here.",
+      "reason": "Why",
+      "reasonHelp": "For example: this price is right, the other page is an archive.",
+      "reasonMissing": "Write why, in a few words.",
+      "dismissed": "Task dismissed",
+      "reopen": "Restore the task",
+      "reopened": "Task restored",
+      "copy": "Copy for the contractor",
+      "copyHelp": "The four parts as text (Markdown), ready to send."
+    },
+    "checked": {
+      "button": "Done, check it",
+      "checking": "Checking…",
+      "seen": "The change is visible on the website.",
+      "seenHere": "The change is visible here. Still to check: {pages}.",
+      "still": "It is not mended yet. What the app still sees:",
+      "unread": "This could not be checked: {why}.",
+      "later": "The next measurement will show: {list}.",
+      "person": "The app cannot see this, take a look yourself: {list}.",
+      "at": "Checked {when}: {what}",
+      "atHome": "Checked {when}."
+    },
+    "doneHow": {
+      "seen": "The app has seen the change on the website.",
+      "person": "Confirmed by you.",
+      "later": "Reported by you, checked at the next measurement.",
+      "personBy": "Confirmed by {who}.",
+      "laterBy": "Reported by {who}, checked at the next measurement."
+    },
+    "gone": "The last measurement no longer sees this. There is nothing to do.",
+    "dismissedWhy": "Reason: {reason}",
+    "history": "What happened",
+    "kind": {
+      "accepted": "Accepted",
+      "done": "Marked as done",
+      "dismissed": "Dismissed",
+      "reopened": "Back in the queue",
+      "checked": "Checked"
+    },
+    "by": "{what}, {who}",
+    "app": "the app",
+    "someone": "a former member",
+    "missingTitle": "No such task",
+    "missingHelp": "It was removed with its site, or the address is incomplete.",
+    "matter": {
+      "google_missing": {
+        "title": "Get the website into Google",
+        "why": "Google showed this website neither by its address nor by the firm's name, and some assistants look there first.",
+        "what": "Find out why Google leaves the website out, remove the reason and ask Google to come again.",
+        "where": "Open Google Search Console and add the website if it is not there.\nPaste the address of the home page into the field at the top and read the reason Google gives.\nRemove the reason, then choose Request indexing."
+      },
+      "reindex": {
+        "title": "Get the old version out of the search engines",
+        "why": "Search engines or assistants still use an older version, so a customer hears what is no longer true.",
+        "what": "Make sure the page shows today's title and facts, then ask the search engine to read it again.",
+        "where": "Open the page and check that it shows what is true today.\nIn Google Search Console paste its address into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission.",
+        "where_nextjs": "Revalidate the route, so that the server sends today's version, then clear the cache of the CDN.\nIn Google Search Console paste the address of the page into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission.",
+        "where_wordpress": "Clear the cache of the cache plugin, then the cache of the CDN.\nIn Google Search Console paste the address of the page into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission."
+      },
+      "dead_address": {
+        "title": "Repair an address that does not open",
+        "why": "Customers and bots are sent to an address where they find no page.",
+        "what": "Bring the page back, or lead its address for good to the page about the same thing.",
+        "where": "Set one permanent redirect (301 or 308) from the old address straight to the right page.\nIn the menu and the texts change the links to the new address.",
+        "where_nextjs": "Add the address to redirects in next.config, with permanent set to true.\nChange the links in the code to the new address.\nDeploy the website.",
+        "where_wordpress": "Add a 301 redirect in the SEO plugin or in a plugin for redirects.\nIn the menu and the texts change the links to the new address.\nClear the cache of the website."
+      },
+      "sitemap": {
+        "title": "Put the sitemap in order",
+        "why": "The sitemap tells search engines which pages there are, and this one is missing, incomplete or holds addresses that do not belong there.",
+        "what": "List every page that customers should find and nothing else, and give the address of the sitemap in robots.txt.",
+        "where": "Correct the file sitemap.xml: add the missing pages, take out redirects and pages closed to search.\nAdd a line to robots.txt with the word Sitemap, a colon and the full address of the file.\nSubmit the address in Google Search Console under Sitemaps.",
+        "where_nextjs": "Build the list in app/sitemap.ts from the same data as the pages.\nGive its address in app/robots.ts, in the field sitemap.\nDeploy the website and submit the address in Google Search Console under Sitemaps.",
+        "where_wordpress": "In Yoast or Rank Math switch the sitemap on and leave attachments and empty tags out.\nCheck that robots.txt gives its address. A file on the server wins over the one from the plugin.\nSubmit the address in Google Search Console under Sitemaps."
+      },
+      "phrases": {
+        "title": "Climb for the phrases customers search with",
+        "why": "Assistants choose from the firms that stand high in the search results, and this one is too low for most of the chosen phrases.",
+        "what": "Start with the phrase that matters most. One page about that service should answer it in full: the price, what is included, how long it takes and the usual questions.",
+        "where": "Open the table of phrases on the overview and choose one phrase.\nExtend the page about that service, or create one if there is none.\nLink to it from the home page and from related pages."
+      },
+      "page_type": {
+        "title": "Add the kind of page Google shows for these phrases",
+        "why": "For some phrases Google shows mostly another kind of page, such as rankings or guides, so an offer alone will not get in.",
+        "what": "Create a page of that kind, or get the firm into the rankings and directories that stand there.",
+        "where": "Open the table of phrases on the overview and see which kind of page prevails.\nCreate such a page, or write to the owners of those rankings and directories.\nLink from the new page to the offer."
+      },
+      "listing": {
+        "title": "Create the firm's listing in Google",
+        "why": "Without a listing the firm is not on the map, and that is where assistants take local firms from.",
+        "what": "Create one listing with the same name, address and phone as on the website.",
+        "where": "Go to business.google.com and sign in with the firm's account.\nAdd the firm: category, address, phone, opening hours and services.\nConfirm that the firm is yours in the way Google offers."
+      },
+      "listing_twice": {
+        "title": "Merge two listings of the firm",
+        "why": "Two listings at one address split the firm's reviews between them.",
+        "what": "Keep the listing with more reviews and merge the other into it. Two different addresses are two branches and stay as they are.",
+        "where": "Open Google Maps and find both listings.\nIn Google Business Profile report the weaker one as a duplicate.\nCheck that the one that stays has the right phone, hours and website."
+      },
+      "listing_fields": {
+        "title": "Complete the firm's listing",
+        "why": "The listing tells Google which questions the firm fits, and assistants use listings when they recommend.",
+        "what": "Fill in the empty fields: category, services, description, hours, phone and website.",
+        "where": "Open Google Business Profile and choose Edit profile.\nFill in the fields that are missing.\nWrite the name, address, phone and hours the same way as on the website."
+      },
+      "reviews": {
+        "title": "Collect more reviews",
+        "why": "The firm has fewer reviews than half of the similar firms nearby, so there is less reason to choose it.",
+        "what": "Ask every customer for a review after the service. Do not pay for reviews and do not ask only the satisfied ones: Google forbids both.",
+        "where": "In Google Business Profile copy the link for reviews.\nSend it to each customer after the service, in the message you send anyway.\nAnswer every review, also a bad one."
+      },
+      "contact_agrees": {
+        "title": "Give the same firm details everywhere",
+        "why": "The website, the listing or the approved facts give different details, and an assistant may pass on the wrong one.",
+        "what": "Decide which details are right and correct them wherever they differ.",
+        "where": "Correct the name, address and phone on the website: in the footer, on the contact page and in the structured data.\nCorrect the listing in Google Business Profile.\nCorrect other profiles and directories of the firm.",
+        "where_nextjs": "Keep the firm's details in one data file, read by the pages, the footer and the structured data.\nDeploy the website.\nCorrect the listing in Google Business Profile and the firm's other profiles.",
+        "where_wordpress": "Keep the firm's details in one place, for example on an options page, and let the template and the SEO plugin read them from there.\nClear the cache of the website.\nCorrect the listing in Google Business Profile and the firm's other profiles.",
+        "ask": "Which name, address and phone are right?"
+      },
+      "name_confused": {
+        "title": "Set the firm apart from others of the same name",
+        "why": "Other firms use this name, and an assistant may take one for another.",
+        "what": "Write the full name next to the city and the service wherever the firm appears.",
+        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the tab What AI says."
+      },
+      "profiles": {
+        "title": "Show which profiles belong to the firm",
+        "why": "The website does not say which profiles are the firm's own, so a machine cannot tie them together.",
+        "what": "List the addresses of the firm's profiles in the structured data of the website, in the field sameAs.",
+        "where": "Collect the addresses of the firm's profiles: the listing, social media, directories.\nAdd them to the description of the firm in the structured data, in the field sameAs.",
+        "where_nextjs": "Add the addresses to the data file of the firm.\nPut them in sameAs of the Organization in the layout.\nDeploy the website.",
+        "where_wordpress": "In Yoast or Rank Math open the settings of the firm and paste the addresses of the profiles.\nClear the cache of the website."
+      },
+      "robots": {
+        "title": "Let the bots in with robots.txt",
+        "why": "The file robots.txt keeps out bots or files that assistants and search engines need.",
+        "what": "Take the bans off the bots that should read the website, and make the file open without an error.",
+        "where": "Open the file robots.txt in the main folder of the website.\nRemove the lines Disallow that close the website or its files to these bots.\nOpen the address of the file in a browser and check that it loads.",
+        "where_nextjs": "Correct the rules in app/robots.ts.\nCheck that no robots.txt lies in the folder public.\nDeploy the website.",
+        "where_wordpress": "Correct the rules in the editor of the SEO plugin.\nCheck that no robots.txt lies on the server: a file wins over the plugin.\nIn Settings, Reading, check that search engines are not discouraged."
+      },
+      "bot_access": {
+        "title": "Let the bots through the firewall",
+        "why": "A browser gets in and a bot of an assistant does not, so the assistant cannot read the website.",
+        "what": "Allow the bots of the assistants in the firewall, the CDN or the hosting that stops them.",
+        "where": "Ask the hosting or the person who runs the server what turns the bots away.\nAdd the bots named above to the allowed ones.\nIf the website uses Cloudflare, set Search, Agent and Training to allow.",
+        "where_wordpress": "In the security plugin allow the bots named above, and check its limits of visits and its country blocks.\nAsk the hosting whether its firewall stops them too.\nIf the website uses Cloudflare, set Search, Agent and Training to allow."
+      },
+      "noindex": {
+        "title": "Open the page to the search engines",
+        "why": "The page asks search engines to leave it out, and that is where assistants search.",
+        "what": "Remove the ban noindex from pages that customers should find.",
+        "where": "Find noindex in the code of the page, in the tag robots, or in the header X-Robots-Tag of the server.\nRemove it and publish the page.",
+        "where_nextjs": "Remove index: false from robots in the metadata of the route or the layout.\nCheck next.config and the hosting for the header X-Robots-Tag.\nDeploy the website.",
+        "where_wordpress": "In Settings, Reading, untick the box that discourages search engines.\nIn the SEO plugin check the page itself: it should be allowed in search results.\nClear the cache of the website."
+      },
+      "snippet_blocked": {
+        "title": "Allow the page to be quoted",
+        "why": "The page forbids showing parts of its text, so an answer cannot rest on it.",
+        "what": "Remove the ban nosnippet, or the limit max-snippet set to zero.",
+        "where": "Find nosnippet or max-snippet in the code of the page, in the tag robots, or in the header X-Robots-Tag.\nRemove it and publish the page.",
+        "where_nextjs": "Remove nosnippet and max-snippet from robots in the metadata of the route or the layout.\nDeploy the website.",
+        "where_wordpress": "In the SEO plugin open the advanced settings of the page and switch off the ban on snippets.\nClear the cache of the website."
+      },
+      "server_html": {
+        "title": "Show the content without JavaScript",
+        "why": "A part of the content appears only after scripts run, and most bots of the assistants run none.",
+        "what": "Put the headings, prices, questions and answers in the page the server sends.",
+        "where": "Ask the developer to have the server send this content in the HTML.\nOpen the page in a browser with JavaScript switched off and check that the text is there.",
+        "where_nextjs": "Move the content to a server component.\nShow questions and answers with the element details, without a script.\nDeploy the website and look at the source of the page: the text should be in it.",
+        "where_wordpress": "Replace the widget of the page builder with a native block.\nShow questions and answers with the block Details.\nLook at the source of the page, not at the preview: the text should be in it."
+      },
+      "title": {
+        "title": "Give the page a title of its own",
+        "why": "Search engines and assistants tell from the title what a page is about, and this one is missing or repeated.",
+        "what": "Write a title that says what the page offers, and add the city or the name of the firm.",
+        "where": "In the settings of the page find the field for the title.\nWrite a title that no other page has.\nPublish the page.",
+        "where_nextjs": "Set title in metadata or generateMetadata of this route, not only in the layout.\nDeploy the website.",
+        "where_wordpress": "Open the page in the editor and fill in the title in the box of the SEO plugin.\nPublish the page and clear the cache."
+      },
+      "description": {
+        "title": "Give the page a description of its own",
+        "why": "Search engines often show the description under the title, and here it is missing or repeated.",
+        "what": "Write one or two sentences: what the page offers, for whom and at what price.",
+        "where": "In the settings of the page find the field for the description.\nWrite one that no other page has.\nPublish the page.",
+        "where_nextjs": "Set description in metadata or generateMetadata of this route.\nDeploy the website.",
+        "where_wordpress": "Open the page in the editor and fill in the description in the box of the SEO plugin.\nPublish the page and clear the cache."
+      },
+      "canonical": {
+        "title": "Correct the canonical address",
+        "why": "The page does not say which address is its own, or names another one, and a search engine may then show that one.",
+        "what": "The canonical address of each page should be its own full address.",
+        "where": "Find the link with rel canonical in the code of the page.\nPut the full address of this page in it.\nPublish the page.",
+        "where_nextjs": "Set metadataBase in the layout and alternates.canonical in the metadata of this route.\nDeploy the website.",
+        "where_wordpress": "Open the page in the editor and check the canonical address in the advanced settings of the SEO plugin. Empty means its own address.\nPublish the page and clear the cache."
+      },
+      "hreflang": {
+        "title": "Link the language versions of the pages",
+        "why": "The website has several languages and the pages do not name their counterparts, so a customer may get the wrong one.",
+        "what": "On each page name the address of the same page in every language, also in its own.",
+        "where": "Add links with hreflang to the head of each page, one for each language.\nCheck that every pair points to each other.",
+        "where_nextjs": "Set alternates.languages in the metadata of each route.\nDeploy the website.",
+        "where_wordpress": "In WPML or Polylang join each page with its translations.\nClear the cache of the website."
+      },
+      "data_missing": {
+        "title": "Describe the firm and the offer in structured data",
+        "why": "The page does not tell a machine directly who the firm is and what it sells.",
+        "what": "Add structured data with the firm's name, address, phone, services and prices, the same as in the text of the page.",
+        "where": "Ask the developer to add a block JSON-LD to the HTML the server sends, not through a tag manager.\nCheck the page in the Rich Results Test of Google.",
+        "where_nextjs": "Build one block JSON-LD with @graph in a server component, from the same data file as the page.\nDeploy the website and check the page in the Rich Results Test of Google.",
+        "where_wordpress": "Fill in the firm's details in Yoast or Rank Math, and add the service to the plugin's own description. Do not add a second script.\nClear the cache and check the page in the Rich Results Test of Google."
+      },
+      "soft_404": {
+        "title": "Answer with an error where there is no page",
+        "why": "The server says that all is well under an address that does not exist, so search engines collect empty pages.",
+        "what": "An address without a page should answer with the code 404 or 410.",
+        "where": "Ask the developer or the hosting to have the server answer 404 for addresses that do not exist.",
+        "where_nextjs": "Call notFound() where the data for a route is missing, and keep a page not-found.\nDeploy the website.",
+        "where_wordpress": "Switch off the plugin or the rule that leads all missing addresses to the home page.\nCheck that the theme has the template 404."
+      },
+      "https": {
+        "title": "Lead everybody to the secure address",
+        "why": "The address that begins with http does not lead to https by itself.",
+        "what": "Every address with http should go straight to the same address with https.",
+        "where": "In the panel of the hosting or the CDN switch on the forced change to https.\nOpen the website with http and check that the address changes."
+      },
+      "redirects": {
+        "title": "Shorten the redirects",
+        "why": "The old address leads through several others, or only for a time, and a bot may not reach the end.",
+        "what": "Each old address should lead to the new one with a single permanent redirect.",
+        "where": "Collect the redirects in the settings of the server, the CDN and the plugins.\nLeave one from each old address straight to the final one, with the code 301 or 308."
+      },
+      "one_address": {
+        "title": "Choose one address: with www or without",
+        "why": "The website opens under both, so for a search engine there are two of it.",
+        "what": "Choose one and lead the other to it for good.",
+        "where": "In the panel of the domain or the hosting set a permanent redirect from one address to the other.\nUse the chosen one in the sitemap, the listing and the profiles."
+      },
+      "html_size": {
+        "title": "Make the page lighter",
+        "why": "Google reads the first 2 MB of the code of a page, and this one is close to that or over it.",
+        "what": "Take pictures, styles and data that are pasted into the code out to files of their own.",
+        "where": "Ask the developer what takes the most room in the source of the page.\nMove it to separate files, or load it only where it is needed."
+      },
+      "two_firms": {
+        "title": "Leave one description of the firm in the data",
+        "why": "The structured data describe two firms, so a machine does not know which one runs the website.",
+        "what": "Leave one description. If the second firm really is somebody else, nothing has to change.",
+        "where": "Find what adds each of the descriptions: the theme, the SEO plugin or a pasted script.\nLeave the one from the SEO plugin and switch the other off."
+      },
+      "consent_wall": {
+        "title": "Show the text before the cookie question",
+        "why": "Without a click on the consent there is almost no text on the page, and a bot does not click.",
+        "what": "The window about cookies may cover the page, but the text has to be in the page already.",
+        "where": "In the settings of the cookie plugin switch off holding back the content.\nLeave only the scripts for statistics and ads waiting for consent.\nOpen the page in a private window and look at its source before you agree."
+      },
+      "next_metadata": {
+        "title": "Move the title back to the head of the page",
+        "why": "Some bots get the title and description in the middle of the page, not in its head.",
+        "what": "The title, description and canonical address should stand in the head for every bot.",
+        "where": "Make the route static, so that the server sends it whole.\nIf it has to be dynamic, set htmlLimitedBots in next.config. The setting replaces the default list, so copy that list and add the bots of the assistants.\nDeploy the website."
+      },
+      "next_host": {
+        "title": "Replace the working address in the code",
+        "why": "The code gives search engines an address from the developer's computer or a preview.",
+        "what": "All addresses in the code should begin with the real address of the website.",
+        "where": "Set metadataBase in the layout to the real address.\nCheck the variable with the address of the website in the settings of the build.\nDeploy the website and look at the canonical address in the source of the page."
+      },
+      "test_copy": {
+        "title": "Close the working copy of the website",
+        "why": "Google shows an address that looks like a working copy, and it competes with the real website.",
+        "what": "Lock the copy with a password. If it is a separate product, leave it open.",
+        "where": "Open the address and see what it is.\nIn the panel of the hosting set a password for the whole copy.\nIn Google Search Console ask for the removal of its addresses."
+      },
+      "card": {
+        "title": "Write sentences that can be quoted",
+        "why": "It is hard to cut a sentence with a fact out of this page, so an assistant has nothing to repeat.",
+        "what": "Begin each part with a sentence that answers one question and holds a fact: a price, a time, a number, a condition.",
+        "where": "Turn the headings into the questions customers ask.\nRight under each heading give the answer in one or two sentences with a fact.\nPut prices and conditions in a table."
+      },
+      "offer_elements": {
+        "title": "Complete the page of the offer",
+        "why": "The page lacks things a customer asks about before buying, so an assistant cannot pass them on.",
+        "what": "Add what is missing from the list above. Write only what is true today.",
+        "where": "Open the page in the editor of the website.\nAdd the missing parts, each with a heading of its own.\nPublish the page.",
+        "where_nextjs": "Add the missing facts to the data file of the service.\nShow them on the page in a server component.\nDeploy the website.",
+        "where_wordpress": "Open the page in the editor and add the missing parts as native blocks.\nPublish the page and clear the cache.",
+        "ask": "What does the service cost, how long does it take and what does the customer get?"
+      },
+      "contact_in_html": {
+        "title": "Show the contact without JavaScript",
+        "why": "The phone number and e-mail appear only after scripts run, so many bots do not see them.",
+        "what": "Put the phone number and e-mail in the page as plain links.",
+        "where": "Add a link tel: with the number and a link mailto: with the address to the footer.\nLook at the source of the page: both should be in it."
+      },
+      "outline": {
+        "title": "Put the headings of the page in order",
+        "why": "The headings skip levels or repeat, so a machine cannot tell what is most important.",
+        "what": "Leave one main heading (H1) and give the others levels in order: H2, and under it H3.",
+        "where": "Open the page in the editor and look at its headings one after another.\nChange the levels, not only the size of the letters.\nPublish the page."
+      },
+      "accessibility": {
+        "title": "Remove the barriers on the page",
+        "why": "Some things on the page cannot be used by a person with a screen reader or a keyboard, and a machine has the same trouble.",
+        "what": "Give links, buttons, fields and pictures their names, and use real links and buttons.",
+        "where": "Go through the list above with the developer.\nDescribe each picture in a few words, or leave its description empty when it is only decoration.\nGo through the page with the Tab key and check that everything can be reached."
+      },
+      "data_broken": {
+        "title": "Repair the structured data",
+        "why": "A block of structured data has an error, so search engines skip the whole of it.",
+        "what": "Correct the error, so that the block can be read.",
+        "where": "Paste the address of the page into the validator at validator.schema.org.\nCorrect the place it points to: usually a comma, a quotation mark or a bracket.\nPublish the page and check it once more.",
+        "where_nextjs": "Build the block with JSON.stringify from an object, not by hand.\nDeploy the website and check the page at validator.schema.org.",
+        "where_wordpress": "Find what adds the block: the SEO plugin, the theme or a pasted script.\nCorrect or remove the pasted one and leave the one from the plugin.\nClear the cache and check the page at validator.schema.org."
+      },
+      "data_entity": {
+        "title": "Give the firm a constant identifier in the data",
+        "why": "The description of the firm has no @id, so other pages cannot point to the same firm.",
+        "what": "Add the field @id to the main description of the firm and use the same one on every page.",
+        "where": "In the structured data of the firm add @id, for example the address of the home page with #organization at the end.\nOn other pages refer to that @id."
+      },
+      "data_position": {
+        "title": "Number the list in the data in order",
+        "why": "Two items of a list in the structured data have the same number.",
+        "what": "Give each item a number of its own, from 1 up.",
+        "where": "Find the list in the structured data of the page, usually the breadcrumbs.\nCorrect the field position in each item."
+      },
+      "data_unseen": {
+        "title": "Show on the page what the data say",
+        "why": "The structured data give a rating or questions that a reader does not see, and Google can punish that.",
+        "what": "Show the same reviews or questions in the text of the page, or take them out of the data.",
+        "where": "Compare the structured data with the text of the page.\nAdd what is missing to the text, or remove it from the data.\nPublish the page."
+      },
+      "price_truth": {
+        "title": "Give one price everywhere",
+        "why": "Different places give different prices for the same service, and an assistant may pass on any of them.",
+        "what": "Put the right price in the text, in the structured data and in the files for machines.",
+        "where": "Correct the price in the text of the page.\nCorrect it in the structured data and in the files for machines, if the website has them.\nLook for the old amount on the whole website.",
+        "where_nextjs": "Keep the price in one data file or one field of the CMS, read by the page, the structured data and the footer.\nLook for the old amount in the whole code.\nDeploy the website.",
+        "where_wordpress": "Keep the price in one field, read by the template and the SEO plugin.\nLook for the old amount in all pages and widgets.\nClear the cache of the website.",
+        "ask": "Which price is right?"
+      },
+      "price_unseen": {
+        "title": "Write the price in the text of the page",
+        "why": "The price stands only in the structured data, and a reader does not see it.",
+        "what": "Write the same price in the text, with what it covers.",
+        "where": "Open the page in the editor.\nWrite the price as text, not as a picture, next to the name of the service.\nPublish the page."
+      },
+      "facts_in_file": {
+        "title": "Move the price list from the file to the page",
+        "why": "The price list or the terms seem to be only in a file or behind a login, where an assistant rarely looks.",
+        "what": "Write the prices and terms on the page itself. The file may stay beside it.",
+        "where": "Open the file and copy the prices or terms that customers ask about.\nPut them on the page as a table or a list.\nPublish the page."
+      },
+      "hidden_text": {
+        "title": "Remove the text nobody sees",
+        "why": "There is text off the screen or too small to read, and search engines may take it for a trick.",
+        "what": "Show the text to the reader or delete it.",
+        "where": "Ask the developer to find the text named above in the code.\nShow it where it belongs, or remove it."
+      },
+      "pages_by_city": {
+        "title": "Give the twin pages content of their own",
+        "why": "Several pages have almost the same text, and Google may take them for pages made only for search engines.",
+        "what": "Leave a page only where there is something of its own to say. Merge the others into one.",
+        "where": "For each city or service write what is different: the address, the prices, the people, finished work.\nMerge the pages with nothing of their own into one and redirect their addresses to it."
+      },
+      "orphan_pages": {
+        "title": "Link to pages that nothing leads to",
+        "why": "These pages are in the sitemap, but no other page links to them, so they look unimportant.",
+        "what": "Link to each of them from a page about something close, or remove it if nobody needs it.",
+        "where": "Choose for each page a place where a reader would look for it: the menu, the offer or a related text.\nAdd a link whose words say what is there.\nPublish the pages."
+      },
+      "about_contact": {
+        "title": "Say who stands behind the offer",
+        "why": "The website has no page about the firm or no contact, and people check there whom they deal with.",
+        "what": "Add a page about the firm and a contact page: who runs it, since when, the address, phone and e-mail.",
+        "where": "Create the pages that are missing.\nLink to them from the menu and the footer.",
+        "ask": "Who runs the firm, since when, and how can a customer reach it?"
+      },
+      "article_signed": {
+        "title": "Sign and date the article",
+        "why": "Without an author and a date nobody knows who wrote the text and whether it is current.",
+        "what": "Give the name of the author and the date of the last change.",
+        "where": "Add the name of the author and the date under the title of the article.\nLink the name to a page about that person, if there is one.\nPublish the article."
+      },
+      "offer_numbers": {
+        "title": "Give prices and numbers on the page of the offer",
+        "why": "The page has no sentence with a concrete number, so there is nothing to quote.",
+        "what": "Write the price, the time and the scope. If the price varies, give the lowest one and say what it depends on.",
+        "where": "Collect the facts first and add them to the facts of the site.\nWrite them on the page as full sentences and in a table.\nPublish the page.",
+        "ask": "What does the service cost, how long does it take and what does the price cover?"
+      },
+      "differentiator": {
+        "title": "Say what sets the firm apart",
+        "why": "The pages do not say what this firm does otherwise than the others, so there is no reason to name this one.",
+        "what": "Write one or two things that can be checked: a guarantee with a term, a way of working, what the firm does not do. Praise does not count.",
+        "where": "Choose what customers value and competitors do not offer.\nWrite it as a sentence with a fact on the home page and on the pages of the offer.\nPublish the pages.",
+        "ask": "What does the firm do or have that others in the area do not?"
+      },
+      "behind_cited": {
+        "title": "Add what the cited competitors have",
+        "why": "Assistants cite pages of competitors that hold something the pages of this offer lack.",
+        "what": "Add those things with facts of your own. Do not copy the texts of the competitors.",
+        "where": "See the comparison with the cited competitors on the overview.\nAdd the missing part to the page of the offer that matters most.\nPublish the page."
+      },
+      "facts_agree": {
+        "title": "Give one version of the facts",
+        "why": "The website says one thing in two ways, and an assistant may repeat the wrong one.",
+        "what": "Decide which version is right and correct the other places.",
+        "where": "Correct every page named above.\nLook for the old version on the whole website, also in the footer.\nPublish the pages.",
+        "where_nextjs": "Keep the fact in one data file, read by every page that shows it.\nLook for the old version in the whole code.\nDeploy the website.",
+        "where_wordpress": "Keep the fact in one field, read by every template that shows it.\nLook for the old version in all pages and widgets.\nClear the cache of the website.",
+        "ask": "Which version is right?"
+      },
+      "facts_outside": {
+        "title": "Correct what other websites say about the firm",
+        "why": "Assistants give facts about the firm that nobody confirmed, and they probably have them from elsewhere.",
+        "what": "Find where the wrong value comes from, correct it there, and state the right one on your website.",
+        "where": "On the tab What AI says open an answer with the wrong value and look at its sources.\nCorrect the firm's profile there, or write to the owner of the website.\nWrite the right fact on your own page in one clear sentence."
+      },
+      "price_page": {
+        "title": "Create a page with prices",
+        "why": "Assistants recommend firms from pages with prices, and this firm is not among them.",
+        "what": "Make one page with a table of prices, what each covers and answers to questions about costs.",
+        "where": "Collect the prices in the facts of the site.\nCreate the page with a table and three to five questions about costs.\nLink to it from the menu and from the pages of the offer.",
+        "ask": "What do the services cost, and what is in the price?"
+      },
+      "cited_sources": {
+        "title": "Get into the rankings and directories assistants use",
+        "why": "Assistants take their recommendations from the websites named above, and this firm is not there.",
+        "what": "Get the firm into those rankings and directories, with the same details as on the website.",
+        "where": "Open each website and check whether it accepts firms.\nAdd the firm or write to the author, with facts that can be checked.\nDo not buy links: search engines punish that."
+      },
+      "offer_pages": {
+        "title": "Strengthen the pages of the offer",
+        "why": "Assistants cite only the home page, so the pages about the services give them no reason of their own.",
+        "what": "Each important service should have its own page with a price, a time, a scope and questions with answers.",
+        "where": "Choose the service that matters most and extend its page.\nLink to it from the home page with the name of the service.\nDo the same with the next one."
+      },
+      "answer_question": {
+        "title": "Answer a question customers ask",
+        "why": "Customers ask this, and none of the pages that were read gives a full answer.",
+        "what": "Write the answer in the first sentence, with a fact. Then add the conditions and an example.",
+        "where": "Choose the page where a customer would look for the answer.\nUse the question as a heading and put the answer right under it.\nPublish the page."
+      }
+    }
   }
 }

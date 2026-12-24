@@ -41,6 +41,8 @@ export const site = pgTable(
     locationCode: integer("location_code"),
     /** The most important first. */
     services: text("services").array().default([]).notNull(),
+    /** A member corrected something since the result was counted. */
+    correctedAt: instant("corrected_at"),
     platform: text("platform", { enum: PLATFORMS }),
     voice: text("voice", { enum: VOICES }),
     gender: text("gender", { enum: GENDERS }),
@@ -146,6 +148,8 @@ export const run = pgTable(
     parameters: jsonb("parameters").$type<Record<string, unknown>>().default({}).notNull(),
     /** Raised by whoever takes the run; a worker that holds an older one stores nothing more. */
     lease: integer("lease").default(0).notNull(),
+    /** When the newest stored count of its result began: an older one that ends later is dropped. */
+    scoredFrom: instant("scored_from"),
     createdAt: createdAt(),
     startedAt: instant("started_at"),
     finishedAt: instant("finished_at"),

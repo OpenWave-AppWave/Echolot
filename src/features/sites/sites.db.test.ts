@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer } from "@/platform/db/schema";
+import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -70,6 +70,9 @@ async function fullSite(host: string) {
   await db.insert(pageCard).values({ siteId, runId: started.runId, pageId: address.id, address: "/", promptVersion: 1, problem: "unusable" });
   const [wanted] = await db.select({ id: topic.id }).from(topic).where(eq(topic.siteId, siteId));
   await db.insert(topicAnswer).values({ runId: started.runId, topicId: wanted.id, state: "no", missing: "a price", model: "example/m", promptVersion: 1 });
+  await db.insert(runScore).values({ siteId, runId: started.runId, version: 1, rulesVersion: 1, stages: [], gate: [], inputs: {} });
+  const [work] = await db.insert(task).values({ siteId, matter: "noindex", place: "", strength: "strong", impact: 3, effort: "s", owner: "us", area: "technical", phase: "F5", isGuess: false, reasons: [] }).returning({ id: task.id });
+  await db.insert(taskDecision).values({ taskId: work.id, kind: "dismissed", reason: "not ours" });
   return { siteId, runId: started.runId };
 }
 

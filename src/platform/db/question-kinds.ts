@@ -15,6 +15,17 @@ export const AI_VOLUME_STATES = ["not_read", "known", "no_data", "not_supported"
 export const WORDED_BY = ["model", "patterns"] as const;
 
 export type Month = { year: number; month: number; volume: number };
+const LEAST_MONTHS = 6;
+const ODD = 5;
+/** Demand is the median of the last 12 months, so that one odd month moves nothing. Null: fewer than 6 months are known. */
+export function demandOf(months: Month[]): { median: number; months: number; odd: Month[] } | null {
+  const last = [...months].sort((a, b) => b.year - a.year || b.month - a.month).slice(0, 12);
+  if (last.length < LEAST_MONTHS) return null;
+  const sorted = last.map(({ volume }) => volume).sort((a, b) => a - b);
+  const middle = sorted.length / 2;
+  const median = sorted.length % 2 ? sorted[Math.floor(middle)] : (sorted[middle - 1] + sorted[middle]) / 2;
+  return { median, months: last.length, odd: last.filter(({ volume }) => volume > ODD * median) };
+}
 /** How often people search for the phrase a question was made of, as it was when the set was made. */
 export type Demand = { phrase: string; median: number; /** Of how many months, at most 12. */ months: number; odd: Month[]; country: string; at: string };
 

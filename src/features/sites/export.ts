@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageCard, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageCard, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -45,6 +45,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["probes", siteProbe, eq(siteProbe.siteId, id)],
     ["pageCards", pageCard, eq(pageCard.siteId, id)],
     ["topicAnswers", topicAnswer, inArray(topicAnswer.runId, runs)],
+    ["scores", runScore, eq(runScore.siteId, id)],
+    ["tasks", task, eq(task.siteId, id)],
+    ["taskDecisions", taskDecision, inArray(taskDecision.taskId, db.select({ id: task.id }).from(task).where(eq(task.siteId, id)))],
     ["changes", siteChange, eq(siteChange.siteId, id)],
     ["findings", finding, eq(finding.siteId, id)],
     ["calls", providerCall, eq(providerCall.siteId, id)],

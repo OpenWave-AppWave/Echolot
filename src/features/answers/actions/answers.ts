@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { markCorrected } from "@/platform/db/corrected";
 import { allow } from "@/platform/net/rate-limit";
 import { queue } from "@/platform/runs/queue";
 import { startRun } from "@/platform/runs/start-run";
@@ -27,7 +28,10 @@ const correct = <T,>(siteId: string, memberId: string, shape: z.ZodType<T>, sent
   forSite(siteId, async (site) => {
     if (!allow(`answers-correct:${memberId}`, CORRECTIONS, HOUR)) return { ok: false, error: "too_many_attempts" };
     const given = shape.safeParse(sent);
-    return given.success ? work(site, given.data) : { ok: false, error: "input_invalid" };
+    if (!given.success) return { ok: false, error: "input_invalid" };
+    const result = await work(site, given.data);
+    if (result.ok) await markCorrected(site);
+    return result;
   });
 
 /** Reads the stored answers, and the website they are compared with. A paid run, so a person starts it only so often. */

@@ -1,16 +1,20 @@
 import { DomainType } from "@/features/answers";
+import { wrongStatements } from "@/features/answers/server";
 import { AccessStage, ContentStages, judgeAgainAction, OutsideStages } from "@/features/site-audit";
+import { SiteResult } from "@/features/score-report";
 import { openDisagreements, SiteOverview } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { nextOf } from "./next";
 
 export default async function SiteOverviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
+  const task = await nextOf(id);
   const disagreements = await withoutQueryValues(openDisagreements(id));
-  return <SiteOverview id={id} result={<>
+  return <SiteOverview id={id} task={task} result={<SiteResult id={id} />} evidence={<>
     <OutsideStages id={id} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />
     <AccessStage id={id} disagreements={disagreements} search={search} />
-    <ContentStages id={id} search={search} />
+    <ContentStages id={id} joined={{ wrongStatements, openDisagreements }} search={search} />
   </>} />;
 }

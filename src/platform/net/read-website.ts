@@ -7,7 +7,7 @@ import { GuardError, resolvePublicHost } from "./net-guard";
 
 // The app's own visit to a website somebody typed. It sends no cookie, no form and nothing about the app but its name.
 
-export type WebsiteErrorCode = GuardError["code"] | "website_address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop" | "robots_refused";
+export type WebsiteErrorCode = GuardError["code"] | "website_address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "connection_refused" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop" | "robots_refused";
 export class WebsiteError extends Error {
   constructor(
     readonly code: WebsiteErrorCode,
@@ -120,7 +120,8 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal, userAgent
 }
 
 export const connectionProblem = ({ code = "" }: NodeJS.ErrnoException): WebsiteErrorCode =>
-  code === "CERT_HAS_EXPIRED" ? "certificate_expired" : /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|ALTNAME/.test(code) ? "certificate_invalid" : "website_unreachable";
+  // A refusal is an answer: nothing listens there. Every other broken connection says nothing.
+  code === "ECONNREFUSED" ? "connection_refused" : code === "CERT_HAS_EXPIRED" ? "certificate_expired" : /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|ALTNAME/.test(code) ? "certificate_invalid" : "website_unreachable";
 
 const PACKINGS = new Map([["gzip", createGunzip], ["x-gzip", createGunzip], ["br", createBrotliDecompress], ["deflate", createInflate]]);
 function unpacked(response: Readable, encoding = "identity"): Readable | null {

@@ -5,7 +5,8 @@ import { type Answer, askNow, placesOf, readSerp } from "@/platform/providers/da
 import { ask } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { type Candidate, compose } from "./compose";
-import { basePhrases, current, demandFor, demandOf, mainPhrases, phrasesToAsk } from "./demand";
+import { demandOf } from "@/platform/db/question-kinds";
+import { basePhrases, current, demandFor, mainPhrases, phrasesToAsk } from "./demand";
 import { readAiVolume, readPhrases, readSuggestions, readTrend } from "./demand-reads";
 import { type FirmNow, firmNow } from "./firm";
 import { lockSets, nextVersion } from "./locks";
