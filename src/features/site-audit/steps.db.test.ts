@@ -178,7 +178,7 @@ describe("[S.8] a look", () => {
     expect(await raws()).toBe(3);
     expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), isNotNull(siteProbe.rawResponseId)))).toBe(1);
   });
-  it("a heading that is another one at every visit keeps no answer", async () => {
+  it("text that is another one at every visit keeps no answer", async () => {
     const siteId = await known("wzor.example");
     await measured(siteId, "drift");
     const offer = siteAt("wzor.example")!.pages["/oferta/stoly"];

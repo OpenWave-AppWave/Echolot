@@ -2011,7 +2011,9 @@
       "same": "Bez JavaScriptu jest tyle samo słów, nagłówków i kwot",
       "agrees": "Fakty na stronie się zgadzają",
       "yes": "tak",
-      "no": "nie"
+      "no": "nie",
+      "met": "spełnione",
+      "unmet": "niespełnione"
     }
   }
 }

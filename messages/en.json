@@ -2011,7 +2011,9 @@
       "same": "As many words, headings and amounts without JavaScript",
       "agrees": "The facts on the website agree",
       "yes": "yes",
-      "no": "no"
+      "no": "no",
+      "met": "met",
+      "unmet": "not met"
     }
   }
 }

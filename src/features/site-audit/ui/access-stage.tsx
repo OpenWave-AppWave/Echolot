@@ -61,9 +61,9 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
           <p>{t(`audit.lead.${word}`, { first: first ? nameOf(first) : "" })}</p>
           {homeProblem && <p>{t("audit.homeProblem", { reason: reasonText(t, homeProblem) })}</p>}
         </div>
-        <div className="mt-6 max-w-2xl" data-testid="gate">
+        <div className="mt-6 grid max-w-2xl gap-3" data-testid="gate">
           <h3 className="text-sm font-medium">{t(gate.passed ? "audit.gate.passed" : gate.passed === false ? "audit.gate.failed" : "audit.gate.open")}</h3>
-          <Facts items={(["enters", "opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.gate.yes" : "audit.gate.no") }))} />
+          <Facts items={(["enters", "opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.gate.met" : "audit.gate.unmet") }))} />
         </div>
       </Panel>
       <Panel variant="plain" headingLevel={3} title={<span id={LIST} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={t("audit.checksHelp")}>
