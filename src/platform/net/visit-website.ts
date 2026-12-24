@@ -44,8 +44,10 @@ export async function readSitemap(robots: OwnReading, { start, host }: { start: 
   const main = await read(first);
   if (!main.index) return { first, partly, addresses: main.addresses, hreflang: main.hreflang };
   // In one spelling and once: an index may name a file twice.
-  const children = [...new Set(main.addresses.filter(isOwn).map((address) => new URL(address).href))].filter((address) => address !== first);
-  partly ||= children.length > CHILD_SITEMAPS;
+  const whole = main.addresses.filter(isOwn).map((address) => URL.parse(address)?.href);
+  const children = [...new Set(whole)].filter((address) => address !== undefined).filter((address) => address !== first);
+  // An address without "https://" is none by the rules of sitemaps, so that file stays unread.
+  partly ||= children.length > CHILD_SITEMAPS || whole.includes(undefined);
   const addresses: string[] = [];
   let { hreflang } = main;
   for (const address of children.slice(0, CHILD_SITEMAPS)) {

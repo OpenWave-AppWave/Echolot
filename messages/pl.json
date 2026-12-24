@@ -2003,12 +2003,15 @@
     "home": "Strona główna (/)",
     "homeProblem": "Strona główna: {reason}.",
     "gate": {
-      "passed": "Strona jest w pełni czytelna dla botów",
-      "failed": "Do pełnej czytelności czegoś brakuje",
-      "open": "Nie wiadomo jeszcze, czy strona jest w pełni czytelna",
+      "passed": "Test zaostrzony: zaliczony",
+      "failed": "Test zaostrzony: niezaliczony",
+      "open": "Test zaostrzony: jeszcze nie wiadomo",
+      "enters": "Nie widać nic, co zatrzymuje boty",
       "opens": "Każda zbadana podstrona się otwiera",
-      "same": "Bez JavaScriptu jest ta sama treść",
-      "agrees": "Fakty na stronie się zgadzają"
+      "same": "Bez JavaScriptu jest tyle samo słów, nagłówków i kwot",
+      "agrees": "Fakty na stronie się zgadzają",
+      "yes": "tak",
+      "no": "nie"
     }
   }
 }

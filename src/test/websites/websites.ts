@@ -12,7 +12,7 @@ type Website = {
   sitemap?: string[];
   /** Behaves as a website should: https, one host, a description and a canonical address on every page. */
   tidy?: boolean;
-  /** Its sitemap is an index, and names the one file twice. */
+  /** Its sitemap is an index, names the one file twice and another without its scheme. */
   indexed?: boolean;
   /** Added to robots.txt. */
   robots?: string;
@@ -165,7 +165,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   if (site.challenge) return send(403, "<title>Just a moment...</title><p>Ray ID 8123</p>");
   if (site.tidy && (host.startsWith("www.") || request.headers["x-forwarded-proto"] === "http")) return send(301, "", "text/html", { location: `https://${bare(host)}${path}` });
   if (path === "/robots.txt") return send(200, `User-agent: *\nAllow: /\n${site.robots ?? ""}${site.sitemap ? `Sitemap: https://${host}/sitemap.xml` : ""}`, "text/plain");
-  if (path === "/sitemap.xml" && site.indexed) return send(200, `<sitemapindex>${`<sitemap><loc>https://${host}/page-sitemap.xml</loc></sitemap>`.repeat(2)}</sitemapindex>`, "application/xml");
+  if (path === "/sitemap.xml" && site.indexed) return send(200, `<sitemapindex>${`<sitemap><loc>https://${host}/page-sitemap.xml</loc></sitemap>`.repeat(2)}<sitemap><loc>${host}/post-sitemap.xml</loc></sitemap></sitemapindex>`, "application/xml");
   if ((path === "/sitemap.xml" || (site.indexed && path === "/page-sitemap.xml")) && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
   if (site.refuses?.test(request.headers["user-agent"] ?? "")) return send(200, "<title>Just a moment...</title><p>Ray ID 8123</p>", "text/html", { "cf-mitigated": "challenge" });
   const page = site.pages[path];

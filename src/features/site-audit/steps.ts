@@ -199,7 +199,8 @@ export const LOOK: StepDefinition = {
     const [, address] = split(unit);
     const [{ displayUrl, host }, pages] = await Promise.all([siteOf(context.siteId), pagesOf(context)]);
     const got = await visit(new URL(address, displayUrl).href, context, { userAgent: AGENTS.browser, maxBytes: PAGE_BYTES });
-    const packed = got.answer ? await packedAnswer(got.answer) : null;
+    // Somebody may look every five minutes for years, so a page beyond what Google reads is not kept each time.
+    const packed = got.answer && Buffer.byteLength(got.answer.text) <= 2 * MB ? await packedAnswer(got.answer) : null;
     return (tx) => keepProbe(tx, context, { kind: "page", address, pageId: pages.find((one) => one.address === address)!.id }, got, factsOf(got, host), packed, true);
   },
 };

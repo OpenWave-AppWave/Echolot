@@ -14,7 +14,8 @@ export function CheckSheet({ check, measured, pageName, pageLink, timeZone, lang
   const { code, state, details, routes, rawId } = check;
   const proof = rawId ? measured.proofs.get(rawId) : undefined;
   const shown = (key: string, value: string | number | string[]): ReactNode => {
-    if (key === "blocked" || key === "bingbot") return t(value ? "yes" : "no");
+    if (key === "blocked") return t(value ? "yes" : "no");
+    if (key === "bingbot") return t(value ? "gate.yes" : "gate.no");
     if (key === "kilobytes" || key === "mainAt") return t("kilobytes", { size: Number(value) });
     if (key === "of") return (value as string[]).map((one) => (one === "robots" ? t("everybody") : one)).join(", ");
     if (!Array.isArray(value)) return format.number(value as number, { useGrouping: key !== "status" });

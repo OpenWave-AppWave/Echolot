@@ -7,7 +7,7 @@ export function sitemapOf(xml: string): { index: boolean; addresses: string[]; /
   // `<image:loc>` is a picture on a page, not a page.
   for (const [, text] of xml.matchAll(/<(?:(?!image:|video:)\w{1,20}:)?loc>\s*(?:<!\[CDATA\[\s*)?([^<\]\s]{1,2048})/gi)) {
     if (addresses.length >= SITEMAP_ROWS) break;
-    addresses.push(text.replaceAll("&amp;", "&"));
+    addresses.push(text.replaceAll("&amp;", "&").toWellFormed());
   }
   return { index: /<(?:\w{1,20}:)?sitemapindex\b/i.test(xml), addresses, hreflang: /\bhreflang\s*=/i.test(xml) };
 }

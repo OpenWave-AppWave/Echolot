@@ -47,7 +47,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
   // A lone "/" is hard to hit and says nothing when it is read out.
   const pageName = ({ kind, address: path }: Pick<Route, "kind" | "address">) => (kind === "home" ? t("audit.home") : path);
   const homeProblem = material.routes.find(({ kind }) => kind === "home")?.got?.problem;
-  const gate = gateOf(material, disagreements);
+  const gate = gateOf(material, checks, disagreements);
   const number = (value: number | null) => (value === null ? t("audit.noData") : format.number(value));
   return (
     <div className="grid min-w-0 gap-10" data-testid="access-stage">
@@ -63,7 +63,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
         </div>
         <div className="mt-6 max-w-2xl" data-testid="gate">
           <h3 className="text-sm font-medium">{t(gate.passed ? "audit.gate.passed" : gate.passed === false ? "audit.gate.failed" : "audit.gate.open")}</h3>
-          <Facts items={(["opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.yes" : "audit.no") }))} />
+          <Facts items={(["enters", "opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.gate.yes" : "audit.gate.no") }))} />
         </div>
       </Panel>
       <Panel variant="plain" headingLevel={3} title={<span id={LIST} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={t("audit.checksHelp")}>

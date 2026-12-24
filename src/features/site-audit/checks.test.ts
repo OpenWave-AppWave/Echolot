@@ -252,6 +252,8 @@ describe("[W2.5] what was not read is not missing", () => {
   it("a sitemap that fails, asks a question or names files that did not open", () => {
     expect([map({ partly: true }), map({}, { status: 503 }), map({}, { status: 403 }), map({}, { challenge: true })]).toEqual(Array(4).fill("unknown"));
     expect([map({}), map({ partly: true }, { status: 404 })]).toEqual(["wrong", "wrong"]);
+    // robots.txt names one on another host, which is not read.
+    expect(stateOf(clean({ ...robots("Sitemap: https://cdn.example/sitemap.xml"), sitemap: { ...clean().sitemap!, total: 0, got: got(`${HOME}/sitemap.xml`, { status: 404 }) } }), "sitemap_missing")).toBe("unknown");
   });
   it("structured data: in the HTML, perhaps by a script, or not known", () => {
     const bare = html("/").replace(/<script.*?<\/script>/, "");
@@ -281,6 +283,8 @@ it("[P.2] [F7.2] languages are what the pages say, and one place that links them
   const two = (more: Partial<Material> = {}, page = en()) => stateOf(clean({ routes: [route("/oferta"), page], ...more }), "hreflang_missing");
   expect(two()).toBe("wrong");
   expect(two({ sitemap: { ...clean().sitemap!, hreflang: true } })).toBe("good");
+  // A page that does not say its language leaves the question open.
+  expect(stateOf(clean({ routes: [route("/", { page: "<title>x</title>" })] }), "hreflang_missing")).toBe("unknown");
   expect(stateOf(clean({ routes: [route("/it/uslugi"), route("/ai/uslugi")] }), "hreflang_missing")).toBeUndefined();
 });
 
@@ -289,6 +293,7 @@ it("[P.3] an address of a test host in any field of the data or in the sitemap",
   const data = (said: object) => next({ routes: [route("/", { body: `<script type="application/ld+json">${JSON.stringify({ "@type": "Organization", name: "A", ...said })}</script>` })] });
   expect(data({ "@id": "http://localhost:3000/#org" })).toMatchObject({ state: "wrong", routes: ["/"], details: { files: ["http://localhost:3000/#org"] } });
   expect(data({ logo: ["https://firma-git-main.vercel.app/logo.png"] })?.state).toBe("wrong");
+  expect(data({ sameAs: ["https://klient.vercel.app/"] })?.state).toBe("good");
   expect(next({ sitemap: { ...clean().sitemap!, inner: ["http://localhost:3000/oferta"] } })).toMatchObject({ state: "wrong", routes: [], rawId: "raw", details: { files: ["http://localhost:3000/oferta"] } });
   expect([isInner("https://firma.vercel.app/", "firma.vercel.app"), isInner("https://firm.example/", "firm.example")]).toEqual([false, false]);
 });
@@ -302,15 +307,25 @@ it("[Q.2] redirects are shown one after another, and the choice of a language is
   expect(moved(`${HOME}/promocja`, { address: `${HOME}/`, status: 302 })?.state).toBe("wrong");
 });
 
-it("[F5.G] the gate: every page opens, nothing needs JavaScript, and the facts agree", () => {
-  expect(gateOf(clean(), 0)).toEqual({ opens: true, same: true, agrees: true, passed: true });
-  expect(gateOf(clean(), 2)).toMatchObject({ agrees: false, passed: false });
-  expect(gateOf(clean(), null)).toMatchObject({ agrees: null, passed: null });
-  // Fewer words are enough: the difference has to be none.
-  expect(gateOf(clean({ routes: [route("/", { plain: rendered("/", { words: 150 }) }), route("/oferta")] }), 0)).toMatchObject({ same: false, passed: false });
-  expect(gateOf(clean({ routes: [route("/"), route("/oferta", { got: got(`${HOME}/oferta`, { status: 404 }), facts: null })] }), 0)).toMatchObject({ opens: false, passed: false });
-  expect(gateOf(clean({ routes: [route("/", { plain: null })] }), 0)).toMatchObject({ same: null, passed: null });
-  expect(gateOf(clean({ routes: [] }), 0).passed).toBeNull();
+describe("[F5.G] the gate after work on a website", () => {
+  const gate = (material: Material, disagreements: number | null = 0) => gateOf(material, checksOf(material), disagreements);
+  it("nothing keeps bots out, every page opens, nothing needs JavaScript, and the facts agree", () => {
+    expect(gate(clean())).toEqual({ enters: true, opens: true, same: true, agrees: true, passed: true });
+    expect(gate(clean(), 2)).toMatchObject({ agrees: false, passed: false });
+    expect(gate(clean(), null)).toMatchObject({ agrees: null, passed: null });
+    // Fewer words are enough: the difference has to be none.
+    expect(gate(clean({ routes: [route("/", { plain: rendered("/", { words: 150 }) }), route("/oferta")] }))).toMatchObject({ same: false, passed: false });
+    expect(gate(clean({ routes: [route("/"), route("/oferta", { got: got(`${HOME}/oferta`, { status: 404 }), facts: null })] }))).toMatchObject({ opens: false, passed: false });
+  });
+  it("[W2.6] a website that keeps bots out does not pass, whatever a browser gets", () => {
+    for (const closed of [robots("User-agent: *\nDisallow: /"), { routes: [route("/", { head: '<meta name="robots" content="noindex">' }), route("/oferta")] }, { bots: BOTS.map(({ token }) => ({ bot: token, got: got(`${HOME}/`, { status: 403 }) })) }]) expect(gate(clean(closed))).toMatchObject({ enters: false, passed: false });
+  });
+  it("what was not read is not known", () => {
+    expect(gate(clean({ robots: null }))).toMatchObject({ enters: null, passed: null });
+    const unread = { plain: rendered("x", { amounts: null }) };
+    expect(gate(clean({ routes: [route("/", unread), route("/oferta", unread)] }))).toMatchObject({ same: null, passed: null });
+    expect(gate(clean({ routes: [] })).passed).toBeNull();
+  });
 });
 
 it("[X.4] a website that names endless rules and files takes no time and is not judged", () => {
@@ -321,5 +336,8 @@ it("[X.4] a website that names endless rules and files takes no time and is not 
     expect([stateOf(full, "robots_blocks_bot"), stateOf(full, "resources_blocked")]).toEqual(["unknown", "unknown"]);
     expect(stateOf(clean({ routes: many, ...robots(`User-agent: *\n${line.repeat(1900)}`) }), "resources_blocked")).toBe("unknown");
   }
+  // Ten bots read one group, so long addresses are compared once.
+  const long = Array.from({ length: 8 }, (_, i) => route(`/${i}${"a".repeat(1900)}`));
+  checksOf(clean({ routes: long, ...robots(`User-agent: *\n${"Disallow:*ab\n".repeat(1990)}`) }));
   expect(performance.now() - started).toBeLessThan(3000);
 });

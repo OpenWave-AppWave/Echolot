@@ -1,4 +1,5 @@
 import { accessOf, parseRobots, robotsState } from "@/lib/robots";
+import { siteAddress } from "@/lib/site-address";
 import type { AuditCode } from "./codes";
 import type { Directives, PageFacts } from "./page-facts";
 import { compareRendering, isConsent, type Outcome, type Rendered } from "./rendering";
@@ -60,7 +61,10 @@ function readRules({ robots: file }: Material) {
   const said = new Map<string, boolean>();
   const blocks = (token: string, url: string) => {
     if (state !== "read") return false;
-    const key = `${token} ${url}`;
+    // Bots that read the same groups get the same answer.
+    const reads = (name: string) => rules.groups.flatMap(({ agents }, i) => (agents.includes(name) ? i : []));
+    const own = reads(token.toLowerCase());
+    const key = `${own.length ? own : reads("*")} ${url}`;
     return said.get(key) ?? said.set(key, !accessOf(rules, token, new URL(url).pathname + new URL(url).search).allowed).get(key)!;
   };
   return { file, state, rules, size, blocks };
@@ -72,6 +76,8 @@ export function closedTo(m: Material): (bot: Bot) => string[] | null {
 }
 /** Turned away with a refusal or with the question whether it is human. */
 export const refused = ({ status, challenge }: Got) => challenge || [401, 403, 407, 429, 451].includes(status ?? 0);
+/** Amounts come from the text of one page. When it was not read, nobody knows whether they are all there. */
+const areAmountsRead = (routes: Route[]) => routes.some(({ plain, js }) => plain?.amounts && js?.amounts);
 /** The page itself answers with an error, to a browser as well. */
 const isBroken = ({ got }: Route) => !!got && got.status !== null && got.status !== 200 && !refused(got);
 const languagesOf = (routes: Route[]) => new Set(routes.flatMap(({ facts }) => facts?.language ?? [])).size;
@@ -145,8 +151,6 @@ export function checksOf(m: Material): Check[] {
   const outcomes = alive.map((route) => ({ route, outcome: compareRendering(route.plain, route.js, alive.filter((one) => one !== route).map(({ plain }) => plain)) }));
   const ending = (...states: Outcome["state"][]) => outcomes.filter(({ outcome }) => states.includes(outcome.state));
   const allCompared = outcomes.length > 0 && ending("unknown").length === 0;
-  // Amounts come from the text of one page. When it was not read, nobody knows whether they are all there.
-  const areAmountsRead = alive.some(({ plain, js }) => plain?.amounts && js?.amounts);
   const lost = (code: AuditCode, states: Outcome["state"][], as: State = "wrong", strength: Check["strength"] = "strong", isRead = true) => {
     const these = ending(...states);
     say(code, these.length ? as : allCompared && isRead ? "good" : "unknown", strength, {
@@ -154,7 +158,7 @@ export function checksOf(m: Material): Check[] {
       details: these.length ? { headings: [...new Set(these.flatMap(({ outcome }) => outcome.headings))].slice(0, 10), amounts: [...new Set(these.flatMap(({ outcome }) => outcome.amounts))].slice(0, 10), ...(these.length === 1 && { words: these[0].outcome.words![0], all: these[0].outcome.words![1] }) } : {},
     });
   };
-  lost("content_needs_js", ["missing"], "wrong", "strong", areAmountsRead);
+  lost("content_needs_js", ["missing"], "wrong", "strong", areAmountsRead(alive));
   lost("page_empty", ["empty"]);
   lost("same_everywhere", ["same_everywhere"]);
   lost("fewer_words", ["fewer_words"], "maybe", "medium");
@@ -168,7 +172,9 @@ export function checksOf(m: Material): Check[] {
   const { sitemap } = m;
   // Not there: the server says so, or the whole file was read and names nothing. An error or a question is no answer.
   const has = sitemap?.got.status === 200 && sitemap.total > 0;
-  const isAbsent = !!sitemap && !refused(sitemap.got) && (sitemap.got.status === 200 ? !sitemap.partly : sitemap.got.status !== null && sitemap.got.status < 500);
+  // One on another host is not read, so nobody knows what it holds.
+  const isElsewhere = rules.sitemaps.length > 0 && rules.sitemaps.every((url) => siteAddress(url)?.host !== m.host);
+  const isAbsent = !!sitemap && !isElsewhere && !refused(sitemap.got) && (sitemap.got.status === 200 ? !sitemap.partly : sitemap.got.status !== null && sitemap.got.status < 500);
   if (!sitemap || (!has && !isAbsent)) for (const code of ["sitemap_missing", "sitemap_unlisted", "sitemap_route_missing"] as const) say(code, "unknown", "medium");
   else {
     const { rawId } = sitemap.got;
@@ -183,6 +189,7 @@ export function checksOf(m: Material): Check[] {
   }
   // Said in the code, in a header or in the sitemap: one place is enough.
   if (languagesOf(m.routes) > 1) each("hreflang_missing", "medium", ({ facts, got }) => !sitemap?.hreflang && facts.counts.hreflang === 0 && !/hreflang/i.test(got.headers.link ?? ""));
+  else if (!allRead || pages.some(({ facts }) => !facts!.language)) say("hreflang_missing", "unknown", "medium");
 
   // What a script adds later was not looked at, so a page without the data in its HTML is not known to lack them.
   const tagged = pages.filter(({ facts }) => facts!.tagManager && !facts!.types.length);
@@ -252,18 +259,23 @@ export const isInner = (url: string, host: string) => {
 };
 
 /**
- * The gate after work on a website: every page opens, nothing of it needs JavaScript, and the website says one thing about
- * each fact. `disagreements`: open ones in the register of facts; null when nobody has read them. Null is "not known".
+ * The gate after work on a website, stricter than the verdict: nothing seen keeps bots out, every page opens, nothing of it
+ * needs JavaScript, and the website says one thing about each fact. `disagreements`: open ones in the register of facts;
+ * null when nobody has read them. Null is "not known".
  */
-export function gateOf(m: Material, disagreements: number | null) {
+export function gateOf(m: Material, checks: Check[], disagreements: number | null) {
   const all = (states: (boolean | null)[]) => (states.includes(false) ? false : !states.length || states.includes(null) ? null : true);
+  const enters = all((["robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex"] as const).map((code) => {
+    const state = checks.find((one) => one.code === code)?.state;
+    return state === "wrong" ? false : state === "good" ? true : null;
+  }));
   const opens = all(m.routes.map((route) => (isPage(route) ? true : route.got && route.got.status !== null ? false : null)));
-  const same = all(m.routes.map((route) => {
+  const same = all([...m.routes.map((route) => {
     const { state } = compareRendering(route.plain, route.js, m.routes.filter((one) => one !== route).map(({ plain }) => plain));
     return state === "unknown" ? null : state === "same";
-  }));
+  }), areAmountsRead(m.routes) || null]);
   const agrees = disagreements === null ? null : disagreements === 0;
-  return { opens, same, agrees, passed: all([opens, same, agrees]) };
+  return { enters, opens, same, agrees, passed: all([enters, opens, same, agrees]) };
 }
 
 /** `null`: the website could not be reached, so nobody knows. */

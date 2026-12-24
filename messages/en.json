@@ -2003,12 +2003,15 @@
     "home": "Home page (/)",
     "homeProblem": "Home page: {reason}.",
     "gate": {
-      "passed": "The website is fully readable for bots",
-      "failed": "Something is missing for full readability",
-      "open": "It is not known yet whether the website is fully readable",
+      "passed": "Strict test: passed",
+      "failed": "Strict test: not passed",
+      "open": "Strict test: not known yet",
+      "enters": "Nothing seen keeps bots out",
       "opens": "Every studied page opens",
-      "same": "The content is the same without JavaScript",
-      "agrees": "The facts on the website agree"
+      "same": "As many words, headings and amounts without JavaScript",
+      "agrees": "The facts on the website agree",
+      "yes": "yes",
+      "no": "no"
     }
   }
 }

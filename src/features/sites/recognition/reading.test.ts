@@ -41,6 +41,7 @@ describe("[W0.2] the pages that are studied", () => {
   });
   it("come from a sitemap or an index of them", () => {
     expect(sitemapOf('<urlset><url><loc> https://a.example/x?a=1&amp;b=2 </loc></url><url><loc><![CDATA[https://a.example/y]]></loc></url></urlset>')).toEqual({ index: false, hreflang: false, addresses: ["https://a.example/x?a=1&b=2", "https://a.example/y"] });
+    expect(sitemapOf(`<loc>https://a.example/${"a".repeat(2029)}🪵</loc>`).addresses[0].isWellFormed()).toBe(true);
     // A picture on a page is no page, and other languages are named beside the address.
     expect(sitemapOf('<urlset><url><loc>https://a.example/x</loc><image:image><image:loc>https://a.example/x.jpg</image:loc></image:image><xhtml:link rel="alternate" hreflang="en" href="https://a.example/en/x"/></url></urlset>')).toEqual({ index: false, hreflang: true, addresses: ["https://a.example/x"] });
     expect(sitemapOf("<sitemapindex><sitemap><loc>https://a.example/1.xml</loc></sitemap></sitemapindex>").index).toBe(true);

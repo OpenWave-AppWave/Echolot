@@ -102,7 +102,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   logs of the server prove that the real bot gets in.
 - The verdict is one of: works, partial, gap, needs access. A website that did not answer gets none. What could not be
   checked is listed, and the list is never empty.
-- Next to the verdict stands a stricter test: every studied page opens, nothing differs without JavaScript, and the facts
+- Next to the verdict stands a stricter test: nothing seen keeps bots out, every studied page opens, nothing differs without JavaScript, and the facts
   on the website agree. What was not measured is "no data".
 - Every finding names the tool, the time, the address and the name it was asked under, and its raw answer is kept.
 - Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed

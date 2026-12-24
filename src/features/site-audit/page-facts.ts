@@ -169,8 +169,8 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
     for (const type of types) if (found.size < VALUES) found.add(type);
     if (types.some((type) => /(?:Organization|LocalBusiness)$/.test(type)) && (one.name || one["@id"]) && firms.size < VALUES) firms.add(typeof one["@id"] === "string" ? one["@id"].slice(0, LONGEST) : "");
     if (typeof one.url === "string") add(named, absolute(one.url));
-    // An address of a test host hides in any field: "@id", "logo", "image".
-    for (const value of Object.values(one).flatMap((said) => (Array.isArray(said) ? said.slice(0, VALUES) : [said]))) if (typeof value === "string" && /^https?:\/\//i.test(value)) add(named, value);
+    // An address of a test host hides in any field: "@id", "logo", "image". Profiles and clients elsewhere are no address of this website.
+    for (const value of Object.entries(one).flatMap(([key, said]) => (key === "sameAs" ? [] : Array.isArray(said) ? said.slice(0, VALUES) : [said]))) if (typeof value === "string" && /^https?:\/\//i.test(value)) add(named, value);
   }
   const whole = texts.join(" ");
   return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
