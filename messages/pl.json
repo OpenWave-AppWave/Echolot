@@ -3640,7 +3640,7 @@
     "nobodyAsked": "Nie zapytaliśmy żadnego asystenta.",
     "gap": {
       "not_asked": "{platform}: bez pytania. Powód: {reason}.",
-      "not_reached": "{platform}: bez pytania, bo pomiar skończył się wcześniej.",
+      "not_reached": "{platform}: bez pytania.",
       "missing": "{platform}: odpowiedzi, które nie przyszły, {count, number} z {of, number}.",
       "unread": "{platform}: odpowiedzi, których nikt nie przeczytał, {count, number} z {of, number}."
     },
@@ -3649,9 +3649,10 @@
       "results": "wyniki wyszukiwania",
       "walk": "przejście po stronie"
     },
-    "noTools": "Przez DataForSEO nic nie zebraliśmy.",
+    "noTools": "Przez DataForSEO nie zebraliśmy odpowiedzi, wyników wyszukiwania ani przejścia po stronie.",
     "reread": "Podstrony czytała też sama aplikacja.",
     "fromMemory": "Z pamięci modele odpowiadają tylko na pytania o firmę.",
-    "cameBack": "Tabela pokazuje, ile odpowiedzi wróciło."
+    "cameBack": "Tabela pokazuje, ile odpowiedzi wróciło.",
+    "readLater": "Przeczytano je {when}, po punkcie zero, i porównano ze stroną z tego dnia."
   }
 }

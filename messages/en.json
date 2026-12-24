@@ -3640,7 +3640,7 @@
     "nobodyAsked": "No assistant was asked.",
     "gap": {
       "not_asked": "{platform}: not asked. Reason: {reason}.",
-      "not_reached": "{platform}: not asked, because the measurement ended before it.",
+      "not_reached": "{platform}: not asked.",
       "missing": "{platform}: answers that did not come, {count, number} of {of, number}.",
       "unread": "{platform}: answers that nobody read, {count, number} of {of, number}."
     },
@@ -3649,9 +3649,10 @@
       "results": "the search results",
       "walk": "the walk through the website"
     },
-    "noTools": "Nothing was collected through DataForSEO.",
+    "noTools": "No answers, search results or walk through the website were collected through DataForSEO.",
     "reread": "The app read the pages itself as well.",
     "fromMemory": "From memory the models are asked only about the firm.",
-    "cameBack": "The table shows how much came back."
+    "cameBack": "The table shows how much came back.",
+    "readLater": "They were read on {when}, after point zero, and compared with the website of that day."
   }
 }

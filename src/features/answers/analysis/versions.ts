@@ -19,7 +19,7 @@ export async function lastAnswered(siteId: string, runId?: string) {
 }
 
 type Row = typeof answerReading.$inferSelect;
-export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
+export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** When the newest of them was made. */ at: number; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
 
 /** The one version a report of a run speaks from: the newest that covers every answer, or the one that covers most of them. One that failed on more than a tenth counts only with what it read. */
 export function choose(rows: Row[], valid: number): Chosen | null {

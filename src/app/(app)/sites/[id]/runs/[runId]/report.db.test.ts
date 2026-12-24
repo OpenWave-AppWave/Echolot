@@ -158,11 +158,14 @@ describe("[W8c] the report of point zero", () => {
 
   it("a guess is never printed as evidence, and a confirmed reason comes before it", async () => {
     const { id, runId } = await measured();
-    const flaw = (code: string, state: string) => ({ code, state, routes: [], details: {}, rawId: null });
+    const flaw = (code: string, state: string, rawId: string | null = null) => ({ code, state, routes: [], details: {}, rawId });
     const decide = (...decided: object[]) => db.update(runScore).set({ stages: STAGES.map((one) => (one.stage === 3 ? { ...one, decided } : one)) }).where(eq(runScore.runId, runId));
     await decide(flaw("noindex", "maybe"));
     expect(await section(id, runId, "report-score")).toContain(`To confirm: ${en.audit.checks.noindex.name}`);
-    await decide(flaw("noindex", "maybe"), flaw("title", "wrong"));
+    // Without the raw response behind it, what code found is still to be confirmed.
+    await decide(flaw("title", "wrong"));
+    expect(await section(id, runId, "report-score")).not.toContain("Confirmed:");
+    await decide(flaw("noindex", "maybe"), flaw("title", "wrong", crypto.randomUUID()));
     expect(await section(id, runId, "report-score")).toContain(`Confirmed: ${en.audit.checks.title.name}`);
 
     const reason = (code: string, evidence: "confirmed" | "hypothesis") => ({ code, stage: 3, details: {}, evidence, tool: "read_website" as const, measuredAt: new Date().toISOString(), rawResponseId: null });
@@ -191,7 +194,7 @@ describe("[W8c] the report of point zero", () => {
     await db.delete(answerReading).where(eq(answerReading.treatment, "described"));
     await db.update(runScore).set({ score: null, stages: STAGES.map((one) => (one.stage === 2 ? { ...one, points: null } : one)) });
     const text = await unseen();
-    for (const said of [`Perplexity: not asked. Reason: ${en.runs.reasons.language_not_supported}.`, "Gemini: answers that did not come, 3 of 3.", "ChatGPT: answers that nobody read, 1 of 3.", "Claude: not asked, because the measurement ended before it.", "Stage 2: Among the candidates"]) expect(text, said).toContain(said);
+    for (const said of [`Perplexity: not asked. Reason: ${en.runs.reasons.language_not_supported}.`, "Gemini: answers that did not come, 3 of 3.", "ChatGPT: answers that nobody read, 1 of 3.", "Claude: not asked.", "Stage 2: Among the candidates"]) expect(text, said).toContain(said);
     await db.delete(runScore);
     expect(await unseen()).toContain(en.report.nothingScored);
   });

@@ -161,3 +161,16 @@ it("[W8c] a point zero whose answers nobody read is scored again once somebody r
   await db.transaction(async (tx) => void (await store!(tx)));
   expect(await gateOf(runId)).not.toContain("facts");
 });
+
+it("[W8c] a point zero nobody had read is counted once from the first reading, and keeps that score", async () => {
+  const { siteId, runId } = await measured();
+  const count = async (deps: Deps) => db.transaction((await scoring(siteId, runId, deps, true))!);
+  await rescore(siteId, register());
+  const [first] = await scores(runId);
+  await db.update(runScore).set({ inputs: { ...first.inputs, isRead: false } }).where(eq(runScore.runId, runId));
+  await count(register());
+  expect((await scores(runId)).map(({ version, inputs }) => [version, inputs.isRead])).toEqual([[1, false], [2, true]]);
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, siteId));
+  await count(register());
+  expect(await scores(runId)).toHaveLength(2);
+});

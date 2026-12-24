@@ -4,7 +4,7 @@ import type { Stage, StagePoints } from "./rubric";
 /** What a client is asked to open: each shows something nobody can see from outside. */
 export const ACCESSES = ["search_console", "bing_webmaster_tools", "ga4", "listing_panel", "server_logs", "cdn_panel", "cms", "fact_sheet"] as const;
 
-/** One platform as the run asked it. `plan` null: the run ended before it decided how to ask. */
+/** One platform as the run asked it. `plan` null: the run never decided how to ask, whatever the cause. */
 type Asked = { platform: Platform; plan: { state: string; reason: string | null } | null; asked: number; missing: unknown[] };
 export type Gap = { platform: Platform } & ({ kind: "not_asked"; reason: string } | { kind: "not_reached" } | { kind: "missing" | "unread"; count: number; of: number });
 

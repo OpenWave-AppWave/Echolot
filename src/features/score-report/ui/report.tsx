@@ -90,7 +90,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
       <NotChecked scored={scored} data={data} t={t} />
-      <Method data={data} questions={zero.questions} t={t} format={format} />
+      <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
     </article>
   );
 }
@@ -102,7 +102,7 @@ function evidenceOf({ decided }: StagePoints, language: string | null, t: T, for
   const { one, detail } = wrong?.find(({ detail }) => detail) ?? wrong?.[0] ?? {};
   if (!one) return good.length ? t("report.evidenceGood", { count: good.length, name: codeName(good[0].code, t) }) : null;
   const value = detail && (Array.isArray(detail.value) ? detail.value[0] : detail.value);
-  return t("report.evidence", { label: t(`tasks.evidence.${one.state === "wrong" ? "confirmed" : "hypothesis"}`), what: [codeName(one.code, t), detail && `${detail.label}: ${value}`].filter(Boolean).join(", ") });
+  return t("report.evidence", { label: t(`tasks.evidence.${one.state === "wrong" && one.rawId ? "confirmed" : "hypothesis"}`), what: [codeName(one.code, t), detail && `${detail.label}: ${value}`].filter(Boolean).join(", ") });
 }
 
 function Score({ scored, day, language, t, format }: { scored: Scored | null; day: string; language: string | null; t: T; format: Format }) {
@@ -231,13 +231,15 @@ function NotChecked({ scored, data, t }: { scored: Scored | null; data: Analysis
 /** Only what each maker documents of its own product. What it says of an API or of a plan for companies is not said of the app. */
 const ENGINES = ["chatgpt", "google", "gemini", "claude", "perplexity", "copilot"] as const;
 
-function Method({ data, questions, t, format }: { data: Analysis | null; questions: number; t: T; format: Format }) {
+function Method({ data, questions, timeZone, t, format }: { data: Analysis | null; questions: number; timeZone: string; t: T; format: Format }) {
   const chosen = data?.report.chosen;
   const read = chosen ? chosen.read - chosen.failed : 0;
   const isDone = (key: string) => !!data?.measured.steps.some((one) => one.key === key && one.status === "done");
   const platforms = data?.measured.platforms ?? [];
   // Only what came back is said to have been collected.
   const collected = [platforms.some(({ valid }) => valid) && "answers", isDone("read_google") && "results", isDone("crawl_site") && "walk"].filter((one) => one !== false);
+  // Point zero nobody could read speaks through a later reading, which compared it with the website of its own day.
+  const readLater = data && !data.report.isOwn && chosen && read ? format.dateTime(new Date(chosen.at), { dateStyle: "long", timeZone }) : null;
   const limits = ["once", "place", "databases", isDone("probe_site") && "bots", read > 0 && "model"].filter((one) => one !== false);
   return (
     <Panel variant="plain" title={t("report.method")} data-testid="report-method">
@@ -246,7 +248,7 @@ function Method({ data, questions, t, format }: { data: Analysis | null; questio
           <h3 className="font-medium">{t("report.how")}</h3>
           <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
           <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
-          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}</p>
+          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t("report.readLater", { when: readLater })}`}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
         <section className="grid max-w-2xl gap-2" data-testid="engines">

@@ -230,7 +230,7 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   statement comes first, and a long one is cut at a word around the wrong value. The third sentence names the stage the task
   belongs to, with its points at point zero, and promises no result.
 - Every figure of the report comes from that one run: its answers, its reading of them, the titles it read and its score.
-  A later reading, also by another model, changes none of them; a correction by a person is counted in. Only when point zero
+  A later reading, also by another model, changes none of them; a correction by a person is counted in, and the score is then counted with the register and the kinds of cited websites as they are stored at that moment. Only when point zero
   could read none of its answers does the first later run that reads them speak for it.
   The plan shows the tasks as they are on the day you open it, without the dismissed ones.
 - The plan has three horizons: up to 2 weeks for changes with a real impact and little work, up to 6 weeks for the rest,
