@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.5.0...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **score-report:** page sheet, question map and how every figure is counted ([#25](https://github.com/OpenWave-AppWave/Echolot/issues/25)) ([9ff5ab6](https://github.com/OpenWave-AppWave/Echolot/commit/9ff5ab6e9628673bf42f6f909a80831425a86b8b))
+
 ## [0.5.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
