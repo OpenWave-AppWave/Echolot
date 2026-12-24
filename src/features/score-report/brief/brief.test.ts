@@ -108,10 +108,10 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
   });
 
   it("prints both versions of a finding, also the one that no fact carries", () => {
-    const said = askedOf({ facts: [fact("confirmed")], findings: [finding("data_price_differs", "Projekt ogrodu", [null, "1 500 zł brutto", "/oferta"], [null, "1800 PLN", "/oferta"])] });
+    const said = askedOf({ facts: [fact("confirmed")], findings: [finding("data_price_differs", "Projekt ogrodu", ["confirmed", "1 500 zł brutto", "/oferta"], [null, "1800 PLN", "/oferta"])] });
     for (const version of ["`1 500 zł brutto`", "`1800 PLN`"]) expect(said.questions).toContain(version);
     expect(said.facts).not.toContain("1 500");
-    expect(said.facts).toContain("No confirmed fact is free of contradictions.");
+    expect(said.facts).toContain("Every confirmed fact has an open question below.");
   });
 
   it("keeps the finding of one service when another service has an equal value", () => {
@@ -125,7 +125,7 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
     const facts = [fact("a"), fact("b", { value: "1800 zł brutto" })];
     const said = askedOf({ facts, clashes: [{ code: "price_differs", subject: "Projekt ogrodu", facts: [{ id: "a" }, { id: "b" }] }] });
     for (const version of ["`1 500 zł brutto`", "`1800 zł brutto`"]) expect(said.questions).toContain(version);
-    expect(said.facts).toContain("No confirmed fact is free of contradictions.");
+    expect(said.facts).toContain("Every confirmed fact has an open question below.");
   });
 
   it("states two confirmed phones, e-mails or addresses, and does not ask about a phone written another way", () => {

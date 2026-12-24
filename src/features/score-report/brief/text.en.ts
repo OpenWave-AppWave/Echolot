@@ -17,11 +17,11 @@ export const en: BriefText = {
   heading: { facts: "Register of facts", questions: "Questions to the owner", queue: "Work queue", access: "Stage 3 at point zero: can bots fetch the pages", competitors: "Competitors the answers name or cite", phases: "Phases of the playbook for this work", notChecked: "What we did not check", antiPatterns: "What not to do" },
   dates: ({ zero, today }) => `Point zero was measured on ${zero}. The facts and the tasks are as they are on ${today}.`,
   readLater: (date) => `The answers of point zero were read later, on ${date}, and compared with the website of that day.`,
-  partial: "The measurement at point zero is incomplete. Where something is missing, this file says so.",
+  partial: "The measurement at point zero is incomplete.",
   facts: {
     help: (today) => `Confirmed facts that nothing contradicts, as of ${today}.`,
     none: "No fact is confirmed yet. Publish no figure, price or claim before the owner answers the questions below.",
-    allDisputed: "No confirmed fact is free of contradictions. Publish no figure, price or claim before the owner answers the questions below.",
+    allDisputed: "Every confirmed fact has an open question below. Publish no figure, price or claim before the owner answers the questions below.",
     columns: ["Kind", "About", "Fact", "Source", "Date"],
     website: (address, date) => `the website, ${address}, confirmed in the app on ${date}`,
     owner: (reference, date) => `the owner: ${reference}, ${date}`,

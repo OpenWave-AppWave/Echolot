@@ -17,11 +17,11 @@ export const pl: BriefText = {
   heading: { facts: "Rejestr faktów", questions: "Pytania do właściciela", queue: "Kolejka pracy", access: "Etap 3 w punkcie zero: czy boty pobiorą strony", competitors: "Konkurenci wymieniani albo cytowani w odpowiedziach", phases: "Fazy playbooka dla tej pracy", notChecked: "Czego nie sprawdziliśmy", antiPatterns: "Czego nie robić" },
   dates: ({ zero, today }) => `Punkt zero zmierzono ${zero}. Fakty i zadania pokazujemy w stanie na ${today}.`,
   readLater: (date) => `Odpowiedzi z punktu zero przeczytano później, ${date}, i porównano ze stroną z tamtego dnia.`,
-  partial: "Pomiar w punkcie zero jest niepełny. Tam, gdzie czegoś brakuje, ten plik to mówi.",
+  partial: "Pomiar w punkcie zero jest niepełny.",
   facts: {
     help: (today) => `Potwierdzone fakty, którym nic nie przeczy, stan na ${today}.`,
     none: "Żaden fakt nie jest jeszcze potwierdzony. Nie publikuj liczb, cen ani twierdzeń, zanim właściciel odpowie na pytania poniżej.",
-    allDisputed: "Każdemu potwierdzonemu faktowi coś przeczy. Nie publikuj liczb, cen ani twierdzeń, zanim właściciel odpowie na pytania poniżej.",
+    allDisputed: "Każdy potwierdzony fakt ma poniżej otwarte pytanie. Nie publikuj liczb, cen ani twierdzeń, zanim właściciel odpowie na pytania poniżej.",
     columns: ["Rodzaj", "Dotyczy", "Fakt", "Źródło", "Data"],
     website: (address, date) => `strona, ${address}, potwierdzone w aplikacji ${date}`,
     owner: (reference, date) => `właściciel: ${reference}, ${date}`,
