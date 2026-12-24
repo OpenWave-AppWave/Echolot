@@ -33,21 +33,22 @@ export type Claim = Omit<StatementNow, "key"> & { id: string; in: { answerId: st
 const URGENCY = ["invented", "stale", "collision", "incomplete", null, "correct"] as const;
 function claimsOf(answers: AnswerNow[]): Claim[] {
   const said = answers.flatMap(({ id, platform, statements, outcome }) => (outcome.standing === "collision" || outcome.standing === "absent" ? [] : statements.filter(({ unchecked }) => unchecked !== "not_ours").map((one) => ({ ...one, answerId: id, platform }))));
-  const alike = Map.groupBy(said, (one) => [one.type, loose(one.value), one.verdict, one.unchecked, one.known?.value ?? loose(one.quote), one.decided?.by].join("|"));
+  const alike = Map.groupBy(said, (one) => [one.type, loose(one.value), one.verdict, one.unchecked, one.known ? `${one.known.subject} ${one.known.value}` : loose(one.quote), one.decided?.by].join("|"));
   return [...alike].map(([id, of]) => ({ ...of[0], id, in: of.map(({ answerId, key }) => ({ answerId, key })), platforms: [...new Set(of.map(({ platform }) => platform))] })).sort((a, b) => Number(!!a.decided) - Number(!!b.decided) || URGENCY.indexOf(a.verdict) - URGENCY.indexOf(b.verdict) || b.in.length - a.in.length);
 }
 
-type Domain = { host: string; type: SourceType | null; typedBy: (typeof sourceDomain.$inferSelect)["typedBy"] | null; /** One of the competitors a person confirmed. */ rival: string | null; answers: number; named: number };
+type Domain = { host: string; type: SourceType | null; typedBy: (typeof sourceDomain.$inferSelect)["typedBy"] | null; /** One of the competitors a person confirmed. */ rival: string | null; answers: number; named: number; /** Answers of these that were read and show whose name stands in them. */ placed: number };
 /** What the answers to buying questions rest on, and how often the firm is named in those that rest on it. */
 async function domainsOf({ answers, us }: Report) {
   const buying = answers.filter(({ basket, basis, outcome }) => basket === "buying" && sideOf(basis) === "searched" && outcome.standing !== "refused");
   const pairs = buying.flatMap((one) => [...new Set(one.sources.filter(({ cited, url }) => cited && !isOwn(url, us.own)).map(({ host }) => host))].map((host) => ({ host, one })));
   const by = Map.groupBy(pairs, ({ host }) => host);
   const typed = by.size ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, [...by.keys()])) : [];
+  const isPlaced = ({ outcome }: AnswerNow) => outcome.standing !== "unread" && outcome.standing !== "uncertain";
   const all = [...by].map(([host, of]): Domain => {
     const known = typed.find((one) => one.host === host);
     const rival = us.rivals.find((one) => one.host && (host === one.host || host.endsWith(`.${one.host}`)))?.name ?? null;
-    return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named: of.filter(({ one }) => one.outcome.standing === "ours").length };
+    return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named: of.filter(({ one }) => one.outcome.standing === "ours").length, placed: of.filter(({ one }) => isPlaced(one)).length };
   }).sort((a, b) => b.answers - a.answers || a.host.localeCompare(b.host));
   return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length } };
 }

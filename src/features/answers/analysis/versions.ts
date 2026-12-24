@@ -17,13 +17,13 @@ export async function lastMeasuring(siteId: string, before?: Date) {
 type Row = typeof answerReading.$inferSelect;
 export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
 
-/** The one version a report of a run speaks from: the newest that covers every answer, or the one that covers most of them. One that failed on half of what it tried covers nothing. */
+/** The one version a report of a run speaks from: the newest that covers every answer, or the one that covers most of them. One that failed on more than a tenth counts only with what it read. */
 export function choose(rows: Row[], valid: number): Chosen | null {
   const versions = [...Map.groupBy(rows, ({ model, promptVersion }) => `${promptVersion} ${model}`).values()].map((of) => {
     const readings = new Map(of.toSorted((a, b) => Number(!a.problem) - Number(!b.problem) || a.readAt.getTime() - b.readAt.getTime()).map((one) => [one.answerId, one]));
     return { version: { model: of[0].model, promptVersion: of[0].promptVersion }, readings, valid, read: readings.size, failed: [...readings.values()].filter(({ problem }) => problem).length, at: Math.max(...of.map(({ readAt }) => readAt.getTime())) };
   });
-  const covers = ({ read, failed }: { read: number; failed: number }) => (failed * 2 < read ? read : 0);
+  const covers = ({ read, failed }: { read: number; failed: number }) => (failed * 10 <= read ? read : read - failed);
   const [best] = versions.sort((a, b) => covers(b) - covers(a) || b.at - a.at);
   return best ?? null;
 }

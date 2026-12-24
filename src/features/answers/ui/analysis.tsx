@@ -240,7 +240,7 @@ function Sources({ data: { domains: { all, own } }, siteId, t }: { data: Data; s
                 <div className="min-w-0"><LinkChip href={`https://${one.host}/`} newTab={t("register.newTab")}>{one.host}</LinkChip></div>
                 <div className="grid">
                   <span className="tabular-nums">{t("analysis.inAnswers", { count: one.answers })}</span>
-                  <span className="text-text-secondary">{t("analysis.namedIn", { hits: one.named, of: one.answers })}</span>
+                  <span className="text-text-secondary">{one.placed ? t("analysis.namedIn", { hits: one.named, of: one.placed }) : t("tools.noData")}</span>
                 </div>
                 {one.rival ? <span className="text-text-secondary @2xl:w-48">{t("analysis.rival", { name: one.rival })}</span> : <DomainType siteId={siteId} host={one.host} type={one.type} />}
               </li>

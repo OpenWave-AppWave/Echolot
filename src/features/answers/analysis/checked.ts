@@ -49,11 +49,21 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
   return { refused: read.refused, recommended, treatment: shown ? treatment : statements.some(({ verdict }) => verdict && verdict !== "collision") ? "described" : "not_named", quote: shown && treatment !== "not_named" ? quote : null, statements };
 }
 
-/** Whether the words name the service of this row by something that no other service with a price has in its name. */
+/**
+ * Whether the words name the service of this row and no other one with a price. Every word that tells it from the others has
+ * to stand there: "ekspres" alone says nothing about which of the works on it is meant.
+ */
 function tells(quote: string, row: RegisterRow, register: RegisterRow[]) {
-  const others = register.flatMap(({ type, subject }) => (type === "price" && subject && loose(subject) !== loose(row.subject!) ? [subject] : []));
-  const own = (row.subject!.match(/[\p{L}\p{N}]{4,}/gu) ?? [row.subject!]).filter((word) => !others.some((other) => mentions(other, word)));
-  return !others.length || (own.length > 0 && mentions(quote, ...own));
+  const wordsIn = (subject: string) => subject.match(/[\p{L}\p{N}]{4,}/gu) ?? [subject];
+  const subjects = register.flatMap(({ type, subject }) => (type === "price" && subject ? [subject] : []));
+  const lacks = (subject: string, other: string) => wordsIn(subject).filter((word) => !mentions(other, word));
+  const isNamed = (subject: string) => {
+    const own = wordsIn(subject).filter((word) => !subjects.some((other) => loose(other) !== loose(subject) && mentions(other, word)));
+    return (own.length ? own : wordsIn(subject)).every((word) => mentions(quote, word));
+  };
+  const ours = row.subject!;
+  // A longer name holds the shorter one: that is no second service.
+  return isNamed(ours) && !subjects.some((other) => loose(other) !== loose(ours) && lacks(other, ours).length > 0 && isNamed(other));
 }
 
 /** The website cannot tell what its reviews say: the listing can. */

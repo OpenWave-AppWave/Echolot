@@ -44,7 +44,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(claim).toContainText("Out of date");
   await expect(claim).toContainText("Proposed by the app");
   await expect(claim).toContainText("In the register: Przegląd ekspresu: 250 zł");
-  await choose(claim.getByRole("combobox", { name: "Change the verdict: 199 zł" }), "Correct");
+  await choose(claim.getByRole("combobox", { name: "Change verdict: 199 zł" }), "Correct");
   await expect(claim).toContainText("Decided by");
   await expect(claim).toBeFocused();
   await expect(figure(page, "Correct facts")).toContainText("of these confirmed by a person");

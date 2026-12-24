@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, question, questionSet, run, site, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, question, questionSet, run, site, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
 import { analysisOf, cellOf } from "./page";
@@ -74,6 +74,21 @@ it("[R.7] a decision about one amount says nothing about another one in the same
   const claim = (await analysisOf(siteId))!.claims.find(({ value }) => value === "250 zł")!;
   await decide(siteId, by, { statements: claim.in, verdict: "correct" });
   expect((await analysisOf(siteId))!.claims.map(({ value, verdict }) => [value, verdict]).sort()).toEqual([["250 zł", "correct"], ["90 zł", "stale"]]);
+});
+
+it("[R.7] the same wrong amount for two services is two claims, though both cost the same", async () => {
+  const { siteId, runId } = await read("same.example", [{ text: "W Krakowie Serwis Kowalski: przegląd 199 zł, wynajem 199 zł." }]);
+  const [{ id: readingId }] = await db.select().from(answerReading).where(eq(answerReading.runId, runId));
+  for (const [i, subject] of ["Przegląd", "Wynajem"].entries()) {
+    const [{ id: factId }] = await db.insert(fact).values({ siteId, type: "price", subject, value: "250 zł", source: "owner", reference: "rozmowa", sourceDate: "2026-12-01" }).returning();
+    await db.insert(answerStatement).values({ readingId, position: i + 1, type: "price", priceOf: "firm", quote: `${subject.toLowerCase()} 199 zł`, value: "199 zł", verdict: "stale", factId });
+  }
+  expect((await analysisOf(siteId))!.claims.map(({ known }) => known!.subject).sort()).toEqual(["Przegląd", "Wynajem"]);
+});
+
+it("[W5d] a source counts the firm only over answers that were read", async () => {
+  const { siteId } = await read("sources.example", [{ text: "W Krakowie polecam Serwis Nowak.", treatment: "not_named", hosts: ["poradnik.example"] }, { repetition: 2, text: "Polecam kogoś w okolicy.", hosts: ["poradnik.example"], unread: true }]);
+  expect((await analysisOf(siteId))!.domains.all).toMatchObject([{ host: "poradnik.example", answers: 2, named: 0, placed: 1 }]);
 });
 
 it("[W5b] what Google shows no answer to stands beside the count", async () => {
