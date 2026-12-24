@@ -73,7 +73,7 @@ async function settle(platform: Platform, { plan, units }: Ready, unit: string, 
         .insert(answer)
         .values({
           siteId, runId, questionId, platform, repetition, attempt: i + 1, origin: ASKING[platform].origin, state, reason, basis, callId, answeredAt: at,
-          text: read?.text || null, model: read?.model ?? plan.model, queries: read?.queries, businesses: read?.businesses,
+          text: read?.text || null, model: read?.model, queries: read?.queries, businesses: read?.businesses,
           locationCode: plan.locationCode, country: plan.country, city: plan.city, language: plan.language,
         })
         .returning({ id: answer.id });

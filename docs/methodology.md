@@ -46,8 +46,10 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Buying questions are asked three times per platform, because answers differ between attempts. Presence is a fraction.
 - The spread between repetitions at point zero is the noise. A later change inside it is not reported as a change.
 - Country, language, city, date and model are stored with every answer, together with its text and sources.
-- An error, an empty response, a request to sign in or a text cut off half-way is broken. It is asked once more; if it is
+- An error, an empty response, a request to sign in, an opening that nothing follows or a text cut off
+  half-way is broken. It is asked once more; if it is
   broken again, the question has no answer on that platform. It is never counted as "the site is absent".
+- A text that breaks off without any mark of it cannot be recognised: no assistant says why its answer ended.
 - An assistant that searched and names no source is asked once more. If it does so again, its answer counts: about a firm
   it does not know there is nothing to name.
 - When Google shows no AI answer to a question, that is a result of its own, not an error.

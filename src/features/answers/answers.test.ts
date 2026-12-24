@@ -24,9 +24,21 @@ describe("[O.3] what counts as an answer", () => {
     expect(broken({ text: "" })).toEqual({ state: "error", reason: "empty" });
     expect(broken({ text: "Something went wrong. Please try again later.", sources: [] })).toEqual({ state: "error", reason: "error_text" });
     expect(broken({ text: "Zaloguj się, aby kontynuować rozmowę.", sources: [] })).toEqual({ state: "error", reason: "sign_in" });
-    for (const text of ["Polecam trzy serwisy: Kowalski,", "1. **Serwis Kowalski**\n2. **Serwis Now", "Zobacz [cennik", "Zobacz [cennik](https://kowalski.exa"]) expect(broken({ text }), text).toEqual({ state: "error", reason: "cut_off" });
+    for (const text of ["Zaloguj się lub zarejestruj, aby kontynuować", "Zaloguj się albo załóż konto, żeby czatować.", "Log in or sign up to continue"]) expect(broken({ text, sources: [], searched: false }), text).toEqual({ state: "error", reason: "sign_in" });
+    expect(broken({ shown: "unreadable", text: "" })).toEqual({ state: "error", reason: "not_understood" });
+    for (const text of ["Oto polecane serwisy w Krakowie:", "**Polecane serwisy:**", "Polecam trzy serwisy: Kowalski,", "1. **Serwis Kowalski**\n2. **Serwis Now", "Zobacz [cennik", "Zobacz [cennik](https://kowalski.exa"]) expect(broken({ text }), text).toEqual({ state: "error", reason: "cut_off" });
     expect(broken({ full: true })).toEqual({ state: "error", reason: "cut_off" });
     for (const text of ["**Serwis Kowalski** działa od 2001", "Zobacz [cennik](https://kowalski.example/a)", "| Firma | Cena |\n| --- | --- |\n| Kowalski | 200 zł |"]) expect(broken({ text }).state, text).toBe("valid");
+  });
+
+  it("an announcement that nothing follows is broken also when it comes twice, and a search that found nothing is an answer", () => {
+    for (const text of ["Sprawdzę aktualne serwisy w Krakowie.", "Let me search for repair shops in Kraków..."]) expect(judge(read({ text, sources: [] }), true), text).toEqual({ state: "error", reason: "cut_off" });
+    expect(judge(read({ text: "Sprawdzę to. Nie znalazłem informacji o tej firmie.", sources: [] }), true)).toEqual({ state: "valid", basis: "unnamed" });
+    for (const text of ["Sprawdzam dostępne źródła, ale nie znalazłem informacji o tej firmie.", "Let me check my knowledge: I don't have any information about this firm."]) {
+      expect(judge(read({ text, sources: [] }), true), text).toEqual({ state: "valid", basis: "unnamed" });
+      expect(judge(read({ text, sources: [], searched: false })), text).toEqual({ state: "valid", basis: "memory" });
+    }
+    expect(broken({ text: "Oto firmy w pobliżu:", sources: [], businesses: [{ title: "Serwis Kowalski", url: null, rating: null, votes: null }], searched: false }).state).toBe("valid");
   });
 
   it("a short answer that names its sources may speak of signing in", () => {
@@ -78,16 +90,24 @@ describe("[W5b.rec] what is read from each platform", () => {
       expect(given.text).toBe("Kilka firm.");
       expect(given.sources.map(({ host }) => host)).toEqual(["poradnik.example", "rywal.example", "trzeci.example"]);
     }
-    expect(readOverview(answer({ item_types: ["organic"], items: [] })).shown).toBe("none");
+    expect(readOverview(answer({ item_types: ["organic"], items: [{ type: "organic", rank_absolute: 1, rank_group: 1, url: source.url, domain: source.host }] })).shown).toBe("none");
+    for (const nothing of [answer({ item_types: ["organic"], items: [] }), { ...answer(null), state: "empty", reason: "no_results" } as Answer<"google_results">]) expect(judge(readOverview(nothing))).toEqual({ state: "error", reason: "empty" });
     expect(readAiMode({ state: "empty", reason: "no_results" } as Answer<"google_ai_mode">)).toMatchObject({ shown: "answer", text: "" });
+  });
+
+  it("[O.6] what found pages, asked the web or lists local firms has searched, also when no flag says so", () => {
+    const said = [{ type: "message", sections: [{ text: "Polecam." }] }];
+    for (const more of [{ search_results: [{ url: source.url }] }, { fan_out_queries: ["serwis"] }]) expect(readModel(answer({ web_search: null, items: said, ...more })).searched).toBe(true);
+    expect(readModel(answer({ web_search: false, items: said })).searched).toBe(false);
+    expect(readApp(answer({ markdown: "Polecam.", items: [{ type: "chat_gpt_local_businesses", items: [{ title: "Serwis Kowalski" }] }] })).searched).toBe(true);
   });
 
   it("an address that is not of the web is no source, and the same one counts once", () => {
     expect(sourcesOf([{ url: "javascript:alert(1)" }, { url: "not an address" }, { url: null }, { url: source.url }, { url: `${source.url}#:~:text=a` }, { url: "data:text/html,x" }])).toHaveLength(1);
   });
 
-  it("an answer in an unknown form reads as empty, so it is an error", () => {
-    for (const readAs of [readApp, readModel, readAiMode]) expect(judge(readAs(answer("text"))), readAs.name).toEqual({ state: "error", reason: "empty" });
+  it("an answer in an unknown form is an error that says so", () => {
+    for (const readAs of [readApp, readModel, readAiMode]) expect(judge(readAs(answer("text"))), readAs.name).toEqual({ state: "error", reason: "not_understood" });
   });
 });
 
@@ -104,6 +124,8 @@ it("[W5b] [F9.1] buying questions are asked three times, those about the firm to
 });
 
 it("[W5a] memory is asked about the firm only, with the search off, in at most 500 characters", () => {
+  // Perplexity always searches, so three models of four can be asked what they remember.
+  expect(PLATFORMS.filter((one) => ASKING[one].memory)).toEqual(["chatgpt_memory", "gemini_memory", "claude_memory"]);
   expect(asked("chatgpt_memory", "trial")).toEqual(["1-1"]);
   expect(asked("claude_memory", "point_zero")).toEqual(["1-1", "1-2", "1-3"]);
   const plan = { platform: "claude_memory", state: "ready", reason: null, model: "claude-example", locationCode: null, country: null, city: null, language: "pl" } as const;

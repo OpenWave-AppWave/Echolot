@@ -1383,7 +1383,7 @@
     "place": "Skąd pytamy",
     "country": "cały kraj: {country}",
     "noPlace": "Bez miejsca: model nie szukał w sieci",
-    "language": "Język",
+    "language": "Język pytania",
     "model": "Model",
     "modelUnknown": "Nie podał",
     "cost": "Koszt",

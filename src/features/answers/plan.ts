@@ -65,7 +65,10 @@ export async function planOf(platform: Platform, siteId: string, signal: AbortSi
   switch (platform) {
     case "chatgpt": {
       const answer = await askNow({ endpoint: "chatgpt_places", params: { country: country.toLowerCase() }, rhythm: "daily" }, { siteId: null, signal });
-      const whole = answer.state === "empty" ? undefined : answer.result.map((row) => PLACE.extend({ location_type: z.string() }).safeParse(row).data).find((row) => row?.location_type === "Country");
+      const rows = answer.state === "empty" ? [] : answer.result;
+      const whole = rows.map((row) => PLACE.extend({ location_type: z.string() }).safeParse(row).data).find((row) => row?.location_type === "Country");
+      // Places without their country are a list in another form, not a country that is not there.
+      if (!whole && rows.length) throw new StepError("unit", "not_understood");
       if (!whole) return notAsked("place_not_supported");
       return (await speaks("chatgpt_languages")) ? { ...none, locationCode: whole.location_code, country } : notAsked("language_not_supported");
     }

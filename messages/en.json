@@ -1383,7 +1383,7 @@
     "place": "Asked from",
     "country": "whole country: {country}",
     "noPlace": "No place: the model did not search",
-    "language": "Language",
+    "language": "Language of the question",
     "model": "Model",
     "modelUnknown": "It did not say",
     "cost": "Cost",
