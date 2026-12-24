@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { providerCall, providerError, rawResponse, run, runStep, site } from "@/platform/db/schema";
+import { firm, providerCall, providerError, rawResponse, run, runStep, site } from "@/platform/db/schema";
 import { StepError } from "@/platform/runs/steps";
 import { FAKE_LOGIN, type Fake, startFake } from "@/test/dataforseo/server";
 import { newSite } from "@/test/sites";
@@ -224,6 +224,45 @@ describe("what goes wrong", () => {
     // The list of markets was read once for all three, or today already for another site.
     expect(paths.filter((path) => path.endsWith("locations_and_languages")).length).toBeLessThanOrEqual(1);
     expect(paths.filter((path) => !path.endsWith("locations_and_languages"))).toEqual(["ai_optimization/llm_mentions/search_mentions/live"]);
+  });
+
+  it("[W4a] [W4d] [W4e] every reading of the site's surroundings goes through the door and says what it confirmed", async () => {
+    const { siteId } = await asker();
+    const { host: target } = (await db.select().from(site).where(eq(site.id, siteId)))[0];
+    await db.insert(firm).values({ siteId, name: "Rywal", host: "rywal.example", reason: "{}" });
+    const place = { location_code: 2616, language_code: "pl" } as const;
+    const [rank_scale, dofollow, rhythm] = ["one_hundred", ["dofollow", "=", true], "monthly"] as const;
+    const readings: [Question, string][] = [
+      [{ endpoint: "site_rank", params: { target, ...place }, rhythm }, "result"],
+      [{ endpoint: "site_pages", params: { target, ...place, limit: 20 }, rhythm }, "result"],
+      [{ endpoint: "sites_traffic", params: { targets: [target, "rywal.example"], ...place, item_types: ["organic"] }, rhythm }, "result"],
+      [{ endpoint: "phrase_gap", params: { target1: "rywal.example", target2: target, ...place, intersections: false, item_types: ["organic"], limit: 100 }, rhythm }, "result"],
+      [{ endpoint: "links_summary", params: { target, rank_scale }, rhythm }, "none"],
+      [{ endpoint: "links_domains", params: { target, limit: 1000, order_by: ["rank,desc"], backlinks_filters: [...dofollow], filters: ["first_seen", ">", "2026-11-01 00:00:00 +00:00"], rank_scale }, rhythm }, "none"],
+      [{ endpoint: "links_anchors", params: { target, limit: 20, order_by: ["referring_main_domains,desc"], rank_scale }, rhythm }, "none"],
+      [{ endpoint: "links_ranks", params: { targets: [target, "rywal.example"], rank_scale }, rhythm }, "none"],
+      [{ endpoint: "links_spam", params: { targets: [target, "rywal.example"] }, rhythm }, "none"],
+      [{ endpoint: "links_places", params: { targets: { "1": "rywal.example" }, exclude_targets: [target], intersection_mode: "partial", backlinks_filters: [...dofollow], limit: 1000, rank_scale }, rhythm }, "none"],
+      [{ endpoint: "ads", params: { target: "rywal.example", location_code: 2616, depth: 40 }, rhythm }, "echo"],
+      [{ endpoint: "brand_mentions", params: { keyword: '"Serwis Kowalski"', internal_list_limit: 20 }, rhythm }, "none"],
+      [{ endpoint: "brand_trend", params: { keyword: '"Serwis Kowalski"', date_from: "2026-01-01", date_group: "month" }, rhythm }, "none"],
+      [{ endpoint: "video_results", params: { keyword: "naprawa ekspresu", ...place, block_depth: 20 }, rhythm }, "result"],
+      [{ endpoint: "listings", params: { title: "Serwis Kowalski", limit: 20 }, rhythm }, "none"],
+    ];
+    for (const [question, confirmed] of readings) expect(await askNow(question, { siteId }), question.endpoint).toMatchObject({ state: "done", confirmed });
+  });
+
+  it("[W.T] a website of somebody else is refused in every form the provider takes websites in", async () => {
+    const { siteId } = await asker();
+    const { host } = (await db.select().from(site).where(eq(site.id, siteId)))[0];
+    const [rank_scale, rhythm] = ["one_hundred", "monthly"] as const;
+    const foreign: Question[] = [
+      { endpoint: "links_places", params: { targets: { "1": "somebody-else.example" }, exclude_targets: [host], intersection_mode: "partial", backlinks_filters: ["dofollow", "=", true], limit: 10, rank_scale }, rhythm },
+      { endpoint: "sites_traffic", params: { targets: [host, "somebody-else.example"], location_code: 2616, language_code: "pl", item_types: ["organic"] }, rhythm },
+      { endpoint: "links_summary", params: { target: "somebody-else.example", rank_scale }, rhythm },
+    ];
+    for (const question of foreign) expect(await fault(askNow(question, { siteId })), question.endpoint).toBe("unit website_not_ours");
+    expect(fake.sent).toEqual([]);
   });
 
   it("a website that is not the site's or a stored firm's is refused before paying", async () => {

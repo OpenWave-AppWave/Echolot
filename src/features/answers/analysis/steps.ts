@@ -5,7 +5,7 @@ import { db, type Tx } from "@/platform/db/client";
 import { answer, answerReading, answerSource, answerStatement, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
-import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
+import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { checked } from "./checked";
 import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
@@ -104,6 +104,16 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
 const EXAMPLES = 5;
 const DOMAINS = 200;
 
+/** Says once what kind of website a host is, from the pages it was seen with: by rule, and by the model where no rule knows it. */
+export async function typeHost(host: string, pages: { url: string; title: string | null }[], { siteId, runStepId, signal }: Pick<StepContext, "siteId" | "runStepId" | "signal">): Promise<StoreUnit | void> {
+  const [stored] = await db.select().from(sourceDomain).where(eq(sourceDomain.host, host));
+  if (stored) return;
+  const rule = knownType(host);
+  if (rule) return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: rule, typedBy: "rule" }).onConflictDoNothing());
+  const { result, callId } = await ask(typeQuestion(host, pages.slice(0, EXAMPLES)), { siteId, runStepId, unit: host, signal });
+  return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: result.type, typedBy: "model", modelCallId: callId }).onConflictDoNothing());
+}
+
 const typeSources = (needs: string[]): StepDefinition => ({
   key: "type_sources",
   provider: "openrouter",
@@ -124,15 +134,9 @@ const typeSources = (needs: string[]): StepDefinition => ({
     return unknown.slice(0, DOMAINS);
   },
   async run(host, context) {
-    const { siteId, runStepId, signal } = context;
-    const [stored] = await db.select().from(sourceDomain).where(eq(sourceDomain.host, host));
-    if (stored) return;
-    const rule = knownType(host);
-    if (rule) return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: rule, typedBy: "rule" }).onConflictDoNothing());
     const measured = await measuredBy(context);
     const pages = await db.selectDistinct({ url: answerSource.url, title: answerSource.title }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, measured.id), eq(answerSource.host, host), eq(answerSource.cited, true))).orderBy(answerSource.url).limit(EXAMPLES);
-    const { result, callId } = await ask(typeQuestion(host, pages), { siteId, runStepId, unit: host, signal });
-    return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: result.type, typedBy: "model", modelCallId: callId }).onConflictDoNothing());
+    return typeHost(host, pages, context);
   },
 });
 

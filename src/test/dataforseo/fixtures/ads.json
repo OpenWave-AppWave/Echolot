@@ -1,0 +1,47 @@
+{
+  "cost": 0.002,
+  "result": [
+    {
+      "keyword": null,
+      "type": "ads_search",
+      "se_domain": "google.com",
+      "location_code": 0,
+      "language_code": null,
+      "check_url": null,
+      "datetime": "",
+      "item_types": [
+        "ads_search"
+      ],
+      "se_results_count": 2,
+      "items_count": 2,
+      "items": [
+        {
+          "type": "ads_search",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "advertiser_id": "AR00000000000000000001",
+          "creative_id": "CR00000000000000000001",
+          "title": "Rywal sp. z o.o.",
+          "url": "https://adstransparency.google.com/",
+          "verified": true,
+          "format": "text",
+          "first_shown": "2025-03-10 09:00:00 +00:00",
+          "last_shown": "2026-12-22 09:00:00 +00:00"
+        },
+        {
+          "type": "ads_search",
+          "rank_group": 2,
+          "rank_absolute": 2,
+          "advertiser_id": "AR00000000000000000002",
+          "creative_id": "CR00000000000000000002",
+          "title": "Rywal sp. z o.o.",
+          "url": "https://adstransparency.google.com/",
+          "verified": true,
+          "format": "image",
+          "first_shown": "2026-06-01 09:00:00 +00:00",
+          "last_shown": "2026-07-01 09:00:00 +00:00"
+        }
+      ]
+    }
+  ]
+}

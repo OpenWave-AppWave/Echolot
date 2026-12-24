@@ -10,7 +10,7 @@ const pack = promisify(gzip);
 
 export type OwnReading = { answer: WebsiteAnswer; error?: undefined } | { answer?: undefined; error: WebsiteError };
 
-type How = { maxBytes?: number; userAgent?: string; accept?: string };
+type How = { maxBytes?: number; userAgent?: string; accept?: string; mayFollow?: (address: string) => boolean };
 /** Our own visit. A website that does not answer is a result too. */
 export const visit = (address: string, { signal }: Pick<StepContext, "signal">, how: How = {}): Promise<OwnReading> =>
   readWebsite(address, { signal, turn: takeTurn, ...how }).then((answer) => ({ answer }), (error: unknown) => {
@@ -26,16 +26,20 @@ const CHILD_SITEMAPS = 5;
 
 /**
  * The addresses of the website's own sitemap, the one robots.txt names or the usual one. `keep` gets every file as it is
- * read. `partly`: there is more than was read, so what is missing here may stand there.
+ * read, and `mayRead` says no to an address that robots.txt closes. `partly`: there is more than was read, so what is missing here may stand there.
  */
-export async function readSitemap(robots: OwnReading, { start, host }: { start: string; host: string }, context: Pick<StepContext, "signal">, keep: (address: string, got: OwnReading) => Promise<void>) {
+export async function readSitemap(robots: OwnReading, { start, host }: { start: string; host: string }, context: Pick<StepContext, "signal">, keep: (address: string, got: OwnReading) => Promise<void>, mayRead?: (address: string) => boolean) {
   const isOwn = (address: string) => siteAddress(address)?.host === host;
   const named = (robots.answer?.status === 200 ? sitemapsIn(robots.answer.text) : []).filter(isOwn);
   const first = named[0] ?? new URL("/sitemap.xml", start).href;
   let left = SITEMAP_BYTES;
   let partly = named.length > 1;
   const read = async (address: string) => {
-    const got = await visit(address, context, { maxBytes: Math.max(left, 1) });
+    if (mayRead && !mayRead(address)) {
+      partly = true;
+      return { index: false, addresses: [], hreflang: false };
+    }
+    const got = await visit(address, context, { maxBytes: Math.max(left, 1), mayFollow: mayRead });
     left -= Buffer.byteLength(got.answer?.text ?? "");
     await keep(address, got);
     if (got.answer?.status !== 200) partly = true;

@@ -83,6 +83,38 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
 - Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
 
+## Whether search engines hold the website
+
+- Google is asked for the website by its address and by the name of the firm, alone and with its main service. Only when all
+  three show nothing of it is it called missing. The number of results that Google gives is an estimate and proves nothing.
+- Titles shown by Google and by assistants are compared with the pages as they are now. A title is old only when it holds a
+  word that stands nowhere on the page any more. A title that Google made of words from the page is no flaw.
+  Where a script fills in the page, or the page was first read after the title was, there is no verdict on it.
+- Every own page that assistants cite is opened once, up to 100. One that is gone (404 or 410) is a finding.
+- Bing read through a data provider is noted and concludes nothing. Until Bing Webmaster Tools are connected, this stage is
+  never said to work.
+
+## Whether the firm is a candidate
+
+- Up to 12 buying phrases are read once in Google on a phone, in the firm's city. A place is shown as a range, because it
+  changes from day to day. With fewer than 8 phrases read there is no verdict.
+- The verdict depends on the kind of firm. It works when at least half of the chosen phrases show the firm among the first
+  five results or on the map. A local firm also needs one listing with at least the median number of reviews. A personal
+  brand also needs a profile that its website names.
+- What fills the first ten is told by the address, the title and the kind of the website. A model is asked only about
+  websites that code cannot place, and a person can correct it.
+- The median of reviews counts other listings of the same category within 20 km and in the same city, at least 5 of them,
+  and only when all of them could be read.
+- A listing is the firm's own when it leads to its website, has its phone, or has its exact name at its address. The same
+  name alone is never enough. A listing is called missing only when the live results show none either and nothing with a
+  similar name could be the firm's.
+- Figures from the provider's databases are called estimates. When a database does not know a website, the page says so
+  and shows no zero.
+- Links count by domain, without those that pass no weight on and those that look like spam. They change no verdict, so
+  accounts with and without that part of the provider can be compared.
+- A first picture of each competitor's website is kept for later comparison: its sitemap and up to 8 pages. Echolot comes
+  under its own name, at most once a second, and stays out of what robots.txt closes to it.
+
 ## Whether bots can read the website
 
 - A run asks for every studied page as a browser. It asks for the home page under the name of each of ten bots of the

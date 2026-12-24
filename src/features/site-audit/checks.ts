@@ -37,7 +37,7 @@ export type Material = {
 
 /** `wrong`: a finding. `maybe`: it fits what was seen, and `confirmedBy` says what would settle it. `access`: only somebody inside can tell. */
 export type State = "good" | "wrong" | "maybe" | "access" | "unknown" | "note";
-export type Check = { code: AuditCode; state: State; strength: "strong" | "medium" | "cheap"; details: Record<string, string | number | string[]>; routes: string[]; rawId: string | null };
+export type Check<Code extends string = AuditCode> = { code: Code; state: State; strength: "strong" | "medium" | "cheap"; details: Record<string, string | number | string[]>; routes: string[]; rawId: string | null };
 
 const MB = 1024 * 1024;
 /** Files times rules of robots.txt that are compared. A real website has a hundred of each. */

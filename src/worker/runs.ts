@@ -1,6 +1,6 @@
-import { ANSWER_STEPS, readingSteps } from "@/features/answers/server";
-import { QUESTION_STEPS } from "@/features/questions/server";
-import { auditSteps, LOOK } from "@/features/site-audit/server";
+import { ANSWER_STEPS, readingSteps, typeHost } from "@/features/answers/server";
+import { buyingPhrases, QUESTION_STEPS } from "@/features/questions/server";
+import { auditSteps, judgeOutside, LOOK, outsideSteps } from "@/features/site-audit/server";
 import { knownIn, RECOGNITION_STEPS, REREAD } from "@/features/sites/server";
 import type { StepRegistry } from "@/platform/runs/steps";
 import { testRunsAllowed } from "@/platform/start";
@@ -9,5 +9,7 @@ import { TEST_STEPS } from "./test-run";
 /** An answer is compared with the website as it is now, which the feature of the sites reads. */
 const reading = (after?: string[]) => readingSteps({ reread: REREAD, knownIn }, after);
 
+const ASKING = ANSWER_STEPS.map(({ key }) => key);
+
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
-export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: [...ANSWER_STEPS, ...reading(ANSWER_STEPS.map(({ key }) => key)), ...auditSteps([REREAD.key])], analysis: reading(), drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };
+export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside], analysis: reading(), drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };

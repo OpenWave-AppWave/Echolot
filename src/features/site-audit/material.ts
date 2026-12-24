@@ -1,6 +1,6 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { page, siteProbe, siteSource, site } from "@/platform/db/schema";
+import { page, SITE_KINDS, siteProbe, siteSource, site } from "@/platform/db/schema";
 import { type Bot, BOTS, type Got, type Material } from "./checks";
 import type { ProbeFacts } from "./probe";
 import type { Rendered } from "./rendering";
@@ -19,7 +19,7 @@ const FROM_PROVIDER = ["plain", "js", "plain_text", "js_text", "second_place"];
 export async function materialOf(siteId: string, runId: string) {
   const [[about], rows, pages, [logs]] = await Promise.all([
     db.select({ host: site.host, platform: site.platform, displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)),
-    db.select().from(siteProbe).where(eq(siteProbe.runId, runId)).orderBy(asc(siteProbe.at)),
+    db.select().from(siteProbe).where(and(eq(siteProbe.runId, runId), inArray(siteProbe.kind, SITE_KINDS))).orderBy(asc(siteProbe.at)),
     db.select().from(page).where(eq(page.siteId, siteId)).orderBy(asc(page.createdAt), asc(page.address)),
     db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs"))),
   ]);

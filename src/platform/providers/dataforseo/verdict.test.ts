@@ -143,11 +143,17 @@ describe("[W.T] traps of the tools", () => {
       if (!("location_code" in params.shape)) continue;
       const { location_code, ...withoutPlace } = params.shape;
       expect(location_code.safeParse(undefined).success, name).toBe(false);
-      // Trends are counted for a whole country, whatever its language.
-      if (name === "phrase_trend") continue;
+      // Trends and advertisers are counted for a whole country, whatever its language.
+      if (name === "phrase_trend" || name === "ads") continue;
       expect("language_code" in withoutPlace && withoutPlace.language_code.safeParse(undefined).success, name).toBe(false);
       expect("language_code" in withoutPlace, name).toBe(true);
     }
+    // Listings of everybody are never asked for: a website, a name, or a category in one place.
+    expect(accepts("listings", { limit: 10 })).toBe(false);
+    expect(accepts("listings", { categories: ["coffee_machine_repair"], limit: 10 })).toBe(false);
+    expect(accepts("listings", { categories: ["coffee_machine_repair"], location_coordinate: "50.06,19.94,20", limit: 10 })).toBe(true);
+    // Mentions are counted for the exact name, not for any of its words.
+    expect(accepts("brand_mentions", { keyword: "Serwis Kowalski", internal_list_limit: 20 })).toBe(false);
     // A name of a place is refused: only a code from the provider's list says which one is meant.
     expect(accepts("google_results", { ...search, location_name: "Poland" })).toBe(false);
   });

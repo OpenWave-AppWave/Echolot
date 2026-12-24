@@ -7,7 +7,7 @@ import { GuardError, resolvePublicHost } from "./net-guard";
 
 // The app's own visit to a website somebody typed. It sends no cookie, no form and nothing about the app but its name.
 
-export type WebsiteErrorCode = GuardError["code"] | "website_address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop";
+export type WebsiteErrorCode = GuardError["code"] | "website_address_refused" | "certificate_expired" | "certificate_invalid" | "website_unreachable" | "website_too_slow" | "website_too_large" | "website_unreadable" | "redirect_loop" | "robots_refused";
 export class WebsiteError extends Error {
   constructor(
     readonly code: WebsiteErrorCode,
@@ -32,13 +32,15 @@ type Options = {
   maxBytes?: number; timeoutMs?: number; resolve?: typeof resolvePublicHost; signal?: AbortSignal;
   /** Waits for the turn of this website, before every address of the way. */
   turn?: (host: string, signal?: AbortSignal) => Promise<void>;
+  /** Asked about every address a redirect leads to: false ends the way there. */
+  mayFollow?: (address: string) => boolean;
   /** The name it comes under, when it asks how a bot or a browser is received. */
   userAgent?: string; accept?: string;
 };
 const PAGES = "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5";
 
 /** Reads one address and follows its redirects; the guard is asked again at every one. Never throws anything but WebsiteError, except when it is stopped. */
-export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs = TIMEOUT_MS, resolve = resolvePublicHost, signal, turn, userAgent = USER_AGENT, accept = PAGES }: Options = {}): Promise<WebsiteAnswer> {
+export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs = TIMEOUT_MS, resolve = resolvePublicHost, signal, turn, mayFollow, userAgent = USER_AGENT, accept = PAGES }: Options = {}): Promise<WebsiteAnswer> {
   const hops: Hop[] = [];
   let url = checked(asked, asked);
   for (;;) {
@@ -50,6 +52,7 @@ export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs 
     hops.push({ address: url.href, status: answer.status });
     if (hops.length > REDIRECTS) throw new WebsiteError("redirect_loop", url.href);
     url = checked(URL.parse(next, url)?.href ?? "", url.href);
+    if (mayFollow && !mayFollow(url.href)) throw new WebsiteError("robots_refused", url.href);
   }
 }
 
@@ -61,7 +64,7 @@ function checked(address: string, from: string): URL {
   return url;
 }
 
-async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal, userAgent, accept }: Required<Omit<Options, "signal" | "turn">> & { signal?: AbortSignal }) {
+async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal, userAgent, accept }: Required<Omit<Options, "signal" | "turn" | "mayFollow">> & { signal?: AbortSignal }) {
   const { promise, resolve: done, reject } = Promise.withResolvers<{ status: number; headers: IncomingHttpHeaders; text: string }>();
   const fail = (code: WebsiteErrorCode) => reject(new WebsiteError(code, url.href));
   const stop = new AbortController();

@@ -64,7 +64,15 @@
       "probe_site": "Checking what bots see",
       "render_pages": "Reading the pages with and without JavaScript",
       "judge_access": "Judging the access of bots",
-      "look_site": "Checking the website for changes"
+      "look_site": "Checking the website for changes",
+      "read_google": "Reading Google results",
+      "read_position": "Checking positions and links",
+      "snapshot_firms": "First picture of competitors’ websites",
+      "read_firms": "Reading data about competitors",
+      "read_listing": "Checking the listing and mentions",
+      "type_hosts": "Recognising websites in the results",
+      "visit_cited": "Visiting cited pages",
+      "judge_outside": "Judging visibility in search engines"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -160,10 +168,11 @@
       "language_not_supported": "language not supported",
       "incomplete": "some of it gave nothing usable",
       "no_answers": "there are no answers to read yet",
-      "all_typed": "all sources are sorted already",
+      "all_typed": "the kind of every website was known already",
       "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
       "reading_model_changed": "the model was changed during the reading; start the reading again",
-      "not_tried": "the home page did not answer, so nothing more was asked"
+      "not_tried": "the home page did not answer, so nothing more was asked",
+      "no_competitors": "there are no approved competitors"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -990,6 +999,26 @@
     "page_size": {
       "name": "Size of a page",
       "what": "Size of the HTML code before it is packed. Google reads the first 2 MB."
+    },
+    "phrases_high": {
+      "name": "Phrases in the first five or on the map",
+      "what": "How many of the chosen phrases show the firm in the first five results of Google or on the map."
+    },
+    "listing_reviews": {
+      "name": "Reviews in Google",
+      "what": "Number of reviews of the listing next to the median of other listings of its category nearby."
+    },
+    "phrases_estimated": {
+      "name": "Phrases in the first ten, an estimate",
+      "what": "For how many phrases the whole domain stands in the first ten, according to the DataForSEO database."
+    },
+    "linking_domains": {
+      "name": "Linking domains",
+      "what": "Domains whose link passes its value on and that do not look like spam."
+    },
+    "brand_mentions": {
+      "name": "Mentions of the firm",
+      "what": "How many texts in the DataForSEO database hold the name of the firm. It may include other firms with this name."
     }
   },
   "tools": {
@@ -1722,8 +1751,8 @@
       "note": "Noted"
     },
     "strength": {
-      "strong": "Importance for bots: high",
-      "medium": "Importance for bots: medium",
+      "strong": "Importance: high",
+      "medium": "Importance: medium",
       "cheap": "Noted only"
     },
     "checksTitle": "Checks",
@@ -1734,7 +1763,7 @@
     "wholeSite": "the whole website",
     "onPages": "{count, plural, one {# page} other {# pages}}",
     "nothingWrong": "No check found anything to fix.",
-    "showAll": "Show the checks without remarks too: {count}",
+    "showAll": "Show the other checks: {count}",
     "showLess": "Show only what needs attention",
     "pagesTitle": "Pages",
     "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
@@ -1768,7 +1797,9 @@
     },
     "missing": {
       "logs": "The logs of the server are needed.",
-      "cloudflare": "Access to the Cloudflare panel is needed."
+      "cloudflare": "Access to the Cloudflare panel is needed.",
+      "bing": "Bing Webmaster Tools are needed.",
+      "backlinks": "The links module of the DataForSEO account is needed."
     },
     "changesTitle": "Changes on the website",
     "changesHelp": "The last ten the app noticed.",
@@ -1788,7 +1819,10 @@
       "rich_results_test": "The Rich Results Test of Google.",
       "project_settings": "The settings of the Next.js project.",
       "opening_it": "Opening the address: whether it is a working copy or a product of its own.",
-      "owner_answer": "The owner's answer: whether the second firm is somebody else."
+      "owner_answer": "The owner's answer: whether the second firm is somebody else.",
+      "google_maps": "A look at Google Maps by name and address.",
+      "whole_sitemap": "A look through all pages: there may be one already.",
+      "owner_says": "An answer from the owner."
     },
     "seen": "What was seen",
     "details": {
@@ -1808,7 +1842,45 @@
       "statuses": "Response codes",
       "hops": "Redirects in order",
       "bingbot": "Bingbot gets them in the head",
-      "mainAt": "The main text begins after"
+      "mainAt": "The main text begins after",
+      "titles": "Title shown and title of today",
+      "gone": "Words that are no longer on the page",
+      "compared": "Titles compared",
+      "platforms": "Who cites it",
+      "answers": "Answers with this address",
+      "inGoogle": "Results in Google, an estimate",
+      "inSitemap": "Addresses in the sitemap",
+      "inBing": "Website seen in this reading",
+      "chosen": "Phrases chosen",
+      "read": "Phrases read",
+      "ten": "In the first ten or on the map",
+      "hit": "In the first five or on the map",
+      "phrases": "Phrases",
+      "judged": "Phrases that could be judged",
+      "kinds": "What prevails there",
+      "alike": "Listings with this name",
+      "onMapOnly": "Seen in Google, not in the database",
+      "listings": "Listings",
+      "missing": "What is missing",
+      "reviews": "Reviews",
+      "median": "Median of others",
+      "counted": "Listings in the median",
+      "withoutCount": "Listings without a review count",
+      "radius": "Radius",
+      "fields": "What differs",
+      "inListing": "In the listing",
+      "inRegister": "In the approved facts",
+      "inData": "In the structured data",
+      "hosts": "Websites",
+      "unlisted": "Profiles the website does not name",
+      "unsure": "Profiles to confirm",
+      "first10": "Phrases in the first ten",
+      "phrasesKnown": "All known phrases",
+      "known": "DataForSEO database",
+      "mentions": "Mentions",
+      "mixed": "May include other firms with this name",
+      "domains": "Linking domains",
+      "domainsAtLeast": "Linking domains, at least"
     },
     "yes": "yes",
     "no": "no",
@@ -1818,7 +1890,14 @@
     "tool": {
       "read_website": "Our own probe",
       "page_visit": "The DataForSEO reader from another place",
-      "google_results": "Google results, DataForSEO"
+      "google_results": "Google results, DataForSEO",
+      "bing_results": "Bing results, DataForSEO",
+      "site_rank": "DataForSEO database of positions",
+      "phrase_gap": "DataForSEO database of positions",
+      "links_domains": "DataForSEO database of links",
+      "links_places": "DataForSEO database of links",
+      "listings": "DataForSEO database of listings",
+      "brand_mentions": "DataForSEO database of texts"
     },
     "evidenceTool": "Source",
     "evidenceAt": "When",
@@ -1996,6 +2075,98 @@
       "data_by_script": {
         "name": "Structured data in the HTML",
         "what": "Structured data should be in the HTML the server sends. If Tag Manager adds them, bots without JavaScript do not see them."
+      },
+      "google_missing": {
+        "name": "The website in Google",
+        "what": "We searched for the address and for the name of the firm, alone and with a service. When Google does not show the website, neither will some of the assistants. Check it in Google Search Console."
+      },
+      "google_title_old": {
+        "name": "Titles in Google",
+        "what": "Google shows a title with words that are no longer on the page, so it holds an older version. Ask for it to be indexed again in Google Search Console. A title that Google made of words from today’s page is no flaw."
+      },
+      "cited_title_old": {
+        "name": "Titles at the assistants",
+        "what": "An assistant gives a title with words that are no longer on the page. It uses an older version of the website."
+      },
+      "cited_gone": {
+        "name": "Cited pages that are gone",
+        "what": "Assistants send customers to these addresses, and the server says that the page is gone. Redirect each for good to the page about the same thing."
+      },
+      "cited_unlisted": {
+        "name": "Cited pages outside the sitemap",
+        "what": "Assistants cite these pages, and the sitemap does not name them. Add them."
+      },
+      "index_size": {
+        "name": "Number of results in Google",
+        "what": "Google gives an estimate. A difference from the sitemap does not prove that a page is missing."
+      },
+      "bing_current": {
+        "name": "The website in Bing",
+        "what": "Some assistants use Bing. Only Bing Webmaster Tools show this reliably, so without them this stage is never said to work."
+      },
+      "bing_seen": {
+        "name": "Reading from Bing",
+        "what": "A reading through DataForSEO, not verified on this market. It proves nothing either way and changes no verdict."
+      },
+      "phrases_low": {
+        "name": "Places for the phrases that matter",
+        "what": "Assistants take their candidates from search results and from the map. The firm should be in the first five or on the map for at least half of the chosen phrases."
+      },
+      "page_type_mismatch": {
+        "name": "The kind of page Google looks for",
+        "what": "For these phrases the first ten are mostly pages of a kind that this website lacks. An offer alone will not get there: a page of that kind is needed, or a place in those rankings and directories."
+      },
+      "listing_missing": {
+        "name": "Listing of the firm",
+        "what": "Without a listing the firm cannot be on the map, and assistants take local firms from the map. Create it in Google Business Profile. A listing of another firm with the same name is not taken for ours."
+      },
+      "listing_twice": {
+        "name": "Doubled listing",
+        "what": "Two listings at one address split the reviews. Merge them in Google Business Profile. Two different addresses are branches, and that is fine."
+      },
+      "listing_fields": {
+        "name": "Fields of the listing",
+        "what": "Fill in what is empty. It tells Google which questions the firm fits."
+      },
+      "reviews_below_median": {
+        "name": "Number of reviews",
+        "what": "The firm has fewer reviews than half of the other listings of this category nearby. Ask every customer for a review after the service."
+      },
+      "contact_differs": {
+        "name": "Different details of the firm",
+        "what": "The listing, the approved facts and the data on the website say different things. Decide which is true and correct the others."
+      },
+      "contact_spelling": {
+        "name": "How the details are written",
+        "what": "The details are the same, only written differently. It can be tidied up in passing."
+      },
+      "name_collision": {
+        "name": "Other firms with this name",
+        "what": "By the name alone Google shows other firms too. An assistant may mix them up, so the name should stand next to the city and the service. If it is another firm, add it to the names not to be confused."
+      },
+      "profiles_unlisted": {
+        "name": "Profiles of the firm in the structured data",
+        "what": "The website should name its own profiles in the structured data (sameAs). It tells an assistant that they are one firm."
+      },
+      "labs_visibility": {
+        "name": "Visibility according to the database",
+        "what": "An estimate by DataForSEO for the whole domain. The database may not know a young or small website, so what the live results showed stands beside it."
+      },
+      "phrase_gap": {
+        "name": "Phrases of the competitors",
+        "what": "For these phrases a competitor can be seen and this website cannot. They feed the plan of content and are no task of their own."
+      },
+      "mentions": {
+        "name": "Mentions of the firm",
+        "what": "Texts with the name of the firm in the DataForSEO database. When other firms have this name, the number includes them."
+      },
+      "links": {
+        "name": "Links from other websites",
+        "what": "We count domains whose link passes its value on and that do not look like spam. This is information: it does not change the verdict, so accounts with and without the links module can be compared."
+      },
+      "link_places": {
+        "name": "Places that link to competitors",
+        "what": "These websites link to two competitors or more and not to this one. They feed the plan of links and are no task of their own."
       }
     },
     "passed": "We did not find this problem. What we looked for:",
@@ -2014,6 +2185,127 @@
       "no": "no",
       "met": "met",
       "unmet": "not met"
-    }
+    },
+    "index": {
+      "title": "Do search engines hold today’s website?",
+      "lead": {
+        "works": "Google and Bing show today’s titles.",
+        "partial": "Search engines hold the website, but not everything agrees. Start with: “{first}”.",
+        "gap": "Google did not show this website, neither by its address nor by the name of the firm.",
+        "needs_access": "Google shows today’s website. Some assistants use Bing, though, and only Bing Webmaster Tools show what it holds."
+      },
+      "always": {
+        "unseen": "Pages that Google did not show in this reading. That does not prove it lacks them.",
+        "capped": "Own addresses beyond the first 100 that assistants and Google lead to."
+      }
+    },
+    "candidate": {
+      "title": "Is the firm among those that assistants choose from?",
+      "lead": {
+        "works": "The firm stands high where customers look for such services.",
+        "partial": "The firm can be seen, but something weakens it. Start with: “{first}”.",
+        "gap": "The firm cannot be seen where customers look for such services. The main obstacle: “{first}”."
+      },
+      "readOf": "{read} of {all} were read.",
+      "median": "Median {median}, counted from {count, plural, one {# other listing} other {# other listings}} nearby.",
+      "medianPart": "Median not known: there are more listings than could be read.",
+      "medianFew": "Median not known. Other listings with a review count: {count}, and 5 are needed.",
+      "medianNone": "Median not known.",
+      "estimate": "An estimate by DataForSEO, {when}.",
+      "unknownToLabs": "The DataForSEO database does not know this domain. That is not a zero: see the table below.",
+      "inactive": "Not active on this DataForSEO account.",
+      "always": {
+        "listing": "Posts, photos, priced services, dates of reviews and replies in the listing.",
+        "profiles": "Profiles of the firm that Google did not show by its name."
+      },
+      "readFew": "{read} of {all} were read. A verdict needs {fewest}."
+    },
+    "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
+    "of": "{count} of {all}",
+    "atLeast": "at least {count, number}",
+    "kilometres": "{size, number} km",
+    "phrase": {
+      "title": "Phrases that customers type",
+      "help": "Google on a phone, {place}, {when}. One reading: places change from day to day.",
+      "none": "There are no phrases to check yet. They come from the approved set of questions.",
+      "phrase": "Phrase",
+      "place": "Place",
+      "map": "On the map",
+      "overview": "AI Overview",
+      "overviewOurs": "cites this website",
+      "overviewOthers": "without this website, sources: {count}",
+      "main": "What fills the first ten",
+      "mixed": "different pages",
+      "about": "Google on a phone, {when}",
+      "unread": "This phrase could not be read.",
+      "ourPage": "This firm’s page in the results",
+      "inMap": "Firms on the map",
+      "noOverview": "Google showed no AI Overview.",
+      "noSources": "There is an AI Overview, but without sources.",
+      "questions": "People also ask",
+      "first": "The first ten",
+      "firstHelp": "The kind of a website can be corrected. The change holds for the whole domain, for other sites too.",
+      "ours": "this website",
+      "rival": "competitor",
+      "unknownKind": "kind not known",
+      "noSourcesShort": "without sources",
+      "domainKind": "Kind of the whole domain"
+    },
+    "range": {
+      "1-3": "1–3",
+      "4-10": "4–10",
+      "11-20": "11–20",
+      "beyond": "21+ or not found"
+    },
+    "resultKinds": {
+      "offer": "offer of a firm",
+      "pricing": "price list",
+      "article": "article",
+      "list": "ranking or directory",
+      "marketplace": "marketplace",
+      "reviews": "reviews",
+      "forum": "forum",
+      "social": "social media"
+    },
+    "listing": {
+      "title": "Listing in Google",
+      "help": "From the DataForSEO database of listings, {when}. It may be behind Google.",
+      "none": "The database has no listing of this firm."
+    },
+    "listingFields": {
+      "name": "Name",
+      "category": "Category",
+      "address": "Address",
+      "phone": "Phone",
+      "website": "Website",
+      "hours": "Opening hours",
+      "description": "Description"
+    },
+    "estimates": {
+      "title": "Estimates, links and mentions",
+      "help": "Figures from the DataForSEO databases, not measured by Echolot.",
+      "ranges": "Phrases in Google",
+      "rangesValue": "places 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
+      "traffic": "Visits from Google in the last month with data",
+      "noMentions": "the database knows none",
+      "links": "Links",
+      "gained": "New linking domains since {since}",
+      "lost": "Lost linking domains since {since}",
+      "rank": "Strength of the domain, up to 100",
+      "spam": "Spam score, the lower the better",
+      "anchors": "Most common link texts",
+      "noAnchor": "no text",
+      "pictures": "A first picture of the website is stored for {count} of {all} competitors.",
+      "strongest": "Pages with the most phrases in the first ten",
+      "tone": "Tone of the mentions",
+      "toneValue": "good: {positive, number}, neutral: {neutral, number}, bad: {negative, number}",
+      "trend": "New mentions in the last months",
+      "films": "Films on YouTube: {service}"
+    },
+    "evidenceAsked": "What was asked",
+    "evidenceDevice": "Device",
+    "mobile": "phone",
+    "desktop": "computer",
+    "nothingFound": "Among the checks that were made, nothing needs correcting."
   }
 }

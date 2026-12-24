@@ -1,0 +1,48 @@
+{
+  "cost": 0.0203,
+  "result": [
+    {
+      "target": "",
+      "total_count": 4,
+      "items_count": 4,
+      "items": [
+        {
+          "type": "backlinks_referring_domain",
+          "domain": "izba-przyklad.example",
+          "rank": 31,
+          "backlinks": 2,
+          "first_seen": "2026-11-20 08:00:00 +00:00",
+          "lost_date": null,
+          "backlinks_spam_score": 2
+        },
+        {
+          "type": "backlinks_referring_domain",
+          "domain": "portal-miasta.example",
+          "rank": 24,
+          "backlinks": 1,
+          "first_seen": "2026-11-20 08:00:00 +00:00",
+          "lost_date": null,
+          "backlinks_spam_score": 11
+        },
+        {
+          "type": "backlinks_referring_domain",
+          "domain": "blog-o-kawie.example",
+          "rank": 9,
+          "backlinks": 3,
+          "first_seen": "2026-11-20 08:00:00 +00:00",
+          "lost_date": null,
+          "backlinks_spam_score": 30
+        },
+        {
+          "type": "backlinks_referring_domain",
+          "domain": "tanie-linki.example",
+          "rank": 4,
+          "backlinks": 120,
+          "first_seen": "2026-11-20 08:00:00 +00:00",
+          "lost_date": null,
+          "backlinks_spam_score": 74
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ describe("own addresses", () => {
   });
   it("two links to one page are one page", () => {
     expect(pageOf("https://www.kowalski.example/cennik/?utm_source=chatgpt.com#ceny")).toBe("kowalski.example/cennik");
+    for (const none of ["kowalski.example/x", "", "javascript:alert(1)"]) expect(pageOf(none)).toBeNull();
     expect(pageOf("https://kowalski.example/a?b=2&a=1&gclid=x")).toBe("kowalski.example/a?a=1&b=2");
   });
 });

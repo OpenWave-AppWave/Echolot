@@ -4,7 +4,7 @@ import { linksOf, problemOf, structuredData, titleOf } from "@/lib/html";
 import { pageText } from "@/platform/providers/dataforseo";
 import { contradictions, dataDiffers, ownerQuestions } from "./register";
 import { platformOf } from "./profile";
-import { chooseRoutes, kindOf } from "./routes";
+import { chooseRoutes, kindOf } from "@/lib/routes";
 import { sitemapOf, sitemapsIn } from "@/lib/sitemap";
 import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
 

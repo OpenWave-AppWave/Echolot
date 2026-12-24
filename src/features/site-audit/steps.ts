@@ -6,9 +6,9 @@ import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, readSerp, readVisit, storedAnswer } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { AGENTS } from "./agents";
-import { BOTS, checksOf, isInner, isNoise, listedIn } from "./checks";
-import { AUDIT_CODES, SETTLED_BY } from "./codes";
-import { materialOf } from "./material";
+import { BOTS, type Check, checksOf, isInner, isNoise, listedIn } from "./checks";
+import { AUDIT_CODES, type AuditCode, SETTLED_BY } from "./codes";
+import { materialOf, type Proof } from "./material";
 import { amountsIn } from "./page-facts";
 import { factsOf, keepProbe, type ProbeFacts } from "./probe";
 
@@ -169,6 +169,19 @@ const renderPages = (needs: string[]): StepDefinition => ({
 
 /** Whether a bot can come in and read: the third of the five things that have to work. */
 export const FETCH = 3;
+type Judged = { stage: number; checks: Check<string>[]; proofs: Map<string, Proof>; pageIdOf?: (address: string) => string | undefined; /** Which access would answer it. */ openedBy: (code: string) => string; settledBy: (code: string) => string | undefined; /** Notes from which later work takes phrases and places. */ inputs?: string[] };
+/** The findings of one stage. A finding without a stored answer is a guess, whatever the check says. */
+export function findingsOf({ siteId, runId }: Pick<StepContext, "siteId" | "runId">, { stage, checks, proofs, pageIdOf, openedBy, settledBy, inputs = [] }: Judged) {
+  return checks.flatMap(({ code, state, strength, details, routes, rawId }): (typeof finding.$inferInsert)[] => {
+    const about = { siteId, runId, stage, code, strength, details: { ...details, routes }, pageId: routes.length === 1 ? (pageIdOf?.(routes[0]) ?? null) : null };
+    const proof = rawId && proofs.get(rawId);
+    if (state === "access") return [{ ...about, receiver: "report", evidence: "needs_access", missingAccess: openedBy(code) }];
+    if (state === "maybe" || (state === "wrong" && !proof)) return [{ ...about, receiver: "task", evidence: "hypothesis", confirmedBy: settledBy(code) ?? "another_measurement" }];
+    const isInput = state === "note" && inputs.includes(code) && Object.keys(details).length > 0;
+    return (state === "wrong" || isInput) && proof ? [{ ...about, receiver: isInput ? "input" : "task", evidence: "confirmed", ...proof, rawResponseId: rawId }] : [];
+  });
+}
+
 const judgeAccess: StepDefinition = {
   key: "judge_access",
   needs: ["probe_site", "render_pages"],
@@ -177,13 +190,7 @@ const judgeAccess: StepDefinition = {
     const found = await materialOf(siteId, runId);
     if (!found) throw new StepError("final", "site_not_read");
     const { material, proofs, pageIds } = found;
-    const rows = checksOf(material).flatMap(({ code, state, strength, details, routes, rawId }): (typeof finding.$inferInsert)[] => {
-      const about = { siteId, runId, stage: FETCH, code, strength, details: { ...details, routes }, pageId: routes.length === 1 ? pageIds.get(routes[0]) : null };
-      const proof = rawId && proofs.get(rawId);
-      if (state === "access") return [{ ...about, receiver: "report", evidence: "needs_access", missingAccess: code === "cloudflare_training" ? "cloudflare" : "logs" }];
-      if (state === "maybe" || (state === "wrong" && !proof)) return [{ ...about, receiver: "task", evidence: "hypothesis", confirmedBy: SETTLED_BY[code] ?? "another_measurement" }];
-      return state === "wrong" && proof ? [{ ...about, receiver: "task", evidence: "confirmed", ...proof, rawResponseId: rawId }] : [];
-    });
+    const rows = findingsOf({ siteId, runId }, { stage: FETCH, checks: checksOf(material), proofs, pageIdOf: (address) => pageIds.get(address), openedBy: (code) => (code === "cloudflare_training" ? "cloudflare" : "logs"), settledBy: (code) => SETTLED_BY[code as AuditCode] });
     return async (tx) => {
       await tx.delete(finding).where(and(eq(finding.runId, runId), inArray(finding.code, [...AUDIT_CODES])));
       if (rows.length) await tx.insert(finding).values(rows);

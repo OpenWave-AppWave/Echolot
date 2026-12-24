@@ -1,0 +1,45 @@
+{
+  "cost": 0.0203,
+  "result": [
+    {
+      "type": "content_analysis_summary",
+      "total_count": 14,
+      "rank": 120,
+      "top_domains": [
+        {
+          "domain": "portal-miasta.example",
+          "count": 5
+        },
+        {
+          "domain": "example.com",
+          "count": 4
+        },
+        {
+          "domain": "forum-kawa.example",
+          "count": 2
+        }
+      ],
+      "sentiment_connotations": {
+        "happiness": 3
+      },
+      "connotation_types": {
+        "positive": 6,
+        "negative": 1,
+        "neutral": 7
+      },
+      "text_categories": [],
+      "page_categories": [],
+      "page_types": {
+        "news": 4,
+        "blogs": 5,
+        "organization": 5
+      },
+      "countries": {
+        "PL": 14
+      },
+      "languages": {
+        "pl": 14
+      }
+    }
+  ]
+}

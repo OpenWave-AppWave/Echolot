@@ -64,7 +64,15 @@
       "probe_site": "Sprawdzanie, co widzą boty",
       "render_pages": "Czytanie podstron z JavaScriptem i bez",
       "judge_access": "Ocena dostępu dla botów",
-      "look_site": "Sprawdzanie zmian na stronie"
+      "look_site": "Sprawdzanie zmian na stronie",
+      "read_google": "Czytanie wyników Google",
+      "read_position": "Sprawdzanie pozycji i linków",
+      "snapshot_firms": "Pierwsze zdjęcie stron konkurentów",
+      "read_firms": "Czytanie danych o konkurentach",
+      "read_listing": "Sprawdzanie wizytówki i wzmianek",
+      "type_hosts": "Rozpoznawanie stron w wynikach",
+      "visit_cited": "Odwiedzanie cytowanych podstron",
+      "judge_outside": "Ocena widoczności w wyszukiwarkach"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -160,10 +168,11 @@
       "language_not_supported": "język nieobsługiwany",
       "incomplete": "część nie dała nic użytecznego",
       "no_answers": "nie ma jeszcze odpowiedzi do przeczytania",
-      "all_typed": "wszystkie źródła są już rozpoznane",
+      "all_typed": "rodzaj każdej strony był już znany",
       "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
       "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz",
-      "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej"
+      "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej",
+      "no_competitors": "nie ma zatwierdzonych konkurentów"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -990,6 +999,26 @@
     "page_size": {
       "name": "Rozmiar podstrony",
       "what": "Rozmiar kodu HTML przed spakowaniem. Google czyta pierwsze 2 MB."
+    },
+    "phrases_high": {
+      "name": "Frazy w pierwszej piątce albo na mapie",
+      "what": "Ile z wybranych fraz pokazuje firmę w pierwszej piątce Google albo na mapie."
+    },
+    "listing_reviews": {
+      "name": "Opinie w Google",
+      "what": "Liczba opinii w wizytówce obok mediany innych wizytówek tej kategorii w okolicy."
+    },
+    "phrases_estimated": {
+      "name": "Frazy w pierwszej dziesiątce, szacunek",
+      "what": "Na ile fraz cała domena stoi w pierwszej dziesiątce, według bazy DataForSEO."
+    },
+    "linking_domains": {
+      "name": "Domeny z linkami",
+      "what": "Domeny, których link przekazuje wartość i które nie wyglądają na spam."
+    },
+    "brand_mentions": {
+      "name": "Wzmianki o firmie",
+      "what": "Ile tekstów w bazie DataForSEO ma nazwę firmy. Może obejmować inne firmy o tej nazwie."
     }
   },
   "tools": {
@@ -1722,8 +1751,8 @@
       "note": "Odnotowane"
     },
     "strength": {
-      "strong": "Znaczenie dla botów: duże",
-      "medium": "Znaczenie dla botów: średnie",
+      "strong": "Znaczenie: duże",
+      "medium": "Znaczenie: średnie",
       "cheap": "Tylko odnotowane"
     },
     "checksTitle": "Sprawdzenia",
@@ -1734,7 +1763,7 @@
     "wholeSite": "cała strona",
     "onPages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
     "nothingWrong": "Żadne sprawdzenie nie znalazło nic do poprawy.",
-    "showAll": "Pokaż też sprawdzenia bez uwag: {count}",
+    "showAll": "Pokaż pozostałe sprawdzenia: {count}",
     "showLess": "Pokaż tylko to, co wymaga uwagi",
     "pagesTitle": "Podstrony",
     "pagesHelp": "Ile słów widzi bot, który nie uruchamia JavaScriptu, a ile przeglądarka.",
@@ -1768,7 +1797,9 @@
     },
     "missing": {
       "logs": "Potrzebne logi serwera.",
-      "cloudflare": "Potrzebny dostęp do panelu Cloudflare."
+      "cloudflare": "Potrzebny dostęp do panelu Cloudflare.",
+      "bing": "Potrzebne Bing Webmaster Tools.",
+      "backlinks": "Potrzebny moduł linków na koncie DataForSEO."
     },
     "changesTitle": "Zmiany na stronie",
     "changesHelp": "Dziesięć ostatnich, które zauważyła aplikacja.",
@@ -1788,7 +1819,10 @@
       "rich_results_test": "Test wyników z elementami rozszerzonymi w Google.",
       "project_settings": "Ustawienia projektu Next.js.",
       "opening_it": "Otwarcie tego adresu: czy to robocza kopia, czy osobny produkt.",
-      "owner_answer": "Odpowiedź właściciela: czy druga firma to ktoś inny."
+      "owner_answer": "Odpowiedź właściciela: czy druga firma to ktoś inny.",
+      "google_maps": "Sprawdzenie w Mapach Google po nazwie i adresie.",
+      "whole_sitemap": "Przejrzenie wszystkich podstron: może taka już jest.",
+      "owner_says": "Odpowiedź właściciela."
     },
     "seen": "Co widać",
     "details": {
@@ -1808,7 +1842,45 @@
       "statuses": "Kody odpowiedzi",
       "hops": "Przekierowania po kolei",
       "bingbot": "Bingbot dostaje je w nagłówku",
-      "mainAt": "Główny tekst zaczyna się po"
+      "mainAt": "Główny tekst zaczyna się po",
+      "titles": "Tytuł pokazany i dzisiejszy",
+      "gone": "Słowa, których nie ma już na stronie",
+      "compared": "Porównane tytuły",
+      "platforms": "Kto cytuje",
+      "answers": "Odpowiedzi z tym adresem",
+      "inGoogle": "Wyniki w Google, szacunek",
+      "inSitemap": "Adresy w mapie witryny",
+      "inBing": "Strona widoczna w tym odczycie",
+      "chosen": "Wybrane frazy",
+      "read": "Przeczytane frazy",
+      "ten": "W pierwszej dziesiątce albo na mapie",
+      "hit": "W pierwszej piątce albo na mapie",
+      "phrases": "Frazy",
+      "judged": "Frazy, które dało się ocenić",
+      "kinds": "Co tam przeważa",
+      "alike": "Wizytówki o tej nazwie",
+      "onMapOnly": "Widoczna w Google, nie ma jej w bazie",
+      "listings": "Wizytówki",
+      "missing": "Czego brakuje",
+      "reviews": "Opinie",
+      "median": "Mediana innych",
+      "counted": "Wizytówki w medianie",
+      "withoutCount": "Wizytówki bez liczby opinii",
+      "radius": "Promień",
+      "fields": "Co się różni",
+      "inListing": "W wizytówce",
+      "inRegister": "W zatwierdzonych faktach",
+      "inData": "W danych strukturalnych",
+      "hosts": "Strony",
+      "unlisted": "Profile, których strona nie wskazuje",
+      "unsure": "Profile do potwierdzenia",
+      "first10": "Frazy w pierwszej dziesiątce",
+      "phrasesKnown": "Wszystkie znane frazy",
+      "known": "Baza DataForSEO",
+      "mentions": "Wzmianki",
+      "mixed": "Może obejmować inne firmy o tej nazwie",
+      "domains": "Domeny z linkami",
+      "domainsAtLeast": "Domeny z linkami, co najmniej"
     },
     "yes": "jest",
     "no": "nie ma",
@@ -1818,7 +1890,14 @@
     "tool": {
       "read_website": "Nasza sonda",
       "page_visit": "Czytnik DataForSEO z innego miejsca",
-      "google_results": "Wyniki Google, DataForSEO"
+      "google_results": "Wyniki Google, DataForSEO",
+      "bing_results": "Wyniki Bing, DataForSEO",
+      "site_rank": "Baza pozycji DataForSEO",
+      "phrase_gap": "Baza pozycji DataForSEO",
+      "links_domains": "Baza linków DataForSEO",
+      "links_places": "Baza linków DataForSEO",
+      "listings": "Baza wizytówek DataForSEO",
+      "brand_mentions": "Baza tekstów DataForSEO"
     },
     "evidenceTool": "Skąd",
     "evidenceAt": "Kiedy",
@@ -1996,6 +2075,98 @@
       "data_by_script": {
         "name": "Dane strukturalne w HTML",
         "what": "Dane strukturalne powinny być w HTML, który wysyła serwer. Jeśli dodaje je Menedżer tagów, boty bez JavaScriptu ich nie widzą."
+      },
+      "google_missing": {
+        "name": "Strona w Google",
+        "what": "Szukaliśmy adresu strony oraz nazwy firmy, samej i z usługą. Jeśli Google nie pokazuje strony, nie pokaże jej też część asystentów. Sprawdź jej stan w Google Search Console."
+      },
+      "google_title_old": {
+        "name": "Tytuły w Google",
+        "what": "Google pokazuje tytuł ze słowami, których na podstronie już nie ma, więc zna jej starszą wersję. Poproś o ponowne zaindeksowanie w Google Search Console. Tytuł ułożony przez Google ze słów z dzisiejszej strony nie jest błędem."
+      },
+      "cited_title_old": {
+        "name": "Tytuły u asystentów",
+        "what": "Asystent podaje tytuł ze słowami, których na podstronie już nie ma. Korzysta ze starszej wersji strony."
+      },
+      "cited_gone": {
+        "name": "Cytowane podstrony, których nie ma",
+        "what": "Asystenci odsyłają klientów pod te adresy, a serwer odpowiada, że podstrony nie ma. Przekieruj je na stałe na podstronę o tym samym."
+      },
+      "cited_unlisted": {
+        "name": "Cytowane podstrony spoza mapy witryny",
+        "what": "Asystenci cytują te podstrony, a mapa witryny ich nie wymienia. Dopisz je."
+      },
+      "index_size": {
+        "name": "Liczba wyników w Google",
+        "what": "Google podaje liczbę szacunkową. Różnica względem mapy witryny nie dowodzi, że jakiejś podstrony brakuje."
+      },
+      "bing_current": {
+        "name": "Strona w Bing",
+        "what": "Część asystentów korzysta z Binga. Wiarygodnie pokaże to dopiero Bing Webmaster Tools, dlatego bez niego ten etap nie dostanie oceny „Działa”."
+      },
+      "bing_seen": {
+        "name": "Odczyt z Bing",
+        "what": "Odczyt przez DataForSEO, na tym rynku niesprawdzony. Niczego nie dowodzi w żadną stronę i nie zmienia oceny."
+      },
+      "phrases_low": {
+        "name": "Miejsca na ważne frazy",
+        "what": "Asystenci biorą kandydatów z wyników wyszukiwania i z mapy. Firma powinna być w pierwszej piątce albo na mapie dla co najmniej połowy wybranych fraz."
+      },
+      "page_type_mismatch": {
+        "name": "Rodzaj podstrony, którego szuka Google",
+        "what": "Dla tych fraz pierwsza dziesiątka to głównie strony innego rodzaju niż na tej stronie. Sama oferta tam nie wejdzie: potrzebna jest podstrona tego rodzaju albo obecność w tych rankingach i katalogach."
+      },
+      "listing_missing": {
+        "name": "Wizytówka firmy",
+        "what": "Bez wizytówki firma nie trafi na mapę, a z mapy asystenci biorą firmy lokalne. Załóż ją w Profilu Firmy w Google. Wizytówki innej firmy o tej samej nazwie Echolot nie bierze za tę."
+      },
+      "listing_twice": {
+        "name": "Podwójna wizytówka",
+        "what": "Dwie wizytówki pod jednym adresem dzielą opinie między siebie. Połącz je w Profilu Firmy. Dwa różne adresy to oddziały i tak ma być."
+      },
+      "listing_fields": {
+        "name": "Pola wizytówki",
+        "what": "Uzupełnij puste pola. Z nich Google wie, do jakich pytań pasuje firma."
+      },
+      "reviews_below_median": {
+        "name": "Liczba opinii",
+        "what": "Firma ma mniej opinii niż połowa innych wizytówek z tej kategorii w okolicy. Proś o opinię każdego klienta po usłudze."
+      },
+      "contact_differs": {
+        "name": "Różne dane firmy",
+        "what": "Wizytówka, zatwierdzone fakty i dane na stronie podają co innego. Ustal, które dane są prawdziwe, i popraw resztę."
+      },
+      "contact_spelling": {
+        "name": "Zapis danych firmy",
+        "what": "Dane są te same, tylko inaczej zapisane. Ujednolić można przy okazji."
+      },
+      "name_collision": {
+        "name": "Inne firmy o tej nazwie",
+        "what": "Po samej nazwie Google pokazuje też inne firmy. Asystent może je pomylić, dlatego nazwa powinna stać obok miasta i usługi. Jeśli to inna firma, dopisz ją do nazw, których nie wolno mylić."
+      },
+      "profiles_unlisted": {
+        "name": "Profile firmy w danych strukturalnych",
+        "what": "Strona powinna wskazywać w danych strukturalnych (sameAs) swoje profile. Dzięki temu asystent wie, że to jedna firma."
+      },
+      "labs_visibility": {
+        "name": "Widoczność według bazy",
+        "what": "Szacunek DataForSEO dla całej domeny. Młodej albo małej strony baza może nie znać, dlatego obok stoi to, co pokazały wyniki na żywo."
+      },
+      "phrase_gap": {
+        "name": "Frazy konkurentów",
+        "what": "Na te frazy widać konkurenta, a tej strony nie. Posłużą do planu treści, nie są osobnym zadaniem."
+      },
+      "mentions": {
+        "name": "Wzmianki o firmie",
+        "what": "Teksty z nazwą firmy w bazie DataForSEO. Jeśli inne firmy mają tę nazwę, liczba obejmuje także je."
+      },
+      "links": {
+        "name": "Linki z innych stron",
+        "what": "Liczymy domeny, których link przekazuje wartość i które nie wyglądają na spam. To informacja: nie zmienia oceny etapu, więc konta z modułem linków i bez niego da się porównać."
+      },
+      "link_places": {
+        "name": "Miejsca, które linkują do konkurentów",
+        "what": "Te strony linkują do co najmniej dwóch konkurentów, a do tej strony nie. Posłużą do planu linków, nie są osobnym zadaniem."
       }
     },
     "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
@@ -2014,6 +2185,127 @@
       "no": "nie",
       "met": "spełnione",
       "unmet": "niespełnione"
-    }
+    },
+    "index": {
+      "title": "Czy wyszukiwarki znają dzisiejszą stronę?",
+      "lead": {
+        "works": "Google i Bing pokazują dzisiejsze tytuły.",
+        "partial": "Wyszukiwarki znają stronę, ale nie wszystko się zgadza. Zacznij od: „{first}”.",
+        "gap": "Google nie pokazał tej strony ani po adresie, ani po nazwie firmy.",
+        "needs_access": "Google pokazuje dzisiejszą stronę. Część asystentów korzysta jednak z Binga, a jego stan widać dopiero w Bing Webmaster Tools."
+      },
+      "always": {
+        "unseen": "Podstrony, których Google nie pokazał w tym odczycie. To nie dowodzi, że ich nie zna.",
+        "capped": "Własne adresy ponad pierwsze 100, do których prowadzą asystenci i Google."
+      }
+    },
+    "candidate": {
+      "title": "Czy firma jest wśród tych, z których wybierają asystenci?",
+      "lead": {
+        "works": "Firma stoi wysoko tam, gdzie klienci szukają takich usług.",
+        "partial": "Firmę widać, ale coś ją osłabia. Zacznij od: „{first}”.",
+        "gap": "Firmy nie widać tam, gdzie klienci szukają takich usług. Główna przeszkoda: „{first}”."
+      },
+      "readOf": "Przeczytano {read} z {all}.",
+      "median": "Mediana {median}, policzona z {count, plural, one {# innej wizytówki} other {# innych wizytówek}} w okolicy.",
+      "medianPart": "Mediana nieznana: wizytówek jest więcej, niż udało się przeczytać.",
+      "medianFew": "Mediana nieznana. Innych wizytówek z liczbą opinii: {count}, a potrzeba 5.",
+      "medianNone": "Mediana nieznana.",
+      "estimate": "Szacunek DataForSEO, {when}.",
+      "unknownToLabs": "Baza DataForSEO nie zna tej domeny. To nie znaczy zero: patrz tabela niżej.",
+      "inactive": "Nieaktywne na tym koncie DataForSEO.",
+      "always": {
+        "listing": "Wpisy, zdjęcia, usługi z cenami, daty opinii i odpowiedzi w wizytówce.",
+        "profiles": "Profile firmy, których nie pokazał Google po jej nazwie."
+      },
+      "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}."
+    },
+    "outsideHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć, z czego wynika.",
+    "of": "{count} z {all}",
+    "atLeast": "co najmniej {count, number}",
+    "kilometres": "{size, number} km",
+    "phrase": {
+      "title": "Frazy, które wpisują klienci",
+      "help": "Google na telefonie, {place}, {when}. Jeden odczyt: miejsce zmienia się z dnia na dzień.",
+      "none": "Nie ma jeszcze fraz do sprawdzenia. Biorą się z zatwierdzonego zestawu pytań.",
+      "phrase": "Fraza",
+      "place": "Miejsce",
+      "map": "Na mapie",
+      "overview": "AI Overview",
+      "overviewOurs": "cytuje tę stronę",
+      "overviewOthers": "bez tej strony, źródeł: {count}",
+      "main": "Co stoi w pierwszej dziesiątce",
+      "mixed": "różne strony",
+      "about": "Google na telefonie, {when}",
+      "unread": "Tej frazy nie udało się przeczytać.",
+      "ourPage": "Podstrona tej firmy w wynikach",
+      "inMap": "Firmy na mapie",
+      "noOverview": "Google nie pokazał AI Overview.",
+      "noSources": "AI Overview jest, ale bez źródeł.",
+      "questions": "Podobne pytania",
+      "first": "Pierwsza dziesiątka",
+      "firstHelp": "Rodzaj strony można poprawić. Zmiana obowiązuje dla całej domeny, także w innych stronach.",
+      "ours": "ta strona",
+      "rival": "konkurent",
+      "unknownKind": "rodzaj nieznany",
+      "noSourcesShort": "bez źródeł",
+      "domainKind": "Rodzaj całej domeny"
+    },
+    "range": {
+      "1-3": "1–3",
+      "4-10": "4–10",
+      "11-20": "11–20",
+      "beyond": "21+ albo brak"
+    },
+    "resultKinds": {
+      "offer": "oferta firmy",
+      "pricing": "cennik",
+      "article": "artykuł",
+      "list": "ranking albo katalog",
+      "marketplace": "platforma sprzedaży",
+      "reviews": "opinie",
+      "forum": "forum",
+      "social": "media społecznościowe"
+    },
+    "listing": {
+      "title": "Wizytówka w Google",
+      "help": "Z bazy wizytówek DataForSEO, {when}. Baza bywa opóźniona względem Google.",
+      "none": "W bazie nie ma wizytówki tej firmy."
+    },
+    "listingFields": {
+      "name": "Nazwa",
+      "category": "Kategoria",
+      "address": "Adres",
+      "phone": "Telefon",
+      "website": "Strona",
+      "hours": "Godziny otwarcia",
+      "description": "Opis"
+    },
+    "estimates": {
+      "title": "Szacunki, linki i wzmianki",
+      "help": "Liczby z baz DataForSEO, nie z pomiaru Echolota.",
+      "ranges": "Frazy w Google",
+      "rangesValue": "miejsca 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
+      "traffic": "Wejścia z Google w ostatnim miesiącu z danymi",
+      "noMentions": "baza nie zna żadnej",
+      "links": "Linki",
+      "gained": "Nowe domeny z linkami od {since}",
+      "lost": "Utracone domeny z linkami od {since}",
+      "rank": "Siła domeny w skali do 100",
+      "spam": "Wskaźnik spamu, im niżej, tym lepiej",
+      "anchors": "Najczęstsze teksty linków",
+      "noAnchor": "bez tekstu",
+      "pictures": "Pierwsze zdjęcie strony zapisane dla {count} z {all} konkurentów.",
+      "strongest": "Podstrony z największą liczbą fraz w pierwszej dziesiątce",
+      "tone": "Ton wzmianek",
+      "toneValue": "dobre: {positive, number}, obojętne: {neutral, number}, złe: {negative, number}",
+      "trend": "Nowe wzmianki w ostatnich miesiącach",
+      "films": "Filmy w YouTube: {service}"
+    },
+    "evidenceAsked": "O co pytaliśmy",
+    "evidenceDevice": "Urządzenie",
+    "mobile": "telefon",
+    "desktop": "komputer",
+    "nothingFound": "Wśród wykonanych sprawdzeń nic nie wymaga poprawy."
   }
 }

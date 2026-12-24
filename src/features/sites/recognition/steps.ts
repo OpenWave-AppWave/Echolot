@@ -13,7 +13,7 @@ import { proposalsOf, propose, proposedBy } from "./proposal";
 import { contentOf, hasScriptedFacts, keepText, keepVisit, type Packed, packed, readingsOf, readText, siteOf, usable, visited } from "./readings";
 import { readSitemap, visit } from "@/platform/net/visit-website";
 import { contradictions, dataDiffers, type RegisterFact } from "./register";
-import { chooseRoutes } from "./routes";
+import { chooseRoutes } from "@/lib/routes";
 import { SITEMAP_ROWS } from "@/lib/sitemap";
 import { sentencesOf, wordsOf } from "@/lib/text";
 

@@ -27,8 +27,14 @@ type Website = {
   challenge?: boolean;
   redirect?: string;
   technologies?: object;
-  /** Null: no listing with this website. */
-  listing?: null;
+  /** Null: no listing with this website, and none on the map. "twice": two of them at one address. */
+  listing?: null | "twice";
+  /** Too young for the provider's databases of positions. */
+  young?: true;
+  /** What Google shows as the title of its home page, when that is another one. */
+  shownAs?: string;
+  /** Closes the connection. */
+  dead?: true;
   /** Others are found under its name. */
   sharedName?: boolean;
   profile?: Record<string, unknown> & { brand: string };
@@ -66,6 +72,8 @@ const WEBSITES: Website[] = [
     pages: {
       "/": { title: "Pracownia Skrypt", scripted: true, lines: ["Pracownia Skrypt", "Projektujemy logo dla firm z całej Polski, a każde pokazujemy w trzech wersjach na prawdziwych wizytówkach, żeby było widać, jak wygląda w użyciu, zanim klient je wybierze."] },
       "/oferta/logo": { title: "Logo", scripted: true, lines: ["Logo", "Logo od 1 200 zł netto.", "Pracę zaczynamy od rozmowy o firmie i jej klientach, potem rysujemy szkice i dopiero z wybranego robimy pełny znak wraz z opisem, jak go używać na co dzień."] },
+      // Nothing leads here: only its menu and footer stand in the HTML.
+      "/regulamin": { title: "Pracownia Skrypt", lines: ["Oferta, realizacje, kontakt, regulamin, polityka prywatności, mapa strony.", "Pracownia Skrypt działa od poniedziałku do piątku, w godzinach od ósmej do szesnastej, a na wiadomości odpowiada następnego dnia roboczego."] },
     },
     sitemap: ["/", "/oferta/logo"],
     technologies: { web_development: { javascript_libraries: ["React"] } },
@@ -120,12 +128,27 @@ const WEBSITES: Website[] = [
   { host: "zapora.example", language: "pl", tidy: true, refuses: /GPTBot|ClaudeBot/, headers: { server: "cloudflare", "cf-ray": "8123-WAW" }, pages: { "/": { title: "Rowery Zapora", lines: ["Rowery Zapora", "Naprawiamy rowery miejskie i górskie od ręki, a w zimie przechowujemy je w suchej piwnicy z numerem na ramie, tak że na wiosnę każdy wraca do swojego właściciela."] } }, sitemap: ["/"] },
   { host: "wpis.example", language: "pl", tidy: true, indexed: true, pages: { "/": { title: "Gabinet Wpis", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Gabinet Wpis", "Prowadzimy gabinet masażu w starej kamienicy, w cichym pokoju od podwórza, i umawiamy wizyty tak, żeby nikt nie czekał na korytarzu dłużej niż pięć minut."] }, "/oferta/masaz": { title: "Masaż pleców", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Masaż pleców", "Masaż pleców 150 zł", "Trwa godzinę, a przed nim pytamy o urazy i pracę, bo inaczej masuje się plecy kierowcy, a inaczej kogoś, kto cały dzień siedzi przy biurku."] } }, sitemap: ["/", "/oferta/masaz"] },
   { host: "strumien.example", language: "pl", tidy: true, late: true, pages: { "/": { title: "Żagle Strumień", lines: ["Żagle Strumień", "Szyjemy żagle do małych łodzi i naprawiamy je przez zimę, a na wiosnę sami sprawdzamy na jeziorze, czy leżą tak, jak powinny, zanim oddamy je właścicielom łodzi."] } }, sitemap: ["/"] },
+  ...([["bezwizytowki.example", "Hydraulik Bezwizytówki", { listing: null }], ["dwie.example", "Hydraulik Dwie", { listing: "twice" }], ["mloda.example", "Hydraulik Młoda", { young: true }]] as const).map(([host, brand, more], i): Website => ({
+    host, language: "pl", tidy: true, sitemap: ["/", "/oferta/kran"], ...more,
+    pages: { "/": { title: brand, lines: [brand, `Naprawiamy krany w Krakowie, numer ${i + 1}.`] }, "/oferta/kran": { title: `Naprawa kranu: ${brand}`, lines: ["Naprawa kranu", "Naprawa kranu 150 zł"] } },
+    profile: profile(brand, { city: "Kraków", services: [`Naprawa kranu ${host.split(".")[0]}`] }),
+  })),
+  // Competitors: one that is open, one that asks to be left alone, and one that does not answer.
+  { host: "rywal.example", language: "pl", pages: { "/": { title: "Rywal", lines: ["Rywal", "Naprawiamy ekspresy w całym mieście i przywozimy sprzęt zastępczy na czas naprawy, żeby biuro nie zostało rano bez kawy, a rachunek wysyłamy tego samego dnia."], links: { "/oferta": "Oferta", "/cennik": "Cennik", "/prywatne/ceny": "Ceny" } }, "/oferta": { title: "Oferta Rywala", lines: ["Oferta", "Naprawa od 180 zł."] }, "/cennik": { title: "Cennik Rywala", lines: ["Cennik", "Naprawa od 180 zł."] } }, robots: "User-agent: Echolot\nDisallow: /cennik\n\n", sitemap: ["/", "/oferta", "/cennik"] },
+  { host: "trzeci.example", language: "pl", pages: { "/": { title: "Trzeci", lines: ["Trzeci"] } }, robots: "User-agent: Echolot\nDisallow: /\n\n" },
+  // One of its pages leads to a place that its robots.txt closes, and its sitemap is an index.
+  { host: "okrezny.example", language: "pl", indexed: true, robots: "User-agent: Echolot\nDisallow: /zamkniete\n\n", pages: { "/": { title: "Okrężny", lines: ["Okrężny"] }, "/oferta": { title: "Oferta", lines: [], to: "/zamkniete" }, "/zamkniete": { title: "Zamknięte", lines: ["Zamknięte"] } }, sitemap: ["/", "/oferta"] },
+  { host: "cisza.example", language: "pl", dead: true, pages: {} },
   { host: "stary.example", language: "pl", redirect: "https://www.kowalski.example/", pages: {} },
   { host: "zgubiona.example", language: "pl", pages: { "/": { title: "404", lines: ["404"], status: 404 } } },
 ];
 
 const bare = (host: string) => host.replace(/^www\./, "").replace(/:\d+$/, "");
 export const siteAt = (host: string) => WEBSITES.find((one) => one.host === bare(host));
+/** The website that offers what a phrase is about. */
+export const siteOffering = (phrase: string) => WEBSITES.find((one) => ((one.profile?.services as string[] | undefined) ?? []).some((service) => phrase.toLowerCase().includes(service.toLowerCase())));
+/** The pages of a website as Google lists them. */
+export const pagesAt = (host: string) => Object.entries(siteAt(host)?.pages ?? {}).map(([path, { title }]) => ({ url: `https://${bare(host)}${path}`, title: (path === "/" && siteAt(host)!.shownAs) || title }));
 export const siteNamed = (name: string) => WEBSITES.find((one) => one.profile?.brand.toLowerCase() === name.toLowerCase());
 
 /** What a reader gets there; null for a website that is not invented here. */
@@ -161,6 +184,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const path = new URL(request.url ?? "/", "http://fake").pathname;
   const send = (status: number, text: string, type = "text/html; charset=utf-8", headers = {}) => void response.writeHead(status, { "content-type": type, ...headers }).end(text);
   if (!site) return send(404, "no such website");
+  if (site.dead) return void request.socket.destroy();
   if (site.redirect) return send(301, "", "text/html", { location: site.redirect });
   if (site.challenge) return send(403, "<title>Just a moment...</title><p>Ray ID 8123</p>");
   if (site.tidy && (host.startsWith("www.") || request.headers["x-forwarded-proto"] === "http")) return send(301, "", "text/html", { location: `https://${bare(host)}${path}` });

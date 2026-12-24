@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, question, questionSet, run, site, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
 import { analysisOf, cellOf } from "./page";
@@ -131,4 +131,12 @@ it("[W5d] a domain shows how often it is a source and how often the firm is name
   expect(before).toMatchObject({ untyped: 1, own: { cited: 1, of: 2 }, all: [{ host: "poradnik.example", type: null, answers: 2, named: 1 }] });
   expect(await typeDomain(siteId, by, { host: "poradnik.example", type: "guide" })).toEqual({ ok: true });
   expect((await analysisOf(siteId))!.domains).toMatchObject({ untyped: 0, all: [{ type: "guide", typedBy: "member" }] });
+});
+
+it("[W4b] the kind of a website that Google showed for this site can be corrected, and no other", async () => {
+  const [one, other] = [await read("shown.example", []), await read("unshown.example", [])];
+  await db.insert(siteProbe).values({ siteId: one.siteId, runId: one.runId, kind: "phrase", address: "naprawa ekspresu", facts: { organic: [{ rank: 1, host: "katalog.example", url: "https://katalog.example/" }] }, at: new Date() });
+  expect(await typeDomain(other.siteId, other.by, { host: "katalog.example", type: "directory" })).toEqual({ ok: false, error: "not_found" });
+  expect(await typeDomain(one.siteId, one.by, { host: "katalog.example", type: "directory" })).toEqual({ ok: true });
+  expect(await db.select({ type: sourceDomain.type, typedBy: sourceDomain.typedBy }).from(sourceDomain)).toEqual([{ type: "directory", typedBy: "member" }]);
 });

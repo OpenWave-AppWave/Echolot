@@ -1,0 +1,23 @@
+{
+  "cost": 0.02003,
+  "result": [
+    {
+      "target": "",
+      "first_seen": "2019-04-02 10:11:12 +00:00",
+      "lost_date": null,
+      "rank": 12,
+      "backlinks": 340,
+      "backlinks_spam_score": 18,
+      "crawled_pages": 24,
+      "info": {
+        "target_spam_score": 3
+      },
+      "broken_backlinks": 2,
+      "broken_pages": 1,
+      "referring_domains": 46,
+      "referring_domains_nofollow": 9,
+      "referring_main_domains": 41,
+      "referring_ips": 38
+    }
+  ]
+}

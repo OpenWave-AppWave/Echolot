@@ -1,6 +1,6 @@
 import { and, desc, eq, exists, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { page, run, site, siteChange, siteProbe } from "@/platform/db/schema";
+import { page, run, site, SITE_KINDS, siteChange, siteProbe } from "@/platform/db/schema";
 import { BOTS, type Check, checksOf, closedTo, verdictOf } from "./checks";
 import { materialOf } from "./material";
 
@@ -8,10 +8,11 @@ const CHANGES = 10;
 /** The most urgent first; within one state the stronger first. */
 const STATES: Check["state"][] = ["wrong", "maybe", "access", "unknown", "note", "good"];
 const STRENGTHS: Check["strength"][] = ["strong", "medium", "cheap"];
+export const sorted = <Code extends string>(checks: Check<Code>[]) => checks.toSorted((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
 
 /** Stage 3 as the last measurement that has ended left it, judged now from what it stored. */
 export async function stageNow(siteId: string) {
-  const probes = db.select().from(siteProbe).where(eq(siteProbe.runId, run.id));
+  const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), inArray(siteProbe.kind, SITE_KINDS)));
   const [[about], [last], changes] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, createdAt: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), ne(run.kind, "drift"), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
@@ -21,7 +22,7 @@ export async function stageNow(siteId: string) {
   const found = last && (await materialOf(siteId, last.id));
   if (!found) return { about, measured: null, changes };
   const { material, proofs } = found;
-  const checks = checksOf(material).sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
+  const checks = sorted(checksOf(material));
   const closed = closedTo(material);
   const bots = BOTS.map(({ token, role }) => ({ token, role, closed: closed(token), got: material.bots.find(({ bot }) => bot === token)?.got ?? null }));
   return { about, changes, measured: { run: last, material, proofs, checks, bots, ...verdictOf(material, checks) } };

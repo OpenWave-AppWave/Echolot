@@ -13,6 +13,9 @@ const folded = (text: string) => evened(text).toLowerCase();
 /** A name without what may be written either way and still be the same name to a reader. */
 export const loose = (name: string) => folded(name).replace(/[^\p{L}\p{N}]/gu, "");
 
+/** A name of a place without local letters, as lists written in English give it: "Kraków" and "Krakow" are one city. */
+export const plain = (name: string) => name.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 /** Whether words stand in the text, whole: "Lo" is not found in "Logo". The text is prepared once, for thousands of questions about one page. */
 export function wordsOf(text: string): (words: string) => boolean {
   // Two lines that end and begin with a figure do not make one number.
@@ -52,3 +55,11 @@ export const sentencesOf = (text: string): string[] =>
     .filter(Boolean);
 
 export const wordCount = (text: string) => text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+
+/** Whether a title said elsewhere is the one the page has today: it may be cut, or have or lack the name of the website after a dash. */
+export function isTodays(cited: string, today: string) {
+  const [said, now] = [folded(cited), folded(today)];
+  const cut = /^(.{8,}?)\s*(?:\.{3}|…)$/.exec(said)?.[1];
+  const [short, long] = said.length < now.length ? [said, now] : [now, said];
+  return said === now || (!!cut && now.startsWith(cut)) || (long.startsWith(short) && /^\s*[-|·:•]\s/.test(long.slice(short.length)));
+}

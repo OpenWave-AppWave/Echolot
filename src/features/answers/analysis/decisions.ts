@@ -1,10 +1,10 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { siteAddress } from "@/lib/site-address";
 import type { Result } from "@/platform/auth/access";
 import { LOOKALIKE_KINDS, PRICE_OWNERS, SOURCE_TYPES, VERDICTS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerRuling, answerSource, answerStatement, site, siteLookalike, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, site, siteLookalike, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { statementKey } from "./judged";
 
 // What people say about what was read. It lies beside the readings, so another model or a newer run never takes it away.
@@ -70,10 +70,11 @@ export async function dropLookalike(siteId: string, { kind, value }: Lookalike):
 }
 
 export const DOMAIN = z.object({ host: z.string().min(3).max(253), type: z.enum(SOURCE_TYPES) });
-/** What kind of website a domain is holds for every site, so only a domain that this one was shown can be corrected. */
+/** What kind of website a domain is holds for every site, so only one that this site was shown, in an answer or in what Google shows for it, can be corrected. */
 export async function typeDomain(siteId: string, memberId: string, { host, type }: z.infer<typeof DOMAIN>): Promise<Result> {
   const [cited] = await db.select({ host: answerSource.host }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.siteId, siteId), eq(answerSource.host, host))).limit(1);
-  if (!cited) return { ok: false, error: "not_found" };
+  const [shown] = cited ? [cited] : await db.select({ id: siteProbe.id }).from(siteProbe).where(and(eq(siteProbe.siteId, siteId), inArray(siteProbe.kind, ["phrase", "google"]), sql`${siteProbe.facts}->'organic' @> ${JSON.stringify([{ host }])}::jsonb`)).limit(1);
+  if (!shown) return { ok: false, error: "not_found" };
   const row = { type, typedBy: "member" as const, memberId, modelCallId: null, at: new Date() };
   await db.insert(sourceDomain).values({ host, ...row }).onConflictDoUpdate({ target: sourceDomain.host, set: row });
   return { ok: true };
