@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import { isOwn, pageOf } from "@/lib/own-address";
-import { evened, loose, numbersIn } from "@/lib/text";
+import { isTodays, loose, numbersIn } from "@/lib/text";
 import type { PriceOwner, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, statementDecision, user } from "@/platform/db/schema";
@@ -34,15 +34,6 @@ async function titlesIn(runIds: string[], displayUrl: string) {
   const rows = await db.select().from(pageReading).where(and(inArray(pageReading.runId, runIds), eq(pageReading.how, "html"), isNotNull(pageReading.title))).orderBy(asc(pageReading.at));
   return new Map(rows.flatMap(({ address, title, problem }) => (problem ? [] : [[pageOf(new URL(address, displayUrl).href), title!] as const])));
 }
-const plain = (title: string) => evened(title).toLowerCase();
-/** A cited title that is cut, or has or lacks the name of the website after a dash, is still today's. */
-export function isTodays(cited: string, today: string) {
-  const [said, now] = [plain(cited), plain(today)];
-  const cut = /^(.{8,}?)\s*(?:\.{3}|…)$/.exec(said)?.[1];
-  const [short, long] = said.length < now.length ? [said, now] : [now, said];
-  return said === now || (!!cut && now.startsWith(cut)) || (long.startsWith(short) && /^\s*[-|·:•]\s/.test(long.slice(short.length)));
-}
-
 /** Everything that is known about the answers of one run, put together from what is stored. */
 export async function reportOf(siteId: string, runId: string): Promise<Report | null> {
   const [us, { answers, rows }, [home]] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId))]);

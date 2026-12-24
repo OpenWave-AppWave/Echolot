@@ -1,17 +1,10 @@
 import { z } from "zod";
-import type { Answer } from "@/platform/providers/dataforseo";
+import { type Answer, rowsOf } from "@/platform/providers/dataforseo";
 import { StepError } from "@/platform/runs/steps";
 
 // What each answer about a website holds for its profile. Text the provider sends is as foreign as the website's own.
 
 const text = z.string().nullish();
-function rowsOf<T>(answer: Answer, row: z.ZodType<T>): T[] {
-  const items = answer.state === "empty" ? [] : ((answer.result[0] as { items?: unknown[] | null } | null)?.items ?? []);
-  const rows = items.flatMap((one) => row.safeParse(one).data ?? []);
-  // Rows that cannot be read are not "nothing found".
-  if (items.length && !rows.length) throw new StepError("unit", "not_understood");
-  return rows;
-}
 
 const TECHNOLOGIES = z.looseObject({ technologies: z.record(z.string(), z.record(z.string(), z.array(z.string()))).nullish() });
 /** Under the provider's own names of the groups, such as "cms" or "cdn". */

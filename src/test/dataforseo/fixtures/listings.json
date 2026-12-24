@@ -28,6 +28,25 @@
             "value": 4.8,
             "votes_count": 120,
             "rating_max": 5
+          },
+          "description": "Naprawa ekspresów do kawy.",
+          "category_ids": [
+            "coffee_machine_repair"
+          ],
+          "additional_categories": [
+            "Coffee store"
+          ],
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "total_photos": 14,
+          "work_time": {
+            "work_hours": {
+              "timetable": {
+                "monday": []
+              },
+              "current_status": "open"
+            }
           }
         }
       ]

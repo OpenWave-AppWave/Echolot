@@ -56,3 +56,16 @@ it("what is kept of a page stays small whatever the page says", () => {
   ];
   for (const one of hostile) expect(JSON.stringify(pageFacts(one, url)).length).toBeLessThan(400_000);
 }, 20_000);
+
+it("[W4e] [F8.9] reads the firm and its profiles out of the structured data", () => {
+  const data = [
+    { "@type": "Dentist", name: "Studio", telephone: "+48 12 345 67 89", address: { streetAddress: "ul. Długa 5", postalCode: "31-147", addressLocality: "Kraków" }, sameAs: ["https://facebook.com/studio", "not an address"] },
+    { "@type": "Organization", name: "Studio", sameAs: "https://www.linkedin.com/company/studio" },
+    { "@type": "Person", name: "Jan", telephone: "1", sameAs: "https://x.com/jan" },
+    { "@type": "Product", name: "Szczoteczka" },
+  ];
+  const read = pageFacts(`<meta property="og:title" content="Studio w sieci"><script type="application/ld+json">${JSON.stringify(data)}</script>`, "https://a.example/");
+  expect(read.entities).toEqual([{ name: "Studio", phone: "+48 12 345 67 89", address: "ul. Długa 5, 31-147 Kraków" }, { name: "Studio", phone: null, address: null }]);
+  expect(read.profiles).toEqual(["https://facebook.com/studio", "https://www.linkedin.com/company/studio", "https://x.com/jan"]);
+  expect(read.socialTitle).toBe("Studio w sieci");
+});

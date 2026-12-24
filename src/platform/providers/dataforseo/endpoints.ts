@@ -329,7 +329,7 @@ export const ENDPOINTS = {
     doc: "https://docs.dataforseo.com/v3/backlinks/referring_domains/live/",
     family: "backlinks",
     live: { path: "backlinks/referring_domains/live", method: "POST" },
-    params: z.strictObject({ target: host, limit: z.int().min(1).max(1000), order_by: z.tuple([z.literal("rank,desc")]), backlinks_filters: z.tuple([z.literal("dofollow"), z.literal("="), z.literal(true)]), filters: z.tuple([z.literal("first_seen"), z.literal(">"), z.string().regex(/^\d{4}-\d\d-\d\d 00:00:00 \+00:00$/)]).optional(), rank_scale }),
+    params: z.strictObject({ target: host, limit: z.int().min(1).max(1000), order_by: z.tuple([z.literal("rank,desc")]), backlinks_filters: z.tuple([z.literal("dofollow"), z.literal("="), z.literal(true)]), backlinks_status_type: z.literal("lost").optional(), filters: z.tuple([z.enum(["first_seen", "lost_date"]), z.literal(">"), z.string().regex(/^\d{4}-\d\d-\d\d 00:00:00 \+00:00$/)]).optional(), rank_scale }),
     confirms: "none",
     websites: ["target"],
   },

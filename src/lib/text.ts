@@ -52,3 +52,11 @@ export const sentencesOf = (text: string): string[] =>
     .filter(Boolean);
 
 export const wordCount = (text: string) => text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+
+/** Whether a title said elsewhere is the one the page has today: it may be cut, or have or lack the name of the website after a dash. */
+export function isTodays(cited: string, today: string) {
+  const [said, now] = [folded(cited), folded(today)];
+  const cut = /^(.{8,}?)\s*(?:\.{3}|…)$/.exec(said)?.[1];
+  const [short, long] = said.length < now.length ? [said, now] : [now, said];
+  return said === now || (!!cut && now.startsWith(cut)) || (long.startsWith(short) && /^\s*[-|·:•]\s/.test(long.slice(short.length)));
+}

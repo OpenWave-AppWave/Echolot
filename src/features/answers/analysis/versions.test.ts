@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isTodays } from "./judged";
+import { isTodays } from "@/lib/text";
 import { choose } from "./versions";
 
 type Row = Parameters<typeof choose>[0][number];
