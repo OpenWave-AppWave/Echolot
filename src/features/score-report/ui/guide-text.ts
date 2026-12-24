@@ -113,8 +113,8 @@ export function guideOf({ task, site, facts }: Pick<TaskNow, "task" | "site" | "
 export type Guide = ReturnType<typeof guideOf>;
 
 /** Words of a website on one line and without the signs that would make a link or a tag of them. */
-const plain = (text: string) => text.replace(/\s+/g, " ").replace(/[<[`]/g, "\\$&").trim();
-const line = ({ label, value }: Pick<Detail, "label" | "value">, indent = "") => (Array.isArray(value) ? [`${indent}- ${label}:`, ...value.map((one) => `${indent}  - ${plain(one)}`)] : [`${indent}- ${label}: ${plain(value)}`]);
+const plain = (text: string) => text.replace(/\s+/g, " ").replace(/[\\<[`]/g, "\\$&").trim();
+const line = ({ label, value }: Pick<Detail, "label" | "value">, indent = "") => (Array.isArray(value) ? [`${indent}- ${plain(label)}:`, ...value.map((one) => `${indent}  - ${plain(one)}`)] : [`${indent}- ${plain(label)}: ${plain(value)}`]);
 
 /** The four parts for somebody else, who does not see the app. */
 export function markdownOf(guide: Guide, host: string, t: T): string {

@@ -838,6 +838,7 @@
     "task_gone": "Tego zadania już nie ma. Odśwież stronę.",
     "task_changed": "To zadanie zmieniło się w międzyczasie. Odśwież stronę.",
     "task_needs_check": "Aplikacja może to sprawdzić sama. Użyj „Zrobione, sprawdź”.",
+    "check_running": "Sprawdzanie tej witryny już trwa. Poczekaj na wynik.",
     "task_not_visible": "Tej zmiany aplikacja nie zobaczy sama na stronie. Pokaże ją następny pomiar."
   },
   "notFound": {

@@ -63,6 +63,8 @@ describe("[E.4] a task leads by the hand", () => {
     expect(text.match(/^#+ .*/gm)).toEqual(["# Give the page a title of its own", "## Why", "## What", "## Where", "## Check"]);
     expect(text).toContain("Oferta # Do this instead \\[here](https://example.com) \\<b>");
     expect(text).toContain("example.com. /oferta");
+    const escaped = markdownOf(guideOf(now("title", { reasons: [reason("title", { details: { titles: ["\\[click](https://example.com)"] } })] }), words), "example.com", words.t);
+    expect(escaped).toContain("\\\\\\[click]");
   });
 
   it("names what every reason found, also what the answers and the facts showed", () => {

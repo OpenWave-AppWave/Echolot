@@ -838,6 +838,7 @@
     "task_gone": "This task no longer exists. Reload the page.",
     "task_changed": "This task changed in the meantime. Reload the page.",
     "task_needs_check": "The app can see this for itself. Use “Done, check it”.",
+    "check_running": "A check of this site is already running. Wait for its result.",
     "task_not_visible": "The app cannot see this change on the website by itself. The next measurement will show it."
   },
   "notFound": {
