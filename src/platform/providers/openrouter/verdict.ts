@@ -102,10 +102,13 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
   return { state: "done", code: null, next: "give", answer, evidence: true };
 }
 
+/** A model may write a character that the database refuses, and the paid answer would be lost with it. */
+const storable = (_: string, value: unknown) => (typeof value === "string" ? value.replaceAll("\0", "").toWellFormed() : value);
+
 /** The text as the demanded result, or null when it is not one. */
 export function parseResult<T>(content: string | null, schema: z.ZodType<T>): { result: T } | null {
   try {
-    const parsed = schema.safeParse(JSON.parse(content ?? ""));
+    const parsed = schema.safeParse(JSON.parse(content ?? "", storable));
     return parsed.success ? { result: parsed.data } : null;
   } catch {
     return null;

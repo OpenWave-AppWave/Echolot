@@ -1,5 +1,5 @@
 import { setTimeout as pause } from "node:timers/promises";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { isUniqueViolation } from "@/platform/auth/access";
 import { db, isDatabaseError, type Tx } from "@/platform/db/client";
 import { run, runResult, runStep, site, UNDER_WAY } from "@/platform/db/schema";
@@ -28,6 +28,7 @@ export async function executeRun(runId: string, registry: StepRegistry, signal: 
     for (const step of steps) {
       const definition = registry[claimed.kind]?.find(({ key }) => key === step.key);
       if (step.status === "done" || step.status === "failed") continue;
+      if (definition?.needs && !(await haveEnded(runId, definition.needs))) continue;
       if (definition) await executeStep(claimed, step, definition, { ...shared, runStepId: step.id }, timing);
       else await endStep(claimed, step, "failed", "step_unknown");
     }
@@ -36,6 +37,8 @@ export async function executeRun(runId: string, registry: StepRegistry, signal: 
     if (!(error instanceof Lost)) throw error;
   }
 }
+
+const haveEnded = async (runId: string, keys: string[]) => !(await db.select({ id: runStep.id }).from(runStep).where(and(eq(runStep.runId, runId), inArray(runStep.key, keys), notInArray(runStep.status, ["done", "failed"]))).limit(1)).length;
 
 /** Takes the run with a new lease. Null when there is nothing to take: it ended, is gone, or a newer one is under way. */
 async function claim(runId: string, registry: StepRegistry): Promise<Claimed | null> {
@@ -78,15 +81,18 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   const { siteId, id: runId } = claimed;
   const paused = definition.provider ? (await pausedProviders()).find(({ provider }) => provider === definition.provider) : undefined;
   if (paused) return endStep(claimed, step, "waiting", paused.code, paused.provider);
-  let pending = false;
+  /** Why it is not over yet. */
+  let pending: string | undefined;
   let failed: StepFailure | undefined;
+  let asking = false;
   try {
     const units = [...new Set(await attempt(() => definition.units(context), context.signal, timing))];
     // Nothing to do is not "done": the step had nothing to measure.
     if (!units.length) throw new StepFailure({ kind: "final", code: "no_units" });
+    asking = true;
     await whileHeld(claimed, async (tx) => {
-      // Ordered answers come in bunches: the time between two says nothing about whether one is late.
-      const usualGapMs = step.startedAt || definition.order ? step.usualGapMs : await usualGap(tx, claimed, step.key);
+      // Ordered answers and those of units side by side come in bunches: the time between two says nothing about whether one is late.
+      const usualGapMs = step.startedAt || definition.order || definition.atOnce ? step.usualGapMs : await usualGap(tx, claimed, step.key);
       await tx.update(runStep).set({ status: "running", total: units.length, errorCode: null, startedAt: step.startedAt ?? new Date(), usualGapMs }).where(eq(runStep.id, step.id));
       if (step.status !== "running") await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "step_started", done: step.done, total: units.length });
     });
@@ -98,18 +104,18 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
       } catch (error) {
         // What is already ordered can be taken all the same.
         if (!(error instanceof StepFailure) || error.reason.kind !== "later") throw error;
-        pending = true;
+        pending = error.reason.code;
       }
     }
-    for (const unit of missing) {
+    const one = async (unit: string) => {
       let store;
       try {
         store = await attempt(() => definition.run(unit, context), context.signal, timing);
       } catch (error) {
         if (!(error instanceof StepFailure) || (error.reason.kind !== "later" && error.reason.kind !== "unit")) throw error;
-        if (error.reason.kind === "later") pending = true;
+        if (error.reason.kind === "later") pending = error.reason.code;
         else failed ??= error;
-        continue;
+        return;
       }
       await whileHeld(claimed, async (tx) => {
         const [added] = await tx.insert(runResult).values({ runStepId: step.id, unit }).onConflictDoNothing().returning();
@@ -118,25 +124,39 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
         const [{ done, total }] = await tx.update(runStep).set({ done: sql`${runStep.done} + 1` }).where(eq(runStep.id, step.id)).returning();
         await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "result_stored", unit, done, total });
       });
-    }
+    };
+    await sideBySide(missing, definition.atOnce ?? 1, one);
   } catch (error) {
     if (!(error instanceof StepFailure)) throw error;
     const { kind, code } = error.reason;
     // The one that failed: a step of one provider may ask another on the way.
     const provider = error.reason.provider ?? definition.provider;
     // Nothing was asked, so it is no error of the provider.
-    if (provider && code !== "no_units") {
+    if (provider && (asking || kind === "provider")) {
       if (kind !== "provider") await noteProviderError(provider, code);
       // Whoever names the provider has paused it already. Again would undo what a person did about it meanwhile.
       else if (!error.reason.provider) await pauseProvider(provider, code);
     }
     return endStep(claimed, step, kind === "provider" ? "waiting" : "failed", code, provider);
   }
-  // It stays running, without a worker, until the run is looked at again.
-  if (pending) return;
+  // It stays running, without a worker, until the run is looked at again. In the provider's queue the work goes on; otherwise
+  // it stands, and says why.
+  if (pending) return pending === "in_queue" ? undefined : void (await whileHeld(claimed, (tx) => tx.update(runStep).set({ errorCode: pending }).where(eq(runStep.id, step.id))));
   const blamed = failed && (failed.reason.provider ?? definition.provider);
   if (blamed) await noteProviderError(blamed, failed!.reason.code);
   await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code, definition.provider ?? null);
+}
+
+/** After an error nothing new is started, but what is under way is stored first: it may be paid for. */
+async function sideBySide(units: string[], atOnce: number, one: (unit: string) => Promise<void>) {
+  const left = [...units];
+  const errors: unknown[] = [];
+  const lane = async () => {
+    for (let unit = left.shift(); unit !== undefined && !errors.length; unit = left.shift()) await one(unit).catch((error: unknown) => errors.push(error));
+  };
+  await Promise.all(Array.from({ length: Math.min(atOnce, units.length) }, lane));
+  // A lost run or database ends the work, whatever else happened: the queue takes the run up again.
+  if (errors.length) throw errors.find((error) => !(error instanceof StepFailure)) ?? errors[0];
 }
 
 const endStep = (claimed: Claimed, step: Step, status: "done" | "waiting" | "failed", errorCode: string | null = null, provider = step.provider) =>

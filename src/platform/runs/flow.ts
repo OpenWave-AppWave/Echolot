@@ -12,7 +12,7 @@ export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }
   | { kind: "source"; source: SourceKind; at: Date | null; code: string | null }
   | ({ kind: "run" } & RunFacts)
-  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its last event. */ at: Date | null } & RunFacts)
+  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its provider asked for time; it goes on by itself. */ held: boolean; /** Its last event. */ at: Date | null } & RunFacts)
   | { kind: "plan"; runKind: RunKind; at: Date }
 );
 
@@ -45,9 +45,9 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
       .filter((step) => underWay || step.status !== "queued" || step.startedAt)
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: underWay && step.status === "waiting", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
+        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: underWay && step.status === "waiting", held: held(step), key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
       });
-    const spoken = shown.some(({ state }) => state === "live" || state === "late" || state === "attention");
+    const spoken = shown.some((row) => row.state === "live" || row.state === "late" || row.state === "attention" || (row.kind === "step" && row.held));
     if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind, ended: !underWay });
     rows.push(...shown);
   }
@@ -55,12 +55,15 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
   return rows;
 }
 
-function stepState({ status, usualGapMs }: FlowStepFacts, lastEvent: Date | null, alive: boolean, now: Date): FlowState {
+const held = ({ status, errorCode }: FlowStepFacts) => status === "running" && errorCode !== null;
+
+function stepState(step: FlowStepFacts, lastEvent: Date | null, alive: boolean, now: Date): FlowState {
+  const { status, usualGapMs } = step;
   if (status === "done") return "done";
   // Its provider is paused: it goes on only after somebody acts.
   if (status === "waiting") return "attention";
   // A failed step can be repeated once the run has ended; until then nobody can do anything about it.
-  if (status === "failed" || status === "queued" || !alive) return "waiting";
+  if (status === "failed" || status === "queued" || held(step) || !alive) return "waiting";
   // Without an earlier run nobody knows what is usual.
   return usualGapMs !== null && lastEvent && now.getTime() - lastEvent.getTime() > 2 * usualGapMs ? "late" : "live";
 }
@@ -72,6 +75,7 @@ export function leadingRow(rows: FlowRow[]): FlowRow | null {
     first(({ kind }) => kind === "worker") ??
     first(({ state }) => state === "late") ??
     first(({ state }) => state === "live") ??
+    first((row) => row.kind === "step" && row.held) ??
     first(({ kind, state }) => kind === "run" && state === "waiting") ??
     needsPerson(rows) ??
     first(({ kind }) => kind === "plan") ??

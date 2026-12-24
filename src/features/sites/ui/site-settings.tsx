@@ -7,10 +7,10 @@ import { sitePage } from "./site-parts";
 export async function SiteSettings({ id }: { id: string }) {
   const { site, words, user } = await sitePage(id);
   const { t, format } = words;
-  const name = (value: string, type: "region" | "language") => format.displayName(value, { type }) ?? value;
+  const name = (value: string | null, type: "region" | "language") => value && (format.displayName(value, { type }) ?? value);
   const facts = [
     { key: "address", value: site.displayUrl },
-    { key: "brand", value: [site.brand, ...site.brandVariants].join(", ") },
+    { key: "brand", value: [site.brand, ...site.brandVariants].filter(Boolean).join(", ") },
     { key: "businessType", value: site.businessType && t(`site.businessTypes.${site.businessType}`) },
     { key: "city", value: site.city },
     { key: "country", value: name(site.country, "region") },

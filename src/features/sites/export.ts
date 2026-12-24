@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { finding, firm, modelCall, page, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteSource } from "@/platform/db/schema";
+import { fact, finding, firm, modelCall, page, pageReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteProposal, siteSource } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -18,6 +18,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   const steps = db.select({ id: runStep.id }).from(runStep).where(inArray(runStep.runId, runs));
   const parts: [string, PgTable, SQL][] = [
     ["pages", page, eq(page.siteId, id)],
+    ["pageReadings", pageReading, eq(pageReading.siteId, id)],
+    ["proposals", siteProposal, eq(siteProposal.siteId, id)],
+    ["facts", fact, eq(fact.siteId, id)],
     ["firms", firm, eq(firm.siteId, id)],
     ["sources", siteSource, eq(siteSource.siteId, id)],
     ["questionSets", questionSet, eq(questionSet.siteId, id)],

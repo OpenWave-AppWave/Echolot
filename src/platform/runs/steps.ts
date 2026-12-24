@@ -12,6 +12,10 @@ export type StepDefinition = {
   platform?: string;
   /** While this provider is paused, the step waits. */
   provider?: string;
+  /** Steps whose results it uses, by key: it starts when they have ended, also when one of them failed. */
+  needs?: string[];
+  /** How many units are done side by side; one after another without it. */
+  atOnce?: number;
   /** The units of work by name. After a restart it must give the same names for the same run. */
   units(context: StepContext): Promise<string[]> | string[];
   /** Orders units from a provider that answers later, many at once. Called with all that have no result each time the run is taken up. */

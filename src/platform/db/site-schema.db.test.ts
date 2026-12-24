@@ -43,14 +43,14 @@ it("[W.A] a competitor needs a reason and a way to recognise it, and a finding n
   const { id: siteId } = await newSite("anti-patterns.example");
   expect(await refusal(db.insert(firm).values({ siteId, name: "From the head", host: "guess.example", reason: " " }))).toBe("firm_reason_check");
   expect(await refusal(db.insert(firm).values({ siteId, name: "Unknown", reason: "seen in answers" }))).toBe("firm_identified_check");
-  const claim = { siteId, strength: "strong", receiver: "task", claim: "No price on the page", evidence: "hypothesis", confirmedBy: "Read the page" } as const;
+  const claim = { siteId, strength: "strong", receiver: "task", code: "no_price", evidence: "hypothesis", confirmedBy: "Read the page" } as const;
   for (const stage of [0, 6]) expect(await refusal(db.insert(finding).values({ ...claim, stage }))).toBe("finding_stage_check");
   expect(await refusal(db.insert(finding).values({ ...claim, stage: 3 }))).toBe("stored");
 });
 
 it("[R.1] a finding is stored only with exactly the record its evidence label asks for", async () => {
   const { id: siteId } = await newSite("evidence.example");
-  const base = { siteId, stage: 1, strength: "strong", receiver: "report", claim: "The offer is not in the index" } as const;
+  const base = { siteId, stage: 1, strength: "strong", receiver: "report", code: "not_in_index" } as const;
   const measured = { tool: "url_inspection", measuredAt: new Date(), parameters: { language: "pl" }, rawResponseId: crypto.randomUUID() };
   const store = (evidence: "confirmed" | "hypothesis" | "needs_access", record: object) => refusal(db.insert(finding).values({ ...base, evidence, ...record }));
 
@@ -122,7 +122,7 @@ it("a site is removed with everything under it, frozen questions and events incl
     const [zero] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id }).returning();
     await db.insert(runEvent).values({ siteId, runId: zero.id, type: "run_queued" });
     await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
-    await db.insert(finding).values({ siteId, runId: zero.id, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", claim: "x", evidence: "needs_access", missingAccess: "logs" });
+    await db.insert(finding).values({ siteId, runId: zero.id, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
     return siteId;
   };
   const [gone, stays] = [await fill("gone.example"), await fill("stays.example")];

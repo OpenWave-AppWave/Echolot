@@ -40,7 +40,7 @@ it("what was asked and answered cannot be changed or deleted; the final cost may
   for (const values of [{ state: "failed" }, { modelReturned: "example/other" }, { tokensOut: 9 }] as const) expect(await change(values)).toBe(kept);
   expect(await change({ cost: "0.0007" })).toBe("stored");
   expect(await refusal(db.delete(modelCall).where(eq(modelCall.id, id)))).toBe("model_call is never deleted");
-  expect(await refusal(db.execute(sql`truncate model_call`))).toBe("model_call is never deleted");
+  expect(await refusal(db.execute(sql`truncate model_call cascade`))).toBe("model_call is never deleted");
 });
 
 it("a site can be removed in whatever order the database follows its references; the amounts stay without its name", async () => {

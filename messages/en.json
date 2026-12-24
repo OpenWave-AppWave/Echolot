@@ -229,6 +229,7 @@
       "endedHelp": "The run ended before its first step started."
     },
     "overdue": "Its time has passed: {when}, {run}",
+    "goesOn": "{what}. Reason: {reason}. It goes on by itself",
     "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
     "holds": "Held back: {results}",
     "disconnected": "No connection since {when}. You see how things stood then.",

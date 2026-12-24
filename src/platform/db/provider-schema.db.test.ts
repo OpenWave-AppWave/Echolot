@@ -56,7 +56,7 @@ it("what was asked and answered cannot be changed or deleted; the final cost may
   expect(await change({ state: "failed" })).toBe(kept);
   expect(await change({ cost: "0" })).toBe("stored");
   expect(await refusal(db.delete(providerCall).where(eq(providerCall.id, id)))).toBe("provider_call is never deleted");
-  expect(await refusal(db.execute(sql`truncate provider_call`))).toBe("provider_call is never deleted");
+  expect(await refusal(db.execute(sql`truncate provider_call cascade`))).toBe("provider_call is never deleted");
 });
 
 it("a removed site takes its raw answers and leaves the amounts, without anything that names it", async () => {

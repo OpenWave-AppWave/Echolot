@@ -229,6 +229,7 @@
       "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
     },
     "overdue": "Termin minął: {when}, {run}",
+    "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
     "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
     "holds": "Wstrzymane: {results}",
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
