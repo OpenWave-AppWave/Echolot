@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CANDIDATE_CODES, INDEX_CODES, OUTSIDE_SETTLED_BY } from "../codes";
 import type { BusinessType } from "@/platform/db/schema";
 import en from "../../../../messages/en.json";
-import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, placesOn, rangeOf, reviewsOf } from "./checks";
+import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, phraseCounts, placesOn, rangeOf, reviewsOf } from "./checks";
+import { judgedOf } from "../judged";
 import type { Category, Listing, Outside, Part, Result, Results } from "./material";
 import type { HostType } from "./page-kind";
 import type { Said, TitleState } from "./titles";
@@ -283,4 +284,14 @@ it("every check of both stages always answers, and each code, detail, tool and w
     }
   }
   for (const by of Object.values(OUTSIDE_SETTLED_BY)) expect(en.audit.settledBy).toHaveProperty(by);
+});
+
+it("[W8a] counts the phrases in the first ten and those that may still be there", () => {
+  const all = phrases([own(3), own(8), results(offers()), results(offers(), { maps: null }), null]);
+  expect(phraseCounts(placesOn(good({ phrases: all })))).toEqual({ chosen: 5, read: 4, ten: 2, hit: 1, mayHit: 2, mayTen: 2 });
+});
+it("judges a run with the kind of firm it is given, and leaves out the stages it stored nothing for", () => {
+  const judged = judgedOf({ material: null, outside: good({ category: null }), content: null }, "local_service");
+  expect(judged).toMatchObject({ businessType: "local_service", index: { verdict: "needs_access" }, candidate: { verdict: null, phrases: { chosen: 8, hit: 8 } }, access: null, understanding: null, citation: null });
+  expect(judgedOf({ material: null, outside: good({ category: null }), content: null }, "national_service").candidate!.verdict).toBe("works");
 });

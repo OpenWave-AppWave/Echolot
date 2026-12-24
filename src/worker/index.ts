@@ -10,7 +10,8 @@ import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
 import { checkEnvironment } from "@/platform/start";
-import { RUNS } from "./runs";
+import { scoreMissing } from "@/features/score-report/server";
+import { RUNS, SCORING } from "./runs";
 
 // Background work runs here, in the same image as the web app.
 checkEnvironment("worker");
@@ -43,6 +44,8 @@ await boss.work(RETENTION, async () => {
 // A worker that was off at that hour does it when it is back.
 await boss.schedule(RETENTION, "40 3 * * *", null, { tz: "Europe/Warsaw", missed: "once" });
 console.log("worker ready");
+// Runs that were measured before the score existed, or under older rules. It reads only what is stored.
+void withoutQueryValues(scoreMissing(SCORING, (runId, error) => console.error(`run ${runId} not scored: ${error instanceof Error ? error.name : "error"}`))).catch(() => console.error("scoring of earlier runs failed"));
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).
 const HEARTBEAT_FILE = "/tmp/worker-heartbeat";

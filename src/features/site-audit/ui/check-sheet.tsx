@@ -17,6 +17,8 @@ const YES = ["bingbot", "inBing", "onMapOnly", "mixed"];
 
 /** Good for something found, not for nothing found: the screen says what and how often. */
 const COUNTED = ["own_cited", "ahead_of_cited"];
+/** Not shown: the first says how the page answered, the rest tell the queue which service and page a line is about. */
+const HIDDEN = ["status", "services", "types", "at"];
 /** One check: what it means, what was seen, on which pages, and the stored answer it stands on. */
 export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, language }: { check: AnyCheck; proof: Proof | null; /** What would open what nobody sees from outside, and what would settle a guess. */ missing: string; settledBy: string; /** Where a page of the website is described; null when nowhere. */ link: (address: string) => { href: string; name: string } | null; timeZone: string; language: string | null }) {
   const [t, format] = [useTranslations("audit"), useFormatter()];
@@ -52,7 +54,7 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
     );
   };
   // Nothing was seen of a status that never came.
-  const seen = state === "good" && !COUNTED.includes(code) ? [] : Object.entries(details).filter(([key]) => key !== "status");
+  const seen = state === "good" && !COUNTED.includes(code) ? [] : Object.entries(details).filter(([key]) => !HIDDEN.includes(key));
   return (
     <>
       <div className="grid justify-items-start gap-3">

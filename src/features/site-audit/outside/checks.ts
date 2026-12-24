@@ -87,6 +87,12 @@ export function placesOn(m: Outside): Place[] {
   });
 }
 
+/** Of the chosen phrases: how many were read, show the firm, or may still show it, because they or their map were not read. */
+export function phraseCounts(places: Place[]) {
+  const count = (fits: (place: Place) => boolean) => places.filter(fits).length;
+  return { chosen: places.length, read: count(({ got }) => !!got), ten: count(({ isTen }) => isTen), hit: count(({ isHit }) => isHit), mayHit: count(({ got, isHit, onMap }) => !got || (!isHit && onMap === null)), mayTen: count(({ got, isTen, onMap }) => !got || (!isTen && onMap === null)) };
+}
+
 type Range = "1-3" | "4-10" | "11-20" | "beyond";
 export const rangeOf = (rank: number | null): Range => (rank === null || rank > 20 ? "beyond" : rank <= 3 ? "1-3" : rank <= 10 ? "4-10" : "11-20");
 
@@ -151,10 +157,7 @@ export function candidateChecks(m: Outside): Check<CandidateCode>[] {
   const isLocal = m.businessType === "local_service";
   const places = placesOn(m);
   const read = places.filter(({ got }) => got);
-  const [tens, hits] = [read.filter(({ isTen }) => isTen).length, read.filter(({ isHit }) => isHit).length];
-
-  // A phrase that was not read, or read without its map, may show the firm.
-  const unseen = places.filter(({ got, isHit, onMap }) => !got || (!isHit && onMap === null)).length;
+  const { ten: tens, hit: hits, mayHit: unseen } = phraseCounts(places);
   const counts = { chosen: places.length, read: read.length, ten: tens, hit: hits };
   if (read.length < FEWEST_PHRASES) say("phrases_low", "unknown", "strong", { details: places.length ? counts : {} });
   else say("phrases_low", hits * 2 >= places.length ? "good" : (hits + unseen) * 2 < places.length ? "wrong" : "unknown", tens ? "medium" : "strong", { details: { ...counts, phrases: read.filter(({ isHit }) => !isHit).map(({ phrase }) => phrase) }, rawId: read.find(({ isHit }) => !isHit)?.rawId ?? null });

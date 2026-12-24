@@ -1,0 +1,114 @@
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { isDeepStrictEqual } from "node:util";
+import { figure, reportOf, vacancies } from "@/features/answers/server";
+import { judgedRun } from "@/features/site-audit/server";
+import { db, type Tx } from "@/platform/db/client";
+import { finding, firm, page, question, questionSet, run, runScore, site, siteProbe, sourceDomain, task, taskDecision } from "@/platform/db/schema";
+import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
+import { fateOf, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import { RULES_VERSION, stagesOf } from "./rubric";
+import { bottleneckOf, scoreOf } from "./score";
+
+// One derivation of a run: its score, and the work that follows from it. Everything is counted from what is stored.
+
+/** The register of facts belongs to the feature of the sites, which this one may not import: the worker passes it in. */
+export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
+
+async function derive(siteId: string, runId: string, { registerOf }: Deps) {
+  const [[about], [own], [before]] = await Promise.all([
+    db.select().from(site).where(eq(site.id, siteId)),
+    db.select().from(run).where(eq(run.id, runId)),
+    db.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1),
+  ]);
+  if (!about || !own) return null;
+  // An old run keeps the type of firm it was first computed with.
+  const businessType = before ? ((before.inputs as { businessType: typeof about.businessType }).businessType ?? about.businessType) : about.businessType;
+  const [{ judged, content }, report, register, pages, firms, found, probes, sets] = await Promise.all([
+    judgedRun(siteId, runId, businessType),
+    reportOf(siteId, runId),
+    registerOf(siteId),
+    db.select({ id: page.id, address: page.address }).from(page).where(eq(page.siteId, siteId)),
+    db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host))),
+    db.select().from(finding).where(and(eq(finding.runId, runId), eq(finding.receiver, "task"))),
+    db.select({ address: siteProbe.address }).from(siteProbe).where(and(eq(siteProbe.runId, runId), inArray(siteProbe.kind, ["page", "content"]), eq(siteProbe.statusCode, 200))),
+    db.select().from(questionSet).where(and(eq(questionSet.siteId, siteId), isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1),
+  ]);
+  const answers = report?.answers ?? [];
+  const hosts = [...new Set(answers.flatMap(({ sources }) => sources.flatMap(({ host }) => host ?? [])))];
+  const typed = hosts.length ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, hosts)) : [];
+  const types = new Map([...typed.flatMap(({ host, type }) => (type ? [[host, type] as const] : [])), ...firms.map(({ host }) => [host!, "competitor"] as const)]);
+  const questions = sets[0] ? await db.select().from(question).where(eq(question.questionSetId, sets[0].id)) : [];
+
+  const stages = stagesOf(judged);
+  const checks = [judged.index, judged.candidate, judged.access, judged.understanding, judged.citation].flatMap((one): Now["checks"] => one?.checks ?? []);
+  const refused = ["robots_blocks_bot", "bot_refused"].map((code) => judged.access?.checks.find((one) => one.code === code)?.state);
+  const symptoms = report ? symptomsOf(report, types, refused.includes("wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
+  const vacant = new Map(vacancies(answers).map(({ questionId, hits, of }) => [questionId, { hits, of }]));
+  const topics: UnansweredTopic[] = (content?.topics ?? []).map((one) => {
+    const asked = questions.find(({ topicId }) => topicId === one.id);
+    return { id: one.id, question: one.question, state: one.state, missing: one.missing, demand: asked?.demand?.median ?? null, vacant: (asked && vacant.get(asked.id)) || null, at: own.createdAt };
+  });
+  const proposals = proposalsOf({ findings: [...found, ...register.findings], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
+
+  const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
+  const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;
+  const excuses: Partial<Record<(typeof GATE_METRICS)[number], MetricExcuse>> = {
+    ...(!firms.length && { share_of_voice: "no_competitors" }),
+    ...(!answers.some(({ verdicts }) => verdicts.length) && { facts_correct: "no_statements" }),
+    ...(!answers.some(({ titles }) => titles.length) && { titles_fresh: "nothing_cited" }),
+    ...(questions.length && !questions.some(({ basket }) => basket === "brand") && { brand_presence: "no_such_questions", models_remember: "no_such_questions" }),
+  };
+  const read = answers.filter(({ outcome }) => outcome.standing !== "unread");
+  const gate = gateOf({
+    stages,
+    metrics: Object.fromEntries(GATE_METRICS.map((name) => [name, { of: figure(name, answers, "searched").of, at: answeredAt, parameters, excuse: excuses[name] ?? null }])) as GateInput["metrics"],
+    answers: { valid: answers.length, read: read.length },
+    sources: report ? { all: hosts.length, untyped: hosts.filter((host) => !types.has(host)).length } : null,
+    tasks: proposals,
+    notChecked: checks.filter(({ state }) => state === "unknown" || state === "access").map(({ code }) => code),
+    claims: [...found, ...register.findings],
+    questions: sets[0] ? { approvedAt: sets[0].approvedAt, count: questions.length } : null,
+  });
+  const bottleneck = bottleneckOf(stages);
+  return {
+    about,
+    own,
+    before,
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: sets[0]?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size } },
+    proposals,
+    now: { checks, pagesRead: new Set(probes.map(({ address }) => address)), topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, proposals, host: about.host },
+  };
+}
+
+/** Scores a run and, when it is the newest one of the site, brings its tasks up to date. Returns what to store. */
+export async function scoring(siteId: string, runId: string, deps: Deps): Promise<((tx: Tx) => Promise<void>) | null> {
+  const derived = await derive(siteId, runId, deps);
+  if (!derived) return null;
+  const { about, before, result, proposals, now } = derived;
+  return async (tx) => {
+    // Two steps of one site never weave their tasks together.
+    await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("update");
+    const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));
+    if (!same) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result }).onConflictDoNothing();
+    const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "trial"))).orderBy(desc(run.createdAt)).limit(1);
+    if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, now);
+  };
+}
+
+async function keep(tx: Tx, siteId: string, runId: string, services: string[], proposals: Proposal[], now: Now) {
+  const stored = await tx.select().from(task).where(eq(task.siteId, siteId)).for("update");
+  const pairs = matched(stored, proposals, services);
+  for (const { proposal, stored: known, place } of pairs) {
+    if (!known) {
+      await tx.insert(task).values({ ...proposal, siteId, lastRunId: runId }).onConflictDoNothing();
+      continue;
+    }
+    const fate = fateOf(known, proposal, now);
+    if (fate === "kept") continue;
+    await tx.update(task).set({ ...proposal, place, lastRunId: runId, goneAt: null, ...(fate === "reopened" && { state: "open" as const, doneHow: null, doneAt: null }) }).where(eq(task.id, known.id));
+    if (fate === "reopened") await tx.insert(taskDecision).values({ taskId: known.id, kind: "reopened" });
+  }
+  const taken = new Set(pairs.flatMap(({ stored: known }) => known?.id ?? []));
+  const gone = stored.filter((one) => !taken.has(one.id) && !one.goneAt && fateOf(one, null, now) === "gone").map(({ id }) => id);
+  if (gone.length) await tx.update(task).set({ goneAt: new Date(), lastRunId: runId }).where(inArray(task.id, gone));
+}

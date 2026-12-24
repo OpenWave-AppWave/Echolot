@@ -79,7 +79,8 @@
       "measure_pages": "Measuring speed and accessibility",
       "take_pictures": "Taking pictures of the pages",
       "crawl_site": "Walking through the whole website",
-      "judge_content": "Judging the content and the reasons to cite"
+      "judge_content": "Judging the content and the reasons to cite",
+      "score_run": "Score and task list"
     },
     "sources": {
       "dataforseo": "DataForSEO",

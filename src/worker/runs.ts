@@ -1,7 +1,8 @@
 import { ANSWER_STEPS, readingSteps, typeHost, wrongStatements } from "@/features/answers/server";
 import { buyingPhrases, QUESTION_STEPS } from "@/features/questions/server";
 import { auditSteps, contentSteps, judgeOutside, LOOK, outsideSteps } from "@/features/site-audit/server";
-import { knownIn, openDisagreements, RECOGNITION_STEPS, REREAD } from "@/features/sites/server";
+import { scoreStep } from "@/features/score-report/server";
+import { knownIn, lastRegister, openDisagreements, RECOGNITION_STEPS, REREAD } from "@/features/sites/server";
 import type { StepRegistry } from "@/platform/runs/steps";
 import { testRunsAllowed } from "@/platform/start";
 import { TEST_STEPS } from "./test-run";
@@ -10,6 +11,7 @@ import { TEST_STEPS } from "./test-run";
 const reading = (after?: string[]) => readingSteps({ reread: REREAD, knownIn }, after);
 
 const ASKING = ANSWER_STEPS.map(({ key }) => key);
+export const SCORING = { registerOf: lastRegister };
 
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
-export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers"], { wrongStatements, openDisagreements })], analysis: reading(), drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };
+export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)], analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };

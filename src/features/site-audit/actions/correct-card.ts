@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { markCorrected } from "@/platform/db/corrected";
 import { allow } from "@/platform/net/rate-limit";
 import { correctCard, CORRECTION } from "../content/correct";
 
@@ -17,6 +18,7 @@ export async function correctCardAction(siteId: string, input: z.input<typeof CO
   if (!allow(`audit-judge:${user.id}`, 600, 3_600_000)) return { ok: false, error: "too_many_attempts" };
   const isThere = await withoutQueryValues(correctCard(site.data, user.id, said.data));
   if (!isThere) return { ok: false, error: "card_gone" };
+  await markCorrected(site.data);
   revalidatePath(`/sites/${site.data}`, "layout");
   return { ok: true };
 }

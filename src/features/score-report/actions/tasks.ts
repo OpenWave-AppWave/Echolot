@@ -1,0 +1,20 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { Result } from "@/platform/auth/access";
+import { requireMember } from "@/platform/auth/session";
+import { withoutQueryValues } from "@/platform/db/client";
+import { allow } from "@/platform/net/rate-limit";
+import { decide, DECIDE } from "../decide";
+
+export async function decideTaskAction(siteId: string, input: z.input<typeof DECIDE>): Promise<Result> {
+  const { user } = await requireMember();
+  const site = z.uuid().safeParse(siteId);
+  const asked = DECIDE.safeParse(input);
+  if (!site.success || !asked.success) return { ok: false, error: "task_gone" };
+  if (!allow(`task-decide:${user.id}`, 600, 3_600_000)) return { ok: false, error: "too_many_attempts" };
+  const result = await withoutQueryValues(decide(site.data, user.id, asked.data));
+  revalidatePath(`/sites/${site.data}`, "layout");
+  return result;
+}

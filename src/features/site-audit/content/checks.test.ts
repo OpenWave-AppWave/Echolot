@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardOf, type CheckedCard } from "./card";
-import { citationChecks, citationVerdict, featuresOf, understandingChecks, understandingVerdict } from "./checks";
+import { citationChecks, citationVerdict, featuresOf, lowestCard, offerShows, understandingChecks, understandingVerdict } from "./checks";
 import { type CitedPage, type Content, type ContentPage, countedFrom } from "./material";
 import { type About, readingOf } from "./page-reading";
 import { READ_CRITERIA, READ_ELEMENTS } from "./prompt";
@@ -34,6 +34,26 @@ const stage5 = (content: Content) => {
   return { of: (code: (typeof checks)[number]["code"]) => checks.find((one) => one.code === code)!, ...citationVerdict(content, checks) };
 };
 const withOffer = (page: ContentPage, more: Partial<Content> = {}) => site({ pages: [pageOf(GOOD, { address: "/", kind: "home" }), page, pageOf(GOOD, { address: "/o-nas", kind: "about" })], ...more });
+
+describe("what the points of stages 4 and 5 are counted from", () => {
+  it("[W8a] the weakest page that sells gives the card, and one without a card gives none", () => {
+    const weak = pageOf(GOOD, { address: "/oferta-2", points: 0 });
+    expect(lowestCard(site({ pages: [...site().pages, weak] }))).toEqual({ atLeast: weak.card!.card.atLeast, atMost: weak.card!.card.atMost });
+    expect(lowestCard(withOffer({ ...pageOf(GOOD), card: null }))).toBeNull();
+  });
+  it("[W8a] a price and a process count with their words, and are missing only when every page was read", () => {
+    expect(offerShows(site())).toMatchObject({ price: { holds: true, address: "/oferta", quote: expect.stringContaining("200") }, process: { holds: true, quote: "Zdanie." } });
+    const page = pageOf(`<main><h1>Naprawa</h1></main>${FILL}`);
+    page.card!.read!.elements = page.card!.read!.elements.map((one) => ({ ...one, state: "missing", quote: null }));
+    expect(offerShows(withOffer(page))).toMatchObject({ price: { holds: false }, process: { holds: false } });
+    expect(offerShows(withOffer({ ...page, reading: null, card: null }))).toMatchObject({ price: { holds: null }, process: { holds: null } });
+  });
+  it("[D.5] a price that differs says which service and page it is about", () => {
+    const differs = stage4(withOffer(pageOf(GOOD.replace("200&nbsp;zł", "250&nbsp;zł")))).of("price_in_data").details;
+    expect(differs).toMatchObject({ services: ["Naprawa ekspresów"], at: ["/oferta"] });
+    expect((differs.prices as string[])[0].startsWith("/oferta: Naprawa ekspresów: ")).toBe(true);
+  });
+});
 
 describe("stage 4", () => {
   it("works when the cards are full and the data agree", () => expect(stage4(site())).toMatchObject({ verdict: "works", first: null }));

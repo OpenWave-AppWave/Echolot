@@ -41,6 +41,8 @@ export const site = pgTable(
     locationCode: integer("location_code"),
     /** The most important first. */
     services: text("services").array().default([]).notNull(),
+    /** A member corrected something since the result was counted. */
+    correctedAt: instant("corrected_at"),
     platform: text("platform", { enum: PLATFORMS }),
     voice: text("voice", { enum: VOICES }),
     gender: text("gender", { enum: GENDERS }),

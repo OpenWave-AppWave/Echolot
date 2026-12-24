@@ -79,7 +79,8 @@
       "measure_pages": "Mierzenie szybkości i dostępności",
       "take_pictures": "Robienie zrzutów ekranu",
       "crawl_site": "Przejście przez całą witrynę",
-      "judge_content": "Ocena treści i powodów do cytowania"
+      "judge_content": "Ocena treści i powodów do cytowania",
+      "score_run": "Wynik i lista zadań"
     },
     "sources": {
       "dataforseo": "DataForSEO",
