@@ -228,7 +228,8 @@ const readListing = (after: string[]): StepDefinition => ({
     if (unit === "category") {
       const about = { kind: "listing" as const, address: unit };
       const [own, firms] = await Promise.all([probes(runId, "listing"), probes(runId, "firm")]);
-      const ours = mainListing(own.flatMap(({ facts }) => (facts as { listings?: Listing[] }).listings ?? []), us);
+      const known = own.flatMap(({ facts }) => (facts as { listings?: Listing[] }).listings ?? []).filter((one) => isOurs(one, us));
+      const ours = mainListing(known, us);
       const theirs = firms.flatMap(({ facts }) => (facts as { listing?: Listing }).listing ?? []).filter((one) => isHere(one, us));
       const from = [ours, ...theirs].find((one) => one?.categoryId && one.at);
       if (!from) return async (tx) => void (await tx.insert(siteProbe).values({ siteId, runId, ...about, problem: "category_unknown", at: new Date() }));
@@ -237,7 +238,8 @@ const readListing = (after: string[]): StepDefinition => ({
       const { listings, isWhole } = readListings(got);
       // Listings spell the city in their own way, which may not be how it was typed.
       const city = from.city ?? us.city;
-      const others = listings.filter((one) => !isOurs(one, us) && (!city || isSameCity(one.city, city)));
+      // The same listing may come back here without its website, and is still ours.
+      const others = listings.filter((one) => !isOurs(one, us) && !known.some(({ id }) => id !== null && id === one.id) && (!city || isSameCity(one.city, city)));
       return keep(context, about, got, { category: from.category, radius: RADIUS, city, isWhole, others: others.length, reviews: others.flatMap(({ reviews }) => reviews ?? []).sort((a, b) => a - b) });
     }
     const about = { kind: "web" as const, address: unit };
