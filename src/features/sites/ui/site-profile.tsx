@@ -50,7 +50,7 @@ export function ReadingPanel({ profile, words: { t, format } }: { profile: Profi
   const problem = home && !home.plain?.words && !home.js?.words ? (home.plain?.problem ?? home.js?.problem ?? home.html?.problem) : null;
   const certificate = home?.html?.problem?.startsWith("certificate_") ? home.html.problem : null;
   const failed = steps.filter(({ status, errorCode }) => status === "failed" && errorCode && !(errorCode === "site_not_read" && problem));
-  const from = brand && brand.ownRank === null && !profile.before("brand_search");
+  const from = brand && brand.ownRank === null && brand.others.length > 0 && !profile.before("brand_search");
   const notes = [
     site.typedAddress && t("reading.redirected", { from: site.typedAddress, to: site.host + site.basePath }),
     problem && (problem === "reader_refused" ? t("reading.refused") : t("reading.homeProblem", { reason: reasonText(t, problem) })),

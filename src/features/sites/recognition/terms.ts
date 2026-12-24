@@ -10,9 +10,13 @@ export const namesMoney = (text: string) => named(CURRENCIES, text) !== null;
 
 /** From and to; one that is not said is null, and the two are equal for a figure that is exact. */
 export type Span = { low: number | null; high: number | null };
+/** "About 200" can be held against nothing. */
+const VAGUE = /(?<!\p{L})(?:około|ok\.|ca\.?|about|around|approx\p{L}*|circa|etwa|kilka|kilkanaście|several|few)(?!\p{L})|~/iu;
+const FROM = /(?<!\p{L})(?:od|from|ab|starting|ponad|powyżej|over|more than|min\.|minimum)(?!\p{L})|\d\+/iu;
+const TO = /(?<!\p{L})(?:do|up to|bis|max|poniżej|under|less than)(?!\p{L})/iu;
 function spanOf(text: string, numbers: number[]): Span {
   if (numbers.length > 1) return { low: Math.min(...numbers), high: Math.max(...numbers) };
-  const [from, to] = [/(?<!\p{L})(?:od|from|ab|starting)(?!\p{L})/iu.test(text), /(?<!\p{L})(?:do|to|bis|max)(?!\p{L})/iu.test(text)];
+  const [from, to] = [FROM.test(text), TO.test(text)];
   return { low: to && !from ? null : numbers[0], high: from ? null : numbers[0] };
 }
 
@@ -33,9 +37,14 @@ const taxIn = (text: string): Price["tax"] => {
 };
 /** What the value itself says wins; the rest of its sentence speaks only where the value is silent. */
 export function priceIn(value: string, quote = value): Price | null {
-  const [own, whole] = [evened(value), evened(quote)];
-  // Figures that are no amounts: "/ m2", "/ 2 osoby", "23% VAT".
-  const amounts = numbersIn(own.replace(new RegExp(`m2|\\d+(?:[.,]\\d+)?\\s?%|(?:/|(?<!\\p{L})(?:za|per|for))\\s?\\d+\\s?(?!${CURRENCY})\\p{L}+`, "giu"), " "));
+  const whole = evened(quote);
+  const at = whole.toLowerCase().indexOf(evened(value).toLowerCase());
+  // "from" may have stayed outside the value that was copied.
+  const before = /(?:^|\s)((?:od|from|ab|do|up to|ponad|powyżej|over|około|ok\.|about) ?)$/i.exec(whole.slice(Math.max(0, at - 12), Math.max(0, at)))?.[1] ?? "";
+  const own = before + evened(value);
+  if (VAGUE.test(own) || /\d\s?(?:tys|k|mln|thousand|million)(?!\p{L})/iu.test(own) || (/netto|\bnet\b/i.test(own) && /brutto|\bgross\b/i.test(own))) return null;
+  // Figures that are no amounts: "/ m2", "/ 2 osoby", "23% VAT", "60 min".
+  const amounts = numbersIn(own.replace(new RegExp(`m2|\\d+(?:[.,]\\d+)?\\s?(?:min|h|godz)\\p{L}*|\\d+(?:[.,]\\d+)?\\s?%|(?:/|(?<!\\p{L})(?:za|per|for))\\s?\\d+\\s?(?!${CURRENCY})\\p{L}+`, "giu"), " "));
   if (!amounts.length) return null;
   return { amounts, ...spanOf(own, amounts.map(Number)), currency: named(CURRENCIES, own) ?? named(CURRENCIES, whole), tax: /netto|brutto|\bnet\b|gross|vat/i.test(own) ? taxIn(own) : taxIn(whole), per: named(PERIODS, own) ?? named(PERIODS, whole) };
 }
@@ -51,17 +60,27 @@ const UNITS: [number, string][] = [
   [30, "miesi\\p{L}*|months?|monaten?"],
   [365, "lat|lata|rok\\p{L}*|years?|jahren?"],
 ];
-/** How long something takes, in days. Null without a unit: "5" says nothing. */
+const ALONE = "(?:(?:w|we|za|do|od|ciągu|jeden|jedna|jedną|jedno|trwa|in|a|an|one|within|up to|from|bis|ab) )*";
+/** "1 h 30 min" in hours. */
+const HOURS_AND_MINUTES = /(?<!\d)(\d{1,3})\s?(?:h|godz\p{L}*\.?|hours?)\s?(?:i |and )?(\d{1,2})\s?(?:min\p{L}*\.?)?(?=$|[^\p{L}\d])/giu;
+/** How long something takes, in days. Null for what is not understood: no unit, two units, a number in words. */
 export function timeIn(value: string): (Span & { unit: number }) | null {
-  const text = evened(value);
+  const text = evened(value).replace(HOURS_AND_MINUTES, (_, hours: string, rest: string) => `${Number(hours) * 60 + Number(rest)} min`);
+  if (VAGUE.test(text)) return null;
   for (const [unit, names] of UNITS) {
-    const found = new RegExp(`(?:(\\d+(?:[.,]\\d+)?)\\s?(?:(?:-|do|to|bis)\\s?(\\d+(?:[.,]\\d+)?)\\s?)?|(?<!\\p{L}))(?:${names})(?!\\p{L})`, "iu").exec(text);
-    if (!found) continue;
-    const numbers = [found[1], found[2]].flatMap((one) => (one ? [Number(one.replace(",", "."))] : []));
-    // "2011 roku" is a date.
-    if (unit === 365 && numbers.some((one) => one > 100)) return null;
-    const { low, high } = spanOf(text, numbers.length ? numbers : [1]);
-    return { unit, low: low && low * unit, high: high && high * unit };
+    const found = new RegExp(`(?<![\\p{L}\\d])(\\d+(?:[.,]\\d+)?)\\s?(?:(?:-|do|to|bis)\\s?(\\d+(?:[.,]\\d+)?)\\s?)?(?:${names})(?!\\p{L})`, "iu").exec(text);
+    if (found) {
+      const numbers = [found[1], found[2]].flatMap((one) => (one ? [Number(one.replace(",", "."))] : []));
+      // Another figure beside it makes it something else, and "2011 roku" is a date.
+      if (/\d/.test(text.replace(found[0], "")) || (unit === 365 && numbers.some((one) => one > 100))) return null;
+      const { low, high } = spanOf(text, numbers);
+      return { unit, low: low && low * unit, high: high && high * unit };
+    }
+    // "a week"; but "two weeks" is not one.
+    if (new RegExp(`^${ALONE}(?:${names})\\.?$`, "iu").test(text)) {
+      const { low, high } = spanOf(text, [unit]);
+      return { unit, low, high };
+    }
   }
   return null;
 }
@@ -86,8 +105,11 @@ export function hoursIn(value: string): Map<number | "any", string> | null {
     const [first, last] = [dayOf(from), to ? dayOf(to) : dayOf(from)];
     return { days: Array.from({ length: ((last - first + 7) % 7) + 1 }, (_, i) => (first + i) % 7) };
   });
-  // "9-17 pn-pt": the hours stand before their days.
-  if (parts[0]?.hours && parts.some(({ days }) => days)) parts = parts.toReversed();
+  // "9-17 pn-pt": the hours stand before their days. Where both orders meet, nobody can tell which belongs to which.
+  if (parts[0]?.hours && parts.some(({ days }) => days)) {
+    if (parts.at(-1)!.hours) return null;
+    parts = parts.toReversed();
+  }
   const found = new Map<number | "any", string>();
   let days: (number | "any")[] = [];
   let told = false;

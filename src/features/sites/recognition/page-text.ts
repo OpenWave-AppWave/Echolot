@@ -19,11 +19,12 @@ export function pageText(answer: Answer<"page_text">): PageText {
   const read = [...new Set(unmarked((item.page_as_markdown ?? "").slice(0, MOST_CHARACTERS)).map(evened).filter(Boolean))];
   const joined = read.join("\n");
   const lines = new Set(read);
+  const numbers = new Set(numbersIn(joined));
   let left = MOST_CHARACTERS - joined.length;
   for (const line of textsIn(item.page_content).map(evened)) {
-    // A part of a longer line is left out, unless it has a number the longer one has not: "200" is not in "1 200".
+    // A part of a longer line is left out, unless it has a number that stands in none: "200" is not in "1 200".
     if (!line || lines.has(line) || (left -= line.length) < 0) continue;
-    if (!joined.includes(line) || (/\d/.test(line) && !read.some((one) => one.includes(line) && numbersIn(line).every((number) => numbersIn(one).includes(number))))) lines.add(line);
+    if (!joined.includes(line) || numbersIn(line).some((number) => !numbers.has(number))) lines.add(line);
   }
   const text = [...lines].join("\n");
   const words = wordCount(text);

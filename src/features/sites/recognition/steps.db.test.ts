@@ -241,10 +241,11 @@ describe("[F0.1] a second recognition", () => {
     const [one] = await factsOf(siteId);
     const gone = { siteId, source: "site" as const, pageId: one.pageId, pageReadingId: one.pageReadingId, type: "number" as const };
     const [old] = await db.insert(fact).values({ ...gone, value: "12 lat", quote: "Mamy 12 lat doświadczenia." }).returning();
-    const [kept] = await db.insert(fact).values({ ...gone, value: "13 osób", quote: "Pracuje tu 13 osób.", confirmedAt: new Date() }).returning();
+    // The page has another price for it now: one price, and one confirmed that is gone, are not two prices.
+    const [kept] = await db.insert(fact).values({ ...gone, type: "price", subject: "Przegląd ekspresu", value: "70 zł brutto", quote: "Przegląd ekspresu kosztuje 70 zł brutto.", confirmedAt: new Date() }).returning();
     const runId = await again(siteId);
     const open = (await factsOf(siteId)).map(({ id }) => id);
     expect([open.includes(old.id), open.includes(kept.id)]).toEqual([false, true]);
-    expect((await db.select().from(finding).where(eq(finding.runId, runId))).map(({ code }) => code)).toContain("confirmed_fact_gone");
+    expect((await db.select().from(finding).where(eq(finding.runId, runId))).map(({ code, details }) => `${code} ${(details as { subject: string }).subject}`).sort()).toEqual(["confirmed_fact_gone Przegląd ekspresu", "price_differs Naprawa ekspresu"]);
   });
 });

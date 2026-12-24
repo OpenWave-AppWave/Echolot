@@ -48,7 +48,8 @@ export async function registerOf(siteId: string) {
     findings,
     read,
     all: readings.length,
-    questions: ownerQuestions(facts, read > 0 && read === readings.length),
+    // What the owner has said is not what the website says.
+    questions: ownerQuestions(facts.filter(({ source }) => source === "site"), read > 0 && read === readings.length),
   };
 }
 

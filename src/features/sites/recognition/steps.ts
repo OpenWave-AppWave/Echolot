@@ -53,7 +53,7 @@ const readHome: StepDefinition = {
     };
     const main = await read(first);
     const rows = main.index ? [] : main.addresses;
-    if (main.index) for (const address of main.addresses.filter((one) => one.length <= 2000 && siteAddress(one)?.host === site.host).slice(0, CHILD_SITEMAPS)) for (const row of (await read(address)).addresses) rows.push(row);
+    if (main.index) for (const address of main.addresses.filter((one) => siteAddress(one)?.host === site.host).slice(0, CHILD_SITEMAPS)) for (const row of (await read(address)).addresses) rows.push(row);
     const keptRobots = await packed(robots, "robots");
     const routes = chooseRoutes({ home: new URL(homePath, start).href, basePath: site.basePath, links: home ? linksOf(home.text, home.address) : [], sitemap: rows.slice(0, SITEMAP_ROWS) });
     return async (tx) => {
@@ -179,7 +179,9 @@ const buildRegister: StepDefinition = {
       for (const content of contents) await addFacts(tx, siteId, content, numbersLeft(sentencesOf(content.text), (await openFacts(tx, siteId)).filter((one) => one.pageId === content.page.id)), null);
 
       type Known = RegisterFact & { pageId: string; read: boolean };
+      const goneIds = new Set(gone.map(({ id }) => id));
       const facts = (await openFacts(tx, siteId))
+        .filter(({ id }) => !goneIds.has(id))
         .map((one): Known => ({ ...one, pageId: one.pageId!, address: all.find(({ id }) => id === one.pageId)?.address ?? null, read: standsNow(one) }))
         .sort((a, b) => Number(b.read) - Number(a.read) || (a.address ?? "").localeCompare(b.address ?? ""));
       type Side = { factId: string | null; value: string; address: string | null; /** Seen in this run. */ read: boolean };

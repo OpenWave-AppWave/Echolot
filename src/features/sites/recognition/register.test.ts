@@ -42,6 +42,7 @@ it("[W1.2] a value that is the end of a longer number is another value, also in 
   const page = "Logo od 1 200 zł netto.\nRealizacja 4,5 dni\nZadzwoń: +48 123 456 789";
   const kept = (type: Claim["type"], value: string, quote: string) => checkedClaims([claim({ type, value, quote, subject: null })], page).kept.length;
   expect([kept("price", "200 zł", "Logo od 1 200 zł netto."), kept("timeline", "5 dni", "Realizacja 4,5 dni"), kept("phone", "+48 123 456 7", "Zadzwoń: +48 123 456 789")]).toEqual([0, 0, 0]);
+  expect(checkedClaims([claim({ type: "price", subject: null, value: "3 500 zł", quote: "Konsultacje 3 500 zł" })], "Konsultacje 3\n500 zł").kept).toEqual([]);
   expect([kept("price", "1 200 zł", "Logo od 1 200 zł netto."), kept("timeline", "4,5 dni", "Realizacja 4,5 dni"), kept("phone", "123456789", "Zadzwoń: +48 123 456 789")]).toEqual([1, 1, 1]);
 });
 
@@ -53,7 +54,7 @@ it("says whether the structured data repeats a fact, looking where such a fact b
 });
 
 let ids = 0;
-const fact = (values: Partial<RegisterFact>): RegisterFact => ({ id: String(++ids), type: "price", subject: "Logo", value: "1200 zł", quote: null, source: "site", address: "/", confirmedAt: null, ...values });
+const fact = (values: Partial<RegisterFact>): RegisterFact => ({ id: String(++ids), type: "price", subject: "Logo", value: "1200 zł", quote: `${values.subject ?? "Logo"} ${values.value ?? "1200 zł"}`, source: "site", address: "/", confirmedAt: null, ...values });
 const codes = (...facts: Partial<RegisterFact>[]) => contradictions(facts.map(fact)).map(({ code }) => code);
 
 describe("[W1.3] contradictions", () => {
@@ -93,10 +94,27 @@ describe("[W1.3] contradictions", () => {
     expect([time("2 tygodnie", "14 dni"), time("do 3 tygodni", "2 tygodnie"), time("10 dni roboczych", "2 tygodnie"), time("5", "7 dni")]).toEqual([[], [], [], []]);
     expect([timeIn("5-7 dni"), timeIn("2011 roku"), timeIn("tydzień")?.low]).toEqual([{ unit: 1, low: 5, high: 7 }, null, 7]);
   });
+  it("do not compare a time or price they do not understand", () => {
+    const pair = (type: "timeline" | "price", ...values: string[]) => codes(...values.map((value, i) => ({ type, value, address: `/${i}` })));
+    for (const [a, b] of [["dwa tygodnie", "2 tygodnie"], ["two weeks", "2 weeks"], ["pół roku", "6 miesięcy"], ["kilka dni", "3 dni"], ["1 h 30 min", "90 min"], ["1 godz. 30 min", "1,5 godziny"], ["1h30", "90 min"], ["od 3 dni do 2 tygodni", "10 dni"], ["ponad 2 tygodnie", "3 tygodnie"]]) expect(pair("timeline", a, b), a).toEqual([]);
+    expect(pair("timeline", "1 godzina 30 minut", "2 godziny 30 minut")).toEqual(["time_differs"]);
+    for (const [a, b] of [["2 tys. zł", "2000 zł"], ["5k PLN", "5000 zł"], ["około 200 zł", "210 zł"], ["1000 zł netto (1230 zł brutto)", "1000 zł netto"], ["200 zł (60 min)", "200 zł"]]) expect(pair("price", a, b), a).toEqual([]);
+    expect(pair("price", "ponad 200 zł", "300 zł")).toEqual(["price_to_check"]);
+    expect(codes({ value: "200 zł", quote: "Logo od 200 zł" }, { value: "300 zł", quote: "Logo 300 zł", address: "/b" })).toEqual(["price_to_check"]);
+  });
+  it("do not take variants of one service for two answers, wherever the variant is named", () => {
+    const rows = (type: "timeline" | "price", ...quotes: [string, string][]) => codes(...quotes.map(([quote, value]) => ({ type, subject: "Strzyżenie", value, quote })));
+    expect(rows("price", ["Męskie strzyżenie 80 zł", "80 zł"], ["Damskie strzyżenie 120 zł", "120 zł"])).toEqual([]);
+    expect(rows("price", ["Mini 300 zł", "300 zł"], ["Standard 600 zł", "600 zł"])).toEqual([]);
+    expect(rows("price", ["300 zł", "300 zł"], ["600 zł", "600 zł"])).toEqual(["price_to_check"]);
+    expect(rows("timeline", ["Strzyżenie krótkie | 45 min", "45 min"], ["Strzyżenie długie | 60 min", "60 min"])).toEqual([]);
+    expect(rows("timeline", ["Strzyżenie trwa 45 min, z modelowaniem 60 min", "45 min"], ["Strzyżenie trwa 45 min, z modelowaniem 60 min", "60 min"])).toEqual([]);
+  });
   it("compare opening hours day by day", () => {
     const hours = (...values: (string | [string, string])[]) => codes(...values.map((one) => ({ type: "hours" as const, subject: Array.isArray(one) ? one[0] : null, value: Array.isArray(one) ? one[1] : one })));
     expect([hours("pn-pt 9-17", "pn.–pt. 9:00–17:00"), hours("pn-pt 9-17", "sob. 10-14"), hours(["Sobota", "10-14"], ["pn-pt", "9-17"]), hours("Mon-Fri 9 am - 5 pm", "pn-pt 9-17")]).toEqual([[], [], [], []]);
     expect([hours("pn-pt 9-17", "pn-pt 8-16"), hours("pn-sob 9-17", "sobota nieczynne")]).toEqual([["hours_differ"], ["hours_differ"]]);
+    expect([hours("9-17 pn-pt, sob nieczynne", "pn-pt 9-17, sob nieczynne"), hoursIn("9-17 pn-pt, sob nieczynne")]).toEqual([[], null]);
     expect([...hoursIn("9-17 pn, śr")!.keys()].sort()).toEqual([0, 2]);
   });
   it("are two spellings of the name", () => {

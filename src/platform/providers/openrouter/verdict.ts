@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storable } from "@/lib/storable";
 import type { ModelCallState } from "@/platform/db/schema";
 import type { Received } from "@/platform/providers/http";
 import type { Model } from "./request";
@@ -101,9 +102,6 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
   if (choice.finish_reason === "content_filter") return failed("content_blocked", "end");
   return { state: "done", code: null, next: "give", answer, evidence: true };
 }
-
-/** A model may write a character that the database refuses, and the paid answer would be lost with it. */
-const storable = (_: string, value: unknown) => (typeof value === "string" ? value.replaceAll("\0", "").toWellFormed() : value);
 
 /** The text as the demanded result, or null when it is not one. */
 export function parseResult<T>(content: string | null, schema: z.ZodType<T>): { result: T } | null {

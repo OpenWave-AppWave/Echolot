@@ -127,7 +127,7 @@ it("[F0.1] [C1] what the owner says is a confirmed fact with its source and date
   await addFact(siteId, MEMBER, { type: "price", subject: "", value: "200 zł", source: "owner", reference: "email", sourceDate: "2026-12-20" });
   const { facts, questions } = await registerOf(siteId);
   expect(facts).toMatchObject([{ subject: null, value: "200 zł", source: "owner", reference: "email", confirmedBy: MEMBER, addresses: [] }]);
-  expect(questions.find(({ key }) => key === "prices")?.state).toBe("answered");
+  expect(questions.find(({ key }) => key === "prices")?.state).not.toBe("answered");
   expect(await confirmFact(siteId, MEMBER, facts[0].id)).toEqual({ ok: false, error: "fact_changed" });
   expect(await closeFact(crypto.randomUUID(), facts[0].id)).toEqual({ ok: false, error: "fact_changed" });
   expect(await closeFact(siteId, facts[0].id)).toEqual({ ok: true });

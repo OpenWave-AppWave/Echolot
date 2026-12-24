@@ -15,14 +15,19 @@ export const loose = (name: string) => folded(name).replace(/[^\p{L}\p{N}]/gu, "
 
 /** Whether words stand in the text, whole: "Lo" is not found in "Logo". The text is prepared once, for thousands of questions about one page. */
 export function wordsOf(text: string): (words: string) => boolean {
-  const hay = folded(text);
+  // Two lines that end and begin with a figure do not make one number.
+  const hay = folded(text.replace(/(\d)\n(?=\d)/g, "$1 | "));
   const sign = /[\p{L}\p{N}]/u;
+  const rest = /[\p{L}\p{N}]*/uy;
   return (words) => {
     const needle = folded(words);
     if (!needle) return false;
-    for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
+    for (let at = hay.indexOf(needle), next = 0; at >= 0; at = hay.indexOf(needle, next)) {
       const [before, after] = [hay[at - 1] ?? " ", hay[at + needle.length] ?? " "];
       if (!(sign.test(before) && sign.test(needle[0])) && !(sign.test(after) && sign.test(needle.at(-1)!))) return true;
+      // Nothing that begins with a letter or a figure begins inside a word, so the rest of this one is passed over.
+      rest.lastIndex = at;
+      next = Math.max(at + 1, sign.test(needle[0]) ? at + rest.exec(hay)![0].length : 0);
     }
     return false;
   };

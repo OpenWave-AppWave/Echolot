@@ -1149,7 +1149,6 @@
       "terms": "Jakie są warunki: zaliczka, gwarancja, umowa, rezygnacja?"
     },
     "more": "Strona podaje jeszcze {count, number}, są w rejestrze faktów.",
-    "missing": "Na stronie nie ma: {what}.",
-    "missingSoFar": "Na przeczytanych podstronach nie ma: {what}."
+    "missing": "Na przeczytanych podstronach nie ma: {what}."
   }
 }

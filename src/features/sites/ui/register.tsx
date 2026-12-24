@@ -21,7 +21,7 @@ export async function Register({ id }: { id: string }) {
   const said = ({ state, values, more, missing }: (typeof questions)[number]) => {
     if (state === "ask") return [];
     if (state !== "answered") return [state === "not_found" ? t("owner.notFound", { count: all }) : t("owner.notChecked", { read, all })];
-    return [t("owner.siteSays", { values: values.join("; ") }), more > 0 && t("owner.more", { count: more }), missing.length > 0 && t(read === all ? "owner.missing" : "owner.missingSoFar", { what: format.list(missing.map((type) => t(`register.types.${type}`))) })].filter((one) => one !== false);
+    return [t("owner.siteSays", { values: values.join("; ") }), more > 0 && t("owner.more", { count: more }), missing.length > 0 && t("owner.missing", { what: format.list(missing.map((type) => t(`register.types.${type}`))) })].filter((one) => one !== false);
   };
   const list = questions.map((one, i) => [`${i + 1}. ${t(`owner.questions.${one.key}`)}`, ...said(one).map((line) => `   ${line}`)].join("\n"));
   return (

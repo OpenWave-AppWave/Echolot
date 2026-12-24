@@ -1,3 +1,4 @@
+import { storable } from "@/lib/storable";
 import { READING_PROBLEMS } from "./problems";
 
 // What the app takes from the HTML of a page. Every pattern stops at the next tag, so a hostile page costs linear time.
@@ -44,7 +45,7 @@ export function structuredData(html: string): Record<string, unknown>[] {
   };
   for (const text of between(html, /<script\b[^<>]{0,500}application\/ld\+json[^<>]{0,500}>/gi, "</script")) {
     try {
-      walk(JSON.parse(text), 0);
+      walk(JSON.parse(text, storable), 0);
     } catch {}
   }
   return found;

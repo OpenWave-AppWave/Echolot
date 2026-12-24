@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { inStructuredData, numbersLeft } from "./claims";
 import { linksOf, platformOf, problemOf, structuredData, titleOf } from "./html";
 import { pageText } from "./page-text";
+import { contradictions, dataDiffers, ownerQuestions } from "./register";
 import { chooseRoutes, kindOf, sitemapOf, sitemapsIn } from "./routes";
 import { evened, numbersIn, sentencesOf, stands } from "./text";
 
@@ -107,5 +108,16 @@ it("hostile pages and sitemaps cost no more than their length", () => {
   expect(numbersLeft(lines, facts)).toEqual([]);
   const repeated = inStructuredData(Array.from({ length: 5000 }, (_, i) => ({ name: `a ${"x".repeat(900)} ${i}` })));
   for (const one of facts) repeated(one);
+  // Long runs of one figure, and a list of prices as long as the model may write.
+  ownerQuestions(Array.from({ length: 398 }, (_, i) => ({ type: "number" as const, subject: null, value: `${i}`.padStart(500, "7") })), true);
+  const ones = inStructuredData([{ a: `x${"1".repeat(199_000)}` }]);
+  for (let i = 1; i <= 600; i++) ones({ type: "number", value: "1".repeat(i) });
+  const price = (i: number) => ({ id: `${i}`, type: "price" as const, subject: "Usługa", value: `${i} zł`, quote: `Usługa ${"opis ".repeat(50)}${i} zł`, source: "site" as const, address: `/${i % 8}`, confirmedAt: null });
+  contradictions(Array.from({ length: 800 }, (_, i) => price(i)));
+  dataDiffers([{ name: "ź".repeat(1_000_000), offers: Array.from({ length: 80_000 }, (_, i) => ({ price: i, priceCurrency: "PLN" })) }], [price(1)]);
   expect(performance.now() - started).toBeLessThan(8000);
+});
+
+it("signs the database refuses do not get out of structured data", () => {
+  expect(structuredData('<script type="application/ld+json">{"telephone":"\\u0000500\\ud800"}</script>')).toEqual([{ telephone: "500\ufffd" }]);
 });
