@@ -18,7 +18,7 @@ type Format = Awaited<ReturnType<typeof getFormatter>>;
 const SHOWN = 10;
 
 /** What the pages of competitors that assistants cite have, beside one page of ours. */
-export function Comparison({ now: { content, firms }, nameOf, link, page, t, format }: { now: ContentNow; nameOf: (page: ContentPage) => string; link: (address: string) => string; /** The sheet of an own page. */ page: (address: string) => string; t: T; format: Format }) {
+export function Comparison({ now: { content, firms }, nameOf, link, page, headingLevel = 3, t, format }: { now: ContentNow; headingLevel?: 2 | 3; nameOf: (page: ContentPage) => string; link: (address: string) => string; /** The sheet of an own page. */ page: (address: string) => string; t: T; format: Format }) {
   const [ours] = sellingPages(content).filter(isRead).toSorted((a, b) => (b.card?.card.points ?? -1) - (a.card?.card.points ?? -1));
   const read = content.firms.filter(isRead);
   const unread = content.firms.filter((one) => !isRead(one));
@@ -26,7 +26,7 @@ export function Comparison({ now: { content, firms }, nameOf, link, page, t, for
   const yesNo = (value: boolean | null | undefined) => (value == null ? t("audit.noData") : t(value ? "audit.yes" : "audit.no"));
   const firmName = (one: CitedPage) => firms.get(one.firmId) ?? one.url;
   return (
-    <Panel variant="plain" headingLevel={3} title={t("audit.compare.title")} description={t("audit.compare.help")}>
+    <Panel variant="plain" headingLevel={headingLevel} title={t("audit.compare.title")} description={t("audit.compare.help")}>
       <div className="grid min-w-0 gap-3">
         {!content.firms.length && <p className="text-sm text-text-secondary">{t(!content.answers?.valid ? "audit.compare.noAnswers" : content.answers.read < content.answers.valid ? "audit.compare.partly" : "audit.compare.none")}</p>}
         {read.length > 0 && ours && (

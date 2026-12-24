@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { wrongStatements } from "@/features/answers/server";
+import { bankOf } from "@/features/questions/server";
+import { Report } from "@/features/score-report";
+import { openDisagreements } from "@/features/sites/server";
+import { requireMember } from "@/platform/auth/session";
+import { nextOf } from "../../next";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("report"))("title") };
+}
+
+export default async function ReportPage({ params }: { params: Promise<{ id: string; runId: string }> }) {
+  await requireMember();
+  const { id, runId } = await params;
+  // A correction by a member is counted in before the report is read.
+  await nextOf(id);
+  return <Report siteId={id} runId={runId} topicsOf={bankOf} joined={{ wrongStatements, openDisagreements }} />;
+}

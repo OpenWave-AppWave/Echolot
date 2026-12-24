@@ -1,0 +1,60 @@
+/* Paper: the content of the page alone, on white. The dark theme is taken off by the button that prints. */
+@page {
+  margin: 16mm 14mm;
+}
+@media print {
+  :root {
+    --background: transparent;
+    --card: transparent;
+    --elev-panel: none;
+  }
+  /* The marks of verdicts are drawn as backgrounds. */
+  * {
+    print-color-adjust: exact;
+  }
+  /* The frame of the app: its sidebar, its bar on a phone, the link that skips them, messages. */
+  aside,
+  header:has(~ #main),
+  a[href="#main"],
+  [role="region"]:has(> ol[tabindex="-1"]) {
+    display: none !important;
+  }
+  :has(> #main) {
+    display: block;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  p,
+  li,
+  blockquote {
+    orphans: 3;
+    widows: 3;
+  }
+  [data-slot="table-container"] {
+    overflow: visible;
+  }
+  thead {
+    display: table-header-group;
+    position: static !important;
+    break-inside: avoid;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  /* A chip that leads to another website is its address. */
+  a[target="_blank"][rel~="nofollow"] {
+    display: inline;
+    height: auto;
+    padding: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  a[target="_blank"][rel~="nofollow"] > * {
+    display: none;
+  }
+  a[target="_blank"][rel~="nofollow"]::after {
+    content: attr(href);
+  }
+}

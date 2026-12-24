@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { lastAnswered, reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
@@ -61,6 +61,17 @@ export async function resultOf(siteId: string) {
   };
 }
 export type SiteResult = Awaited<ReturnType<typeof resultOf>>;
+
+/** A point zero with the site it is of and the number of its questions; null for any other run and for a run of another site. */
+export async function pointZeroOf(siteId: string, runId: string) {
+  const [found] = await db
+    .select({ id: run.id, status: run.status, at: run.createdAt, questions: db.$count(question, eq(question.questionSetId, run.questionSetId)), site: { address: site.displayUrl, brand: site.brand, country: site.country, city: site.city, language: site.language, timeZone: site.timeZone } })
+    .from(run).innerJoin(site, eq(site.id, run.siteId))
+    .where(and(eq(run.id, runId), eq(run.siteId, siteId), eq(run.kind, "point_zero")));
+  return found ?? null;
+}
+/** What the plan of a report is made of: each task as it is now, without those that were dismissed or that nothing shows any more. */
+export const plannedTasks = (siteId: string) => db.select().from(task).where(and(eq(task.siteId, siteId), ne(task.state, "dismissed"), isNull(task.goneAt)));
 
 /** One task with all that happened to it and the facts a person confirmed; null when the site has no such task. */
 export async function taskOf(siteId: string, taskId: string) {

@@ -14,7 +14,7 @@ is compared with it.
 ## Project status
 
 Early development. The app reads a website, keeps a register of facts about the firm, puts together the questions its
-customers ask, asks them to AI assistants in a trial run, keeps every answer and shows who is recommended and which facts are wrong. It also checks whether their bots can read your website, whether search engines hold its current version, whether your firm shows up where customers search and whether your pages give a reason to cite them. A trial run ends with a score from 0 to 100, the stage that holds you back and at most three things to do now.
+customers ask, asks them to AI assistants, keeps every answer and shows who is recommended and which facts are wrong. It also checks whether their bots can read your website, whether search engines hold its current version, whether your firm shows up where customers search and whether your pages give a reason to cite them. Audit zero, measured once, ends with a score from 0 to 100, the stage that holds you back, at most three things to do now and a report that you can print or save as PDF.
 It does not compare measurements over time yet, so there is no reason to run it in production. Changes are on the [releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
 
 ## Run it locally
@@ -26,7 +26,7 @@ You need Docker, Node 24 or newer and pnpm 12 (through corepack).
 2. Run `docker compose up --build -d --wait`.
 3. Make your account: `docker compose exec web node cli.mjs create-member --email you@example.com --name "Your Name"`.
 4. Open <http://localhost:3004> and sign in. Connect DataForSEO and OpenRouter, then add a site: Echolot reads it, proposes
-   the profile of the firm for you to correct, lists its facts and contradictions, and proposes 15 to 20 questions to approve.
+   the profile of the firm for you to correct, lists its facts and contradictions, and proposes 15 to 20 questions to approve. "Approve and start audit zero" measures the starting point.
 
 Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md). Commands:
 [docs/reference/cli.md](docs/reference/cli.md). Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:

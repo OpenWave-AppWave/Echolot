@@ -31,6 +31,7 @@ export function flowText(row: FlowRow, words: Words): string {
     case "step": {
       const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
       if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: lateTime(row.at, words) });
+      if (row.missed) return t("runs.missed", { what: row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total }), reason: reasonText(t, row.code) });
       if (row.state === "done" && row.code) return t("runs.skipped", { what, reason: reasonText(t, row.code) });
       const counted = row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
       if (row.state === "attention" || row.code) return t(row.state === "attention" ? "runs.because" : row.held ? "runs.goesOn" : "runs.repeatLater", { what: counted, reason: reasonText(t, row.code) });

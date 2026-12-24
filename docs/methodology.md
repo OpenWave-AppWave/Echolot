@@ -218,6 +218,34 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   does. What the app cannot see it takes on your word and says so.
 - A task leaves the list only when its check came out fine. What could not be read keeps the task with its old date.
 
+## Audit zero and its report
+
+- Audit zero is measured once for a site, with the approved questions. Its result is point zero, which later results are
+  compared with. One that ended in part counts; only one that failed can be started again.
+- A trial run has a score and evidence, and proposes no tasks. Advice starts after audit zero. No trial is made after it.
+- The result begins with three sentences: how often assistants recommend the firm, with one quote; what stops the website;
+  and the first task. Code writes them. The quote stands word for word in a stored answer, a wrong statement first, and a
+  long one is cut at a word. The third sentence names the stage the task belongs to and promises no result.
+- Every figure of the report comes from that one run, whatever was measured later; a correction by a person is counted in.
+  The plan shows the tasks as they are on the day you open it, without the dismissed ones.
+- The plan has three horizons: up to 2 weeks for changes with a real impact and little work, up to 6 weeks for the rest,
+  and ongoing work such as reviews and places on other websites.
+- "What we did not check" is never empty. It lists the checks without a result and the access to ask for.
+
+## Where the assistants search
+
+The report says only what each maker documents about its own product (checked on 24 December 2026):
+
+- **ChatGPT:** OpenAI writes of "third-party search providers" and of its bot OAI-SearchBot. It names Bing only for ChatGPT
+  Enterprise and Edu. That the consumer app searches in Bing is not documented by OpenAI.
+- **AI Overviews and AI Mode:** the index of Google Search.
+- **Gemini:** Google Search, documented for answers through the API.
+- **Claude:** the list of Anthropic's subprocessors names Brave Search among others.
+- **Perplexity:** a crawler of its own.
+- **Microsoft Copilot for work:** Bing. Echolot does not ask Copilot.
+
+What holds for an API or a plan for companies is not taken as true of the consumer app.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

@@ -25,7 +25,7 @@ const AT_ONCE = 20;
 const LIST = "question-map";
 /** The address is typed by anybody: what it does not say well is as if it said nothing. */
 const SHOWN = z.object({ subject: z.enum(SUBJECTS).optional().catch(undefined), show: z.coerce.number().int().min(1).max(150).catch(1), topic: z.uuid().optional().catch(undefined), figure: z.enum(["questions_answered", "answers_vacant", "question_ours", "others_cited"]).optional().catch(undefined) });
-const MARK = { yes: "success", partly: "warning", no: "danger" } as const;
+export const MARK = { yes: "success", partly: "warning", no: "danger" } as const;
 
 type Row = MapRow & { quote: string | null; missing: string | null; page: string | null; task: { id: string; state: TaskState } | null };
 
@@ -116,7 +116,7 @@ export async function QuestionMap({ id, topics, search }: { id: string; topics: 
 
 /** A count says what it is counted from; a question nobody asked is "not measured", and an answer nobody read is no data. */
 const vacantText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasured") : !asked.vacant ? t("analysis.value.apart") : asked.vacant.of ? t("map.answers", asked.vacant) : t("audit.noData"));
-const oursText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasured") : asked.ours.of ? t("map.answers", asked.ours) : t("audit.noData"));
+export const oursText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasured") : asked.ours.of ? t("map.answers", asked.ours) : t("audit.noData"));
 
 const Meaning = ({ metric, t }: { metric: "answers_vacant" | "question_ours" | "others_cited" | "phrase_demand"; t: T }) => <span className="block text-xs text-muted-foreground">{t(`metrics.${metric}.what`)}</span>;
 

@@ -5,7 +5,7 @@ import { SiteFlow } from "./site-flow";
 import { sitePage } from "./site-parts";
 
 /** While something is measured the flow leads, and the result fills in under it. At rest the evidence of the stages follows. */
-export async function SiteOverview({ id, task, result, evidence }: { id: string; task: TaskStep; result: ReactNode; evidence: ReactNode }) {
+export async function SiteOverview({ id, task, start, result, evidence }: { id: string; task: TaskStep; start: ReactNode; result: ReactNode; evidence: ReactNode }) {
   const { site, rows, words: { t } } = await sitePage(id);
   // Every visit starts a look: the strip says so, and the page stays as it was.
   const runs = rows.filter((row) => (row.kind === "step" || row.kind === "run") && row.runKind !== "drift");
@@ -14,7 +14,7 @@ export async function SiteOverview({ id, task, result, evidence }: { id: string;
   const broke = runs.some((row) => row.state === "attention");
   return (
     <div className="grid min-w-0 gap-10">
-      <NextStep site={site} t={t} task={task} />
+      <NextStep site={site} t={t} task={task} start={start} />
       <BackgroundStrip id={id} />
       {(underWay || broke) && <SiteFlow id={id} />}
       {site.confirmedAt && result}

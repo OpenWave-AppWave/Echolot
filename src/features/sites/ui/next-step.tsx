@@ -1,28 +1,34 @@
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import type { SiteFlow } from "@/platform/runs/flow-data";
 import { nextStep } from "@/platform/runs/path";
+import type { ReactNode } from "react";
 import type { Words } from "./flow-text";
 import { sitePage } from "./site-parts";
 
 const STEP = { site: "addSite.stepConfirm", questions: "addSite.stepQuestions", audit: "addSite.stepAudit" } as const;
+/** Where audit zero is. One that ended without a score has no task either, so its report is what is left to see. */
+const AUDIT = { queued: "Runs", running: "Runs", waiting: "Runs", failed: "Failed", done: "NoScore", partial: "NoScore" } as const;
 
 /** The first thing to do now, or `nothing` once a measurement was scored and left none. Another feature knows the tasks, so the page hands it in. */
 export type TaskStep = { title: string; href: string; number: number; of: number } | "nothing" | null;
 
+/** `start`: the control that starts audit zero, on the pages that have it. */
+type Shown = { site: SiteFlow["site"]; t: Words["t"]; task?: TaskStep; quiet?: boolean; start?: ReactNode };
 /** Where a site is on its way, and the one button that goes on. `quiet`: on a page with an action of its own the button is a link. */
-export function NextStep({ site, t, task = null, quiet = false }: { site: SiteFlow["site"]; t: Words["t"]; task?: TaskStep; quiet?: boolean }) {
+export function NextStep({ site, t, task = null, quiet = false, start }: Shown) {
   const { key, number, of } = nextStep(site);
   if (key === "audit" && task === "nothing") return <p className="max-w-2xl text-sm" data-testid="next-step">{t("addSite.stepNothing")}</p>;
+  const audit = key === "audit" && site.pointZero ? AUDIT[site.pointZero.status] : null;
   // What was measured already gives work to do; until then the way of the site goes on.
   const isTask = key === "audit" && task !== null && task !== "nothing";
-  const said = isTask ? t("addSite.stepTask", { number: task.number, of: task.of, title: task.title }) : t(STEP[key], { number, of });
+  const said = isTask ? t("addSite.stepTask", { number: task.number, of: task.of, title: task.title }) : t(audit ? `addSite.stepAudit${audit}` : STEP[key], { number, of });
   if (quiet && key !== "site")
     return (
       <p className="max-w-2xl text-sm" data-testid="next-step">
         {said}{" "}
         <Link href={isTask ? task.href : `/sites/${site.id}`} className="underline underline-offset-4">
-          {t(isTask ? "addSite.openTask" : "addSite.seeNext")}
+          {isTask ? t("addSite.openTask", { number: task.number }) : t("addSite.seeNext")}
         </Link>
       </p>
     );
@@ -31,16 +37,11 @@ export function NextStep({ site, t, task = null, quiet = false }: { site: SiteFl
       <p className="max-w-2xl text-sm">{said}</p>
       {key !== "site" && !isTask && <p className="max-w-2xl text-sm text-text-secondary">{t("addSite.dataLater")}</p>}
       {isTask ? (
-        <Link href={task.href} className={buttonVariants()}>{t("addSite.openTask")}</Link>
+        <Link href={task.href} className={buttonVariants()}>{t("addSite.openTask", { number: task.number })}</Link>
+      ) : audit === "Runs" ? null : audit === "NoScore" ? (
+        <Link href={`/sites/${site.id}/runs/${site.pointZero!.id}`} className={buttonVariants()}>{t("addSite.seeReport")}</Link>
       ) : key === "audit" ? (
-        <>
-          <Button disabled aria-describedby="next-why">
-            {t("addSite.audit")}
-          </Button>
-          <p id="next-why" className="text-xs text-muted-foreground">
-            {t("addSite.auditWhy")}
-          </p>
-        </>
+        start ?? <Link href={`/sites/${site.id}`} className={buttonVariants()}>{t("addSite.audit")}</Link>
       ) : (
         <Link href={key === "site" ? `/sites/new?site=${site.id}` : `/sites/${site.id}/questions`} className={buttonVariants()}>
           {t(key === "site" ? "addSite.goOn" : "addSite.questions")}
@@ -51,7 +52,7 @@ export function NextStep({ site, t, task = null, quiet = false }: { site: SiteFl
 }
 
 /** The same on a page that another feature fills. */
-export async function SiteNextStep({ id, task }: { id: string; task: TaskStep }) {
+export async function SiteNextStep({ id, task, start }: { id: string; task: TaskStep; start: ReactNode }) {
   const { site, words } = await sitePage(id);
-  return <NextStep site={site} t={words.t} task={task} />;
+  return <NextStep site={site} t={words.t} task={task} start={start} />;
 }

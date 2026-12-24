@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { nextTask } from "@/features/score-report";
+import { nextTask, StartAudit } from "@/features/score-report";
 import { freshen } from "@/features/score-report/server";
+import { SiteNextStep } from "@/features/sites";
 import { lastRegister } from "@/features/sites/server";
 import { withoutQueryValues } from "@/platform/db/client";
 
@@ -11,3 +12,6 @@ export async function nextOf(siteId: string) {
   await withoutQueryValues(freshen(siteId, { registerOf: lastRegister }));
   return nextTask(siteId);
 }
+
+/** The next step on a page that another feature fills. */
+export const nextStepOf = async (siteId: string) => <SiteNextStep id={siteId} task={await nextOf(siteId)} start={<StartAudit siteId={siteId} />} />;

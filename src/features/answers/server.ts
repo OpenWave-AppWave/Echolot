@@ -1,3 +1,4 @@
+export { type Analysis, analysisOf } from "./analysis/page";
 export { saidIn } from "./analysis/checked";
 export { figure, vacancies } from "./analysis/figures";
 export { type AnswerNow, type Report, reportOf } from "./analysis/judged";

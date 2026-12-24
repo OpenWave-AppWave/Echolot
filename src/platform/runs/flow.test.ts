@@ -127,3 +127,11 @@ it("[E.3] a point zero that did not fail is not started again, nor is a trial on
   expect(again(run("partial", failed, "point_zero"), run("partial", failed), run("partial", failed, "recognition"))).toEqual([false, false, true]);
   expect(again(run("running", [step("ask")], "point_zero"))).toEqual([false]);
 });
+
+it("[E.3] what a point zero did not get asks nobody to act, and says what is missing", () => {
+  const steps = [step("ask", { status: "failed", errorCode: "no_balance" }), step("read", { status: "queued", startedAt: null })];
+  const rows = flowRows(facts({ runs: [run("partial", steps, "point_zero")] }), now);
+  expect(rows).toMatchObject([{ state: "done", missed: true, code: "no_balance" }]);
+  expect(needsPerson(rows)).toBeNull();
+  expect(needsPerson(flowRows(facts({ runs: [run("failed", steps, "point_zero")] }), now))).toMatchObject({ missed: false });
+});
