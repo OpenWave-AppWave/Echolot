@@ -12,7 +12,7 @@ import { citiesNamed, isOther } from "./market";
 import { isCountry, isLanguage, timeZoneOf } from "./places";
 import { proposalDates, type Proposals, proposalsOf } from "./proposal";
 import { needsJavaScript, readingsOf, usable, visited } from "./readings";
-import { kindOf } from "./routes";
+import { kindOf } from "@/lib/routes";
 
 export const MOST_PAGES = 8;
 export const MOST_FIRMS = 5;

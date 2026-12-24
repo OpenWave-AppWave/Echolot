@@ -1,5 +1,6 @@
-import type { PageKind } from "@/platform/db/schema";
-import type { Link } from "@/lib/html";
+import type { Link } from "./html";
+
+export type PageKind = "home" | "offer" | "about" | "pricing" | "post" | "other";
 
 /** How pages are called, in the languages of the first markets. Checked against the address and the text of the link. */
 const NAMES: [Exclude<PageKind, "home" | "other">, RegExp][] = [
