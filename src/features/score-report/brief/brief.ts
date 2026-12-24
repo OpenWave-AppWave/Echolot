@@ -1,5 +1,5 @@
 import { detailsIn } from "@/features/site-audit";
-import { loose } from "@/lib/text";
+import { disputesOf, isSameFact, type Version } from "../disputes";
 import { horizonsOf, HORIZONS } from "../horizons";
 import { TOPIC_CODE, REGISTER_CODES } from "../matters";
 import type { TaskRow } from "../read";
@@ -20,23 +20,13 @@ export type BriefSection = (typeof BRIEF_SECTIONS)[number];
 
 type Context = Words & { data: BriefData; text: BriefText; day: (date: Date) => string; facts: ReturnType<typeof sorted> };
 
-/** Kinds of facts of which a firm has one true version for one thing. */
-const SINGLE: BriefFact["type"][] = ["name", "address", "phone", "email", "hours", "price", "timeline"];
-const CONFLICTS: Record<string, BriefFact["type"]> = { price_differs: "price", price_to_check: "price", data_price_differs: "price", time_differs: "timeline", hours_differ: "hours", name_differs: "name", phone_differs: "phone", data_phone_differs: "phone" };
-const about = ({ type, subject }: BriefFact) => `${type} ${loose(subject ?? "")}`;
-
 /** Only a confirmed fact that nothing contradicts may be stated. All the others are questions to the owner. */
-function sorted({ facts, findings }: BriefData["register"]) {
-  const versions = Map.groupBy(facts, about);
-  const disagreements = findings.map(({ code: found, details }) => {
-    const { subject, sides } = details as { subject?: string | null; sides?: { factId?: string | null; value: string; address: string | null }[] };
-    return { code: found, subject: subject ?? null, sides: sides ?? [] };
-  });
-  const isDisputed = (fact: BriefFact) =>
-    disagreements.some(({ code: found, subject, sides }) => sides.some(({ factId }) => factId === fact.id) || (CONFLICTS[found] === fact.type && (!subject || loose(subject) === loose(fact.subject ?? "")) && sides.some(({ value }) => loose(value) === loose(fact.value))))
-    || (SINGLE.includes(fact.type) && new Set(versions.get(about(fact))!.map(({ value }) => loose(value))).size > 1);
-  const disputed = facts.filter(isDisputed);
-  return { stated: facts.filter((fact) => fact.confirmedAt && !disputed.includes(fact)), unconfirmed: facts.filter((fact) => !fact.confirmedAt && !disputed.includes(fact)), disputed, disagreements };
+function sorted(register: BriefData["register"]) {
+  const { disputes, gone, disputed } = disputesOf(register);
+  const free = register.facts.filter((fact) => !disputed.has(fact.id));
+  const stated = free.filter((fact) => fact.confirmedAt);
+  // The same thing written another way is not asked again.
+  return { stated, unconfirmed: free.filter((fact) => !fact.confirmedAt && !stated.some((one) => isSameFact(one, fact))), disputes, gone };
 }
 
 function sourceOf(fact: BriefFact, { text, day }: Context): { source: string; date: string } {
@@ -51,10 +41,10 @@ function sourceOf(fact: BriefFact, { text, day }: Context): { source: string; da
 const instructionOf = ({ site }: BriefData): Instruction => (site.platform === "nextjs" || site.platform === "wordpress" ? site.platform : "neutral");
 
 function header({ data, text, day }: Context) {
-  const { site, zero, today } = data;
+  const { site, zero, today, readLater } = data;
   return [
     `# ${text.title}`, "", `${site.brand ? `${code(site.brand)}, ` : ""}${code(site.address)}`, "",
-    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), "",
+    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), ...(readLater ? ["", text.readLater(day(readLater))] : []), "",
     ...text.howToRead.map((one) => `- ${one}`), `- ${text.platform[instructionOf(data)]}`,
   ];
 }
@@ -63,7 +53,7 @@ function facts(context: Context) {
   const { text, t, day, data, facts: { stated } } = context;
   return [
     `## 1. ${text.heading.facts}`, "",
-    ...(!stated.length ? [text.facts.none] : [text.facts.help(day(data.today)), "", ...table(text.facts.columns, stated.map((fact) => {
+    ...(!stated.length ? [data.register.facts.some((one) => one.confirmedAt) ? text.facts.allDisputed : text.facts.none] : [text.facts.help(day(data.today)), "", ...table(text.facts.columns, stated.map((fact) => {
       const { source, date } = sourceOf(fact, context);
       return [t(`register.types.${fact.type}`), fact.subject ? code(fact.subject) : "–", code(fact.value), source, date];
     }))]),
@@ -81,20 +71,22 @@ function guides({ data, t, format, facts: { stated } }: Context) {
 }
 
 function questions(context: Context) {
-  const { text, t, facts: { disputed, unconfirmed, disagreements }, data: { register } } = context;
-  const nameOf = (fact: Pick<BriefFact, "type" | "subject">) => `${t(`register.types.${fact.type}`)}${fact.subject ? `: ${code(fact.subject)}` : ""}`;
-  const said = (fact: BriefFact) => {
+  const { text, t, day, facts: { disputes, gone, unconfirmed }, data: { register } } = context;
+  const nameOf = ({ type, subject }: { type: BriefFact["type"] | null; subject: string | null }) => `${type ? t(`register.types.${type}`) : "–"}${subject ? `: ${code(subject)}` : ""}`;
+  const said = ({ value, address, fact }: Version) => {
+    if (!fact) return `${code(value)}${address ? ` (${code(address)})` : ""}`;
     const { source, date } = sourceOf(fact, context);
-    return `${code(fact.value)} (${fact.source === "site" ? `${source}, ${date}` : source}${fact.confirmedAt ? `; ${text.questions.confirmedByOwner}` : ""})`;
+    // A fact of the website says in its source when it was confirmed.
+    if (fact.source === "site") return `${code(value)} (${source}, ${date})`;
+    return `${code(value)} (${source}${fact.confirmedAt ? `; ${text.questions.confirmed(day(fact.confirmedAt))}` : ""})`;
   };
-  const groups = [...Map.groupBy(disputed, about).values()].map((same) => [`- ${text.questions.differs(nameOf(same[0]))}`, ...same.map((fact) => `  - ${said(fact)}`)]);
-  // Two versions that no fact of the register carries, such as a figure of the structured data alone.
-  const apart = disagreements.filter(({ sides }) => !sides.some(({ value }) => disputed.some((fact) => loose(fact.value) === loose(value))))
-    .map(({ code: found, subject, sides }) => [`- ${text.questions.differs(t(`register.codes.${found}`, { subject: subject ? code(subject) : "–" }))}`, ...sides.map(({ value, address }) => `  - ${code(value)}${address ? ` (${code(address)})` : ""}`)]);
+  const groups = disputes.flatMap((one) => [`- ${text.questions.differs(nameOf(one))}`, ...one.versions.map((version) => `  - ${said(version)}`)]);
+  const lost = gone.map((one) => `- ${nameOf(one.fact ?? { type: null, subject: null })}. ${said(one)}`);
   const missing = register.questions.filter(({ state }) => state !== "answered");
   const fromTasks = (guides(context) ?? []).flatMap(({ tasks: of }) => of).flatMap(({ guide, task }) => (guide.ask && task.state !== "done" ? [`- ${guide.ask.question} (${code(guide.place)})`] : []));
   const parts: [string, string[]][] = [
-    [text.questions.disagree, [...groups, ...apart].flat()],
+    [text.questions.disagree, groups],
+    [text.questions.gone, lost],
     [text.questions.unconfirmed, unconfirmed.map((fact) => `- ${nameOf(fact)}. ${text.questions.isItRight(code(fact.value), `${sourceOf(fact, context).source}, ${sourceOf(fact, context).date}`)}`)],
     [text.questions.missing, missing.map(({ key }) => `- ${text.questions.owner[key]}`)],
     [text.questions.tasks, [...new Set(fromTasks)]],
@@ -130,7 +122,7 @@ function queue(context: Context) {
           ]),
           "", `**${t("tasks.what")}**`, "", ...(guide.guess ? [`${text.queue.guess}: ${guide.guess}`, ""] : []), guide.what, "",
           ...(guide.today.length ? [`**${text.queue.values}**`, "", ...rows(guide.today).map((line) => line.slice(2)), ""] : []),
-          ...(guide.fresh.length ? [`**${text.queue.fresh}**`, "", ...rows(guide.fresh).map((line) => line.slice(2)), ""] : []),
+          ...(guide.fresh.length ? [`**${text.queue.fresh}**`, "", ...rows(guide.fresh.map(({ label, value, subject }) => ({ value, label: subject ? t("tasks.fresh", { name: code(subject) }) : label }))).map((line) => line.slice(2)), ""] : []),
           ...(guide.ask ? [`**${text.queue.ask}:** ${guide.ask.question}`, ""] : []),
           `**${t("tasks.where")}**`, "", ...guide.where.map((step, i) => `${i + 1}. ${step}`), "",
           `**${t("tasks.check")}**`, "", ...guide.check.map((one) => `- ${one}`), "",

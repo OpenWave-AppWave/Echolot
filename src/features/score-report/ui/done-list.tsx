@@ -14,7 +14,7 @@ export function DoneList({ rows, timeZone, t, format }: { rows: DoneRow[]; timeZ
         {rows.map((one) => (
           <li key={one.item} className="grid break-inside-avoid gap-1 border-b border-border py-2 [overflow-wrap:anywhere]">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{t(`report.done.item.${one.item}`)}</span><Badge variant={MARK[one.state]}>{t(`report.done.state.${one.state}`)}</Badge></p>
-            <p>{t(`report.done.note.${one.note}`, one.values)}</p>
+            <p className="max-w-2xl">{t(`report.done.note.${one.note}`, one.values)}</p>
             <p className="text-xs text-muted-foreground">{t(`report.done.asOf.${one.asOf}`, { when: format.dateTime(one.at, { dateStyle: "medium", timeZone }) })}</p>
           </li>
         ))}

@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, firm, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, firm, page, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { GET } from "@/app/api/sites/[id]/runs/[runId]/brief/route";
 import { nextTask, SiteResult } from "@/features/score-report";
@@ -297,4 +297,24 @@ it("shows the same report, result and next task after a cycle, whose answers are
   const [{ id: cycle }] = await db.insert(run).values({ siteId: id, kind: "cycle", status: "done", questionSetId: (await db.select().from(run).where(eq(run.id, runId)))[0].questionSetId }).returning();
   await db.insert(answer).values({ ...first, id: undefined, runId: cycle, text: "Polecam tylko Rywal.", answeredAt: new Date() });
   expect(await shown()).toEqual(before);
+});
+
+it("[C3] counts each fact once and compares them as the register does, in the brief and the report", async () => {
+  const { id, runId } = await measured();
+  const [home, offer] = await db.insert(page).values(["/", "/oferta"].map((address) => ({ siteId: id, address, kind: "offer" as const }))).returning();
+  const site = { siteId: id, source: "site" as const, confirmedAt: new Date(), quote: "Z cennika." };
+  const phone = { ...site, type: "phone" as const, value: "+48 123 000 111" };
+  await db.insert(fact).values([
+    { ...phone, pageId: home.id },
+    { ...phone, pageId: offer.id },
+    { ...site, type: "price", subject: "Naprawa", value: "1 500 zł brutto", pageId: home.id },
+    { ...site, type: "price", subject: "Naprawa", value: "1500 PLN brutto", pageId: offer.id },
+    { ...site, type: "price", subject: "Przegląd", value: "100 zł brutto", pageId: home.id },
+    { ...site, type: "price", subject: "Przegląd", value: "150 zł brutto", pageId: offer.id },
+  ]);
+  const [stated, asked] = (await (await brief(id, runId)).text()).split("## 2.");
+  // Written two ways is one price.
+  for (const value of ["1 500 zł brutto", "1500 PLN brutto", "+48 123 000 111"]) expect(stated).toContain(value);
+  expect(stated).not.toContain("150 zł");
+  for (const value of ["100 zł brutto", "150 zł brutto"]) expect(asked).toContain(value);
 });

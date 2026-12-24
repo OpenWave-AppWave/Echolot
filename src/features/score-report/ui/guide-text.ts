@@ -102,7 +102,7 @@ export function guideOf({ task, site, facts }: Pick<TaskNow, "task" | "site" | "
     guess: task.isGuess ? t("tasks.guessWhat") : null,
     what: t(of("what")),
     today: task.reasons.flatMap((one, i) => todayOf(one, words).map((each) => ({ ...each, key: `${each.key}-${i}` }))),
-    fresh: fresh.map(({ type, subject, value }) => ({ label: t("tasks.fresh", { name: subject ?? t(`register.types.${type}`) }), value })),
+    fresh: fresh.map(({ type, subject, value }) => ({ label: t("tasks.fresh", { name: subject ?? t(`register.types.${type}`) }), value, subject })),
     ask: needsAnswer ? { question: ask, help: t(question === "several" ? "tasks.askTwo" : question === "missing" ? "tasks.askHelp" : "tasks.askOpen") } : null,
     where: t(own ?? of("where")).split("\n"),
     /** Better steps exist, but nobody has said what the website is built with. */

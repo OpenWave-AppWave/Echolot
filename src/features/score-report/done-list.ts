@@ -6,7 +6,7 @@ export const DONE_ITEMS = ["register", "probe", "consistency_test", "reviews", "
 export type DoneState = "verified" | "not_verified" | "needs_access";
 export type DoneNote =
   | "register" | "register_unread" | "probe_ok" | "probe_flaws" | "probe_unknown" | "consistency_test" | "reviews" | "language" | "lighthouse" | "lighthouse_none"
-  | "indexing_old" | "indexing_ok" | "indexing_unknown" | "listing_read" | "listing_unread" | "monitoring" | "after_deploy" | "report";
+  | "indexing_missing" | "indexing_old" | "indexing_ok" | "indexing_unknown" | "listing_read" | "listing_missing" | "listing_map" | "listing_uncertain" | "listing_unread" | "monitoring" | "after_deploy" | "report";
 export type DoneRow = { item: (typeof DONE_ITEMS)[number]; state: DoneState; /** Whether it speaks of point zero or of today, and the date of that. */ asOf: "point_zero" | "today"; at: Date; note: DoneNote; values: Record<string, number> };
 
 export type DoneInput = {
@@ -16,14 +16,15 @@ export type DoneInput = {
   register: { confirmed: number; unconfirmed: number; disagreements: number } | null;
   /** The studied pages as point zero read them; null: it asked the website nothing. `null` inside: not known. */
   probe: { pages: number; enters: boolean | null; opens: boolean | null; same: boolean | null } | null;
-  /** The titles Google showed. */
-  titles: "good" | "wrong" | "unknown";
-  isListingRead: boolean;
+  /** The titles Google showed; missing: it did not show the website at all. */
+  titles: "good" | "wrong" | "missing" | "unknown";
+  /** `map`: seen on the map only. `uncertain`: nobody can tell whether there is one. */
+  listing: "read" | "missing" | "map" | "uncertain" | "unread";
   /** The lowest accessibility figure of the pages that were measured. */
   accessibility: number | null;
 };
 
-export function doneListOf({ zero, today, register, probe, titles, isListingRead, accessibility }: DoneInput): DoneRow[] {
+export function doneListOf({ zero, today, register, probe, titles, listing, accessibility }: DoneInput): DoneRow[] {
   const then = (item: DoneRow["item"], state: DoneState, note: DoneNote, values: Record<string, number> = {}): DoneRow => ({ item, state, asOf: "point_zero", at: zero.at, note, values });
   const now = (item: DoneRow["item"], state: DoneState, note: DoneNote, values: Record<string, number> = {}): DoneRow => ({ item, state, asOf: "today", at: today, note, values });
   const parts = probe ? [probe.enters, probe.opens, probe.same] : [];
@@ -36,8 +37,8 @@ export function doneListOf({ zero, today, register, probe, titles, isListingRead
     now("language", "not_verified", "language"),
     // "No drop" needs a figure from before, which point zero is the first to be.
     accessibility === null ? then("lighthouse", "not_verified", "lighthouse_none") : then("lighthouse", "not_verified", "lighthouse", { points: accessibility }),
-    then("indexing", "needs_access", titles === "wrong" ? "indexing_old" : titles === "good" ? "indexing_ok" : "indexing_unknown"),
-    then("listing", "needs_access", isListingRead ? "listing_read" : "listing_unread"),
+    then("indexing", "needs_access", titles === "missing" ? "indexing_missing" : titles === "wrong" ? "indexing_old" : titles === "good" ? "indexing_ok" : "indexing_unknown"),
+    then("listing", "needs_access", `listing_${listing}`),
     now("monitoring", "needs_access", "monitoring"),
     now("after_deploy", "not_verified", "after_deploy"),
     then("report", "verified", "report"),

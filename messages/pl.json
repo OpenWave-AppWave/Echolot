@@ -3655,7 +3655,7 @@
     "cameBack": "Tabela pokazuje, ile odpowiedzi wróciło.",
     "readLater": "Przeczytano je {when}, po punkcie zero, i porównano ze stroną z tego dnia.",
     "done": {
-      "title": "Definicja ukończenia z playbooka",
+      "title": "Definicja ukończenia całego projektu",
       "help": "Sprawdzone znaczy, że aplikacja widziała to sama. Reszta zostaje otwarta, także wtedy, gdy może być już zrobiona.",
       "state": {
         "verified": "Sprawdzone",
@@ -3682,21 +3682,25 @@
       "note": {
         "register": "W rejestrze: fakty potwierdzone {confirmed, number}, niepotwierdzone {unconfirmed, number}, otwarte rozbieżności {disagreements, number}. Nikt nie porównał z nim każdej liczby na stronie.",
         "register_unread": "Nikt jeszcze nie przeczytał faktów ze strony.",
-        "probe_ok": "Badane podstrony: {pages, number}. Każda wpuściła boty, otworzyła się i bez JavaScript mówiła to samo.",
-        "probe_flaws": "Na badanych podstronach bot został zatrzymany, któraś się nie otworzyła albo coś wymagało JavaScript.",
+        "probe_ok": "Badane podstrony: {pages, number}. Każda odpowiedziała na zapytania wysłane pod nazwami botów, otworzyła się i bez JavaScript mówiła to samo.",
+        "probe_flaws": "Na badanych podstronach zapytanie pod nazwą bota zostało bez odpowiedzi, któraś się nie otworzyła albo coś wymagało JavaScript.",
         "probe_unknown": "Nie każdą badaną podstronę udało się odczytać na oba sposoby albo pomiar był niepełny.",
         "consistency_test": "Aplikacja nie ma dostępu do kodu strony.",
         "reviews": "Aplikacja nie widzi przeglądów, które dzieją się poza nią.",
         "language": "Aplikacja nie uruchamia lintera językowego na stronie.",
         "lighthouse": "Najniższy zmierzony wynik dostępności: {points, number}. Żeby stwierdzić spadek wydajności, potrzebny jest wynik sprzed zmian.",
         "lighthouse_none": "Ten pomiar nie zapisał żadnego wyniku Lighthouse.",
+        "indexing_missing": "Google nie pokazał tej strony. IndexNow i Binga widać tylko z dostępem.",
         "indexing_old": "Google pokazuje nieaktualny tytuł. IndexNow i Binga widać tylko z dostępem.",
         "indexing_ok": "Tytuły w Google są aktualne. IndexNow i Binga widać tylko z dostępem.",
         "indexing_unknown": "IndexNow i Binga widać tylko z dostępem, a tytułów w Google nie dało się ocenić.",
         "listing_read": "Wizytówkę obejrzeliśmy z zewnątrz. Proces zbierania opinii może pokazać tylko właściciel.",
+        "listing_missing": "Nie znaleźliśmy wizytówki. Czy istnieje i jak zbierane są opinie, może powiedzieć tylko właściciel.",
+        "listing_map": "Wizytówkę widać na mapie Google, ale jej danych nie odczytaliśmy. Kategorię, usługi i zbieranie opinii może pokazać tylko właściciel.",
+        "listing_uncertain": "Nie dało się ustalić, czy firma ma wizytówkę. Może to powiedzieć i pokazać proces zbierania opinii tylko właściciel.",
         "listing_unread": "Wizytówki nie udało się odczytać.",
         "monitoring": "To ustawia się na kontach, do których aplikacja nie ma dostępu.",
-        "after_deploy": "Niesprawdzone, przyjdzie później.",
+        "after_deploy": "Przyjdzie później.",
         "report": "Ten raport wymienia, czego nie sprawdzono."
       }
     },

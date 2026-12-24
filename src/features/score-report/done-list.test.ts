@@ -3,7 +3,7 @@ import { DONE_ITEMS, type DoneInput, doneListOf } from "./done-list";
 
 const at = new Date("2026-12-01T10:00:00Z");
 const today = new Date("2026-12-24T10:00:00Z");
-const best: DoneInput = { zero: { at, status: "done" }, today, register: { confirmed: 5, unconfirmed: 0, disagreements: 0 }, probe: { pages: 3, enters: true, opens: true, same: true }, titles: "good", isListingRead: true, accessibility: 100 };
+const best: DoneInput = { zero: { at, status: "done" }, today, register: { confirmed: 5, unconfirmed: 0, disagreements: 0 }, probe: { pages: 3, enters: true, opens: true, same: true }, titles: "good", listing: "read", accessibility: 100 };
 const row = (given: Partial<DoneInput>, item: (typeof DONE_ITEMS)[number]) => doneListOf({ ...best, ...given }).find((one) => one.item === item)!;
 
 describe("[A.DoD] the definition of done of one site", () => {
@@ -34,7 +34,8 @@ describe("[A.DoD] the definition of done of one site", () => {
     expect(row({ register: null }, "register").note).toBe("register_unread");
     expect(row({ accessibility: null }, "lighthouse").note).toBe("lighthouse_none");
     expect(row({ titles: "wrong" }, "indexing").note).toBe("indexing_old");
+    expect(row({ titles: "missing" }, "indexing").note).toBe("indexing_missing");
     expect(row({ titles: "unknown" }, "indexing").note).toBe("indexing_unknown");
-    expect(row({ isListingRead: false }, "listing").note).toBe("listing_unread");
+    for (const listing of ["missing", "map", "uncertain", "unread"] as const) expect(row({ listing }, "listing").note).toBe(`listing_${listing}`);
   });
 });

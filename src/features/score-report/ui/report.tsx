@@ -18,6 +18,8 @@ import { UNDER_WAY } from "@/platform/db/schema";
 import { HORIZONS, horizonsOf } from "../horizons";
 import { notCheckedOf } from "../not-checked";
 import { doNow } from "../queue";
+import type { BriefDeps } from "../brief/data";
+import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { inOrder, type MapTopic } from "../question-map";
 import { mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
@@ -38,7 +40,7 @@ type Scored = NonNullable<Awaited<ReturnType<typeof scoredRun>>>;
  * The report of point zero, in the order it is read and printed. Every figure comes from this run, whatever was measured
  * later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
  */
-export async function Report({ siteId, runId, topicsOf, joined }: { siteId: string; runId: string; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] }) {
+export async function Report({ siteId, runId, topicsOf, joined }: { siteId: string; runId: string; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   if (!z.uuid().safeParse(siteId).success || !z.uuid().safeParse(runId).success) notFound();
   const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), withoutQueryValues(pointZeroOf(siteId, runId))]);
   if (!zero) notFound();
@@ -54,7 +56,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       </section>
     );
   const [data, scored, map, tasks, topics] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId))]);
-  const done = await withoutQueryValues(joined.openDisagreements(siteId).then((disagreements) => doneOf(siteId, zero, disagreements)));
+  const done = await withoutQueryValues(joined.openDisagreements(siteId).then(async (open) => doneOf(siteId, zero, open === null ? null : await registerFor(siteId, joined))));
   const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
   const [regions, languages] = (["region", "language"] as const).map((type) => new Intl.DisplayNames(locale, { type }));

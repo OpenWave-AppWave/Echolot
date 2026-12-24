@@ -36,7 +36,7 @@ exports[`[C3] [C12] the agent brief of a fixture site > has the section antiPatt
 `;
 
 exports[`[C3] [C12] the agent brief of a fixture site > has the section competitors as it was 1`] = `
-"## 5. Competitors the answers cite
+"## 5. Competitors the answers name or cite
 
 Names and addresses only. Do not copy their sentences or figures: every claim on this website has to be its own and true.
 
@@ -50,7 +50,8 @@ Confirmed facts that nothing contradicts, as of December 24, 2026.
 
 | Kind | About | Fact | Source | Date |
 | --- | --- | --- | --- | --- |
-| price | \`Projekt ogrodu\` | \`1 500 zł brutto\` | the owner: \`rozmowa\`, 2026-12-01 | 2026-12-01 |"
+| price | \`Projekt ogrodu\` | \`1 500 zł brutto\` | the owner: \`rozmowa\`, 2026-12-01 | 2026-12-01 |
+| phone | – | \`+48 123 000 111\` | the owner: \`rozmowa\`, 2026-12-01 | 2026-12-01 |"
 `;
 
 exports[`[C3] [C12] the agent brief of a fixture site > has the section header as it was 1`] = `
@@ -88,7 +89,7 @@ Besides the gaps below: no review by a person, no QA, and nothing in Bing Places
 - CMS of the website: Whether the content can be corrected there and what the plugins switch off.
 - Sheet of facts from the firm: Current prices, deadlines and terms, confirmed by the owner.
 
-### Definition of done of the playbook
+### Definition of done for the whole project
 
 - The register of facts covers every number on the website: **Not verified**. In the register: confirmed facts 2, unconfirmed 2, open disagreements 0. Nobody has held every number of the website against it. (Today, December 24, 2026)
 - Every studied page passes the probe and reads the same without JavaScript: **Not verified**. Not every studied page was read both ways, or the measurement was not complete. (Point zero, December 1, 2026)
@@ -99,7 +100,7 @@ Besides the gaps below: no review by a person, no QA, and nothing in Bing Places
 - IndexNow works, Bing and Google show the current titles: **Needs access**. IndexNow and Bing can only be seen with access, and the titles in Google could not be told. (Point zero, December 1, 2026)
 - Listing: right category, services, a process for collecting reviews: **Needs access**. The listing was not read. (Point zero, December 1, 2026)
 - Monitoring: prompts, sheet of figures, AI channel in GA4, uptime alert: **Needs access**. These are set up in accounts the app has no access to. (Today, December 24, 2026)
-- The first measurement after deployment is compared with point zero: **Not verified**. Not verified, comes later. (Today, December 24, 2026)
+- The first measurement after deployment is compared with point zero: **Not verified**. Comes later. (Today, December 24, 2026)
 - A final report says what was not checked: **Verified**. This report lists what was not checked. (Point zero, December 1, 2026)"
 `;
 
@@ -252,15 +253,10 @@ type Price = { service: string; name: string; from?: number; to?: number; curren
 exports[`[C3] [C12] the agent brief of a fixture site > has the section questions as it was 1`] = `
 "## 2. Questions to the owner
 
-### Versions that disagree
-
-- phone. Which version is right?
-  - \`+48 123 000 111\` (the owner: \`rozmowa\`, 2026-12-01; the owner confirmed this one)
-  - \`+48 123 000 222\` (\`/kontakt\`, December 1, 2026)
-
 ### To confirm: nobody has said that these are true
 
 - time: \`Projekt ogrodu\`. Is this right: \`do 14 dni\`? Source: \`/oferta\`, December 1, 2026.
+- phone. Is this right: \`+48 123 000 222\`? Source: \`/kontakt\`, December 1, 2026.
 
 ### Not found on the website
 
@@ -409,18 +405,14 @@ Potwierdzone fakty, którym nic nie przeczy, stan na 24 grudnia 2026.
 | Rodzaj | Dotyczy | Fakt | Źródło | Data |
 | --- | --- | --- | --- | --- |
 | cena | \`Projekt ogrodu\` | \`1 500 zł brutto\` | właściciel: \`rozmowa\`, 2026-12-01 | 2026-12-01 |
+| telefon | – | \`+48 123 000 111\` | właściciel: \`rozmowa\`, 2026-12-01 | 2026-12-01 |
 
 ## 2. Pytania do właściciela
-
-### Wersje, które się nie zgadzają
-
-- telefon. Która wersja jest prawdziwa?
-  - \`+48 123 000 111\` (właściciel: \`rozmowa\`, 2026-12-01; tę wersję potwierdził właściciel)
-  - \`+48 123 000 222\` (\`/kontakt\`, 1 grudnia 2026)
 
 ### Do potwierdzenia: nikt nie powiedział, że to prawda
 
 - czas: \`Projekt ogrodu\`. Czy to prawda: \`do 14 dni\`? Źródło: \`/oferta\`, 1 grudnia 2026.
+- telefon. Czy to prawda: \`+48 123 000 222\`? Źródło: \`/kontakt\`, 1 grudnia 2026.
 
 ### Nie znaleźliśmy na stronie
 
@@ -558,7 +550,7 @@ Punkty w punkcie zero: 1 z 3.
   - Podstrony: \`/\`
 - Zakaz pokazywania w wynikach (noindex): Nie znaleźliśmy problemu
 
-## 5. Konkurenci cytowani w odpowiedziach
+## 5. Konkurenci wymieniani albo cytowani w odpowiedziach
 
 Tylko nazwy i adresy. Nie przepisuj ich zdań ani liczb: każde twierdzenie na tej stronie ma być własne i prawdziwe.
 
@@ -745,7 +737,7 @@ Poza lukami poniżej: aplikacja nie wykonała ani nie sprawdziła przeglądu prz
 - CMS strony: Czy da się tam poprawić treść i co wyłączają wtyczki.
 - Arkusz faktów od firmy: Aktualne ceny, terminy i warunki, potwierdzone przez właściciela.
 
-### Definicja ukończenia z playbooka
+### Definicja ukończenia całego projektu
 
 - Rejestr faktów pokrywa każdą liczbę na stronie: **Niesprawdzone**. W rejestrze: fakty potwierdzone 2, niepotwierdzone 2, otwarte rozbieżności 0. Nikt nie porównał z nim każdej liczby na stronie. (Stan na dziś, 24 grudnia 2026)
 - Każda badana podstrona przechodzi sondę i bez JavaScript mówi to samo: **Niesprawdzone**. Nie każdą badaną podstronę udało się odczytać na oba sposoby albo pomiar był niepełny. (Punkt zero, 1 grudnia 2026)
@@ -756,7 +748,7 @@ Poza lukami poniżej: aplikacja nie wykonała ani nie sprawdziła przeglądu prz
 - IndexNow działa, Bing i Google pokazują aktualne tytuły: **Wymaga dostępu**. IndexNow i Binga widać tylko z dostępem, a tytułów w Google nie dało się ocenić. (Punkt zero, 1 grudnia 2026)
 - Wizytówka: właściwa kategoria, usługi, proces zbierania opinii: **Wymaga dostępu**. Wizytówki nie udało się odczytać. (Punkt zero, 1 grudnia 2026)
 - Monitoring: pytania, arkusz liczb, kanał AI w GA4, alert o dostępności: **Wymaga dostępu**. To ustawia się na kontach, do których aplikacja nie ma dostępu. (Stan na dziś, 24 grudnia 2026)
-- Pierwszy pomiar po wdrożeniu porównany z punktem zero: **Niesprawdzone**. Niesprawdzone, przyjdzie później. (Stan na dziś, 24 grudnia 2026)
+- Pierwszy pomiar po wdrożeniu porównany z punktem zero: **Niesprawdzone**. Przyjdzie później. (Stan na dziś, 24 grudnia 2026)
 - Raport końcowy mówi, czego nie sprawdzono: **Sprawdzone**. Ten raport wymienia, czego nie sprawdzono. (Punkt zero, 1 grudnia 2026)
 "
 `;
