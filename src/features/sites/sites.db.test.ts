@@ -65,6 +65,7 @@ async function fullSite(host: string) {
   const [reading] = await db.insert(pageReading).values({ siteId, runId: started.runId, pageId: address.id, address: "/", how: "html", at: new Date(), rawResponseId: raw.id }).returning();
   await db.insert(fact).values({ siteId, type: "price", value: "1200", source: "site", quote: "From 1200", pageId: address.id, pageReadingId: reading.id });
   await db.insert(siteProbe).values({ siteId, runId: started.runId, pageId: address.id, kind: "page", address: "/", rawResponseId: raw.id, at: new Date() });
+  await db.insert(siteProbe).values({ siteId, runId: started.runId, firmId: rival.id, kind: "firm_page", address: "https://rival.example/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProposal).values({ siteId, field: "profile", value: {}, runId: started.runId });
   return { siteId, runId: started.runId };
 }

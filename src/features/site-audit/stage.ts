@@ -1,6 +1,6 @@
 import { and, desc, eq, exists, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { page, run, site, siteChange, siteProbe } from "@/platform/db/schema";
+import { page, run, site, SITE_KINDS, siteChange, siteProbe } from "@/platform/db/schema";
 import { BOTS, type Check, checksOf, closedTo, verdictOf } from "./checks";
 import { materialOf } from "./material";
 
@@ -11,7 +11,7 @@ const STRENGTHS: Check["strength"][] = ["strong", "medium", "cheap"];
 
 /** Stage 3 as the last measurement that has ended left it, judged now from what it stored. */
 export async function stageNow(siteId: string) {
-  const probes = db.select().from(siteProbe).where(eq(siteProbe.runId, run.id));
+  const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), inArray(siteProbe.kind, SITE_KINDS)));
   const [[about], [last], changes] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, createdAt: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), ne(run.kind, "drift"), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
