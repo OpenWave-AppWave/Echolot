@@ -152,21 +152,25 @@ it("while 100 tasks wait at the provider, another run takes no longer", async ()
     expect((await stateOf(runId)).status).toBe("done");
     return performance.now() - start;
   };
-  const fastest = async (beside = async () => {}) => {
-    const times: number[] = [];
-    for (let i = 0; i < 5; i++) times.push((await Promise.all([timed(), beside()]))[0]);
-    return Math.min(...times);
-  };
   await timed();
-  const alone = await fastest();
   const { runId } = await queued();
-  fake.control({ hold: true });
+  // The provider is slow to answer the round, so that anything the round held would be held for that long.
+  fake.control({ hold: true, slowFreeMs: 2000 });
   await execute(runId, asking(100));
-  // A round of the worker beside every run; the worker itself has one in 30 s.
-  const beside = await fastest(collectOrders);
+  const [alone, beside]: number[][] = [[], []];
+  // By turns, so that a machine that gets slower meanwhile slows both down.
+  for (let i = 0; i < 5; i++) {
+    alone.push(await timed());
+    let over = false;
+    const round = collectOrders().then(() => (over = true));
+    beside.push(await timed());
+    // It really ran beside: a run that waited for the round would end after it.
+    expect(over).toBe(false);
+    await round;
+  }
   expect(await stateOf(runId)).toMatchObject({ status: "running", done: 0 });
   // The fastest of five: what the machine does meanwhile only makes one slower. 20 % is the limit.
-  expect(beside).toBeLessThan(alone * 1.2);
+  expect(Math.min(...beside)).toBeLessThan(Math.min(...alone) * 1.2);
 });
 
 describe("when the provider fails", () => {

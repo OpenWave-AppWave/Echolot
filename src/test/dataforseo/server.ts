@@ -23,7 +23,7 @@ export type Behaviour = {
   raw?: { status: number; text: string } | { zerosMb: number };
   redirect?: string;
   slowMs?: number;
-  /** The same for the free questions, such as the balance. */
+  /** The same for the free questions: the balance and the lists of tasks. */
   slowFreeMs?: number;
   once?: boolean;
   /** The list of tasks does not show tags, or nothing at all. */
@@ -115,7 +115,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
 
     const route = path.replace(/^v3\//, "");
     const posted = (text ? JSON.parse(text) : [{}]) as Record<string, unknown>[];
-    if (behaviour.slowFreeMs && route === "appendix/user_data") await new Promise((done) => setTimeout(done, behaviour.slowFreeMs));
+    if (behaviour.slowFreeMs && /^appendix\/user_data$|\/(id_list|tasks_ready)$/.test(route)) await new Promise((done) => setTimeout(done, behaviour.slowFreeMs));
     if (route === "appendix/user_data") return behaviour.breaks === "silent" ? undefined : free([{ login, money: { total: 100, balance } }]);
     if (route.endsWith("/id_list")) {
       log.push({ path: route, tags: [] });
