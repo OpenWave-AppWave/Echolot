@@ -5,13 +5,13 @@ import type { SourceType } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { mentionData, run, runStep, sourceDomain } from "@/platform/db/schema";
 import { lastMeasured, type Measured } from "../reports";
-import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, vacancies } from "./figures";
+import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, partsOf, rankBasis, vacancies } from "./figures";
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
 
-/** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. */
-export type Value = { state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "few" | "none" | "apart" };
+/** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. `rank`: too few answers to speak of a place. `alone`: no competitor is saved to compare with. */
+export type Value = { state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "rank"; fraction: Fraction; cited: number; platforms: number } | { state: "few" | "none" | "apart" | "alone" };
 const ONLY: Partial<Record<FigureName, Side>> = { models_remember: "memory", own_cited: "searched", titles_fresh: "searched" };
 
 const LEAVES_OUT: Partial<Record<FigureName, AnswerNow["basket"]>> = { brand_presence: "brand", buying_presence: "buying", answers_recommended: "buying", answers_first: "buying" };
@@ -21,8 +21,13 @@ function valueOf(name: FigureName, side: Side, { answers, us }: Report, isZero: 
   const here = answers.filter(({ basis }) => sideOf(basis) === side);
   const fraction = figure(name, here, side);
   // Next to nobody a share is always the whole.
-  if (!fraction.of || (name === "share_of_voice" && !us.rivals.length)) return { state: "none" };
+  if (name === "share_of_voice" && !us.rivals.length) return { state: "alone" };
+  if (!fraction.of) return { state: "none" };
   if (needsRepetitions(name) && !isRepeated(name, here)) return { state: "few" };
+  if (name === "answers_first") {
+    const { isEnough, cited, platforms } = rankBasis(partsOf(name, here, side));
+    if (!isEnough) return { state: "rank", fraction, cited, platforms };
+  }
   // Counted from the stored answers each time, so that no correction leaves an old one behind.
   const noise = isZero ? noiseOf(name, here, side) : null;
   return { state: "known", fraction, noise: noise && noise.spread, decided: name === "facts_correct" ? here.flatMap(({ verdicts }) => verdicts).filter(({ verdict, decided }) => decided && verdict !== null && verdict !== "collision").length : 0, unclear: here.filter(({ basket, outcome }) => basket === LEAVES_OUT[name] && outcome.standing === "uncertain").length };
@@ -50,7 +55,7 @@ async function domainsOf({ answers, us }: Report) {
     const rival = us.rivals.find((one) => one.host && (host === one.host || host.endsWith(`.${one.host}`)))?.name ?? null;
     return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named: of.filter(({ one }) => one.outcome.standing === "ours").length, placed: of.filter(({ one }) => isPlaced(one)).length };
   }).sort((a, b) => b.answers - a.answers || a.host.localeCompare(b.host));
-  return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length } };
+  return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length }, /** The answers these are counted from, each with the domains it names. */ rows: buying.map((one) => ({ one, hosts: [...(one.outcome.cited ? [us.host] : []), ...new Set(one.sources.flatMap(({ cited, url, host }) => (cited && !isOwn(url, us.own) ? [host] : [])))] })) };
 }
 
 /** The newest answer of the provider's database to each part, whichever run asked. */

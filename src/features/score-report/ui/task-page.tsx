@@ -17,6 +17,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
 import type { Checked } from "../check";
 import { canLook, checkOf } from "../matters";
+import { placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
 import { foundName, guideOf, markdownOf, titleOf, type Words } from "./guide-text";
 import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
@@ -29,7 +30,8 @@ export async function taskTitle(siteId: string, taskId: string) {
   return now ? titleOf(now.task, t) : t("tasks.missingTitle");
 }
 
-const STATE = { open: "neutral", accepted: "info", done: "success", dismissed: "neutral" } as const;
+/** The colour of a state, always beside its word. */
+export const STATE = { open: "neutral", accepted: "info", done: "success", dismissed: "neutral" } as const;
 
 /** One task as a guide: why, what, where, check. `nextStep`: what to go on with once nothing is left to do here. */
 export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; taskId: string; nextStep: ReactNode }) {
@@ -40,6 +42,11 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
   const { task, site, decisions } = now;
   const words: Words = { t, format, timeZone: site.timeZone, language: site.language };
   const guide = guideOf(now, words);
+  /** The name of a page of this website, which opens its sheet; null for any other place. */
+  const pageName = (address: string) => {
+    const page = placeOf(address, site.host);
+    return page.startsWith("/") ? <Link href={`/sites/${siteId}/tasks/${taskId}?${new URLSearchParams({ page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link> : null;
+  };
   const isOpen = !task.goneAt && (task.state === "open" || task.state === "accepted");
   const act = { siteId, taskId, seen: decisions[0]?.id ?? null };
   const looks = task.reasons.some(canLook);
@@ -51,7 +58,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
         <div className="grid min-w-0 gap-2">
           <h2 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{guide.title}</h2>
           <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary [overflow-wrap:anywhere]">
-            <li className="text-foreground">{guide.place}</li>
+            <li className="text-foreground">{task.topicId ? guide.place : pageName(task.place) ?? guide.place}</li>
             <li>{task.stage ? t("tasks.stage", { stage: task.stage, name: t(`score.stage.${task.stage}`) }) : t("tasks.noStage")}</li>
             <li>{t(`tasks.impact.${task.impact}`)}</li>
             <li>{t(`tasks.effort.${task.effort}`)}</li>
@@ -81,7 +88,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{one.name}</span><Badge variant={one.isGuess ? "warning" : "neutral"}>{one.evidence}</Badge></p>
                   {one.what && <p className="max-w-2xl text-text-secondary">{one.what}</p>}
                 </div>
-                {(one.details.length > 0 || one.pages.length > 0) && <Facts items={[...one.details, ...(one.pages.length ? [{ key: "pages", label: t("audit.pagesTitle"), value: one.pages }] : [])].map(factOf)} />}
+                {(one.details.length > 0 || one.pages.length > 0) && <Facts items={[...one.details, ...(one.pages.length ? [{ key: "pages", label: t("audit.pagesTitle"), value: one.pages }] : [])].map((each) => ({ ...factOf(each), ...(each.key === "pages" && { value: <ul className="grid gap-1">{one.pages.map((address) => <li key={address}>{pageName(address) ?? address}</li>)}</ul> }) }))} />}
                 <p className="text-xs text-muted-foreground">{[one.measured, one.settles].filter(Boolean).join(". ")}</p>
               </li>
             ))}

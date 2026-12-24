@@ -62,10 +62,11 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
   );
 }
 
-export function Part({ title, children }: { title: string; children: ReactNode }) {
+export function Part({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   return (
     <section className="grid gap-2">
       <h3 className="text-sm font-medium">{title}</h3>
+      {help && <p className="text-xs text-muted-foreground">{help}</p>}
       {children}
     </section>
   );

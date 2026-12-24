@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
+import { Ledger } from "@/components/ledger";
 import { Figure, FigureRow } from "@/components/figure";
 import { LinkChip } from "@/components/link-chip";
 import { Panel } from "@/components/panel";
@@ -10,12 +11,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { withoutQueryValues } from "@/platform/db/client";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { AddressSheet } from "@/platform/shell/address-sheet";
+import { FigureLink, FigureSheet, type Metric } from "@/platform/shell/figure-sheet";
 import { CANDIDATE_CODES, INDEX_CODES, OPENED_BY, OUTSIDE_SETTLED_BY } from "../codes";
 import { FEWEST_PHRASES, kindIn, mainKind, type Place, placesOn, rangeOf, reviewsOf } from "../outside/checks";
 import type { Outside } from "../outside/material";
 import { outsideNow } from "../outside/stage";
-import { CheckSheet } from "./check-sheet";
-import { type AnyCheck, Checks, NotChecked, type T, Verdict } from "./stage-parts";
+import { CheckSheet, Part } from "./check-sheet";
+import { type AnyCheck, Checks, NotChecked, pageLink, type T, Verdict } from "./stage-parts";
 
 type Now = NonNullable<Awaited<ReturnType<typeof outsideNow>>>;
 type Format = Awaited<ReturnType<typeof getFormatter>>;
@@ -38,6 +40,7 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
     const query = new URLSearchParams([...(shown.all ? [["all", shown.all]] : []), ...Object.entries(to)]).toString();
     return `/sites/${id}${query ? `?${query}` : ""}`;
   };
+  const linkOf = pageLink(outside.us.site, address, t);
   const measured = t("audit.measured", { when: format.dateTime(run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }), run: t(`runs.kinds.${run.kind}`) });
   const nameOf = (code: AnyCheck["code"] | null) => (code ? t(`audit.checks.${code}.name`) : "");
   const missing = ({ code }: AnyCheck) => t(`audit.missing.${OPENED_BY[code as "links"] ?? "backlinks"}`);
@@ -61,22 +64,22 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
           <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
             <Verdict verdict={candidate.verdict} lead={{ works: t("audit.candidate.lead.works"), partial: t("audit.candidate.lead.partial", { first: nameOf(candidate.first) }), gap: t("audit.candidate.lead.gap", { first: nameOf(candidate.first) }), needs_access: "", none: t("audit.lead.none") }} testId="candidate-verdict" t={t} />
           </div>
-          <Headline now={now} places={places} t={t} format={format} />
+          <Headline now={now} places={places} opened={search.figure} address={address} t={t} format={format} />
         </Panel>
         <Phrases outside={outside} places={places} address={address} t={t} format={format} />
-        <Listing outside={outside} t={t} format={format} />
-        <Estimates now={now} t={t} format={format} />
+        <Listing outside={outside} address={address} t={t} format={format} />
+        <Estimates now={now} link={linkOf} address={address} t={t} format={format} />
         <Checks checks={candidate.checks} id={id} list="candidate-checks" stage={t("audit.candidate.title")} all="candidate" isAll={shown.all === "candidate"} address={address} verdict={candidate.verdict} help={t("audit.outsideHelp")} t={t} />
         <NotChecked checks={candidate.checks} address={address} always={(["listing", "profiles"] as const).map((key) => t(`audit.candidate.always.${key}`))} missing={missing} testId="candidate-not-checked" t={t} />
       </div>
       {check && (
         <AddressSheet key={check.code} id={check.code} list={list} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
-          <CheckSheet check={check} proof={check.rawId ? (proofs.get(check.rawId) ?? null) : null} missing={missing(check)} settledBy={t(`audit.settledBy.${OUTSIDE_SETTLED_BY[check.code] ?? "another_measurement"}`)} link={() => null} timeZone={timeZone} language={language} />
+          <CheckSheet check={check} proof={check.rawId ? (proofs.get(check.rawId) ?? null) : null} missing={missing(check)} settledBy={t(`audit.settledBy.${OUTSIDE_SETTLED_BY[check.code] ?? "another_measurement"}`)} link={linkOf} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}
       {!check && place && (
         <AddressSheet key={place.phrase} id={`phrase-${places.indexOf(place)}`} list={PHRASES} name={place.phrase} title={<span lang={language ?? undefined}>{place.phrase}</span>} about={place.at ? t("audit.phrase.about", { when: format.dateTime(place.at, { dateStyle: "long", timeStyle: "short", timeZone }) }) : t("audit.phrase.unread")} back={address({})}>
-          <PhraseSheet outside={outside} place={place} typeControl={typeControl} t={t} />
+          <PhraseSheet outside={outside} place={place} link={linkOf} typeControl={typeControl} t={t} />
         </AddressSheet>
       )}
     </>
@@ -84,20 +87,92 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
 }
 
 /** The four figures of the stage. Each says what it is counted from, and none is a zero where nothing was read. */
-function Headline({ now: { outside, candidate }, places, t, format }: { now: Now; places: Place[]; t: T; format: Format }) {
+function Headline({ now: { outside, candidate }, places, opened, address, t, format }: { now: Now; places: Place[]; opened: unknown; address: (to: Record<string, string>) => string; t: T; format: Format }) {
   const { timeZone } = outside.us.site;
   const day = (at: Date) => format.dateTime(at, { dateStyle: "medium", timeZone });
   const read = places.filter(({ got }) => got).length;
   const { listing, around, counted, median } = reviewsOf(outside);
   const { rank, clean } = outside;
   const isInactive = candidate.checks.find(({ code }) => code === "links")!.state === "access";
+  const times = places.flatMap(({ at }) => at?.getTime() ?? []);
+  const nothing = <p className="text-sm text-text-secondary">{t("audit.noData")}</p>;
+  const label = (text: string) => <span className="[overflow-wrap:anywhere]">{text}</span>;
+  const estimated = rank?.facts?.rank;
+  const medians = !around ? t("audit.candidate.medianNone") : median !== null ? t("audit.candidate.median", { median: format.number(median), count: counted }) : t(around.isWhole ? "audit.candidate.medianFew" : "audit.candidate.medianPart", { count: counted });
+  const domains = clean?.facts && !clean.isEmpty ? clean.facts : null;
+  const figures: { metric: Metric; value: string | null; note: string; of: string; at: Date | null | undefined; reference?: string; rows: ReactNode }[] = [
+    {
+      metric: "phrases_high",
+      value: read ? t("audit.of", { count: places.filter(({ isHit }) => isHit).length, all: places.length }) : null,
+      note: read ? t(read < FEWEST_PHRASES ? "audit.candidate.readFew" : "audit.candidate.readOf", { read, all: places.length, fewest: FEWEST_PHRASES }) : t("audit.noData"),
+      of: t("figure.phrases", { count: places.length }),
+      at: times.length ? new Date(Math.min(...times)) : null,
+      rows: places.length ? <Ledger rows={places.map((one) => ({ key: one.phrase, label: label(one.phrase), value: !one.got ? t("audit.noData") : [t(`audit.range.${rangeOf(one.rank)}`), ...(one.onMap ? [t("figure.onMap")] : [])].join(", ") }))} /> : nothing,
+    },
+    {
+      metric: "listing_reviews",
+      value: listing?.reviews == null ? null : format.number(listing.reviews),
+      note: listing ? medians : t("audit.noData"),
+      of: t("figure.listing"),
+      at: (outside.own ?? outside.named)?.at,
+      reference: medians,
+      rows: listing ? <Ledger rows={[{ key: "own", label: label(listing.title), value: listing.reviews === null ? t("audit.noData") : format.number(listing.reviews) }, ...(around?.reviews ?? []).toSorted((a, b) => b - a).map((reviews, i) => ({ key: `${i}`, label: t("figure.otherListing", { number: i + 1 }), value: format.number(reviews) }))]} /> : nothing,
+    },
+    {
+      metric: "phrases_estimated",
+      value: estimated ? format.number(estimated.first10) : null,
+      note: rank?.facts ? (estimated ? t("audit.candidate.estimate", { when: day(rank.at) }) : t("audit.candidate.unknownToLabs")) : t("audit.noData"),
+      of: estimated ? t("figure.phrases", { count: estimated.phrases }) : t("audit.noData"),
+      at: rank?.facts ? rank.at : null,
+      rows: estimated ? <Ledger rows={([["1–3", estimated.first3], ["1–10", estimated.first10], ["11–20", estimated.to20]] as const).map(([key, value]) => ({ key, label: t("figure.places", { range: key }), value: format.number(value) }))} /> : nothing,
+    },
+    {
+      metric: "linking_domains",
+      value: domains ? (domains.isWhole ? format.number(domains.domains) : t("audit.atLeast", { count: domains.domains })) : null,
+      note: isInactive ? t("audit.candidate.inactive") : clean?.facts ? (clean.isEmpty ? t("audit.candidate.unknownToLinks") : day(clean.at)) : t("audit.noData"),
+      of: t("figure.links"),
+      at: clean?.facts ? clean.at : null,
+      rows: domains?.first.length ? (
+        <>
+          <Ledger rows={domains.first.map(({ host, rank: points }) => ({ key: host, label: label(host), value: points === null ? t("audit.noData") : t("figure.rank", { points }) }))} />
+          {domains.domains > domains.first.length && <p className="text-sm text-text-secondary">{t("figure.more", { count: domains.domains - domains.first.length })}</p>}
+        </>
+      ) : domains ? <p className="text-sm">{t("audit.nothing")}</p> : nothing,
+    },
+  ];
+  const mentions = outside.mentions?.facts;
+  // These two stand further down, in the listing and among the estimates.
+  const others: typeof figures = [
+    {
+      metric: "listing_rating",
+      value: listing?.rating == null ? null : format.number(listing.rating),
+      note: "",
+      of: listing?.reviews == null ? t("audit.noData") : t("figure.reviews", { count: listing.reviews }),
+      at: (outside.own ?? outside.named)?.at,
+      rows: listing ? <Ledger rows={[{ key: "own", label: label(listing.title), value: listing.rating === null ? t("audit.noData") : format.number(listing.rating) }]} /> : nothing,
+    },
+    {
+      metric: "brand_mentions",
+      value: mentions?.count ? format.number(mentions.count) : null,
+      note: mentions && !mentions.count ? t("audit.estimates.noMentions") : "",
+      of: t("figure.texts"),
+      at: mentions ? outside.mentions!.at : null,
+      rows: mentions?.hosts.length ? (
+        <>
+          <Ledger rows={mentions.hosts.map(({ host, count }) => ({ key: host, label: label(host), value: format.number(count) }))} />
+          {mentions.count > mentions.hosts.reduce((sum, { count }) => sum + count, 0) && <p className="text-sm text-text-secondary">{t("figure.more", { count: mentions.count - mentions.hosts.reduce((sum, { count }) => sum + count, 0) })}</p>}
+        </>
+      ) : nothing,
+    },
+  ];
+  const shown = [...figures, ...others].find(({ metric }) => metric === opened);
   return (
-    <FigureRow className="mt-6">
-      <Figure label={t("metrics.phrases_high.name")} value={read ? t("audit.of", { count: places.filter(({ isHit }) => isHit).length, all: places.length }) : null} note={read ? t(read < FEWEST_PHRASES ? "audit.candidate.readFew" : "audit.candidate.readOf", { read, all: places.length, fewest: FEWEST_PHRASES }) : t("audit.noData")} />
-      <Figure label={t("metrics.listing_reviews.name")} value={listing?.reviews == null ? null : format.number(listing.reviews)} note={!listing ? t("audit.noData") : median !== null ? t("audit.candidate.median", { median: format.number(median), count: counted }) : around && !around.isWhole ? t("audit.candidate.medianPart") : around ? t("audit.candidate.medianFew", { count: counted }) : t("audit.candidate.medianNone")} />
-      <Figure label={t("metrics.phrases_estimated.name")} value={rank?.facts?.rank ? format.number(rank.facts.rank.first10) : null} note={rank?.facts ? (rank.facts.rank ? t("audit.candidate.estimate", { when: day(rank.at) }) : t("audit.candidate.unknownToLabs")) : t("audit.noData")} />
-      <Figure label={t("metrics.linking_domains.name")} value={clean?.facts && !clean.isEmpty ? (clean.facts.isWhole ? format.number(clean.facts.domains) : t("audit.atLeast", { count: clean.facts.domains })) : null} note={isInactive ? t("audit.candidate.inactive") : clean?.facts ? day(clean.at) : t("audit.noData")} />
-    </FigureRow>
+    <>
+      <FigureRow className="mt-6">
+        {figures.map(({ metric, value, note }) => <Figure key={metric} label={t(`metrics.${metric}.name`)} value={value} note={<>{note} <FigureLink metric={metric} href={address({ figure: metric })} /></>} />)}
+      </FigureRow>
+      {shown && <FigureSheet metric={shown.metric} value={shown.value} note={shown.reference || shown.note === t("audit.noData") ? undefined : shown.note} of={shown.of} measured={shown.at ? day(shown.at) : null} reference={shown.reference} back={address({})}>{shown.rows}</FigureSheet>}
+    </>
   );
 }
 
@@ -143,7 +218,7 @@ function Phrases({ outside, places, address, t, format }: { outside: Outside; pl
   );
 }
 
-function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, t }: { outside: Outside; place: Place; typeControl: TypeControl; t: T }) {
+function PhraseSheet({ outside, place: { got, rank, page, onMap }, link, typeControl, t }: { outside: Outside; place: Place; link: ReturnType<typeof pageLink>; typeControl: TypeControl; t: T }) {
   if (!got) return <p className="text-sm">{t("audit.phrase.unread")}</p>;
   const { language, host: ours } = outside.us.site;
   const names = (list: { title: string | null; host?: string | null }[] | null) => (list === null ? t("audit.noData") : list.length ? list.map(({ title, host }) => title ?? host).filter(Boolean).join(", ") : t("audit.nothing"));
@@ -155,7 +230,7 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, 
         items={[
           { key: "place", label: t("audit.phrase.place"), value: t(`audit.range.${rangeOf(rank)}`) },
           { key: "map", label: t("audit.phrase.map"), value: onMap === null ? t("audit.noData") : t(onMap ? "audit.gate.yes" : "audit.gate.no") },
-          ...(page ? [{ key: "page", label: t("audit.phrase.ourPage"), value: page, wide: true }] : []),
+          ...(page ? [{ key: "page", label: t("audit.phrase.ourPage"), value: <Link href={link(page)?.href ?? page} scroll={false} className="underline underline-offset-4">{page}</Link>, wide: true }] : []),
           { key: "main", label: t("audit.phrase.main"), value: kind ? t(`audit.resultKinds.${kind}`) : t("audit.phrase.mixed"), wide: true },
           { key: "maps", label: t("audit.phrase.inMap"), value: <span lang={language ?? undefined}>{names(got.maps)}</span>, wide: true },
         ]}
@@ -193,17 +268,7 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, 
   );
 }
 
-function Part({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-2">
-      <h3 className="text-sm font-medium">{title}</h3>
-      {help && <p className="text-xs text-muted-foreground">{help}</p>}
-      {children}
-    </section>
-  );
-}
-
-function Listing({ outside, t, format }: { outside: Outside; t: T; format: Format }) {
+function Listing({ outside, address, t, format }: { outside: Outside; address: (to: Record<string, string>) => string; t: T; format: Format }) {
   const { listing } = reviewsOf(outside);
   const isRead = !!outside.own?.facts || !!outside.named?.facts;
   const at = (outside.own ?? outside.named)?.at;
@@ -219,7 +284,7 @@ function Listing({ outside, t, format }: { outside: Outside; t: T; format: Forma
             { key: "address", label: t("audit.listingFields.address"), value: [listing.street, listing.city].filter(Boolean).join(", ") || none },
             { key: "phone", label: t("audit.listingFields.phone"), value: listing.phone ?? none },
             { key: "website", label: t("audit.listingFields.website"), value: listing.host ?? none },
-            { key: "rating", label: t("metrics.listing_rating.name"), value: listing.rating === null ? t("audit.noData") : format.number(listing.rating) },
+            { key: "rating", label: t("metrics.listing_rating.name"), value: <>{listing.rating === null ? t("audit.noData") : format.number(listing.rating)} <FigureLink metric="listing_rating" href={address({ figure: "listing_rating" })} /></> },
             { key: "hours", label: t("audit.listingFields.hours"), value: t(listing.hasHours ? "audit.yes" : "audit.no") },
             { key: "description", label: t("audit.listingFields.description"), value: t(listing.hasDescription ? "audit.yes" : "audit.no") },
           ]}
@@ -230,7 +295,7 @@ function Listing({ outside, t, format }: { outside: Outside; t: T; format: Forma
 }
 
 /** What the provider's databases say. All of it is an estimate, and it changes no verdict by itself. */
-function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t: T; format: Format }) {
+function Estimates({ now: { outside: m, candidate }, link, address, t, format }: { now: Now; address: (to: Record<string, string>) => string; link: ReturnType<typeof pageLink>; t: T; format: Format }) {
   const noData = t("audit.noData");
   const ours = m.us.site.host.replace(/:\d+$/, "");
   const isInactive = candidate.checks.find(({ code }) => code === "links")!.state === "access";
@@ -254,9 +319,9 @@ function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t:
         <Facts
           items={[
             { key: "ranges", label: t("audit.estimates.ranges"), value: rank ? t("audit.estimates.rangesValue", { first3: rank.first3, first10: rank.first10, to20: rank.to20 }) : m.rank?.facts ? t("audit.candidate.unknownToLabs") : noData, wide: true },
-            { key: "strongest", label: t("audit.estimates.strongest"), value: m.strongest?.facts?.pages.length ? lines(m.strongest.facts.pages.slice(0, 3).map(({ url, first10 }) => `${url}: ${number(first10)}`)) : noData, wide: true },
+            { key: "strongest", label: t("audit.estimates.strongest"), value: m.strongest?.facts?.pages.length ? <ul className="grid gap-1">{m.strongest.facts.pages.slice(0, 3).map(({ url, first10 }) => <li key={url}>{link(url) ? <Link href={link(url)!.href} scroll={false} className="underline underline-offset-4">{url}</Link> : url}: {number(first10)}</li>)}</ul> : noData, wide: true },
             { key: "traffic", label: t("audit.estimates.traffic"), value: each(m.traffic?.facts?.sites.map(({ host, months }) => ({ host, value: months.at(-1)?.visits ?? null }))), wide: true },
-            { key: "mentions", label: t("metrics.brand_mentions.name"), value: mentions?.count ? number(mentions.count) : m.mentions?.facts ? t("audit.estimates.noMentions") : noData },
+            { key: "mentions", label: t("metrics.brand_mentions.name"), value: <>{mentions?.count ? number(mentions.count) : m.mentions?.facts ? t("audit.estimates.noMentions") : noData} <FigureLink metric="brand_mentions" href={address({ figure: "brand_mentions" })} /></> },
             { key: "tone", label: t("audit.estimates.tone"), value: tone && tone.positive !== null && tone.negative !== null && tone.neutral !== null ? t("audit.estimates.toneValue", { positive: tone.positive, neutral: tone.neutral, negative: tone.negative }) : noData },
             { key: "trend", label: t("audit.estimates.trend"), value: months.length ? lines(months.map(({ month: one, count: many }) => `${month(one)}: ${number(many)}`)) : noData, wide: true },
             ...m.films.map(({ service, got }) => ({ key: `films ${service}`, label: t("audit.estimates.films", { service }), value: got.facts?.films.length ? lines(got.facts.films.slice(0, 3).map(({ title, channel }) => [title, channel].filter(Boolean).join(", ")), m.us.language) : got.facts ? t("audit.nothing") : noData, wide: true })),

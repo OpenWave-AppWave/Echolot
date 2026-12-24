@@ -36,8 +36,15 @@ it("[M.1] every figure of the answers is registered with its unit, source and rh
   const page = readFileSync("src/features/answers/analysis/figures.ts", "utf8");
   const figures = /FIGURES = \[([^\]]+)\]/.exec(page)![1].match(/\w+/g)!;
   expect(figures.length).toBeGreaterThan(8);
-  for (const name of [...figures, "domain_answers", "domain_named", "own_found", "answers_noise", "database_mentions"]) expect(METRICS).toHaveProperty(name);
+  for (const name of [...figures, "domain_answers", "domain_named", "own_found", "answers_noise", "database_mentions", "question_ours", "others_cited", "page_cited", "page_found", "page_in_google"]) expect(METRICS).toHaveProperty(name);
   for (const metric of Object.values(METRICS)) expect(metric).toMatchObject({ unit: expect.any(String), source: expect.any(String), rhythm: expect.any(String) });
+});
+
+it("[M.3] every unit and source a figure can have is said in words", () => {
+  for (const { unit, source } of Object.values(METRICS)) {
+    expect(en.figure.units, unit).toHaveProperty(unit);
+    expect(en.figure.sources, source).toHaveProperty(source);
+  }
 });
 
 it("every reason a provider or a step can give has a text", () => {

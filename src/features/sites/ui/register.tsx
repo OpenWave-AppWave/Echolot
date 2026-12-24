@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
-import { LinkChip } from "@/components/link-chip";
 import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
@@ -17,7 +17,8 @@ type Side = { value: string; address: string | null; read: boolean };
 export async function Register({ id, task }: { id: string; task: TaskStep }) {
   const { site, words: { t, format } } = await sitePage(id);
   const { facts, findings, questions, read, all } = await withoutQueryValues(registerOf(id));
-  const at = (address: string) => new URL(address, site.displayUrl).href;
+  /** The name of a page, which opens its sheet. */
+  const pageLink = (address: string) => <Link href={`/sites/${id}/settings/facts?${new URLSearchParams({ page: address })}`} scroll={false} className="underline underline-offset-4 [overflow-wrap:anywhere]">{address === "/" ? t("audit.home") : address}</Link>;
   const said = ({ state, values, more, missing }: (typeof questions)[number]) => {
     if (state === "ask") return [];
     if (state !== "answered") return [state === "not_found" ? t("owner.notFound", { count: all }) : t("owner.notChecked", { read, all })];
@@ -41,7 +42,7 @@ export async function Register({ id, task }: { id: string; task: TaskStep }) {
                   <ul className="grid gap-1 text-text-secondary [overflow-wrap:anywhere]">
                     {sides.map(({ value, address, read: seen }, i) => (
                       <li key={i}>
-                        {value} {address ? <LinkChip href={at(address)} newTab={t("register.newTab")}>{at(address)}</LinkChip> : t("register.inData")}
+                        {value} {address ? pageLink(address) : t("register.inData")}
                         {!seen && <> {t("register.notNow")}</>}
                       </li>
                     ))}
@@ -78,8 +79,8 @@ export async function Register({ id, task }: { id: string; task: TaskStep }) {
                     <TableCell role="cell" className={cell}>
                       {one.addresses.length ? (
                         <>
-                          <LinkChip href={at(one.addresses[0])} newTab={t("register.newTab")}>{at(one.addresses[0])}</LinkChip>
-                          {one.addresses.length > 1 && <p className="text-xs text-muted-foreground">{t("register.alsoOn", { pages: format.list(one.addresses.slice(1)) })}</p>}
+                          {pageLink(one.addresses[0])}
+                          {one.addresses.length > 1 && <p className="text-xs text-muted-foreground">{t.rich("register.alsoOn", { pages: () => format.list(one.addresses.slice(1).map((address) => <span key={address}>{pageLink(address)}</span>)) })}</p>}
                         </>
                       ) : <p>{t(`register.sources.${one.source}`, { reference: one.reference ?? "", date: one.sourceDate ? format.dateTime(new Date(one.sourceDate), { dateStyle: "medium", timeZone: "UTC" }) : "" })}</p>}
                       {one.source === "site" && <p className="text-xs text-muted-foreground">{t(one.inStructuredData === null ? "register.dataNotRead" : one.inStructuredData ? "register.dataToo" : "register.dataNot")}</p>}

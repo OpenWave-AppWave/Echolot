@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOwn, ownOf, pageOf } from "./own-address";
+import { isOwn, ownOf, pageKey, pageOf } from "./own-address";
 
 describe("own addresses", () => {
   const own = ownOf({ host: "kowalski.example", basePath: "", typedAddress: "https://www.stary-kowalski.example/" });
@@ -9,6 +9,12 @@ describe("own addresses", () => {
     const shared = ownOf({ host: "portal.example", basePath: "/kowalski", typedAddress: null });
     expect(isOwn("https://portal.example/kowalski/cennik", shared)).toBe(true);
     expect(isOwn("https://portal.example/kowalskie", shared)).toBe(false);
+  });
+  it("[D.6] a path and the whole address of one page are one page", () => {
+    for (const same of ["/cennik", "/cennik/", "https://www.kowalski.example/cennik?utm_source=chatgpt.com", "http://kowalski.example/cennik#ceny"]) expect(pageKey(same, "kowalski.example"), same).toBe("kowalski.example/cennik");
+    expect(pageKey("/", "kowalski.example")).toBe("kowalski.example");
+    expect(pageKey("//inny.example/cennik", "kowalski.example")).toBe("inny.example/cennik");
+    expect(pageKey("javascript:alert(1)", "kowalski.example")).toBeNull();
   });
   it("two links to one page are one page", () => {
     expect(pageOf("https://www.kowalski.example/cennik/?utm_source=chatgpt.com#ceny")).toBe("kowalski.example/cennik");

@@ -995,7 +995,7 @@
     },
     "domain_answers": {
       "name": "Answers with this source",
-      "what": "How many answers to buying questions name this domain as a source."
+      "what": "How many answers to buying questions name this domain as a source. Other websites are counted from the list of sources of an answer; your website also by a link in its text."
     },
     "database_mentions": {
       "name": "Mentions in the database",
@@ -1068,6 +1068,30 @@
     "questions_answered": {
       "name": "Questions answered",
       "what": "Questions of the bank that the pages read answer with a fact, of those that were checked."
+    },
+    "phrase_cpc": {
+      "name": "Price of a click",
+      "what": "The price of a click is what advertisers pay in Google Ads, in US dollars."
+    },
+    "question_ours": {
+      "name": "Names the firm or cites the website",
+      "what": "Answers with a web search that name your firm or cite your website. Answers that nobody read, and those in which it is unclear who is meant, are left out."
+    },
+    "others_cited": {
+      "name": "Other websites cited",
+      "what": "How many answers with a web search name each website other than yours as a source. One answer may name several. Other websites are counted from the list of sources of an answer; your website also by a link in its text."
+    },
+    "page_cited": {
+      "name": "Answers that cite this page",
+      "what": "Answers with a web search that name this page as a source or link to it in their text. An answer that refused does not count."
+    },
+    "page_found": {
+      "name": "Found but not cited",
+      "what": "Answers whose assistant found this page and did not cite it."
+    },
+    "page_in_google": {
+      "name": "Phrases with this page in Google",
+      "what": "Chosen phrases whose Google results, as they were read, show this page. A phrase that could not be read does not count."
     }
   },
   "tools": {
@@ -1360,7 +1384,7 @@
       "sourceDate": "Date",
       "dateLater": "Enter today or an earlier date."
     },
-    "alsoOn": "Also on: {pages}",
+    "alsoOn": "Also on: <pages></pages>",
     "notNow": "(this place was not checked this time)"
   },
   "owner": {
@@ -1617,7 +1641,9 @@
     "value": {
       "few": "Too little data: no buying question has three read answers yet",
       "none": "No data: there is nothing to count",
-      "apart": "Does not apply"
+      "apart": "Does not apply",
+      "rank": "Too few answers to give a place. It takes {answers, number} answers, {cited, number} that cite the website and {platforms, number} assistants.",
+      "alone": "No data: no competitor is saved, so there is nobody to compare with"
     },
     "table": "Questions and platforms",
     "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a result to see what was read.",
@@ -1707,7 +1733,7 @@
     "noSources": "No answer to a buying question names a source.",
     "ownCited": "Your website is a source of {cited} of {of} buying answers.",
     "ownFound": "In others the assistant found it but did not name it: {count}.",
-    "inAnswers": "answers: {count}",
+    "inAnswers": "{hits, number} of {of, number} answers",
     "namedIn": "your firm in {hits} of {of}",
     "rival": "Competitor: {name}",
     "untyped": "Unknown kind",
@@ -1776,7 +1802,17 @@
     "lookalikeDropped": "Removed from the list",
     "notOurs": "Not about your firm",
     "toCheck": "To check",
-    "nameOnly": "The name matches, but no city, service or website stands near it to confirm it."
+    "nameOnly": "The name matches, but no city, service or website stands near it to confirm it.",
+    "ownSite": "Your website",
+    "rankBasis": "So far first in {hits, number} of {of, number} answers. Answers that cite the website: {cited, number}. Assistants: {platforms, number}.",
+    "countedIn": {
+      "answers": "answers: {count}",
+      "recommendations": "recommendations of your firm and the competitors: {count}",
+      "facts": "statements about the firm: {count}",
+      "titles": "cited titles: {count}",
+      "models": "models: {count}"
+    },
+    "barsMore": "Cited websites that are not in the chart: {count, number}."
   },
   "audit": {
     "title": "Can bots read the website?",
@@ -1985,7 +2021,6 @@
     "browser": "a browser",
     "kilobytes": "{size, number} kB",
     "pageSheet": {
-      "about": "As of {when}",
       "answer": "Server response",
       "unread": "Could not be read: {reason}.",
       "leads": "Leads to",
@@ -2002,9 +2037,7 @@
       "size": "Size of the HTML",
       "markdown": "Version in Markdown",
       "headers": "HTTP headers",
-      "noHeaders": "The server sent none of the headers we look for.",
-      "remarks": "Remarks on this page",
-      "noRemarks": "No check has a remark on this page."
+      "noHeaders": "The server sent none of the headers we look for."
     },
     "checks": {
       "robots_unreadable": {
@@ -2467,7 +2500,8 @@
         "listing": "Posts, photos, priced services, dates of reviews and replies in the listing.",
         "profiles": "Profiles of the firm that Google did not show by its name."
       },
-      "readFew": "{read} of {all} were read. A verdict needs {fewest}."
+      "readFew": "{read} of {all} were read. A verdict needs {fewest}.",
+      "unknownToLinks": "The DataForSEO database of links does not know this domain. That is not a zero."
     },
     "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
     "of": "{count} of {all}",
@@ -2594,7 +2628,6 @@
       "noText": "Without scripts there is no text to judge.",
       "robots": "The robots.txt of this website does not let our probe in.",
       "of": "Card: {page}",
-      "about": "Own page, as of {when}",
       "aboutFirm": "A page of a competitor that assistants cite, as of {when}",
       "sum": "Points",
       "unread": "The model did not read this page, so some criteria wait for the next measurement.",
@@ -2722,7 +2755,8 @@
       "linksPartly": "There are more links than were read.",
       "cutShort": "Not known: only a part of the website was read.",
       "noSitemap": "Not known without a whole sitemap.",
-      "cut": "The website is larger than the limit of the walk: {count, number}. The rest was not checked."
+      "cut": "The website is larger than the limit of the walk: {count, number}. The rest was not checked.",
+      "partly": "Only a part of the website was read."
     },
     "pictures": {
       "title": "What the website looks like",
@@ -3335,5 +3369,112 @@
         "where": "Choose the page where a customer would look for the answer.\nUse the question as a heading and put the answer right under it.\nPublish the page."
       }
     }
+  },
+  "figure": {
+    "open": "How it is counted",
+    "value": "Value",
+    "unit": "Unit",
+    "units": {
+      "usd": "US dollars",
+      "count": "a count",
+      "stars": "stars, out of 5",
+      "share": "a share: how many of how many",
+      "points": "points",
+      "kilobytes": "kilobytes"
+    },
+    "of": "Counted from",
+    "measured": "Measured",
+    "source": "Source",
+    "sources": {
+      "provider": "the provider’s account",
+      "website": "pages of the website",
+      "google": "Google, read by DataForSEO",
+      "people": "questions of customers",
+      "answers": "stored answers of assistants",
+      "database": "an estimate from the DataForSEO database",
+      "stages": "the five stages"
+    },
+    "reference": "Compared with",
+    "rows": "What it is counted from",
+    "more": "Not listed here: {count, number}.",
+    "scoreNone": "There is no score. Without points: {stages}.",
+    "scoreOf": "five stages, 0 to 3 points each",
+    "stage": "Stage",
+    "points": "Points",
+    "adds": "Adds to the score",
+    "addsOf": "{value} of {weight, number}",
+    "scoreRule": "The weights add up to 100. The sum is rounded to a whole number.",
+    "phrases": "phrases: {count, number}",
+    "onMap": "on the map",
+    "listing": "the listing of the firm in Google",
+    "otherListing": "Another listing nearby, {number}",
+    "places": "Phrases with the website in places {range}",
+    "links": "domains that link to the website",
+    "rank": "rank {points, number}",
+    "checkedQuestions": "questions held against the pages: {count, number} of {all, number}",
+    "crawled": "addresses visited: {count, number}, links read: {links, number}",
+    "askedQuestions": "questions put to the assistants: {count, number} of {all, number}",
+    "reviews": "reviews: {count, number}",
+    "texts": "texts on the web in the DataForSEO database"
+  },
+  "offers": {
+    "title": "Which service to put first",
+    "help": "In the order of demand. Each service by its most searched phrase.",
+    "first": "Put it first: of the services with data, none has a higher monthly median.",
+    "asked": "“{phrase}”: {median, number} searches a month.",
+    "quiet": "Google Ads shows 0 searches in every month for its phrases ({count, number}). Offer it to people who have already come, and write about it for clarity, not for a phrase.",
+    "unknown": "No data on how often people search for it.",
+    "cpc": "Advertisers pay {cpc} for a click.",
+    "noCpc": "There is no data on the price of a click.",
+    "season": "Searched only in some months: “{phrase}” in {months, number} of {of, number} months, with at most {most, number} searches in one. The median is 0."
+  },
+  "map": {
+    "title": "Map of questions",
+    "held": "Held against the pages in the measurement of {when}.",
+    "notHeld": "The questions were not held against the pages yet.",
+    "asked": "Assistants were asked in the measurement of {when}.",
+    "notAsked": "Assistants were not asked yet.",
+    "totals": "Questions the website answers, by subject",
+    "subject": "Subject",
+    "all": "All subjects",
+    "website": "On the website",
+    "task": "Task",
+    "none": "No question has this subject.",
+    "more": "Show more ({count, number} left)",
+    "about": "A question of customers. Subject: {subject}.",
+    "notMeasured": "not measured",
+    "answers": "{hits, number} of {of, number} answers",
+    "demandOf": "Phrase “{phrase}”, the median of {months, number} months, Google Ads, read {when}.",
+    "nobodyCited": "None of the {count, number} answers has another website in its list of sources."
+  },
+  "page": {
+    "about": "Everything Echolot stored about this page.",
+    "remarks": "Remarks",
+    "noRemarks": "No check has a remark on this page.",
+    "fewChecks": "No remark, but this page is not among those that are read in full, so most checks skip it.",
+    "answers": "Questions it answers best",
+    "notHeld": "Not checked: this page was not among those held against the questions ({count, number}).",
+    "googleIn": "Seen in the results of {count, number} of {read, number} phrases that were read.",
+    "closed": "Needs access",
+    "index": "State in the index of Google",
+    "clicks": "Clicks from Google",
+    "bots": "Bots that fetched it",
+    "needsConsole": "Google Search Console is needed.",
+    "needsLogs": "The logs of the server are needed.",
+    "noChanges": "No change of the title, description, canonical address or amounts was seen.",
+    "notWatched": "This page is not watched for changes.",
+    "read": "What was read",
+    "notRead": "This page is not among those that are read in full.",
+    "citedIn": "Cited in {hits, number} of {of, number} answers with a web search.",
+    "tasks": "Tasks",
+    "noTasks": "No task is about this page.",
+    "noneSearched": "No answer with a web search was collected in this measurement.",
+    "phrasesUnread": "The results in Google could not be read in this measurement.",
+    "new": "Not measured yet.",
+    "failed": "This page could not be read in this measurement.",
+    "notBest": "Not chosen as the best answer to any of the {count, number} checked questions. It may still answer some of them.",
+    "noneHeld": "No question was held against the pages in this measurement.",
+    "readOnce": "Read once so far, so there is nothing to compare it with.",
+    "card": "Card of the page."
   }
 }

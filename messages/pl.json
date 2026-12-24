@@ -995,7 +995,7 @@
     },
     "domain_answers": {
       "name": "Odpowiedzi z tym źródłem",
-      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło."
+      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło. Inne strony są liczone z listy źródeł odpowiedzi, a Twoja także z linku w jej treści."
     },
     "database_mentions": {
       "name": "Wzmianki w bazie",
@@ -1068,6 +1068,30 @@
     "questions_answered": {
       "name": "Pytania z odpowiedzią",
       "what": "Pytania z banku, na które przeczytane podstrony odpowiadają konkretem, spośród sprawdzonych."
+    },
+    "phrase_cpc": {
+      "name": "Cena kliknięcia",
+      "what": "Cena kliknięcia to kwota, którą płacą reklamodawcy w Google Ads, w dolarach."
+    },
+    "question_ours": {
+      "name": "Wymienia firmę albo cytuje stronę",
+      "what": "Odpowiedzi z wyszukiwaniem, które wymieniają Twoją firmę albo cytują Twoją stronę. Nie liczą się odpowiedzi nieprzeczytane i te, w których nie wiadomo, o kogo chodzi."
+    },
+    "others_cited": {
+      "name": "Jakie inne strony są cytowane",
+      "what": "Ile odpowiedzi z wyszukiwaniem podaje jako źródło każdą stronę inną niż Twoja. Jedna odpowiedź może podać kilka. Inne strony są liczone z listy źródeł odpowiedzi, a Twoja także z linku w jej treści."
+    },
+    "page_cited": {
+      "name": "Odpowiedzi, które cytują tę podstronę",
+      "what": "Odpowiedzi z wyszukiwaniem, które podają tę podstronę jako źródło albo linkują do niej w treści. Odmowa odpowiedzi się nie liczy."
+    },
+    "page_found": {
+      "name": "Znaleziona, ale niecytowana",
+      "what": "Odpowiedzi, w których asystent znalazł tę podstronę i jej nie zacytował."
+    },
+    "page_in_google": {
+      "name": "Frazy z tą podstroną w Google",
+      "what": "Wybrane frazy, w których odczytanych wynikach Google jest ta podstrona. Fraza, której nie udało się odczytać, się nie liczy."
     }
   },
   "tools": {
@@ -1360,7 +1384,7 @@
       "sourceDate": "Z dnia",
       "dateLater": "Podaj dzisiejszą albo wcześniejszą datę."
     },
-    "alsoOn": "Także na: {pages}",
+    "alsoOn": "Także na: <pages></pages>",
     "notNow": "(tym razem nie sprawdzono tego miejsca)"
   },
   "owner": {
@@ -1617,7 +1641,9 @@
     "value": {
       "few": "Za mało danych: żadne pytanie zakupowe nie ma jeszcze trzech przeczytanych odpowiedzi",
       "none": "Brak danych: nie ma czego policzyć",
-      "apart": "Nie dotyczy"
+      "apart": "Nie dotyczy",
+      "rank": "Za mało odpowiedzi, żeby podać pozycję. Potrzeba: odpowiedzi {answers, number}, w tym cytujących stronę {cited, number}, i asystentów {platforms, number}.",
+      "alone": "Brak danych: nie zapisano żadnego konkurenta, więc nie ma z kim porównać"
     },
     "table": "Pytania i platformy",
     "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz wynik, żeby zobaczyć, co przeczytaliśmy.",
@@ -1707,7 +1733,7 @@
     "noSources": "Żadna odpowiedź na pytanie zakupowe nie podaje źródła.",
     "ownCited": "Twoja strona jest źródłem {cited} z {of} odpowiedzi zakupowych.",
     "ownFound": "W innych asystent ją znalazł, ale nie podał: {count}.",
-    "inAnswers": "odpowiedzi: {count}",
+    "inAnswers": "{hits, number} z {of, number} odpowiedzi",
     "namedIn": "Twoja firma w {hits} z {of}",
     "rival": "Konkurent: {name}",
     "untyped": "Nieznany rodzaj",
@@ -1776,7 +1802,17 @@
     "lookalikeDropped": "Usunięto z listy",
     "notOurs": "Nie dotyczy Twojej firmy",
     "toCheck": "Do sprawdzenia",
-    "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
+    "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły.",
+    "ownSite": "Twoja strona",
+    "rankBasis": "Na razie pierwsza w {hits, number} z {of, number} odpowiedzi. Odpowiedzi, które cytują stronę: {cited, number}. Asystenci: {platforms, number}.",
+    "countedIn": {
+      "answers": "odpowiedzi: {count}",
+      "recommendations": "polecenia Twojej firmy i konkurentów: {count}",
+      "facts": "zdania o firmie: {count}",
+      "titles": "cytowane tytuły: {count}",
+      "models": "modele: {count}"
+    },
+    "barsMore": "Cytowane strony poza wykresem: {count, number}."
   },
   "audit": {
     "title": "Czy boty mogą przeczytać stronę?",
@@ -1985,7 +2021,6 @@
     "browser": "przeglądarka",
     "kilobytes": "{size, number} kB",
     "pageSheet": {
-      "about": "Stan z {when}",
       "answer": "Odpowiedź serwera",
       "unread": "Nie udało się przeczytać: {reason}.",
       "leads": "Prowadzi do",
@@ -2002,9 +2037,7 @@
       "size": "Rozmiar HTML",
       "markdown": "Wersja w Markdownie",
       "headers": "Nagłówki HTTP",
-      "noHeaders": "Serwer nie wysłał żadnego z nagłówków, których szukamy.",
-      "remarks": "Uwagi do tej podstrony",
-      "noRemarks": "Żadne sprawdzenie nie ma uwag do tej podstrony."
+      "noHeaders": "Serwer nie wysłał żadnego z nagłówków, których szukamy."
     },
     "checks": {
       "robots_unreadable": {
@@ -2467,7 +2500,8 @@
         "listing": "Wpisy, zdjęcia, usługi z cenami, daty opinii i odpowiedzi w wizytówce.",
         "profiles": "Profile firmy, których nie pokazał Google po jej nazwie."
       },
-      "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}."
+      "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}.",
+      "unknownToLinks": "Baza linków DataForSEO nie zna tej domeny. To nie znaczy zero."
     },
     "outsideHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć, z czego wynika.",
     "of": "{count} z {all}",
@@ -2594,7 +2628,6 @@
       "noText": "Bez skryptów nie widać tekstu, który dałoby się ocenić.",
       "robots": "Plik robots.txt tej strony nie pozwala naszej sondzie wejść.",
       "of": "Karta: {page}",
-      "about": "Własna podstrona, stan z {when}",
       "aboutFirm": "Podstrona konkurenta cytowana przez asystentów, stan z {when}",
       "sum": "Punkty",
       "unread": "Model nie przeczytał tej podstrony, więc część kryteriów czeka na następny pomiar.",
@@ -2722,7 +2755,8 @@
       "linksPartly": "Linków jest więcej, niż przeczytano.",
       "cutShort": "Nie wiadomo: przeczytano tylko część witryny.",
       "noSitemap": "Nie wiadomo: nie mamy całej mapy witryny.",
-      "cut": "Witryna jest większa niż limit przejścia: {count, number}. Reszty nie sprawdzono."
+      "cut": "Witryna jest większa niż limit przejścia: {count, number}. Reszty nie sprawdzono.",
+      "partly": "Przeczytano tylko część witryny."
     },
     "pictures": {
       "title": "Jak wygląda strona",
@@ -3335,5 +3369,112 @@
         "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę."
       }
     }
+  },
+  "figure": {
+    "open": "Jak to liczymy",
+    "value": "Wartość",
+    "unit": "Jednostka",
+    "units": {
+      "usd": "dolary amerykańskie",
+      "count": "liczba",
+      "stars": "gwiazdki, na 5",
+      "share": "udział: ile z ilu",
+      "points": "punkty",
+      "kilobytes": "kilobajty"
+    },
+    "of": "Z czego liczone",
+    "measured": "Zmierzone",
+    "source": "Źródło",
+    "sources": {
+      "provider": "konto dostawcy",
+      "website": "podstrony tej strony",
+      "google": "Google, odczyt DataForSEO",
+      "people": "pytania klientów",
+      "answers": "zapisane odpowiedzi asystentów",
+      "database": "szacunek z bazy DataForSEO",
+      "stages": "pięć etapów"
+    },
+    "reference": "Porównanie",
+    "rows": "Na czym stoi ta liczba",
+    "more": "Poza listą: {count, number}.",
+    "scoreNone": "Nie ma wyniku. Bez punktów: {stages}.",
+    "scoreOf": "pięć etapów, każdy od 0 do 3 punktów",
+    "stage": "Etap",
+    "points": "Punkty",
+    "adds": "Wnosi do wyniku",
+    "addsOf": "{value} z {weight, number}",
+    "scoreRule": "Wagi dają razem 100. Suma jest zaokrąglona do liczby całkowitej.",
+    "phrases": "frazy: {count, number}",
+    "onMap": "na mapie",
+    "listing": "wizytówka firmy w Google",
+    "otherListing": "Inna wizytówka w okolicy, {number}",
+    "places": "Frazy ze stroną na miejscach {range}",
+    "links": "domeny, które linkują do strony",
+    "rank": "ranga {points, number}",
+    "checkedQuestions": "pytania porównane z podstronami: {count, number} z {all, number}",
+    "crawled": "odwiedzone adresy: {count, number}, przeczytane linki: {links, number}",
+    "askedQuestions": "pytania zadane asystentom: {count, number} z {all, number}",
+    "reviews": "opinie: {count, number}",
+    "texts": "teksty z sieci w bazie DataForSEO"
+  },
+  "offers": {
+    "title": "Którą usługę wysunąć na przód",
+    "help": "W kolejności popytu. Każda usługa według najczęściej szukanej frazy.",
+    "first": "Wysuń ją na przód: z usług, o których są dane, żadna nie ma wyższej mediany miesięcznej.",
+    "asked": "„{phrase}”: {median, number} wyszukiwań miesięcznie.",
+    "quiet": "Google Ads pokazuje 0 wyszukiwań w każdym miesiącu dla jej fraz ({count, number}). Proponuj ją tym, którzy już przyszli, i pisz o niej tak, żeby była jasna, a nie pod frazę.",
+    "unknown": "Brak danych o tym, jak często ludzie jej szukają.",
+    "cpc": "Reklamodawcy płacą {cpc} za kliknięcie.",
+    "noCpc": "O cenie kliknięcia brak danych.",
+    "season": "Szukana tylko w części miesięcy: „{phrase}” w {months, number} z {of, number}, najwyżej {most, number} wyszukiwań w miesiącu. Mediana wynosi 0."
+  },
+  "map": {
+    "title": "Mapa pytań",
+    "held": "Z podstronami porównał je pomiar z {when}.",
+    "notHeld": "Pytań nie porównano jeszcze z podstronami.",
+    "asked": "Asystentów pytał pomiar z {when}.",
+    "notAsked": "Asystentów jeszcze nie pytano.",
+    "totals": "Na ile pytań odpowiada strona, według tematu",
+    "subject": "Temat",
+    "all": "Wszystkie tematy",
+    "website": "Na stronie",
+    "task": "Zadanie",
+    "none": "Żadne pytanie nie ma tego tematu.",
+    "more": "Pokaż więcej (zostało: {count, number})",
+    "about": "Pytanie klientów. Temat: {subject}.",
+    "notMeasured": "nie mierzone",
+    "answers": "{hits, number} z {of, number} odpowiedzi",
+    "demandOf": "Fraza „{phrase}”, mediana z {months, number} mies., Google Ads, odczyt {when}.",
+    "nobodyCited": "Żadna odpowiedź nie ma innej strony na liście źródeł. Sprawdzone odpowiedzi: {count, number}."
+  },
+  "page": {
+    "about": "Wszystko, co Echolot zapisał o tej podstronie.",
+    "remarks": "Uwagi",
+    "noRemarks": "Żadne sprawdzenie nie ma uwag do tej podstrony.",
+    "fewChecks": "Nie ma uwag, ale tej podstrony nie czytamy w całości, więc większość sprawdzeń ją pomija.",
+    "answers": "Pytania, na które odpowiada najlepiej",
+    "notHeld": "Nie sprawdzono: tej podstrony nie było wśród porównanych z pytaniami ({count, number}).",
+    "googleIn": "Widoczna w wynikach {count, number} z {read, number} przeczytanych fraz.",
+    "closed": "Potrzebny dostęp",
+    "index": "Stan w indeksie Google",
+    "clicks": "Kliknięcia z Google",
+    "bots": "Boty, które ją pobrały",
+    "needsConsole": "Potrzebne Google Search Console.",
+    "needsLogs": "Potrzebne logi serwera.",
+    "noChanges": "Nie widać zmian tytułu, opisu, adresu kanonicznego ani kwot.",
+    "notWatched": "Tej podstrony nie sprawdzamy pod kątem zmian.",
+    "read": "Co przeczytano",
+    "notRead": "Tej podstrony nie ma wśród czytanych w całości.",
+    "citedIn": "Cytowana w {hits, number} z {of, number} odpowiedzi z wyszukiwaniem.",
+    "tasks": "Zadania",
+    "noTasks": "Żadne zadanie nie dotyczy tej podstrony.",
+    "noneSearched": "W tym pomiarze nie zebrano żadnej odpowiedzi z wyszukiwaniem.",
+    "phrasesUnread": "W tym pomiarze nie udało się odczytać wyników Google.",
+    "new": "Jeszcze nie zmierzono.",
+    "failed": "W tym pomiarze nie udało się przeczytać tej podstrony.",
+    "notBest": "Do żadnego ze sprawdzonych pytań ({count, number}) nie wybrano jej jako najlepszej odpowiedzi. Na część z nich może mimo to odpowiadać.",
+    "noneHeld": "W tym pomiarze nie porównano z podstronami żadnego pytania.",
+    "readOnce": "Przeczytana dopiero raz, więc nie ma z czym porównać.",
+    "card": "Karta podstrony."
   }
 }

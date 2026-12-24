@@ -47,10 +47,10 @@ it("[E.1] says after every run that scores are compared later, and of a run with
   const { id: siteId } = await newSite("example.com");
   for (const minutes of [9, 5]) {
     await measured(siteId, minutes);
-    expect(shown(await SiteResult({ id: siteId }))).toContain("Comparing scores over time comes in a later version.");
+    expect(shown(await SiteResult({ id: siteId, search: {} }))).toContain("Comparing scores over time comes in a later version.");
   }
   await measured(siteId, 1, false);
-  const html = shown(await SiteResult({ id: siteId }));
+  const html = shown(await SiteResult({ id: siteId, search: {} }));
   expect(html).toContain("ended without a score");
   expect(html).not.toContain("by itself");
 });

@@ -1,7 +1,7 @@
 import { and, desc, eq, exists, inArray, ne } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { run, site, siteProbe } from "@/platform/db/schema";
-import { sorted } from "../stage";
+import { ABOUT_SITE, sorted } from "../stage";
 import { citationChecks, citationVerdict, understandingChecks, understandingVerdict } from "./checks";
 import { heldNow } from "./held";
 import { contentOfRun } from "./material";
@@ -11,7 +11,7 @@ import type { Joined } from "./steps";
 export async function contentNow(siteId: string, { wrongStatements, openDisagreements }: Joined) {
   const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), eq(siteProbe.kind, "content")));
   const [[about], [last]] = await Promise.all([
-    db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
+    db.select(ABOUT_SITE).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, createdAt: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), ne(run.kind, "drift"), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
   ]);
   const found = about && last && (await contentOfRun(siteId, last.id));

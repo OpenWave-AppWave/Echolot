@@ -37,6 +37,8 @@ export const METRICS = {
   bank_questions: { unit: "count", source: "people", rhythm: "change" },
   /** Median of the last 12 months, for the whole country, as Google Ads counts searches. */
   phrase_demand: { unit: "count", source: "google", rhythm: "month", minimum: 6 },
+  /** What advertisers pay for a click on the phrase, as Google Ads gives it. */
+  phrase_cpc: { unit: "usd", source: "google", rhythm: "month" },
   /** An estimate of the provider, made of questions in Google; nobody measured it in the assistants. */
   ai_demand: { unit: "count", source: "google", rhythm: "month" },
   /** Of a run and a platform: questions with a usable answer, or with the record that there is none, of those it was to ask. */
@@ -44,7 +46,7 @@ export const METRICS = {
   /** Of the usable answers of a run: those that one version of the reading has read. */
   answers_read: { unit: "count", source: "answers", rhythm: "cycle" },
   /** Of the phrases chosen to be read: those with the firm among the first five results or on the map. Below eight there is no verdict. */
-  phrases_high: { unit: "count", source: "google", rhythm: "cycle", minimum: 8 },
+  phrases_high: { unit: "share", source: "google", rhythm: "cycle", minimum: 8 },
   /** Next to the median of at least five other listings of the category in the city. */
   listing_reviews: { unit: "count", source: "google", rhythm: "cycle", minimum: 5 },
   /** Phrases with the website in the first ten, as the provider estimates once a week. Never added to our own readings. */
@@ -65,7 +67,7 @@ export const METRICS = {
   /** Titles that more than one page has. */
   repeated_titles: { unit: "count", source: "website", rhythm: "month" },
   /** Of the questions held against the pages: those that a page answers with a fact. */
-  questions_answered: { unit: "count", source: "website", rhythm: "cycle" },
+  questions_answered: { unit: "share", source: "website", rhythm: "cycle" },
   /** The points of the five stages with their weights, from 0 to 100. None while a stage has no points. */
   site_score: { unit: "points", source: "stages", rhythm: "cycle" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
@@ -82,6 +84,15 @@ export const METRICS = {
   titles_fresh: { unit: "share", source: "answers", rhythm: "cycle" },
   /** Of models that were asked without a search. */
   models_remember: { unit: "share", source: "answers", rhythm: "cycle" },
+  /** Of one question: answers that name the firm or cite its website, of those where it is known who is meant. */
+  question_ours: { unit: "share", source: "answers", rhythm: "cycle" },
+  /** Of one question: answers that cite each other website. */
+  others_cited: { unit: "share", source: "answers", rhythm: "cycle" },
+  /** Of one page: answers with a web search that name it as a source or link to it, and those that only found it. */
+  page_cited: { unit: "share", source: "answers", rhythm: "cycle" },
+  page_found: { unit: "count", source: "answers", rhythm: "cycle" },
+  /** Of one page: phrases that were read and show it among the results. */
+  page_in_google: { unit: "share", source: "google", rhythm: "cycle" },
   answers_vacant: { unit: "share", source: "answers", rhythm: "cycle", minimum: 3 },
   /** Highest minus lowest share among the repetitions of point zero. */
   answers_noise: { unit: "points", source: "answers", rhythm: "cycle", minimum: 3 },

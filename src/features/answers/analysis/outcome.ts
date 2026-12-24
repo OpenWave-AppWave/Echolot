@@ -23,11 +23,13 @@ type Standing = "ours" | "unknown" | "collision" | "uncertain" | "absent" | "ref
 export type Outcome = { standing: Standing; described: boolean; recommended: boolean; first: boolean; /** Among the firms it offers, from 1. */ place: number | null; /** One of our addresses is a source of the answer. */ cited: boolean; /** Our pages were found and not used. */ found: boolean; list: string[]; matches: Match[] };
 
 const LINKS = /https?:\/\/[^\s)>\]"]+/g;
+/** Whether an answer names such an address as a source, in its list of sources or as a link in its text. */
+export const cites = ({ text, sources }: Pick<Given, "text" | "sources">, isIt: (url: string) => boolean) =>
+  sources.some(({ cited, url }) => cited && isIt(url)) || (text.match(LINKS) ?? []).some((url) => isIt(url.replace(/[.,;:!?*'’”»]+$/, "")));
 
 export function outcomeOf({ text, businesses, sources, basket, reading, isUs }: Given, { names, own, notUs }: Firm): Outcome {
   const matches = detect(text, names, basket === "brand");
-  const linked = (text.match(LINKS) ?? []).some((url) => isOwn(url, own));
-  const cited = linked || sources.some((one) => one.cited && isOwn(one.url, own));
+  const cited = cites({ text, sources }, (url) => isOwn(url, own));
   const found = !cited && sources.some((one) => isOwn(one.url, own));
   const isOurName = (name: string) => isNamed(detect(name, names, true));
   // The model may shorten a name that the text writes in full: when every mention is somebody else's, so is the short one.

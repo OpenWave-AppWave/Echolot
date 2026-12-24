@@ -58,3 +58,13 @@ export const studied = (siteId: string, addresses: string[], platform = "other")
 export async function ended(siteId: string) {
   await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' and kind <> 'drift' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
 }
+
+/** A firm whose price in the data differs from its page, with one competitor that answers name and one that asks to be left alone. */
+export function firm(host: string) {
+  const siteId = approved(host);
+  studied(siteId, ["/", "/oferta/projekt", "/oferta/nasadzenia"]);
+  sql(`update site set business_type = 'local_service', services = '{Projekt ogrodu,Nasadzenia}' where id = '${siteId}';
+    insert into firm (site_id, name, host, reason) values ('${siteId}', 'Zieleń', 'zielen.example', 'seen'), ('${siteId}', 'Trzeci', 'trzeci.example', 'seen');
+    insert into fact (site_id, type, subject, value, source, reference, source_date) values ('${siteId}', 'price', 'Projekt ogrodu', '1 500 zł brutto', 'owner', 'rozmowa', '2026-12-01');`);
+  return siteId;
+}
