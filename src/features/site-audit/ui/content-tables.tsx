@@ -136,7 +136,8 @@ export function Crawl({ content: { crawl, sitemap }, link, address, opened, time
   const isCut = !!facts?.most && facts.crawled >= facts.most;
   const isWhole = isRead && ranOut(facts);
   const isOrphans = isWhole && !!sitemap && sitemap.total > 0 && !sitemap.partly;
-  const figure = (value: number | undefined, known: boolean) => (known && value !== undefined ? format.number(value) : null);
+  // What a walk that was cut short counted is the least there is.
+  const figure = (value: number, isExact: boolean) => (isExact ? format.number(value) : value > 0 ? t("audit.atLeast", { count: value }) : null);
   const name = (url: string) => {
     const page = link(url);
     return <span className="[overflow-wrap:anywhere]">{page ? <Link href={page.href} scroll={false} className="underline underline-offset-4">{page.name}</Link> : url}</span>;
@@ -148,9 +149,9 @@ export function Crawl({ content: { crawl, sitemap }, link, address, opened, time
     </>
   );
   const figures: { metric: Metric; value: string | null; note?: string; rows: ReactNode }[] = !isRead ? [] : [
-    { metric: "broken_links", value: figure(facts.brokenLinks, facts.brokenLinks > 0 || (isWhole && !facts.linksPartly)), note: facts.linksPartly ? t("audit.crawl.linksPartly") : undefined, rows: list(facts.broken.map(({ to, status }) => ({ key: to, label: name(to), value: status })), facts.brokenLinks) },
-    { metric: "orphan_pages", value: figure(facts.orphanPages, isOrphans), note: isOrphans ? undefined : t(isWhole ? "audit.crawl.noSitemap" : "audit.crawl.cutShort"), rows: list(isOrphans ? facts.orphans.map((url) => ({ key: url, label: name(url), value: null })) : [], isOrphans ? facts.orphanPages : 0) },
-    { metric: "repeated_titles", value: figure(facts.repeatedTitles, facts.repeatedTitles > 0 || isWhole), rows: list(facts.titles.map(({ title, pages, count }) => ({ key: title, label: <span className="grid"><span>{title}</span>{pages.map((url) => <span key={url}>{name(url)}</span>)}</span>, value: t("audit.onPages", { count }) })), facts.repeatedTitles) },
+    { metric: "broken_links", value: figure(facts.brokenLinks, isWhole && !facts.linksPartly), note: facts.linksPartly ? t("audit.crawl.linksPartly") : isWhole ? undefined : t("audit.crawl.partly"), rows: list(facts.broken.map(({ to, status }) => ({ key: to, label: name(to), value: status })), facts.brokenLinks) },
+    { metric: "orphan_pages", value: isOrphans ? format.number(facts.orphanPages) : null, note: isOrphans ? undefined : t(isWhole ? "audit.crawl.noSitemap" : "audit.crawl.cutShort"), rows: list(isOrphans ? facts.orphans.map((url) => ({ key: url, label: name(url), value: null })) : [], isOrphans ? facts.orphanPages : 0) },
+    { metric: "repeated_titles", value: figure(facts.repeatedTitles, isWhole), note: isWhole ? undefined : t("audit.crawl.partly"), rows: list(facts.titles.map(({ title, pages, count }) => ({ key: title, label: <span className="grid"><span>{title}</span>{pages.map((url) => <span key={url}>{name(url)}</span>)}</span>, value: t("audit.onPages", { count }) })), facts.repeatedTitles) },
   ];
   const shown = figures.find(({ metric }) => metric === opened);
   return (
@@ -161,7 +162,7 @@ export function Crawl({ content: { crawl, sitemap }, link, address, opened, time
             {figures.map(({ metric, value, note }) => <Figure key={metric} label={t(`metrics.${metric}.name`)} value={value} note={<>{note} <FigureLink metric={metric} href={address({ figure: metric })} /></>} />)}
           </FigureRow>
           {isCut && <p className="text-sm">{t("audit.crawl.cut", { count: facts.most! })}</p>}
-          {shown && <FigureSheet metric={shown.metric} value={shown.value} of={t("figure.crawled", { count: facts.crawled, links: facts.links })} measured={format.dateTime(crawl.at, { dateStyle: "long", timeZone })} back={address({})}>{shown.value === null ? <p className="text-sm text-text-secondary">{shown.note ?? t("audit.crawl.cutShort")}</p> : shown.rows}</FigureSheet>}
+          {shown && <FigureSheet metric={shown.metric} value={shown.value} note={shown.note} of={t("figure.crawled", { count: facts.crawled, links: facts.links })} measured={format.dateTime(crawl.at, { dateStyle: "long", timeZone })} back={address({})}>{shown.value === null ? <p className="text-sm text-text-secondary">{t("audit.noData")}</p> : shown.rows}</FigureSheet>}
         </div>
       )}
     </Panel>

@@ -39,8 +39,9 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The volume of questions to assistants is an estimate by the data provider. Where it has none for a country, the page says
   so; the number of another country is never shown.
 - Questions outside the set stay in a bank. Two forms of one question are one entry.
-- Services stand in the order of demand, each by its most searched phrase. One is called unsearched only when every phrase
-  was counted and none was searched; otherwise there is no data.
+- Services stand in the order of demand, each by the median of its most searched phrase. The price of a click stands beside
+  it and only settles a tie. A median of 0 with searches in some months is called seasonal. One is called unsearched only
+  when every month of every phrase is 0; when a phrase has no count, there is no data.
 
 ## How answers are measured
 
@@ -183,7 +184,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Accessibility and speed are measured on the home page and the first three offer pages.
 - What at least two cited pages have and no own offer page has is a finding.
 - Each question of the bank is held against the pages that were read. It counts as answered when a sentence near the start of a
-  section answers it with a fact. A question that was not checked is not called unanswered, and neither is one when the model
+  section answers it with a fact. The model names the one page that answers best, so the sheet of another page says only
+  that it was not chosen. A question that was not checked is not called unanswered, and neither is one when the model
   did not get the whole text of the pages.
 - A figure means an amount, a time or a quantity of the offer: not an address, a registration number or a founding year.
 - The stage works when the offer has numbers and something that sets the firm apart, has nothing less than the cited

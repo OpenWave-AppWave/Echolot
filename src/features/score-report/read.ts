@@ -1,9 +1,8 @@
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull } from "drizzle-orm";
-import { reportOf } from "@/features/answers/server";
+import { lastAnswered, reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { answer, fact, page, question, questionSet, run, runScore, runStep, site, task, taskDecision, topicAnswer, UNDER_WAY, user } from "@/platform/db/schema";
-import type { BusinessType } from "@/platform/db/schema";
+import { fact, page, question, questionSet, run, runScore, runStep, site, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
 import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
 import { askedOf } from "./question-map";
@@ -77,7 +76,7 @@ export async function mapOf(siteId: string) {
   const [[about], held, measured, tasks] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
     lastWith(db.select().from(topicAnswer).where(eq(topicAnswer.runId, run.id))),
-    lastWith(db.select().from(answer).where(eq(answer.runId, run.id))),
+    lastAnswered(siteId),
     db.select({ id: task.id, topicId: task.topicId, state: task.state }).from(task).where(and(eq(task.siteId, siteId), isNotNull(task.topicId), isNull(task.goneAt))),
   ]);
   if (!about) return null;
@@ -97,12 +96,12 @@ export async function mapOf(siteId: string) {
 /** The tasks about one page, whichever address of it they name. Null: nothing was scored yet, so nobody knows. */
 export async function tasksOn(siteId: string, isPage: (address: string) => boolean) {
   const [[about], [scored], tasks] = await Promise.all([
-    db.select({ host: site.host }).from(site).where(eq(site.id, siteId)),
-    db.select({ id: runScore.id }).from(runScore).where(eq(runScore.siteId, siteId)).limit(1),
+    db.select({ host: site.host, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)),
+    db.select({ at: run.createdAt }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(eq(runScore.siteId, siteId)).orderBy(desc(run.createdAt)).limit(1),
     db.select({ task, address: page.address }).from(task).leftJoin(page, eq(page.id, task.pageId)).where(and(eq(task.siteId, siteId), isNull(task.goneAt))).orderBy(desc(task.impact), asc(task.createdAt)),
   ]);
   if (!about || !scored) return null;
   const routes = ({ reasons }: TaskRow) => reasons.flatMap(({ details }) => (Array.isArray(details.routes) ? details.routes.filter((one) => typeof one === "string") : []));
   // A place that is no address is a service or a question.
-  return tasks.filter(({ task: one, address }) => [address, placeOf(one.place, about.host), ...routes(one)].some((place) => !!place && /^(?:\/|https?:)/i.test(place) && isPage(place))).map(({ task: one }) => one);
+  return { at: scored.at, timeZone: about.timeZone, tasks: tasks.filter(({ task: one, address }) => [address, placeOf(one.place, about.host), ...routes(one)].some((place) => !!place && /^(?:\/|https?:)/i.test(place) && isPage(place))).map(({ task: one }) => one) };
 }

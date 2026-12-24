@@ -1072,6 +1072,26 @@
     "phrase_cpc": {
       "name": "Price of a click",
       "what": "The price of a click is what advertisers pay in Google Ads, in US dollars."
+    },
+    "question_ours": {
+      "name": "Names the firm or cites the website",
+      "what": "Answers with a web search that name your firm or cite your website. Answers that nobody read, and those in which it is unclear who is meant, are left out."
+    },
+    "others_cited": {
+      "name": "Other websites cited",
+      "what": "How many answers with a web search name each website other than yours as a source. One answer may name several."
+    },
+    "page_cited": {
+      "name": "Answers that cite this page",
+      "what": "Answers with a web search that name this page as a source or link to it in their text. An answer that refused does not count."
+    },
+    "page_found": {
+      "name": "Found but not cited",
+      "what": "Answers whose assistant found this page and did not cite it."
+    },
+    "page_in_google": {
+      "name": "Phrases with this page in Google",
+      "what": "Chosen phrases whose Google results, as they were read, show this page. A phrase that could not be read does not count."
     }
   },
   "tools": {
@@ -1622,7 +1642,8 @@
       "few": "Too little data: no buying question has three read answers yet",
       "none": "No data: there is nothing to count",
       "apart": "Does not apply",
-      "rank": "Too few answers to give a place. It takes {answers, number} answers, {cited, number} that cite the website and {platforms, number} assistants."
+      "rank": "Too few answers to give a place. It takes {answers, number} answers, {cited, number} that cite the website and {platforms, number} assistants.",
+      "alone": "No data: no competitor is saved, so there is nobody to compare with"
     },
     "table": "Questions and platforms",
     "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a result to see what was read.",
@@ -1790,7 +1811,8 @@
       "facts": "statements about the firm: {count}",
       "titles": "cited titles: {count}",
       "models": "models: {count}"
-    }
+    },
+    "barsMore": "Cited websites that are not in the chart: {count, number}."
   },
   "audit": {
     "title": "Can bots read the website?",
@@ -2478,7 +2500,8 @@
         "listing": "Posts, photos, priced services, dates of reviews and replies in the listing.",
         "profiles": "Profiles of the firm that Google did not show by its name."
       },
-      "readFew": "{read} of {all} were read. A verdict needs {fewest}."
+      "readFew": "{read} of {all} were read. A verdict needs {fewest}.",
+      "unknownToLinks": "The DataForSEO database of links does not know this domain. That is not a zero."
     },
     "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
     "of": "{count} of {all}",
@@ -2732,7 +2755,8 @@
       "linksPartly": "There are more links than were read.",
       "cutShort": "Not known: only a part of the website was read.",
       "noSitemap": "Not known without a whole sitemap.",
-      "cut": "The website is larger than the limit of the walk: {count, number}. The rest was not checked."
+      "cut": "The website is larger than the limit of the walk: {count, number}. The rest was not checked.",
+      "partly": "Only a part of the website was read."
     },
     "pictures": {
       "title": "What the website looks like",
@@ -3388,15 +3412,21 @@
     "links": "domains that link to the website",
     "rank": "rank {points, number}",
     "checkedQuestions": "questions held against the pages: {count, number} of {all, number}",
-    "crawled": "addresses visited: {count, number}, links read: {links, number}"
+    "crawled": "addresses visited: {count, number}, links read: {links, number}",
+    "askedQuestions": "questions put to the assistants: {count, number} of {all, number}",
+    "reviews": "reviews: {count, number}",
+    "texts": "texts on the web in the DataForSEO database"
   },
   "offers": {
     "title": "Which service to put first",
-    "help": "Each service by its most searched phrase.",
-    "first": "Put it at the front: “{phrase}” is searched {median, number} times a month and advertisers pay {cpc} for a click.",
-    "asked": "People search for it: “{phrase}”, {median, number} times a month. There is no data on the price of a click.",
-    "quiet": "Google Ads counts no searches for its phrases ({count, number}). Offer it to people who have already come, and write about it for clarity, not for a phrase.",
-    "unknown": "No data on how often people search for it."
+    "help": "In the order of demand. Each service by its most searched phrase.",
+    "first": "Put it first: of the services with data, none is searched more.",
+    "asked": "“{phrase}”: {median, number} searches a month.",
+    "quiet": "Google Ads shows 0 searches in every month for its phrases ({count, number}). Offer it to people who have already come, and write about it for clarity, not for a phrase.",
+    "unknown": "No data on how often people search for it.",
+    "cpc": "Advertisers pay {cpc} for a click.",
+    "noCpc": "There is no data on the price of a click.",
+    "season": "Searched only in some months: “{phrase}” in {months, number} of {of, number} months, with at most {most, number} searches in one. The median is 0."
   },
   "map": {
     "title": "Map of questions",
@@ -3408,7 +3438,6 @@
     "subject": "Subject",
     "all": "All subjects",
     "website": "On the website",
-    "ours": "Names the firm or cites the website",
     "task": "Task",
     "none": "No question has this subject.",
     "more": "Show more ({count, number} left)",
@@ -3416,7 +3445,6 @@
     "notMeasured": "not measured",
     "answers": "{hits, number} of {of, number} answers",
     "demandOf": "Phrase “{phrase}”, the median of {months, number} months, Google Ads, read {when}.",
-    "instead": "Other websites cited",
     "nobodyCited": "None of the {count, number} answers cites another website."
   },
   "page": {
@@ -3424,11 +3452,9 @@
     "remarks": "Remarks",
     "noRemarks": "No check has a remark on this page.",
     "fewChecks": "No remark, but this page is not among those that are read in full, so most checks skip it.",
-    "answers": "Questions it answers",
-    "noAnswers": "None of the {count, number} checked questions is answered here.",
+    "answers": "Questions it answers best",
     "notHeld": "Not checked: this page was not among those held against the questions ({count, number}).",
-    "google": "In Google",
-    "googleIn": "Seen in the results of {count, number} of {read, number} phrases that were read, {when}.",
+    "googleIn": "Seen in the results of {count, number} of {read, number} phrases that were read.",
     "closed": "Needs access",
     "index": "State in the index of Google",
     "clicks": "Clicks from Google",
@@ -3439,10 +3465,16 @@
     "notWatched": "This page is not watched for changes.",
     "read": "What was read",
     "notRead": "This page is not among those that are read in full.",
-    "citations": "Assistants that cite it",
-    "citedIn": "Cited in {hits, number} of {of, number} answers with a web search, {when}.",
-    "foundIn": "Found but not cited: {count, number}.",
+    "citedIn": "Cited in {hits, number} of {of, number} answers with a web search.",
     "tasks": "Tasks",
-    "noTasks": "No task is about this page."
+    "noTasks": "No task is about this page.",
+    "noneSearched": "No answer with a web search was collected in this measurement.",
+    "phrasesUnread": "The results in Google could not be read in this measurement.",
+    "new": "Not measured yet.",
+    "failed": "This page could not be read in this measurement.",
+    "notBest": "Not chosen as the best answer to any of the {count, number} checked questions. It may still answer some of them.",
+    "noneHeld": "No question was held against the pages in this measurement.",
+    "readOnce": "Read once so far, so there is nothing to compare it with.",
+    "card": "Card of the page."
   }
 }

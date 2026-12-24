@@ -19,7 +19,7 @@ export function FigureLink({ metric, href }: { metric: Metric; href: string }) {
 }
 
 /** One figure: what it means, its unit, what it is counted from, when, beside what, and the stored rows behind it. */
-export function FigureSheet({ metric, value, of, measured, reference, back, children }: { metric: Metric; /** Null: there is no data. */ value: ReactNode; /** What it is counted from. */ of: ReactNode; measured: string | null; /** What it is compared with; without one it is a single measurement. */ reference?: ReactNode; back: string; /** The rows. */ children: ReactNode }) {
+export function FigureSheet({ metric, value, of, measured, reference, note, back, children }: { metric: Metric; /** Null: there is no data. Left out: every row has its own. */ value?: ReactNode; /** What weakens the value, or why there is none. */ note?: ReactNode; /** What it is counted from. */ of: ReactNode; measured: string | null; /** What it is compared with; without one it is a single measurement. */ reference?: ReactNode; back: string; /** The rows. */ children: ReactNode }) {
   const t = useTranslations();
   const { unit, source } = METRICS[metric];
   const name = t(`metrics.${metric}.name`);
@@ -27,7 +27,7 @@ export function FigureSheet({ metric, value, of, measured, reference, back, chil
     <AddressSheet key={metric} id={`figure-${metric}`} name={name} title={name} about={t(`metrics.${metric}.what`)} back={back}>
       <Facts
         items={[
-          { key: "value", label: t("figure.value"), value: value ?? t("audit.noData"), wide: true },
+          ...(value === undefined && !note ? [] : [{ key: "value", label: t("figure.value"), value: <>{value ?? t("audit.noData")}{note && <span className="block text-text-secondary">{note}</span>}</>, wide: true }]),
           { key: "unit", label: t("figure.unit"), value: t(`figure.units.${unit}`) },
           { key: "of", label: t("figure.of"), value: of },
           { key: "measured", label: t("figure.measured"), value: measured ?? t("audit.noData") },

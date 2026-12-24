@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LocalBusiness } from "@/platform/db/answer-kinds";
 import { figure, FIGURES, isRepeated, type Judged, noiseOf, partsOf, rankBasis, vacancies } from "./figures";
-import { type Firm, type Given, outcomeOf } from "./outcome";
+import { cites, type Firm, type Given, outcomeOf } from "./outcome";
 
 const FIRM: Firm = { names: { names: ["Serwis Kowalski"], context: ["Kraków", "Naprawa ekspresu"], notUs: [] }, own: [{ host: "kowalski.example", basePath: "" }], notUs: ["inny-kowalski.example"] };
 const reading = (names: string[] = [], more: Partial<NonNullable<Given["reading"]>> = {}) => ({ refused: false, treatment: "described" as const, recommended: names.map((name) => ({ name, quote: name })), verdicts: [], ...more });
@@ -22,6 +22,13 @@ describe("[O.1] named, recommended, cited and first are four things", () => {
     expect(outcome({ text: "Przegląd kosztuje 200 zł.", sources: [source], reading: reading([]) })).toMatchObject({ standing: "absent", cited: true });
     expect(outcome()).toMatchObject({ standing: "ours", cited: false });
     expect(outcome({ sources: [{ ...source, cited: false }] })).toMatchObject({ cited: false, found: true });
+  });
+  it("[D.6] a link in the text is a citation for the whole website and for one page alike", () => {
+    const text = "Cennik: https://kowalski.example/cennik. Zobacz też (https://kowalski.example/o-nas).";
+    expect(outcome({ text })).toMatchObject({ cited: true });
+    const names = (page: string) => cites({ text, sources: [] }, (url) => url === `https://kowalski.example${page}`);
+    expect([names("/cennik"), names("/o-nas"), names("/kontakt")]).toEqual([true, true, false]);
+    expect(cites({ text: "", sources: [{ url: "https://kowalski.example/cennik", host: "kowalski.example", cited: false }] }, () => true)).toBe(false);
   });
   it("the cards of local firms are a part of the answer", () => {
     expect(outcome({ text: "Oto firmy w Krakowie.", businesses: [card("Serwis Nowak"), card("Serwis Kowalski", "https://kowalski.example/")], reading: reading([], { treatment: "not_named" }) })).toMatchObject({ standing: "ours", recommended: true, first: false, list: ["Serwis Nowak", "Serwis Kowalski"] });

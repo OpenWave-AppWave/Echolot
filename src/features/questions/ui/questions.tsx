@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
+import { Ledger } from "@/components/ledger";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,6 +15,7 @@ import { db, withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code } from "@/platform/db/question-kinds";
 import { run, runStep } from "@/platform/db/schema";
 import { nextStep as stepOf } from "@/platform/runs/path";
+import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { RunProgress } from "@/platform/shell/run-progress";
 import { demandOf } from "@/platform/db/question-kinds";
 import { current, demandFor } from "../demand";
@@ -30,7 +32,7 @@ const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
 /** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, nextStep, map }: { id: string; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode }) {
+export async function Questions({ id, search, nextStep, map }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
@@ -82,7 +84,7 @@ export async function Questions({ id, nextStep, map }: { id: string; /** What co
       {!draft && approved && map(bank)}
       {!draft && approved && <Approved set={approved} siteId={id} timeZone={firm.timeZone} />}
       {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
-      <Offers offers={offersOf(firm.services, current(phrases, firm))} />
+      <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={`/sites/${id}/questions`} opened={search.figure} />
       <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
       {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
     </div>
@@ -121,25 +123,40 @@ function Approved({ set, siteId, timeZone }: { set: SetWithQuestions; siteId: st
   );
 }
 
-/** One sentence for each service, the one to put forward first. Without a count nothing is said about it. */
-function Offers({ offers }: { offers: Offer[] }) {
+const LISTED = 30;
+/** One sentence for each service, by demand. Without a count nothing is said about it. */
+function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; phrases: Phrases; timeZone: string; here: string; opened: unknown }) {
   const [t, format] = [useTranslations(), useFormatter()];
   if (!offers.length) return null;
+  const read = phrases.filter(({ readAt }) => readAt);
+  const when = read.length ? format.dateTime(new Date(Math.min(...read.map(({ readAt }) => readAt!.getTime()))), { dateStyle: "medium", timeZone }) : null;
   const said = (one: Offer) => {
-    if (one.state === "first") return t("offers.first", { phrase: one.phrase, median: one.median, cpc: money(format, one.cpc) });
-    if (one.state === "asked") return t("offers.asked", { phrase: one.phrase, median: one.median });
+    if (one.state === "asked") return `${t("offers.asked", { phrase: one.phrase, median: one.median })} ${one.cpc ? t("offers.cpc", { cpc: money(format, one.cpc) }) : t("offers.noCpc")}`;
+    if (one.state === "season") return t("offers.season", { phrase: one.phrase, months: one.months, of: one.of, most: one.most });
     return t(`offers.${one.state}`, { count: one.phrases });
   };
+  const metric = opened === "phrase_demand" || opened === "phrase_cpc" ? opened : null;
+  const month = ({ year, month: of, volume }: { year: number; month: number; volume: number }) => `${format.dateTime(new Date(Date.UTC(year, of - 1, 15)), { month: "short", year: "numeric", timeZone: "UTC" })}: ${format.number(volume)}`;
+  const rows = metric === "phrase_cpc"
+    ? read.toSorted((a, b) => (b.cpc ?? -1) - (a.cpc ?? -1)).map((one) => ({ one, value: one.cpc ? money(format, one.cpc) : t("audit.noData"), months: [] }))
+    : read.map((one) => ({ one, median: demandOf(one.months)?.median ?? null, months: one.months.toSorted((a, b) => a.year - b.year || a.month - b.month) })).sort((a, b) => (b.median ?? -1) - (a.median ?? -1)).map(({ median, ...row }) => ({ ...row, value: median === null ? t("audit.noData") : format.number(median) }));
   return (
-    <Panel variant="plain" title={t("offers.title")} description={`${t("offers.help")} ${t("metrics.phrase_demand.what")} ${t("metrics.phrase_cpc.what")}`}>
+    <Panel variant="plain" title={t("offers.title")} description={[t("offers.help"), t("metrics.phrase_demand.what"), t("metrics.phrase_cpc.what"), ...(when ? [t("questions.asOf", { when })] : [])].join(" ")}>
       <ol className="grid max-w-2xl" data-testid="offers">
-        {offers.map((one) => (
+        {offers.map((one, i) => (
           <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
             <span className="font-medium">{one.service}</span>
-            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{said(one)}</span>
+            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{i === 0 && offers.length > 1 && one.state === "asked" && `${t("offers.first")} `}{said(one)}</span>
           </li>
         ))}
       </ol>
+      {read.length > 0 && <p className="flex flex-wrap gap-x-4 pt-3 text-xs text-muted-foreground">{(["phrase_demand", "phrase_cpc"] as const).map((one) => <span key={one}>{t(`metrics.${one}.name`)}: <FigureLink metric={one} href={`${here}?figure=${one}`} /></span>)}</p>}
+      {metric && (
+        <FigureSheet metric={metric} of={t("figure.phrases", { count: read.length })} measured={when} back={here}>
+          {rows.length ? <Ledger rows={rows.slice(0, LISTED).map(({ one, value, months }) => ({ key: one.id, label: <span className="grid [overflow-wrap:anywhere]">{one.text}{months.length > 0 && <span className="text-xs text-muted-foreground">{months.map(month).join(", ")}</span>}</span>, value }))} /> : <p className="text-sm text-text-secondary">{t("audit.noData")}</p>}
+          {rows.length > LISTED && <p className="text-sm text-text-secondary">{t("figure.more", { count: rows.length - LISTED })}</p>}
+        </FigureSheet>
+      )}
     </Panel>
   );
 }

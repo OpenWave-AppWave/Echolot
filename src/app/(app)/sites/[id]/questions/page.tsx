@@ -10,7 +10,7 @@ export default async function QuestionsPage({ params, searchParams }: { params: 
   const [{ id }, search] = await Promise.all([params, searchParams]);
   return (
     <>
-      <Questions id={id} nextStep={<SiteNextStep id={id} task={await nextOf(id)} />} map={(topics) => <QuestionMap id={id} topics={topics} search={search} />} />
+      <Questions id={id} search={search} nextStep={<SiteNextStep id={id} task={await nextOf(id)} />} map={(topics) => <QuestionMap id={id} topics={topics} search={search} />} />
       <SitePage id={id} search={search} here={`/sites/${id}/questions`} />
     </>
   );

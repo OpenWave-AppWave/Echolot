@@ -1,17 +1,8 @@
 import type { Page } from "@playwright/test";
 import { createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
-import { anew, approved, connected, ended, forget, studied } from "./invented";
+import { anew, connected, ended, firm, forget } from "./invented";
 
 const HOST = "ogrody.example";
-/** A firm whose price in the data differs from its page, with one competitor that answers name and one that asks to be left alone. */
-function firm() {
-  const siteId = approved(HOST);
-  studied(siteId, ["/", "/oferta/projekt", "/oferta/nasadzenia"]);
-  sql(`update site set business_type = 'local_service', services = '{Projekt ogrodu,Nasadzenia}' where id = '${siteId}';
-    insert into firm (site_id, name, host, reason) values ('${siteId}', 'Zieleń', 'zielen.example', 'seen'), ('${siteId}', 'Trzeci', 'trzeci.example', 'seen');
-    insert into fact (site_id, type, subject, value, source, reference, source_date) values ('${siteId}', 'price', 'Projekt ogrodu', '1 500 zł brutto', 'owner', 'rozmowa', '2026-12-01');`);
-  return siteId;
-}
 const stage = (page: Page, name: "understanding" | "citation") => page.getByTestId(`${name}-stage`);
 
 test.beforeEach(anew);
@@ -20,7 +11,7 @@ test.afterAll(forget);
 test("@screen:content [W6.G] [R.6] [W7.2] a trial says whether the content can be cited, with the sentences behind it", async ({ page }) => {
   test.setTimeout(420_000);
   await connected(page);
-  const siteId = firm();
+  const siteId = firm(HOST);
   measure(HOST, "trial");
   await ended(siteId);
   await page.goto(`/sites/${siteId}`);
@@ -68,7 +59,7 @@ test("the last two stages pass axe and never scroll sideways, in both languages 
   test.setTimeout(600_000);
   const first = await newUserPage(browser);
   await connected(first);
-  const siteId = firm();
+  const siteId = firm(HOST);
   measure(HOST, "trial");
   await ended(siteId);
   // The invented answers cite nobody here: a page of a competitor is stored as if one had, so that the comparison is shown.

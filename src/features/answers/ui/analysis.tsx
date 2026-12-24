@@ -84,7 +84,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
           {([false, true] as const).map((memory) => <Questions key={`${memory}`} data={data} memory={memory} here={here} language={language} t={t} />)}
           <Claims claims={data.claims} siteId={id} language={language} timeZone={timeZone} t={t} />
           <Vacant free={data.vacant} answers={answers} language={language} t={t} />
-          <Sources data={data} siteId={id} corrected={corrected} t={t} />
+          <Sources data={data} siteId={id} corrected={corrected} here={here} isOpened={search.figure === "domain_answers"} measured={format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone })} language={language} t={t} />
         </>
       )}
       <Database mentions={data.mentions} country={new Intl.DisplayNames(locale, { type: "region" }).of(data.report.us.country) ?? data.report.us.country} t={t} format={format} timeZone={timeZone} />
@@ -153,18 +153,19 @@ function Amount({ label, value, t, format }: { label: string; value: Value; t: T
 /** A figure with the answers it is counted from. Each opens as it was stored. */
 function Counted({ name, data: { figures, report: { answers } }, siteId, back, measured, language, t, format }: { name: FigureName; data: Data; siteId: string; back: string; measured: string; language: string; t: T; format: Format }) {
   const { searched, memory } = figures.find((one) => one.name === name)!;
-  const sides = ([["searched", searched], ["memory", memory]] as const).filter(([, { state }]) => state !== "apart").map(([side, value]) => ({ side, value, parts: partsOf(name, answers, side).filter(({ of }) => of) }));
+  const sides = ([["searched", searched], ["memory", memory]] as const).filter(([, { state }]) => state !== "apart").map(([side, value]) => ({ side, value, parts: value.state === "none" || value.state === "alone" ? [] : partsOf(name, answers, side).filter(({ of }) => of) }));
+  const counted = sides.filter(({ parts }) => parts.length);
   const total = (parts: { of: number }[]) => format.number(parts.reduce((sum, { of }) => sum + of, 0));
   return (
     <FigureSheet
       metric={name}
       value={<span className="grid gap-3">{sides.map(({ side, value }) => <Amount key={side} label={t(`analysis.${side}`)} value={value} t={t} format={format} />)}</span>}
-      of={<span className="grid">{sides.map(({ side, parts }) => <span key={side}>{t(`analysis.${side}`)}: {t(`analysis.countedIn.${name === "facts_correct" ? "facts" : name === "titles_fresh" ? "titles" : name === "models_remember" ? "models" : name === "share_of_voice" ? "recommendations" : "answers"}`, { count: total(parts) })}</span>)}</span>}
+      of={!counted.length ? t("audit.noData") : <span className="grid">{counted.map(({ side, parts }) => <span key={side}>{t(`analysis.${side}`)}: {t(`analysis.countedIn.${name === "facts_correct" ? "facts" : name === "titles_fresh" ? "titles" : name === "models_remember" ? "models" : name === "share_of_voice" ? "recommendations" : "answers"}`, { count: total(parts) })}</span>)}</span>}
       measured={measured}
       back={back}
     >
-      {sides.every(({ parts }) => !parts.length) && <p className="text-sm text-text-secondary">{t("analysis.value.none")}</p>}
-      {sides.map(({ side, parts }) => parts.length > 0 && (
+      {!counted.length && <p className="text-sm text-text-secondary">{t(`analysis.value.${sides.some(({ value }) => value.state === "alone") ? "alone" : "none"}`)}</p>}
+      {counted.map(({ side, parts }) => (
         <ul key={side} aria-label={t(`analysis.${side}`)} className="grid">
           {parts.toSorted((a, b) => b.hits / b.of - a.hits / a.of || a.one.position - b.one.position).map(({ one, hits, of }) => (
             <li key={one.id} className="flex items-start justify-between gap-4 border-b border-border py-2 text-sm">
@@ -271,18 +272,21 @@ function Vacant({ free, answers, language, t }: { free: Data["vacant"]; answers:
   );
 }
 
-function Sources({ data: { domains: { all, own }, report: { us: { host } } }, siteId, corrected, t }: { data: Data; siteId: string; corrected: Corrected; t: T }) {
+function Sources({ data: { domains: { all, own, rows }, report: { us: { host } } }, siteId, corrected, here, isOpened, measured, language, t }: { data: Data; here: string; isOpened: boolean; measured: string; language: string; siteId: string; corrected: Corrected; t: T }) {
   const kindOf = ({ rival, type }: (typeof all)[number]) => (rival ? t("analysis.rival", { name: rival }) : t(type ? `analysis.types.${type}` : "analysis.untyped"));
   const text = (hits: number) => t("analysis.inAnswers", { hits, of: own.of });
-  const bars = [
+  const cited = [
     ...(own.cited ? [{ key: "own", name: host, own: t("analysis.ownSite"), count: own.cited, text: text(own.cited) }] : []),
     ...all.map((one) => ({ key: one.host, name: one.host, detail: kindOf(one), count: one.answers, text: text(one.answers) })),
-  ].toSorted((a, b) => b.count - a.count).slice(0, BARS.most);
+  ].toSorted((a, b) => b.count - a.count);
+  const bars = cited.slice(0, BARS.most);
   return (
     <Panel variant="plain" title={t("analysis.sources")} description={`${t("metrics.domain_answers.what")} ${t("analysis.sourcesHelp")}`}>
       <div className="grid gap-4">
         {own.of > 0 && <p className="text-sm">{t("analysis.ownCited", own)} {own.found > 0 && t("analysis.ownFound", { count: own.found })}</p>}
         {bars.length >= BARS.least && <RankBars label={t("analysis.sources")} items={bars} emptyNote={t("analysis.noSources")} />}
+        {cited.length > bars.length && <p className="text-sm text-text-secondary">{t("analysis.barsMore", { count: cited.length - bars.length })}</p>}
+        {own.of > 0 && <p className="text-xs text-muted-foreground"><FigureLink metric="domain_answers" href={`${here}?figure=domain_answers`} /></p>}
         {all.length === 0 ? (
           <p className="text-sm text-text-secondary">{t("analysis.noSources")}</p>
         ) : (
@@ -301,6 +305,19 @@ function Sources({ data: { domains: { all, own }, report: { us: { host } } }, si
         )}
         {all.length > DOMAINS && <p className="text-sm text-text-secondary">{t("analysis.domainsMore", { count: all.length - DOMAINS })}</p>}
       </div>
+      {isOpened && own.of > 0 && (
+        <FigureSheet metric="domain_answers" of={t("analysis.countedIn.answers", { count: `${own.of}` })} measured={measured} back={here}>
+          <ul className="grid">
+            {rows.map(({ one, hosts }) => (
+              <li key={one.id} className="grid gap-1 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
+                <Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="underline underline-offset-4">{code(one.position)} <span lang={language}>{one.question}</span></Link>
+                <span className="text-xs text-muted-foreground">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</span>
+                <span>{hosts.length ? hosts.join(", ") : t("audit.nothing")}</span>
+              </li>
+            ))}
+          </ul>
+        </FigureSheet>
+      )}
     </Panel>
   );
 }
