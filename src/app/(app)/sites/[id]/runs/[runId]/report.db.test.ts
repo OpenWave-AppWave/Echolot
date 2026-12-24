@@ -6,17 +6,20 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, firm, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, firm, page, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
+import { GET } from "@/app/api/sites/[id]/runs/[runId]/brief/route";
+import { nextTask, SiteResult } from "@/features/score-report";
 import ReportPage from "./page";
 
-const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl" }));
+const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", member: "member" as string | null }));
 const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (pl as unknown as typeof en), timeZone: "Europe/Warsaw" });
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "report") => createTranslator({ ...about(), namespace }), getFormatter: async () => createFormatter(about()), getLocale: async () => at.locale }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", notFound: () => { throw new Error("not found"); } }));
-vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member" } }) }));
+vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member" } }), memberOrNull: async () => at.member && { user: { id: at.member } } }));
 beforeEach(async () => {
   at.locale = "en";
+  at.member = "member";
   await db.delete(site);
 });
 afterAll(async () => {
@@ -250,4 +253,68 @@ it.each(["en", "pl"] as const)("[R.13] in %s says where assistants search only a
   expect(chatgpt).toMatch(/ChatGPT Enterprise (and|i) Edu/);
   for (const said of ["Brave Search", "Perplexity", "API", "2026"]) expect(text).toContain(said);
   expect(text).toMatch(/Copilot[^.]*Bing/);
+});
+
+it("[A.DoD] the report holds the definition of done, and verifies only what was seen", async () => {
+  const { id, runId } = await measured();
+  const text = await html(id, runId).then((all) => plain(all.split('data-testid="done-list"')[1].split("</section>")[0]));
+  for (const name of Object.values(en.report.done.item)) expect(text).toContain(name);
+  expect(text.split(en.report.done.help)[1].match(/Not verified|Needs access|Verified/g)!.filter((state) => state === "Verified")).toHaveLength(1);
+});
+
+const brief = (id: string, runId: string) => GET(new Request("http://localhost/"), { params: Promise.resolve({ id, runId }) });
+
+it("[C3] gives the brief as a file, to a member, for an ended point zero of this site", async () => {
+  at.locale = "pl";
+  const { id, runId } = await measured();
+  const answered = await brief(id, runId);
+  expect(answered.status).toBe(200);
+  expect(Object.fromEntries(answered.headers)).toMatchObject({ "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store", "content-disposition": expect.stringMatching(/^attachment; filename="echolot-brief-example\.com-\d{4}-\d{2}-\d{2}\.md"$/) });
+  const text = await answered.text();
+  for (const said of ["# Brief dla agenta", "`Kraków, Polska`", "Czego nie sprawdziliśmy", "`Rywal`: `https://rywal.example`", "/otwarte"]) expect(text, said).toContain(said);
+  expect(text).not.toMatch(/odrzucone|zniknelo/);
+
+  for (const [site, run] of [[id, crypto.randomUUID()], [crypto.randomUUID(), runId], ["x", runId], [id, "x"]]) expect((await brief(site, run)).status).toBe(404);
+  await db.update(run).set({ status: "running" }).where(eq(run.id, runId));
+  expect((await brief(id, runId)).status).toBe(404);
+  at.member = null;
+  expect((await brief(id, runId)).status).toBe(401);
+});
+
+it("answers at most 30 briefs of one member in 10 minutes", async () => {
+  at.member = "eager";
+  const statuses = [];
+  for (let i = 0; i < 31; i++) statuses.push((await brief(crypto.randomUUID(), crypto.randomUUID())).status);
+  expect(statuses.slice(29)).toEqual([404, 429]);
+});
+
+it("shows the same report, result and next task after a cycle, whose answers are only stored", async () => {
+  const { id, runId } = await measured();
+  const result = async () => new Response(await renderToReadableStream(createElement(NextIntlClientProvider, about() as unknown as Parameters<typeof NextIntlClientProvider>[0], await SiteResult({ id, search: {} })))).text();
+  const shown = async () => ({ report: await html(id, runId), result: await result(), next: await nextTask(id) });
+  const before = await shown();
+  const [first] = await db.select().from(answer).where(eq(answer.runId, runId));
+  const [{ id: cycle }] = await db.insert(run).values({ siteId: id, kind: "cycle", status: "done", questionSetId: (await db.select().from(run).where(eq(run.id, runId)))[0].questionSetId }).returning();
+  await db.insert(answer).values({ ...first, id: undefined, runId: cycle, text: "Polecam tylko Rywal.", answeredAt: new Date() });
+  expect(await shown()).toEqual(before);
+});
+
+it("[C3] counts each fact once and compares them as the register does, in the brief and the report", async () => {
+  const { id, runId } = await measured();
+  const [home, offer] = await db.insert(page).values(["/", "/oferta"].map((address) => ({ siteId: id, address, kind: "offer" as const }))).returning();
+  const site = { siteId: id, source: "site" as const, confirmedAt: new Date(), quote: "Z cennika." };
+  const phone = { ...site, type: "phone" as const, value: "+48 123 000 111" };
+  await db.insert(fact).values([
+    { ...phone, pageId: home.id },
+    { ...phone, pageId: offer.id },
+    { ...site, type: "price", subject: "Naprawa", value: "1 500 zł brutto", pageId: home.id },
+    { ...site, type: "price", subject: "Naprawa", value: "1500 PLN brutto", pageId: offer.id },
+    { ...site, type: "price", subject: "Przegląd", value: "100 zł brutto", pageId: home.id },
+    { ...site, type: "price", subject: "Przegląd", value: "150 zł brutto", pageId: offer.id },
+  ]);
+  const [stated, asked] = (await (await brief(id, runId)).text()).split("## 2.");
+  // Written two ways is one price.
+  for (const value of ["1 500 zł brutto", "1500 PLN brutto", "+48 123 000 111"]) expect(stated).toContain(value);
+  expect(stated).not.toContain("150 zł");
+  for (const value of ["100 zł brutto", "150 zł brutto"]) expect(asked).toContain(value);
 });

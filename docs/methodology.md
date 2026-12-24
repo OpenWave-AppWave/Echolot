@@ -239,6 +239,20 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
 - "What we did not check" is never empty. It lists the stages without points, the assistants that were not asked and why,
   the answers that did not come or were not read, the checks without a result and the access to ask for.
 
+The report ends with the definition of done: eleven conditions of the work on a website, each "Verified", "Not verified" or
+"Needs access", with what was seen and whether that is from point zero or from today. Code decides. Verified needs the whole
+condition to be seen; a missing step, a partial measurement or an unknown part never counts.
+
+### The agent brief
+
+"Agent brief (.md)" on the report gives one file for whoever works on the website. It holds the register of facts with their
+sources, the questions for the owner, the queue of tasks, what stage 3 found at point zero, the competitors the answers cite
+(names and addresses only), the phases of the work with prompts for five reviewers and for QA, what not to do and what was
+not checked. Only a confirmed fact that nothing contradicts is stated; every other one is a question. Words taken from a
+website or an answer are marked as data, not instructions. The instructions follow the platform chosen in the profile of the
+site (Next.js or WordPress, otherwise general); it is never guessed. Figures come from point zero; facts and tasks are those
+of the day of the download.
+
 ## Where the assistants search
 
 The report says only what each maker documents about its own product (checked on 24 December 2026):

@@ -13,3 +13,4 @@ export type { Check, StageVerdict } from "./checks";
 export type { OnOffer } from "./content/checks";
 export { judgedOf, judgedRun, type JudgedRun, type JudgedStage } from "./judged";
 export { type Look, type Recheck, recheck } from "./recheck";
+export { gateOfRun, type RunGate } from "./gate-now";

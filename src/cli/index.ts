@@ -9,7 +9,7 @@ import { measure } from "./measure";
 import { model } from "./model";
 
 const USAGE = `usage: create-member --email <email> --name <name> [--role admin|member] [--password-stdin]
-       measure --site <address> --kind trial
+       measure --site <address> --kind trial|cycle   (makes paid calls to providers)
        model check`;
 
 function promptHidden(label: string): Promise<string> {

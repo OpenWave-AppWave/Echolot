@@ -1,5 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
@@ -14,14 +15,18 @@ import { type Analysis, analysisOf } from "@/features/answers/server";
 import { detailsIn, ReportComparison } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
 import { UNDER_WAY } from "@/platform/db/schema";
-import { reasonText } from "@/platform/providers/reasons";
 import { HORIZONS, horizonsOf } from "../horizons";
-import { type Gap, notCheckedOf } from "../not-checked";
+import { notCheckedOf } from "../not-checked";
 import { doNow } from "../queue";
+import type { BriefDeps } from "../brief/data";
+import { registerFor } from "../disputes";
+import { doneOf } from "../done-read";
 import { inOrder, type MapTopic } from "../question-map";
 import { mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import { summaryOf } from "../summary";
+import { DoneList } from "./done-list";
+import { gapText } from "./gap-text";
 import { codeName, type Format, foundName, placeName, type T, titleOf } from "./guide-text";
 import { PrintButton } from "./print-button";
 import { MARK, oursText } from "./question-map";
@@ -35,7 +40,7 @@ type Scored = NonNullable<Awaited<ReturnType<typeof scoredRun>>>;
  * The report of point zero, in the order it is read and printed. Every figure comes from this run, whatever was measured
  * later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
  */
-export async function Report({ siteId, runId, topicsOf, joined }: { siteId: string; runId: string; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] }) {
+export async function Report({ siteId, runId, topicsOf, joined }: { siteId: string; runId: string; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   if (!z.uuid().safeParse(siteId).success || !z.uuid().safeParse(runId).success) notFound();
   const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), withoutQueryValues(pointZeroOf(siteId, runId))]);
   if (!zero) notFound();
@@ -51,6 +56,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       </section>
     );
   const [data, scored, map, tasks, topics] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId))]);
+  const done = await withoutQueryValues(joined.openDisagreements(siteId).then(async (open) => doneOf(siteId, zero, open === null ? null : await registerFor(siteId, joined))));
   const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
   const [regions, languages] = (["region", "language"] as const).map((type) => new Intl.DisplayNames(locale, { type }));
@@ -68,6 +74,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <PrintButton />
+          <a href={`/api/sites/${siteId}/runs/${runId}/brief`} download className={buttonVariants({ variant: "secondary" })}>{t("report.brief")}</a>
           {back}
         </div>
         <Facts
@@ -89,7 +96,9 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       {data && <ReportSources data={data} />}
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} data={data} t={t} />
+      <NotChecked scored={scored} data={data} t={t}>
+        <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
+      </NotChecked>
       <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
     </article>
   );
@@ -198,16 +207,11 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 }
 
 /** Never empty: some things can only be seen by somebody who was let in. */
-function NotChecked({ scored, data, t }: { scored: Scored | null; data: Analysis | null; t: T }) {
+function NotChecked({ scored, data, t, children }: { scored: Scored | null; data: Analysis | null; t: T; children: ReactNode }) {
   const { isScored, stages, gaps, checks, accesses } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [] });
-  const gapText = (one: Gap) => {
-    const platform = t(`answers.platform.${one.platform}`);
-    if (one.kind === "not_reached") return t("report.gap.not_reached", { platform });
-    return one.kind === "not_asked" ? t("report.gap.not_asked", { platform, reason: reasonText(t, one.reason) }) : t(`report.gap.${one.kind}`, { platform, count: one.count, of: one.of });
-  };
   const unseen = [
     { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
-    { title: t("report.gaps"), rows: data ? gaps.map(gapText) : [t("report.nobodyAsked")] },
+    { title: t("report.gaps"), rows: data ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")] },
     { title: t("report.unread"), rows: checks.map((code) => codeName(code, t)) },
   ];
   return (
@@ -223,6 +227,7 @@ function NotChecked({ scored, data, t }: { scored: Scored | null; data: Analysis
           <h3 className="font-medium">{t("report.accessTitle")}</h3>
           <Facts items={accesses.map((key) => ({ key, label: t(`report.access.${key}.name`), value: t(`report.access.${key}.what`) }))} />
         </section>
+        {children}
       </div>
     </Panel>
   );

@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { analysisOf } from "@/features/answers/server";
 import { db } from "@/platform/db/client";
-import { appSetting, fact, firm, page, phrase, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, websiteTurn } from "@/platform/db/schema";
+import { answer, answerReading, appSetting, fact, firm, page, phrase, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, task, websiteTurn } from "@/platform/db/schema";
 import { collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
@@ -27,6 +27,18 @@ afterAll(async () => {
   await db.$client.end();
 });
 
+/** What the provider queues parks a run; the collector takes it and the run goes on. */
+async function toTheEnd(runId: string) {
+  let status = "queued";
+  for (let i = 0; i < 12 && !["done", "partial", "failed"].includes(status); i++) {
+    await executeRun(runId, RUNS, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+    await collectOrders();
+    [{ status }] = await db.select({ status: run.status }).from(run).where(eq(run.id, runId));
+    if (status === "running" || status === "waiting") await db.update(run).set({ status: "queued", resumeAt: null }).where(eq(run.id, runId));
+  }
+  return status;
+}
+
 it("[F1.1] a full point zero without any access ends with five verdicts, a score, a bottleneck and dated figures", async () => {
   const by = await newMember();
   const { id: siteId } = await newSite("ogrody.example", { brand: "Ogrody Lipa", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 9000002, services: ["Projekt ogrodu", "Nasadzenia"] });
@@ -40,14 +52,7 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
   const [{ id: runId, createdAt }] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id }).returning();
 
-  let status = "queued";
-  // What the provider queues parks the run; the collector takes it and the run goes on.
-  for (let i = 0; i < 12 && !["done", "partial", "failed"].includes(status); i++) {
-    await executeRun(runId, RUNS, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
-    await collectOrders();
-    [{ status }] = await db.select({ status: run.status }).from(run).where(eq(run.id, runId));
-    if (status === "running" || status === "waiting") await db.update(run).set({ status: "queued", resumeAt: null }).where(eq(run.id, runId));
-  }
+  const status = await toTheEnd(runId);
   const unfinished = await db.select({ key: runStep.key, error: runStep.errorCode }).from(runStep).where(and(eq(runStep.runId, runId), isNotNull(runStep.errorCode), eq(runStep.status, "failed")));
   expect({ status, unfinished }).toEqual({ status: "done", unfinished: [] });
 
@@ -60,4 +65,14 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   const { measured, figures } = (await analysisOf(siteId, runId))!;
   expect(measured.run.createdAt).toEqual(createdAt);
   expect(figures.filter(({ searched, memory }) => searched.state === "known" || memory.state === "known").length).toBeGreaterThanOrEqual(5);
+
+  // A cycle asks the same questions again and only stores the answers.
+  const shown = async () => ({ tasks: await db.select().from(task).orderBy(task.id), analysis: await analysisOf(siteId, runId), readings: await db.$count(answerReading), scores: await db.$count(runScore) });
+  const before = await shown();
+  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", questionSetId: set.id }).returning();
+  expect(await toTheEnd(cycle)).toBe("done");
+  const stored = await db.select({ text: answer.text, callId: answer.callId }).from(answer).where(and(eq(answer.runId, cycle), eq(answer.state, "valid")));
+  expect(stored.length).toBeGreaterThan(0);
+  expect(stored.every(({ callId }) => callId)).toBe(true);
+  expect(await shown()).toEqual(before);
 }, 120_000);

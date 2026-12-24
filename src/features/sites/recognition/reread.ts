@@ -1,8 +1,8 @@
-import { and, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { isOwn, ownOf, pageOf } from "@/lib/own-address";
 import { wordsOf } from "@/lib/text";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, fact, page, run, site } from "@/platform/db/schema";
+import { answer, answerSource, fact, MEASUREMENTS, page, run, site } from "@/platform/db/schema";
 import { askNow, isEmpty } from "@/platform/providers/dataforseo";
 import type { StepDefinition } from "@/platform/runs/steps";
 import { factKey } from "./claims";
@@ -20,7 +20,7 @@ const factsAt = (siteId: string, at?: Date) => db.select({ fact, address: page.a
 /** The pages of the site that the newest answers rest on, by path: those of the run itself, or of the last one that asked before it. */
 async function citedPages(runId: string, home: typeof site.$inferSelect) {
   const [now] = await db.select({ at: run.createdAt }).from(run).where(eq(run.id, runId));
-  const [asked] = await db.select({ id: run.id }).from(run).innerJoin(answer, eq(answer.runId, run.id)).where(and(eq(run.siteId, home.id), lte(run.createdAt, now.at))).orderBy(desc(run.createdAt)).limit(1);
+  const [asked] = await db.select({ id: run.id }).from(run).innerJoin(answer, eq(answer.runId, run.id)).where(and(eq(run.siteId, home.id), inArray(run.kind, [...MEASUREMENTS]), lte(run.createdAt, now.at))).orderBy(desc(run.createdAt)).limit(1);
   if (!asked) return [];
   const rows = await db.selectDistinct({ url: answerSource.url }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, asked.id), eq(answerSource.cited, true))).orderBy(answerSource.url);
   const pages = new Map(rows.filter(({ url }) => isOwn(url, ownOf(home))).map(({ url }) => [pageOf(url)!, url]));

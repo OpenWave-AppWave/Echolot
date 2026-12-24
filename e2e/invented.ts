@@ -55,8 +55,8 @@ export function approved(host: string) {
 export const studied = (siteId: string, addresses: string[], platform = "other") =>
   sql(`update site set platform = '${platform}' where id = '${siteId}'; ${addresses.map((address) => `insert into page (site_id, address, kind, studied) values ('${siteId}', '${address}', '${address === "/" ? "home" : "offer"}', true);`).join(" ")}`);
 /** The run looks at the provider's queue once a minute; a test does not wait that long. */
-export async function ended(siteId: string) {
-  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' and kind <> 'drift' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
+export async function ended(siteId: string, timeout = 240_000) {
+  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' and kind <> 'drift' order by created_at desc limit 1`), { timeout, intervals: [2000] }).toMatch(/^(done|partial)$/);
 }
 
 /** A firm whose price in the data differs from its page, with one competitor that answers name and one that asks to be left alone. */

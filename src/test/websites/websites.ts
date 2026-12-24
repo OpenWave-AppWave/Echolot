@@ -183,6 +183,18 @@ const WEBSITES: Website[] = [
 
 const bare = (host: string) => host.replace(/^www\./, "").replace(/:\d+$/, "");
 export const siteAt = (host: string) => WEBSITES.find((one) => one.host === bare(host));
+const undone: (() => void)[] = [];
+/** A test edits a page as its owner would: every `from` becomes `to`. Without an edit, every page is as written again. */
+export function editPage(edit?: { host: string; path: string; from: string; to: string }) {
+  if (!edit) {
+    for (const undo of undone.splice(0).reverse()) undo();
+    return;
+  }
+  const { pages } = siteAt(edit.host)!;
+  const page = pages[edit.path];
+  undone.push(() => void (pages[edit.path] = page));
+  pages[edit.path] = JSON.parse(JSON.stringify(page).replaceAll(edit.from, edit.to)) as typeof page;
+}
 /** The website that offers what a phrase is about. */
 export const siteOffering = (phrase: string) => WEBSITES.find((one) => ((one.profile?.services as string[] | undefined) ?? []).some((service) => phrase.toLowerCase().includes(service.toLowerCase())));
 /** The pages of a website as Google lists them. */
