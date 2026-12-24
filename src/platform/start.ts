@@ -25,6 +25,8 @@ function testUrl(env: Env, name: string, realCredentials: boolean): string | nul
 }
 export const testProviderUrl = (env: Env = process.env) => testUrl(env, "DATAFORSEO_TEST_URL", Boolean(env.DATAFORSEO_LOGIN && !env.DATAFORSEO_LOGIN.endsWith("@example.com")));
 export const testModelUrl = (env: Env = process.env) => testUrl(env, "OPENROUTER_TEST_URL", Boolean(env.OPENROUTER_API_KEY && !env.OPENROUTER_API_KEY.startsWith("invented-")));
+/** Where websites whose names end with `.example` are read. */
+export const testWebsitesUrl = (env: Env = process.env) => testUrl(env, "WEBSITES_TEST_URL", false);
 
 /** What is wrong with a process's environment, by name and never by value. */
 export function problems(env: Env, process: "web" | "worker"): string[] {
@@ -32,7 +34,7 @@ export function problems(env: Env, process: "web" | "worker"): string[] {
   if (!env.DATABASE_URL) found.push("DATABASE_URL is not set");
   if (env.ALLOW_TEST_RUNS && !isLocal(env.BETTER_AUTH_URL)) found.push("ALLOW_TEST_RUNS is for local tests only: remove it");
   if (Boolean(env.DATAFORSEO_LOGIN) !== Boolean(env.DATAFORSEO_PASSWORD)) found.push("DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD must be set together");
-  for (const check of [() => testProviderUrl(env), () => testModelUrl(env), () => parseKeys(env.ENCRYPTION_KEYS)]) {
+  for (const check of [() => testProviderUrl(env), () => testModelUrl(env), () => testWebsitesUrl(env), () => parseKeys(env.ENCRYPTION_KEYS)]) {
     try {
       check();
     } catch (error) {
