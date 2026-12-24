@@ -83,6 +83,23 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
 - Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
 
+## Whether bots can read the website
+
+- A run asks for every studied page as a browser. It asks for the home page under the name of each of ten bots of the
+  assistants and search engines, and reads robots.txt, the sitemap and an address that does not exist. One website is asked
+  at most once a second.
+- The page without JavaScript and with it comes from the data provider's reader. Missing headings or amounts are a finding.
+  Fewer words alone are a guess, because a cookie notice does the same.
+- robots.txt is read the way crawlers read it (RFC 9309). A bot with a group of its own reads only that group.
+- Google-Extended, llms.txt and Markdown versions are noted. They never change the verdict.
+- An answer under a borrowed name says "no block seen" and nothing more: a firewall knows bots by their address. Only the
+  logs of the server prove that the real bot gets in.
+- The verdict is one of: works, partial, gap, needs access. A website that did not answer gets none. What could not be
+  checked is listed, and the list is never empty.
+- Every finding names the tool, the time, the address and the name it was asked under, and its raw answer is kept.
+- Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed
+  title, description, canonical address or amount. It is no measurement and changes no verdict.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

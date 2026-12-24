@@ -12,7 +12,7 @@ import { markOf } from "./mark";
 /** One check: what it means, what was seen, on which pages, and the stored answer it stands on. */
 export function CheckSheet({ check, measured, pageLink, timeZone, language }: { check: Check; measured: Measured; pageLink: (address: string) => string; timeZone: string; language: string | null }) {
   const [t, all, format] = [useTranslations("audit"), useTranslations(), useFormatter()];
-  const { code, state, strength, details, routes, rawId } = check;
+  const { code, state, details, routes, rawId } = check;
   const proof = rawId ? measured.proofs.get(rawId) : undefined;
   const problem = state === "unknown" ? measured.material.routes.map(({ got }) => got?.problem).find(Boolean) : null;
   const shown = (key: string, value: string | number | string[]): ReactNode => {
@@ -21,9 +21,10 @@ export function CheckSheet({ check, measured, pageLink, timeZone, language }: { 
     if (key === "of") return (value as string[]).map((one) => (one === "robots" ? t("everybody") : one)).join(", ");
     if (!Array.isArray(value)) return format.number(value as number, { useGrouping: key !== "status" });
     if (!value.length) return t("nothing");
+    const lines = key === "amounts" ? value.map((one) => one.toUpperCase()) : value;
     return (
       <ul className="grid gap-1" lang={key === "headings" ? (language ?? undefined) : undefined}>
-        {value.map((one) => <li key={one}>{one}</li>)}
+        {lines.map((one) => <li key={one}>{one}</li>)}
       </ul>
     );
   };
@@ -34,7 +35,6 @@ export function CheckSheet({ check, measured, pageLink, timeZone, language }: { 
       <div className="grid justify-items-start gap-3">
         <Badge variant={markOf(check)}>{t(`state.${state}`)}</Badge>
         <p className="text-sm">{t(`checks.${code}.what`)}</p>
-        <p className="text-xs text-muted-foreground">{t(`strength.${strength}`)}</p>
         {state === "access" && <p className="text-sm">{t(`missing.${code === "cloudflare_training" ? "cloudflare" : "logs"}`)}</p>}
         {problem && <p className="text-sm">{t("pageSheet.unread", { reason: reasonText(all, problem) })}</p>}
       </div>

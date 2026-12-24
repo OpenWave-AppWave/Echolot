@@ -1707,8 +1707,8 @@
     },
     "lead": {
       "works": "Nothing was seen that stops bots. Only the logs of the server prove it.",
-      "partial": "Bots read the website, but not all of it, or not all of them do. The main obstacle: {first}.",
-      "gap": "The assistants cannot read this website. The main obstacle: {first}.",
+      "partial": "Bots read the website, but not all of it, or not all of them do. The main obstacle: “{first}”.",
+      "gap": "The assistants do not get the content of this website, or may not use it. The main obstacle: “{first}”.",
       "needs_access": "The website did not let our probe in, not even as a browser. Whether it lets bots in, only the logs of the server or the panel of the firewall can show.",
       "none": "Not enough data for a verdict. What could not be checked is on the list below."
     },
@@ -1736,7 +1736,7 @@
     "showAll": "Show the checks without remarks too: {count}",
     "showLess": "Show only what needs attention",
     "pagesTitle": "Pages",
-    "pagesHelp": "What a bot that runs no JavaScript sees of each page.",
+    "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
     "page": "Page",
     "wordsPlain": "Words without JavaScript",
     "wordsJs": "Words with JavaScript",
@@ -1985,6 +1985,8 @@
         "name": "Pages in Markdown",
         "what": "An extra for tools that read plain text. It is noted, not judged."
       }
-    }
+    },
+    "plainShort": "Without JavaScript",
+    "jsShort": "With JavaScript"
   }
 }

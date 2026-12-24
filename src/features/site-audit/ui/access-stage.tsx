@@ -88,8 +88,8 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
           <TableHeader>
             <TableRow>
               <TableHead scope="col">{t("audit.page")}</TableHead>
-              <TableHead scope="col" className="text-right">{t("audit.wordsPlain")}</TableHead>
-              <TableHead scope="col" className="text-right">{t("audit.wordsJs")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.plainShort")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.jsShort")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,7 +134,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
                   {([["before", before], ["after", after]] as const).map(([name, value]) => (
                     <div key={name} className="flex gap-2">
                       <dt className="w-12 shrink-0 text-muted-foreground">{t(`audit.${name}`)}</dt>
-                      <dd lang={value ? (language ?? undefined) : undefined}>{value ?? t("audit.nothing")}</dd>
+                      <dd lang={value ? (language ?? undefined) : undefined}>{(field === "price" ? value?.toUpperCase() : value) ?? t("audit.nothing")}</dd>
                     </div>
                   ))}
                 </dl>
@@ -144,7 +144,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
         </Panel>
       )}
       {check && (
-        <AddressSheet key={check.code} id={check.code} list={LIST} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.state.${check.state}`)} back={address({})}>
+        <AddressSheet key={check.code} id={check.code} list={LIST} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
           <CheckSheet check={check} measured={measured} pageLink={(page) => address({ page })} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}

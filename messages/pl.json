@@ -1707,8 +1707,8 @@
     },
     "lead": {
       "works": "Nie widać nic, co zatrzymuje boty. Pewność dadzą dopiero logi serwera.",
-      "partial": "Boty czytają stronę, ale nie całą albo nie wszystkie. Główna przeszkoda: {first}.",
-      "gap": "Asystenci nie mogą przeczytać tej strony. Główna przeszkoda: {first}.",
+      "partial": "Boty czytają stronę, ale nie całą albo nie wszystkie. Główna przeszkoda: „{first}”.",
+      "gap": "Asystenci nie dostają treści tej strony albo nie wolno im jej użyć. Główna przeszkoda: „{first}”.",
       "needs_access": "Strona nie wpuściła naszej sondy, nawet jako przeglądarki. Czy wpuszcza boty, pokażą tylko logi serwera albo panel zapory.",
       "none": "Za mało danych na ocenę. Czego nie udało się sprawdzić, jest na liście niżej."
     },
@@ -1736,7 +1736,7 @@
     "showAll": "Pokaż też sprawdzenia bez uwag: {count}",
     "showLess": "Pokaż tylko to, co wymaga uwagi",
     "pagesTitle": "Podstrony",
-    "pagesHelp": "Co z każdej podstrony widzi bot, który nie uruchamia JavaScriptu.",
+    "pagesHelp": "Ile słów widzi bot, który nie uruchamia JavaScriptu, a ile przeglądarka.",
     "page": "Podstrona",
     "wordsPlain": "Słowa bez JavaScriptu",
     "wordsJs": "Słowa z JavaScriptem",
@@ -1985,6 +1985,8 @@
         "name": "Podstrony w Markdownie",
         "what": "Dodatek dla narzędzi, które czytają zwykły tekst. Odnotowujemy, nie oceniamy."
       }
-    }
+    },
+    "plainShort": "Bez JavaScriptu",
+    "jsShort": "Z JavaScriptem"
   }
 }

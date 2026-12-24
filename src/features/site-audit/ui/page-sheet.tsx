@@ -47,10 +47,10 @@ export function PageSheet({ route, measured, checkLink, language }: { route: Rou
                 { key: "description", label: t("pageSheet.description"), value: said(facts.description), wide: true },
                 { key: "canonical", label: t("pageSheet.canonical"), value: facts.canonical ?? t("nothing"), wide: true },
                 { key: "robots", label: t("pageSheet.robots"), value: facts.directives.length ? facts.directives.map(({ of, asks }) => `${of}: ${asks.join(", ")}`).join("; ") : t("pageSheet.noRobots") },
-                { key: "size", label: t("pageSheet.size"), value: t("kilobytes", { size: Math.round(facts.bytes / 1024) }) },
+                { key: "size", label: t("pageSheet.size"), value: t("kilobytes", { size: Math.ceil(facts.bytes / 1024) }) },
                 { key: "counts", label: t("pageSheet.headings"), value: t("pageSheet.headingCounts", facts.counts) },
                 { key: "own", label: t("pageSheet.words"), value: words(facts.words) },
-                { key: "amounts", label: t("pageSheet.amounts"), value: list(facts.amounts), wide: true },
+                { key: "amounts", label: t("pageSheet.amounts"), value: list(facts.amounts.map((one) => one.toUpperCase())), wide: true },
                 { key: "types", label: t("pageSheet.types"), value: list(facts.types), wide: true },
               ]
             : []),
