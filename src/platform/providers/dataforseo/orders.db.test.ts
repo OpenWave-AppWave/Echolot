@@ -155,7 +155,7 @@ it("while 100 tasks wait at the provider, another run takes no longer", async ()
   await timed();
   const { runId } = await queued();
   // The provider is slow to answer the round, so that anything the round held would be held for that long.
-  fake.control({ hold: true, slowFreeMs: 2000 });
+  fake.control({ hold: true, slowFreeMs: 4000 });
   await execute(runId, asking(100));
   const [alone, beside]: number[][] = [[], []];
   // By turns, so that a machine that gets slower meanwhile slows both down.
@@ -171,7 +171,7 @@ it("while 100 tasks wait at the provider, another run takes no longer", async ()
   expect(await stateOf(runId)).toMatchObject({ status: "running", done: 0 });
   // The fastest of five: what the machine does meanwhile only makes one slower. 20 % is the limit.
   expect(Math.min(...beside)).toBeLessThan(Math.min(...alone) * 1.2);
-});
+}, 60_000);
 
 describe("when the provider fails", () => {
   it("[R.4] a charged order that failed keeps its cost, is not paid again and fails its question only", async () => {
