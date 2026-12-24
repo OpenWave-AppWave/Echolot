@@ -747,7 +747,7 @@
     "too_many_attempts": "Too many attempts. Try again in an hour.",
     "profile_incomplete": "Fill in the brand, the country and the language. There can be up to 5 competitors.",
     "city_unknown": "The data provider does not know this city in the chosen country. Enter the nearest larger one or leave it empty.",
-    "city_several": "There are several cities of this name. Choose the right one from the list beside it.",
+    "city_several": "There are several cities of this name. Choose the right one in the field “Which of them?”.",
     "city_unchecked": "The city cannot be checked with the data provider now. Leave it empty or try later.",
     "pages_elsewhere": "Enter only pages of this website, for example /offer.",
     "pages_too_many": "Keep up to 8 pages, the home page among them.",
@@ -804,6 +804,38 @@
     "model_price_out": {
       "name": "Price of writing",
       "what": "US dollars for a million tokens that the model writes, at the dearest provider that keeps no content."
+    },
+    "pages_read": {
+      "name": "Pages read",
+      "what": "How many of the chosen pages could be read in the last reading."
+    },
+    "home_words": {
+      "name": "Words on the home page",
+      "what": "How many words show without JavaScript and with it. Most bots of assistants see only the first."
+    },
+    "facts": {
+      "name": "Facts",
+      "what": "Different statements in the register that hold now."
+    },
+    "contradictions": {
+      "name": "Contradictions",
+      "what": "Places where the website gives two versions of one thing."
+    },
+    "firm_searches": {
+      "name": "Searches with this firm",
+      "what": "In how many searches for the services the firm was among the first ten in Google, of those that answered."
+    },
+    "firm_maps": {
+      "name": "Maps with this firm",
+      "what": "In how many of those searches the firm was in the map."
+    },
+    "firm_phrases": {
+      "name": "Shared phrases",
+      "what": "For how many phrases Google shows both websites, by DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Rating of the listing",
+      "what": "The average of ratings in Google, out of 5."
     }
   },
   "tools": {
@@ -921,7 +953,9 @@
     "goOn": "Finish the profile",
     "unfinished": "The profile waits to be checked",
     "questions": "Next: questions",
-    "questionsWhy": "This version of the app does not put questions together yet."
+    "questionsWhy": "This version of the app does not put questions together yet.",
+    "seeNext": "See the next step",
+    "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google."
   },
   "reading": {
     "title": "What was read",
@@ -944,11 +978,13 @@
     "register": "Facts about the firm",
     "registerCount": "{facts, number}, contradictions: {contradictions, number}",
     "age": "Domain registered",
-    "ageUnknown": "No data: the domain register gives no date",
+    "ageUnknown": "No data: the provider does not know the date",
     "technologies": "What the website runs on",
     "noTechnologies": "No data: the provider recognised no technology",
     "listing": "Google listings with this address",
-    "rating": "rated {rating, number} ({votes, number} reviews)"
+    "rating": "rated {rating, number} ({votes, number} reviews)",
+    "ratingOnly": "rated {rating, number}, number of reviews: no data",
+    "before": "{value} (as of {when})"
   },
   "profile": {
     "who": "The firm",
@@ -987,8 +1023,8 @@
     "unknown": "not known",
     "firms": "Competitors",
     "firmsHelp": "Firms that Google shows for your services. Keep up to 5, none is fine too.",
-    "noFirms": "Google showed no other firms, only portals and directories. Searches checked: {count}.",
-    "firmsNotRead": "Competitors have not been checked yet. That needs the type of business, the country and the language.",
+    "noFirms": "Google showed no other firms. Searches checked: {count}. Portals and directories are left out.",
+    "firmsNotRead": "Competitors have not been checked yet. That needs the type of business, the country, the language and the services.",
     "reasons": {
       "searches": "Among the first ten in Google: {count} of {asked} searches",
       "maps": "In the maps: {count} of {asked}",
@@ -1002,7 +1038,8 @@
     },
     "confirm": "Save the profile",
     "saved": "The profile is saved",
-    "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again."
+    "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again.",
+    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one."
   },
   "register": {
     "panel": "Facts about the firm",
@@ -1024,6 +1061,7 @@
     "confirmedToast": "The fact is confirmed",
     "closedToast": "The fact went to the history",
     "newTab": "opens in a new tab",
+    "quote": "“{quote}”",
     "dataToo": "Also in the structured data",
     "dataNot": "Not in the structured data",
     "dataNotRead": "The structured data was not read",
@@ -1079,33 +1117,39 @@
       "document": "a document",
       "reference": "Where it is written",
       "referenceHelp": "For example: an email from the owner or the name of the document.",
-      "sourceDate": "Date"
-    }
+      "sourceDate": "Date",
+      "dateLater": "Enter today or an earlier date."
+    },
+    "alsoOn": "Also on: {pages}",
+    "notNow": "(this place was not checked this time)"
   },
   "owner": {
     "title": "Questions to the owner",
     "help": "Copy and send them. The app sends nothing.",
     "list": "List of questions",
     "copy": "Copy the questions",
-    "intro": "Questions about {host}. Each one shows what the website already says.",
+    "intro": "Questions about {host}. Where the website already says something, it is under the question.",
     "siteSays": "The website says: {values}. Is that right?",
     "notFound": "It is not on the pages that were read ({count}).",
     "notChecked": "Not known whether the website says it: {read} of {all} pages were read.",
     "questions": {
-      "name": "What is the full name of the firm, and who runs it?",
-      "services": "What exactly can a customer order?",
-      "prices": "What does each service cost, what does the price depend on, and does it include tax?",
-      "time": "How long does the work take, and when is the next free date?",
-      "area": "Where does the firm work: in which cities, at the customer's place or its own?",
-      "difference": "What does the firm do differently from others, and how can that be checked?",
-      "refusals": "What does the firm not do, and which work does it turn down?",
-      "clients": "Who has been a customer, and who can be named?",
-      "education": "Which schools, certificates, awards and talks can be given?",
-      "contact": "What are the phone number, email, address and opening hours?",
-      "reviews": "Where are the reviews of customers, and how many are there?",
-      "profiles": "Which profiles does the firm have: Google listing, LinkedIn, others?",
+      "name": "What is the full name of the firm, and how should it be written? Who is the face of the firm?",
+      "services": "Which services or products do you offer, the most important for the firm first?",
+      "prices": "What does each service cost: from and to, with or without tax, and what does it depend on?",
+      "time": "How long does a quote take, how long the work, and how many rounds of corrections are there?",
+      "area": "Where does the firm work: in which cities and regions, and what is done remotely?",
+      "difference": "What does the firm do differently from its competitors? Please give an example from your work.",
+      "refusals": "Which work does the firm not take?",
+      "clients": "Which customers may be named with their consent, and in what role: directly or through an agency?",
+      "education": "Which education, certificates, talks and publications may be given? Please add links.",
+      "contact": "What are the contact details, the opening hours and the time to answer?",
+      "reviews": "Which reviews may be quoted: with the full name or without?",
+      "profiles": "Which profiles on the web belong to the firm?",
       "process": "How does the work go step by step, from the first talk to the end?",
       "terms": "What are the terms: advance payment, guarantee, contract, cancelling?"
-    }
+    },
+    "more": "The website gives {count, number} more; they are in the register of facts.",
+    "missing": "Not on the website: {what}.",
+    "missingSoFar": "Not on the pages that were read: {what}."
   }
 }

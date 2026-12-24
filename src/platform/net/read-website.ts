@@ -81,6 +81,8 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Require
       if (status >= 300 && status < 400 && headers.location) return done({ status, headers, text: "" });
       const body = unpacked(response, headers["content-encoding"]);
       if (!body) return fail("website_unreadable");
+      // Unpacking goes on by itself after the request has ended.
+      stop.signal.addEventListener("abort", () => body.destroy());
       const chunks: Buffer[] = [];
       let bytes = 0;
       response.on("error", () => fail("website_unreachable"));
@@ -109,8 +111,9 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Require
 export const connectionProblem = ({ code = "" }: NodeJS.ErrnoException): WebsiteErrorCode =>
   code === "CERT_HAS_EXPIRED" ? "certificate_expired" : /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|ALTNAME/.test(code) ? "certificate_invalid" : "website_unreachable";
 
+const PACKINGS = new Map([["gzip", createGunzip], ["x-gzip", createGunzip], ["br", createBrotliDecompress], ["deflate", createInflate]]);
 function unpacked(response: Readable, encoding = "identity"): Readable | null {
-  const open = { gzip: createGunzip, "x-gzip": createGunzip, br: createBrotliDecompress, deflate: createInflate }[encoding.trim().toLowerCase()];
+  const open = PACKINGS.get(encoding.trim().toLowerCase());
   return open ? response.pipe(open()) : encoding === "identity" || !encoding ? response : null;
 }
 
@@ -124,8 +127,8 @@ function decoded(body: Buffer, contentType = "", maxOutputLength: number): strin
   } catch {
     decoder = new TextDecoder();
   }
-  // A sign the database cannot store.
-  return decoder.decode(plain).replaceAll("\0", "");
+  // Signs that no page shows: the database refuses the first, and all of them would make the stored answer many times longer.
+  return decoder.decode(plain).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, "");
 }
 
 /** Where the invented websites of the tests answer. Their names exist nowhere else, so no real website is ever read there. */

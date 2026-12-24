@@ -90,7 +90,7 @@ test("[F0.1] [W1.3] [C2] the register shows contradictions side by side, takes t
   await page.getByRole("link", { name: "kowalski.example" }).click();
   await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("link", { name: /^See the facts/ }).click();
-  await expect(page.getByTestId("contradictions")).toContainText(/Two prices: Naprawa ekspresu.*od 200 zł brutto.*od 250 zł brutto/s);
+  await expect(page.getByTestId("contradictions")).toContainText(/Two prices: Naprawa ekspresu[^]*od 200 zł brutto[^]*od 250 zł brutto/);
   await page.getByRole("button", { name: "The owner confirms: Jan Kowalski" }).click();
   await expect(toast(page, "The fact is confirmed")).toBeVisible();
   await expect(page.getByRole("button", { name: "The owner confirms: Jan Kowalski" })).toHaveCount(0);

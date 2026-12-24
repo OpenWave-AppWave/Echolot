@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type Claim, checkedClaims, checkedProfile, factKey, inStructuredData, numbersLeft } from "./claims";
 import { type Competition, competitorsOf, isPortal } from "./competitors";
-import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, priceIn, type RegisterFact } from "./register";
+import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, type RegisterFact } from "./register";
+import { hoursIn, priceIn, timeIn } from "./terms";
 import { sentencesOf } from "./text";
 
 const PAGE = "Serwis Kowalski\nLogo\nLogo od 1 200 zł netto.\nZadzwoń: +48 123 456 789\nPracujemy od 2011 roku.\nNaprawiliśmy 3 400 ekspresów i 12 młynków.";
@@ -37,9 +38,18 @@ it("the profile holds only names the pages say; the rest is a proposal without t
   expect(checkedProfile({ ...profile, variants: [...profile.variants], otherCities: [], services: [...profile.services] }, PAGE)).toMatchObject({ brand: "Serwis Kowalski", fullName: null, variants: ["Kowalski"], country: "PL", language: "pl", city: null, cityEnglish: null, services: ["Logo"] });
 });
 
-it("says whether the structured data repeats a fact", () => {
-  const data = [{ telephone: "+48123456789", name: "Logo", offers: { price: 1 } }, { price: "1200.00" }];
-  expect([inStructuredData("+48 123 456 789", data), inStructuredData("od 1 200 zł", data), inStructuredData("Logo", data), inStructuredData("3400", data), inStructuredData("Krakow", data)]).toEqual([true, true, true, false, false]);
+it("[W1.2] a value that is the end of a longer number is another value, also in a phone", () => {
+  const page = "Logo od 1 200 zł netto.\nRealizacja 4,5 dni\nZadzwoń: +48 123 456 789";
+  const kept = (type: Claim["type"], value: string, quote: string) => checkedClaims([claim({ type, value, quote, subject: null })], page).kept.length;
+  expect([kept("price", "200 zł", "Logo od 1 200 zł netto."), kept("timeline", "5 dni", "Realizacja 4,5 dni"), kept("phone", "+48 123 456 7", "Zadzwoń: +48 123 456 789")]).toEqual([0, 0, 0]);
+  expect([kept("price", "1 200 zł", "Logo od 1 200 zł netto."), kept("timeline", "4,5 dni", "Realizacja 4,5 dni"), kept("phone", "123456789", "Zadzwoń: +48 123 456 789")]).toEqual([1, 1, 1]);
+});
+
+it("says whether the structured data repeats a fact, looking where such a fact belongs", () => {
+  const data = [{ telephone: "+48123456789", name: "Logo", offers: { price: 1 } }, { price: "1200.00" }, { position: 3, ratingValue: "5" }];
+  const said = (type: Claim["type"], value: string) => inStructuredData(data)({ type, value });
+  expect([said("phone", "+48 123 456 789"), said("price", "od 1 200 zł"), said("service", "Logo")]).toEqual([true, true, true]);
+  expect([said("price", "3400 zł"), said("address", "Krakow"), said("number", "3"), said("timeline", "5 dni"), said("price", "5 zł")]).toEqual([false, false, false, false, false]);
 });
 
 let ids = 0;
@@ -62,10 +72,34 @@ describe("[W1.3] contradictions", () => {
   it("are for a person to look at when one side does not say its terms", () => {
     expect(codes({ value: "1200 zł netto" }, { value: "1500 zł" })).toEqual(["price_to_check"]);
   });
-  it("are also two times, two opening hours and two spellings of the name", () => {
-    expect(codes({ type: "timeline", value: "5 dni" }, { type: "timeline", value: "7 dni" })).toEqual(["time_differs"]);
-    expect(codes({ type: "hours", subject: null, value: "pn-pt 9-17" }, { type: "hours", subject: null, value: "pn.–pt. 9–17" })).toEqual([]);
-    expect(codes({ type: "hours", subject: null, value: "pn-pt 9-17" }, { type: "hours", subject: null, value: "pn-pt 8-16" })).toEqual(["hours_differ"]);
+  it("read net and gross of one sentence apart, and know the terms of a price that repeats another", () => {
+    const quote = "Logo 1200 zł netto (1476 zł brutto)";
+    expect(codes({ value: "1200 zł netto", quote }, { value: "1476 zł brutto", quote: `${quote}.`, address: "/a" }, { value: "od 1200 zł", address: "/cennik" })).toEqual([]);
+  });
+  it("tell a price from a range, and an amount from what it is for", () => {
+    expect(codes({ value: "od 200 zł brutto" }, { value: "200-400 zł brutto", address: "/cennik" })).toEqual([]);
+    expect(codes({ value: "od 200 zł" }, { value: "300 zł", address: "/cennik" })).toEqual(["price_to_check"]);
+    expect(codes({ value: "od 200 zł" }, { value: "od 250 zł", address: "/cennik" })).toEqual(["price_differs"]);
+    expect(codes({ value: "50 zł/m2" }, { value: "50 zł za m²", address: "/cennik" })).toEqual([]);
+  });
+  it("are not two rows of one table, each with its own variant", () => {
+    const rows = [{ subject: "Strzyżenie", value: "120 zł", quote: "Strzyżenie krótkie | 120 zł" }, { subject: "Strzyżenie", value: "160 zł", quote: "Strzyżenie długie | 160 zł" }];
+    expect(codes(...rows)).toEqual([]);
+    expect(codes(rows[0], { ...rows[1], address: "/b" })).toEqual(["price_to_check"]);
+  });
+  it("compare times with their unit", () => {
+    const time = (...values: string[]) => codes(...values.map((value) => ({ type: "timeline" as const, value })));
+    expect([time("5 dni", "7 dni"), time("5 dni", "5 tygodni")]).toEqual([["time_differs"], ["time_differs"]]);
+    expect([time("2 tygodnie", "14 dni"), time("do 3 tygodni", "2 tygodnie"), time("10 dni roboczych", "2 tygodnie"), time("5", "7 dni")]).toEqual([[], [], [], []]);
+    expect([timeIn("5-7 dni"), timeIn("2011 roku"), timeIn("tydzień")?.low]).toEqual([{ unit: 1, low: 5, high: 7 }, null, 7]);
+  });
+  it("compare opening hours day by day", () => {
+    const hours = (...values: (string | [string, string])[]) => codes(...values.map((one) => ({ type: "hours" as const, subject: Array.isArray(one) ? one[0] : null, value: Array.isArray(one) ? one[1] : one })));
+    expect([hours("pn-pt 9-17", "pn.–pt. 9:00–17:00"), hours("pn-pt 9-17", "sob. 10-14"), hours(["Sobota", "10-14"], ["pn-pt", "9-17"]), hours("Mon-Fri 9 am - 5 pm", "pn-pt 9-17")]).toEqual([[], [], [], []]);
+    expect([hours("pn-pt 9-17", "pn-pt 8-16"), hours("pn-sob 9-17", "sobota nieczynne")]).toEqual([["hours_differ"], ["hours_differ"]]);
+    expect([...hoursIn("9-17 pn, śr")!.keys()].sort()).toEqual([0, 2]);
+  });
+  it("are two spellings of the name", () => {
     expect(codes({ type: "name", subject: null, value: "AppWave" }, { type: "name", subject: null, value: "App Wave" })).toEqual(["name_differs"]);
   });
   it("are figures of the structured data that the page does not show", () => {
@@ -73,17 +107,23 @@ describe("[W1.3] contradictions", () => {
     expect(dataDiffers([{ telephone: "123456789", name: "Logo", offers: [{ price: "1200.00", priceCurrency: "PLN" }] }], facts)).toEqual([]);
     expect(dataDiffers([{ telephone: "987654321", name: "Logo", offers: [{ price: 900, priceCurrency: "PLN" }] }], facts).map(({ code, said }) => [code, said])).toEqual([["phone_differs", "987654321"], ["price_differs", "900 PLN"]]);
   });
-  it("prices are read with their terms", () => expect(priceIn("od 100 do 150 zł/h netto")).toEqual({ amounts: "100-150", currency: "PLN", tax: "net", per: "hour" }));
+  it("prices are read with their terms", () => expect(priceIn("od 100 do 150 zł/h netto")).toEqual({ amounts: ["100", "150"], low: 100, high: 150, currency: "PLN", tax: "net", per: "hour" }));
 });
 
 describe("[C2] [F0.2] [W1.4] the questions to the owner", () => {
   it("are at least 12, in the order of the source, with what the site says already", () => {
-    const list = ownerQuestions([{ type: "price", subject: "Logo", value: "1200 zł", confirmedAt: null }], true);
+    const list = ownerQuestions([{ type: "price", subject: "Logo", value: "1200 zł" }], true);
     expect(list.length).toBeGreaterThanOrEqual(12);
     expect(list.slice(0, 12).map(({ key }) => key)).toEqual(["name", "services", "prices", "time", "area", "difference", "refusals", "clients", "education", "contact", "reviews", "profiles"]);
-    expect(list.find(({ key }) => key === "prices")).toEqual({ key: "prices", state: "answered", values: ["Logo: 1200 zł"] });
+    expect(list.find(({ key }) => key === "prices")).toEqual({ key: "prices", state: "answered", values: ["Logo: 1200 zł"], more: 0, missing: [] });
     expect(list.find(({ key }) => key === "time")?.state).toBe("not_found");
     expect(OWNER_QUESTIONS.map(([key]) => key)).toEqual(expect.arrayContaining(["process", "terms"]));
+  });
+  it("know a price that only its sentence tells, what is missing of the contact, and how much more there is", () => {
+    const said = (values: { type: RegisterFact["type"]; value: string }[], question: string) => ownerQuestions(values.map((one) => ({ subject: null, ...one })), true).find(({ key }) => key === question);
+    expect(said([{ type: "number", value: "Dojazd 40 zł" }], "prices")).toMatchObject({ state: "answered", values: ["Dojazd 40 zł"] });
+    expect(said([{ type: "phone", value: "1" }], "contact")).toMatchObject({ state: "answered", missing: ["email", "hours", "address"] });
+    expect(said(Array.from({ length: 9 }, (_, i) => ({ type: "service" as const, value: `s${i}` })), "services")).toMatchObject({ more: 3 });
   });
   it("a page that was not read is not a page that says nothing", () => {
     expect(ownerQuestions([], false).find(({ key }) => key === "prices")?.state).toBe("not_checked");
@@ -93,13 +133,20 @@ describe("[C2] [F0.2] [W1.4] the questions to the owner", () => {
 describe("[W0.3] competitors", () => {
   const search = (query: string, organic: string[], maps: { host: string | null; name: string; cid: string | null }[] = []): Competition["searches"][number] => ({ query, organic: organic.map((host, i) => ({ host, rank: i + 1 })), maps });
   const market = { country: "PL", language: "pl", locationCode: 1, city: null };
+  const asks = { brand: null, queries: [], countryCode: 1 };
+  const own = { host: "ours.example", names: ["Nasza Firma"], cids: ["77"] };
   it("come from the results, with their counts, without portals and the site itself, 5 at most", () => {
-    const found = competitorsOf({ market, searches: [search("a", ["www.rywal.example", "facebook.com", "blog.ours.example", "inny.example"], [{ host: "rywal.example", name: "Rywal", cid: "1" }, { host: null, name: "Bez strony", cid: "2" }]), search("b", ["rywal.example", "c.example", "d.example", "e.example", "f.example", "oferteo.pl"])], shared: [{ host: "inny.example", phrases: 9 }] }, "ours.example");
+    const found = competitorsOf({ market, asks, searches: [search("a", ["www.rywal.example", "facebook.com", "blog.ours.example", "inny.example"], [{ host: "rywal.example", name: "Rywal", cid: "1" }, { host: null, name: "Bez strony", cid: "2" }]), search("b", ["rywal.example", "c.example", "d.example", "e.example", "f.example", "oferteo.pl"])], shared: [{ host: "inny.example", phrases: 9 }] }, own);
     expect(found).toHaveLength(5);
-    expect(found[0]).toEqual({ host: "rywal.example", name: "Rywal", cid: "1", searches: 2, asked: 2, maps: 1, bestRank: 1, phrases: null });
+    expect(found[0]).toEqual({ host: "rywal.example", name: "Rywal", cid: "1", searches: 2, asked: 2, maps: 1, mapsAsked: 2, bestRank: 1, phrases: null });
     expect(found[1]).toMatchObject({ host: "inny.example", phrases: 9 });
     expect(JSON.stringify(found)).not.toMatch(/facebook|oferteo|ours/);
   });
-  it("none is fine", () => expect(competitorsOf({ market, searches: [], shared: null }, "ours.example")).toEqual([]));
+  it("are not the site itself, whose listing names no website; one that names a portal is a firm of its own", () => {
+    const maps = [{ host: null, name: "NASZA FIRMA", cid: "1" }, { host: null, name: "Inna nazwa", cid: "77" }, { host: "facebook.com", name: "Rywal", cid: "3" }];
+    const found = competitorsOf({ market, asks, searches: [search("a", [], maps), { query: "b", organic: [], maps: null }], shared: null }, own);
+    expect(found).toMatchObject([{ host: null, name: "Rywal", cid: "3", maps: 1, mapsAsked: 1, asked: 2 }]);
+  });
+  it("none is fine", () => expect(competitorsOf({ market, asks, searches: [], shared: null }, own)).toEqual([]));
   it("portals are known under every ending", () => expect(["pl.wikipedia.org", "google.com.pl", "x.com", "uk.gov.pl", "wp.firma.example", "googler.example"].map(isPortal)).toEqual([true, true, true, true, false, false]));
 });

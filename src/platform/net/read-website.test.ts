@@ -68,6 +68,13 @@ it("reads packed answers and old character sets, and stops at the limit of what 
   expect(await refused("https://a.example/")).toBe("website_unreadable");
 });
 
+it("a packing it does not know, whatever its name, is only unreadable", async () => {
+  for (const name of ["constructor", "__proto__", "toString"]) {
+    answer = (_, response) => response.writeHead(200, { "content-encoding": name }).end("x");
+    expect(await refused("https://a.example/")).toBe("website_unreadable");
+  }
+});
+
 it("says why nothing was read, and gives up in time", async () => {
   answer = (_, response) => void response.write("half");
   expect(await refused("https://slow.example/", { timeoutMs: 60 })).toBe("website_too_slow");
@@ -88,6 +95,6 @@ it("[W0.1] tells an expired certificate from an invalid one and from silence", (
 });
 
 it("leaves out a character that no database takes", async () => {
-  answer = (_, response) => response.end("a\0b");
-  expect((await readWebsite("https://a.example/")).text).toBe("ab");
+  answer = (_, response) => response.end("a\0\u0001b\n");
+  expect((await readWebsite("https://a.example/")).text).toBe("ab\n");
 });

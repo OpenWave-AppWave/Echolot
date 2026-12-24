@@ -16,7 +16,9 @@ function rowsOf<T>(answer: Answer, row: z.ZodType<T>): T[] {
 const TECHNOLOGIES = z.looseObject({ technologies: z.record(z.string(), z.record(z.string(), z.array(z.string()))).nullish() });
 /** Under the provider's own names of the groups, such as "cms" or "cdn". */
 export function readTechnologies(answer: Answer<"domain_technologies">) {
-  const found = answer.state === "empty" ? null : TECHNOLOGIES.safeParse(answer.result[0]).data?.technologies;
+  const read = answer.state === "empty" || !answer.result[0] ? null : TECHNOLOGIES.safeParse(answer.result[0]);
+  if (read && !read.success) throw new StepError("unit", "not_understood");
+  const found = read?.data.technologies;
   return { groups: Object.values(found ?? {}).flatMap((groups) => Object.entries(groups).map(([group, names]) => ({ group, names }))) };
 }
 

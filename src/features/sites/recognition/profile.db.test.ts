@@ -68,7 +68,7 @@ async function siteWith(searches: Competition["searches"] = [], locationCode = 9
   if (!result.ok) throw new Error(result.error);
   const { siteId } = result;
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "recognition", status: "done" }).returning();
-  await db.transaction((tx) => propose(tx, { siteId, runId }, "competitors", { market: { country: "PL", language: "pl", locationCode, city: "Kraków" }, searches, shared: null }));
+  await db.transaction((tx) => propose(tx, { siteId, runId }, "competitors", { market: { country: "PL", language: "pl", locationCode, city: "Kraków" }, asks: { brand: null, queries: [], countryCode: 2616 }, searches, shared: null }));
   return { siteId, runId };
 }
 const firms = (count: number) => [{ query: "a", organic: Array.from({ length: count }, (_, i) => ({ host: `firm-${i}.example`, rank: i + 1 })), maps: [] }];
@@ -126,7 +126,7 @@ it("[F0.1] [C1] what the owner says is a confirmed fact with its source and date
   const { siteId } = await siteWith();
   await addFact(siteId, MEMBER, { type: "price", subject: "", value: "200 zł", source: "owner", reference: "email", sourceDate: "2026-12-20" });
   const { facts, questions } = await registerOf(siteId);
-  expect(facts).toMatchObject([{ subject: null, value: "200 zł", source: "owner", reference: "email", confirmedBy: MEMBER, address: null }]);
+  expect(facts).toMatchObject([{ subject: null, value: "200 zł", source: "owner", reference: "email", confirmedBy: MEMBER, addresses: [] }]);
   expect(questions.find(({ key }) => key === "prices")?.state).toBe("answered");
   expect(await confirmFact(siteId, MEMBER, facts[0].id)).toEqual({ ok: false, error: "fact_changed" });
   expect(await closeFact(crypto.randomUUID(), facts[0].id)).toEqual({ ok: false, error: "fact_changed" });

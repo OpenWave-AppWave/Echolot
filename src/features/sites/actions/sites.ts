@@ -15,6 +15,9 @@ import { confirmProfile, PROFILE_INPUT } from "../recognition/profile";
 import { removeSite } from "../remove";
 
 const id = z.uuid();
+/** Runs that cost money, for one member in an hour. */
+const PAID_RUNS = 20;
+const HOUR = 3_600_000;
 
 export async function removeSiteAction(siteId: string, typed: string): Promise<Result> {
   const session = await requireAdmin();
@@ -28,9 +31,10 @@ export async function removeSiteAction(siteId: string, typed: string): Promise<R
 }
 
 export async function runAgainAction(siteId: string, runId: string): Promise<Result> {
-  await requireMember();
+  const { user } = await requireMember();
   const [site, run] = [id.safeParse(siteId), id.safeParse(runId)];
   if (!site.success || !run.success) return { ok: false, error: "run_changed" };
+  if (!allow(`site-read:${user.id}`, PAID_RUNS, HOUR)) return { ok: false, error: "too_many_attempts" };
   const boss = await queue().catch(() => null);
   if (!boss) return { ok: false, error: "queue_unavailable" };
   const result = await withoutQueryValues(runAgain(boss, site.data, run.data));
@@ -64,7 +68,7 @@ export async function recogniseAction(siteId: string): Promise<Result> {
   const { user } = await requireMember();
   const site = id.safeParse(siteId);
   if (!site.success) return { ok: false, error: "site_gone" };
-  if (!allow(`site-read:${user.id}`, 20, 3_600_000)) return { ok: false, error: "too_many_attempts" };
+  if (!allow(`site-read:${user.id}`, PAID_RUNS, HOUR)) return { ok: false, error: "too_many_attempts" };
   const boss = await queue().catch(() => null);
   if (!boss) return { ok: false, error: "queue_unavailable" };
   const result = await withoutQueryValues(startRun(boss, { siteId: site.data, kind: "recognition" }));

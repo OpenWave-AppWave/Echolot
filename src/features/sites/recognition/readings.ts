@@ -1,4 +1,5 @@
-import { gzipSync } from "node:zlib";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "@/platform/db/client";
@@ -11,34 +12,38 @@ import { problemOf, structuredData, titleOf, visibleText } from "./html";
 import { isEmpty, type PageText, pageText } from "./page-text";
 import { wordCount } from "./text";
 
+/** Words of a cookie notice or of "please wait". */
+const NOTICE = 100;
 const KEPT = z.object({ address: z.string(), status: z.number(), text: z.string() });
 const MB = 1024 * 1024;
-const SITEMAP_BYTES = 50 * MB;
+/** For all sitemaps of one website together: 50 000 addresses are about 8 MB, and eight pages are wanted. */
+export const SITEMAP_BYTES = 20 * MB;
+const pack = promisify(gzip);
 
 export type OwnReading = { answer: WebsiteAnswer; error?: undefined } | { answer?: undefined; error: WebsiteError };
 
 /** Our own visit. A website that does not answer is a result too. */
-export const visit = (address: string, { signal }: Pick<StepContext, "signal">, how: ReadingKind = "html"): Promise<OwnReading> =>
-  readWebsite(address, { signal, ...(how === "sitemap" && { maxBytes: SITEMAP_BYTES }), ...(how === "robots" && { maxBytes: MB }) }).then((answer) => ({ answer }), (error: unknown) => {
+export const visit = (address: string, { signal }: Pick<StepContext, "signal">, maxBytes?: number): Promise<OwnReading> =>
+  readWebsite(address, { signal, maxBytes }).then((answer) => ({ answer }), (error: unknown) => {
     if (error instanceof WebsiteError) return { error };
     throw error;
   });
 
-type Where = { siteId: string; runId: string };
-/** Stores a visit with everything it got, so that whatever was concluded can be computed again. */
-export async function keepVisit(tx: Tx, { siteId, runId }: Where, how: ReadingKind, address: string, { answer, error }: OwnReading, pageId: string | null = null) {
-  const row = { siteId, runId, pageId, address, how };
-  if (!answer) return void (await tx.insert(pageReading).values({ ...row, problem: error.code, at: new Date() }).onConflictDoNothing());
-  const { asked, hops, address: final, status, headers, text } = answer;
+export type Packed = { row: Partial<typeof pageReading.$inferInsert> & { at: Date }; body: Buffer | null; bytes: number };
+/** A visit with everything it got, ready to be stored, so that whatever was concluded can be computed again. */
+export async function packed({ answer, error }: OwnReading, how: ReadingKind): Promise<Packed> {
+  if (!answer) return { row: { problem: error.code, at: new Date() }, body: null, bytes: 0 };
+  const { asked, hops, address, status, headers, text, at } = answer;
   const kept = { ...headers };
   delete kept["set-cookie"];
-  const body = Buffer.from(JSON.stringify({ asked, hops, address: final, status, headers: kept, text }));
-  const [raw] = await tx.insert(rawResponse).values({ siteId, body: gzipSync(body), bytes: body.length }).returning({ id: rawResponse.id });
+  const body = Buffer.from(JSON.stringify({ asked, hops, address, status, headers: kept, text }));
   const seen = how === "html" ? visibleText(text) : "";
-  await tx
-    .insert(pageReading)
-    .values({ ...row, statusCode: status, problem: problemOf(status, seen, wordCount(seen)), title: how === "html" ? titleOf(text) : null, rawResponseId: raw.id, at: answer.at })
-    .onConflictDoNothing();
+  return { row: { statusCode: status, problem: problemOf(status, seen, wordCount(seen)), title: how === "html" ? titleOf(text) : null, at }, body: await pack(body), bytes: body.length };
+}
+type Where = { siteId: string; runId: string };
+export async function keepVisit(tx: Tx, { siteId, runId }: Where, how: ReadingKind, address: string, { row, body, bytes }: Packed, pageId: string | null = null) {
+  const [raw] = body ? await tx.insert(rawResponse).values({ siteId, body, bytes }).returning({ id: rawResponse.id }) : [];
+  await tx.insert(pageReading).values({ ...row, siteId, runId, pageId, address, how, rawResponseId: raw?.id }).onConflictDoNothing();
 }
 
 /** The body of a visit of this run, or null when it got nothing that may be used. */
@@ -75,23 +80,37 @@ export async function readingsOf(runId: string): Promise<PageReadings[]> {
   return [...Map.groupBy(rows, (row) => row.page.id).values()].map((of) => ({ page: of[0].page, ...Object.fromEntries(of.map(({ reading }) => [reading.how, reading])) }));
 }
 
-/** The reading a person's view of the page is taken from: without JavaScript, unless there is nothing without it. */
+const reads = (one: Reading | undefined) => one?.problem === null;
+/**
+ * The reading a person's view of the page is taken from: without JavaScript, unless there is nothing, or no more than a notice,
+ * without it. A page that shows nothing and could not be read with its scripts was not read.
+ */
 export function usable({ plain, js }: Pick<PageReadings, "plain" | "js">): Reading | null {
-  const reads = (one: Reading | undefined) => one && one.problem === null;
-  if (reads(plain) && !isEmpty({ words: plain!.words ?? 0, problem: null })) return plain!;
-  return reads(js) && js!.words ? js! : reads(plain) && plain!.words ? plain! : null;
+  const [without, all] = [reads(plain) ? (plain!.words ?? 0) : 0, reads(js) ? (js!.words ?? 0) : 0];
+  if (isEmpty({ words: without, problem: null })) return all ? js! : null;
+  return without < NOTICE && all > 3 * without ? js! : plain!;
 }
 /** The page says nothing until its scripts run, which most assistants never do. */
 export const needsJavaScript = ({ plain, js }: Pick<PageReadings, "plain" | "js">) =>
   plain?.problem === null && isEmpty({ words: plain.words ?? 0, problem: null }) && js?.problem === null && js.words! > 2 * plain.words!;
 
+const textOf = async (callId: string) => {
+  const answer = (await storedAnswer(callId)) as Answer<"page_text">;
+  return { text: pageText(answer).text, rawResponseId: answer.rawResponseId };
+};
 /** The text and the structured data behind a reading, computed again from what was stored. Data null: the page's HTML was not read. */
 export async function contentOf(readings: PageReadings) {
   const reading = usable(readings);
   if (!reading?.callId) return null;
-  const answer = (await storedAnswer(reading.callId)) as Answer<"page_text">;
+  const { text, rawResponseId } = await textOf(reading.callId);
+  const other = [readings.plain, readings.js].find((one) => one && one !== reading && reads(one) && one.callId);
   const html = await visited(readings.html ?? { runId: reading.runId }, "html", readings.page.address);
-  return { page: readings.page, reading, text: pageText(answer).text, rawResponseId: answer.rawResponseId, data: html && structuredData(html.text) };
+  return {
+    page: readings.page, reading, text, rawResponseId, html: readings.html, data: html && structuredData(html.text),
+    /** Everything the page said in this run, with and without its scripts, and how it was read. */
+    said: other ? `${text}\n${(await textOf(other.callId!)).text}` : text,
+    ways: [reading, other].flatMap((one) => one?.how ?? []),
+  };
 }
 
 export async function siteOf(siteId: string) {

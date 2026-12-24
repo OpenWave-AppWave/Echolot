@@ -12,7 +12,7 @@ export function siteAddress(typed: string): SiteAddress | null {
   } catch {
     return null;
   }
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.pathname.startsWith("//")) return null;
   const host = url.host.replace(/^www\.(?=[^.]+\.)/, "").replace(/\.(?=:|$)/, "");
   // A name with a dot whose last part is not a number: no localhost, no IP address.
   if (!/^(?:[a-z\d_-]+\.)+(?!\d+(?::|$))[a-z\d-]{2,}(?::\d+)?$/.test(host)) return null;

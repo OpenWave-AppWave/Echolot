@@ -31,6 +31,13 @@ export const citiesNamed = (cities: City[], names: (string | null)[]) => {
   return cities.filter(({ name }) => wanted.includes(bare(name)));
 };
 
+/** A page says "w Krakowie"; people search for "Kraków". Where the page declines the name, the list has its basic form. */
+const inBasicForm = (said: string | null, city: City | null) => (city && said && bare(said) !== bare(city.name) ? city.name : said);
+
+/** Whether something was read for another market than the one that is saved now. */
+export const isOther = (market: Competition["market"], { country, language, locationCode }: { country: string | null; language: string | null; locationCode: number | null }) =>
+  market.country !== country || market.language !== language || (locationCode ? market.locationCode !== locationCode : market.city !== null);
+
 export type Market = Competition["market"] & { countryCode: number; businessType: BusinessType; brand: string | null; services: string[] };
 
 /**
@@ -50,7 +57,7 @@ export async function marketOf(siteId: string, signal?: AbortSignal): Promise<Ma
   const city = found.length === 1 ? found[0] : null;
   return {
     businessType, country, language, countryCode: places.code, locationCode: city?.code ?? places.code,
-    city: saved.confirmedAt ? saved.city : (profile?.city ?? null),
+    city: saved.confirmedAt ? saved.city : inBasicForm(profile?.city ?? null, city),
     brand: saved.brand ?? profile?.brand ?? null,
     services: saved.confirmedAt ? saved.services : (profile?.services ?? []),
   };

@@ -21,6 +21,8 @@ type Props = { siteId: string; confirmed: boolean; values: ProfileValues; option
 
 const MOST_FIRMS = 5;
 const lines = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+/** An Input carries its hit area as a transparent border, so its box starts 4 px lower (6 on touch) than a Select or a Textarea. */
+const FIELD_MARGIN = "my-1 pointer-coarse:my-1.5";
 /** The field an error belongs to. */
 const FIELD: Record<string, keyof ProfileValues> = { city_unknown: "city", city_several: "city", city_unchecked: "city", pages_elsewhere: "pages", pages_too_many: "pages" };
 
@@ -76,7 +78,7 @@ function ProfileForm({ siteId, confirmed, values: initial, options, firms, firms
   };
 
   const input = (key: "brand" | "city", more = {}) => <Field id={key} label={t(`profile.${key}`)} value={values[key]} error={errorOf(key)} maxLength={200} onChange={(event) => { set(key, event.target.value); if (key === "city") { set("cityCode", ""); setCities([]); } }} {...more} />;
-  const area = (key: "brandVariants" | "services" | "pages") => <Textarea id={key} label={t(`profile.${key}`)} help={t(`profile.${key}Help`)} rows={4} value={values[key]} error={errorOf(key)} onChange={(event) => set(key, event.target.value)} />;
+  const area = (key: "brandVariants" | "services" | "pages") => <Textarea id={key} className={FIELD_MARGIN} label={t(`profile.${key}`)} help={t(`profile.${key}Help`)} rows={4} value={values[key]} error={errorOf(key)} onChange={(event) => set(key, event.target.value)} />;
   const pick = (key: "businessType" | "platform" | "voice" | "gender", list: SelectOption[]) => (
     <Labelled id={key} label={t(`profile.${key}`)}>
       <Select id={key} value={values[key] || "none"} options={[{ value: "none", label: t("profile.unknown") }, ...list]} onValueChange={(value) => set(key, value === "none" ? "" : value)} />
@@ -148,10 +150,11 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="grid items-start gap-x-8 gap-y-5 @xl/group:grid-cols-2">{children}</div>
   </fieldset>
 );
-const Labelled = ({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) => (
+/** The label and error of a control that has none of its own. */
+export const Labelled = ({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) => (
   <div className="grid gap-1.5">
     <Label htmlFor={id}>{label}</Label>
-    {children}
+    <div className={FIELD_MARGIN}>{children}</div>
     {error && (
       <p id={`${id}-error`} className="text-xs text-destructive">
         {error}

@@ -10,17 +10,24 @@ export const evened = (text: string) =>
     .trim();
 const folded = (text: string) => evened(text).toLowerCase();
 
-/** Whether the words stand in the text, whole: "Lo" is not found in "Logo". */
-export function stands(words: string, text: string): boolean {
-  const [needle, hay] = [folded(words), folded(text)];
-  if (!needle) return false;
+/** A name without what may be written either way and still be the same name to a reader. */
+export const loose = (name: string) => folded(name).replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Whether words stand in the text, whole: "Lo" is not found in "Logo". The text is prepared once, for thousands of questions about one page. */
+export function wordsOf(text: string): (words: string) => boolean {
+  const hay = folded(text);
   const sign = /[\p{L}\p{N}]/u;
-  for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
-    const [before, after] = [hay[at - 1] ?? " ", hay[at + needle.length] ?? " "];
-    if (!(sign.test(before) && sign.test(needle[0])) && !(sign.test(after) && sign.test(needle.at(-1)!))) return true;
-  }
-  return false;
+  return (words) => {
+    const needle = folded(words);
+    if (!needle) return false;
+    for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
+      const [before, after] = [hay[at - 1] ?? " ", hay[at + needle.length] ?? " "];
+      if (!(sign.test(before) && sign.test(needle[0])) && !(sign.test(after) && sign.test(needle.at(-1)!))) return true;
+    }
+    return false;
+  };
 }
+export const stands = (words: string, text: string) => wordsOf(text)(words);
 
 /** The numbers of a text in one form: "1 200,50", "1.200,50" and "1200.5" are the same. */
 export function numbersIn(text: string): string[] {

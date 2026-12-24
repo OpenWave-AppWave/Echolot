@@ -16,7 +16,17 @@ export const METRICS = {
   model_price_out: { unit: "usd" },
   /** Calls that were made, with an answer or without. */
   provider_calls: { unit: "count" },
-} as const satisfies Record<string, { unit: "usd" | "count" }>;
+  /** Pages of the site that were read, of those that were to be read. */
+  pages_read: { unit: "count" },
+  home_words: { unit: "count" },
+  facts: { unit: "count" },
+  contradictions: { unit: "count" },
+  /** Of a competitor: searches with it among the first ten, of those that answered; the same for the maps. */
+  firm_searches: { unit: "count" },
+  firm_maps: { unit: "count" },
+  firm_phrases: { unit: "count" },
+  listing_rating: { unit: "stars" },
+} as const satisfies Record<string, { unit: "usd" | "count" | "stars" }>;
 
 /** An amount as its provider charges it: a single call may cost a fraction of a cent. */
 export const usd = { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;

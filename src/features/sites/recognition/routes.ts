@@ -7,7 +7,7 @@ export const SITEMAP_ROWS = 50_000;
 /** The addresses of a sitemap, or of the sitemaps an index names. */
 export function sitemapOf(xml: string): { index: boolean; addresses: string[] } {
   const addresses: string[] = [];
-  for (const [, text] of xml.matchAll(/<(?:\w{1,20}:)?loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]{1,2048})/gi)) {
+  for (const [, text] of xml.matchAll(/<(?:\w{1,20}:)?loc>\s*(?:<!\[CDATA\[\s*)?([^<\]\s]{1,2048})/gi)) {
     if (addresses.length >= SITEMAP_ROWS) break;
     addresses.push(text.replaceAll("&amp;", "&"));
   }
@@ -24,7 +24,9 @@ const NAMES: [Exclude<PageKind, "home" | "other">, RegExp][] = [
   ["offer", /\b(oferta|uslug[ai]|services?|offers?|products?|produkty?|sklep|shop|kategoria|leistungen|solutions?|co-robimy)\b/],
 ];
 /** Never studied: they say nothing about the offer. */
-const SKIPPED = /\b(polityka|prywatnosci|privacy|cookies?|regulamin|terms|rodo|gdpr|koszyk|cart|checkout|login|logowanie|konto|account|wp-admin|wp-json|feed|tag|author|autor|kontakt|contact|page|strona)\b|\.(?!html?$|php$)\w{2,5}$/;
+const SKIPPED = /\b(polityka|prywatnosci|privacy|cookies?|regulamin|rodo|gdpr|wp-admin|wp-json)\b|\/(terms[\w-]*|koszyk|cart|checkout|login|logowanie|konto|account|feed|tag|author|autor|kontakt|contact|page|strona)(?=\/|$)|\.(?!html?$|php$)\w{2,5}$/;
+/** Longer ones do not fit the index of the database; a real menu has none. */
+const MOST_ADDRESS = 2000;
 const plain = (text: string) => text.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "").replace(/[\s_]+/g, "-");
 const decoded = (path: string) => {
   try {
@@ -38,7 +40,7 @@ const decoded = (path: string) => {
 export function kindOf(path: string, linkText = ""): Exclude<PageKind, "home"> {
   const [address, text] = [plain(decoded(path)), plain(linkText)];
   // The first part names the section: /oferta/cennik-stron is an offer, /cennik the price list.
-  for (const said of [address, text]) for (const [kind, names] of NAMES) if (names.test(said)) return kind;
+  for (const said of [...address.split("/"), text]) for (const [kind, names] of NAMES) if (names.test(said)) return kind;
   return "other";
 }
 
@@ -61,6 +63,8 @@ export function chooseRoutes({ home, basePath, links, sitemap }: { home: string;
   const add = (url: URL | null, text: string) => {
     if (!url || !/^https?:$/.test(url.protocol) || bare(url.host) !== bare(origin.host) || url.search) return;
     const path = url.pathname;
+    // "//other.example" would be read as another website.
+    if (path.startsWith("//") || path.length > MOST_ADDRESS) return;
     if (basePath && path !== basePath && !path.startsWith(`${basePath}/`)) return;
     const key = plain(path).replace(/\/$/, "");
     if (seen.has(key) || SKIPPED.test(plain(decoded(path)))) return;

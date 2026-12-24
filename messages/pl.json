@@ -747,7 +747,7 @@
     "too_many_attempts": "Za dużo prób. Spróbuj ponownie za godzinę.",
     "profile_incomplete": "Uzupełnij markę, kraj i język. Konkurentów może być najwyżej 5.",
     "city_unknown": "Dostawca danych nie zna tego miasta w wybranym kraju. Wpisz najbliższe większe albo zostaw puste.",
-    "city_several": "Jest kilka miast o tej nazwie. Wybierz właściwe z listy obok.",
+    "city_several": "Jest kilka miast o tej nazwie. Wybierz właściwe w polu „Które z nich?”.",
     "city_unchecked": "Nie da się teraz sprawdzić miasta u dostawcy danych. Zostaw puste albo spróbuj później.",
     "pages_elsewhere": "Wpisz tylko podstrony tej strony, na przykład /oferta.",
     "pages_too_many": "Zostaw najwyżej 8 podstron razem ze stroną główną.",
@@ -804,6 +804,38 @@
     "model_price_out": {
       "name": "Cena pisania",
       "what": "Dolary za milion tokenów, które model pisze. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
+    },
+    "pages_read": {
+      "name": "Przeczytane podstrony",
+      "what": "Ile wybranych podstron udało się przeczytać w ostatnim czytaniu."
+    },
+    "home_words": {
+      "name": "Słowa na stronie głównej",
+      "what": "Ile słów widać bez JavaScriptu, a ile z nim. Większość botów asystentów widzi tylko te pierwsze."
+    },
+    "facts": {
+      "name": "Fakty",
+      "what": "Różne stwierdzenia w rejestrze, które teraz obowiązują."
+    },
+    "contradictions": {
+      "name": "Sprzeczności",
+      "what": "Miejsca, w których strona podaje dwie wersje jednej rzeczy."
+    },
+    "firm_searches": {
+      "name": "Wyszukiwania z tą firmą",
+      "what": "W ilu wyszukiwaniach usług firma była w pierwszej dziesiątce Google, spośród tych, które dały wynik."
+    },
+    "firm_maps": {
+      "name": "Mapy z tą firmą",
+      "what": "W ilu z tych wyszukiwań firma była na mapie."
+    },
+    "firm_phrases": {
+      "name": "Wspólne frazy",
+      "what": "Na ile fraz Google pokazuje obie strony, według DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Ocena wizytówki",
+      "what": "Średnia ocen w Google, w skali do 5."
     }
   },
   "tools": {
@@ -921,7 +953,9 @@
     "goOn": "Dokończ profil",
     "unfinished": "Profil czeka na sprawdzenie",
     "questions": "Dalej: pytania",
-    "questionsWhy": "Ta wersja aplikacji nie układa jeszcze pytań."
+    "questionsWhy": "Ta wersja aplikacji nie układa jeszcze pytań.",
+    "seeNext": "Zobacz następny krok",
+    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google."
   },
   "reading": {
     "title": "Co przeczytaliśmy",
@@ -942,13 +976,15 @@
     "words": "Słowa na stronie głównej",
     "homeWords": "{plain, number} bez JavaScriptu, {js, number} z JavaScriptem",
     "register": "Fakty o firmie",
-    "registerCount": "{facts, number}, w tym sprzeczności: {contradictions, number}",
+    "registerCount": "{facts, number}, sprzeczności: {contradictions, number}",
     "age": "Domena zarejestrowana",
-    "ageUnknown": "Brak danych: rejestr domen nie podaje daty",
+    "ageUnknown": "Brak danych: dostawca nie zna daty rejestracji",
     "technologies": "Na czym działa strona",
     "noTechnologies": "Brak danych: dostawca nie rozpoznał technologii",
     "listing": "Wizytówki Google z tym adresem",
-    "rating": "ocena {rating, number} ({votes, number} opinii)"
+    "rating": "ocena {rating, number} ({votes, number} opinii)",
+    "ratingOnly": "ocena {rating, number}, liczba opinii: brak danych",
+    "before": "{value} (stan z {when})"
   },
   "profile": {
     "who": "Firma",
@@ -987,8 +1023,8 @@
     "unknown": "nie wiadomo",
     "firms": "Konkurenci",
     "firmsHelp": "Firmy, które Google pokazuje na Twoje usługi. Zostaw najwyżej 5, może nie być żadnej.",
-    "noFirms": "Google nie pokazał innych firm, tylko portale i katalogi. Sprawdzone wyszukiwania: {count}.",
-    "firmsNotRead": "Konkurentów jeszcze nie sprawdzono. Do tego potrzebne są rodzaj działalności, kraj i język.",
+    "noFirms": "Google nie pokazał innych firm. Sprawdzone wyszukiwania: {count}. Portali i katalogów tu nie ma.",
+    "firmsNotRead": "Konkurentów jeszcze nie sprawdzono. Do tego potrzebne są rodzaj działalności, kraj, język i usługi.",
     "reasons": {
       "searches": "W pierwszej dziesiątce Google: {count} z {asked} wyszukiwań",
       "maps": "W mapach: {count} z {asked}",
@@ -1002,7 +1038,8 @@
     },
     "confirm": "Zapisz profil",
     "saved": "Profil zapisany",
-    "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz."
+    "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
+    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego."
   },
   "register": {
     "panel": "Fakty o firmie",
@@ -1024,6 +1061,7 @@
     "confirmedToast": "Fakt potwierdzony",
     "closedToast": "Fakt trafił do historii",
     "newTab": "otwiera się w nowej karcie",
+    "quote": "„{quote}”",
     "dataToo": "Jest też w danych strukturalnych",
     "dataNot": "Nie ma go w danych strukturalnych",
     "dataNotRead": "Danych strukturalnych nie odczytano",
@@ -1079,33 +1117,39 @@
       "document": "dokument",
       "reference": "Gdzie to jest zapisane",
       "referenceHelp": "Na przykład: e-mail od właściciela albo nazwa dokumentu.",
-      "sourceDate": "Z dnia"
-    }
+      "sourceDate": "Z dnia",
+      "dateLater": "Podaj dzisiejszą albo wcześniejszą datę."
+    },
+    "alsoOn": "Także na: {pages}",
+    "notNow": "(tym razem nie sprawdzono tego miejsca)"
   },
   "owner": {
     "title": "Pytania do właściciela",
     "help": "Skopiuj i wyślij. Aplikacja niczego nie wysyła.",
     "list": "Lista pytań",
     "copy": "Kopiuj pytania",
-    "intro": "Pytania o {host}. Przy każdym jest to, co strona już mówi.",
+    "intro": "Pytania o {host}. Gdzie strona już coś mówi, jest to pod pytaniem.",
     "siteSays": "Strona mówi: {values}. Czy to się zgadza?",
     "notFound": "Nie ma tego na przeczytanych podstronach ({count}).",
     "notChecked": "Nie wiemy, czy strona to mówi: przeczytane podstrony to {read} z {all}.",
     "questions": {
-      "name": "Jak brzmi pełna nazwa firmy i kto ją prowadzi?",
-      "services": "Co dokładnie można zamówić?",
-      "prices": "Ile kosztuje każda usługa, od czego zależy cena, netto czy brutto?",
-      "time": "Ile trwa realizacja i kiedy najbliższy termin?",
-      "area": "Gdzie firma pracuje: w jakich miastach, z dojazdem czy na miejscu?",
-      "difference": "Co firma robi inaczej niż inne i jak można to sprawdzić?",
-      "refusals": "Czego firma nie robi i jakich zleceń nie przyjmuje?",
-      "clients": "Kto już skorzystał i kogo można wymienić z nazwy?",
-      "education": "Jakie szkoły, certyfikaty, nagrody i wystąpienia można podać?",
-      "contact": "Jaki jest telefon, e-mail, adres i godziny pracy?",
-      "reviews": "Gdzie są opinie klientów i ile ich jest?",
-      "profiles": "Jakie firma ma profile: wizytówka Google, LinkedIn, inne?",
+      "name": "Jak brzmi pełna nazwa firmy i jak ma być zapisywana? Kto jest twarzą firmy?",
+      "services": "Jakie usługi lub produkty są w ofercie, od najważniejszej dla firmy?",
+      "prices": "Ile kosztuje każda usługa: od ilu do ilu, netto czy brutto i od czego to zależy?",
+      "time": "Ile trwa wycena, ile realizacja i ile jest rund poprawek?",
+      "area": "Gdzie firma działa: w jakich miastach i regionach, a co robi zdalnie?",
+      "difference": "Co firma robi inaczej niż konkurencja? Prosimy o przykład z realizacji.",
+      "refusals": "Jakich zleceń firma nie przyjmuje?",
+      "clients": "Których klientów można wymienić za ich zgodą i w jakiej roli: bezpośrednio czy przez agencję?",
+      "education": "Jakie wykształcenie, certyfikaty, wystąpienia i publikacje można podać? Prosimy o linki.",
+      "contact": "Jakie są dane kontaktowe, godziny pracy i czas odpowiedzi?",
+      "reviews": "Które opinie można zacytować: z imieniem i nazwiskiem czy bez?",
+      "profiles": "Które profile w sieci należą do firmy?",
       "process": "Jak wygląda praca krok po kroku, od pierwszej rozmowy do końca?",
       "terms": "Jakie są warunki: zaliczka, gwarancja, umowa, rezygnacja?"
-    }
+    },
+    "more": "Strona podaje jeszcze {count, number}, są w rejestrze faktów.",
+    "missing": "Na stronie nie ma: {what}.",
+    "missingSoFar": "Na przeczytanych podstronach nie ma: {what}."
   }
 }

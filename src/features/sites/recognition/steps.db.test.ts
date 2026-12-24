@@ -5,11 +5,17 @@ import { appSetting, fact, finding, modelCall, page, pageReading, providerCall, 
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
 import { executeRun } from "@/platform/runs/execute-run";
+import { storedAnswer } from "@/platform/providers/dataforseo";
 import { pauseProvider } from "@/platform/providers/errors";
+import { siteAt } from "@/test/websites/websites";
 import { competitorsOf } from "./competitors";
+import { closeFact, confirmFact, registerOf } from "./facts";
+import { pageText } from "./page-text";
 import { proposalsOf } from "./proposal";
-import { needsJavaScript, readingsOf } from "./readings";
+import { profileOf } from "./profile";
+import { needsJavaScript, readingsOf, usable } from "./readings";
 import { RECOGNITION_STEPS } from "./steps";
+import { numbersIn } from "./text";
 
 const data = await startFake();
 const model = await startFakeModels();
@@ -70,8 +76,15 @@ describe("a website that can be read", () => {
     expect(facts.map(({ value }) => value).join("\n")).not.toMatch(/Wielka Firma|777/);
     const all = facts.map(({ quote }) => quote).join("\n");
     for (const words of ["Na rynku od 2011 roku", "NIP 1234567890", "Dojazd 40 zł", "Diagnoza 0 zł", "4,8 na 5 ze 120", "co 3 miesiące"]) expect(all).toContain(words);
-    // The footer of six pages is one fact.
-    expect(facts.filter(({ quote }) => quote!.includes("Na rynku od 2011"))).toHaveLength(1);
+    // Every page keeps the footer it has; the register shows it once with six addresses.
+    expect(facts.filter(({ quote }) => quote!.includes("Na rynku od 2011"))).toHaveLength(6);
+    expect((await registerOf(siteId)).facts.filter(({ quote }) => quote!.includes("Na rynku od 2011")).map(({ addresses }) => addresses.length)).toEqual([6]);
+    // Whatever number a person reads on a page is in a fact of that page.
+    for (const { page: one, plain } of await readingsOf(runId)) {
+      const { text } = pageText((await storedAnswer(plain!.callId!)) as Parameters<typeof pageText>[0]);
+      const held = facts.filter(({ pageId }) => pageId === one.id).flatMap(({ quote }) => numbersIn(quote!));
+      expect(numbersIn(text).filter((number) => !held.includes(number)), one.address).toEqual([]);
+    }
     expect(facts.find(({ type }) => type === "phone")).toMatchObject({ inStructuredData: true });
     expect(facts.find(({ type }) => type === "person")).toMatchObject({ value: "Jan Kowalski", inStructuredData: false });
     const dropped = await db.select().from(pageReading).where(and(eq(pageReading.runId, runId), eq(pageReading.how, "plain")));
@@ -82,7 +95,7 @@ describe("a website that can be read", () => {
     const { siteId } = await recognised("kowalski.example");
     const found = await db.select().from(finding).where(eq(finding.siteId, siteId));
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ code: "price_differs", stage: 4, receiver: "task", evidence: "confirmed", tool: "page_text", details: { subject: "Naprawa ekspresu", sides: [{ value: "od 200 zł brutto", address: "/" }, { value: "od 250 zł brutto", address: "/cennik" }] } });
+    expect(found[0]).toMatchObject({ code: "price_differs", stage: 4, receiver: "task", evidence: "confirmed", tool: "page_text", details: { subject: "Naprawa ekspresu", sides: [{ value: "od 200 zł brutto", address: "/", read: true }, { value: "od 250 zł brutto", address: "/cennik", read: true }] } });
   });
 
   it("[W0.1] [W0.3] [W1.5] [E.1] has a proposal of its profile and competitors from the results only", async () => {
@@ -94,8 +107,8 @@ describe("a website that can be read", () => {
     expect(brand!.ownRank).not.toBeNull();
     expect(competitors!.searches.map(({ query }) => query).sort()).toEqual(["Naprawa ekspresu Kraków", "Przegląd ekspresu Kraków"]);
     expect(competitors!.market).toMatchObject({ country: "PL", language: "pl", city: "Kraków", locationCode: 9000002 });
-    const seen = new Set([...competitors!.searches.flatMap(({ organic, maps }) => [...organic, ...maps].map(({ host }) => host)), ...competitors!.shared!.map(({ host }) => host)].map((host) => host?.replace(/^www\./, "")));
-    const firms = competitorsOf(competitors!, "kowalski.example");
+    const seen = new Set([...competitors!.searches.flatMap(({ organic, maps }) => [...organic, ...(maps ?? [])].map(({ host }) => host)), ...competitors!.shared!.map(({ host }) => host)].map((host) => host?.replace(/^www\./, "")));
+    const firms = competitorsOf(competitors!, { host: "kowalski.example", names: ["Serwis Kowalski"], cids: [] });
     expect(firms.length).toBeGreaterThan(0);
     expect(firms.every(({ host, cid }) => (host ? seen.has(host) : cid))).toBe(true);
   });
@@ -156,6 +169,72 @@ describe("[F0.1] a second recognition", () => {
     data.control({ code: { at: "task", status: 50000 } } as never);
     await again(siteId);
     expect((await factsOf(siteId)).map(({ id }) => id).sort()).toEqual(before);
+  });
+  /** Rewrites a page of an invented website, runs, and puts it back. */
+  const withPage = async (host: string, path: string, lines: (now: string[]) => string[], run: () => Promise<void>) => {
+    const page = siteAt(host)!.pages[path];
+    const before = page.lines;
+    page.lines = lines(before);
+    try {
+      await run();
+    } finally {
+      page.lines = before;
+    }
+  };
+  it("[W1.3] sees a new contradiction when only one of two equal pages changes, and keeps what another page still says", async () => {
+    const same = "Naprawa ekspresu od 250 zł brutto.";
+    await withPage("kowalski.example", "/", (now) => now.map((line) => (line.startsWith("Naprawa ekspresu od 200") ? same : line)), async () => {
+      const { siteId } = await recognised("kowalski.example");
+      expect((await registerOf(siteId)).findings).toEqual([]);
+      const footer = (await registerOf(siteId)).facts.find(({ quote }) => quote?.includes("Na rynku od 2011"))!;
+      await confirmFact(siteId, null as never, footer.id);
+      await withPage("kowalski.example", "/", (now) => now.map((line) => (line === same ? "Naprawa ekspresu od 200 zł brutto." : line)).filter((line) => !line.includes("Na rynku")), async () => {
+        await again(siteId);
+        const { findings, facts } = await registerOf(siteId);
+        expect(findings.map(({ code, evidence }) => [code, evidence])).toEqual([["price_differs", "confirmed"]]);
+        // The footer left one page of six, so nothing confirmed is gone.
+        expect(facts.find(({ quote }) => quote?.includes("Na rynku od 2011"))).toMatchObject({ addresses: expect.not.arrayContaining(["/"]), confirmedAt: expect.any(Date) });
+        // Closing one side ends the contradiction at once.
+        await closeFact(siteId, facts.find(({ value }) => value === "od 250 zł brutto")!.id);
+        expect((await registerOf(siteId)).findings).toEqual([]);
+      });
+    });
+  });
+  it("a page whose scripts could not be read this time loses nothing", async () => {
+    const { siteId } = await recognised("skrypt.example");
+    const before = (await factsOf(siteId)).map(({ id }) => id).sort();
+    await db.update(site).set({ confirmedAt: new Date(), brand: "S", country: "PL", language: "pl" }).where(eq(site.id, siteId));
+    expect(before.length).toBeGreaterThan(0);
+    await withPage("skrypt.example", "/", () => [], () => withPage("skrypt.example", "/oferta/logo", () => [], async () => {
+      const runId = await again(siteId);
+      expect((await factsOf(siteId)).map(({ id }) => id).sort()).toEqual(before);
+      expect((await readingsOf(runId)).map(usable)).toEqual([null, null]);
+    }));
+  });
+  it("a side that was not seen this time is not called measured", async () => {
+    const { siteId } = await recognised("kowalski.example");
+    await db.update(page).set({ studied: false }).where(and(eq(page.siteId, siteId), eq(page.address, "/cennik")));
+    await db.update(site).set({ confirmedAt: new Date(), brand: "S", country: "PL", language: "pl" }).where(eq(site.id, siteId));
+    await again(siteId);
+    expect((await registerOf(siteId)).findings).toMatchObject([{ code: "price_differs", evidence: "hypothesis", details: { sides: [{ read: true }, { read: false }] } }]);
+  });
+  it("[C7] a market saved in the middle of a run does not mix two markets in one count", async () => {
+    const { id: siteId } = await newSite("kowalski.example");
+    const runId = await start(siteId);
+    await pauseProvider("openrouter", "no_credit");
+    await execute(runId);
+    await db.delete(providerError);
+    let changed = false;
+    const steps = RECOGNITION_STEPS.map((step) => (step.key !== "read_market" ? step : { ...step, atOnce: 1, run: async (unit: string, context: Parameters<typeof step.run>[1]) => {
+      if (unit === "service 1") changed = Boolean(await db.update(site).set({ city: "Warszawa", locationCode: 9000003, services: ["Coś innego"], businessType: "local_service", confirmedAt: new Date(), brand: "S", country: "PL", language: "pl" }).where(eq(site.id, siteId)));
+      return step.run(unit, context);
+    } }));
+    await db.update(run).set({ status: "queued" }).where(eq(run.id, runId));
+    await executeRun(runId, { recognition: steps }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+    expect(changed).toBe(true);
+    const { competitors } = await proposalsOf(siteId);
+    expect(competitors).toMatchObject({ market: { city: "Kraków" }, searches: [{ query: "Naprawa ekspresu Kraków" }, { query: "Przegląd ekspresu Kraków" }] });
+    expect((await profileOf(siteId))!).toMatchObject({ otherMarket: true, firms: [] });
   });
   it("closes a fact whose sentence left its page, but only reports one a person confirmed", async () => {
     const { siteId } = await recognised("kowalski.example");

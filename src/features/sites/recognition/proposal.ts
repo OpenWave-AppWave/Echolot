@@ -39,3 +39,9 @@ export async function proposedBy(on: Pick<Tx, "select">, siteId: string, field: 
   const [row] = await on.select({ runId: siteProposal.runId }).from(siteProposal).where(and(eq(siteProposal.siteId, siteId), eq(siteProposal.field, field)));
   return row?.runId ?? null;
 }
+
+/** Which run each proposal comes from and when, since one run may bring only some of them anew. */
+export async function proposalDates(siteId: string): Promise<{ [K in ProposalField]?: { runId: string; at: Date } }> {
+  const rows = await db.select({ field: siteProposal.field, runId: siteProposal.runId, at: siteProposal.at }).from(siteProposal).where(eq(siteProposal.siteId, siteId));
+  return Object.fromEntries(rows.map(({ field, ...row }) => [field, row]));
+}

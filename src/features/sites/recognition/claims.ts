@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { BUSINESS_TYPES, FACT_TYPES, type FactType, GENDERS, VOICES } from "@/platform/db/schema";
 import type { Question } from "@/platform/providers/openrouter";
-import { evened, numbersIn, stands } from "./text";
+import { priceIn } from "./terms";
+import { evened, numbersIn, stands, wordsOf } from "./text";
 
 // What the model is asked about a website, and what code lets through. A person confirms the rest.
 
@@ -57,19 +58,25 @@ One statement for each fact: two prices in one sentence are two. "value" and "qu
 
 const digits = (value: string) => value.replace(/\D/g, "");
 const QUOTE = 600;
+/** Whether the sentence holds the whole phone number, with or without its country code. */
+const phoneIn = (value: string, quote: string) =>
+  digits(value).length >= 7 && [...quote.matchAll(/\d(?:[\s().-]{0,3}\d){6,14}/g)].map(([one]) => digits(one)).some((one) => one === digits(value) || (one.length - digits(value).length <= 3 && one.endsWith(digits(value))) || (digits(value).length - one.length <= 3 && digits(value).endsWith(one) && one.length >= 9));
+/** Whether the value stands in its sentence: "200" is not in "1 200". */
+const valueIn = (value: string, quote: string) => stands(value, quote) && numbersIn(value).every((one) => numbersIn(quote).includes(one));
 
 /** The statements that really stand on the page, and how many did not. */
 export function checkedClaims(claims: Claim[], page: string): { kept: Claim[]; dropped: number } {
   const kept = new Map<string, Claim>();
   let dropped = 0;
+  const said = wordsOf(page);
   for (const claim of claims) {
     const [value, quote] = [evened(claim.value), evened(claim.quote)];
-    if (!value || quote.length > QUOTE || !stands(quote, page) || !(claim.type === "phone" ? digits(value).length >= 7 && digits(quote).includes(digits(value)) : stands(value, quote))) {
+    if (!value || quote.length > QUOTE || !said(quote) || !(claim.type === "phone" ? phoneIn(value, quote) : valueIn(value, quote))) {
       dropped++;
       continue;
     }
     // A subject the page does not name would tie a price to the wrong thing.
-    const subject = claim.subject && stands(claim.subject, page) ? evened(claim.subject) : null;
+    const subject = claim.subject && said(claim.subject) ? evened(claim.subject) : null;
     const one = { type: claim.type, subject, value, quote };
     kept.set(factKey(one), one);
   }
@@ -81,7 +88,8 @@ export const factKey = ({ type, subject, value }: { type: FactType; subject: str
 
 /** The profile without anything the read pages do not say. The labels are the model's judgement and wait for a person all the same. */
 export function checkedProfile(profile: ProposedProfile, pages: string): ProposedProfile {
-  const said = (words: string | null) => (words && stands(words, pages) ? evened(words) : null);
+  const stand = wordsOf(pages);
+  const said = (words: string | null) => (words && stand(words) ? evened(words) : null);
   const list = (words: string[]) => [...new Map(words.flatMap((one) => said(one) ?? []).map((one) => [one.toLowerCase(), one])).values()];
   const brand = said(profile.brand);
   const city = said(profile.city);
@@ -99,15 +107,18 @@ export function checkedProfile(profile: ProposedProfile, pages: string): Propose
   };
 }
 
+// shortcut: 3000 sentences of one page; raise it when a price list is longer.
+const MOST_SENTENCES = 3000;
 /** Sentences with a number that no kept statement holds, as facts of their own: none of the site's numbers may be missing. */
 export function numbersLeft(sentences: string[], held: { quote: string | null }[]): Claim[] {
-  const quotes = held.flatMap(({ quote }) => (quote ? [evened(quote)] : []));
+  const quotes = new Set(held.flatMap(({ quote }) => (quote ? [evened(quote)] : [])));
+  const holding = new Map<string, string[]>();
+  for (const quote of quotes) for (const one of new Set(numbersIn(quote))) holding.set(one, [...(holding.get(one) ?? []), quote]);
   const left = new Map<string, Claim>();
   for (const sentence of sentences) {
-    const numbers = numbersIn(sentence);
-    if (!numbers.length) continue;
-    const known = new Set(quotes.filter((quote) => sentence.includes(quote) || quote.includes(sentence)).flatMap(numbersIn));
-    const missing = [...new Set(numbers.filter((one) => !known.has(one)))];
+    if (quotes.size + left.size >= MOST_SENTENCES) break;
+    if (quotes.has(sentence) || left.has(sentence)) continue;
+    const missing = [...new Set(numbersIn(sentence))].filter((one) => !holding.get(one)?.some((quote) => sentence.includes(quote) || quote.includes(sentence)));
     if (missing.length) for (const part of parts(sentence)) if (numbersIn(part).some((one) => missing.includes(one))) left.set(part, { type: "number", subject: null, value: part.length <= 120 ? part : numbersIn(part).join(", "), quote: part });
   }
   return [...left.values()];
@@ -119,7 +130,8 @@ function parts(sentence: string): string[] {
   const found: string[] = [];
   let part = "";
   for (const word of sentence.split(" ").flatMap((one) => one.match(/.{1,300}/gu) ?? [])) {
-    if (part.length + word.length + 1 > QUOTE - 100) {
+    // "1 200" stays in one piece.
+    if (part.length + word.length + 1 > QUOTE - 100 && !(/\d$/.test(part) && /^\d/.test(word) && part.length + word.length < QUOTE)) {
       found.push(part);
       part = "";
     }
@@ -128,13 +140,23 @@ function parts(sentence: string): string[] {
   return [...found, part];
 }
 
-/** Whether the page's structured data says it too: a figure as a figure, anything else as words. */
-export function inStructuredData(value: string, data: Record<string, unknown>[]): boolean {
-  const said = data.flatMap((one) => Object.values(one).filter((v): v is string | number => typeof v === "string" || typeof v === "number").map(String));
-  if (stands(value, said.join("\n"))) return true;
-  const phone = digits(value);
-  if (phone.length >= 9 && said.some((one) => digits(one).endsWith(phone.slice(-9)))) return true;
-  const numbers = numbersIn(value);
-  const known = new Set(said.filter((one) => /^[\d\s.,]+$/.test(one)).flatMap(numbersIn));
-  return numbers.length > 0 && numbers.every((one) => known.has(one));
+const PRICES = ["price", "lowPrice", "highPrice", "minPrice", "maxPrice"];
+/** More than any website of a firm says there. */
+const MOST_DATA = 200_000;
+/**
+ * Whether the page's structured data says a fact too. A price is looked for among prices and a phone among phones: a "3" in a
+ * menu is not three people. The data is prepared once, for thousands of questions.
+ */
+export function inStructuredData(data: Record<string, unknown>[]): (claim: Pick<Claim, "type" | "value">) => boolean {
+  const under = (...keys: string[]) => data.flatMap((one) => keys.flatMap((key) => (typeof one[key] === "string" || typeof one[key] === "number" ? [String(one[key]).slice(0, 200)] : [])));
+  const phones = new Set(under("telephone").map((one) => digits(one).slice(-9)));
+  const amounts = new Set(under(...PRICES).flatMap(numbersIn));
+  const text = data.flatMap((one) => Object.values(one).filter((said): said is string => typeof said === "string" && /\p{L}/u.test(said))).join(" | ").slice(0, MOST_DATA);
+  const [words, numbers] = [wordsOf(text), new Set(numbersIn(text))];
+  return ({ type, value }) => {
+    if (type === "phone") return digits(value) !== "" && phones.has(digits(value).slice(-9));
+    if (type !== "price") return words(value) && numbersIn(value).every((one) => numbers.has(one));
+    const asked = priceIn(value)?.amounts ?? [];
+    return asked.length > 0 && asked.every((one) => amounts.has(one));
+  };
 }

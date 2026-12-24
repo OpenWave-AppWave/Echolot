@@ -2,13 +2,14 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
-import { BUSINESS_TYPES, fact, finding, firm, GENDERS, page, PLATFORMS, run, runStep, site, VOICES } from "@/platform/db/schema";
+import { BUSINESS_TYPES, firm, GENDERS, page, PLATFORMS, type ProposalField, run, runStep, site, VOICES } from "@/platform/db/schema";
 import { StepError } from "@/platform/runs/steps";
-import { type Competitor, competitorsOf } from "./competitors";
+import { type Competitor, competitorsOf, type Own } from "./competitors";
 import { languageOf, platformOf } from "./html";
-import { citiesNamed, type City, placesOf } from "./market";
+import { factsOf, lastRegister } from "./facts";
+import { citiesNamed, type City, isOther, placesOf } from "./market";
 import { isCountry, isLanguage, timeZoneOf } from "./places";
-import { proposalsOf } from "./proposal";
+import { proposalDates, type Proposals, proposalsOf } from "./proposal";
 import { needsJavaScript, readingsOf, usable, visited } from "./readings";
 import { kindOf } from "./routes";
 
@@ -29,8 +30,8 @@ export type ProfileInput = z.infer<typeof PROFILE_INPUT>;
 /** One firm is known by its website, or by its listing when it has none. */
 const firmKey = ({ host, cid }: { host: string | null; cid: string | null }) => host ?? `cid:${cid}`;
 export type ProposedFirm = Competitor & { key: string; /** Already on the list of the site. */ active: boolean };
-const SEEN = z.object({ searches: z.number(), asked: z.number(), maps: z.number(), phrases: z.number().nullable() });
-const NOT_SEEN = { searches: 0, asked: 0, maps: 0, phrases: null };
+const SEEN = z.object({ searches: z.number(), asked: z.number(), maps: z.number(), mapsAsked: z.number(), phrases: z.number().nullable() });
+const NOT_SEEN = { searches: 0, asked: 0, maps: 0, mapsAsked: 0, phrases: null };
 /** The counts behind a firm, as they were when it was put on the list. */
 const seenOf = (reason: string): z.infer<typeof SEEN> => {
   try {
@@ -39,6 +40,13 @@ const seenOf = (reason: string): z.infer<typeof SEEN> => {
     return NOT_SEEN;
   }
 };
+
+/** How the site itself may appear among the firms. */
+function ownOf({ host, brand, brandVariants, city }: typeof site.$inferSelect, { profile, listing }: Proposals): Own {
+  const names = [brand, ...brandVariants, profile?.brand, profile?.fullName, ...(profile?.variants ?? [])].filter((one) => typeof one === "string");
+  const cities = [city, profile?.city, profile?.cityEnglish].filter((one) => typeof one === "string");
+  return { host, names: [...names, ...names.flatMap((name) => cities.map((one) => `${name} ${one}`))], cids: (listing?.found ?? []).flatMap(({ cid }) => cid ?? []) };
+}
 
 const activeFirms = (siteId: string) => db.select().from(firm).where(and(eq(firm.siteId, siteId), isNull(firm.until))).orderBy(firm.since);
 
@@ -73,7 +81,7 @@ export async function confirmProfile(siteId: string, memberId: string, input: Pr
     }
   }
 
-  const { competitors } = await proposalsOf(siteId);
+  const { competitors, ...proposals } = await proposalsOf(siteId);
   return db.transaction(async (tx) => {
     const [now] = await tx.select().from(site).where(eq(site.id, siteId)).for("update");
     if (!now) return { ok: false, error: "site_gone" };
@@ -89,14 +97,13 @@ export async function confirmProfile(siteId: string, memberId: string, input: Pr
     await tx.update(page).set({ studied: false }).where(eq(page.siteId, siteId));
     for (const { address, kind } of addresses) await tx.insert(page).values({ siteId, address, kind, studied: true }).onConflictDoUpdate({ target: [page.siteId, page.address], set: { studied: true } });
 
-    const market = competitors?.market;
-    const otherMarket = Boolean(market && (market.country !== country || market.language !== language || (city ? market.locationCode !== city.code : market.city !== null)));
+    const otherMarket = Boolean(competitors && isOther(competitors.market, { country, language, locationCode: city?.code ?? null }));
     const active = await tx.select().from(firm).where(and(eq(firm.siteId, siteId), isNull(firm.until)));
-    const offered = firmsOf(active, competitors && !otherMarket ? competitorsOf(competitors, saved.host) : []);
+    const offered = firmsOf(active, competitors && !otherMarket ? competitorsOf(competitors, ownOf(saved, proposals)) : []);
     const gone = active.filter(({ host, listingId }) => !input.firms.includes(firmKey({ host, cid: listingId })));
     if (gone.length) await tx.update(firm).set({ until: new Date() }).where(inArray(firm.id, gone.map(({ id }) => id)));
     const added = offered.filter((one) => !one.active && input.firms.includes(one.key));
-    if (added.length) await tx.insert(firm).values(added.map(({ name, host, cid, searches, asked, maps, phrases }) => ({ siteId, name, host, listingId: cid, reason: JSON.stringify({ searches, asked, maps, phrases }) })));
+    if (added.length) await tx.insert(firm).values(added.map(({ name, host, cid, searches, asked, maps, mapsAsked, phrases }) => ({ siteId, name, host, listingId: cid, reason: JSON.stringify({ searches, asked, maps, mapsAsked, phrases }) })));
     return { ok: true, otherMarket: otherMarket && input.firms.some((key) => !active.some(({ host, listingId }) => firmKey({ host, cid: listingId }) === key)) };
   });
 }
@@ -107,7 +114,7 @@ function pagesOf(typed: string[], { displayUrl, host, basePath }: typeof site.$i
   const found = new Map([[home.pathname, { address: home.pathname, kind: "home" as ReturnType<typeof kindOf> }]]);
   for (const one of typed) {
     const url = URL.parse(one, home);
-    if (!url || !/^https?:$/.test(url.protocol) || siteAddress(url.href)?.host !== host || (basePath && url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`))) return null;
+    if (!url || !/^https?:$/.test(url.protocol) || siteAddress(url.href)?.host !== host || url.pathname.length > 2000 || (basePath && url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`))) return null;
     if (!found.has(url.pathname)) found.set(url.pathname, { address: url.pathname, kind: kindOf(url.pathname) });
   }
   return [...found.values()];
@@ -115,26 +122,29 @@ function pagesOf(typed: string[], { displayUrl, host, basePath }: typeof site.$i
 
 /** Everything the screen of a site's profile shows: what is saved, what is proposed, and how the reading went. */
 export async function profileOf(siteId: string) {
-  const [[saved], proposals, pages, active, [latest]] = await Promise.all([
+  const [[saved], proposals, pages, active, [latest], dates, facts, { findings }] = await Promise.all([
     db.select().from(site).where(eq(site.id, siteId)),
     proposalsOf(siteId),
     db.select().from(page).where(and(eq(page.siteId, siteId), eq(page.studied, true))).orderBy(page.createdAt, page.address),
     activeFirms(siteId),
     db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "recognition"))).orderBy(desc(run.createdAt)).limit(1),
+    proposalDates(siteId),
+    factsOf(siteId),
+    lastRegister(siteId),
   ]);
   if (!saved) return null;
-  const [steps, readings, facts, contradictions] = latest
+  const [steps, readings] = latest
     ? await Promise.all([
         db.select().from(runStep).where(eq(runStep.runId, latest.id)).orderBy(runStep.position),
         readingsOf(latest.id),
-        db.$count(fact, and(eq(fact.siteId, siteId), isNull(fact.until))),
-        db.$count(finding, and(eq(finding.siteId, siteId), eq(finding.runId, latest.id))),
       ])
-    : [[], [], 0, 0];
+    : [[], []];
   const home = readings.find((one) => one.page.kind === "home");
   const { profile, technologies, competitors } = proposals;
   const html = home?.html?.rawResponseId && latest ? await visited({ runId: latest.id }, "html", home.page.address) : null;
-  const firms = firmsOf(active, competitors ? competitorsOf(competitors, saved.host) : []);
+  // Firms that were seen in another market are not offered for this one.
+  const otherMarket = Boolean(saved.confirmedAt && competitors && isOther(competitors.market, saved));
+  const firms = firmsOf(active, competitors && !otherMarket ? competitorsOf(competitors, ownOf(saved, proposals)) : []);
   // A confirmed site shows what was confirmed; before that, every field starts from its proposal.
   const values = saved.confirmedAt
     ? { ...saved, firms: active.map(({ host, listingId }) => firmKey({ host, cid: listingId })) }
@@ -152,7 +162,9 @@ export async function profileOf(siteId: string) {
         firms: firms.map(({ key }) => key),
       };
   return {
-    site: saved, run: latest ?? null, steps, proposals, pages, firms, values, facts, contradictions,
+    site: saved, run: latest ?? null, steps, proposals, pages, firms, otherMarket, values, facts: facts.length, contradictions: findings.length,
+    /** When a proposal was read, if that was before the last run. */
+    before: (field: ProposalField) => (dates[field] && dates[field].runId !== latest?.id ? dates[field].at : null),
     /** Changes when there is something new to fill the form with. */
     version: Object.values(proposals).length ? `${latest?.id}-${Object.keys(proposals).length}-${latest?.finishedAt?.getTime() ?? 0}` : "",
     reading: {

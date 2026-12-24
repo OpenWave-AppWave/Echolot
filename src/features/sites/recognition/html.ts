@@ -14,7 +14,8 @@ export type Link = { url: URL; text: string };
 /** The links of a page to its own website, without marks that do not make another page. */
 export function linksOf(html: string, address: string): Link[] {
   const found = new Map<string, Link>();
-  for (const [, double, single, bare, text] of html.matchAll(/<a\b[^<>]{0,2000}?\shref\s*=\s*(?:"([^"<>]{0,2000})"|'([^'<>]{0,2000})'|([^\s"'<>]{1,2000}))[^<>]{0,2000}>([^<]{0,300})/gi)) {
+  for (const [, marks, text] of html.matchAll(/<a(\s[^<>]{0,4000})>([^<]{0,300})/gi)) {
+    const [, double, single, bare] = /\shref\s{0,9}=\s{0,9}(?:"([^"]{0,2000})"|'([^']{0,2000})'|([^\s"']{1,2000}))/i.exec(marks) ?? [];
     const url = URL.parse(unescaped(double ?? single ?? bare ?? "").trim(), address);
     if (!url || !/^https?:$/.test(url.protocol)) continue;
     url.hash = "";
@@ -66,7 +67,7 @@ export function visibleText(html: string): string {
 export const titleOf = (html: string) => unescaped(/<title\b[^<>]{0,500}>([^<]{0,1000})/i.exec(html)?.[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 300) || null;
 export const languageOf = (html: string) => /<html\b[^<>]{0,1000}?\slang\s*=\s*["']?([a-z]{2,3})\b/i.exec(html)?.[1].toLowerCase() ?? null;
 
-const CHALLENGE = /just a moment|checking your browser|verify(?:ing)? (?:that )?you are (?:a )?human|enable javascript and cookies|attention required|cf-chl|captcha/i;
+const CHALLENGE = /just a moment|checking your browser|verify(?:ing)? (?:that )?you are (?:a )?human|enable javascript and cookies|attention required|cf-chl|(?:complete|solve|rozwiąż) (?:the |a )?captcha/i;
 
 /** Why a reading may not be used, or null. A page that asks "are you human" is not the website, whatever it says. */
 export function problemOf(status: number | null, text: string, words: number): (typeof READING_PROBLEMS)[number] | null {

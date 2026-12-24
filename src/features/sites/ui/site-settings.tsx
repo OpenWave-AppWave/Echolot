@@ -20,6 +20,7 @@ export async function SiteSettings({ id }: { id: string }) {
     <div className="grid w-full max-w-work min-w-0 gap-6">
       {site.confirmedAt ? (
         <>
+          <NextStep site={site} t={t} quiet />
           <Panel title={t("site.facts.title")} description={t("site.facts.about", { address: site.displayUrl, timeZone: site.timeZone })}>
             <ProfilePanel profile={profile} words={words} ready />
           </Panel>

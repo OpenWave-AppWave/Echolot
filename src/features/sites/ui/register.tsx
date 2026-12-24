@@ -5,19 +5,28 @@ import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { registerOf } from "../recognition/facts";
+import { NextStep } from "./next-step";
 import { AddFact, FactActions, OwnerQuestions } from "./register-forms";
 import { sitePage } from "./site-parts";
 
-type Side = { value: string; address: string | null };
+const cell = "h-auto min-w-0 align-top whitespace-normal [overflow-wrap:anywhere] @max-3xl:block";
+
+type Side = { value: string; address: string | null; read: boolean };
 
 /** What the app knows about the firm: each fact with its source, what does not agree, and what to ask the owner. */
 export async function Register({ id }: { id: string }) {
   const { site, words: { t, format } } = await sitePage(id);
   const { facts, findings, questions, read, all } = await withoutQueryValues(registerOf(id));
   const at = (address: string) => new URL(address, site.displayUrl).href;
-  const list = questions.map(({ key, state, values }, i) => `${i + 1}. ${t(`owner.questions.${key}`)}${state === "answered" ? `\n   ${t("owner.siteSays", { values: values.join("; ") })}` : state === "not_found" ? `\n   ${t("owner.notFound", { count: all })}` : state === "not_checked" ? `\n   ${t("owner.notChecked", { read, all })}` : ""}`);
+  const said = ({ state, values, more, missing }: (typeof questions)[number]) => {
+    if (state === "ask") return [];
+    if (state !== "answered") return [state === "not_found" ? t("owner.notFound", { count: all }) : t("owner.notChecked", { read, all })];
+    return [t("owner.siteSays", { values: values.join("; ") }), more > 0 && t("owner.more", { count: more }), missing.length > 0 && t(read === all ? "owner.missing" : "owner.missingSoFar", { what: format.list(missing.map((type) => t(`register.types.${type}`))) })].filter((one) => one !== false);
+  };
+  const list = questions.map((one, i) => [`${i + 1}. ${t(`owner.questions.${one.key}`)}`, ...said(one).map((line) => `   ${line}`)].join("\n"));
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
+      <NextStep site={site} t={t} quiet />
       {findings.length > 0 && (
         <Panel variant="plain" title={t("register.contradictions", { count: findings.length })} description={t("register.contradictionsHelp")}>
           <ul className="grid gap-4" data-testid="contradictions">
@@ -30,9 +39,10 @@ export async function Register({ id }: { id: string }) {
                     <span className="font-medium">{t(`register.codes.${code as "price_differs"}`, { subject: subject ?? "" })}</span>
                   </span>
                   <ul className="grid gap-1 text-text-secondary [overflow-wrap:anywhere]">
-                    {sides.map(({ value, address }, i) => (
+                    {sides.map(({ value, address, read: seen }, i) => (
                       <li key={i}>
                         {value} {address ? <LinkChip href={at(address)} newTab={t("register.newTab")}>{at(address)}</LinkChip> : t("register.inData")}
+                        {!seen && <> {t("register.notNow")}</>}
                       </li>
                     ))}
                   </ul>
@@ -46,30 +56,36 @@ export async function Register({ id }: { id: string }) {
         {facts.length === 0 ? (
           <EmptyState compact headingLevel={3} title={t("register.empty")} description={t("register.emptyHelp")} />
         ) : (
-          <Table aria-label={t("register.title", { count: facts.length })}>
-            <TableHeader>
+          <Table role="table" className="@3xl:table-fixed" aria-label={t("register.title", { count: facts.length })}>
+            {/* Narrow: a fact is one block, its parts under each other. The roles keep it a table for a screen reader. */}
+            <TableHeader className="@max-3xl:hidden">
               <TableRow>
                 <TableHead>{t("register.fact")}</TableHead>
-                <TableHead>{t("register.source")}</TableHead>
-                <TableHead>{t("register.state")}</TableHead>
+                <TableHead className="w-60">{t("register.source")}</TableHead>
+                <TableHead className="w-76 @5xl:w-108">{t("register.state")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody role="rowgroup" className="@max-3xl:block">
               {facts.map((one) => {
                 const name = [one.subject, one.value].filter(Boolean).join(": ");
                 return (
-                  <TableRow key={one.id}>
-                    <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
+                  <TableRow key={one.id} role="row" className="@max-3xl:grid @max-3xl:py-1.5">
+                    <TableCell role="cell" className={cell}>
                       <span className="text-xs text-muted-foreground">{t(`register.types.${one.type}`)}</span>
                       <p className="font-medium">{name}</p>
-                      {one.quote && one.quote !== one.value && <p className="text-text-secondary">„{one.quote}”</p>}
+                      {one.quote && one.quote !== one.value && <p className="text-text-secondary">{t("register.quote", { quote: one.quote })}</p>}
                     </TableCell>
-                    <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
-                      {one.address ? <LinkChip href={at(one.address)} newTab={t("register.newTab")}>{at(one.address)}</LinkChip> : <p>{t(`register.sources.${one.source}`, { reference: one.reference ?? "", date: one.sourceDate ? format.dateTime(new Date(one.sourceDate), { dateStyle: "medium", timeZone: "UTC" }) : "" })}</p>}
+                    <TableCell role="cell" className={cell}>
+                      {one.addresses.length ? (
+                        <>
+                          <LinkChip href={at(one.addresses[0])} newTab={t("register.newTab")}>{at(one.addresses[0])}</LinkChip>
+                          {one.addresses.length > 1 && <p className="text-xs text-muted-foreground">{t("register.alsoOn", { pages: format.list(one.addresses.slice(1)) })}</p>}
+                        </>
+                      ) : <p>{t(`register.sources.${one.source}`, { reference: one.reference ?? "", date: one.sourceDate ? format.dateTime(new Date(one.sourceDate), { dateStyle: "medium", timeZone: "UTC" }) : "" })}</p>}
                       {one.source === "site" && <p className="text-xs text-muted-foreground">{t(one.inStructuredData === null ? "register.dataNotRead" : one.inStructuredData ? "register.dataToo" : "register.dataNot")}</p>}
                     </TableCell>
-                    <TableCell className="align-top whitespace-normal">
-                      <div className="grid justify-items-start gap-1.5">
+                    <TableCell role="cell" className={cell}>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @5xl:flex-nowrap">
                         <Badge variant={one.confirmedAt ? "success" : "neutral"}>{t(one.confirmedAt ? "register.confirmed" : "register.unconfirmed")}</Badge>
                         <FactActions siteId={id} factId={one.id} name={name} confirmed={one.confirmedAt !== null} />
                       </div>
