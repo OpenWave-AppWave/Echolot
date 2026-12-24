@@ -3,7 +3,7 @@ import { createMember, expect, signIn, sql } from "./fixtures";
 
 // The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
 export const FAKE = "http://127.0.0.1:3009";
-const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example"];
+const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example", "wzor.example", "wpis.example"];
 export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from source_domain where host like '%.example'; delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
 
 /** Both tools connected, as an admin does it on the screen. */
@@ -51,7 +51,10 @@ export function approved(host: string) {
     update question_set set approved_at = now(), approved_by = (select id from "user" limit 1) where id = '${setId}';`);
   return siteId;
 }
+/** The pages of an approved site that were chosen for reading. */
+export const studied = (siteId: string, addresses: string[], platform = "other") =>
+  sql(`update site set platform = '${platform}' where id = '${siteId}'; ${addresses.map((address) => `insert into page (site_id, address, kind, studied) values ('${siteId}', '${address}', '${address === "/" ? "home" : "offer"}', true);`).join(" ")}`);
 /** The run looks at the provider's queue once a minute; a test does not wait that long. */
 export async function ended(siteId: string) {
-  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
+  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' and kind <> 'drift' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
 }

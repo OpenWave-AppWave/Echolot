@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProposal, siteSource, statementDecision, user } from "@/platform/db/schema";
+import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -64,6 +64,7 @@ async function fullSite(host: string) {
   await db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", modelReturned: "example/m", siteId, askKey: "k", state: "done", cost: "0.001", rawResponseId: raw.id, settledAt: new Date() });
   const [reading] = await db.insert(pageReading).values({ siteId, runId: started.runId, pageId: address.id, address: "/", how: "html", at: new Date(), rawResponseId: raw.id }).returning();
   await db.insert(fact).values({ siteId, type: "price", value: "1200", source: "site", quote: "From 1200", pageId: address.id, pageReadingId: reading.id });
+  await db.insert(siteProbe).values({ siteId, runId: started.runId, pageId: address.id, kind: "page", address: "/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProposal).values({ siteId, field: "profile", value: {}, runId: started.runId });
   return { siteId, runId: started.runId };
 }

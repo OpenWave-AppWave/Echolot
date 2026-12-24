@@ -15,8 +15,8 @@ export async function appendEvent(tx: Tx, event: NewEvent) {
 }
 
 /** Stores that the measured website changed, and says so. Whoever reacts to it is listed in src/worker/reactions.ts. */
-export async function recordSiteChange(tx: Tx, change: typeof siteChange.$inferInsert) {
+export async function recordSiteChange(tx: Tx, change: typeof siteChange.$inferInsert, runId?: string) {
   const [{ id }] = await tx.insert(siteChange).values(change).returning({ id: siteChange.id });
-  await appendEvent(tx, { siteId: change.siteId, type: "site_changed" });
+  await appendEvent(tx, { siteId: change.siteId, runId, type: "site_changed" });
   return id;
 }

@@ -245,6 +245,8 @@ export const runPlan = pgTable("run_plan", { siteId: siteId(), kind: text("kind"
   check("run_plan_kind_check", sql`${table.kind} in (${oneOf(RUN_KINDS)})`),
 ]);
 
+export const CHANGED_FIELDS = ["title", "description", "canonical", "price"] as const;
+
 /** Something changed on the measured website. The one record every chart, comparison and reaction refers to. */
 export const siteChange = pgTable(
   "site_change",
@@ -253,12 +255,14 @@ export const siteChange = pgTable(
     siteId: siteId(),
     pageId: uuid("page_id").references(() => page.id, { onDelete: "cascade" }),
     at: instant("at").notNull(),
+    /** What of the page is different. Null: a change somebody described. */
+    field: text("field", { enum: CHANGED_FIELDS }),
     before: text("before"),
     after: text("after"),
     planned: boolean("planned").notNull(),
     note: text("note"),
   },
-  (table) => [index("site_change_site_idx").on(table.siteId, table.at)],
+  (table) => [index("site_change_site_idx").on(table.siteId, table.at), check("site_change_field_check", sql`${table.field} in (${oneOf(CHANGED_FIELDS)})`)],
 );
 
 export const EVIDENCE_LABELS = ["confirmed", "hypothesis", "needs_access"] as const;

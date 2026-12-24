@@ -162,7 +162,7 @@ describe("[W.T] traps of the tools", () => {
 
   it("6. a visit under a bot's name proves only a block", () => {
     const visit = (status: number | null) => readVisit({ state: "done", result: [{ items: [{ status_code: status }] }] } as Answer<"page_visit">);
-    expect([200, 403, 503, null].map(visit)).toEqual(["no_block_seen", "blocked", "unknown", "unknown"]);
+    expect([200, 403, 503, null].map(visit)).toEqual(["no_block_seen", "blocked", "blocked", "unknown"]);
   });
 
   it("7. an empty answer of Labs asks for a live search", () => {

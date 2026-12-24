@@ -28,15 +28,23 @@ const REDIRECTS = 5;
 /** For one address of the way, from the question about its name to the last byte. */
 const TIMEOUT_MS = 10_000;
 
-type Options = { maxBytes?: number; timeoutMs?: number; resolve?: typeof resolvePublicHost; signal?: AbortSignal };
+type Options = {
+  maxBytes?: number; timeoutMs?: number; resolve?: typeof resolvePublicHost; signal?: AbortSignal;
+  /** Waits for the turn of this website, before every address of the way. */
+  turn?: (host: string, signal?: AbortSignal) => Promise<void>;
+  /** The name it comes under, when it asks how a bot or a browser is received. */
+  userAgent?: string; accept?: string;
+};
+const PAGES = "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5";
 
 /** Reads one address and follows its redirects; the guard is asked again at every one. Never throws anything but WebsiteError, except when it is stopped. */
-export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs = TIMEOUT_MS, resolve = resolvePublicHost, signal }: Options = {}): Promise<WebsiteAnswer> {
+export async function readWebsite(asked: string, { maxBytes = 5 * MB, timeoutMs = TIMEOUT_MS, resolve = resolvePublicHost, signal, turn, userAgent = USER_AGENT, accept = PAGES }: Options = {}): Promise<WebsiteAnswer> {
   const hops: Hop[] = [];
   let url = checked(asked, asked);
   for (;;) {
     signal?.throwIfAborted();
-    const answer = await visit(url, { maxBytes, timeoutMs, resolve, signal });
+    await turn?.(url.hostname, signal);
+    const answer = await visit(url, { maxBytes, timeoutMs, resolve, signal, userAgent, accept });
     const next = answer.status >= 300 && answer.status < 400 && answer.headers.location;
     if (!next) return { asked, hops, address: url.href, ...answer, at: new Date() };
     hops.push({ address: url.href, status: answer.status });
@@ -53,7 +61,7 @@ function checked(address: string, from: string): URL {
   return url;
 }
 
-async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Required<Omit<Options, "signal">> & { signal?: AbortSignal }) {
+async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal, userAgent, accept }: Required<Omit<Options, "signal" | "turn">> & { signal?: AbortSignal }) {
   const { promise, resolve: done, reject } = Promise.withResolvers<{ status: number; headers: IncomingHttpHeaders; text: string }>();
   const fail = (code: WebsiteErrorCode) => reject(new WebsiteError(code, url.href));
   const stop = new AbortController();
@@ -73,7 +81,7 @@ async function visit(url: URL, { maxBytes, timeoutMs, resolve, signal }: Require
       ...(secure && { servername: url.hostname }),
       agent: false,
       signal: stop.signal,
-      headers: { host: url.host, "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.5", "accept-encoding": "gzip, br, deflate" },
+      headers: { host: url.host, "user-agent": userAgent, accept, "accept-encoding": "gzip, br, deflate", ...(test && { "x-forwarded-proto": url.protocol.slice(0, -1) }) },
     });
     request.on("error", (error: NodeJS.ErrnoException) => fail(connectionProblem(error)));
     request.on("response", (response) => {

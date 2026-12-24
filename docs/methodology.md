@@ -83,6 +83,31 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
 - Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
 
+## Whether bots can read the website
+
+- A run asks for every studied page as a browser. It asks for the home page under the name of each of ten bots of the
+  assistants and search engines, and reads robots.txt, the sitemap and an address that does not exist. One website is asked
+  at most once a second.
+- The page without JavaScript and with it comes from the data provider's reader. Missing headings or amounts are a finding.
+  Fewer words alone are a guess, because a cookie notice does the same.
+- robots.txt is read the way crawlers read it (RFC 9309). A bot with a group of its own reads only that group.
+- Google-Extended, llms.txt and Markdown versions are noted. They never change the verdict.
+- While a browser gets the home page, any other code than 200 under the name of a bot counts as a refusal. The provider's
+  reader counts as a second place only when a browser gets in there too.
+- A page that answers with an error is a finding of its own and does not keep the other pages from being judged.
+- A sitemap that failed, a question "are you human" and a robots.txt with more than 2000 lines are "not checked", not
+  "missing". Structured data that are not in the HTML are "not checked" too, because a script may add them.
+- Amounts with and without JavaScript are compared on one page. Headings about cookies and privacy are left out.
+- An answer under a borrowed name says "no block seen" and nothing more: a firewall knows bots by their address. Only the
+  logs of the server prove that the real bot gets in.
+- The verdict is one of: works, partial, gap, needs access. A website that did not answer gets none. What could not be
+  checked is listed, and the list is never empty.
+- Next to the verdict stands a stricter test: nothing seen keeps bots out, every studied page opens, nothing differs without JavaScript, and the facts
+  on the website agree. What was not measured is "no data".
+- Every finding names the tool, the time, the address and the name it was asked under, and its raw answer is kept.
+- Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed
+  title, description, canonical address or amount. It is no measurement and changes no verdict.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

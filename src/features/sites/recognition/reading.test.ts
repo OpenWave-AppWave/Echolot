@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { inStructuredData, numbersLeft } from "./claims";
-import { linksOf, platformOf, problemOf, structuredData, titleOf } from "./html";
-import { pageText } from "./page-text";
+import { linksOf, problemOf, structuredData, titleOf } from "@/lib/html";
+import { pageText } from "@/platform/providers/dataforseo";
 import { contradictions, dataDiffers, ownerQuestions } from "./register";
-import { chooseRoutes, kindOf, sitemapOf, sitemapsIn } from "./routes";
+import { platformOf } from "./profile";
+import { chooseRoutes, kindOf } from "./routes";
+import { sitemapOf, sitemapsIn } from "@/lib/sitemap";
 import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
 
 type PageAnswer = Parameters<typeof pageText>[0];
@@ -38,7 +40,10 @@ describe("[W0.2] the pages that are studied", () => {
     expect(chooseRoutes({ home: "https://firm.example/", basePath: "", links: [], sitemap: ["https://firm.example//other.example/oferta", `https://firm.example/oferta/${"ą".repeat(400)}`] })).toEqual([{ address: "/", kind: "home" }]);
   });
   it("come from a sitemap or an index of them", () => {
-    expect(sitemapOf('<urlset><url><loc> https://a.example/x?a=1&amp;b=2 </loc></url><url><loc><![CDATA[https://a.example/y]]></loc></url></urlset>')).toEqual({ index: false, addresses: ["https://a.example/x?a=1&b=2", "https://a.example/y"] });
+    expect(sitemapOf('<urlset><url><loc> https://a.example/x?a=1&amp;b=2 </loc></url><url><loc><![CDATA[https://a.example/y]]></loc></url></urlset>')).toEqual({ index: false, hreflang: false, addresses: ["https://a.example/x?a=1&b=2", "https://a.example/y"] });
+    expect(sitemapOf(`<loc>https://a.example/${"a".repeat(2029)}🪵</loc>`).addresses[0].isWellFormed()).toBe(true);
+    // A picture on a page is no page, and other languages are named beside the address.
+    expect(sitemapOf('<urlset><url><loc>https://a.example/x</loc><image:image><image:loc>https://a.example/x.jpg</image:loc></image:image><xhtml:link rel="alternate" hreflang="en" href="https://a.example/en/x"/></url></urlset>')).toEqual({ index: false, hreflang: true, addresses: ["https://a.example/x"] });
     expect(sitemapOf("<sitemapindex><sitemap><loc>https://a.example/1.xml</loc></sitemap></sitemapindex>").index).toBe(true);
     expect(sitemapOf(`<urlset>${"<url><loc>https://a.example/1</loc></url>".repeat(50_010)}</urlset>`).addresses).toHaveLength(50_000);
     expect(sitemapsIn("User-agent: *\nDisallow: /x\nSitemap: https://a.example/map.xml\n sitemap:https://a.example/2.xml")).toEqual(["https://a.example/map.xml", "https://a.example/2.xml"]);

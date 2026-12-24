@@ -60,7 +60,11 @@
       "reread_site": "Reading the website again",
       "read_answers": "Reading the answers",
       "type_sources": "Sorting the sources",
-      "read_mentions": "Asking the mention database"
+      "read_mentions": "Asking the mention database",
+      "probe_site": "Checking what bots see",
+      "render_pages": "Reading the pages with and without JavaScript",
+      "judge_access": "Judging the access of bots",
+      "look_site": "Checking the website for changes"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -158,7 +162,8 @@
       "no_answers": "there are no answers to read yet",
       "all_typed": "all sources are sorted already",
       "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
-      "reading_model_changed": "the model was changed during the reading; start the reading again"
+      "reading_model_changed": "the model was changed during the reading; start the reading again",
+      "not_tried": "the home page did not answer, so nothing more was asked"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -245,7 +250,7 @@
         },
         "check": {
           "name": "Check",
-          "does": "Whether every answer is complete"
+          "does": "Whether bots can come in and read the website"
         },
         "compare": {
           "name": "Compare",
@@ -292,7 +297,11 @@
     "disconnected": "No connection since {when}. You see how things stood then.",
     "seeTools": "See the tools",
     "cost": "Cost of {name}, {run} ({when}): {cost}.",
-    "skipped": "{what}. Skipped: {reason}"
+    "skipped": "{what}. Skipped: {reason}",
+    "looked": "Website checked, {changes, plural, one {# change} other {# changes}}",
+    "lookClosed": "Website checked, {closed} of {pages} pages do not open, changes: {changes}",
+    "lookedSame": "Website checked, nothing changed",
+    "lookedFirst": "Website checked for the first time, changes will show from the next time"
   },
   "site": {
     "tabs": {
@@ -304,8 +313,6 @@
       "answers": "Answers",
       "ai": "What AI says"
     },
-    "noResult": "No result yet",
-    "noResultHelp": "The result appears here after the first finished measurement.",
     "businessTypes": {
       "local_service": "local services",
       "national_service": "services nationwide",
@@ -806,7 +813,8 @@
     "statement_changed": "This statement has changed in the meantime. Reload the page.",
     "answer_gone": "This answer is gone. Reload the page.",
     "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
-    "lookalikes_full": "The list is full: it holds 50 entries."
+    "lookalikes_full": "The list is full: it holds 50 entries.",
+    "run_not_needed": "The website was checked a moment ago."
   },
   "notFound": {
     "title": "There is no such page",
@@ -974,6 +982,14 @@
     "own_found": {
       "name": "Website found but not named",
       "what": "Answers for which the assistant found your website but did not name it as a source."
+    },
+    "page_words": {
+      "name": "Words on a page",
+      "what": "How many words there are without JavaScript, and how many with it."
+    },
+    "page_size": {
+      "name": "Size of a page",
+      "what": "Size of the HTML code before it is packed. Google reads the first 2 MB."
     }
   },
   "tools": {
@@ -1677,5 +1693,327 @@
     "notOurs": "Not about your firm",
     "toCheck": "To check",
     "nameOnly": "The name matches, but no city, service or website stands near it to confirm it."
+  },
+  "audit": {
+    "title": "Can bots read the website?",
+    "measured": "Measured: {when}, {run}.",
+    "empty": "No result yet",
+    "emptyHelp": "After a measurement you will see here whether the bots of the assistants can come in, and what they read.",
+    "verdict": {
+      "works": "Works",
+      "partial": "Partial",
+      "gap": "Gap",
+      "needs_access": "Needs access",
+      "none": "Not checked"
+    },
+    "lead": {
+      "works": "Nothing was seen that stops bots. Only the server logs can confirm that.",
+      "partial": "Something important needs fixing. Start with: “{first}”.",
+      "gap": "The assistants do not get the content of this website, or may not use it. The main obstacle: “{first}”.",
+      "needs_access": "The website did not let our probe in, not even as a browser. Whether it lets bots in, only the logs of the server or the panel of the firewall can show.",
+      "none": "Not enough data for a verdict. What could not be checked is on the list below."
+    },
+    "state": {
+      "good": "No remarks",
+      "wrong": "To fix",
+      "maybe": "To confirm",
+      "access": "Needs access",
+      "unknown": "Not checked",
+      "note": "Noted"
+    },
+    "strength": {
+      "strong": "Importance for bots: high",
+      "medium": "Importance for bots: medium",
+      "cheap": "Noted only"
+    },
+    "checksTitle": "Checks",
+    "checksHelp": "The most important ones are on top. Open a check to see the evidence.",
+    "check": "Check",
+    "outcome": "Outcome",
+    "where": "Where",
+    "wholeSite": "the whole website",
+    "onPages": "{count, plural, one {# page} other {# pages}}",
+    "nothingWrong": "No check found anything to fix.",
+    "showAll": "Show the checks without remarks too: {count}",
+    "showLess": "Show only what needs attention",
+    "pagesTitle": "Pages",
+    "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
+    "page": "Page",
+    "wordsPlain": "Words without JavaScript",
+    "wordsJs": "Words with JavaScript",
+    "noData": "no data",
+    "botsTitle": "Bots",
+    "botsHelp": "What robots.txt tells them, and how the server answers our probe when it asks for the home page under their name. From another place the answer may differ. “No block seen” does not prove that the real bot gets in.",
+    "bot": "Bot",
+    "role": {
+      "training": "trains models",
+      "search": "builds a search index",
+      "visit": "comes when a person asks"
+    },
+    "allowed": "may come in",
+    "banned": "banned",
+    "rulesUnknown": "not known",
+    "rulesColumn": "robots.txt",
+    "answerColumn": "Server response",
+    "noBlock": "no block seen",
+    "refusedWith": "refused, code {status}",
+    "challenged": "asked to prove it is human",
+    "answeredWith": "code {status}",
+    "notCheckedTitle": "What was not checked",
+    "notCheckedHelp": "No result does not mean that all is well.",
+    "always": {
+      "other_pages": "Pages that were not chosen for the study.",
+      "previews": "Test copies under other domains, for example previews at the hosting provider.",
+      "amounts": "Amounts on the other pages: with and without JavaScript they are compared on one."
+    },
+    "missing": {
+      "logs": "The logs of the server are needed.",
+      "cloudflare": "Access to the Cloudflare panel is needed."
+    },
+    "changesTitle": "Changes on the website",
+    "changesHelp": "The last ten the app noticed.",
+    "changed": {
+      "title": "The title changed: {page}",
+      "description": "The description changed: {page}",
+      "canonical": "The canonical address changed: {page}",
+      "price": "The amounts changed: {page}"
+    },
+    "before": "Before",
+    "after": "Now",
+    "nothing": "none",
+    "settledTitle": "What would confirm it",
+    "settledBy": {
+      "another_measurement": "The next measurement.",
+      "browser_without_scripts": "Opening the page in a browser with JavaScript switched off.",
+      "rich_results_test": "The Rich Results Test of Google.",
+      "project_settings": "The settings of the Next.js project.",
+      "opening_it": "Opening the address: whether it is a working copy or a product of its own.",
+      "owner_answer": "The owner's answer: whether the second firm is somebody else."
+    },
+    "seen": "What was seen",
+    "details": {
+      "status": "Response code",
+      "bots": "Which bots",
+      "rules": "Rules",
+      "places": "Places that saw it",
+      "of": "Whom the ban is for",
+      "files": "Addresses",
+      "count": "How many",
+      "headings": "Missing headings",
+      "amounts": "Missing amounts",
+      "words": "Words without JavaScript",
+      "all": "Words with JavaScript",
+      "kilobytes": "Largest size",
+      "blocked": "Ban for Google-Extended",
+      "statuses": "Response codes",
+      "hops": "Redirects in order",
+      "bingbot": "Bingbot gets them in the head",
+      "mainAt": "The main text begins after"
+    },
+    "yes": "yes",
+    "no": "no",
+    "everybody": "all bots",
+    "evidence": "Evidence",
+    "noEvidence": "No single stored answer stands behind this result.",
+    "tool": {
+      "read_website": "Our own probe",
+      "page_visit": "The DataForSEO reader from another place",
+      "google_results": "Google results, DataForSEO"
+    },
+    "evidenceTool": "Source",
+    "evidenceAt": "When",
+    "evidenceAddress": "Address we asked for",
+    "evidenceAgent": "Under which name",
+    "browser": "a browser",
+    "kilobytes": "{size, number} kB",
+    "pageSheet": {
+      "about": "As of {when}",
+      "answer": "Server response",
+      "unread": "Could not be read: {reason}.",
+      "leads": "Leads to",
+      "title": "Title",
+      "description": "Description",
+      "canonical": "Canonical address",
+      "robots": "Robots tags",
+      "noRobots": "no bans",
+      "headings": "Page structure",
+      "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
+      "types": "Structured data",
+      "words": "Words in the HTML our probe fetched",
+      "amounts": "Amounts without JavaScript",
+      "size": "Size of the HTML",
+      "markdown": "Version in Markdown",
+      "headers": "HTTP headers",
+      "noHeaders": "The server sent none of the headers we look for.",
+      "remarks": "Remarks on this page",
+      "noRemarks": "No check has a remark on this page."
+    },
+    "checks": {
+      "robots_unreadable": {
+        "name": "The robots.txt file",
+        "what": "A bot starts with this file. When the server answers it with an error, the crawlers of Google and the assistants take it that they may go nowhere."
+      },
+      "robots_blocks_bot": {
+        "name": "Rules for bots in robots.txt",
+        "what": "A bot with a group of its own in the file reads only that group and skips the rules for everybody. Remove the ban from its group if it is to read the website."
+      },
+      "bot_refused": {
+        "name": "Bots refused",
+        "what": "A browser gets in, and the same address under the name of a bot gets a refusal or is asked to prove that it is human. A firewall or a CDN usually does it. Let the bots of the assistants in there."
+      },
+      "real_bot_access": {
+        "name": "Visits by real bots",
+        "what": "An answer under a borrowed name of a bot only says that no block was seen. A firewall knows bots by their address, so only the logs of the server prove access."
+      },
+      "cloudflare_training": {
+        "name": "Bot blocking in Cloudflare",
+        "what": "The website stands behind Cloudflare. Whether the block of training bots is on can be seen only in its panel. Such a block also stops the crawlers of Google and Bing."
+      },
+      "noindex": {
+        "name": "Hidden from search results (noindex)",
+        "what": "A noindex in the code or in a header takes the page out of the search engines, and that is where the assistants search. Remove it from the pages that are to sell."
+      },
+      "snippet_blocked": {
+        "name": "Ban on quoting",
+        "what": "The website forbids showing parts of its text (nosnippet), so an AI answer cannot rest on it."
+      },
+      "page_empty": {
+        "name": "An empty page without JavaScript",
+        "what": "Without running scripts there is almost nothing on the page. Most bots of the assistants run no scripts. The content has to be in the HTML the server sends."
+      },
+      "same_everywhere": {
+        "name": "The same page under every address",
+        "what": "Without scripts every page has the same title and canonical address, and a part of the content is gone. A bot sees one page instead of many."
+      },
+      "content_needs_js": {
+        "name": "Content that needs JavaScript",
+        "what": "These headings or amounts are not in the HTML the server sends, so most bots of the assistants will not see them."
+      },
+      "fewer_words": {
+        "name": "Less text without JavaScript",
+        "what": "Without scripts there are over 10% fewer words, and all the headings are there. It can be content, or for example a cookie notice."
+      },
+      "title": {
+        "name": "Titles of the pages",
+        "what": "Every page needs a title of its own. By it a search engine and an assistant know what the page is about."
+      },
+      "description": {
+        "name": "Descriptions of the pages",
+        "what": "Every page should have a description of its own in the code. Google and Bing often show it under the title."
+      },
+      "canonical": {
+        "name": "Canonical addresses",
+        "what": "The canonical address says where a page really stands. Each page should have one, and each a different one."
+      },
+      "canonical_differs": {
+        "name": "The canonical address points elsewhere",
+        "what": "The page itself says that its proper address is another one. A search engine then shows that one and skips this one."
+      },
+      "sitemap_missing": {
+        "name": "The sitemap",
+        "what": "The sitemap.xml file gives search engines the list of pages. Without it new and deeply hidden pages reach them later."
+      },
+      "sitemap_unlisted": {
+        "name": "The sitemap in robots.txt",
+        "what": "A “Sitemap:” line in robots.txt shows the sitemap to every bot, also to one nobody submitted it to."
+      },
+      "sitemap_route_missing": {
+        "name": "Pages missing from the sitemap",
+        "what": "These studied pages are not in the sitemap, and they should be."
+      },
+      "hreflang_missing": {
+        "name": "Links between languages",
+        "what": "The website has several languages, and its pages do not name their counterparts (hreflang). A customer may get the wrong language."
+      },
+      "soft_404": {
+        "name": "The answer to an address that does not exist",
+        "what": "Under a made-up address the server should answer with 404 or 410. Another code misleads a search engine: it collects empty pages."
+      },
+      "no_https": {
+        "name": "Redirect to HTTPS",
+        "what": "An address that starts with http:// should lead straight to https://."
+      },
+      "redirect_chain": {
+        "name": "Redirects",
+        "what": "An old address should lead to the new one in one permanent redirect (301 or 308). With several in a row or a temporary one a bot may not reach the end."
+      },
+      "two_addresses": {
+        "name": "The address with www and without",
+        "what": "Both should end at one address. Otherwise the website exists twice."
+      },
+      "resources_blocked": {
+        "name": "Blocked scripts, styles and images",
+        "what": "The robots.txt file forbids Google or Bing to fetch files the page is made of, so they see it in pieces."
+      },
+      "html_size": {
+        "name": "Size of the page",
+        "what": "Google reads the first 2 MB of the code of a page and does not see the rest. The remark appears from 1.5 MB."
+      },
+      "wp_noindex_everywhere": {
+        "name": "WordPress: website hidden from search engines",
+        "what": "The ban stands on every studied page. In WordPress one box in Settings, under Reading, switches it on, and it is often forgotten after the website is built."
+      },
+      "wp_two_firms": {
+        "name": "WordPress: two descriptions of the firm",
+        "what": "The structured data describe two firms. Often two plugins describe the same firm separately; then keep one. If the other is a client or a parent company, all is well."
+      },
+      "wp_sitemap_noise": {
+        "name": "WordPress: needless addresses in the sitemap",
+        "what": "The sitemap leads to files, tags, attachments, redirects or banned pages. Switch those types off in the SEO plugin."
+      },
+      "wp_consent_wall": {
+        "name": "WordPress: content behind a consent notice",
+        "what": "Without consent to cookies there is almost no text on the page. A bot does not click consent."
+      },
+      "next_metadata_in_body": {
+        "name": "Next.js: the title outside the head",
+        "what": "GPTBot gets the title, the description or the canonical address in the body of the page and not in the head. The htmlLimitedBots setting replaces the default list of bots, so put the bots of the assistants there together with that list."
+      },
+      "next_internal_host": {
+        "name": "Next.js: a development address in the code",
+        "what": "The code gives search engines an address of a developer's computer or of a preview. Usually the metadataBase setting is missing."
+      },
+      "test_copy": {
+        "name": "A test copy in Google",
+        "what": "Google shows an address that looks like a working copy of the website. Such a copy competes with the real one. Close it with a password."
+      },
+      "google_extended": {
+        "name": "Google-Extended in robots.txt",
+        "what": "This rule decides about training Gemini and about its answers outside Search. It affects neither AI Overview, nor AI Mode, nor the result of this stage."
+      },
+      "llms": {
+        "name": "The llms.txt files",
+        "what": "An extra that no large assistant has confirmed as a source. It is noted, not judged."
+      },
+      "markdown": {
+        "name": "Pages in Markdown",
+        "what": "An extra for tools that read plain text. It is noted, not judged."
+      },
+      "page_status": {
+        "name": "Pages that do not open",
+        "what": "A page should answer with code 200. With another one a bot gets no content, and after a while a search engine drops the address."
+      },
+      "data_by_script": {
+        "name": "Structured data in the HTML",
+        "what": "Structured data should be in the HTML the server sends. If Tag Manager adds them, bots without JavaScript do not see them."
+      }
+    },
+    "passed": "We did not find this problem. What we looked for:",
+    "open": "It is not known whether this applies here. What we looked for:",
+    "home": "Home page (/)",
+    "homeProblem": "Home page: {reason}.",
+    "gate": {
+      "passed": "Strict test: passed",
+      "failed": "Strict test: not passed",
+      "open": "Strict test: not known yet",
+      "enters": "Nothing seen keeps bots out",
+      "opens": "Every studied page opens",
+      "same": "As many words, headings and amounts without JavaScript",
+      "agrees": "The facts on the website agree",
+      "yes": "yes",
+      "no": "no",
+      "met": "met",
+      "unmet": "not met"
+    }
   }
 }

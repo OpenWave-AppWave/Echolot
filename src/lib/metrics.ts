@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points"; source: "provider" | "website" | "google" | "people" | "answers" | "database"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
 export const METRICS = {
   /** What is left on the account, as the provider said it last. */
   provider_balance: { unit: "usd", source: "provider", rhythm: "call" },
@@ -20,6 +20,9 @@ export const METRICS = {
   provider_calls: { unit: "count", source: "provider", rhythm: "call" },
   /** Pages of the site that were read, of those that were to be read. */
   pages_read: { unit: "count", source: "website", rhythm: "reading" },
+  /** Of one page: what a bot without JavaScript sees and what a browser sees, and how large its HTML is. */
+  page_words: { unit: "count", source: "website", rhythm: "cycle" },
+  page_size: { unit: "kilobytes", source: "website", rhythm: "cycle" },
   home_words: { unit: "count", source: "website", rhythm: "reading" },
   facts: { unit: "count", source: "website", rhythm: "reading" },
   contradictions: { unit: "count", source: "website", rhythm: "reading" },

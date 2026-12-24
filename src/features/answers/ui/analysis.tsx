@@ -18,7 +18,7 @@ import { RunProgress } from "@/platform/shell/run-progress";
 import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, type Value } from "../analysis/page";
 import { ASKING } from "../platforms";
 import { siteNow } from "../reports";
-import { AnswerSheet } from "./answer-sheet";
+import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Decide, DomainType, ReadAnswers } from "./corrections";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
@@ -86,7 +86,7 @@ export async function Analysis({ id, search, nextStep }: { id: string; search: R
         </Panel>
       )}
       {asked && opened && opened.length > 0 && (
-        <AnswerSheet key={`${asked.question}-${asked.platform}`} id={`${asked.question}-${asked.platform}`} list="questions-table" name={`${code(opened[0].position)} ${opened[0].question}`} title={<>{code(opened[0].position)} <span lang={language}>{opened[0].question}</span></>} about={t(`answers.platform.${asked.platform}`)} back={here}>
+        <AddressSheet key={`${asked.question}-${asked.platform}`} id={`${asked.question}-${asked.platform}`} list="questions-table" name={`${code(opened[0].position)} ${opened[0].question}`} title={<>{code(opened[0].position)} <span lang={language}>{opened[0].question}</span></>} about={t(`answers.platform.${asked.platform}`)} back={here}>
           {opened.map((one) => {
             const about = [t(`answers.platform.${one.platform}`), t("analysis.answerNumber", { number: one.repetition })].join(", ");
             return (
@@ -97,7 +97,7 @@ export async function Analysis({ id, search, nextStep }: { id: string; search: R
               </section>
             );
           })}
-        </AnswerSheet>
+        </AddressSheet>
       )}
     </div>
   );

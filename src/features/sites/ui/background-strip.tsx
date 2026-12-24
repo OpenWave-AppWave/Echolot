@@ -4,21 +4,28 @@ import { money } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import * as dataforseo from "@/platform/providers/dataforseo";
 import * as openrouter from "@/platform/providers/openrouter";
-import { recentEvents } from "@/platform/runs/flow-data";
+import { lastLook, recentEvents } from "@/platform/runs/flow-data";
 import { eventMark, eventText, flowText, siteTime } from "./flow-text";
+import type { FlowRow } from "@/platform/runs/flow";
 import { sitePage } from "./site-parts";
 
 /** "In the background now": what runs, the last three things that happened, what comes next. Stored events and plans only. */
 export async function BackgroundStrip({ id }: { id: string }) {
-  const [{ rows, words }, events] = await Promise.all([sitePage(id), sitePage(id).then(() => withoutQueryValues(recentEvents(id, 3)))]);
+  const { rows, words } = await sitePage(id);
+  const [events, look] = await withoutQueryValues(Promise.all([recentEvents(id, 3), lastLook(id)]));
   const { t, now } = words;
+  const { compared = false, ...looked } = look ?? {};
   // The newest run of each kind is among the rows, the newest first.
-  const last = rows.find((row) => row.kind === "step" || row.kind === "run");
+  // A look asks no provider, so it has no cost to show.
+  const last = rows.find((row): row is Extract<FlowRow, { runId: string }> => (row.kind === "step" || row.kind === "run") && row.runKind !== "drift");
   const costs = last ? await Promise.all((["dataforseo", "openrouter"] as const).map(async (tool) => ({ tool, cost: await withoutQueryValues({ dataforseo, openrouter }[tool].runCost(last.runId)) }))) : [];
   const entry = (key: string, at: Date, time: string, marker: TimelineEntryProps["marker"], title: string) => ({ id: key, at: at.toISOString(), time, marker, title });
   const items = [
     ...rows.filter(({ kind, state }) => kind === "step" && (state === "live" || state === "late")).map((row) => entry(row.id, now, t("runs.now"), row.state === "late" ? "warning" : "contact", flowText(row, words))),
-    ...events.map((event) => entry(`event-${event.id}`, event.at, siteTime(event.at, words), eventMark(event), eventText(event, words))),
+    ...[
+      ...events.map((event) => entry(`event-${event.id}`, event.at, siteTime(event.at, words), eventMark(event), eventText(event, words))),
+      ...(look ? [entry("look", look.at, siteTime(look.at, words), look.closed ? "warning" : "success", look.closed ? t("runs.lookClosed", looked) : t(look.changes ? "runs.looked" : compared ? "runs.lookedSame" : "runs.lookedFirst", looked))] : []),
+    ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3),
     ...rows.filter((row) => row.kind === "plan").slice(0, 1).map((row) => entry(row.id, row.at, words.format.relativeTime(row.at, now), row.at > now ? "neutral" : "warning", row.at > now ? t("runs.then", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) }) : flowText(row, words))),
   ];
   return (

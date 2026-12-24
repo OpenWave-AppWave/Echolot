@@ -1,4 +1,5 @@
 export { exportSite } from "./export";
+export { openDisagreements } from "./recognition/facts";
 export { AddSite, anySite } from "./ui/add-site";
 export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";

@@ -32,10 +32,16 @@ export async function factsOf(siteId: string) {
 /** What the last run that built the register found, without what somebody has closed since. */
 export async function lastRegister(siteId: string) {
   const [latest] = await db.select({ id: run.id }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "recognition"), eq(runStep.key, "build_register"), eq(runStep.status, "done"))).orderBy(desc(run.createdAt)).limit(1);
-  if (!latest) return { readings: [], findings: [] };
+  if (!latest) return { readings: [], findings: [], isBuilt: false };
   const [readings, findings, open] = await Promise.all([readingsOf(latest.id), db.select().from(finding).where(eq(finding.runId, latest.id)).orderBy(finding.createdAt), openFacts(siteId)]);
   const holds = new Set<string | null>([null, ...open.map((row) => row.fact.id)]);
-  return { readings, findings: findings.filter(({ details }) => (details as { sides: { factId: string | null }[] }).sides.every(({ factId }) => holds.has(factId))) };
+  return { isBuilt: true, readings, findings: findings.filter(({ details }) => (details as { sides: { factId: string | null }[] }).sides.every(({ factId }) => holds.has(factId))) };
+}
+
+/** How many things the website says in two ways; null when nobody has read its facts yet. */
+export async function openDisagreements(siteId: string): Promise<number | null> {
+  const { findings, isBuilt } = await lastRegister(siteId);
+  return isBuilt ? findings.length : null;
 }
 
 /** The register of a site: every fact that holds now, what does not agree, and what only the owner can answer. */

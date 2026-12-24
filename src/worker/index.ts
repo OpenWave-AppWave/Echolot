@@ -5,7 +5,7 @@ import type { RunKind } from "@/platform/db/schema";
 import { collectOrders, correctCosts } from "@/platform/providers/dataforseo";
 import { endDeadCalls } from "@/platform/providers/openrouter";
 import { executeRun, failRun } from "@/platform/runs/execute-run";
-import { dropOldAnswers, foldOldEvents } from "@/platform/runs/retention";
+import { dropOldAnswers, dropOldTurns, foldOldEvents } from "@/platform/runs/retention";
 import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
@@ -37,6 +37,7 @@ await boss.createQueue(RETENTION);
 await boss.work(RETENTION, async () => {
   await withoutQueryValues(foldOldEvents());
   await withoutQueryValues(dropOldAnswers());
+  await withoutQueryValues(dropOldTurns());
   await withoutQueryValues(correctCosts());
 });
 // A worker that was off at that hour does it when it is back.

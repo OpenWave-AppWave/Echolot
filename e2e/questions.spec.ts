@@ -62,6 +62,8 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await expect(page.getByTestId("draft").getByText("Added by the team")).toBeVisible();
 
   // Leaving with unsaved words asks first.
+  // Before React takes the page over, a field loses its selection and the words land next to the old ones.
+  await expect.poll(() => first.evaluate((field) => Object.keys(field).some((key) => key.startsWith("__reactProps")))).toBe(true);
   await first.fill(`${was} `);
   await page.getByRole("link", { name: "Settings", exact: true }).first().click();
   await expect(page.getByRole("alertdialog")).toBeVisible();

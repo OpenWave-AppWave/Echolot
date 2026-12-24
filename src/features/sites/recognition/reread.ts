@@ -3,13 +3,13 @@ import { isOwn, ownOf, pageOf } from "@/lib/own-address";
 import { wordsOf } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, fact, page, run, site } from "@/platform/db/schema";
-import { askNow } from "@/platform/providers/dataforseo";
+import { askNow, isEmpty } from "@/platform/providers/dataforseo";
 import type { StepDefinition } from "@/platform/runs/steps";
 import { factKey } from "./claims";
 import { readListings } from "./market-reads";
-import { isEmpty } from "./page-text";
 import { proposalsOf, propose } from "./proposal";
-import { contentOf, hasScriptedFacts, keepText, keepVisit, packed, readingsOf, readText, siteOf, visit } from "./readings";
+import { contentOf, hasScriptedFacts, keepText, keepVisit, packed, readingsOf, readText, siteOf } from "./readings";
+import { visit } from "@/platform/net/visit-website";
 
 /** Own pages that the answers name and the register does not know: only their titles are wanted. */
 const CITED_PAGES = 30;

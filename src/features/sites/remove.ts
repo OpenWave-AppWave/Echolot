@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { siteAddress } from "@/lib/site-address";
 import type { AdminStep, Result } from "@/platform/auth/access";
-import { accountEvent, run, site } from "@/platform/db/schema";
+import { accountEvent, run, site, websiteTurn } from "@/platform/db/schema";
 import { dropRunJobs } from "@/platform/runs/start-run";
 
 /**
@@ -16,6 +16,7 @@ export async function removeSite({ tx, id: actorId }: AdminStep, id: string, typ
   const runs = await tx.select({ id: run.id }).from(run).where(eq(run.siteId, id));
   await dropRunJobs(tx, runs.map((one) => one.id));
   await tx.delete(site).where(eq(site.id, id));
+  await tx.delete(websiteTurn).where(eq(websiteTurn.host, found.host));
   await tx.insert(accountEvent).values({ type: "site_removed", actorId, detail: found.host + found.basePath });
   return { ok: true };
 }

@@ -4,12 +4,25 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 // is asked about it, so that they agree. Nothing but Node.js, as in the other fakes.
 
 type Claim = { type: string; subject: string | null; value: string; quote: string };
-type Page = { title: string; /** The lines a person reads. */ lines: string[]; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean; /** Leads to this address. */ to?: string };
+type Page = { title: string; /** The lines a person reads. */ lines: string[]; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean; /** Leads to this address. */ to?: string; /** What stands in its head besides the title. */ head?: string };
 type Website = {
   host: string;
   language: string;
   pages: Record<string, Page>;
   sitemap?: string[];
+  /** Behaves as a website should: https, one host, a description and a canonical address on every page. */
+  tidy?: boolean;
+  /** Its sitemap is an index, names the one file twice and another without its scheme. */
+  indexed?: boolean;
+  /** Added to robots.txt. */
+  robots?: string;
+  /** Whoever has one of these in its name is asked whether it is human. */
+  refuses?: RegExp;
+  headers?: Record<string, string>;
+  /** The title before its scripts run, the same on every page. */
+  shell?: string;
+  /** The title comes in the body, except for the bots that Next.js knows. */
+  late?: boolean;
   /** Everybody is asked whether they are human. */
   challenge?: boolean;
   redirect?: string;
@@ -82,6 +95,31 @@ const WEBSITES: Website[] = [
     profile: profile("Studio", { city: "Dąbrówce", cityEnglish: "Dabrowka", otherCities: ["Łodzi"], services: ["Strzyżenie"] }),
     claims: [claim("name", "Studio"), price("Strzyżenie", "120 zł", "Strzyżenie 120 zł")],
   },
+  {
+    host: "wzor.example",
+    language: "pl",
+    tidy: true,
+    pages: {
+      "/": { title: "Stolarnia Wzór", data: { "@type": "LocalBusiness", "@id": "https://wzor.example/#firma", name: "Stolarnia Wzór" }, lines: ["Stolarnia Wzór", "Robimy stoły i ławy z dębu i jesionu na wymiar, od pomiaru w domu klienta po wniesienie gotowego mebla, a każdy stół ma imię stolarza, który go zrobił, i datę."], links: { "/oferta/stoly": "Stoły" } },
+      "/oferta/stoly": { title: "Stoły na wymiar", data: { "@type": "Service", name: "Stoły na wymiar" }, lines: ["Stoły na wymiar", "Stół z dębu od 3 200 zł brutto.", "Blat ma 4 cm grubości, olejujemy go trzy razy i uczymy, jak robić to samemu raz w roku, żeby drewno nie szarzało i nie piło wody z kubków."] },
+    },
+    sitemap: ["/", "/oferta/stoly"],
+  },
+  {
+    host: "aplikacja.example",
+    language: "pl",
+    tidy: true,
+    shell: "Aplikacja",
+    pages: {
+      "/": { title: "Kursy rysunku", scripted: true, lines: ["Kursy rysunku", "Uczymy rysować w małych grupach, w sobotę rano albo w środę wieczorem, a papier i ołówki czekają na miejscu, więc wystarczy przyjść i usiąść przy sztaludze."] },
+      "/oferta/kurs": { title: "Kurs dla początkujących", scripted: true, lines: ["Kurs dla początkujących", "Kurs kosztuje 640 zł.", "Osiem spotkań po dwie godziny, od linii i światłocienia po portret z natury, z krótką rozmową o każdej pracy na koniec zajęć i zadaniem do domu."] },
+    },
+    sitemap: ["/", "/oferta/kurs"],
+  },
+  { host: "zakaz.example", language: "pl", tidy: true, robots: "User-agent: GPTBot\nDisallow: /\n", pages: { "/": { title: "Kwiaciarnia Zakaz", lines: ["Kwiaciarnia Zakaz", "Układamy bukiety z kwiatów z okolicznych ogrodów i dowozimy je rowerem po mieście w dwie godziny od zamówienia, a w sobotę także o świcie, zanim otworzą się urzędy."] } }, sitemap: ["/"] },
+  { host: "zapora.example", language: "pl", tidy: true, refuses: /GPTBot|ClaudeBot/, headers: { server: "cloudflare", "cf-ray": "8123-WAW" }, pages: { "/": { title: "Rowery Zapora", lines: ["Rowery Zapora", "Naprawiamy rowery miejskie i górskie od ręki, a w zimie przechowujemy je w suchej piwnicy z numerem na ramie, tak że na wiosnę każdy wraca do swojego właściciela."] } }, sitemap: ["/"] },
+  { host: "wpis.example", language: "pl", tidy: true, indexed: true, pages: { "/": { title: "Gabinet Wpis", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Gabinet Wpis", "Prowadzimy gabinet masażu w starej kamienicy, w cichym pokoju od podwórza, i umawiamy wizyty tak, żeby nikt nie czekał na korytarzu dłużej niż pięć minut."] }, "/oferta/masaz": { title: "Masaż pleców", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Masaż pleców", "Masaż pleców 150 zł", "Trwa godzinę, a przed nim pytamy o urazy i pracę, bo inaczej masuje się plecy kierowcy, a inaczej kogoś, kto cały dzień siedzi przy biurku."] } }, sitemap: ["/", "/oferta/masaz"] },
+  { host: "strumien.example", language: "pl", tidy: true, late: true, pages: { "/": { title: "Żagle Strumień", lines: ["Żagle Strumień", "Szyjemy żagle do małych łodzi i naprawiamy je przez zimę, a na wiosnę sami sprawdzamy na jeziorze, czy leżą tak, jak powinny, zanim oddamy je właścicielom łodzi."] } }, sitemap: ["/"] },
   { host: "stary.example", language: "pl", redirect: "https://www.kowalski.example/", pages: {} },
   { host: "zgubiona.example", language: "pl", pages: { "/": { title: "404", lines: ["404"], status: 404 } } },
 ];
@@ -101,6 +139,22 @@ export function readAs(url: string, js: boolean): { status: number; text: string
   return { status: page.status ?? 200, text: page.scripted && !js ? "" : page.lines.map((line, i) => (i ? line : `# ${line}`)).join("\n\n") };
 }
 
+/** The same page as the provider describes it; null for a website that is not invented here. */
+export function visitAs(url: string, js: boolean, agent: string) {
+  const read = readAs(url, js);
+  if (!read) return null;
+  const { host, pathname } = new URL(url);
+  const site = siteAt(host)!;
+  if (site.challenge || site.refuses?.test(agent)) return { status_code: 403, meta: { title: "Just a moment...", content: { plain_text_word_count: 4 } } };
+  const page = site.pages[pathname];
+  if (!page) return { status_code: 404, meta: { title: "404", content: { plain_text_word_count: 1 } } };
+  const said = page.scripted && !js ? [] : page.lines;
+  return {
+    status_code: read.status,
+    meta: { title: site.shell && !js ? site.shell : page.title, canonical: site.tidy ? `https://${bare(host)}${site.shell ? "/" : pathname}` : null, htags: said.length ? { h1: [said[0]] } : {}, content: { plain_text_word_count: said.join(" ").split(/\s+/).filter(Boolean).length } },
+  };
+}
+
 export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const host = request.headers.host!;
   const site = siteAt(host);
@@ -109,13 +163,18 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   if (!site) return send(404, "no such website");
   if (site.redirect) return send(301, "", "text/html", { location: site.redirect });
   if (site.challenge) return send(403, "<title>Just a moment...</title><p>Ray ID 8123</p>");
-  if (path === "/robots.txt") return send(200, `User-agent: *\nAllow: /\n${site.sitemap ? `Sitemap: https://${host}/sitemap.xml` : ""}`, "text/plain");
-  if (path === "/sitemap.xml" && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
+  if (site.tidy && (host.startsWith("www.") || request.headers["x-forwarded-proto"] === "http")) return send(301, "", "text/html", { location: `https://${bare(host)}${path}` });
+  if (path === "/robots.txt") return send(200, `User-agent: *\nAllow: /\n${site.robots ?? ""}${site.sitemap ? `Sitemap: https://${host}/sitemap.xml` : ""}`, "text/plain");
+  if (path === "/sitemap.xml" && site.indexed) return send(200, `<sitemapindex>${`<sitemap><loc>https://${host}/page-sitemap.xml</loc></sitemap>`.repeat(2)}<sitemap><loc>${host}/post-sitemap.xml</loc></sitemap></sitemapindex>`, "application/xml");
+  if ((path === "/sitemap.xml" || (site.indexed && path === "/page-sitemap.xml")) && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
+  if (site.refuses?.test(request.headers["user-agent"] ?? "")) return send(200, "<title>Just a moment...</title><p>Ray ID 8123</p>", "text/html", { "cf-mitigated": "challenge" });
   const page = site.pages[path];
   if (!page) return send(404, "<title>404</title>");
   if (page.to) return send(302, "", "text/html", { location: page.to });
   const body = page.scripted ? '<div id="root"></div><script src="/_next/static/app.js"></script>' : `${page.lines.map((line) => `<p>${line}</p>`).join("")}${Object.entries(page.links ?? {}).map(([to, text]) => `<a href="${to}">${text}</a>`).join("")}`;
-  send(page.status ?? 200, `<!doctype html><html lang="${site.language}"><title>${page.title}</title>${page.data ? `<script type="application/ld+json">${JSON.stringify(page.data)}</script>` : ""}<body>${body}</body></html>`);
+  const about = `<title>${site.shell ?? page.title}</title>${page.head ?? ""}${site.tidy ? `<meta name="description" content="${site.shell ?? page.lines[1]}"><link rel="canonical" href="${site.shell ? "/" : path}">` : ""}`;
+  const isLate = site.late && !/bingbot/i.test(request.headers["user-agent"] ?? "");
+  send(page.status ?? 200, `<!doctype html><html lang="${site.language}">${isLate ? "<head></head><body>" : ""}${about}${page.data ? `<script type="application/ld+json">${JSON.stringify(page.data)}</script>` : ""}${isLate ? "" : "<body>"}${body}</body></html>`, "text/html; charset=utf-8", site.headers);
 }
 
 /** What the model says about the text it got: what stands there, one sentence it made up and one price it got wrong. */
