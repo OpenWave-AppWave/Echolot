@@ -1260,7 +1260,10 @@
     "confirm": "Save the profile",
     "saved": "The profile is saved",
     "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again.",
-    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one."
+    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one.",
+    "stops": "The chain stops here",
+    "noVerdict": "No verdict yet",
+    "score": "{points} of {of}"
   },
   "register": {
     "panel": "Facts about the firm",

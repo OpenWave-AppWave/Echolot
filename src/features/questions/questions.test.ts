@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isPersonal, names, pastedQuestions, questionKey, stillAsks } from "./bank";
 import { type Candidate, compose } from "./compose";
-import { basePhrases, current, demandFor, demandOf, mainPhrases, phrasesToAsk } from "./demand";
+import { demandOf } from "@/platform/db/question-kinds";
+import { basePhrases, current, demandFor, mainPhrases, phrasesToAsk } from "./demand";
 import { fromPatterns } from "./patterns";
 import { brokenRules, type Firm, type SetQuestion } from "./rules";
 import { type Material, wordedCandidates } from "./wording";

@@ -1260,7 +1260,10 @@
     "confirm": "Zapisz profil",
     "saved": "Profil zapisany",
     "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
-    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego."
+    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego.",
+    "stops": "Tu łańcuch się zatrzymuje",
+    "noVerdict": "Bez oceny",
+    "score": "{points} z {of}"
   },
   "register": {
     "panel": "Fakty o firmie",

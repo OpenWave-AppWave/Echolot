@@ -2,7 +2,8 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { question, questionSet } from "@/platform/db/schema";
 import { names, questionKey } from "./bank";
-import { basePhrases, current, demandOf } from "./demand";
+import { demandOf } from "@/platform/db/question-kinds";
+import { basePhrases, current } from "./demand";
 import { firmNow } from "./firm";
 import { phrasesOf } from "./topics";
 
