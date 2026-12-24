@@ -1,4 +1,5 @@
 import { languageOf, structuredData, unescaped } from "@/lib/html";
+import { siteAddress } from "@/lib/site-address";
 import { evened, numbersIn, wordCount } from "@/lib/text";
 
 // What the HTML of a page says to a machine. A stranger wrote it, so it is walked once from the first sign to the last.
@@ -93,13 +94,15 @@ export type PageFacts = {
   /** Canonical, Open Graph and the addresses of the structured data. */
   named: string[];
   tagManager: boolean;
-  // Older readings have none of these three: absent is "not read".
+  // Older readings have none of these four: absent is "not read".
   /** The title for social media. */
   socialTitle?: string | null;
   /** What the structured data says of the firm. */
   entities?: Entity[];
   /** Its profiles elsewhere, as `sameAs` names them. */
   profiles?: string[];
+  /** Where its links lead outside its own website. */
+  outside?: string[];
 };
 export type Entity = { name: string | null; phone: string | null; address: string | null };
 const RESOURCES = 200;
@@ -124,8 +127,9 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
   const head: Head = { title: null, description: null, canonical: null };
   const all: Head = { ...head };
   const start = [/<main\b/i, /<h1\b/i].map((one) => html.search(one)).find((at) => at >= 0) ?? -1;
-  const facts: PageFacts = { bytes, language: languageOf(html), ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], mainAt: start < 0 ? null : Buffer.byteLength(html.slice(0, start)), words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], socialTitle: null, entities: [], profiles: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
-  const [resources, named] = [new Set<string>(), new Set<string>()];
+  const facts: PageFacts = { bytes, language: languageOf(html), ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], mainAt: start < 0 ? null : Buffer.byteLength(html.slice(0, start)), words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], socialTitle: null, entities: [], profiles: [], outside: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
+  const [resources, named, outside] = [new Set<string>(), new Set<string>(), new Set<string>()];
+  const home = siteAddress(address)?.host;
   /** Stops while it collects: a page of 10 MB may name a million files. */
   const add = (to: Set<string>, url: string | null) => void (url && url.length <= LONGEST_ADDRESS && to.size < RESOURCES && to.add(url));
   let inHead = true;
@@ -180,6 +184,10 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
       if (kinds.includes("alternate") && of.get("hreflang")) facts.counts.hreflang++;
       if (kinds.includes("stylesheet")) add(resources, href);
     }
+    if (name === "a") {
+      const to = /^(?:https?:)?\/\//i.test(of.get("href") ?? "") ? absolute(of.get("href")) : null;
+      if (to && siteAddress(to)?.host !== home) add(outside, to);
+    }
     if (name === "script" || name === "img") add(resources, absolute(of.get("src")));
   }
   const [found, firms, profiles] = [new Set<string>(), new Set<string>(), new Set<string>()];
@@ -197,5 +205,5 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
     for (const value of Object.entries(one).flatMap(([key, said]) => (key === "sameAs" ? [] : Array.isArray(said) ? said.slice(0, VALUES) : [said]))) if (typeof value === "string" && /^https?:\/\//i.test(value)) add(named, value);
   }
   const whole = texts.join(" ");
-  return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], profiles: [...profiles], words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
+  return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], profiles: [...profiles], outside: [...outside], words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
 }

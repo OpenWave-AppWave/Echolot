@@ -8,6 +8,7 @@ const CHANGES = 10;
 /** The most urgent first; within one state the stronger first. */
 const STATES: Check["state"][] = ["wrong", "maybe", "access", "unknown", "note", "good"];
 const STRENGTHS: Check["strength"][] = ["strong", "medium", "cheap"];
+export const sorted = <Code extends string>(checks: Check<Code>[]) => checks.toSorted((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
 
 /** Stage 3 as the last measurement that has ended left it, judged now from what it stored. */
 export async function stageNow(siteId: string) {
@@ -21,7 +22,7 @@ export async function stageNow(siteId: string) {
   const found = last && (await materialOf(siteId, last.id));
   if (!found) return { about, measured: null, changes };
   const { material, proofs } = found;
-  const checks = checksOf(material).sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
+  const checks = sorted(checksOf(material));
   const closed = closedTo(material);
   const bots = BOTS.map(({ token, role }) => ({ token, role, closed: closed(token), got: material.bots.find(({ bot }) => bot === token)?.got ?? null }));
   return { about, changes, measured: { run: last, material, proofs, checks, bots, ...verdictOf(material, checks) } };

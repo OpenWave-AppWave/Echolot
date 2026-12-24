@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
-import { answerAs, readAs, siteAt, siteNamed, visitAs } from "../websites/websites.ts";
+import { answerAs, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
 
 // A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
@@ -162,8 +162,17 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       if (none) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
     }
     // A website stands for its own name, unless the name belongs to others.
-    const named = name === "google_results" && siteNamed(String(first.keyword));
-    if (named && !named.sharedName) for (const item of items) if (item.domain === "example.com") Object.assign(item, { domain: named.host });
+    const named = name === "google_results" && (siteNamed(String(first.keyword)) ?? (data.device === "mobile" ? siteOffering(String(first.keyword)) : undefined));
+    if (named && !named.sharedName) for (const item of items) if (item.domain === "example.com") Object.assign(item, { domain: named.host, url: `https://${named.host}/` }, item.type === "organic" && { title: pagesAt(named.host)[0].title });
+    const [, listed] = /^site:(\S+)$/.exec(String(first.keyword)) ?? [];
+    if (listed && name === "google_results") {
+      const rows = pagesAt(listed).map(({ url, title }, i) => ({ type: "organic", rank_group: i + 1, rank_absolute: i + 1, domain: listed, url, title }));
+      Object.assign(first, { items: rows, items_count: rows.length, item_types: rows.length ? ["organic"] : [], se_results_count: rows.length });
+    }
+    if (name === "listings" && data.categories) {
+      const others = Array.from({ length: 8 }, (_, i) => ({ ...items[0], title: `Serwis numer ${i + 1}`, cid: `20${i}`, place_id: `other-${i}`, domain: null, url: null, phone: `+4812000000${i}`, address_info: { address: `Krótka ${i + 1}`, city: "Kraków" }, rating: { value: 4.5, votes_count: 10 * (i + 1) } }));
+      Object.assign(first, { items: [items[0], ...others], items_count: 9, total_count: 9 });
+    }
     return [{ ...first, ...changed }, ...result.slice(1)];
   }
 

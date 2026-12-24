@@ -29,6 +29,10 @@ type Website = {
   technologies?: object;
   /** Null: no listing with this website. */
   listing?: null;
+  /** What Google shows as the title of its home page, when that is another one. */
+  shownAs?: string;
+  /** Closes the connection. */
+  dead?: true;
   /** Others are found under its name. */
   sharedName?: boolean;
   profile?: Record<string, unknown> & { brand: string };
@@ -120,12 +124,20 @@ const WEBSITES: Website[] = [
   { host: "zapora.example", language: "pl", tidy: true, refuses: /GPTBot|ClaudeBot/, headers: { server: "cloudflare", "cf-ray": "8123-WAW" }, pages: { "/": { title: "Rowery Zapora", lines: ["Rowery Zapora", "Naprawiamy rowery miejskie i górskie od ręki, a w zimie przechowujemy je w suchej piwnicy z numerem na ramie, tak że na wiosnę każdy wraca do swojego właściciela."] } }, sitemap: ["/"] },
   { host: "wpis.example", language: "pl", tidy: true, indexed: true, pages: { "/": { title: "Gabinet Wpis", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Gabinet Wpis", "Prowadzimy gabinet masażu w starej kamienicy, w cichym pokoju od podwórza, i umawiamy wizyty tak, żeby nikt nie czekał na korytarzu dłużej niż pięć minut."] }, "/oferta/masaz": { title: "Masaż pleców", head: '<meta name="robots" content="noindex, nofollow">', lines: ["Masaż pleców", "Masaż pleców 150 zł", "Trwa godzinę, a przed nim pytamy o urazy i pracę, bo inaczej masuje się plecy kierowcy, a inaczej kogoś, kto cały dzień siedzi przy biurku."] } }, sitemap: ["/", "/oferta/masaz"] },
   { host: "strumien.example", language: "pl", tidy: true, late: true, pages: { "/": { title: "Żagle Strumień", lines: ["Żagle Strumień", "Szyjemy żagle do małych łodzi i naprawiamy je przez zimę, a na wiosnę sami sprawdzamy na jeziorze, czy leżą tak, jak powinny, zanim oddamy je właścicielom łodzi."] } }, sitemap: ["/"] },
+  // Competitors: one that is open, one that asks to be left alone, and one that does not answer.
+  { host: "rywal.example", language: "pl", pages: { "/": { title: "Rywal", lines: ["Rywal", "Naprawiamy ekspresy w całym mieście i przywozimy sprzęt zastępczy na czas naprawy, żeby biuro nie zostało rano bez kawy, a rachunek wysyłamy tego samego dnia."], links: { "/oferta": "Oferta", "/cennik": "Cennik", "/prywatne/ceny": "Ceny" } }, "/oferta": { title: "Oferta Rywala", lines: ["Oferta", "Naprawa od 180 zł."] }, "/cennik": { title: "Cennik Rywala", lines: ["Cennik", "Naprawa od 180 zł."] } }, robots: "User-agent: Echolot\nDisallow: /cennik\n\n", sitemap: ["/", "/oferta", "/cennik"] },
+  { host: "trzeci.example", language: "pl", pages: { "/": { title: "Trzeci", lines: ["Trzeci"] } }, robots: "User-agent: Echolot\nDisallow: /\n\n" },
+  { host: "cisza.example", language: "pl", dead: true, pages: {} },
   { host: "stary.example", language: "pl", redirect: "https://www.kowalski.example/", pages: {} },
   { host: "zgubiona.example", language: "pl", pages: { "/": { title: "404", lines: ["404"], status: 404 } } },
 ];
 
 const bare = (host: string) => host.replace(/^www\./, "").replace(/:\d+$/, "");
 export const siteAt = (host: string) => WEBSITES.find((one) => one.host === bare(host));
+/** The website that offers what a phrase is about. */
+export const siteOffering = (phrase: string) => WEBSITES.find((one) => ((one.profile?.services as string[] | undefined) ?? []).some((service) => phrase.toLowerCase().includes(service.toLowerCase())));
+/** The pages of a website as Google lists them. */
+export const pagesAt = (host: string) => Object.entries(siteAt(host)?.pages ?? {}).map(([path, { title }]) => ({ url: `https://${bare(host)}${path}`, title: (path === "/" && siteAt(host)!.shownAs) || title }));
 export const siteNamed = (name: string) => WEBSITES.find((one) => one.profile?.brand.toLowerCase() === name.toLowerCase());
 
 /** What a reader gets there; null for a website that is not invented here. */
@@ -161,6 +173,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const path = new URL(request.url ?? "/", "http://fake").pathname;
   const send = (status: number, text: string, type = "text/html; charset=utf-8", headers = {}) => void response.writeHead(status, { "content-type": type, ...headers }).end(text);
   if (!site) return send(404, "no such website");
+  if (site.dead) return void request.socket.destroy();
   if (site.redirect) return send(301, "", "text/html", { location: site.redirect });
   if (site.challenge) return send(403, "<title>Just a moment...</title><p>Ray ID 8123</p>");
   if (site.tidy && (host.startsWith("www.") || request.headers["x-forwarded-proto"] === "http")) return send(301, "", "text/html", { location: `https://${bare(host)}${path}` });

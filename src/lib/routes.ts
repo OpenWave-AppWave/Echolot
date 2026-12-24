@@ -30,6 +30,9 @@ export function kindOf(path: string, linkText = ""): Exclude<PageKind, "home"> {
   return "other";
 }
 
+/** Such pages say nothing about the offer: rules, a basket, a contact form. */
+export const isAside = (path: string) => SKIPPED.test(plain(decoded(path)));
+
 export type Route = { address: string; kind: PageKind };
 /** How many of each kind are studied; the home page comes on top. */
 const WANTED: [Exclude<PageKind, "home">, number][] = [["offer", 4], ["about", 1], ["pricing", 1], ["post", 1]];
@@ -53,7 +56,7 @@ export function chooseRoutes({ home, basePath, links, sitemap }: { home: string;
     if (path.startsWith("//") || path.length > MOST_ADDRESS) return;
     if (basePath && path !== basePath && !path.startsWith(`${basePath}/`)) return;
     const key = plain(path).replace(/\/$/, "");
-    if (seen.has(key) || SKIPPED.test(plain(decoded(path)))) return;
+    if (seen.has(key) || isAside(path)) return;
     seen.add(key);
     found.push({ address: path, kind: kindOf(path.slice(basePath.length), text), depth: key.slice(basePath.length).split("/").length, order: found.length });
   };

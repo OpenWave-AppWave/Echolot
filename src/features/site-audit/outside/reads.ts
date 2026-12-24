@@ -20,7 +20,7 @@ function oneOf<T>(answer: Answer, shape: z.ZodType<T>): T | null {
 
 /** `null`: the block was not read, which is not "none". */
 export type Known<T> = T[] | null;
-export type Result = { rank: number; url: string; host: string; title: string | null };
+export type Result = { rank: number; url: string; host: string; title: string | null; /** What the engine shows under the title. */ text?: string | null };
 export type Listed = { title: string | null; host: string | null; cid: string | null };
 export type Results = {
   /** How many results the engine says there are: an estimate. */
@@ -44,7 +44,7 @@ export function readResults(answer: Answer<"google_results">): Results {
   const overview = serp.ai_overview;
   return {
     total,
-    organic: known(serp.organic, ({ rank_group: rank, url, title }) => (hostOf(url) ? [{ rank, url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title) }] : [])),
+    organic: known(serp.organic, ({ rank_group: rank, url, title, description }) => (hostOf(url) ? [{ rank, url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title), text: cut(description) }] : [])),
     overview: overview.state === "unknown" ? null : overview.state === "present",
     sources: overview.state === "present" ? overview.items.flatMap(({ references }) => references ?? []).slice(0, MOST_ROWS).flatMap(({ url, title }) => (hostOf(url) ? [{ url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title) }] : [])) : [],
     maps: known(serp.local_pack, ({ title, domain, url, cid }) => [{ title: cut(title), host: hostOf(domain || url), cid: cut(cid) }]),
