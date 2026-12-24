@@ -25,3 +25,6 @@ export function offersOf(services: string[], phrases: Known[]): Offer[] {
     })
     .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || demand(b) - demand(a) || price(b) - price(a));
 }
+
+/** Whether the first can be said to lead. A seasonal service may be searched more over a year, so then nothing is said. */
+export const leads = (offers: Offer[]) => offers.length > 1 && offers[0].state === "asked" && !offers.some(({ state }) => state === "season");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offersOf } from "./offer";
+import { leads, offersOf } from "./offer";
 
 const months = (volume: number, count = 12) => Array.from({ length: count }, (_, i) => ({ year: 2026, month: i + 1, volume }));
 const phrase = (text: string, service: string, volume: number | null, cpc: number | null = null) => ({ text, service, cpc, months: volume === null ? [] : months(volume), readAt: new Date() });
@@ -20,5 +20,10 @@ describe("[F2.7] the order of the offer", () => {
     const unread = { ...phrase("montaż", "Montaż", null), readAt: null };
     expect(offersOf(["Montaż", "Dojazd", "Porada"], [unread, phrase("dojazd", "Dojazd", 0), phrase("dojazd kraków", "Dojazd", null)]).map(({ state }) => state)).toEqual(["unknown", "unknown", "unknown"]);
     expect(offersOf(["Porada"], [{ ...phrase("porada", "Porada", 0), months: months(0, 5) }])[0].state).toBe("unknown");
+  });
+  it("says which to put first only where no seasonal service may be searched more", () => {
+    const winter = { ...phrase("odśnieżanie", "Odśnieżanie", 0), months: months(0).map((one) => (one.month < 5 ? { ...one, volume: 5400 } : one)) };
+    expect(leads(offersOf(["Przegląd", "Dojazd"], [phrase("przegląd", "Przegląd", 50), phrase("dojazd", "Dojazd", 10)]))).toBe(true);
+    expect(leads(offersOf(["Przegląd", "Odśnieżanie"], [phrase("przegląd", "Przegląd", 50), winter]))).toBe(false);
   });
 });

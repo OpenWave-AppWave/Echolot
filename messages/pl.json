@@ -995,7 +995,7 @@
     },
     "domain_answers": {
       "name": "Odpowiedzi z tym źródłem",
-      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło."
+      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło. Inne strony są liczone z listy źródeł odpowiedzi, a Twoja także z linku w jej treści."
     },
     "database_mentions": {
       "name": "Wzmianki w bazie",
@@ -1079,7 +1079,7 @@
     },
     "others_cited": {
       "name": "Jakie inne strony są cytowane",
-      "what": "Ile odpowiedzi z wyszukiwaniem podaje jako źródło każdą stronę inną niż Twoja. Jedna odpowiedź może podać kilka."
+      "what": "Ile odpowiedzi z wyszukiwaniem podaje jako źródło każdą stronę inną niż Twoja. Jedna odpowiedź może podać kilka. Inne strony są liczone z listy źródeł odpowiedzi, a Twoja także z linku w jej treści."
     },
     "page_cited": {
       "name": "Odpowiedzi, które cytują tę podstronę",
@@ -3420,7 +3420,7 @@
   "offers": {
     "title": "Którą usługę wysunąć na przód",
     "help": "W kolejności popytu. Każda usługa według najczęściej szukanej frazy.",
-    "first": "Wysuń ją na przód: z usług, o których są dane, żadna nie jest szukana częściej.",
+    "first": "Wysuń ją na przód: z usług, o których są dane, żadna nie ma wyższej mediany miesięcznej.",
     "asked": "„{phrase}”: {median, number} wyszukiwań miesięcznie.",
     "quiet": "Google Ads pokazuje 0 wyszukiwań w każdym miesiącu dla jej fraz ({count, number}). Proponuj ją tym, którzy już przyszli, i pisz o niej tak, żeby była jasna, a nie pod frazę.",
     "unknown": "Brak danych o tym, jak często ludzie jej szukają.",
@@ -3445,7 +3445,7 @@
     "notMeasured": "nie mierzone",
     "answers": "{hits, number} z {of, number} odpowiedzi",
     "demandOf": "Fraza „{phrase}”, mediana z {months, number} mies., Google Ads, odczyt {when}.",
-    "nobodyCited": "Żadna odpowiedź nie cytuje innej strony. Sprawdzone odpowiedzi: {count, number}."
+    "nobodyCited": "Żadna odpowiedź nie ma innej strony na liście źródeł. Sprawdzone odpowiedzi: {count, number}."
   },
   "page": {
     "about": "Wszystko, co Echolot zapisał o tej podstronie.",

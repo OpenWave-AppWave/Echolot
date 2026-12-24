@@ -20,7 +20,7 @@ import { RunProgress } from "@/platform/shell/run-progress";
 import { demandOf } from "@/platform/db/question-kinds";
 import { current, demandFor } from "../demand";
 import { firmNow } from "../firm";
-import { type Offer, offersOf } from "../offer";
+import { type Offer, leads, offersOf } from "../offer";
 import { setsOf, type SetWithQuestions, topicsOf } from "../sets";
 import { phrasesOf } from "../topics";
 import { Bank, type BankTopic } from "./bank";
@@ -146,7 +146,7 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
         {offers.map((one, i) => (
           <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
             <span className="font-medium">{one.service}</span>
-            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{i === 0 && offers.length > 1 && one.state === "asked" && `${t("offers.first")} `}{said(one)}</span>
+            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{i === 0 && leads(offers) && `${t("offers.first")} `}{said(one)}</span>
           </li>
         ))}
       </ol>

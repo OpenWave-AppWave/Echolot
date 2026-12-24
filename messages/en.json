@@ -995,7 +995,7 @@
     },
     "domain_answers": {
       "name": "Answers with this source",
-      "what": "How many answers to buying questions name this domain as a source."
+      "what": "How many answers to buying questions name this domain as a source. Other websites are counted from the list of sources of an answer; your website also by a link in its text."
     },
     "database_mentions": {
       "name": "Mentions in the database",
@@ -1079,7 +1079,7 @@
     },
     "others_cited": {
       "name": "Other websites cited",
-      "what": "How many answers with a web search name each website other than yours as a source. One answer may name several."
+      "what": "How many answers with a web search name each website other than yours as a source. One answer may name several. Other websites are counted from the list of sources of an answer; your website also by a link in its text."
     },
     "page_cited": {
       "name": "Answers that cite this page",
@@ -3420,7 +3420,7 @@
   "offers": {
     "title": "Which service to put first",
     "help": "In the order of demand. Each service by its most searched phrase.",
-    "first": "Put it first: of the services with data, none is searched more.",
+    "first": "Put it first: of the services with data, none has a higher monthly median.",
     "asked": "“{phrase}”: {median, number} searches a month.",
     "quiet": "Google Ads shows 0 searches in every month for its phrases ({count, number}). Offer it to people who have already come, and write about it for clarity, not for a phrase.",
     "unknown": "No data on how often people search for it.",
@@ -3445,7 +3445,7 @@
     "notMeasured": "not measured",
     "answers": "{hits, number} of {of, number} answers",
     "demandOf": "Phrase “{phrase}”, the median of {months, number} months, Google Ads, read {when}.",
-    "nobodyCited": "None of the {count, number} answers cites another website."
+    "nobodyCited": "None of the {count, number} answers has another website in its list of sources."
   },
   "page": {
     "about": "Everything Echolot stored about this page.",

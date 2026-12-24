@@ -91,7 +91,7 @@ it("[T.3] a question of the bank outside the set is not measured, and one withou
   expect(await map({})).toMatch(/Kto naprawi ekspres\? other Without the fact no data 0 of 3 answers 3 of 3 answers rywal\.example: 2 of 3 To do/);
   expect(await map({})).toMatch(/Ile kosztuje przegląd\? price Not checked no data not measured not measured not measured none/);
   expect(await map({ subject: "price" })).not.toMatch(/Kto naprawi/);
-  expect(await map({ topic: topicId })).toMatch(/Other websites cited How many answers [^.]+\. One answer may name several\. rywal\.example 2 of 3 answers/);
+  expect(await map({ topic: topicId })).toMatch(/Other websites cited How many answers [^.]+\. One answer may name several\. Other websites are counted [^.]+\. rywal\.example 2 of 3 answers/);
 });
 
 it("[M.2] [M.3] a figure opens its meaning, unit, what it is counted from, its date and the rows behind it", async () => {
