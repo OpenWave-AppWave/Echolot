@@ -6,6 +6,7 @@ import { db } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
 import { readWebsite, WebsiteError, type WebsiteErrorCode } from "@/platform/net/read-website";
+import { takeTurn } from "@/platform/net/turn";
 import { startRun } from "@/platform/runs/start-run";
 
 const PER_HOUR = 20;
@@ -26,7 +27,7 @@ export async function addSite(boss: PgBoss | null, memberId: string, typed: stri
   const typedUrl = `${/^http:\/\//i.test(typed.trim()) ? "http" : "https"}://${/^(?:https?:\/\/)?www\./i.test(typed.trim()) ? "www." : ""}${asked.host}${asked.basePath || "/"}`;
   let at = new URL(typedUrl);
   try {
-    at = new URL((await readWebsite(typedUrl)).address);
+    at = new URL((await readWebsite(typedUrl, { turn: takeTurn })).address);
   } catch (error) {
     if (!(error instanceof WebsiteError)) throw error;
     if (NOWHERE.includes(error.code)) return { ok: false, error: error.code };

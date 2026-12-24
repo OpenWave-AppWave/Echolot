@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Answer } from "@/platform/providers/dataforseo";
-import { problemOf } from "./html";
+import { problemOf } from "@/lib/html";
 import { evened, numbersIn, wordCount } from "@/lib/text";
 
 const ITEM = z.looseObject({ status_code: z.int().nullish(), page_content: z.unknown().optional(), page_as_markdown: z.string().nullish() });

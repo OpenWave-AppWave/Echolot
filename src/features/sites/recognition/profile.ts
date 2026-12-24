@@ -6,7 +6,7 @@ import { BUSINESS_TYPES, firm, GENDERS, page, PLATFORMS, type ProposalField, run
 import { type City, placesOf } from "@/platform/providers/dataforseo";
 import { StepError } from "@/platform/runs/steps";
 import { type Competitor, competitorsOf, type Own } from "./competitors";
-import { languageOf, platformOf } from "./html";
+import { languageOf } from "@/lib/html";
 import { factsOf, lastRegister } from "./facts";
 import { citiesNamed, isOther } from "./market";
 import { isCountry, isLanguage, timeZoneOf } from "./places";
@@ -178,3 +178,11 @@ export async function profileOf(siteId: string) {
   };
 }
 export type Profile = NonNullable<Awaited<ReturnType<typeof profileOf>>>;
+
+/** What the website is built with, from what its own page names. Null when no page was read. */
+export function platformOf(html: string | null, technologies: string[]): "nextjs" | "wordpress" | "other" | null {
+  const names = technologies.map((name) => name.toLowerCase());
+  if (names.includes("wordpress") || /\/wp-(?:content|includes)\//.test(html ?? "")) return "wordpress";
+  if (names.includes("next.js") || /\/_next\/|__NEXT_DATA__/.test(html ?? "")) return "nextjs";
+  return html || names.length ? "other" : null;
+}

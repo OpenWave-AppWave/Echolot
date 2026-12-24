@@ -1,14 +1,13 @@
-import { promisify } from "node:util";
-import { gzip } from "node:zlib";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "@/platform/db/client";
 import { fact, page, pageReading, rawResponse, type ReadingKind, site } from "@/platform/db/schema";
-import { readWebsite, type WebsiteAnswer, WebsiteError } from "@/platform/net/read-website";
+import { type OwnReading, packedAnswer } from "@/platform/net/visit-website";
+import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, storedAnswer } from "@/platform/providers/dataforseo";
 import { readRaw } from "@/platform/providers/raw-answer";
 import { type StepContext, StepError } from "@/platform/runs/steps";
-import { problemOf, structuredData, titleOf, visibleText } from "./html";
+import { problemOf, structuredData, titleOf, visibleText } from "@/lib/html";
 import { isEmpty, type PageText, pageText } from "./page-text";
 import { wordCount } from "@/lib/text";
 
@@ -18,27 +17,14 @@ const KEPT = z.object({ address: z.string(), status: z.number(), text: z.string(
 const MB = 1024 * 1024;
 /** For all sitemaps of one website together: 50 000 addresses are about 8 MB, and eight pages are wanted. */
 export const SITEMAP_BYTES = 20 * MB;
-const pack = promisify(gzip);
-
-export type OwnReading = { answer: WebsiteAnswer; error?: undefined } | { answer?: undefined; error: WebsiteError };
-
-/** Our own visit. A website that does not answer is a result too. */
-export const visit = (address: string, { signal }: Pick<StepContext, "signal">, maxBytes?: number): Promise<OwnReading> =>
-  readWebsite(address, { signal, maxBytes }).then((answer) => ({ answer }), (error: unknown) => {
-    if (error instanceof WebsiteError) return { error };
-    throw error;
-  });
 
 export type Packed = { row: Partial<typeof pageReading.$inferInsert> & { at: Date }; body: Buffer | null; bytes: number };
 /** A visit with everything it got, ready to be stored, so that whatever was concluded can be computed again. */
 export async function packed({ answer, error }: OwnReading, how: ReadingKind): Promise<Packed> {
   if (!answer) return { row: { problem: error.code, at: new Date() }, body: null, bytes: 0 };
-  const { asked, hops, address, status, headers, text, at } = answer;
-  const kept = { ...headers };
-  delete kept["set-cookie"];
-  const body = Buffer.from(JSON.stringify({ asked, hops, address, status, headers: kept, text }));
+  const { status, text, at } = answer;
   const seen = how === "html" ? visibleText(text) : "";
-  return { row: { statusCode: status, problem: problemOf(status, seen, wordCount(seen)), title: how === "html" ? titleOf(text) : null, at }, body: await pack(body), bytes: body.length };
+  return { row: { statusCode: status, problem: problemOf(status, seen, wordCount(seen)), title: how === "html" ? titleOf(text) : null, at }, ...(await packedAnswer(answer)) };
 }
 type Where = { siteId: string; runId: string };
 export async function keepVisit(tx: Tx, { siteId, runId }: Where, how: ReadingKind, address: string, { row, body, bytes }: Packed, pageId: string | null = null) {
@@ -59,6 +45,7 @@ type Text = PageText & { callId: string | null; at: Date };
 /** The text of a page as the provider reads it. Always a new visit: a stored one would hide what was corrected since. */
 export async function readText(url: string, js: boolean, language: string | null, context: StepContext, unit: string): Promise<Text> {
   let answer: Answer<"page_text">;
+  await takeTurn(new URL(url).hostname, context.signal);
   try {
     answer = await askNow({ endpoint: "page_text", params: { url, enable_javascript: js, markdown_view: true, ...(language && { accept_language: language }) }, rhythm: "always_new", repeat: 1 }, { siteId: context.siteId, runStepId: context.runStepId, unit, signal: context.signal });
   } catch (error) {

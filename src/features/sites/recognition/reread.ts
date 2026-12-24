@@ -9,7 +9,8 @@ import { factKey } from "./claims";
 import { readListings } from "./market-reads";
 import { isEmpty } from "./page-text";
 import { proposalsOf, propose } from "./proposal";
-import { contentOf, hasScriptedFacts, keepText, keepVisit, packed, readingsOf, readText, siteOf, visit } from "./readings";
+import { contentOf, hasScriptedFacts, keepText, keepVisit, packed, readingsOf, readText, siteOf } from "./readings";
+import { visit } from "@/platform/net/visit-website";
 
 /** Own pages that the answers name and the register does not know: only their titles are wanted. */
 const CITED_PAGES = 30;

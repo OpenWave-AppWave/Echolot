@@ -19,7 +19,7 @@ import { reasonText } from "@/platform/providers/reasons";
 import { answerNow } from "../analysis/judged";
 import { timesOf } from "../coverage";
 import { answersOf, lastMeasured, type Measured, oneAnswer, siteNow } from "../reports";
-import { AnswerSheet } from "./answer-sheet";
+import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Evidence } from "./evidence";
 import { Reading } from "./reading";
 
@@ -42,10 +42,10 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   };
   const here = { platform: shown.platform, show: shown.show };
   const sheet = opened && (
-    <AnswerSheet key={opened.id} id={opened.id} name={`${code(opened.position)} ${opened.question}`} title={<>{code(opened.position)} <span lang={opened.language}>{opened.question}</span></>} about={aboutOf(t, opened, opened.runKind)} back={address(here)}>
+    <AddressSheet key={opened.id} id={opened.id} name={`${code(opened.position)} ${opened.question}`} title={<>{code(opened.position)} <span lang={opened.language}>{opened.question}</span></>} about={aboutOf(t, opened, opened.runKind)} back={address(here)}>
       {read && <Reading siteId={id} answer={read} timeZone={timeZone} language={opened.language} about={aboutOf(t, opened, opened.runKind)} />}
       <Evidence answer={opened} timeZone={timeZone} />
-    </AnswerSheet>
+    </AddressSheet>
   );
   if (!measured)
     return (

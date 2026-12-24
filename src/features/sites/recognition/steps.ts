@@ -7,14 +7,16 @@ import { ask } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { type Claim, checkedClaims, checkedProfile, claimsQuestion, factKey, inStructuredData, numbersLeft, profileQuestion } from "./claims";
 import type { Competition } from "./competitors";
-import { languageOf, linksOf } from "./html";
+import { languageOf, linksOf } from "@/lib/html";
 import { marketOf } from "./market";
 import { readAge, readListings, readShared, readTechnologies } from "./market-reads";
 import { isEmpty } from "./page-text";
 import { proposalsOf, propose, proposedBy } from "./proposal";
-import { contentOf, hasScriptedFacts, keepText, keepVisit, type Packed, packed, readingsOf, readText, SITEMAP_BYTES, siteOf, usable, visit, visited } from "./readings";
+import { contentOf, hasScriptedFacts, keepText, keepVisit, type Packed, packed, readingsOf, readText, SITEMAP_BYTES, siteOf, usable, visited } from "./readings";
+import { visit } from "@/platform/net/visit-website";
 import { contradictions, dataDiffers, type RegisterFact } from "./register";
-import { chooseRoutes, SITEMAP_ROWS, sitemapOf, sitemapsIn } from "./routes";
+import { chooseRoutes } from "./routes";
+import { SITEMAP_ROWS, sitemapOf, sitemapsIn } from "@/lib/sitemap";
 import { sentencesOf, wordsOf } from "@/lib/text";
 
 /** Sitemaps read from an index: a big website has hundreds, and eight pages are wanted. */
@@ -39,14 +41,14 @@ const readHome: StepDefinition = {
     const home = await visited(context, "html", homePath);
     // Where the home page leads on the way is where its pages are.
     const start = home?.address ?? site.displayUrl;
-    const robots = await visit(new URL("/robots.txt", start).href, context, MB);
+    const robots = await visit(new URL("/robots.txt", start).href, context, { maxBytes: MB });
     const maps = robots.answer?.status === 200 ? sitemapsIn(robots.answer.text) : [];
     const first = maps.find((address) => siteAddress(address)?.host === site.host) ?? new URL("/sitemap.xml", start).href;
     const sitemaps: { address: string; got: Packed }[] = [];
     let left = SITEMAP_BYTES;
     // Only the addresses of a sitemap are held on to; its text is packed at once.
     const read = async (address: string) => {
-      const got = await visit(address, context, Math.max(left, 1));
+      const got = await visit(address, context, { maxBytes: Math.max(left, 1) });
       left -= Buffer.byteLength(got.answer?.text ?? "");
       sitemaps.push({ address, got: await packed(got, "sitemap") });
       return got.answer?.status === 200 ? sitemapOf(got.answer.text) : { index: false, addresses: [] };

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { inStructuredData, numbersLeft } from "./claims";
-import { linksOf, platformOf, problemOf, structuredData, titleOf } from "./html";
+import { linksOf, problemOf, structuredData, titleOf } from "@/lib/html";
 import { pageText } from "./page-text";
 import { contradictions, dataDiffers, ownerQuestions } from "./register";
-import { chooseRoutes, kindOf, sitemapOf, sitemapsIn } from "./routes";
+import { platformOf } from "./profile";
+import { chooseRoutes, kindOf } from "./routes";
+import { sitemapOf, sitemapsIn } from "@/lib/sitemap";
 import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
 
 type PageAnswer = Parameters<typeof pageText>[0];
