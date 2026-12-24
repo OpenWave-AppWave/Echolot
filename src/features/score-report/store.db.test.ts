@@ -111,3 +111,12 @@ it("two that count one run at once store one version after the other", async () 
   for (const store of [first, second]) await db.transaction(store!);
   expect((await scores(runId)).map(({ version, inputs }) => [version, inputs.businessType])).toEqual([[1, null], [2, "local_service"]]);
 });
+
+it("a count that began earlier and ends later does not overwrite a newer one", async () => {
+  const { siteId, runId } = await measured();
+  const first = await scoring(siteId, runId, register());
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, siteId));
+  const second = await scoring(siteId, runId, register());
+  for (const store of [second, first]) await db.transaction(store!);
+  expect((await scores(runId)).map(({ inputs }) => inputs.businessType)).toEqual(["local_service"]);
+});

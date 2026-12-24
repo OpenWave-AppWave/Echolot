@@ -141,7 +141,9 @@ describe("[F9.re] the eight signs in the answers", () => {
     expect(Object.values(shown([answer({ basis: "memory", said: [{ verdict: "stale" }] })])).every(({ state, of: among }) => state === "unknown" && among === 0)).toBe(true);
     const right = { said: [{ verdict: "correct" as const }] };
     expect(shown([answer(right), answer({ standing: "unread" })]).facts_old.state).toBe("unknown");
-    expect(shown([answer(right)]).facts_old.state).toBe("absent");
+    // One answer says as little about a sign that is gone as about one that is there.
+    expect(shown([answer(right)]).facts_old.state).toBe("unknown");
+    expect(shown(times(2, right)).facts_old.state).toBe("absent");
     expect(symptomsOf({ us, answers: [] }, TYPES, false).map(({ code }) => code)).toEqual([...SYMPTOM_CODES]);
   });
 });

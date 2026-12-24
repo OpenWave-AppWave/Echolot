@@ -198,7 +198,9 @@ export function checksOf(m: Material): Check[] {
   // Addresses
   const settled = (got: Got | null): got is Got => !!got && got.status !== null;
   say("soft_404", settled(m.missing) && !refused(m.missing) && m.missing.status! < 500 ? ([404, 410].includes(m.missing.status!) ? "good" : "wrong") : "unknown", "medium", { rawId: m.missing?.rawId, details: { status: m.missing?.status ?? 0 } });
-  say("no_https", settled(m.http) && m.http.final && (m.http.final.startsWith("https:") || !refused(m.http)) ? (m.http.final.startsWith("https:") ? "good" : "wrong") : "unknown", "strong", { rawId: m.http?.rawId });
+  // A connection refused is an answer: nothing is served there. A slow one says nothing.
+  const isShut = m.http?.problem === "website_unreachable" && !!home?.got?.final?.startsWith("https:");
+  say("no_https", isShut ? "good" : settled(m.http) && m.http.final && (m.http.final.startsWith("https:") || !refused(m.http)) ? (m.http.final.startsWith("https:") ? "good" : "wrong") : "unknown", "strong", { rawId: m.http?.rawId });
   const asking = [m.http, ...m.routes.map(({ got }) => got)];
   const moved = asking.filter(settled);
   /** From the bare domain to a language of the visitor: it depends on who asks, so it is temporary on purpose. */
@@ -213,7 +215,7 @@ export function checksOf(m: Material): Check[] {
   });
   const other = m.otherHost;
   // A name that does not exist is no second address.
-  if (other?.problem === "host_not_found") say("two_addresses", "good", "medium");
+  if (["host_not_found", "website_unreachable", "certificate_invalid", "certificate_expired"].includes(other?.problem ?? "")) say("two_addresses", "good", "medium");
   else say("two_addresses", settled(other) && other.final && home?.got?.final ? (other.status !== 200 || new URL(other.final).host === new URL(home.got.final).host ? "good" : "wrong") : "unknown", "medium", { rawId: other?.rawId });
   each("canonical_differs", "medium", ({ facts, got }) => !!facts.canonical && !same(facts.canonical, got.final!) );
   each("html_size", pages.some(({ facts }) => facts!.bytes > 2 * MB) ? "strong" : "medium", ({ facts }) => facts.bytes > 1.5 * MB, (wrong) => {

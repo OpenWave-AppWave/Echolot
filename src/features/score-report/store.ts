@@ -88,12 +88,16 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
 
 /** Scores a run and, when it is the newest one of the site, brings its tasks up to date. Returns what to store. */
 export async function scoring(siteId: string, runId: string, deps: Deps): Promise<((tx: Tx) => Promise<void>) | null> {
+  const began = new Date();
   const derived = await derive(siteId, runId, deps);
   if (!derived) return null;
   const { about, result, proposals, now } = derived;
   return async (tx) => {
     // Two steps of one site never weave their tasks together.
-    await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("update");
+    const [locked] = await tx.select({ scoredFrom: site.scoredFrom }).from(site).where(eq(site.id, siteId)).for("update");
+    // A count that began later has seen more, also when it was stored first.
+    if (!locked || (locked.scoredFrom && locked.scoredFrom > began)) return;
+    await tx.update(site).set({ scoredFrom: began }).where(eq(site.id, siteId));
     // Read under the lock: another step may have scored this run while this one counted.
     const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));

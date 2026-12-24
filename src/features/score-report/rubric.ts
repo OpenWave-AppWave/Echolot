@@ -34,7 +34,7 @@ function reader({ checks, verdict, first }: JudgedStage<string>) {
 /** Without these there is no whole content for a bot, or it is a serious flaw: one that fails leaves one point. */
 const CONTENT = ["page_status", "robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js", "no_https"];
 /** What makes a gap of stage 3 by itself, so that one nobody read may be one. */
-const EMPTY = ["page_empty", "noindex", "bot_refused"];
+const EMPTY = ["page_empty", "noindex", "bot_refused", "robots_unreadable"];
 /** The rest of the list that the third point of stage 3 needs. */
 const SMALL = ["title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "resources_blocked", "soft_404", "two_addresses"];
 /** Noted or known only from inside: they never change the points. */

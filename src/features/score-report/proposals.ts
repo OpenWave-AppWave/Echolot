@@ -160,8 +160,10 @@ export function symptomsOf({ us, answers }: Pick<Report, "us" | "answers">, type
   const say = (code: SymptomCode, among: AnswerNow[], shows: (one: AnswerNow) => boolean, isPresent: (hits: number, of: number) => boolean, { fewest = 1, isOpen = false, more = () => ({}) }: { fewest?: number; isOpen?: boolean; more?: (hits: AnswerNow[]) => Record<string, unknown> } = {}): Symptom => {
     const hits = among.filter(shows);
     const [isEnough, isSeen] = [among.length >= fewest, isPresent(hits.length, among.length)];
-    const present = isEnough && isSeen && [hits.map(({ questionId }) => questionId), hits.map(({ platform }) => platform)].every((all) => new Set(all).size >= SPREAD);
-    return { code, stage: SYMPTOMS[code].stage, state: present ? "present" : isEnough && !isSeen && isAllRead && !isOpen ? "absent" : "unknown", hits: hits.length, of: among.length, at, details: present ? { answers: hits.slice(0, 5).map(({ id }) => id), platforms: [...new Set(hits.map(({ platform }) => platform))], ...more(hits) } : {} };
+    const isSpread = (of: AnswerNow[]) => [of.map(({ questionId }) => questionId), of.map(({ platform }) => platform)].every((all) => new Set(all).size >= SPREAD);
+    const present = isEnough && isSeen && isSpread(hits);
+    // One question or one platform says as little about a sign that is gone as about one that is there.
+    return { code, stage: SYMPTOMS[code].stage, state: present ? "present" : isEnough && !isSeen && isSpread(among) && isAllRead && !isOpen ? "absent" : "unknown", hits: hits.length, of: among.length, at, details: present ? { answers: hits.slice(0, 5).map(({ id }) => id), platforms: [...new Set(hits.map(({ platform }) => platform))], ...more(hits) } : {} };
   };
   const some = (hits: number) => hits > 0;
 

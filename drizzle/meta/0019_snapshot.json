@@ -1,5 +1,5 @@
 {
-  "id": "635373db-84f9-4b50-9beb-675e743f0b0b",
+  "id": "2f71f9f5-a321-42af-aeb8-bc0ba786bab2",
   "prevId": "d74099b6-e34e-40d7-b466-6b3bfe4c1669",
   "version": "7",
   "dialect": "postgresql",
@@ -2151,6 +2151,12 @@
         },
         "corrected_at": {
           "name": "corrected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scored_from": {
+          "name": "scored_from",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

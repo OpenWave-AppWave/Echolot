@@ -103,7 +103,7 @@ describe("[W8a] stage 3", () => {
   it("may be a gap while nobody knows whether pages are empty, closed or refused, whatever else is wrong", () => {
     const flaw = { content_needs_js: { state: "wrong", strength: "strong" } } satisfies States;
     expect(access("partial", flaw, "content_needs_js").points).toBe(1);
-    for (const code of ["page_empty", "noindex", "bot_refused"]) expect(access("partial", { ...flaw, [code]: "unknown" }, "content_needs_js"), code).toMatchObject({ points: null, unread: [code] });
+    for (const code of ["page_empty", "noindex", "bot_refused", "robots_unreadable"]) expect(access("partial", { ...flaw, [code]: "unknown" }, "content_needs_js"), code).toMatchObject({ points: null, unread: [code] });
   });
   it("an address, a missing page or a file that nobody looked at may keep the third point back", () => {
     for (const code of ["no_https", "soft_404", "two_addresses", "resources_blocked"]) expect(access("works", { [code]: "unknown" }), code).toMatchObject({ points: null, unread: [code] });
