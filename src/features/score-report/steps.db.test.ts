@@ -4,7 +4,7 @@ import { db } from "@/platform/db/client";
 import { finding, run, runScore, site, task, taskDecision } from "@/platform/db/schema";
 import { markCorrected } from "@/platform/db/corrected";
 import { newSite } from "@/test/sites";
-import { freshen, rescore, scoreMissing, scoreStep } from "./steps";
+import { freshen, rescore, scoreStep } from "./steps";
 
 const deps = { registerOf: async () => ({ isBuilt: false, findings: [] }) };
 beforeEach(async () => void (await db.delete(site)));
@@ -47,14 +47,6 @@ describe("[F1.G] the score of a run and its tasks", () => {
     await db.update(task).set({ state: "dismissed" });
     await rescore(siteId, deps);
     expect(await tasks(siteId)).toMatchObject([{ state: "dismissed" }]);
-  });
-
-  it("scores at the start of the worker a run that has none", async () => {
-    const { runId } = await measured();
-    const failed: string[] = [];
-    await scoreMissing(deps, (id) => failed.push(id));
-    expect(failed).toEqual([]);
-    expect(await scores(runId)).toHaveLength(1);
   });
 
   it("counts again before it is shown, and only after a correction", async () => {

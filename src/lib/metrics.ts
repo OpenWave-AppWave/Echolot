@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
 export const METRICS = {
   /** What is left on the account, as the provider said it last. */
   provider_balance: { unit: "usd", source: "provider", rhythm: "call" },
@@ -66,6 +66,8 @@ export const METRICS = {
   repeated_titles: { unit: "count", source: "website", rhythm: "month" },
   /** Of the questions held against the pages: those that a page answers with a fact. */
   questions_answered: { unit: "count", source: "website", rhythm: "cycle" },
+  /** The points of the five stages with their weights, from 0 to 100. None while a stage has no points. */
+  site_score: { unit: "points", source: "stages", rhythm: "cycle" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
   // `minimum`: answers to the same question from which a figure about buying questions speaks.
   brand_presence: { unit: "share", source: "answers", rhythm: "cycle" },

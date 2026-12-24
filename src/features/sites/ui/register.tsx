@@ -5,7 +5,7 @@ import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { registerOf } from "../recognition/facts";
-import { NextStep } from "./next-step";
+import { NextStep, type TaskStep } from "./next-step";
 import { AddFact, FactActions, OwnerQuestions } from "./register-forms";
 import { sitePage } from "./site-parts";
 
@@ -14,7 +14,7 @@ const cell = "h-auto min-w-0 align-top whitespace-normal [overflow-wrap:anywhere
 type Side = { value: string; address: string | null; read: boolean };
 
 /** What the app knows about the firm: each fact with its source, what does not agree, and what to ask the owner. */
-export async function Register({ id }: { id: string }) {
+export async function Register({ id, task }: { id: string; task: TaskStep }) {
   const { site, words: { t, format } } = await sitePage(id);
   const { facts, findings, questions, read, all } = await withoutQueryValues(registerOf(id));
   const at = (address: string) => new URL(address, site.displayUrl).href;
@@ -26,7 +26,7 @@ export async function Register({ id }: { id: string }) {
   const list = questions.map((one, i) => [`${i + 1}. ${t(`owner.questions.${one.key}`)}`, ...said(one).map((line) => `   ${line}`)].join("\n"));
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      <NextStep site={site} t={t} quiet />
+      <NextStep site={site} t={t} task={task} quiet />
       {findings.length > 0 && (
         <Panel variant="plain" title={t("register.contradictions", { count: findings.length })} description={t("register.contradictionsHelp")}>
           <ul className="grid gap-4" data-testid="contradictions">

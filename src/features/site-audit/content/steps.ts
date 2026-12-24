@@ -43,7 +43,8 @@ export async function openedPages(runId: string) {
     .sort((a, b) => Number(b.pageKind === "home") - Number(a.pageKind === "home") || a.address.localeCompare(b.address));
 }
 
-async function aboutUs(siteId: string): Promise<About & { brand: string }> {
+/** Our firm and its facts, against which its pages are read. */
+export async function aboutUs(siteId: string): Promise<About & { brand: string }> {
   const [us, facts] = await Promise.all([usOf(siteId), db.select().from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until))).orderBy(asc(fact.since), asc(fact.id))]);
   return { brand: us.brand, language: us.language, services: us.site.services, city: us.city, phones: us.phones, register: facts.map(({ id, type, subject, value, modelCallId, confirmedAt }) => ({ id, type, subject, value, isKnown: type !== "number" || !!modelCallId || !!confirmedAt })) };
 }

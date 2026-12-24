@@ -185,6 +185,31 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The stage works when the offer has numbers and something that sets the firm apart, has nothing less than the cited
   competitors and at least one thing that none of them has, and assistants cite the website.
 
+## Score, bottleneck and what to do
+
+Each stage gets 0 to 3 points from fixed rules; no language model takes part in counting them.
+
+| Stage | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Index | not in Google | an old title in Google | current in Google | current in Bing too, and assistants cite today's pages |
+| Candidate | in no result and few reviews | single phrases | a part of the chosen phrases in the first ten, or reviews at the median | the chosen phrases rank and reviews are above the median |
+| Fetch | bots get nothing | a serious flaw or a blocked bot | small flaws | the whole list is in order |
+| Understanding | no structure or broken data | headings only | most of the card of the offer, valid data | nearly the whole card, data that agree, no barrier |
+| Citation | no figure and nothing of its own | facts without a price | prices and the process | facts the cited pages lack, and the website is cited |
+
+- The score is the sum of points weighted 20, 25, 20, 15 and 20, on a scale of 100. For a local service the second stage
+  weighs 30 and the fourth 10.
+- A check that could not be read is taken at its worst and at its best. A stage has points only when both give the same,
+  and the score exists only when every stage has points. A missing reading is never counted as zero.
+- The words follow the points at both ends: 0 points reads "gap", also when the cause is broken structured data.
+- The bottleneck is the lowest stage counted from the top. While a lower stage could still be hidden in what was not
+  read, none is named.
+- A task is one matter on one place, and it stays the same task across measurements. "Do now" shows at most three.
+  Cheap changes stand last. While the first or third stage has no points at all, work on the fourth and fifth waits.
+- "Done, check it" reads one page again and answers for that page only. It never changes a score: the next measurement
+  does. What the app cannot see it takes on your word and says so.
+- A task leaves the list only when its check came out fine. What could not be read keeps the task with its old date.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

@@ -3,58 +3,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Facts } from "@/components/facts";
 import { Badge } from "@/components/ui/badge";
-import type { Platform } from "@/platform/db/answer-kinds";
 import type { Proof } from "../material";
-import type { ResultKind } from "../outside/page-kind";
+import { COUNTED, detailsIn } from "./detail-words";
 import { markOf } from "./mark";
-import { type AnyCheck, nothingOf } from "./stage-parts";
+import { type AnyCheck, nothingOf, type T } from "./stage-parts";
 
-/** Amounts and words of the website, in its own language. */
-const IN_LANGUAGE = ["headings", "phrases", "titles", "gone", "sentences"];
-/** Details whose values are codes with a text of their own. */
-const CODED = { elements: "elements", proposed: "elements", features: "features", pagesMissing: "ownPages", lacks: "ownPages" } as const;
-const YES = ["bingbot", "inBing", "onMapOnly", "mixed"];
-
-/** Good for something found, not for nothing found: the screen says what and how often. */
-const COUNTED = ["own_cited", "ahead_of_cited"];
-/** Not shown: the first says how the page answered, the rest tell the queue which service and page a line is about. */
-const HIDDEN = ["status", "services", "types", "at"];
 /** One check: what it means, what was seen, on which pages, and the stored answer it stands on. */
 export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, language }: { check: AnyCheck; proof: Proof | null; /** What would open what nobody sees from outside, and what would settle a guess. */ missing: string; settledBy: string; /** Where a page of the website is described; null when nowhere. */ link: (address: string) => { href: string; name: string } | null; timeZone: string; language: string | null }) {
-  const [t, format] = [useTranslations("audit"), useFormatter()];
-  const platform = useTranslations("answers.platform");
+  const [root, t, format] = [useTranslations() as T, useTranslations("audit"), useFormatter()];
   const { code, state, details, routes } = check;
   const nothing = nothingOf(check);
-  /** Amounts of money in the way of the person's language; titles of the page tool by their own names. */
-  const worded = (key: string, one: string) => {
-    if (key === "prices") return one.replace(/(?<![\w./-])\d+(?:\.\d+)?(?= [A-Z]{3}\b)/g, (amount) => format.number(Number(amount)));
-    return code === "meta_guidance" ? one.replace(/^(title|description):/, (_, name: "title" | "description") => `${t(`pageSheet.${name}`)}:`) : wordOf(key, one);
-  };
-  const wordOf = (key: string, one: string) => {
-    if (key === "of") return one === "robots" ? t("everybody") : one;
-    if (key === "kinds") return t(`resultKinds.${one as ResultKind}`);
-    if (key === "missing" || key === "fields") return t(`listingFields.${one as "phone"}`);
-    if (key in CODED) return t(`${CODED[key as "features"]}.${one as "price"}`);
-    if (key === "platforms") return platform(one as Platform);
-    return key === "amounts" ? one.toUpperCase() : one;
-  };
-  const shown = (key: string, value: string | number | string[]): ReactNode => {
-    if (key === "blocked") return t(value ? "yes" : "no");
-    if (YES.includes(key)) return t(value ? "gate.yes" : "gate.no");
-    if (key === "known") return t("noData");
-    if (key === "kilobytes" || key === "mainAt") return t("kilobytes", { size: Number(value) });
-    if (key === "radius") return t("kilometres", { size: Number(value) });
-    if (!Array.isArray(value)) return typeof value === "string" ? value : format.number(value, { useGrouping: key !== "status" });
-    if (!value.length) return t("nothing");
-    if (["of", "kinds", "missing", "fields", "platforms", ...Object.keys(CODED)].includes(key)) return value.map((one) => wordOf(key, one)).join(", ");
-    return (
-      <ul className="grid gap-1" lang={code === "accessibility" && key === "found" ? "en" : IN_LANGUAGE.includes(key) ? (language ?? undefined) : undefined}>
-        {value.map((one, i) => <li key={`${one} ${i}`}>{worded(key, one)}</li>)}
-      </ul>
-    );
-  };
   // Nothing was seen of a status that never came.
-  const seen = state === "good" && !COUNTED.includes(code) ? [] : Object.entries(details).filter(([key]) => !HIDDEN.includes(key));
+  const seen = state === "good" && !COUNTED.includes(code) ? [] : detailsIn(check, { t: root, format, language });
   return (
     <>
       <div className="grid justify-items-start gap-3">
@@ -65,7 +25,7 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
       </div>
       {seen.length > 0 && (
         <Part title={t("seen")}>
-          <Facts items={seen.map(([key, value]) => ({ key, label: t(code === "ahead_of_cited" ? "details.ahead" : `details.${key}`), value: shown(key, value), wide: Array.isArray(value) }))} />
+          <Facts items={seen.map(({ key, label, value, lang }) => ({ key, label, value: Array.isArray(value) ? <ul className="grid gap-1" lang={lang}>{value.map((one, i) => <li key={`${one} ${i}`}>{one}</li>)}</ul> : value, wide: Array.isArray(details[key]) }))} />
         </Part>
       )}
       {routes.length > 0 && (

@@ -4,13 +4,13 @@ import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { withoutQueryValues } from "@/platform/db/client";
 import { profileOf } from "../recognition/profile";
-import { NextStep } from "./next-step";
+import { NextStep, type TaskStep } from "./next-step";
 import { RecogniseAgain } from "./recognise-again";
 import { RemoveSite } from "./remove-site";
 import { sitePage } from "./site-parts";
 import { ProfilePanel, ReadingPanel } from "./site-profile";
 
-export async function SiteSettings({ id }: { id: string }) {
+export async function SiteSettings({ id, task }: { id: string; task: TaskStep }) {
   const { site, words, user } = await sitePage(id);
   const { t } = words;
   const profile = await withoutQueryValues(profileOf(id));
@@ -20,7 +20,7 @@ export async function SiteSettings({ id }: { id: string }) {
     <div className="grid w-full max-w-work min-w-0 gap-6">
       {site.confirmedAt ? (
         <>
-          <NextStep site={site} t={t} quiet />
+          <NextStep site={site} t={t} task={task} quiet />
           <Panel title={t("site.facts.title")} description={t("site.facts.about", { address: site.displayUrl, timeZone: site.timeZone })}>
             <ProfilePanel profile={profile} words={words} ready />
           </Panel>

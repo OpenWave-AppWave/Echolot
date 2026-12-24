@@ -1,5 +1,5 @@
 import type { AuditCode, CandidateCode, CitationCode, IndexCode, UnderstandingCode } from "@/features/site-audit/server";
-import type { task } from "@/platform/db/schema";
+import type { task, TaskReason } from "@/platform/db/schema";
 
 // What each finding asks to be done: the one table from which every task takes its impact, effort, person and phase.
 
@@ -143,6 +143,9 @@ const TABLE: Record<TaskCode, Matter> = {
 export const MATTERS: Readonly<Record<string, Matter>> = TABLE;
 /** How a change of this code can be seen. One that older rules stored waits for the next measurement. */
 export const checkOf = (code: string): CheckedBy => MATTERS[code]?.check ?? "next_measurement";
+
+/** Whether the app can look at the change itself. What only a model said of a page is settled by the next measurement. */
+export const canLook = ({ code, evidence }: Pick<TaskReason, "code" | "evidence">) => !["next_measurement", "person"].includes(checkOf(code)) && !(code === "page_elements" && evidence === "hypothesis");
 
 /** Letting bots in. When assistants cite the website already, they are in. */
 export const BOT_MATTERS = ["robots", "bot_access"];

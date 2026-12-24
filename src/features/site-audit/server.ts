@@ -12,3 +12,4 @@ export type { AuditCode, CandidateCode, CitationCode, IndexCode, UnderstandingCo
 export type { Check, StageVerdict } from "./checks";
 export type { OnOffer } from "./content/checks";
 export { judgedOf, judgedRun, type JudgedRun, type JudgedStage } from "./judged";
+export { type Look, type Recheck, recheck } from "./recheck";

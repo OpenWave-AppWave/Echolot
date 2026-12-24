@@ -21,8 +21,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     db.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1),
   ]);
   if (!about || !own) return null;
-  // An old run keeps the type of firm it was first computed with.
-  const businessType = before ? ((before.inputs as { businessType: typeof about.businessType }).businessType ?? about.businessType) : about.businessType;
+  const { businessType } = about;
   const [{ judged, content }, report, register, pages, firms, found, probes, sets] = await Promise.all([
     judgedRun(siteId, runId, businessType),
     reportOf(siteId, runId),
