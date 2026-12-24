@@ -67,6 +67,20 @@ const PATHS: Record<string, string> = {
   "domain_analytics/whois/overview": "domain_age",
   "business_data/business_listings/search": "listings",
   "dataforseo_labs/google/competitors_domain": "site_competitors",
+  "dataforseo_labs/google/domain_rank_overview": "site_rank",
+  "dataforseo_labs/google/relevant_pages": "site_pages",
+  "dataforseo_labs/google/historical_bulk_traffic_estimation": "sites_traffic",
+  "dataforseo_labs/google/domain_intersection": "phrase_gap",
+  "backlinks/summary": "links_summary",
+  "backlinks/referring_domains": "links_domains",
+  "backlinks/anchors": "links_anchors",
+  "backlinks/bulk_ranks": "links_ranks",
+  "backlinks/bulk_spam_score": "links_spam",
+  "backlinks/domain_intersection": "links_places",
+  "serp/google/ads_search": "ads",
+  "content_analysis/summary": "brand_mentions",
+  "content_analysis/phrase_trends": "brand_trend",
+  "serp/youtube/organic": "video_results",
   "dataforseo_labs/google/keyword_overview": "phrase_overview",
   "dataforseo_labs/google/keyword_ideas": "phrase_ideas",
   "serp/google/autocomplete": "phrase_suggestions",
@@ -140,7 +154,8 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       Object.assign(first, { total_count: known.length, items_count: known.length, items: known });
     }
     if (name === "domain_technologies") Object.assign(first, { domain: data.target }, siteAt(String(data.target))?.technologies && { technologies: siteAt(String(data.target))!.technologies });
-    if (name === "listings" || name === "domain_age") {
+    // Asked by name or by category, the listings come as they are.
+    if ((name === "listings" && data.filters) || name === "domain_age") {
       const domain = (data.filters as string[])[2];
       const none = name === "listings" && siteAt(domain)?.listing === null;
       items[0].domain = domain;

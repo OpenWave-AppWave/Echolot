@@ -14,12 +14,19 @@ const place = { location_code: z.int().positive(), language_code: z.string().reg
 const device = z.enum(["desktop", "mobile"]);
 /** Rows about one website only: without the filter these two give, and charge for, everybody's. */
 const ofDomain = z.tuple([z.literal("domain"), z.literal("="), z.string().min(1)]);
+/** A bare host. Whether the site has to do with it is checked before the call. */
+const host = z.string().min(1).max(253);
+const day = z.string().regex(/^\d{4}-\d\d-\d\d$/);
+/** Ranks are read on the scale of 0 to 100 everywhere. */
+const rank_scale = z.literal("one_hundred");
+/** Exactly this name: without the quotation marks every text with one of its words counts. */
+const exactly = z.string().regex(/^"[^"\\]{1,248}"$/);
 const depth = z.int().min(10).max(100).multipleOf(10);
 /** Lists of phrases are kept to what each part of the provider takes; it returns them in lowercase. */
 const phrases = (most: number, longest: number) => z.array(z.string().trim().min(1).max(longest)).min(1).max(most);
 
 /** The products of the provider; each has its own lists of tasks. */
-export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "domain_analytics" | "business_data" | "keywords_data" | "appendix";
+export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "domain_analytics" | "business_data" | "keywords_data" | "backlinks" | "content_analysis" | "appendix";
 
 export type Endpoint = {
   doc: string;
@@ -259,7 +266,10 @@ export const ENDPOINTS = {
     doc: "https://docs.dataforseo.com/v3/business_data/business_listings/search/live/",
     family: "business_data",
     live: { path: "business_data/business_listings/search/live", method: "POST" },
-    params: z.strictObject({ filters: ofDomain, limit: z.int().min(1).max(100) }),
+    // Without one of these three it would give, and charge for, everybody's listings.
+    params: z
+      .strictObject({ filters: ofDomain.optional(), title: z.string().trim().min(1).max(200).optional(), categories: z.array(z.string().min(1).max(100)).length(1).optional(), location_coordinate: z.string().regex(/^-?\d{1,2}(\.\d{1,7})?,-?\d{1,3}(\.\d{1,7})?,\d{1,3}$/).optional(), limit: z.int().min(1).max(1000) })
+      .refine(({ filters, title, categories, location_coordinate: near }) => filters || title || (categories && near)),
     confirms: "none",
     websites: ["filters"],
   },
@@ -270,6 +280,125 @@ export const ENDPOINTS = {
     params: z.strictObject({ target: z.string().min(1), ...place, exclude_top_domains: z.literal(true), limit: z.int().min(1).max(100) }),
     confirms: "result",
     websites: ["target"],
+  },
+  /** Labs knows countries only, and few phrases of a small website: an empty answer is confirmed by a live search. */
+  site_rank: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/domain_rank_overview/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/domain_rank_overview/live", method: "POST" },
+    params: z.strictObject({ target: host, ...place }),
+    confirms: "result",
+    websites: ["target"],
+  },
+  site_pages: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/relevant_pages/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/relevant_pages/live", method: "POST" },
+    params: z.strictObject({ target: host, ...place, limit: z.int().min(1).max(100) }),
+    confirms: "result",
+    websites: ["target"],
+  },
+  /** Twelve months back, for the site and its competitors in one call. */
+  sites_traffic: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/historical_bulk_traffic_estimation/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/historical_bulk_traffic_estimation/live", method: "POST" },
+    params: z.strictObject({ targets: z.array(host).min(1).max(20), ...place, item_types: z.tuple([z.literal("organic")]) }),
+    confirms: "result",
+    websites: ["targets"],
+  },
+  /** Phrases on which `target1` stands and `target2` does not. */
+  phrase_gap: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/domain_intersection/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/domain_intersection/live", method: "POST" },
+    params: z.strictObject({ target1: host, target2: host, ...place, intersections: z.literal(false), item_types: z.tuple([z.literal("organic")]), limit: z.int().min(1).max(1000) }),
+    confirms: "result",
+    websites: ["target1", "target2"],
+  },
+  links_summary: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/summary/live/",
+    family: "backlinks",
+    live: { path: "backlinks/summary/live", method: "POST" },
+    params: z.strictObject({ target: host, rank_scale }),
+    confirms: "none",
+    websites: ["target"],
+  },
+  /** Domains with a link that passes its weight on. The spam limit is ours: the filters of this call do not know "at most". */
+  links_domains: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/referring_domains/live/",
+    family: "backlinks",
+    live: { path: "backlinks/referring_domains/live", method: "POST" },
+    params: z.strictObject({ target: host, limit: z.int().min(1).max(1000), order_by: z.tuple([z.literal("rank,desc")]), backlinks_filters: z.tuple([z.literal("dofollow"), z.literal("="), z.literal(true)]), filters: z.tuple([z.literal("first_seen"), z.literal(">"), z.string().regex(/^\d{4}-\d\d-\d\d 00:00:00 \+00:00$/)]).optional(), rank_scale }),
+    confirms: "none",
+    websites: ["target"],
+  },
+  links_anchors: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/anchors/live/",
+    family: "backlinks",
+    live: { path: "backlinks/anchors/live", method: "POST" },
+    params: z.strictObject({ target: host, limit: z.int().min(1).max(100), order_by: z.tuple([z.literal("referring_main_domains,desc")]), rank_scale }),
+    confirms: "none",
+    websites: ["target"],
+  },
+  /** The rank of the site and of its competitors in one call, and how much their links look like spam. */
+  links_ranks: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/bulk_ranks/live/",
+    family: "backlinks",
+    live: { path: "backlinks/bulk_ranks/live", method: "POST" },
+    params: z.strictObject({ targets: z.array(host).min(1).max(20), rank_scale }),
+    confirms: "none",
+    websites: ["targets"],
+  },
+  links_spam: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/bulk_spam_score/live/",
+    family: "backlinks",
+    live: { path: "backlinks/bulk_spam_score/live", method: "POST" },
+    params: z.strictObject({ targets: z.array(host).min(1).max(20) }),
+    confirms: "none",
+    websites: ["targets"],
+  },
+  /** Domains that link to the targets and not to the excluded ones. */
+  links_places: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/domain_intersection/live/",
+    family: "backlinks",
+    live: { path: "backlinks/domain_intersection/live", method: "POST" },
+    params: z.strictObject({ targets: z.record(z.string().regex(/^\d{1,2}$/), host), exclude_targets: z.array(host).length(1), intersection_mode: z.literal("partial"), backlinks_filters: z.tuple([z.literal("dofollow"), z.literal("="), z.literal(true)]), limit: z.int().min(1).max(1000), rank_scale }),
+    confirms: "none",
+    websites: ["targets", "exclude_targets"],
+  },
+  /** Google Ads as Google's own page about advertisers shows them. It names no language. */
+  ads: {
+    doc: `${google}/ads_search/live/advanced/`,
+    family: "serp",
+    live: { path: "serp/google/ads_search/live/advanced", method: "POST" },
+    // Forty have one price.
+    params: z.strictObject({ target: host, location_code: place.location_code, depth: z.literal(40) }),
+    confirms: "echo",
+    websites: ["target"],
+  },
+  brand_mentions: {
+    doc: "https://docs.dataforseo.com/v3/content_analysis/summary/live/",
+    family: "content_analysis",
+    live: { path: "content_analysis/summary/live", method: "POST" },
+    params: z.strictObject({ keyword: exactly, internal_list_limit: z.literal(20) }),
+    confirms: "none",
+  },
+  brand_trend: {
+    doc: "https://docs.dataforseo.com/v3/content_analysis/phrase_trends/live/",
+    family: "content_analysis",
+    live: { path: "content_analysis/phrase_trends/live", method: "POST" },
+    params: z.strictObject({ keyword: exactly, date_from: day, date_group: z.literal("month") }),
+    confirms: "none",
+  },
+  /** Its depth is counted in blocks and it has its own list of places, countries only. */
+  video_results: {
+    doc: "https://docs.dataforseo.com/v3/serp/youtube/organic/live/advanced/",
+    family: "serp",
+    live: { path: "serp/youtube/organic/live/advanced", method: "POST" },
+    params: z.strictObject({ keyword: question, ...place, block_depth: z.literal(20) }),
+    confirms: "result",
+    encoded: true,
   },
   /** What is known about phrases: how often they are searched, for how much they are advertised, what is meant. One it does not know is left out of the answer. */
   phrase_overview: {

@@ -1,0 +1,58 @@
+{
+  "cost": 0.0102,
+  "result": [
+    {
+      "se_type": "google",
+      "target1": "",
+      "target2": "",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 2,
+      "items_count": 2,
+      "items": [
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "se_type": "google",
+            "keyword": "serwis ekspresów cennik",
+            "keyword_info": {
+              "search_volume": 210,
+              "cpc": 2.1
+            },
+            "search_intent_info": {
+              "main_intent": "commercial"
+            }
+          },
+          "first_domain_serp_element": {
+            "type": "organic",
+            "rank_group": 4,
+            "url": "https://rywal.example/cennik",
+            "title": "Rywal"
+          },
+          "second_domain_serp_element": null
+        },
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "se_type": "google",
+            "keyword": "wynajem ekspresu do biura",
+            "keyword_info": {
+              "search_volume": 90,
+              "cpc": 2.1
+            },
+            "search_intent_info": {
+              "main_intent": "transactional"
+            }
+          },
+          "first_domain_serp_element": {
+            "type": "organic",
+            "rank_group": 7,
+            "url": "https://rywal.example/wynajem",
+            "title": "Rywal"
+          },
+          "second_domain_serp_element": null
+        }
+      ]
+    }
+  ]
+}

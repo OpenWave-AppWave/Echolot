@@ -1,0 +1,94 @@
+{
+  "cost": 0.0102,
+  "result": [
+    {
+      "se_type": "google",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 1,
+      "items_count": 1,
+      "items": [
+        {
+          "se_type": "google",
+          "target": "example.com",
+          "metrics": {
+            "organic": [
+              {
+                "year": 2026,
+                "month": 12,
+                "etv": 32,
+                "count": 22
+              },
+              {
+                "year": 2026,
+                "month": 11,
+                "etv": 31,
+                "count": 21
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "etv": 30,
+                "count": 20
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "etv": 29,
+                "count": 19
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "etv": 28,
+                "count": 18
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "etv": 27,
+                "count": 17
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "etv": 26,
+                "count": 16
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "etv": 25,
+                "count": 15
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "etv": 24,
+                "count": 14
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "etv": 23,
+                "count": 13
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "etv": 22,
+                "count": 12
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "etv": 21,
+                "count": 11
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

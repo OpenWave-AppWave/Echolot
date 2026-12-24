@@ -1,0 +1,39 @@
+{
+  "cost": 0.0202,
+  "result": [
+    {
+      "target": "",
+      "total_count": 3,
+      "items_count": 3,
+      "items": [
+        {
+          "type": "backlinks_anchor",
+          "anchor": "Serwis Kowalski",
+          "rank": 20,
+          "backlinks": 30,
+          "backlinks_spam_score": 4,
+          "referring_domains": 18,
+          "referring_main_domains": 18
+        },
+        {
+          "type": "backlinks_anchor",
+          "anchor": "example.com",
+          "rank": 15,
+          "backlinks": 22,
+          "backlinks_spam_score": 6,
+          "referring_domains": 11,
+          "referring_main_domains": 11
+        },
+        {
+          "type": "backlinks_anchor",
+          "anchor": "naprawa ekspresów",
+          "rank": 8,
+          "backlinks": 9,
+          "backlinks_spam_score": 12,
+          "referring_domains": 5,
+          "referring_main_domains": 5
+        }
+      ]
+    }
+  ]
+}

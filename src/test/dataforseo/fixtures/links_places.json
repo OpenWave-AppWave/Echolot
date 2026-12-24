@@ -1,0 +1,68 @@
+{
+  "cost": 0.0203,
+  "result": [
+    {
+      "targets": {},
+      "total_count": 3,
+      "items_count": 3,
+      "items": [
+        {
+          "domain_intersection": {
+            "1": {
+              "type": "backlinks_domain_intersection",
+              "target": "katalog-uslug.example",
+              "rank": 30,
+              "backlinks": 1,
+              "backlinks_spam_score": 5
+            },
+            "2": {
+              "type": "backlinks_domain_intersection",
+              "target": "katalog-uslug.example",
+              "rank": 22,
+              "backlinks": 2,
+              "backlinks_spam_score": 5
+            }
+          },
+          "summary": {
+            "intersections_count": 2
+          }
+        },
+        {
+          "domain_intersection": {
+            "1": {
+              "type": "backlinks_domain_intersection",
+              "target": "tylko-jeden.example",
+              "rank": 30,
+              "backlinks": 1,
+              "backlinks_spam_score": 3
+            }
+          },
+          "summary": {
+            "intersections_count": 1
+          }
+        },
+        {
+          "domain_intersection": {
+            "1": {
+              "type": "backlinks_domain_intersection",
+              "target": "farma-linkow.example",
+              "rank": 30,
+              "backlinks": 1,
+              "backlinks_spam_score": 80
+            },
+            "2": {
+              "type": "backlinks_domain_intersection",
+              "target": "farma-linkow.example",
+              "rank": 22,
+              "backlinks": 2,
+              "backlinks_spam_score": 80
+            }
+          },
+          "summary": {
+            "intersections_count": 2
+          }
+        }
+      ]
+    }
+  ]
+}

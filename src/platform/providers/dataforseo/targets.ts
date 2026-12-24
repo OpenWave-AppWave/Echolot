@@ -11,8 +11,8 @@ function hostsIn(value: unknown): string[] {
   if (Array.isArray(value) && value[0] === "domain" && value[1] === "=") return hostsIn(value[2]);
   if (Array.isArray(value)) return value.flatMap(hostsIn);
   if (typeof value === "string") return [URL.parse(value)?.hostname ?? value];
-  const domain = (value as { domain?: unknown } | null)?.domain;
-  return typeof domain === "string" ? [domain] : [];
+  // Some parts of the provider take websites by number: { "1": "firm.example" }.
+  return Object.entries(value ?? {}).flatMap(([name, one]) => ((name === "domain" || /^\d+$/.test(name)) && typeof one === "string" ? hostsIn(one) : []));
 }
 
 /**
