@@ -1,14 +1,13 @@
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { type Platform, PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, providerCall, question, questionSet, run, runPlatform, runStep, site } from "@/platform/db/schema";
-import { MEASURING } from "./analysis/versions";
+import { answer, answerSource, MEASUREMENTS, providerCall, question, questionSet, run, runPlatform, runStep, site } from "@/platform/db/schema";
 import { coverageOf } from "./coverage";
 
 
-/** The newest run that asked the assistants, with what each platform gave of what it was asked. */
-export async function lastMeasured(siteId: string) {
-  const [found] = await db.select({ run, version: questionSet.version }).from(run).innerJoin(questionSet, eq(questionSet.id, run.questionSetId)).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASURING]))).orderBy(desc(run.createdAt)).limit(1);
+/** The newest measurement, or this one, with what each platform gave of what it was asked. */
+export async function lastMeasured(siteId: string, only?: string) {
+  const [found] = await db.select({ run, version: questionSet.version }).from(run).innerJoin(questionSet, eq(questionSet.id, run.questionSetId)).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), only ? eq(run.id, only) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   if (!found) return null;
   const { id: runId, kind, questionSetId, status } = found.run;
   const [steps, plans, questions, records] = await Promise.all([

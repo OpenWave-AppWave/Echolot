@@ -67,26 +67,27 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     ...(questions.length && !questions.some(({ basket }) => basket === "brand") && { brand_presence: "no_such_questions", models_remember: "no_such_questions" }),
   };
   const read = answers.filter(({ outcome }) => outcome.standing !== "unread");
+  const notChecked = checks.filter(({ state }) => state === "unknown" || state === "access").map(({ code }) => code);
   const gate = gateOf({
     stages,
     metrics: Object.fromEntries(GATE_METRICS.map((name) => [name, { of: figure(name, answers, name === "models_remember" ? "memory" : "searched").of, at: answeredAt, parameters, excuse: excuses[name] ?? null }])) as GateInput["metrics"],
     answers: { valid: answers.length, read: read.length },
     sources: report ? { all: hosts.length, untyped: hosts.filter((host) => !types.has(host)).length } : null,
     tasks: proposals,
-    notChecked: checks.filter(({ state }) => state === "unknown" || state === "access").map(({ code }) => code),
+    notChecked,
     claims: [...found, ...register.findings],
     questions: set ? { approvedAt: set.approvedAt, count: questions.length } : null,
   });
   const bottleneck = bottleneckOf(stages);
   return {
     about,
-    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size } },
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked } },
     proposals,
     now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, proposals },
   };
 }
 
-/** Scores a run and, when it is the newest one of the site, brings its tasks up to date. Returns what to store. */
+/** Scores a run and, when it is the newest point zero of the site, brings the tasks up to date: nothing is advised before it. Returns what to store. */
 export async function scoring(siteId: string, runId: string, deps: Deps): Promise<((tx: Tx) => Promise<void>) | null> {
   const began = new Date();
   const derived = await derive(siteId, runId, deps);
@@ -103,7 +104,7 @@ export async function scoring(siteId: string, runId: string, deps: Deps): Promis
     const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));
     if (!same) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
-    const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "trial"))).orderBy(desc(run.createdAt)).limit(1);
+    const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"))).orderBy(desc(run.createdAt)).limit(1);
     if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, now);
   };
 }

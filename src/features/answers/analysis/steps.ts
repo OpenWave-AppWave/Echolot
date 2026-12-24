@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
@@ -11,12 +11,12 @@ import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { PROMPT_VERSION, readingQuestion } from "./prompt";
 import { knownType, typeQuestion } from "./sources";
-import { isSame, lastMeasuring, MEASURING, type Version } from "./versions";
+import { isSame, lastMeasuring, type Version } from "./versions";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
   const [own] = await db.select().from(run).where(eq(run.id, runId));
-  const measured = own && (MEASURING as readonly string[]).includes(own.kind) ? own : own && (await lastMeasuring(siteId, own.createdAt));
+  const measured = own && (MEASUREMENTS as readonly string[]).includes(own.kind) ? own : own && (await lastMeasuring(siteId, own.createdAt));
   if (!measured) throw new StepError("skip", "no_answers");
   return measured;
 }

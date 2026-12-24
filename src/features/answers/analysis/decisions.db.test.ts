@@ -2,9 +2,10 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, mentionData, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
+import { lastAnswered } from "./versions";
 import { analysisOf, cellOf } from "./page";
 
 beforeEach(async () => {
@@ -84,6 +85,29 @@ it("[R.7] the same wrong amount for two services is two claims, though both cost
     await db.insert(answerStatement).values({ readingId, position: i + 1, type: "price", priceOf: "firm", quote: `${subject.toLowerCase()} 199 zł`, value: "199 zł", verdict: "stale", factId });
   }
   expect((await analysisOf(siteId))!.claims.map(({ known }) => known!.subject).sort()).toEqual(["Przegląd", "Wynajem"]);
+});
+
+it("[E.3] a newer cycle, whose answers nobody reads, leaves the screen on point zero", async () => {
+  const { siteId, runId, questions } = await read("cycle.example", [OURS]);
+  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", questionSetId: (await db.select().from(questionSet).where(eq(questionSet.siteId, siteId)))[0].id }).returning();
+  await db.insert(answer).values({ siteId, runId: cycle, questionId: questions.buying, platform: "gemini", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Polecam kogoś innego.", language: "pl", answeredAt: new Date() });
+  expect((await analysisOf(siteId))!.measured.run.id).toBe(runId);
+  expect((await lastAnswered(siteId))!.id).toBe(runId);
+});
+
+it("[W8c] what ran later changes nothing in the figures of one run", async () => {
+  const { siteId, runId, questions } = await read("later.example", [OURS]);
+  const mention = { part: "named google", value: { total: 3 }, at: new Date() };
+  await db.insert(mentionData).values({ runId, ...mention });
+  const before = await analysisOf(siteId, runId);
+  const [set] = await db.select().from(questionSet).where(eq(questionSet.siteId, siteId));
+  const [trial, analysis] = await db.insert(run).values([{ siteId, kind: "trial", status: "done", questionSetId: set.id }, { siteId, kind: "analysis", status: "running" }]).returning();
+  await db.insert(answer).values({ siteId, runId: trial.id, questionId: questions.buying, platform: "gemini", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Polecam kogoś innego.", language: "pl", answeredAt: new Date() });
+  await db.insert(mentionData).values({ runId: analysis.id, ...mention, value: { total: 9 } });
+  expect((await analysisOf(siteId))!.measured.run.id).toBe(trial.id);
+  expect(await analysisOf(siteId, runId)).toEqual(before);
+  expect(before).toMatchObject({ works: false, measured: { run: { id: runId } } });
+  expect(await analysisOf((await read("stranger.example", [OURS])).siteId, runId)).toBeNull();
 });
 
 it("[W5d] a source counts the firm only over answers that were read", async () => {

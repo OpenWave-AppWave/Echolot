@@ -35,7 +35,7 @@ async function measured({ given = GIVEN, held = HELD, memory = true }: { given?:
   const ids = { brand: "", buying: "" };
   for (const [i, basket] of (["brand", "buying"] as const).entries()) [{ id: ids[basket] }] = await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, `Pytanie numer ${i + 1}?`)), basket }).returning();
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial", status: "done", questionSetId: set.id }).returning();
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId: set.id }).returning();
   await db.insert(runPlatform).values((["chatgpt", "gemini", "chatgpt_memory"] as const).map((platform) => ({ runId, platform, language: "pl", ...(platform.endsWith("_memory") && !memory ? { state: "not_asked" as const, reason: "no_model" } : { state: "ready" as const }) })));
   const answers: string[] = [];
   for (const { basket, platform, treatment = "described", hosts = [], said } of given) {

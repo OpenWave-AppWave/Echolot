@@ -11,13 +11,18 @@ export type CheckedReading = { refused: boolean; recommended: Recommended[]; tre
 /** The words a reader sees, without the signs of markdown and the addresses of links. */
 const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\([^)\s]{0,2000}[^)]{0,300}\)/g, "$1").replace(/[*_`#|]+/g, " ");
 
+/** Whether words stand in an answer, as it is written or as a reader sees it. */
+export function saidIn(text: string): (quote: string) => boolean {
+  const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
+  return (quote) => inPlain(plainOf(quote)) || inText(quote);
+}
+
 /**
  * What stays of a reading: only what stands in the answer, with verdicts that the register or the listing bears out. The
  * model proposes, this code refuses, and a person decides.
  */
 export function checked(read: ReadByModel, text: string, register: RegisterRow[], listing: Listing): CheckedReading {
-  const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
-  const said = (quote: string) => inPlain(plainOf(quote)) || inText(quote);
+  const said = saidIn(text);
   const recommended = read.recommended.filter(({ name, quote }, i, all) => loose(name) && said(name) && said(quote) && all.findIndex((one) => loose(one.name) === loose(name)) === i);
   const statements = read.statements.flatMap(({ type, quote, value: short, price_of, register: number, verdict: proposed }): Statement[] => {
     if (!short.trim() || !said(quote)) return [];

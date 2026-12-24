@@ -9,7 +9,7 @@ const AT_ONCE = 3;
 /** On so many platforms assistants cite the website, and then their bots do get in. */
 const PLATFORMS = 2;
 
-type Queued = Pick<Proposal, "matter" | "place" | "stage" | "strength" | "impact" | "effort" | "isGuess" | "reasons">;
+export type Queued = Pick<Proposal, "matter" | "place" | "stage" | "strength" | "impact" | "effort" | "isGuess" | "reasons">;
 export type QueueTask = Queued & { state: "open" | "accepted" };
 /** `citedOn`: platforms whose answers cite the website. */
 export type Around = { stages: StagePoints[]; citedOn: number };

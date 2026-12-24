@@ -58,9 +58,9 @@ async function domainsOf({ answers, us }: Report) {
   return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length }, /** The answers these are counted from, each with the domains it names. */ rows: buying.map((one) => ({ one, hosts: [...(one.outcome.cited ? [us.host] : []), ...new Set(one.sources.flatMap(({ cited, url, host }) => (cited && !isOwn(url, us.own) ? [host] : [])))] })) };
 }
 
-/** The newest answer of the provider's database to each part, whichever run asked. */
-async function mentionsOf(siteId: string) {
-  const [last] = await db.select({ runId: mentionData.runId }).from(mentionData).innerJoin(run, eq(run.id, mentionData.runId)).where(eq(run.siteId, siteId)).orderBy(desc(run.createdAt)).limit(1);
+/** The newest answer of the provider's database to each part, whichever run asked, or what this run was told. */
+async function mentionsOf(siteId: string, runId?: string) {
+  const [last] = await db.select({ runId: mentionData.runId }).from(mentionData).innerJoin(run, eq(run.id, mentionData.runId)).where(and(eq(run.siteId, siteId), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   const rows = last ? await db.select().from(mentionData).where(eq(mentionData.runId, last.runId)).orderBy(asc(mentionData.part)) : [];
   return rows.flatMap(({ part, value, at }) => {
     const read = MENTIONED.safeParse(value).data;
@@ -69,17 +69,20 @@ async function mentionsOf(siteId: string) {
 }
 export type Mention = Awaited<ReturnType<typeof mentionsOf>>[number];
 
-/** Everything the screen "what the assistants say" shows. Null: nothing was measured, or the profile is not confirmed. */
-export async function analysisOf(siteId: string) {
-  const measured = await lastMeasured(siteId);
+/**
+ * Everything the screen "what the assistants say" shows. Null: nothing was measured, or the profile is not confirmed.
+ * `runId`: of this measurement alone, whatever ran after it.
+ */
+export async function analysisOf(siteId: string, runId?: string) {
+  const measured = await lastMeasured(siteId, runId);
   const report = measured && (await reportOf(siteId, measured.run.id));
   if (!measured || !report) return null;
   const [reader] = await db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"))).orderBy(desc(run.createdAt)).limit(1);
-  const last = reader && reader.createdAt > measured.run.createdAt ? reader : null;
+  const last = !runId && reader && reader.createdAt > measured.run.createdAt ? reader : null;
   const [steps, domains, mentions] = await Promise.all([
     last ? db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position)) : measured.steps,
     domainsOf(report),
-    mentionsOf(siteId),
+    mentionsOf(siteId, runId),
   ]);
   const { answers } = report;
   const now = last ?? measured.run;

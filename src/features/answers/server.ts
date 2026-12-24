@@ -1,3 +1,4 @@
+export { saidIn } from "./analysis/checked";
 export { figure, vacancies } from "./analysis/figures";
 export { type AnswerNow, type Report, reportOf } from "./analysis/judged";
 export { checkModel } from "./analysis/model-check";

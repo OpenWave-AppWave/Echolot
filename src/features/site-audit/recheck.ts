@@ -3,7 +3,7 @@ import { isOwn, ownOf, pageOf } from "@/lib/own-address";
 import { storable } from "@/lib/storable";
 import { sitemapOf } from "@/lib/sitemap";
 import { db } from "@/platform/db/client";
-import { page, rawResponse, run, site, siteProbe } from "@/platform/db/schema";
+import { MEASUREMENTS, page, rawResponse, run, site, siteProbe } from "@/platform/db/schema";
 import { type OwnReading, packedAnswer, readSitemap, visit } from "@/platform/net/visit-website";
 import { AGENTS } from "./agents";
 import { type Bot, BOTS, type Check, checksOf, type Got, type Material, refused, type Route } from "./checks";
@@ -63,7 +63,7 @@ export async function recheck(siteId: string, look: Look): Promise<Recheck | nul
   const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), eq(siteProbe.kind, "page")));
   const [[about], [last]] = await Promise.all([
     db.select().from(site).where(eq(site.id, siteId)),
-    db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "trial"), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
+    db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
   ]);
   const found = about && last && (await materialOf(siteId, last.id));
   if (!found?.material.routes.length) return null;

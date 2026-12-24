@@ -1,23 +1,20 @@
 import { and, asc, desc, eq, exists, inArray, lt } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, run } from "@/platform/db/schema";
-
-/** Runs that ask the assistants. */
-export const MEASURING = ["trial", "point_zero", "cycle", "monthly"] as const;
+import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
 
 /** A model and a prompt: two readings are compared only when both are the same. */
 export type Version = { model: string; promptVersion: number };
 export const isSame = (a: Version, b: Version) => a.model === b.model && a.promptVersion === b.promptVersion;
 
 export async function lastMeasuring(siteId: string, before?: Date) {
-  const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASURING]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
+  const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 
-/** The last measurement that has ended and has answers: one that still runs has not asked everything. */
-export async function lastAnswered(siteId: string) {
+/** The last measurement that has ended and has answers, or this one: one that still runs has not asked everything. */
+export async function lastAnswered(siteId: string, runId?: string) {
   const answers = db.select().from(answer).where(eq(answer.runId, run.id));
-  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASURING]), inArray(run.status, ["done", "partial", "failed"]), exists(answers))).orderBy(desc(run.createdAt)).limit(1);
+  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial", "failed"]), exists(answers), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 

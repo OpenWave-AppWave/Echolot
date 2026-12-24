@@ -141,6 +141,13 @@
       "when": 1798124239505,
       "tag": "0019_score_and_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798138064610,
+      "tag": "0020_point_zero_once",
+      "breakpoints": true
     }
   ]
 }

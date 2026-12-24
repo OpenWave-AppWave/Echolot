@@ -835,6 +835,8 @@
     "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
+    "already_measured": "Audyt zero mierzy się raz. Dla tej strony już się odbył albo trwa.",
+    "questions_not_approved": "Żaden zestaw pytań nie jest jeszcze zatwierdzony. Najpierw go zatwierdź.",
     "card_gone": "Tej karty już nie ma. Odśwież stronę.",
     "task_gone": "Tego zadania już nie ma. Odśwież stronę.",
     "task_changed": "To zadanie zmieniło się w międzyczasie. Odśwież stronę.",

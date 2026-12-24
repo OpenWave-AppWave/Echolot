@@ -193,6 +193,22 @@ describe("what goes wrong stays small", () => {
   });
 });
 
+it("[W8c] what is read of one run stays when another run follows and the website says something in two ways", async () => {
+  const { siteId, runId } = await started({ kind: "point_zero" });
+  await go(runId);
+  const report = async () => {
+    const { content, run: own, understanding, citation } = (await contentNow(siteId, { ...joined, openDisagreements: async () => 7 }, runId))!;
+    return { content, own, understanding, citation };
+  };
+  const before = await report();
+  expect(before).toMatchObject({ own: { id: runId }, content: { answers: { disagreements: 0 } } });
+  const [{ id: nextId }] = await db.insert(run).values({ siteId, kind: "trial" }).returning();
+  await go(nextId);
+  expect((await contentNow(siteId, joined))!.run.id).toBe(nextId);
+  expect(await report()).toEqual(before);
+  expect(await contentNow((await newSite("other.example")).id, joined, runId)).toBeNull();
+});
+
 describe("the word of a person", () => {
   it("[W6.1] changes the points, stays for the same sentences in the next run, and can be taken back", async () => {
     const { siteId, runId } = await started();

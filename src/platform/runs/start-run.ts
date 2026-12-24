@@ -1,8 +1,8 @@
-import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { providerError, run, type RunKind, runPlan, runStep, site } from "@/platform/db/schema";
+import { MEASUREMENTS, providerError, run, type RunKind, runPlan, runStep, site } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { queueOf } from "./steps";
@@ -11,9 +11,9 @@ type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknow
 
 /**
  * Stores a run and gives it to the worker, both or neither. One run of a kind at a time for a site.
- * `unless`: asked while nobody else can start one with it for this site; true starts nothing.
+ * `unless`: asked while nobody else can start one with it for this site; an error starts nothing.
  */
-export async function startRun(boss: PgBoss, start: Start, unless?: (tx: Tx) => Promise<boolean>): Promise<Result<{ runId: string }>> {
+export async function startRun(boss: PgBoss, start: Start, unless?: (tx: Tx) => Promise<string | null>): Promise<Result<{ runId: string }>> {
   if (start.kind === "test" && !testRunsAllowed()) return { ok: false, error: "test_run_refused" };
   // The worker makes a queue for every kind that has steps.
   if (!(await boss.getQueue(queueOf(start.kind)))) return { ok: false, error: "run_without_steps" };
@@ -21,7 +21,8 @@ export async function startRun(boss: PgBoss, start: Start, unless?: (tx: Tx) => 
     return await db.transaction(async (tx) => {
       if (unless) {
         await tx.select({ id: site.id }).from(site).where(eq(site.id, start.siteId)).for("no key update");
-        if (await unless(tx)) return { ok: false, error: "run_not_needed" };
+        const error = await unless(tx);
+        if (error) return { ok: false, error };
       }
       return queueRun(tx, boss, start);
     });
@@ -85,8 +86,14 @@ export async function dropRunJobs(tx: Tx, runIds: string[]) {
   if (rows[0].there && runIds.length) await tx.execute(sql`delete from pgboss.job where data->>'runId' in ${runIds}`);
 }
 
+/** For `unless`: point zero is measured once, and nothing is tried out after it. Only a failed one may be started again. */
+export const alreadyMeasured = (siteId: string) => async (tx: Tx) =>
+  (await tx.$count(run, and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed")))) ? "already_measured" : null;
+
 /** Starts a run that ended with a failure once more, as a new run with the same parameters and questions. */
 export async function runAgain(boss: PgBoss, siteId: string, runId: string): Promise<Result<{ runId: string }>> {
   const [ended] = await db.select().from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.status, ["failed", "partial"])));
-  return ended ? startRun(boss, { siteId, kind: ended.kind, parameters: ended.parameters, questionSetId: ended.questionSetId }) : { ok: false, error: "run_changed" };
+  if (!ended) return { ok: false, error: "run_changed" };
+  const { kind, parameters, questionSetId } = ended;
+  return startRun(boss, { siteId, kind, parameters, questionSetId }, (MEASUREMENTS as readonly string[]).includes(kind) ? alreadyMeasured(siteId) : undefined);
 }

@@ -10,5 +10,5 @@ export function rowAction(row: FlowRow, { t, siteId, admin }: { t: Awaited<Retur
   const paused = row.kind === "step" && row.paused;
   if (row.kind === "worker" || paused) return admin ? <Link href={paused ? "/settings/tools" : "/settings/instance"} className={buttonVariants({ size: "sm", variant: "secondary" })}>{t(paused ? "runs.seeTools" : "runs.seeInstance")}</Link> : <span>{t("runs.tellAdmin")}</span>;
   // shortcut: a source has no button here; the feature that connects it brings the button with it.
-  return (row.kind === "run" || row.kind === "step") && row.ended ? <RunAgain siteId={siteId} runId={row.runId} /> : null;
+  return (row.kind === "run" || row.kind === "step") && row.again ? <RunAgain siteId={siteId} runId={row.runId} /> : null;
 }

@@ -835,6 +835,8 @@
     "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
+    "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
     "task_gone": "This task no longer exists. Reload the page.",
     "task_changed": "This task changed in the meantime. Reload the page.",

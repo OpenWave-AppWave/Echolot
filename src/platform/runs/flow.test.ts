@@ -118,3 +118,12 @@ it("the signature also changes with a new reason, a moved plan, the time left an
   // Midnight in Warsaw is 23:00 UTC.
   expect(signed({}, new Date("2026-12-28T22:59:00Z"))).not.toBe(signed({}, new Date("2026-12-28T23:00:00Z")));
 });
+
+it("[E.3] a point zero that did not fail is not started again, nor is a trial once there is one", () => {
+  const again = (...runs: FlowFacts["runs"]) => flowRows(facts({ runs }), now).map((row) => "again" in row && row.again);
+  const failed = [step("ask", { status: "failed" })];
+  expect(again(run("partial", failed))).toEqual([true]);
+  expect(again(run("failed", failed, "point_zero"), run("partial", failed))).toEqual([true, true]);
+  expect(again(run("partial", failed, "point_zero"), run("partial", failed), run("partial", failed, "recognition"))).toEqual([false, false, true]);
+  expect(again(run("running", [step("ask")], "point_zero"))).toEqual([false]);
+});
