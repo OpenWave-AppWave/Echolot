@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, fact, finding, firm, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runStep, site, siteChange, siteProposal, siteSource, topic } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runStep, site, siteChange, siteLookalike, siteProposal, siteSource, statementDecision, topic } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -17,6 +17,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   const runs = db.select({ id: run.id }).from(run).where(eq(run.siteId, id));
   const steps = db.select({ id: runStep.id }).from(runStep).where(inArray(runStep.runId, runs));
   const given = db.select({ id: answer.id }).from(answer).where(eq(answer.siteId, id));
+  const readings = db.select({ id: answerReading.id }).from(answerReading).where(eq(answerReading.siteId, id));
   const parts: [string, PgTable, SQL][] = [
     ["pages", page, eq(page.siteId, id)],
     ["pageReadings", pageReading, eq(pageReading.siteId, id)],
@@ -35,6 +36,12 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["platforms", runPlatform, inArray(runPlatform.runId, runs)],
     ["answers", answer, eq(answer.siteId, id)],
     ["answerSources", answerSource, inArray(answerSource.answerId, given)],
+    ["answerReadings", answerReading, eq(answerReading.siteId, id)],
+    ["answerStatements", answerStatement, inArray(answerStatement.readingId, readings)],
+    ["statementDecisions", statementDecision, inArray(statementDecision.answerId, given)],
+    ["answerRulings", answerRuling, inArray(answerRuling.answerId, given)],
+    ["lookalikes", siteLookalike, eq(siteLookalike.siteId, id)],
+    ["mentionData", mentionData, inArray(mentionData.runId, runs)],
     ["changes", siteChange, eq(siteChange.siteId, id)],
     ["findings", finding, eq(finding.siteId, id)],
     ["calls", providerCall, eq(providerCall.siteId, id)],

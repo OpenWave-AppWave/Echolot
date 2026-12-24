@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 // is asked about it, so that they agree. Nothing but Node.js, as in the other fakes.
 
 type Claim = { type: string; subject: string | null; value: string; quote: string };
-type Page = { title: string; /** The lines a person reads. */ lines: string[]; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean };
+type Page = { title: string; /** The lines a person reads. */ lines: string[]; links?: Record<string, string>; data?: object; status?: number; /** Its text comes with its scripts only. */ scripted?: boolean; /** Leads to this address. */ to?: string };
 type Website = {
   host: string;
   language: string;
@@ -113,6 +113,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   if (path === "/sitemap.xml" && site.sitemap) return send(200, `<urlset>${site.sitemap.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>`, "application/xml");
   const page = site.pages[path];
   if (!page) return send(404, "<title>404</title>");
+  if (page.to) return send(302, "", "text/html", { location: page.to });
   const body = page.scripted ? '<div id="root"></div><script src="/_next/static/app.js"></script>' : `${page.lines.map((line) => `<p>${line}</p>`).join("")}${Object.entries(page.links ?? {}).map(([to, text]) => `<a href="${to}">${text}</a>`).join("")}`;
   send(page.status ?? 200, `<!doctype html><html lang="${site.language}"><title>${page.title}</title>${page.data ? `<script type="application/ld+json">${JSON.stringify(page.data)}</script>` : ""}<body>${body}</body></html>`);
 }

@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, ROLES, user } from "./auth-schema";
 
-// Every table of the app is declared here or in auth-, site-, provider-, profile-, question- and answer-schema.ts; `pnpm db:generate` turns a change into
+// Every table of the app is declared here or in auth-, site-, provider-, profile-, question-, answer- and reading-schema.ts; `pnpm db:generate` turns a change into
 // a migration.
 export * from "./auth-schema";
 export * from "./site-schema";
@@ -10,6 +10,7 @@ export * from "./provider-schema";
 export * from "./profile-schema";
 export * from "./question-schema";
 export * from "./answer-schema";
+export * from "./reading-schema";
 
 export const invite = pgTable(
   "invite",

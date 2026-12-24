@@ -1,25 +1,8 @@
 import type { Page } from "@playwright/test";
 import { choose, createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
-import { anew, connected, FAKE, forget } from "./invented";
+import { anew, approved, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
-const QUESTIONS = [["brand", "Co wiesz o firmie Serwis Kowalski?"], ["buying", "Kto w Krakowie naprawi ekspres i ile to kosztuje?"], ["informational", "Jak często odkamieniać ekspres?"]];
-
-/** A site with approved questions, as the screens before this one leave it. */
-function approved(host = HOST) {
-  const [siteId, setId] = [crypto.randomUUID(), crypto.randomUUID()];
-  sql(`
-    insert into site (id, host, display_url, brand, country, language, time_zone, city, location_code, services, confirmed_at) values ('${siteId}', '${host}', 'https://${host}', 'Serwis Kowalski', 'PL', 'pl', 'Europe/Warsaw', 'Kraków', 9000002, '{naprawa}', now());
-    insert into question_set (id, site_id, version) values ('${setId}', '${siteId}', 1);
-    ${QUESTIONS.map(([basket, text], i) => `with t as (insert into topic (site_id, question, key, subject, source, source_text) values ('${siteId}', '${text}', 'k${i}', 'other', 'profile', 'x') returning id)
-    insert into question (question_set_id, topic_id, position, text, basket, source, source_text) select '${setId}', id, ${i + 1}, '${text}', '${basket}', 'profile', 'x' from t;`).join("\n")}
-    update question_set set approved_at = now(), approved_by = (select id from "user" limit 1) where id = '${setId}';`);
-  return siteId;
-}
-/** The run looks at the provider's queue once a minute; a test does not wait that long. */
-async function ended(siteId: string) {
-  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}'`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
-}
 const platforms = (page: Page) => page.getByTestId("platforms").getByRole("listitem");
 
 test.beforeEach(anew);
@@ -28,7 +11,7 @@ test.afterAll(forget);
 test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open with their text, place and sources, and a platform that failed is named", async ({ page }) => {
   test.setTimeout(300_000);
   await connected(page);
-  const siteId = approved();
+  const siteId = approved(HOST);
   await page.goto(`/sites/${siteId}/answers`);
   await expect(page.getByRole("heading", { name: "No answers yet" })).toBeVisible();
   await fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify({ of: "gemini/llm_scraper/task_get", result: { markdown: "", items: [{ type: "gemini_text", markdown: "" }] } }) });
@@ -86,7 +69,7 @@ test("the answers pass axe and never scroll sideways, in both languages and them
   test.setTimeout(420_000);
   const first = await newUserPage(browser);
   await connected(first);
-  const [empty, siteId] = [approved("studio.example"), approved()];
+  const [empty, siteId] = [approved("studio.example"), approved(HOST)];
   const long = `${"Bardzo długa odpowiedź o naprawie ekspresów. ".repeat(60)}\n\nhttps://poradnik.example/${"bardzo-dlugi-adres-".repeat(12)}`;
   await fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify({ of: "chat_gpt/llm_scraper/task_get", result: { markdown: long } }) });
   measure(HOST, "trial");

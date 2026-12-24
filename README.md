@@ -14,8 +14,8 @@ is compared with it.
 ## Project status
 
 Early development. The app reads a website, keeps a register of facts about the firm, puts together the questions its
-customers ask, asks them to AI assistants in a trial run and keeps every answer. It does not count a result yet, so there
-is no reason to run it in production. Changes are on the [releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
+customers ask, asks them to AI assistants in a trial run, keeps every answer and shows who is recommended and which facts are wrong.
+It does not give a score or compare measurements yet, so there is no reason to run it in production. Changes are on the [releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
 
 ## Run it locally
 

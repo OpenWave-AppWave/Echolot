@@ -1,0 +1,134 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, expect, it } from "vitest";
+import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
+import { db } from "@/platform/db/client";
+import { answer, answerReading, answerSource, answerStatement, fact, question, questionSet, run, site, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { asked, newMember, newSite } from "@/test/sites";
+import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
+import { analysisOf, cellOf } from "./page";
+
+beforeEach(async () => {
+  await db.delete(site);
+  await db.delete(sourceDomain);
+});
+afterAll(() => db.$client.end());
+
+type Said = { quote: string; value: string; verdict: Verdict | null; priceOf?: "firm" | "market" };
+type Given = { basket?: "brand" | "buying"; repetition?: number; text: string; treatment?: Treatment; recommended?: string[]; said?: Said[]; hosts?: string[]; unread?: true };
+/** Point zero of a site whose answers were read already. */
+async function read(host: string, given: Given[]) {
+  const by = await newMember();
+  const { id: siteId } = await newSite(host, { brand: "Serwis Kowalski", city: "Kraków", services: ["Naprawa ekspresu"], confirmedAt: new Date(), confirmedBy: by });
+  const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
+  const ids = { brand: "", buying: "" };
+  for (const [i, basket] of (["brand", "buying"] as const).entries()) ids[basket] = (await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, `Pytanie numer ${i + 1}?`)), basket }).returning())[0].id;
+  await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId: set.id }).returning();
+  const answers: string[] = [];
+  for (const { basket = "buying", repetition = 1, text, treatment = "described", recommended = [], said = [], hosts = [], unread } of given) {
+    const [{ id }] = await db.insert(answer).values({ siteId, runId, questionId: ids[basket], platform: "chatgpt", origin: "app", repetition, attempt: 1, state: "valid", basis: "searched", text, language: "pl", answeredAt: new Date() }).returning();
+    if (hosts.length) await db.insert(answerSource).values(hosts.map((one, i) => ({ answerId: id, position: i + 1, url: `https://${one}/strona`, host: one, title: null, cited: true })));
+    answers.push(id);
+    if (unread) continue;
+    const [{ id: readingId }] = await db.insert(answerReading).values({ siteId, answerId: id, runId, model: "example/reader", promptVersion: 1, madeWith: "one", refused: false, treatment, quote: null, recommended: recommended.map((name) => ({ name, quote: name })) }).returning();
+    if (said.length) await db.insert(answerStatement).values(said.map(({ priceOf = "firm", ...one }, i) => ({ readingId, position: i + 1, type: "price" as const, priceOf, unchecked: one.verdict ? null : ("not_ours" as const), ...one })));
+  }
+  return { by, siteId, runId, answers, questions: ids };
+}
+const figureOf = async (siteId: string, name: string) => (await analysisOf(siteId))!.figures.find((one) => one.name === name)!.searched;
+const PRICE = { quote: "naprawa ekspresu za 199 zł", value: "199 zł", verdict: "stale" } satisfies Said;
+const OURS = { text: "W Krakowie polecam Serwis Kowalski, naprawa ekspresu za 199 zł.", recommended: ["Serwis Kowalski"], said: [PRICE] } satisfies Given;
+
+it("[R.7] a person judges a statement once for all answers that make it, and takes it back", async () => {
+  const { by, siteId, answers } = await read("claims.example", [OURS, { ...OURS, repetition: 2 }]);
+  const [claim] = (await analysisOf(siteId))!.claims;
+  expect(claim).toMatchObject({ value: "199 zł", verdict: "stale", decided: null });
+  expect(claim.in.map(({ answerId }) => answerId).sort()).toEqual([...answers].sort());
+  expect(await figureOf(siteId, "facts_correct")).toMatchObject({ fraction: { hits: 0, of: 2 }, decided: 0 });
+
+  expect(await decide(siteId, by, { statements: claim.in, verdict: "correct" })).toEqual({ ok: true });
+  expect(await figureOf(siteId, "facts_correct")).toMatchObject({ fraction: { hits: 2, of: 2 }, decided: 2 });
+  expect((await analysisOf(siteId))!.claims[0]).toMatchObject({ verdict: "correct", decided: { by: expect.any(String) } });
+  // The price of somebody else is no fact about the firm.
+  expect(await decide(siteId, by, { statements: claim.in, verdict: "market" })).toEqual({ ok: true });
+  expect(await figureOf(siteId, "facts_correct")).toEqual({ state: "none" });
+  expect(await decide(siteId, by, { statements: claim.in, verdict: "proposed" })).toEqual({ ok: true });
+  expect(await db.$count(statementDecision)).toBe(0);
+  expect(await figureOf(siteId, "facts_correct")).toMatchObject({ fraction: { hits: 0, of: 2 } });
+});
+
+it("[R.14] nobody decides about an answer of another site or a statement that is not there", async () => {
+  const one = await read("one.example", [OURS]);
+  const other = await read("other.example", [OURS]);
+  const [claim] = (await analysisOf(other.siteId))!.claims;
+  expect(await decide(one.siteId, one.by, { statements: claim.in, verdict: "correct" })).toEqual({ ok: false, error: "statement_changed" });
+  expect(await decide(other.siteId, one.by, { statements: [{ answerId: other.answers[0], key: "price|something else" }], verdict: "correct" })).toEqual({ ok: false, error: "statement_changed" });
+  expect(await rule(one.siteId, one.by, other.answers[0], false)).toEqual({ ok: false, error: "answer_gone" });
+  expect(await typeDomain(one.siteId, one.by, { host: "nowhere.example", type: "forum" })).toEqual({ ok: false, error: "not_found" });
+  expect(await db.$count(statementDecision)).toBe(0);
+});
+
+it("[R.7] a decision about one amount says nothing about another one in the same sentence", async () => {
+  const quote = "przegląd 250 zł, wynajem 90 zł";
+  const { by, siteId } = await read("two.example", [{ text: `W Krakowie Serwis Kowalski: ${quote}.`, said: [{ quote, value: "250 zł", verdict: "stale" }, { quote, value: "90 zł", verdict: "stale" }] }]);
+  const claim = (await analysisOf(siteId))!.claims.find(({ value }) => value === "250 zł")!;
+  await decide(siteId, by, { statements: claim.in, verdict: "correct" });
+  expect((await analysisOf(siteId))!.claims.map(({ value, verdict }) => [value, verdict]).sort()).toEqual([["250 zł", "correct"], ["90 zł", "stale"]]);
+});
+
+it("[R.7] the same wrong amount for two services is two claims, though both cost the same", async () => {
+  const { siteId, runId } = await read("same.example", [{ text: "W Krakowie Serwis Kowalski: przegląd 199 zł, wynajem 199 zł." }]);
+  const [{ id: readingId }] = await db.select().from(answerReading).where(eq(answerReading.runId, runId));
+  for (const [i, subject] of ["Przegląd", "Wynajem"].entries()) {
+    const [{ id: factId }] = await db.insert(fact).values({ siteId, type: "price", subject, value: "250 zł", source: "owner", reference: "rozmowa", sourceDate: "2026-12-01" }).returning();
+    await db.insert(answerStatement).values({ readingId, position: i + 1, type: "price", priceOf: "firm", quote: `${subject.toLowerCase()} 199 zł`, value: "199 zł", verdict: "stale", factId });
+  }
+  expect((await analysisOf(siteId))!.claims.map(({ known }) => known!.subject).sort()).toEqual(["Przegląd", "Wynajem"]);
+});
+
+it("[W5d] a source counts the firm only over answers that were read", async () => {
+  const { siteId } = await read("sources.example", [{ text: "W Krakowie polecam Serwis Nowak.", treatment: "not_named", hosts: ["poradnik.example"] }, { repetition: 2, text: "Polecam kogoś w okolicy.", hosts: ["poradnik.example"], unread: true }]);
+  expect((await analysisOf(siteId))!.domains.all).toMatchObject([{ host: "poradnik.example", answers: 2, named: 0, placed: 1 }]);
+});
+
+it("[W5b] what Google shows no answer to stands beside the count", async () => {
+  const { siteId, runId, questions } = await read("none.example", [OURS]);
+  await db.insert(answer).values({ siteId, runId, questionId: questions.buying, platform: "google_overview", origin: "search", repetition: 1, attempt: 1, state: "none", language: "pl", answeredAt: new Date() });
+  const { report, measured } = (await analysisOf(siteId))!;
+  expect(cellOf(report.answers, measured, questions.buying, "google_overview")).toMatchObject({ of: 0, none: 1, missing: 2 });
+});
+
+it("[X.4] a list of others and a word about one answer change every figure at once, the noise too", async () => {
+  const { by, siteId, answers } = await read("names.example", [1, 2, 3].map((repetition) => ({ ...OURS, repetition, text: repetition === 1 ? "Polecam Serwis Kowalski Gdańsk, blisko Krakowa." : OURS.text, said: [] })));
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 3 } });
+  expect(await addLookalike(siteId, by, { kind: "words", value: "Serwis Kowalski Gdańsk" })).toEqual({ ok: true });
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 2, of: 3 }, noise: 1 });
+  expect(await rule(siteId, by, answers[0], true)).toEqual({ ok: true });
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 3 } });
+  expect(await rule(siteId, by, answers[1], false)).toEqual({ ok: true });
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 2, of: 3 } });
+  for (const id of answers) await rule(siteId, by, id, null);
+  await dropLookalike(siteId, { kind: "words", value: "Serwis Kowalski Gdańsk" });
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 3 }, noise: 0 });
+  // Its own name or website on the list would take away every hit.
+  expect(await addLookalike(siteId, by, { kind: "words", value: "serwis kowalski" })).toEqual({ ok: false, error: "lookalike_is_us" });
+  expect(await addLookalike(siteId, by, { kind: "host", value: "https://names.example/kontakt" })).toEqual({ ok: false, error: "lookalike_is_us" });
+  expect(await addLookalike(siteId, by, { kind: "host", value: "not an address" })).toEqual({ ok: false, error: "address_invalid" });
+});
+
+it("[W5b] an answer that is not read or missing is told apart, and buying figures wait for three repetitions", async () => {
+  const { siteId, questions } = await read("cells.example", [OURS, { ...OURS, repetition: 2, unread: true }, { basket: "brand", text: "Nie znalazłem informacji o firmie Serwis Kowalski.", treatment: "unknown" }]);
+  expect(await figureOf(siteId, "buying_presence")).toEqual({ state: "few" });
+  expect(await figureOf(siteId, "brand_presence")).toMatchObject({ fraction: { hits: 0, of: 1 } });
+  const { report, measured } = (await analysisOf(siteId))!;
+  expect(cellOf(report.answers, measured, questions.buying, "chatgpt")).toMatchObject({ hits: 1, of: 1, unread: 1 });
+  expect(cellOf(report.answers, measured, questions.brand, "chatgpt")).toMatchObject({ hits: 0, of: 1, unread: 0 });
+});
+
+it("[W5d] a domain shows how often it is a source and how often the firm is named there; a person types it", async () => {
+  const { by, siteId } = await read("domains.example", [{ ...OURS, hosts: ["poradnik.example", "domains.example"] }, { text: "Polecam Serwis Nowak.", treatment: "not_named", recommended: ["Serwis Nowak"], repetition: 2, hosts: ["poradnik.example"] }]);
+  const before = (await analysisOf(siteId))!.domains;
+  expect(before).toMatchObject({ untyped: 1, own: { cited: 1, of: 2 }, all: [{ host: "poradnik.example", type: null, answers: 2, named: 1 }] });
+  expect(await typeDomain(siteId, by, { host: "poradnik.example", type: "guide" })).toEqual({ ok: true });
+  expect((await analysisOf(siteId))!.domains).toMatchObject({ untyped: 0, all: [{ type: "guide", typedBy: "member" }] });
+});

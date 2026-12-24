@@ -16,10 +16,12 @@ import { withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
+import { answerNow } from "../analysis/judged";
 import { timesOf } from "../coverage";
 import { answersOf, lastMeasured, type Measured, oneAnswer, siteNow } from "../reports";
 import { AnswerSheet } from "./answer-sheet";
 import { Evidence } from "./evidence";
+import { Reading } from "./reading";
 
 const PAGE = 50;
 /** The address is typed by anybody: what it does not say well is as if it said nothing. */
@@ -33,6 +35,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   const [t, format, site, measured, opened] = await Promise.all([getTranslations(), getFormatter(), siteNow(id), withoutQueryValues(lastMeasured(id)), shown.answer ? withoutQueryValues(oneAnswer(id, shown.answer)) : null]);
   if (!site) notFound();
   const { timeZone } = site;
+  const read = opened?.state === "valid" ? await withoutQueryValues(answerNow(id, opened.id, opened.runId)) : null;
   const address = (to: { platform?: Platform; show?: number; answer?: string }) => {
     const query = new URLSearchParams(Object.entries(to).flatMap(([name, value]) => (value && value !== 1 ? [[name, `${value}`]] : []))).toString();
     return `/sites/${id}/answers${query ? `?${query}` : ""}`;
@@ -40,6 +43,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   const here = { platform: shown.platform, show: shown.show };
   const sheet = opened && (
     <AnswerSheet key={opened.id} id={opened.id} name={`${code(opened.position)} ${opened.question}`} title={<>{code(opened.position)} <span lang={opened.language}>{opened.question}</span></>} about={aboutOf(t, opened, opened.runKind)} back={address(here)}>
+      {read && <Reading siteId={id} answer={read} timeZone={timeZone} language={opened.language} about={aboutOf(t, opened, opened.runKind)} />}
       <Evidence answer={opened} timeZone={timeZone} />
     </AnswerSheet>
   );
@@ -59,7 +63,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   // A platform that is not asked has no list of its own.
   const platform = asked.find((one) => one.platform === shown.platform)?.platform;
   const { rows, more } = await withoutQueryValues(answersOf(run.id, platform, PAGE * shown.show));
-  const [total, collected] = [asked.reduce((sum, one) => sum + one.asked, 0), asked.reduce((sum, one) => sum + one.valid + one.none, 0)];
+  const [total, collected] = [asked.reduce((sum, one) => sum + one.asked, 0), asked.reduce((sum, one) => sum + one.valid + one.none.length, 0)];
   const incomplete = asked.filter(({ missing }) => missing.length).map((one) => t(`answers.platform.${one.platform}`));
   const outcome = incomplete.length ? t("answers.some", { done: collected, total, platforms: format.list(incomplete) }) : t("answers.allCollected", { total });
   const prepared = steps.find(({ key }) => key === "prepare_answers")?.status === "done";
@@ -151,8 +155,8 @@ function PlatformRow({ one, works, kind, t }: { one: Measured["platforms"][numbe
           <p>{t("answers.notAsked", { reason: reasonText(t, plan.reason) })}</p>
         ) : (
           <>
-            <p className="tabular-nums">{t("answers.collected", { done: valid + none, total: asked })}</p>
-            {none > 0 && <p className="text-text-secondary">{t("answers.overviewNone", { count: none })}</p>}
+            <p className="tabular-nums">{t("answers.collected", { done: valid + none.length, total: asked })}</p>
+            {none.length > 0 && <p className="text-text-secondary">{t("answers.overviewNone", { count: none.length })}</p>}
             {step?.status === "failed" && step.errorCode && step.errorCode !== "incomplete" && <p className="text-destructive">{reasonText(t, step.errorCode)}</p>}
             {waiting > 0 && <p className="text-text-secondary">{t("answers.waiting", { count: waiting })}</p>}
             {lost.length > 0 && (

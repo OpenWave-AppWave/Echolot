@@ -12,18 +12,18 @@ const ASKS = PLATFORMS.map((platform) => `ask_${platform}`);
  * which results rest on it. A feature adds the keys of its steps here.
  */
 const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string[] }[] = [
-  { id: "site", steps: ["test_read", "read_home", "read_pages", "read_facts"], feeds: ["fetch", "understanding", "citation"] },
+  { id: "site", steps: ["test_read", "read_home", "read_pages", "read_facts", "reread_site"], feeds: ["fetch", "understanding", "citation"] },
   { id: "google", source: "dataforseo", steps: ["read_market", "read_suggestions", "read_demand", "read_questions"], feeds: ["index", "choice"] },
-  { id: "assistants", steps: ["test_ask", ...ASKS], feeds: ["choice", "citation"] },
+  { id: "assistants", steps: ["test_ask", ...ASKS, "read_mentions"], feeds: ["choice", "citation"] },
   { id: "gsc", source: "gsc", steps: [], feeds: ["index"] },
   { id: "bing", source: "bing", steps: [], feeds: ["index"] },
   { id: "ga4", source: "ga4", steps: [], feeds: ["effect"] },
   { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
 ];
 const WORK: { id: string; steps: string[] }[] = [
-  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS] },
+  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions"] },
   { id: "check", steps: [] },
-  { id: "compare", steps: ["build_register", "propose_set"] },
+  { id: "compare", steps: ["build_register", "propose_set", "read_answers", "type_sources"] },
   { id: "count", steps: ["test_count"] },
 ];
 const RESULTS = ["index", "choice", "fetch", "understanding", "citation", "effect"];

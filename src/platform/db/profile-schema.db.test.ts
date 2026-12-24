@@ -46,7 +46,7 @@ it("[F0.1] a fact is confirmed and closed, never rewritten, opened again or dele
   expect(await change({ until: null })).toBe("a fact keeps what it says");
   expect(await refusal(db.delete(fact).where(eq(fact.id, id)))).toBe("a fact is closed, never deleted");
   expect(await refusal(db.delete(page).where(eq(page.id, pageId)))).toBe("a fact is closed, never deleted");
-  expect(await refusal(db.execute(sql`truncate fact`))).toBe("a fact is closed, never deleted");
+  expect(await refusal(db.execute(sql`truncate fact cascade`))).toBe("a fact is closed, never deleted");
   await db.delete(site).where(eq(site.id, siteId));
   expect(await db.$count(fact, eq(fact.id, id))).toBe(0);
 });

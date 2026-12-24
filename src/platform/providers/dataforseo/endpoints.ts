@@ -57,6 +57,13 @@ const country = z.string().regex(/^[A-Z]{2}$/);
 /** A list that takes no parameters: it is free and belongs to no site. */
 const freeList = (family: Family, path: string) => ({ doc: `https://docs.dataforseo.com/v3/${path}/`, family, live: { path, method: "GET" as const }, params: z.strictObject({}), confirms: "none" as const, list: true });
 
+/** A name or a phrase in the text of an answer or of its question. */
+const mentioned = z.strictObject({ keyword: z.string().trim().min(1).max(250), search_scope: z.array(z.enum(["question", "answer"])).length(1), match_type: z.literal("word_match") });
+const inMentions: Endpoint["supported"] = ({ location_code, language_code, platform }) => ({
+      list: { endpoint: "mentions_places", params: {} },
+      allows: (rows) => z.array(PLACE_WITH_LANGUAGES).parse(rows).some((row) => row.location_code === location_code && row.available_languages.some((l) => l.language_code === language_code && l.available_platforms.includes(platform as string))),
+    });
+
 export const ENDPOINTS = {
   google_results: {
     doc: `${google}/organic/task_post/`,
@@ -179,10 +186,25 @@ export const ENDPOINTS = {
     }),
     confirms: "echo",
     websites: ["target"],
-    supported: ({ location_code, language_code, platform }) => ({
-      list: { endpoint: "mentions_places", params: {} },
-      allows: (rows) => z.array(PLACE_WITH_LANGUAGES).parse(rows).some((row) => row.location_code === location_code && row.available_languages.some((l) => l.language_code === language_code && l.available_platforms.includes(platform as string))),
-    }),
+    supported: inMentions,
+  },
+  /** Several firms next to each other; each has its own key. */
+  mentions_compared: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/multi_target_metrics/live/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/llm_mentions/multi_target_metrics/live", method: "POST" },
+    params: z.strictObject({ targets: z.array(z.strictObject({ key: z.string().min(1).max(250), target: z.array(mentioned).length(1) })).min(2).max(10), platform: z.enum(["google", "chat_gpt"]), ...place }),
+    confirms: "echo",
+    supported: inMentions,
+  },
+  /** The domains that answers rest on (`sources`) or only found (`search_results`, known for ChatGPT). */
+  mentions_domains: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/top_mentioned_domains/live/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/llm_mentions/top_mentioned_domains/live", method: "POST" },
+    params: z.strictObject({ target: z.array(mentioned).min(1).max(10), platform: z.enum(["google", "chat_gpt"]), links_scope: z.enum(["sources", "search_results"]), ...place, limit: z.int().min(1).max(1000) }).refine((asked) => asked.platform === "chat_gpt" || asked.links_scope === "sources"),
+    confirms: "echo",
+    supported: inMentions,
   },
   mentions_places: {
     doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/locations_and_languages/",

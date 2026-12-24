@@ -2,10 +2,9 @@ import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { type Platform, PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, providerCall, question, questionSet, run, runPlatform, runStep, site } from "@/platform/db/schema";
+import { MEASURING } from "./analysis/versions";
 import { coverageOf } from "./coverage";
 
-/** Runs that ask the assistants. */
-const MEASURING = ["trial", "point_zero", "cycle", "monthly"] as const;
 
 /** The newest run that asked the assistants, with what each platform gave of what it was asked. */
 export async function lastMeasured(siteId: string) {
@@ -41,7 +40,7 @@ export async function answersOf(runId: string, platform: Platform | undefined, l
 /** One answer with everything it rests on, also of an older run: whoever kept its address can open it again. */
 export async function oneAnswer(siteId: string, id: string) {
   const [found] = await db
-    .select({ ...shown, origin: answer.origin, basis: answer.basis, runKind: run.kind, text: answer.text, model: answer.model, country: answer.country, city: answer.city, language: answer.language, queries: answer.queries, businesses: answer.businesses, cost: providerCall.cost })
+    .select({ ...shown, origin: answer.origin, basis: answer.basis, runId: answer.runId, runKind: run.kind, text: answer.text, model: answer.model, country: answer.country, city: answer.city, language: answer.language, queries: answer.queries, businesses: answer.businesses, cost: providerCall.cost })
     .from(answer)
     .innerJoin(question, eq(question.id, answer.questionId))
     .innerJoin(run, eq(run.id, answer.runId))

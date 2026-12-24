@@ -126,7 +126,7 @@ export const siteSource = pgTable(
 );
 
 /** `test` is made of fake steps and runs only where the operator allowed it. */
-export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "test"] as const;
+export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;

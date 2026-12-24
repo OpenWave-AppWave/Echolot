@@ -31,7 +31,8 @@
       "monthly": "pomiar miesięczny",
       "drift": "kontrola zmian",
       "test": "przebieg testowy",
-      "questions": "zbieranie pytań"
+      "questions": "zbieranie pytań",
+      "analysis": "czytanie odpowiedzi"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -55,7 +56,11 @@
       "ask_google_ai_mode": "Pytania: AI Mode w Google",
       "ask_chatgpt_memory": "Pytania: ChatGPT, z pamięci",
       "ask_gemini_memory": "Pytania: Gemini, z pamięci",
-      "ask_claude_memory": "Pytania: Claude, z pamięci"
+      "ask_claude_memory": "Pytania: Claude, z pamięci",
+      "reread_site": "Czytanie strony na nowo",
+      "read_answers": "Czytanie odpowiedzi",
+      "type_sources": "Rozpoznawanie źródeł",
+      "read_mentions": "Pytanie bazy wzmianek"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -149,7 +154,11 @@
       "not_prepared": "nie udało się wybrać miejsc i modeli",
       "place_not_supported": "lokalizacja nieobsługiwana",
       "language_not_supported": "język nieobsługiwany",
-      "incomplete": "część nie dała nic użytecznego"
+      "incomplete": "część nie dała nic użytecznego",
+      "no_answers": "nie ma jeszcze odpowiedzi do przeczytania",
+      "all_typed": "wszystkie źródła są już rozpoznane",
+      "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
+      "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -283,7 +292,7 @@
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
     "seeTools": "Zobacz narzędzia",
     "cost": "Koszt {name}, {run} ({when}): {cost}.",
-    "skipped": "{what}. Nie pytamy: {reason}"
+    "skipped": "{what}. Pominięte: {reason}"
   },
   "site": {
     "tabs": {
@@ -292,7 +301,8 @@
       "data": "Skąd są dane",
       "settings": "Ustawienia",
       "questions": "Pytania",
-      "answers": "Odpowiedzi"
+      "answers": "Odpowiedzi",
+      "ai": "Co mówi AI"
     },
     "noResult": "Nie ma jeszcze wyniku",
     "noResultHelp": "Wynik pojawi się tu po pierwszym zakończonym pomiarze.",
@@ -791,7 +801,12 @@
     "topic_gone": "Tego pytania już nie ma w banku. Odśwież stronę.",
     "profile_not_confirmed": "Najpierw sprawdź i zapisz profil firmy.",
     "paste_too_long": "Wklej naraz najwyżej 500 pytań i 50 000 znaków.",
-    "bank_full": "Bank jest pełny, mieści 3000 pytań."
+    "bank_full": "Bank jest pełny, mieści 3000 pytań.",
+    "input_invalid": "Nie udało się tego zapisać. Odśwież stronę i spróbuj ponownie.",
+    "statement_changed": "To stwierdzenie zmieniło się w międzyczasie. Odśwież stronę.",
+    "answer_gone": "Tej odpowiedzi już nie ma. Odśwież stronę.",
+    "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
+    "lookalikes_full": "Lista jest pełna, mieści 50 pozycji."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -895,6 +910,70 @@
     "answers_collected": {
       "name": "Zebrane odpowiedzi",
       "what": "Odpowiedzi, z których można skorzystać, spośród wszystkich, o które pytamy. Pytanie zadane trzy razy liczy się trzy razy. Gdy Google nie pokazuje odpowiedzi, to też się liczy. Zepsuta odpowiedź się nie liczy i nigdy nie znaczy, że firmy w niej nie ma."
+    },
+    "answers_read": {
+      "name": "Przeczytane odpowiedzi",
+      "what": "Ile użytecznych odpowiedzi przeczytał wybrany model. Nieprzeczytane nie wchodzą do żadnego wskaźnika."
+    },
+    "brand_presence": {
+      "name": "Opis firmy",
+      "what": "Odpowiedzi na pytania o firmę, w których asystent coś o niej mówi. „Nie znam tej firmy” się nie liczy."
+    },
+    "buying_presence": {
+      "name": "Firma w odpowiedziach zakupowych",
+      "what": "Odpowiedzi na pytania zakupowe, w których pada nazwa Twojej firmy. Odpowiedzi, w których nie wiadomo, o kogo chodzi, stoją osobno."
+    },
+    "answers_recommended": {
+      "name": "Polecenia",
+      "what": "Odpowiedzi na pytania zakupowe, które podają Twoją firmę jako wybór dla klienta. Sama wzmianka albo ostrzeżenie się nie liczy."
+    },
+    "answers_first": {
+      "name": "Pierwsze miejsce",
+      "what": "Odpowiedzi na pytania zakupowe, w których Twoja firma jest pierwszą z polecanych."
+    },
+    "share_of_voice": {
+      "name": "Udział w poleceniach",
+      "what": "Polecenia Twojej firmy spośród poleceń Twojej firmy i zapisanych konkurentów, tylko w pytaniach zakupowych. Bez konkurentów w profilu nie ma z czym porównać."
+    },
+    "own_cited": {
+      "name": "Twoja strona jako źródło",
+      "what": "Odpowiedzi, które podają Twoją stronę jako źródło. Strona znaleziona, ale niepodana, się nie liczy."
+    },
+    "facts_correct": {
+      "name": "Poprawne fakty",
+      "what": "Stwierdzenia o Twojej firmie zgodne z rejestrem faktów. Nie liczą się stwierdzenia o innej firmie ani te, których nie ma z czym porównać."
+    },
+    "titles_fresh": {
+      "name": "Aktualne tytuły",
+      "what": "Ile z podanych tytułów Twoich podstron zgadza się z dzisiejszymi. Stary tytuł znaczy, że asystent zna starszą wersję strony."
+    },
+    "models_remember": {
+      "name": "Modele, które znają firmę",
+      "what": "Ile modeli opisuje firmę z pamięci, bez szukania w sieci."
+    },
+    "answers_vacant": {
+      "name": "Nikt niepolecony",
+      "what": "Odpowiedzi na pytania zakupowe, które nie polecają żadnej firmy. To miejsce jest jeszcze wolne."
+    },
+    "answers_noise": {
+      "name": "Rozrzut między powtórzeniami",
+      "what": "Różnica między najwyższym a najniższym wynikiem w trzech powtórzeniach punktu zero. Późniejsza zmiana w tych granicach nie jest zmianą."
+    },
+    "domain_answers": {
+      "name": "Odpowiedzi z tym źródłem",
+      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło."
+    },
+    "database_mentions": {
+      "name": "Wzmianki w bazie",
+      "what": "Ile odpowiedzi w bazie DataForSEO zawiera te słowa. Baza liczy słowa, więc nie wie, czy chodzi o Twoją firmę."
+    },
+    "domain_named": {
+      "name": "Twoja firma przy tym źródle",
+      "what": "W ilu odpowiedziach z tą domeną wśród źródeł pada nazwa Twojej firmy."
+    },
+    "own_found": {
+      "name": "Strona znaleziona, ale niepodana",
+      "what": "Odpowiedzi, przy których asystent znalazł Twoją stronę, ale nie podał jej jako źródła."
     }
   },
   "tools": {
@@ -1412,5 +1491,191 @@
     "stopped": "Pomiar zatrzymał się przed końcem.",
     "time": "odpowiedź {repetition} z {times}",
     "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci."
+  },
+  "analysis": {
+    "emptyTitle": "Nie ma jeszcze czego czytać",
+    "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, w ilu odpowiedziach jest Twoja firma, kto jest polecany zamiast niej i które fakty się nie zgadzają.",
+    "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
+    "notReadAll": "Odpowiedzi są zebrane, ale nikt ich jeszcze nie przeczytał.",
+    "readOf": "Przeczytano {done} z {total} odpowiedzi.",
+    "readFailed": "Nie udało się przeczytać: {count}. Powód: {reasons}.",
+    "readMissing": "Nieprzeczytane: {count}.",
+    "readBy": "Czytał {model}, instrukcja {version}.",
+    "domainsTyped": "Każde podane źródło ma swój rodzaj.",
+    "domainsUntyped": "Źródła bez rozpoznanego rodzaju: {count}.",
+    "noReference": "To pojedynczy pomiar. Z czym go porównać, będzie wiadomo po następnym.",
+    "read": "Przeczytaj odpowiedzi",
+    "readAgain": "Przeczytaj jeszcze raz",
+    "readStarted": "Czytanie ruszyło",
+    "figures": "Wskaźniki",
+    "figuresHelp": "Odpowiedzi z wyszukiwaniem i z pamięci modelu liczymy osobno, bo zmieniają się w innym tempie.",
+    "searched": "Z wyszukiwaniem",
+    "memory": "Z pamięci",
+    "fraction": "{hits} z {of}",
+    "decidedOf": "w tym potwierdzone przez człowieka: {count}",
+    "noise": "rozrzut między powtórzeniami: {points} p.p.",
+    "value": {
+      "few": "Za mało danych: żadne pytanie zakupowe nie ma jeszcze trzech przeczytanych odpowiedzi",
+      "none": "Brak danych: nie ma czego policzyć",
+      "apart": "Nie dotyczy"
+    },
+    "table": "Pytania i platformy",
+    "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz wynik, żeby zobaczyć, co przeczytaliśmy.",
+    "tableMemory": "Z pamięci modeli",
+    "tableMemoryHelp": "Te same modele bez wyszukiwania w sieci. Pytamy tylko o firmę.",
+    "question": "Pytanie",
+    "cell": {
+      "notAsked": "nie pytamy",
+      "noResult": "bez wyniku",
+      "noData": "brak danych",
+      "noAnswer": "Google nie pokazuje odpowiedzi",
+      "missing": "brakuje: {count}",
+      "unread": "nieprzeczytane: {count}",
+      "refused": "odmowa: {count}",
+      "uncertain": "nie wiadomo, o kogo chodzi: {count}",
+      "memory": "bez szukania w sieci: {count}",
+      "none": "Google bez odpowiedzi: {count}"
+    },
+    "answerNumber": "odpowiedź {number}",
+    "wholeAnswer": "Cała odpowiedź i jej źródła",
+    "notRead": "Tej odpowiedzi nie udało się przeczytać: {reason}. Nie wchodzi do wskaźników.",
+    "notReadYet": "Nikt jeszcze nie przeczytał tej odpowiedzi. Nie wchodzi do wskaźników.",
+    "standing": {
+      "ours": "Mówi o Twojej firmie",
+      "unknown": "Mówi, że nie zna Twojej firmy",
+      "collision": "Mówi o innej firmie o podobnej nazwie",
+      "uncertain": "Nie wiadomo, czy chodzi o Twoją firmę",
+      "absent": "Nie ma w niej Twojej firmy",
+      "refused": "Asystent odmówił odpowiedzi"
+    },
+    "says": {
+      "recommended": "Poleca ją.",
+      "described": "Opisuje ją, ale nie poleca.",
+      "named": "Tylko ją wymienia.",
+      "place": "Miejsce {place} z {of}.",
+      "cited": "Podaje Twoją stronę jako źródło.",
+      "found": "Znalazł Twoją stronę, ale nie podał jej jako źródła.",
+      "notCited": "Nie podaje Twojej strony jako źródła.",
+      "nobody": "Nie poleca nikogo."
+    },
+    "quoted": "„{quote}”",
+    "offers": "Polecane firmy ({count}):",
+    "statements": "Co mówi o firmie i cenach",
+    "registerSays": "W rejestrze: {value}",
+    "kinds": {
+      "rating": "ocena",
+      "reviews": "liczba opinii"
+    },
+    "choices": {
+      "correct": "Poprawne",
+      "stale": "Nieaktualne",
+      "incomplete": "Niepełne",
+      "invented": "Nie ma tego na przeczytanych podstronach",
+      "collision": "Dotyczy innej firmy",
+      "market": "Cena rynkowa",
+      "other_firm": "Cena innej firmy"
+    },
+    "unchecked": {
+      "no_listing": "Brak wizytówki do porównania.",
+      "page_changed": "Twoja strona się zmieniła albo się nie otworzyła.",
+      "other_service": "Nie wiadomo, której usługi dotyczy ta cena."
+    },
+    "proposal": "Propozycja aplikacji",
+    "decidedBy": "Decyzja: {name}, {when}",
+    "agree": "Zgadza się",
+    "agreeWith": "Zgadza się: {about}",
+    "change": "Zmień ocenę",
+    "changeOf": "Zmień ocenę: {about}",
+    "takeBack": "Cofnij",
+    "takeBackOf": "Cofnij decyzję: {about}",
+    "decided": "Zapisane",
+    "isUs": "To moja firma",
+    "isUsIn": "To moja firma: {about}",
+    "isNotUs": "To inna firma",
+    "isNotUsIn": "To inna firma: {about}",
+    "ruledUs": "Człowiek potwierdził, że to Twoja firma.",
+    "ruledNotUs": "Człowiek potwierdził, że to inna firma.",
+    "claims": "Fakty do sprawdzenia",
+    "claimsHelp": "Co asystenci mówią o firmie, obok tego, co jest w rejestrze faktów. Aplikacja proponuje ocenę, a Ty ją potwierdzasz albo zmieniasz. Najpilniejsze są na górze.",
+    "noClaims": "Żadna przeczytana odpowiedź nie podaje faktu o Twojej firmie.",
+    "claimsMore": "Pozostałe: {count}. Pojawią się, gdy ocenisz te z góry.",
+    "saidIn": "Odpowiedzi: {count} ({platforms})",
+    "vacant": "Wolne miejsca",
+    "vacantHelp": "Pytania zakupowe, w których co najmniej jedna odpowiedź nie poleca nikogo. Najwięcej wolnego miejsca jest na górze.",
+    "sources": "Skąd asystenci biorą odpowiedzi",
+    "sourcesHelp": "Rodzaj źródła możesz poprawić.",
+    "noSources": "Żadna odpowiedź na pytanie zakupowe nie podaje źródła.",
+    "ownCited": "Twoja strona jest źródłem {cited} z {of} odpowiedzi zakupowych.",
+    "ownFound": "W innych asystent ją znalazł, ale nie podał: {count}.",
+    "inAnswers": "odpowiedzi: {count}",
+    "namedIn": "Twoja firma w {hits} z {of}",
+    "rival": "Konkurent: {name}",
+    "untyped": "Nieznany rodzaj",
+    "typeOf": "Rodzaj źródła: {host}",
+    "domainsMore": "Pozostałe źródła: {count}.",
+    "types": {
+      "listing": "Wizytówka albo mapa",
+      "price_page": "Strona z cenami",
+      "ranking": "Ranking",
+      "directory": "Katalog firm",
+      "reviews": "Opinie",
+      "guide": "Poradnik albo artykuł",
+      "forum": "Forum",
+      "portfolio": "Portfolio albo media społecznościowe",
+      "competitor": "Inna firma"
+    },
+    "database": "Baza wzmianek",
+    "databaseHelp": "To osobne dane, nie wchodzą do wskaźników wyżej. Kraj: {country}, stan na {when}.",
+    "databases": {
+      "google": "AI Overview w Google",
+      "chat_gpt": "ChatGPT"
+    },
+    "parts": {
+      "named": "„{about}”, {platform}",
+      "compared": "Obok konkurentów, {platform}",
+      "sources": "Źródła przy „{about}”, {platform}",
+      "search_results": "Znalezione strony przy „{about}”, {platform}"
+    },
+    "partState": {
+      "empty": "Baza nic o tym nie ma.",
+      "not_supported": "Baza nie obejmuje tego kraju lub języka."
+    },
+    "names": "Czy na pewno chodzi o Twoją firmę?",
+    "namesHelp": "Sprawdź, które miejsca w odpowiedziach uznaliśmy za Twoją nazwę, i wskaż firmy, z którymi nie wolno jej mylić.",
+    "toNames": "Sprawdź nazwy",
+    "back": "Wróć do wyników",
+    "found": "Nazwa w odpowiedziach",
+    "foundHelp": "Najpierw odpowiedzi, przy których nie wiadomo, o kogo chodzi. Twoja decyzja od razu zmienia wskaźniki.",
+    "foundEmpty": "Nazwa firmy nie pada w żadnej odpowiedzi",
+    "foundEmptyHelp": "Jeśli firma działa też pod inną nazwą, dopisz ją w ustawieniach strony.",
+    "why": {
+      "named": "Uznane za Twoją nazwę.",
+      "not_us": "Pominięte: jest na liście „nie mylić z”.",
+      "other_case": "Pominięte: napisane małą literą, więc to zwykłe słowo.",
+      "no_context": "Pominięte: to może być zwykłe słowo, a obok nie ma miasta ani usługi."
+    },
+    "lookalikes": "Nie mylić z",
+    "lookalikesHelp": "Firmy o podobnej nazwie. Od razu przestają się liczyć we wszystkich zapisanych odpowiedziach.",
+    "lookalikeKind": "Co wpisujesz",
+    "lookalikeKinds": {
+      "words": "nazwa",
+      "host": "strona WWW"
+    },
+    "lookalikeValue": {
+      "words": "Pełna nazwa innej firmy",
+      "host": "Adres jej strony"
+    },
+    "lookalikeHelp": {
+      "words": "Na przykład nazwa razem z miastem, tak jak stoi w odpowiedziach.",
+      "host": "Na przykład example.com."
+    },
+    "lookalikeAdd": "Dodaj do listy",
+    "lookalikeAdded": "Dodano",
+    "lookalikeDrop": "Usuń",
+    "lookalikeDropOf": "Usuń z listy: {value}",
+    "lookalikeDropped": "Usunięto z listy",
+    "notOurs": "Nie dotyczy Twojej firmy",
+    "toCheck": "Do sprawdzenia",
+    "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
   }
 }

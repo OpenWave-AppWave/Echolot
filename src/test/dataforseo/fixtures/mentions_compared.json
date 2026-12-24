@@ -1,0 +1,26 @@
+{
+  "cost": 0.12,
+  "result": [
+    {
+      "total_count": 1,
+      "offset": 0,
+      "items_count": 1,
+      "items": [
+        {
+          "key": "invented",
+          "platform": [
+            {
+              "key": "google",
+              "mentions": 3,
+              "ai_search_volume": 120
+            }
+          ],
+          "total": {
+            "mentions": 3,
+            "ai_search_volume": 120
+          }
+        }
+      ]
+    }
+  ]
+}

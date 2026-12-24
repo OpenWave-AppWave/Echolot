@@ -63,6 +63,26 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - A source that an answer names is kept apart from a page the assistant only found.
 - A stored answer cannot be changed. What is concluded from it can be computed again.
 
+## How answers are read
+
+- Code finds the firm's name in an answer, in every form of Polish declension. A name that is an ordinary word counts only
+  when it is written as a name and the city or a service stands near it. A list of firms "not to be confused with" takes
+  their mentions out of every stored answer at once.
+- A language model reads each answer once: who is recommended, how the firm is treated and what is said about it. A name or
+  a quote that does not stand in the answer is dropped. The model and the version of its instructions are kept with the
+  reading; readings of two versions are never put side by side.
+- An answer that says it does not know the firm is not a presence. A warning is not a recommendation. A website named only as
+  a source is not a mention of the firm. A refusal, an unread answer and a name nobody can place are counted apart.
+- A statement is compared with the register of facts, after the pages behind it were read again. It is correct, out of
+  date, incomplete, not on the pages that were read, or about another firm. "Correct" needs the same numbers. Without
+  something to compare it with there is no verdict. Ratings and reviews are compared with the listing in Google.
+- Every verdict is a proposal. A person confirms or changes it, and their word stays when another model reads the answer.
+- Answers with a web search and answers from a model's memory are counted apart and never added up.
+- Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
+  three read answers. The share of recommendations needs a competitor to compare with.
+- The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
+- Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is
