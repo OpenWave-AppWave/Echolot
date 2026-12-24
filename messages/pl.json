@@ -155,6 +155,7 @@
       "website_address_refused": "strona prowadzi pod adres, którego aplikacja nie otwiera",
       "certificate_expired": "certyfikat strony wygasł",
       "certificate_invalid": "certyfikat strony jest nieprawidłowy",
+      "connection_refused": "strona odrzuca połączenie",
       "website_unreachable": "strona nie odpowiada",
       "website_too_slow": "strona nie odpowiedziała w 10 sekund",
       "website_too_large": "strona jest za duża",

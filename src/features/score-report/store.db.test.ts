@@ -120,3 +120,12 @@ it("a count that began earlier and ends later does not overwrite a newer one", a
   for (const store of [second, first]) await db.transaction(store!);
   expect((await scores(runId)).map(({ inputs }) => inputs.businessType)).toEqual(["local_service"]);
 });
+
+it("a count of an older run does not take away the score of the run that was counting", async () => {
+  const { siteId, runId } = await measured();
+  const [{ id: newer }] = await db.insert(run).values({ siteId, kind: "trial", status: "running" }).returning({ id: run.id });
+  const current = await scoring(siteId, newer, register());
+  const older = await scoring(siteId, runId, register());
+  for (const store of [older, current]) await db.transaction(store!);
+  expect(await scores(newer)).toHaveLength(1);
+});

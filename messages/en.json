@@ -155,6 +155,7 @@
       "website_address_refused": "the website leads to an address the app does not open",
       "certificate_expired": "the certificate of the website has expired",
       "certificate_invalid": "the certificate of the website is not valid",
+      "connection_refused": "the website refuses the connection",
       "website_unreachable": "the website does not answer",
       "website_too_slow": "the website did not answer within 10 seconds",
       "website_too_large": "the page is too large",

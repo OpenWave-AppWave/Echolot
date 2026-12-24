@@ -94,10 +94,11 @@ export async function scoring(siteId: string, runId: string, deps: Deps): Promis
   const { about, result, proposals, now } = derived;
   return async (tx) => {
     // Two steps of one site never weave their tasks together.
-    const [locked] = await tx.select({ scoredFrom: site.scoredFrom }).from(site).where(eq(site.id, siteId)).for("update");
-    // A count that began later has seen more, also when it was stored first.
-    if (!locked || (locked.scoredFrom && locked.scoredFrom > began)) return;
-    await tx.update(site).set({ scoredFrom: began }).where(eq(site.id, siteId));
+    await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("update");
+    // A count of this run that began later has seen more, also when it was stored first.
+    const [counted] = await tx.select({ scoredFrom: run.scoredFrom }).from(run).where(eq(run.id, runId));
+    if (!counted || (counted.scoredFrom && counted.scoredFrom > began)) return;
+    await tx.update(run).set({ scoredFrom: began }).where(eq(run.id, runId));
     // Read under the lock: another step may have scored this run while this one counted.
     const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));

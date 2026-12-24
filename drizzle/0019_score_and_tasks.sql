@@ -61,8 +61,8 @@ CREATE TABLE "task_decision" (
 	CONSTRAINT "task_decision_reason_check" CHECK ("task_decision"."kind" <> 'dismissed' or length("task_decision"."reason") > 0)
 );
 --> statement-breakpoint
+ALTER TABLE "run" ADD COLUMN "scored_from" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "site" ADD COLUMN "corrected_at" timestamp with time zone;--> statement-breakpoint
-ALTER TABLE "site" ADD COLUMN "scored_from" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "run_score" ADD CONSTRAINT "run_score_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "run_score" ADD CONSTRAINT "run_score_run_id_run_id_fk" FOREIGN KEY ("run_id") REFERENCES "public"."run"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "task" ADD CONSTRAINT "task_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

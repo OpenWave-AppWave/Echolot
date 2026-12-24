@@ -133,9 +133,9 @@ it("[Q.2] addresses: a real 404, https, one step, one host, a canonical that is 
   expect(stateOf(clean({ otherHost: got("https://www.firm.example/") }), "two_addresses")).toBe("wrong");
   expect(stateOf(clean({ otherHost: got("https://www.firm.example/", { final: null, status: null, problem: "host_not_found" }) }), "two_addresses")).toBe("good");
   // A refused connection and a broken certificate are answers, a slow one is not.
-  for (const [problem, state] of [["website_unreachable", "good"], ["certificate_invalid", "good"], ["website_too_slow", "unknown"]]) expect(stateOf(clean({ otherHost: got("https://www.firm.example/", { final: null, status: null, problem }) }), "two_addresses"), problem).toBe(state);
-  expect(stateOf(clean({ http: got("http://firm.example/", { final: null, status: null, problem: "website_unreachable" }) }), "no_https")).toBe("good");
-  expect(stateOf(clean({ http: got("http://firm.example/", { final: null, status: null, problem: "website_too_slow" }) }), "no_https")).toBe("unknown");
+  for (const [problem, state] of [["connection_refused", "good"], ["certificate_invalid", "good"], ["website_unreachable", "unknown"], ["website_too_slow", "unknown"]]) expect(stateOf(clean({ otherHost: got("https://www.firm.example/", { final: null, status: null, problem }) }), "two_addresses"), problem).toBe(state);
+  expect(stateOf(clean({ http: got("http://firm.example/", { final: null, status: null, problem: "connection_refused" }) }), "no_https")).toBe("good");
+  expect(stateOf(clean({ http: got("http://firm.example/", { final: null, status: null, problem: "website_unreachable" }) }), "no_https")).toBe("unknown");
   expect(check(clean({ routes: [route("/"), route("/oferta", { page: html("/") })] }), "canonical_differs")).toMatchObject({ state: "wrong", routes: ["/oferta"] });
 });
 

@@ -86,7 +86,7 @@ describe("[E.5] done, check it", () => {
     siteAt("wpis.example")!.pages["/"] = { title: "x", lines: [], to: "/oferta/masaz" };
     expect(await checked(siteId, by, id)).toMatchObject({ outcome: "unread", why: "page_moved" });
     vi.stubEnv("WEBSITES_TEST_URL", "http://127.0.0.1:9");
-    expect(await checked(siteId, by, id)).toMatchObject({ outcome: "unread", why: "website_unreachable", status: null });
+    expect(await checked(siteId, by, id)).toMatchObject({ outcome: "unread", why: "connection_refused", status: null });
     vi.stubEnv("WEBSITES_TEST_URL", data.url);
     expect(await taskOf("noindex")).toMatchObject({ state: "open" });
   });

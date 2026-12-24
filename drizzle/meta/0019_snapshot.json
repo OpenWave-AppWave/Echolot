@@ -1,5 +1,5 @@
 {
-  "id": "2f71f9f5-a321-42af-aeb8-bc0ba786bab2",
+  "id": "56886d80-7948-4c06-8e1f-25702cc7eada",
   "prevId": "d74099b6-e34e-40d7-b466-6b3bfe4c1669",
   "version": "7",
   "dialect": "postgresql",
@@ -1408,6 +1408,12 @@
           "notNull": true,
           "default": 0
         },
+        "scored_from": {
+          "name": "scored_from",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2151,12 +2157,6 @@
         },
         "corrected_at": {
           "name": "corrected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scored_from": {
-          "name": "scored_from",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
