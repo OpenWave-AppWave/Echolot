@@ -1,0 +1,20 @@
+{
+  "cost": 0.12,
+  "result": [
+    {
+      "total_count": 1,
+      "items_count": 1,
+      "offset": 0,
+      "items": [
+        {
+          "type": "whois_domain_overview",
+          "domain": "",
+          "created_datetime": "2011-04-18 00:00:00 +00:00",
+          "changed_datetime": "2026-12-23 08:15:00 +00:00",
+          "expiration_datetime": "2027-04-18 00:00:00 +00:00",
+          "registrar": "Invented Registrar"
+        }
+      ]
+    }
+  ]
+}

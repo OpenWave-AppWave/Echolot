@@ -1,0 +1,221 @@
+import { createHash, randomUUID } from "node:crypto";
+import { setTimeout as pause } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
+import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db, withoutQueryValues } from "@/platform/db/client";
+import { appSetting, modelCall, providerError, rawResponse, site } from "@/platform/db/schema";
+import { costsOf, runCostOf } from "@/platform/providers/costs";
+import { pausedProviders, stopProvider } from "@/platform/providers/errors";
+import { TransportError } from "@/platform/providers/http";
+import { readRaw, untilStored } from "@/platform/providers/raw-answer";
+import { StepError } from "@/platform/runs/steps";
+import { current, PROVIDER } from "./connection";
+import { ANSWER_MS, postQuestion } from "./http";
+import { type Job, JOBS } from "./jobs";
+import { buildRequest, type Model } from "./request";
+import { strictSchema } from "./schema";
+import { judge, parseResult, type Verdict } from "./verdict";
+
+/**
+ * What a feature asks. The model, the privacy demands and the limits are not here: the door adds them, so that no question
+ * can go out without them. A new `promptVersion` for every change of the instructions or the schema.
+ */
+export type Question<T> = { job: Job; promptVersion: number; schema: z.ZodType<T>; instructions: string; input: string };
+/** Who asks. A step names itself and its unit, so that after a restart it gets the answer it paid for. */
+export type Asker = { siteId: string | null; signal?: AbortSignal } & ({ runStepId: string; unit: string } | { runStepId?: undefined; unit?: undefined });
+/** `result` is what the model proposed, in the demanded shape. Its text is as little to be trusted as the page it read. */
+export type Reading<T> = { callId: string; rawResponseId: string | null; result: T; model: string; modelReturned: string; promptVersion: number; answeredAt: Date; reused: boolean };
+type Call = typeof modelCall.$inferSelect;
+
+/** After this nobody holds a request any more: its process is gone. */
+const DEAD_CALL_MS = ANSWER_MS + 30_000;
+/** Requests for one question, whatever the reason; and how often it is repeated because the answer was no good. */
+const TRIES = 3;
+/** The longest wait for one question, all repetitions together. Longer ones give the worker back. */
+const PATIENCE_MS = 60_000;
+/** A provider that asks for more is asked again after this. */
+const LONGEST_RETRY_MS = 24 * 60 * 60_000;
+/** Somebody waits at the form for the tiny question. */
+const CHECK_MS = 45_000;
+const NO_GOOD = ["wrong_shape", "model_refused"];
+/** Refusals that say nothing about the question: it is asked again once their cause is gone. */
+const NOT_COUNTED = ["credits_in_flight", "key_refused", "key_limit", "guardrail_budget", "workspace_budget", "no_credits", "access_refused", "no_private_provider", "model_changed"];
+const REPEATED = ["not_sent", "too_many", "provider_error", "answer_cut", ...NO_GOOD];
+
+const troubled = (kind: StepError["kind"], code: string) => new StepError(kind, code, PROVIDER);
+
+/** What the requests made so far mean for the next one. Read from the stored rows alone, so a restart changes nothing. */
+function standing(calls: Call[], askKey: string): { answered: Call } | { attempt: number; moreRoom: boolean } {
+  if (calls.some((call) => call.askKey !== askKey)) throw troubled("final", "unit_reused");
+  const answered = calls.find(({ state }) => state === "done");
+  if (answered) return { answered };
+  if (calls.some(({ state }) => state === "sending")) throw troubled("later", "in_queue");
+  if (calls.some(({ state }) => state === "unknown")) throw troubled("unit", "outcome_unknown");
+  const counted = calls.filter(({ code }) => !NOT_COUNTED.includes(code!));
+  const last = counted.at(-1)?.code;
+  const times = (codes: string[]) => counted.filter(({ code }) => codes.includes(code!)).length;
+  if (last && (!REPEATED.includes(last) || counted.length >= TRIES || times(NO_GOOD) > 1 || times(["answer_cut"]) > 1)) throw troubled("unit", last);
+  return { attempt: calls.length + 1, moreRoom: times(["answer_cut"]) > 0 };
+}
+
+/** The key and the model of a job. Nothing is asked without them or while the provider is paused. */
+async function openDoor(job: keyof typeof JOBS) {
+  const { key, reading, writing } = await current();
+  if (!key) return stopProvider(PROVIDER, "not_connected");
+  const model = JOBS[job].model === "writing" ? (writing ?? reading) : reading;
+  if (!model) return stopProvider(PROVIDER, "model_not_chosen");
+  const paused = (await pausedProviders()).find(({ provider, code }) => provider === PROVIDER && !CAUSES.includes(code));
+  if (paused) throw troubled("provider", paused.code);
+  return { key, model };
+}
+/** Reasons that a saved setting takes away by itself. */
+const CAUSES = ["not_connected", "model_not_chosen"];
+
+/**
+ * Asks the model of the job and gives a checked result or a StepError. A passing trouble is repeated here, so no `retry`
+ * leaves this function: the run would repeat it once more.
+ */
+export async function ask<T>(question: Question<T>, asker: Asker): Promise<Reading<T>> {
+  const { job, promptVersion, schema, instructions } = question;
+  const shape = strictSchema(schema);
+  // A character PostgreSQL and some providers refuse.
+  const input = question.input.replaceAll("\0", "").toWellFormed();
+  if (input.length > JOBS[job].input) throw troubled("unit", "input_too_long");
+  const askKey = createHash("sha256").update(JSON.stringify([job, promptVersion, instructions, input, shape])).digest("base64url");
+  const unit = asker.runStepId !== undefined ? { runStepId: asker.runStepId, unit: asker.unit } : null;
+  let calls = unit ? await callsOf(unit) : [];
+  let patience = PATIENCE_MS;
+  for (;;) {
+    asker.signal?.throwIfAborted();
+    const next = standing(calls, askKey);
+    if ("answered" in next) return stored(next.answered, schema);
+    const { key, model } = await openDoor(job);
+    const held = await heldUntil();
+    if (held) {
+      const wait = held.at.getTime() - Date.now();
+      if (wait > patience) throw troubled("later", held.code);
+      patience -= Math.max(wait, 0);
+      await pause(wait, undefined, { signal: asker.signal });
+      continue;
+    }
+    const reserved = await reserve({ job, promptVersion, modelAsked: model.id, siteId: asker.siteId, ...unit, attempt: next.attempt, askKey });
+    if (!reserved) throw troubled("later", "in_queue");
+    const { call, verdict, result } = await sendCall(reserved, { key, model, shape, instructions, input, moreRoom: next.moreRoom, schema });
+    if (call.askKey === null) throw troubled("final", "site_gone");
+    // Only what is stored as an answer is given: another process may have ended the request meanwhile.
+    if (result && call.state === "done") return { ...about(call), result: result.result, reused: false };
+    if (verdict.next === "pause") {
+      const now = await openDoor(job);
+      // Otherwise the refusal is about a key or a model that somebody has replaced meanwhile.
+      if (now.key === key && isDeepStrictEqual(now.model, model)) return stopProvider(PROVIDER, verdict.code!);
+    }
+    calls = unit ? await callsOf(unit) : [...calls, call];
+  }
+}
+
+const callsOf = ({ runStepId, unit }: { runStepId: string; unit: string }) => db.select().from(modelCall).where(and(eq(modelCall.runStepId, runStepId), eq(modelCall.unit, unit))).orderBy(asc(modelCall.attempt));
+const about = (call: Call) => ({ callId: call.id, rawResponseId: call.rawResponseId, model: call.modelAsked, modelReturned: call.modelReturned!, promptVersion: call.promptVersion, answeredAt: call.settledAt! });
+
+/** The answer a unit already has. */
+async function stored<T>(call: Call, schema: z.ZodType<T>): Promise<Reading<T>> {
+  const json = await readRaw(call.rawResponseId, 50 * 1024 * 1024);
+  if (!json) throw troubled("unit", "raw_answer_gone");
+  const { answer } = judge({ httpStatus: 200, headers: {}, json }, { id: call.modelAsked, canonical: call.modelReturned! }, Infinity);
+  const result = parseResult(answer?.content ?? null, schema);
+  if (!result) throw troubled("unit", "wrong_shape");
+  return { ...about(call), result: result.result, reused: true };
+}
+
+/** Until when the provider asked everybody to wait. */
+async function heldUntil() {
+  // What an earlier key or model was told says nothing about the ones saved since.
+  const saved = sql`coalesce((select ${appSetting.updatedAt} from ${appSetting} where ${appSetting.name} = ${PROVIDER}), '-infinity')`;
+  const [row] = await db.select({ at: modelCall.retryAt, code: modelCall.code }).from(modelCall).where(and(gt(modelCall.retryAt, new Date()), gt(modelCall.createdAt, saved))).orderBy(desc(modelCall.retryAt)).limit(1);
+  return row && { at: row.at!, code: row.code! };
+}
+
+/** Stores a request before it is sent. Null when another process has just stored the same one. */
+const reserve = (values: typeof modelCall.$inferInsert) =>
+  withoutQueryValues(
+    db.transaction(async (tx) => {
+      if (values.siteId) {
+        const [found] = await tx.select({ id: site.id }).from(site).where(eq(site.id, values.siteId)).for("key share");
+        if (!found) throw troubled("final", "site_gone");
+      }
+      const [call] = await tx.insert(modelCall).values(values).onConflictDoNothing().returning();
+      return call as Call | undefined;
+    }),
+  );
+
+type Sent<T> = { key: string; model: Model; shape: object; instructions: string; input: string; moreRoom: boolean; schema: z.ZodType<T> };
+
+/** Sends one stored request and stores how it ended. The worker's stop does not cut it off: it is already paid. */
+async function sendCall<T>(reserved: Call, { key, model, shape, instructions, input, moreRoom, schema }: Sent<T>): Promise<{ call: Call; verdict: Verdict; result: { result: T } | null }> {
+  const startedAt = Date.now();
+  let verdict: Verdict;
+  let raw: { packed: Buffer; bytes: number } | undefined;
+  let result: { result: T } | null = null;
+  let statusCode: number | null = null;
+  const isCheck = reserved.job === "check";
+  const request = buildRequest({ job: reserved.job as Job, model, schema: shape, instructions, input, mark: reserved.id, moreRoom });
+  try {
+    const received = await postQuestion(key, request, isCheck ? CHECK_MS : undefined);
+    statusCode = received.httpStatus;
+    verdict = judge(received, model, request.max_tokens);
+    if (verdict.evidence) raw = received;
+    if (verdict.state === "done") {
+      result = parseResult(verdict.answer!.content, schema);
+      if (!result) verdict = { ...verdict, state: "failed", code: "wrong_shape", next: "again" };
+    }
+  } catch (error) {
+    if (!(error instanceof TransportError)) throw error;
+    verdict = !error.sent ? { state: "released", code: "not_sent", next: "wait" } : error.code === "no_answer" ? { state: "unknown", code: "outcome_unknown", next: "end" } : { state: "failed", code: error.code, next: "end" };
+  }
+  // Without a time from the provider: longer after every try, with a random part, so that not everybody comes back at once.
+  // What a key or a model that is only being tried is told holds nobody else.
+  const waitMs = verdict.next === "wait" && !isCheck ? Math.min(Math.max(verdict.retryAfterMs ?? 1000 * 2 ** Math.min(reserved.attempt, 5) * (0.5 + Math.random()), 1000), LONGEST_RETRY_MS) : null;
+  const call = await settle(reserved.id, { state: verdict.state, code: verdict.code, statusCode, retryAt: waitMs === null ? null : new Date(Date.now() + waitMs), durationMs: Date.now() - startedAt }, verdict, raw);
+  return { call, verdict, result };
+}
+
+type Ending = Partial<Pick<Call, "state" | "code" | "statusCode" | "retryAt" | "durationMs">>;
+const settle = (id: string, ending: Ending, { answer }: Partial<Verdict> = {}, raw?: { packed: Buffer; bytes: number }): Promise<Call> =>
+  untilStored(async (tx) => {
+    // The site first, as everywhere: a removal of it at the same time waits instead of blocking both.
+    await tx.execute(sql`select 1 from ${site} where id = (select site_id from ${modelCall} where ${modelCall.id} = ${id}) for key share`);
+    const [before] = await tx.select().from(modelCall).where(eq(modelCall.id, id)).for("update");
+    if (before.settledAt) return before;
+    // Nothing of a removed site is stored any more; what it cost is.
+    const removed = before.askKey === null;
+    const [kept] = raw && !removed ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: raw.packed, bytes: raw.bytes }).returning({ id: rawResponse.id }) : [];
+    const cost = answer?.cost ?? (ending.state === "released" ? 0 : null);
+    const [after] = await tx
+      .update(modelCall)
+      .set({ ...ending, modelReturned: answer?.model, provider: answer?.provider, generationId: removed ? null : answer?.id, tokensIn: answer?.tokensIn, tokensOut: answer?.tokensOut, tokensReasoning: answer?.tokensReasoning, cost: cost === null ? null : String(cost), rawResponseId: kept?.id ?? null, settledAt: new Date() })
+      .where(eq(modelCall.id, id))
+      .returning();
+    return after;
+  });
+
+export type ModelCheck = { ok: true } | { ok: false; code: string };
+
+const READY = z.object({ ok: z.literal(true) });
+/** The tiny question that proves the key, the model and the privacy demands together. Paid, asked once, and pauses nothing. */
+export async function checkModel(key: string, model: Model): Promise<ModelCheck> {
+  const reserved = await reserve({ job: "check", promptVersion: 1, modelAsked: model.id, siteId: null, attempt: 1, askKey: randomUUID() });
+  const { verdict } = await sendCall(reserved!, { key, model, shape: strictSchema(READY), instructions: "Set `ok` to true when the data is the word ready.", input: "ready", moreRoom: false, schema: READY });
+  return verdict.state === "done" ? { ok: true } : { ok: false, code: verdict.code! };
+}
+
+/** The worker's round: requests whose process died, and pauses whose cause is gone although nobody pressed anything. */
+export async function endDeadCalls(now = new Date()) {
+  const dead = await db.select({ id: modelCall.id }).from(modelCall).where(and(eq(modelCall.state, "sending"), lt(modelCall.createdAt, new Date(now.getTime() - DEAD_CALL_MS))));
+  for (const { id } of dead) await settle(id, { state: "unknown", code: "outcome_unknown" });
+  const { key, reading } = await current();
+  const gone = [key && "not_connected", key && reading && "model_not_chosen"].filter((code) => typeof code === "string");
+  if (gone.length) await db.delete(providerError).where(and(eq(providerError.provider, PROVIDER), inArray(providerError.code, gone)));
+}
+
+export const monthCosts = (now?: Date) => costsOf(modelCall, now);
+export const runCost = (runId: string) => runCostOf(modelCall, runId);

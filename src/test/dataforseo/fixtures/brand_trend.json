@@ -1,0 +1,125 @@
+{
+  "cost": 0.0203,
+  "result": [
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-01-01",
+      "total_count": 1,
+      "rank": 1,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-02-01",
+      "total_count": 2,
+      "rank": 2,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-03-01",
+      "total_count": 0,
+      "rank": 3,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-04-01",
+      "total_count": 1,
+      "rank": 4,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-05-01",
+      "total_count": 2,
+      "rank": 5,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-06-01",
+      "total_count": 0,
+      "rank": 6,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-07-01",
+      "total_count": 1,
+      "rank": 7,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-08-01",
+      "total_count": 2,
+      "rank": 8,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-09-01",
+      "total_count": 0,
+      "rank": 9,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-10-01",
+      "total_count": 1,
+      "rank": 10,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-11-01",
+      "total_count": 2,
+      "rank": 11,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    },
+    {
+      "type": "content_analysis_trends",
+      "date": "2026-12-01",
+      "total_count": 0,
+      "rank": 12,
+      "top_domains": [],
+      "connotation_types": {
+        "positive": 1
+      }
+    }
+  ]
+}

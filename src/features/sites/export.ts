@@ -1,0 +1,72 @@
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { db } from "@/platform/db/client";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, topic } from "@/platform/db/schema";
+
+const unpack = promisify(gunzip);
+const EVENTS_AT_ONCE = 5000;
+
+/** Every stored record of a site as one JSON document, in pieces, so that a year of events never sits in memory. */
+export async function* exportSite(id: string): AsyncGenerator<string> {
+  const [found] = await db.select().from(site).where(eq(site.id, id));
+  if (!found) return;
+  const all = (table: PgTable, where: SQL) => db.select(getTableColumns(table)).from(table).where(where);
+  const sets = db.select({ id: questionSet.id }).from(questionSet).where(eq(questionSet.siteId, id));
+  const runs = db.select({ id: run.id }).from(run).where(eq(run.siteId, id));
+  const steps = db.select({ id: runStep.id }).from(runStep).where(inArray(runStep.runId, runs));
+  const given = db.select({ id: answer.id }).from(answer).where(eq(answer.siteId, id));
+  const readings = db.select({ id: answerReading.id }).from(answerReading).where(eq(answerReading.siteId, id));
+  const parts: [string, PgTable, SQL][] = [
+    ["pages", page, eq(page.siteId, id)],
+    ["pageReadings", pageReading, eq(pageReading.siteId, id)],
+    ["proposals", siteProposal, eq(siteProposal.siteId, id)],
+    ["facts", fact, eq(fact.siteId, id)],
+    ["firms", firm, eq(firm.siteId, id)],
+    ["sources", siteSource, eq(siteSource.siteId, id)],
+    ["topics", topic, eq(topic.siteId, id)],
+    ["phrases", phrase, eq(phrase.siteId, id)],
+    ["questionSets", questionSet, eq(questionSet.siteId, id)],
+    ["questions", question, inArray(question.questionSetId, sets)],
+    ["plannedRuns", runPlan, eq(runPlan.siteId, id)],
+    ["runs", run, eq(run.siteId, id)],
+    ["runSteps", runStep, inArray(runStep.runId, runs)],
+    ["runResults", runResult, inArray(runResult.runStepId, steps)],
+    ["platforms", runPlatform, inArray(runPlatform.runId, runs)],
+    ["answers", answer, eq(answer.siteId, id)],
+    ["answerSources", answerSource, inArray(answerSource.answerId, given)],
+    ["answerReadings", answerReading, eq(answerReading.siteId, id)],
+    ["answerStatements", answerStatement, inArray(answerStatement.readingId, readings)],
+    ["statementDecisions", statementDecision, inArray(statementDecision.answerId, given)],
+    ["answerRulings", answerRuling, inArray(answerRuling.answerId, given)],
+    ["lookalikes", siteLookalike, eq(siteLookalike.siteId, id)],
+    ["mentionData", mentionData, inArray(mentionData.runId, runs)],
+    ["probes", siteProbe, eq(siteProbe.siteId, id)],
+    ["changes", siteChange, eq(siteChange.siteId, id)],
+    ["findings", finding, eq(finding.siteId, id)],
+    ["calls", providerCall, eq(providerCall.siteId, id)],
+    ["modelCalls", modelCall, eq(modelCall.siteId, id)],
+    ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
+  ];
+  yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
+  for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
+  yield ',"events":[';
+  for (let last = 0, first = true; ; first = false) {
+    const events = await db.select().from(runEvent).where(and(eq(runEvent.siteId, id), gt(runEvent.id, last))).orderBy(asc(runEvent.id)).limit(EVENTS_AT_ONCE);
+    if (events.length) yield (first ? "" : ",") + JSON.stringify(events).slice(1, -1);
+    if (events.length < EVENTS_AT_ONCE) break;
+    last = events.at(-1)!.id;
+  }
+  yield '],"rawAnswers":[';
+  // One at a time: a single one may take many megabytes.
+  const answers = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
+  let first = true;
+  for (const answer of answers) {
+    const [raw] = await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, answer.id));
+    if (!raw) continue;
+    yield (first ? "" : ",") + JSON.stringify({ ...answer, body: (await unpack(raw.body)).toString("utf8") });
+    first = false;
+  }
+  yield "]}\n";
+}

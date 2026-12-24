@@ -1,0 +1,100 @@
+{
+  "cost": 0.0113,
+  "result": [
+    {
+      "se_type": "google",
+      "location_code": 0,
+      "language_code": "",
+      "items_count": 1,
+      "items": [
+        {
+          "se_type": "google",
+          "keyword": "naprawa ekspresu",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": 3.2,
+            "search_volume": 90,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 90
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 90
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 90
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": null,
+            "keyword_difficulty": 21,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "commercial",
+            "foreign_intent": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,348 @@
   },
   "home": {
     "title": "No site yet",
-    "description": "This version has accounts and settings. Adding a site to measure comes in the next one."
+    "description": "Add the address of your website. The app reads it and proposes a profile of the firm for you to check.",
+    "list": "Sites",
+    "site": "Site",
+    "now": "What is happening now"
+  },
+  "runs": {
+    "states": {
+      "live": "Working",
+      "done": "Done",
+      "waiting": "Waiting",
+      "late": "Taking longer than usual",
+      "attention": "Needs you",
+      "off": "Not connected"
+    },
+    "kinds": {
+      "recognition": "site recognition",
+      "trial": "trial run",
+      "point_zero": "point zero",
+      "cycle": "next measurement",
+      "monthly": "monthly measurement",
+      "drift": "check for changes",
+      "test": "test run",
+      "questions": "collecting questions",
+      "analysis": "reading of answers"
+    },
+    "steps": {
+      "test_read": "Reading the test page",
+      "test_ask": "Asking {platform}",
+      "test_count": "Counting the test result",
+      "read_home": "Finding the pages",
+      "read_pages": "Reading the pages",
+      "read_facts": "Listing the facts",
+      "build_register": "Looking for contradictions",
+      "read_market": "Checking the market",
+      "read_suggestions": "Reading Google suggestions",
+      "read_demand": "Checking what people search for",
+      "read_questions": "Collecting questions from Google",
+      "propose_set": "Putting the set of questions together",
+      "prepare_answers": "Choosing places and models",
+      "ask_chatgpt": "Asking ChatGPT",
+      "ask_gemini": "Asking Gemini",
+      "ask_claude": "Asking Claude",
+      "ask_perplexity": "Asking Perplexity",
+      "ask_google_overview": "Asking AI Overview in Google",
+      "ask_google_ai_mode": "Asking AI Mode in Google",
+      "ask_chatgpt_memory": "Asking ChatGPT, from memory",
+      "ask_gemini_memory": "Asking Gemini, from memory",
+      "ask_claude_memory": "Asking Claude, from memory",
+      "reread_site": "Reading the website again",
+      "read_answers": "Reading the answers",
+      "type_sources": "Sorting the sources",
+      "read_mentions": "Asking the mention database",
+      "probe_site": "Checking what bots see",
+      "render_pages": "Reading the pages with and without JavaScript",
+      "judge_access": "Judging the access of bots",
+      "look_site": "Checking the website for changes",
+      "read_google": "Reading Google results",
+      "read_position": "Checking positions and links",
+      "snapshot_firms": "First picture of competitors’ websites",
+      "read_firms": "Reading data about competitors",
+      "read_listing": "Checking the listing and mentions",
+      "type_hosts": "Recognising websites in the results",
+      "visit_cited": "Visiting cited pages",
+      "judge_outside": "Judging visibility in search engines"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Bot logs"
+    },
+    "reasons": {
+      "unknown": "unknown error",
+      "step_unknown": "this version of the app does not know this step",
+      "timeout": "no answer in time",
+      "interrupted": "cut off before the end",
+      "no_units": "there was nothing to check",
+      "in_queue": "the provider is still working on it",
+      "not_sent": "the provider could not be reached",
+      "no_answer": "the provider does not answer",
+      "too_many": "the provider asks for slower requests",
+      "provider_error": "a passing error of the provider",
+      "model_timeout": "the model did not answer in time",
+      "credentials_refused": "the provider refused the login or password",
+      "account_unverified": "the account at the provider waits for verification",
+      "account_paused": "the account at the provider is paused",
+      "account_blocked": "the account at the provider is blocked",
+      "address_refused": "the provider does not allow the address of this server",
+      "no_balance": "no money left at the provider",
+      "cost_limit": "the daily spending limit set at the provider",
+      "not_connected": "the tool is not connected",
+      "module_inactive": "this module is not active at the provider",
+      "request_refused": "the provider refused the question as wrong",
+      "duplicate_limit": "too many identical questions at once",
+      "place_outdated": "the provider no longer knows this place",
+      "not_supported": "the provider has no data for this country or language",
+      "website_not_ours": "not an address of this site or of a stored firm",
+      "wrong_place": "the answer is about another place, language or device than the question",
+      "not_understood": "an answer in an unknown form",
+      "too_large": "the answer is too large",
+      "outcome_unknown": "nobody knows whether the provider took the question, so it is not asked twice",
+      "did_not_come_back": "the provider gave no result within 3 days",
+      "task_gone": "the provider no longer has this result",
+      "raw_answer_gone": "the stored answer was already removed",
+      "unit_reused": "an error of the app: two questions under one number",
+      "page_too_short": "the page has too little text",
+      "page_not_found": "no page at this address",
+      "page_too_slow": "the page did not open in time",
+      "site_gone": "the site was removed from the app",
+      "place_unconfirmed": "the answer does not say which place it is about",
+      "question_changed": "the answer is about another question",
+      "status": "an unknown status of the provider: {status}",
+      "key_refused": "the provider refused the key",
+      "key_limit": "the spending limit of the key is used up",
+      "guardrail_budget": "the budget in the rules of the account at the provider is used up",
+      "workspace_budget": "the budget of the workspace at the provider is used up",
+      "no_credits": "no credits left at the provider",
+      "credits_in_flight": "the credits are held by running requests",
+      "access_refused": "the provider refused access to this key",
+      "no_private_provider": "no provider of this model guarantees now that it keeps no content",
+      "rate_refused": "the provider will not accept this question, now or later",
+      "content_blocked": "a filter of the provider blocked the content",
+      "answer_cut": "the answer did not fit in the length limit",
+      "model_refused": "the model refused to answer, a person has to look at it",
+      "wrong_shape": "the model answered twice in a wrong form, a person has to look at it",
+      "model_changed": "a different model answered than the chosen one",
+      "input_too_long": "the text is too long to be read as a whole",
+      "model_not_chosen": "no model is chosen",
+      "model_unavailable": "this model is not on the list of available ones",
+      "models_unreadable": "the list of models cannot be read now",
+      "site_not_read": "no page could be read",
+      "market_unknown": "the type of business, the country or the language is not known yet",
+      "host_not_found": "there is no website under this name",
+      "address_not_allowed": "this address is not public",
+      "website_address_refused": "the website leads to an address the app does not open",
+      "certificate_expired": "the certificate of the website has expired",
+      "certificate_invalid": "the certificate of the website is not valid",
+      "website_unreachable": "the website does not answer",
+      "website_too_slow": "the website did not answer within 10 seconds",
+      "website_too_large": "the page is too large",
+      "website_unreadable": "the website answers in an unknown form",
+      "redirect_loop": "the website redirects without an end",
+      "reader_refused": "the website did not let our reader in",
+      "page_broken": "the page answered with an error",
+      "no_services": "the profile has no service",
+      "profile_not_confirmed": "the profile of the firm is not confirmed",
+      "empty": "the answer was empty",
+      "error_text": "an error message came instead of an answer",
+      "sign_in": "the platform asked to sign in",
+      "cut_off": "the answer was cut off",
+      "no_sources": "it searched the web but named no source",
+      "not_known": "Google announced an answer and did not give it",
+      "smoke_failed": "the first two questions gave no usable answer, so the rest was not asked",
+      "not_prepared": "the places and models could not be chosen",
+      "place_not_supported": "location not supported",
+      "language_not_supported": "language not supported",
+      "incomplete": "some of it gave nothing usable",
+      "no_answers": "there are no answers to read yet",
+      "all_typed": "the kind of every website was known already",
+      "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
+      "reading_model_changed": "the model was changed during the reading; start the reading again",
+      "not_tried": "the home page did not answer, so nothing more was asked",
+      "no_competitors": "there are no approved competitors"
+    },
+    "count": "{what}, {done} of {total}",
+    "lateFor": "{what}, {time} without a new result",
+    "because": "{what}. Reason: {reason}",
+    "dataUntil": "{what}, data until: {when}",
+    "runQueued": "In the queue: {run}",
+    "runUnderWay": "Under way: {run}",
+    "runFailed": "Did not succeed: {run}",
+    "next": "Next time: {when}, {run}",
+    "nothingPlanned": "Nothing is planned now",
+    "workerSilent": "Background work stands still, last sign: {when}",
+    "workerNever": "Background work has not started yet",
+    "again": "Run again",
+    "seeInstance": "See the instance",
+    "tellAdmin": "An administrator can repair this",
+    "sentence": "{state}: {what}",
+    "now": "now",
+    "then": "Then: {run}, {when}",
+    "quiet": "Nothing has happened yet. Every event appears here at once.",
+    "background": "In the background now",
+    "lastEvents": "Last events",
+    "events": {
+      "run_queued": "In the queue: {run}",
+      "run_started": "Started: {run}",
+      "step_started": "{what}: started",
+      "result_stored": "{what}: stored result {done} of {total}",
+      "step_done": "{what}: done, {done} of {total}",
+      "step_waiting": "{what}: waits for a person",
+      "step_failed": "{what}: did not succeed",
+      "run_done": "Finished: {run}",
+      "run_failed": "Finished with an error: {run}",
+      "site_changed": "A change on the site",
+      "result_unusable": "{what}: no usable result, still {done} of {total}"
+    },
+    "map": {
+      "label": "Where the data comes from",
+      "empty": "There is no data yet",
+      "emptyHelp": "After the first measurement you will see here where the data comes from and what is done with it.",
+      "from": "What we take",
+      "through": "What we do with it",
+      "out": "What it tells us",
+      "count": "{done} of {total}",
+      "dataUntil": "data until: {when}",
+      "ready": "Sources ready: {ready} of {all}",
+      "step": "Step {step} of {all}",
+      "finished": "Finished",
+      "notRunning": "Nothing is running now",
+      "notCounted": "No score yet",
+      "notCountedYet": "Scores appear after a measurement",
+      "sources": {
+        "site": {
+          "name": "Website",
+          "gives": "Content, prices and company data"
+        },
+        "google": {
+          "name": "Google and Maps",
+          "gives": "Positions, listing, reviews"
+        },
+        "assistants": {
+          "name": "AI assistants",
+          "gives": "What they answer and whom they cite"
+        },
+        "gsc": {
+          "name": "Search Console",
+          "gives": "What Google has in its index"
+        },
+        "bing": {
+          "name": "Bing",
+          "gives": "What Bing has in its index"
+        },
+        "ga4": {
+          "name": "Google Analytics",
+          "gives": "Visits from AI assistants"
+        },
+        "logs": {
+          "name": "Bot logs",
+          "gives": "Which bots visited the site"
+        }
+      },
+      "work": {
+        "collect": {
+          "name": "Collect",
+          "does": "We fetch data and ask the assistants"
+        },
+        "check": {
+          "name": "Check",
+          "does": "Whether bots can come in and read the website"
+        },
+        "compare": {
+          "name": "Compare",
+          "does": "Answers with the facts on your site"
+        },
+        "count": {
+          "name": "Count",
+          "does": "Points for each of the five stages"
+        }
+      },
+      "results": {
+        "index": {
+          "name": "Index",
+          "asks": "Do Google and Bing know the site?"
+        },
+        "choice": {
+          "name": "Choice",
+          "asks": "Does an assistant consider you?"
+        },
+        "fetch": {
+          "name": "Fetch",
+          "asks": "Can bots read the site?"
+        },
+        "understanding": {
+          "name": "Understanding",
+          "asks": "Is the content clear without context?"
+        },
+        "citation": {
+          "name": "Citation",
+          "asks": "Does an assistant name you in its answer?"
+        },
+        "effect": {
+          "name": "Effect",
+          "asks": "How many people come from assistants?"
+        }
+      },
+      "queuedHelp": "The map appears when the first step starts.",
+      "endedHelp": "The run ended before its first step started."
+    },
+    "overdue": "Its time has passed: {when}, {run}",
+    "goesOn": "{what}. Reason: {reason}. It goes on by itself",
+    "repeatLater": "{what}. Reason: {reason}. You can repeat it when the run ends",
+    "holds": "Held back: {results}",
+    "disconnected": "No connection since {when}. You see how things stood then.",
+    "seeTools": "See the tools",
+    "cost": "Cost of {name}, {run} ({when}): {cost}.",
+    "skipped": "{what}. Skipped: {reason}",
+    "looked": "Website checked, {changes, plural, one {# change} other {# changes}}",
+    "lookClosed": "Website checked, {closed} of {pages} pages do not open, changes: {changes}",
+    "lookedSame": "Website checked, nothing changed",
+    "lookedFirst": "Website checked for the first time, changes will show from the next time"
+  },
+  "site": {
+    "tabs": {
+      "label": "Parts of the site",
+      "overview": "Overview",
+      "data": "Where the data comes from",
+      "settings": "Settings",
+      "questions": "Questions",
+      "answers": "Answers",
+      "ai": "What AI says"
+    },
+    "businessTypes": {
+      "local_service": "local services",
+      "national_service": "services nationwide",
+      "ecommerce": "online shop",
+      "personal_brand": "personal brand"
+    },
+    "facts": {
+      "title": "Site details",
+      "about": "Address: {address}. Time zone: {timeZone}."
+    },
+    "export": {
+      "title": "Download the site's data",
+      "help": "One JSON file with everything the app stores about this site.",
+      "button": "Download the file"
+    },
+    "remove": {
+      "title": "Remove the site",
+      "help": "Removes the site from the app with its measurements and history. The website itself does not change.",
+      "button": "Remove the site",
+      "question": "Remove {address}?",
+      "body": "All measurements, events, competitors and findings of this site will be gone. This cannot be undone. To keep them, download the data first.",
+      "type": "Type {address} to confirm"
+    },
+    "gone": {
+      "title": "No such site",
+      "what": "This site is not in the app",
+      "description": "Somebody removed it or the address is incomplete.",
+      "home": "Back to the list of sites"
+    }
   },
   "toast": {
     "label": "Notifications",
@@ -185,7 +526,8 @@
       "label": "Sections of settings",
       "account": "Account",
       "team": "Team",
-      "instance": "Instance"
+      "instance": "Instance",
+      "tools": "Tools"
     },
     "account": {
       "profile": "Profile",
@@ -214,7 +556,9 @@
         "end": "End",
         "endFor": "End the session: {device}",
         "ended": "Session ended"
-      }
+      },
+      "motion": "Motion while the app works",
+      "motionHelp": "The pulsing mark and the square on the data map. Without them the words say the same."
     }
   },
   "team": {
@@ -301,7 +645,11 @@
         "role_changed": "Role changed",
         "member_deactivated": "Access removed",
         "member_reactivated": "Access restored",
-        "job_retried": "Failed job run again"
+        "job_retried": "Failed job run again",
+        "site_removed": "Site removed",
+        "tool_saved": "Tool connected",
+        "tool_removed": "Tool disconnected",
+        "tool_resumed": "Work with a tool resumed"
       }
     },
     "ownPassword": "Your Echolot password",
@@ -408,7 +756,8 @@
       "title": "Last error of each provider",
       "empty": "No provider has reported an error yet.",
       "name": "Provider",
-      "mail": "Mail server"
+      "mail": "Mail server",
+      "dataforseo": "DataForSEO"
     },
     "unknownError": "unknown error, see the worker log",
     "asOf": "Queue as of {when}."
@@ -439,13 +788,1524 @@
     "temporary_expired": "This temporary password has expired. Ask an admin for a new one.",
     "inactive": "This person has no access now. Restore it first.",
     "role_changed": "The role has changed meanwhile. Reload the page.",
+    "site_gone": "This site no longer exists.",
+    "run_under_way": "A run of this kind is already under way for this site. Wait until it ends.",
+    "run_without_steps": "This run cannot start yet: it has no steps.",
+    "test_run_refused": "The test run works only locally.",
     "job_gone": "This job is no longer failed. Reload the page.",
     "job_waiting": "The same job already waits in the queue.",
-    "queue_unavailable": "The queue does not answer. Check the worker and try again."
+    "queue_unavailable": "The queue does not answer. Check the worker and try again.",
+    "address_differs": "This is not the address of this site. Type it exactly as in the question.",
+    "run_changed": "This run changed in the meantime. Refresh the page.",
+    "pause_changed": "The reason of the pause changed in the meantime. Reload the page.",
+    "address_invalid": "This is not the address of a website. Enter for example example.com.",
+    "host_not_found": "There is no website under this name. Check the spelling.",
+    "address_not_allowed": "This address is not public, so it cannot be measured.",
+    "website_address_refused": "This website leads to an address the app does not open.",
+    "too_many_attempts": "Too many attempts. Try again in an hour.",
+    "profile_incomplete": "Fill in the brand, the country and the language. There can be up to 5 competitors.",
+    "city_unknown": "The data provider does not know this city in the chosen country. Enter the nearest larger one or leave it empty.",
+    "city_several": "There are several cities of this name. Choose the right one in the field “Which of them?”.",
+    "city_unchecked": "The city cannot be checked with the data provider now. Leave it empty or try later.",
+    "pages_elsewhere": "Enter only pages of this website, for example /offer.",
+    "pages_too_many": "Keep up to 8 pages, the home page among them.",
+    "fact_incomplete": "Fill in the fact, where it is written and the date.",
+    "fact_changed": "This fact changed in the meantime. Reload the page.",
+    "set_changed": "Somebody has changed this set meanwhile. Refresh the page.",
+    "set_breaks_rules": "The set does not keep the rules yet. Correct what is on the list.",
+    "question_empty": "Write the question in words.",
+    "topic_gone": "This question is no longer in the bank. Refresh the page.",
+    "profile_not_confirmed": "First check and save the profile of the firm.",
+    "paste_too_long": "Paste at most 500 questions and 50,000 characters at once.",
+    "bank_full": "The bank is full, it holds 3,000 questions.",
+    "input_invalid": "This could not be saved. Reload the page and try again.",
+    "statement_changed": "This statement has changed in the meantime. Reload the page.",
+    "answer_gone": "This answer is gone. Reload the page.",
+    "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
+    "lookalikes_full": "The list is full: it holds 50 entries.",
+    "run_not_needed": "The website was checked a moment ago."
   },
   "notFound": {
     "title": "There is no such page",
     "description": "The address is wrong or the page was removed.",
     "home": "Go to the start page"
+  },
+  "replaceable": {
+    "change": "Change",
+    "changeFor": "Change: {name}",
+    "cancel": "Cancel"
+  },
+  "flow": {
+    "live": "working",
+    "done": "done",
+    "waiting": "waiting",
+    "late": "Taking longer than usual",
+    "attention": "needs you",
+    "off": "not connected",
+    "points": "{points} of 3",
+    "feeds": "<b>{name}</b> gives data to: {names}.",
+    "restsOn": "<b>{name}</b> rests on: {names}.",
+    "hint": "Point at a source or a result to see the way the data goes."
+  },
+  "metrics": {
+    "provider_balance": {
+      "name": "Account balance",
+      "what": "What is left on the DataForSEO account, in US dollars."
+    },
+    "provider_cost": {
+      "name": "Cost this month",
+      "what": "The sum of what the provider charged for each call since the start of the month. For information: Echolot itself never stops work because of cost."
+    },
+    "provider_run_cost": {
+      "name": "Cost of a run",
+      "what": "The sum of what the provider charged for the calls of one run."
+    },
+    "provider_calls": {
+      "name": "Calls",
+      "what": "The number of calls that were sent, also those without an answer."
+    },
+    "key_limit_left": {
+      "name": "Left on the key",
+      "what": "What this key may still spend, in US dollars. It is not the balance of the account at OpenRouter."
+    },
+    "model_price_in": {
+      "name": "Price of reading",
+      "what": "US dollars for a million tokens that the model reads, at the dearest provider that keeps no content."
+    },
+    "model_price_out": {
+      "name": "Price of writing",
+      "what": "US dollars for a million tokens that the model writes, at the dearest provider that keeps no content."
+    },
+    "pages_read": {
+      "name": "Pages read",
+      "what": "How many of the chosen pages could be read in the last reading."
+    },
+    "home_words": {
+      "name": "Words on the home page",
+      "what": "How many words show without JavaScript and with it. Most bots of assistants see only the first."
+    },
+    "facts": {
+      "name": "Facts",
+      "what": "Different statements in the register that hold now."
+    },
+    "contradictions": {
+      "name": "Contradictions",
+      "what": "Places where the website gives two versions of one thing."
+    },
+    "firm_searches": {
+      "name": "Searches with this firm",
+      "what": "In how many searches for the services the firm was among the first ten in Google, of those that answered."
+    },
+    "firm_maps": {
+      "name": "Maps with this firm",
+      "what": "In how many of those searches the firm was in the map."
+    },
+    "firm_phrases": {
+      "name": "Shared phrases",
+      "what": "For how many phrases Google shows both websites, by DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Rating of the listing",
+      "what": "The average of ratings in Google, out of 5."
+    },
+    "set_questions": {
+      "name": "Questions in a group",
+      "what": "How many questions of the set belong to this group."
+    },
+    "bank_questions": {
+      "name": "Question bank",
+      "what": "How many different customer questions the app knows. Two forms of one question count once."
+    },
+    "phrase_demand": {
+      "name": "Searches a month",
+      "what": "The monthly median of the last year in the whole country (at most 12 and at least 6 months), from Google Ads. One unusual month does not change it."
+    },
+    "ai_demand": {
+      "name": "Questions to assistants a month",
+      "what": "Questions to assistants are an estimate of DataForSEO made from questions in Google, not a number measured at the assistants."
+    },
+    "answers_collected": {
+      "name": "Answers collected",
+      "what": "Answers that can be used, out of all that were asked for. A question asked three times counts three times. When Google shows no answer, that counts too. A broken answer does not count and never means that the firm is absent."
+    },
+    "answers_read": {
+      "name": "Answers read",
+      "what": "How many usable answers the chosen model has read. Unread ones are in no figure."
+    },
+    "brand_presence": {
+      "name": "Firm described",
+      "what": "Answers to questions about the firm in which the assistant says something about it. “I do not know this firm” does not count."
+    },
+    "buying_presence": {
+      "name": "Firm in buying answers",
+      "what": "Answers to buying questions that name your firm. Answers in which it is unclear who is meant stand apart."
+    },
+    "answers_recommended": {
+      "name": "Recommendations",
+      "what": "Answers to buying questions that offer your firm as a choice. A mere mention or a warning does not count."
+    },
+    "answers_first": {
+      "name": "First place",
+      "what": "Answers to buying questions in which your firm is the first one recommended."
+    },
+    "share_of_voice": {
+      "name": "Share of recommendations",
+      "what": "Recommendations of your firm out of those of your firm and the saved competitors, in buying questions only. Without competitors in the profile there is nothing to compare with."
+    },
+    "own_cited": {
+      "name": "Your website as a source",
+      "what": "Answers that name your website as a source. A page that was found but not named does not count."
+    },
+    "facts_correct": {
+      "name": "Correct facts",
+      "what": "Statements about your firm that agree with the register of facts. Statements about another firm, or with nothing to compare them with, do not count."
+    },
+    "titles_fresh": {
+      "name": "Titles up to date",
+      "what": "How many of the cited titles of your pages match today’s. An old title means that the assistant knows an older version of the page."
+    },
+    "models_remember": {
+      "name": "Models that know the firm",
+      "what": "How many models describe the firm from memory, without searching the web."
+    },
+    "answers_vacant": {
+      "name": "Nobody recommended",
+      "what": "Answers to buying questions that recommend no firm. That place is still free."
+    },
+    "answers_noise": {
+      "name": "Spread between repetitions",
+      "what": "The highest result minus the lowest among the three repetitions of point zero. A later change within it is not a change."
+    },
+    "domain_answers": {
+      "name": "Answers with this source",
+      "what": "How many answers to buying questions name this domain as a source."
+    },
+    "database_mentions": {
+      "name": "Mentions in the database",
+      "what": "How many answers in the DataForSEO database hold these words. The database counts words, so it cannot tell whether your firm is meant."
+    },
+    "domain_named": {
+      "name": "Your firm with this source",
+      "what": "How many of the answers with this domain among their sources name your firm."
+    },
+    "own_found": {
+      "name": "Website found but not named",
+      "what": "Answers for which the assistant found your website but did not name it as a source."
+    },
+    "page_words": {
+      "name": "Words on a page",
+      "what": "How many words there are without JavaScript, and how many with it."
+    },
+    "page_size": {
+      "name": "Size of a page",
+      "what": "Size of the HTML code before it is packed. Google reads the first 2 MB."
+    },
+    "phrases_high": {
+      "name": "Phrases in the first five or on the map",
+      "what": "How many of the chosen phrases show the firm in the first five results of Google or on the map."
+    },
+    "listing_reviews": {
+      "name": "Reviews in Google",
+      "what": "Number of reviews of the listing next to the median of other listings of its category nearby."
+    },
+    "phrases_estimated": {
+      "name": "Phrases in the first ten, an estimate",
+      "what": "For how many phrases the whole domain stands in the first ten, according to the DataForSEO database."
+    },
+    "linking_domains": {
+      "name": "Linking domains",
+      "what": "Domains whose link passes its value on and that do not look like spam."
+    },
+    "brand_mentions": {
+      "name": "Mentions of the firm",
+      "what": "How many texts in the DataForSEO database hold the name of the firm. It may include other firms with this name."
+    }
+  },
+  "tools": {
+    "title": "Connect the tools",
+    "intro": "Echolot works with these tools. You connect them once, for all sites.",
+    "skip": "Skip for now",
+    "skipHelp": "You can connect it later in the settings.",
+    "goOn": "Go to the app",
+    "adminOnly": "An admin can connect it.",
+    "save": "Check and save",
+    "saved": "Saved. The connection works",
+    "notSaved": "Not saved: {reason}.",
+    "ownPasswordHelp": "You are connecting a paid account, so we check that it is you.",
+    "remove": "Disconnect",
+    "removeTitle": "Disconnect {name}?",
+    "removed": "{name} disconnected",
+    "works": "Works.",
+    "savedBy": "Connected by {name}, {date}.",
+    "savedAt": "Connected {date}.",
+    "paused": "Work with this tool has been stopped since {when}. Reason: {reason}.",
+    "notNow": "The check failed just now: {reason}.",
+    "lastError": "Last error, {when}: {reason}.",
+    "resume": "Resume",
+    "resumeFor": "Resume work: {name}",
+    "resumed": "Work resumed",
+    "asOf": "As of {when}",
+    "balanceUnknown": "no data: the provider has not given it yet",
+    "costs": "Cost of {name}",
+    "since": "since {date}.",
+    "incomplete": "The amount is incomplete: at least one cost is not known.",
+    "noCosts": "No calls yet this month.",
+    "site": "Site",
+    "cost": "Cost",
+    "noSite": "No site or a removed site",
+    "dataforseo": {
+      "name": "DataForSEO",
+      "purpose": "Google and Bing results, AI assistant answers and keyword data.",
+      "missing": "Not connected. Without it Echolot cannot measure positions or answers of assistants.",
+      "where": "The API login and password are on the page <link>API Access at DataForSEO</link>. It is not the password you sign in to their website with.",
+      "login": "API login",
+      "loginHelp": "Usually your email address at DataForSEO.",
+      "password": "API password",
+      "passwordHelp": "Stored encrypted and never shown.",
+      "empty": "The balance is empty. Top up the account at DataForSEO.",
+      "removeBody": "The login and password are removed from the app, and measurements that need them will wait. Stored results stay.",
+      "fromServer": "The login and password are set on the server.",
+      "unreadable": "The stored login and password cannot be read: the encryption key changed.",
+      "fixOnServer": "Correct the login and password on the server."
+    },
+    "checking": "Checking the connection…",
+    "typeAgain": "Enter the details again.",
+    "notResumed": "Not resumed: {reason}.",
+    "noData": "no data",
+    "partly": "(incomplete)",
+    "notChecked": "The connection was not checked now: too many checks in a minute.",
+    "notSavedModel": "Not saved. Model {model}: {reason}.",
+    "removeFor": "Disconnect: {name}",
+    "openrouter": {
+      "name": "OpenRouter",
+      "purpose": "The language model that reads pages and answers and prepares proposals. Code computes every number and score.",
+      "missing": "Not connected. Without it Echolot cannot recognise the firm on a site or read the answers of assistants.",
+      "where": "Create the key on the page <link>API Keys at OpenRouter</link>. Set a spending limit on it right away.",
+      "key": "API key",
+      "keyHelp": "Stored encrypted and never shown.",
+      "keyKept": "Leave it empty if the key stays the same.",
+      "reading": "Model for reading",
+      "readingHelp": "Reads pages and answers. In the list: the highest price in US dollars per million tokens, reading / writing.",
+      "writing": "Model for writing",
+      "writingHelp": "Writes drafts, for example of articles.",
+      "same": "The same as for reading",
+      "choose": "Choose a model",
+      "search": "Search models",
+      "listUnreadable": "The list of models cannot be loaded now. Reload the page in a few minutes.",
+      "modelPrice": "{name}. Per million tokens, up to {in} for reading and {out} for writing.",
+      "noModel": "No model is chosen, so work with this tool waits.",
+      "modelGone": "Model {model} is no longer on the list.",
+      "modelLeaves": "Model {model} is available until {date}.",
+      "noLimit": "no limit",
+      "setLimit": "This key may spend everything on the account. <link>Set a limit on it at OpenRouter</link>.",
+      "limitUnknown": "no data: the key was not checked just now",
+      "empty": "The limit of the key is used up.",
+      "removeBody": "The key is removed from the app, and work that needs the model will wait. The chosen models and stored results stay.",
+      "fromServer": "The key is set on the server.",
+      "unreadable": "The stored key cannot be read: the encryption key changed.",
+      "fixOnServer": "Correct the key on the server.",
+      "loadingList": "Loading the list of models…",
+      "chooseAnother": "Choose another.",
+      "mayAll": "This key may spend everything on the account.",
+      "advice": {
+        "key_limit": "<link>Raise the limit of the key at OpenRouter</link>.",
+        "guardrail_budget": "Raise the budget at OpenRouter.",
+        "workspace_budget": "Raise the budget at OpenRouter.",
+        "no_credits": "Top up the account at OpenRouter.",
+        "access_refused": "<link>Check the permissions of the key at OpenRouter</link> or enter another key.",
+        "no_private_provider": "Choose another model or resume later.",
+        "model_changed": "Save the model again or choose another."
+      }
+    },
+    "saving": "Checking…"
+  },
+  "addSite": {
+    "title": "Add a site",
+    "step": "Step {number} of {of}: give the address of your website.",
+    "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now.",
+    "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong.",
+    "stepQuestions": "Step {number} of {of}: put together the questions your customers ask.",
+    "saved": "The profile is saved. You can change it in the settings of the site.",
+    "address": "Address of the website",
+    "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en.",
+    "button": "Read the website",
+    "starting": "Starting to read the website",
+    "expect": "Usually up to 2 minutes. You can close this tab and come back later.",
+    "recognise": "Read the website",
+    "recogniseAgain": "Read the website again",
+    "goOn": "Finish the profile",
+    "unfinished": "The profile waits to be checked",
+    "questions": "Next: questions",
+    "seeNext": "See the next step",
+    "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google.",
+    "stepAudit": "Step {number} of {of}: the questions are approved, the zero audit is left.",
+    "audit": "Next: zero audit",
+    "auditWhy": "This version of the app does not do the zero audit yet."
+  },
+  "reading": {
+    "title": "What was read",
+    "when": "As of {when}",
+    "notes": "Notes",
+    "redirected": "{from} leads to {to}. The app uses the second one.",
+    "refused": "The website did not let our reader in. It may treat the bots of AI assistants the same way. Fill in the profile yourself, everything else goes on.",
+    "homeProblem": "The home page could not be read: {reason}. Fill in the profile yourself.",
+    "certificate": "A browser warns about this website: {reason}.",
+    "scripted": "Pages that are empty until JavaScript runs: {pages}. Most bots of AI assistants do not run it, so they read nothing there.",
+    "unread": "Pages read: {read} of {all}. Not read: {pages}.",
+    "noListing": "The database of Google listings has no firm with the address {host}. A listing without the website may still exist.",
+    "sharedName": "For “{name}” Google does not show this website among the first ten. It shows: {others}.",
+    "cities": "The website names other cities too: {cities}. Choose the one most customers come from.",
+    "noCity": "The website names no city, so the market is the whole country.",
+    "pages": "Pages",
+    "pagesRead": "{read} of {all} read",
+    "words": "Words on the home page",
+    "homeWords": "{plain, number} without JavaScript, {js, number} with it",
+    "register": "Facts about the firm",
+    "registerCount": "{facts, number}, contradictions: {contradictions, number}",
+    "age": "Domain registered",
+    "ageUnknown": "No data: the provider does not know the date",
+    "technologies": "What the website runs on",
+    "noTechnologies": "No data: the provider recognised no technology",
+    "listing": "Google listings with this address",
+    "rating": "rated {rating, number} ({votes, number} reviews)",
+    "ratingOnly": "rated {rating, number}, number of reviews: no data",
+    "before": "{value} (as of {when})"
+  },
+  "profile": {
+    "who": "The firm",
+    "market": "Market",
+    "website": "Website",
+    "brand": "Brand",
+    "brandVariants": "Other ways to write the brand",
+    "brandVariantsHelp": "One per line. They tell the app that an assistant speaks about you.",
+    "businessType": "Type of business",
+    "services": "Services or products",
+    "servicesHelp": "The most important first, one per line.",
+    "country": "Country of the customers",
+    "language": "Language of the website",
+    "city": "City",
+    "cityHelp": "Leave it empty when customers are all over the country.",
+    "whichCity": "Which of them?",
+    "pages": "Pages that are read",
+    "pagesHelp": "Up to 8, one per line: the home page, the offer, about, pricing, one post.",
+    "platform": "What the website is built with",
+    "platforms": {
+      "nextjs": "Next.js",
+      "wordpress": "WordPress",
+      "other": "something else"
+    },
+    "voice": "How the website speaks of the firm",
+    "voices": {
+      "i": "I",
+      "we": "we",
+      "neutral": "neither"
+    },
+    "gender": "Grammatical gender",
+    "genders": {
+      "feminine": "feminine",
+      "masculine": "masculine"
+    },
+    "unknown": "not known",
+    "firms": "Competitors",
+    "firmsHelp": "Firms that Google shows for your services. Keep up to 5, none is fine too.",
+    "noFirms": "Google showed no other firms. Searches checked: {count}. Portals and directories are left out.",
+    "firmsNotRead": "Competitors have not been checked yet. That needs the type of business, the country, the language and the services.",
+    "reasons": {
+      "searches": "Among the first ten in Google: {count} of {asked} searches",
+      "maps": "In the maps: {count} of {asked}",
+      "phrases": "Phrases shared with your website: {count, number}",
+      "unknown": "No stored reason"
+    },
+    "required": {
+      "brand": "Enter the brand.",
+      "country": "Choose the country.",
+      "language": "Choose the language."
+    },
+    "confirm": "Save the profile",
+    "saved": "The profile is saved",
+    "savedOtherMarket": "The profile is saved without new competitors: they were checked for another market. Read the website again.",
+    "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one."
+  },
+  "register": {
+    "panel": "Facts about the firm",
+    "panelHelp": "Prices, times, people and numbers from the website. The answers of assistants are compared with them.",
+    "open": "See the facts ({count, number})",
+    "title": "Facts: {count, number}",
+    "help": "Each fact has its sentence from the website or the date of the owner's answer.",
+    "empty": "There are no facts yet",
+    "emptyHelp": "They appear once the website has been read. You can also add them below.",
+    "fact": "Fact",
+    "source": "From",
+    "state": "State",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Not confirmed",
+    "confirm": "The owner confirms",
+    "confirmFor": "The owner confirms: {name}",
+    "close": "No longer true",
+    "closeFor": "No longer true: {name}",
+    "confirmedToast": "The fact is confirmed",
+    "closedToast": "The fact went to the history",
+    "newTab": "opens in a new tab",
+    "quote": "“{quote}”",
+    "dataToo": "Also in the structured data",
+    "dataNot": "Not in the structured data",
+    "dataNotRead": "The structured data was not read",
+    "sources": {
+      "site": "website",
+      "owner": "Owner: {reference}, {date}",
+      "document": "Document: {reference}, {date}"
+    },
+    "types": {
+      "name": "name",
+      "person": "person",
+      "address": "address",
+      "phone": "phone",
+      "email": "email",
+      "hours": "hours",
+      "service": "service",
+      "price": "price",
+      "timeline": "time",
+      "number": "number",
+      "differentiator": "what sets it apart",
+      "not_done": "what the firm does not do",
+      "client": "client",
+      "education": "education",
+      "event": "event"
+    },
+    "contradictions": "Contradictions: {count, number}",
+    "contradictionsHelp": "An assistant may give any of these versions. Correct them on the website or ask the owner.",
+    "differs": "Differs",
+    "toCheck": "To check",
+    "inData": "in the structured data of the page",
+    "codes": {
+      "price_differs": "Two prices: {subject}",
+      "price_to_check": "Two prices, and one does not say its terms: {subject}",
+      "time_differs": "Two different times: {subject}",
+      "hours_differ": "Two versions of the opening hours",
+      "name_differs": "Two ways to write the name",
+      "phone_differs": "Two different phone numbers",
+      "data_price_differs": "One price in the text, another in the structured data: {subject}",
+      "data_phone_differs": "One phone number in the text, another in the structured data",
+      "confirmed_fact_gone": "A confirmed fact is gone from the website"
+    },
+    "add": "Add a fact",
+    "addHelp": "What the owner answered or what a document says. Such a fact is confirmed at once.",
+    "addButton": "Add the fact",
+    "added": "The fact is added",
+    "form": {
+      "type": "Kind",
+      "subject": "What it is about",
+      "subjectHelp": "For example the name of a service. It can be empty.",
+      "value": "Fact",
+      "source": "From",
+      "owner": "the owner's answer",
+      "document": "a document",
+      "reference": "Where it is written",
+      "referenceHelp": "For example: an email from the owner or the name of the document.",
+      "sourceDate": "Date",
+      "dateLater": "Enter today or an earlier date."
+    },
+    "alsoOn": "Also on: {pages}",
+    "notNow": "(this place was not checked this time)"
+  },
+  "owner": {
+    "title": "Questions to the owner",
+    "help": "Copy and send them. The app sends nothing.",
+    "list": "List of questions",
+    "copy": "Copy the questions",
+    "intro": "Questions about {host}. Where the website already says something, it is under the question.",
+    "siteSays": "The website says: {values}. Is that right?",
+    "notFound": "It is not on the pages that were read ({count}).",
+    "notChecked": "Not known whether the website says it: {read} of {all} pages were read.",
+    "questions": {
+      "name": "What is the full name of the firm, and how should it be written? Who is the face of the firm?",
+      "services": "Which services or products do you offer, the most important for the firm first?",
+      "prices": "What does each service cost: from and to, with or without tax, and what does it depend on?",
+      "time": "How long does a quote take, how long the work, and how many rounds of corrections are there?",
+      "area": "Where does the firm work: in which cities and regions, and what is done remotely?",
+      "difference": "What does the firm do differently from its competitors? Please give an example from your work.",
+      "refusals": "Which work does the firm not take?",
+      "clients": "Which customers may be named with their consent, and in what role: directly or through an agency?",
+      "education": "Which education, certificates, talks and publications may be given? Please add links.",
+      "contact": "What are the contact details, the opening hours and the time to answer?",
+      "reviews": "Which reviews may be quoted: with the full name or without?",
+      "profiles": "Which profiles on the web belong to the firm?",
+      "process": "How does the work go step by step, from the first talk to the end?",
+      "terms": "What are the terms: advance payment, guarantee, contract, cancelling?"
+    },
+    "more": "The website gives {count, number} more; they are in the register of facts.",
+    "missing": "Not on the pages that were read: {what}."
+  },
+  "questions": {
+    "title": "Customers' questions",
+    "intro": "The app checks what people search for and ask about your services, and proposes 15 to 20 questions. We will ask the assistants these questions in every measurement.",
+    "collect": "Collect questions",
+    "collectAgain": "Collect questions again",
+    "starting": "Starting to collect questions",
+    "expect": "Usually up to 3 minutes. You can close this tab and come back later.",
+    "cost": "These are paid reads in DataForSEO and one question to the language model. The cost is in the settings of the tools.",
+    "noServices": "First add the services in the settings of the site. The questions are made from them.",
+    "toSettings": "Open settings",
+    "draft": "Version {version, number}: to approve",
+    "approved": "Version {version, number}: approved {when}",
+    "draftHelp": "Edit the questions so that they sound like a customer. Each one shows where it comes from.",
+    "approvedHelp": "We ask these questions in every measurement. They cannot be changed, so that results can be compared.",
+    "versions": "Changing the questions makes version {next, number}. Results of versions {version, number} and {next, number} are not compared.",
+    "patterns": "The app made these questions from patterns, because the language model did not answer or is not connected. Correct the wording or collect the questions again.",
+    "baskets": {
+      "brand": "About the firm",
+      "buying": "Buying",
+      "informational": "Informational"
+    },
+    "basketHelp": {
+      "brand": "With the firm's name. They check what the assistant knows about it.",
+      "buying": "The customer looks for a firm and does not know yours. Without the firm's name.",
+      "informational": "The customer wants to know something before buying."
+    },
+    "basketCount": "{name}: {count, number} (should be {least, number} to {most, number})",
+    "basketEmpty": "There are no questions in this group yet",
+    "textOf": "Question {code}",
+    "kindOf": "Group of question {code}",
+    "remove": "Remove",
+    "removeOf": "Remove question {code}",
+    "add": "Add a question",
+    "addTo": "Add a question: {name}",
+    "serviceOf": "Service in question {code}",
+    "noService": "no particular service",
+    "sources": {
+      "phrase": "Google phrase: {text}",
+      "people_also_ask": "Question from Google: {text}",
+      "autocomplete": "Google suggestion: {text}",
+      "profile": "From the firm's profile: {text}",
+      "customer": "Question from a customer: {text}",
+      "team": "Added by the team"
+    },
+    "demand": "Searches a month, {country}: {median, number}. The median of {months, number} months, Google Ads, read {when}",
+    "odd": "Unusual month: {months}. It does not raise the median.",
+    "noDemand": "not enough data on the number of searches",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "unsaved": "You have unsaved changes.",
+    "approve": "Approve the questions",
+    "approvedToast": "Questions approved",
+    "approveHelp": "Approving saves this version for good. It does not measure anything yet.",
+    "undo": "Discard unsaved changes",
+    "newVersion": "Change the questions",
+    "drop": "Discard version {version, number}",
+    "dropped": "The previous version stays in use",
+    "toFix": "To correct before approval: {count, number}",
+    "good": "Good to know",
+    "rules": {
+      "size": "Questions: {count, number}. There should be 15 to 20.",
+      "share": "{name}: {count, number}. There should be {least, number} to {most, number}.",
+      "too_long": "{code}: the question is over 500 characters, the assistant will not take it.",
+      "empty": "{code}: the question is empty.",
+      "twice": "{code} asks the same as {what}.",
+      "brand_in_buying": "{code} has the firm's name in it. Such a result says nothing, because the assistant got the answer in the question.",
+      "no_brand": "{code} is in the group “About the firm” and does not name the firm.",
+      "price": "Questions about price: {count, number}. At least 2 are needed.",
+      "comparison": "No question compares the firm with a competitor. You can add competitors in the settings of the site.",
+      "service": "No question is about the service: {what}.",
+      "maybe_brand": "{code}: one of the words may be the firm's name. Check that it is a common word.",
+      "personal": "{code}: the question has an e-mail address or a phone number in it. Remove it.",
+      "rival_in_buying": "{code} has a competitor's name in it. The assistant would get it in the question, and the result would say nothing."
+    },
+    "bank": "Question bank: {count, number}",
+    "bankHelp": "All questions that were found or added. Those outside the set will help with the content of the website.",
+    "bankEmpty": "The bank is empty",
+    "bankEmptyHelp": "Questions from Google and those you paste below will appear here.",
+    "bankMore": "Show more ({count, number})",
+    "subjectOf": "Subject of the question: {question}",
+    "subjects": {
+      "price": "price",
+      "problems": "problems",
+      "comparisons": "comparison",
+      "reviews": "reviews",
+      "lists": "ranking",
+      "other": "other"
+    },
+    "use": "Add to the set",
+    "useOf": "Add to the set: {question}",
+    "used": "In the set",
+    "paste": "Paste questions from customers",
+    "pasteHelp": "One per line, for example from e-mails and calls. Without names, addresses and phone numbers.",
+    "pasteLabel": "Questions from customers",
+    "pasteButton": "Add to the bank",
+    "pasted": "Added: {added, number}. Already there: {known, number}.",
+    "refused": {
+      "personal": "Line {line, number}: it has an e-mail address or a phone number. Remove it and add the question again.",
+      "too_long": "Line {line, number}: the question is too long."
+    },
+    "searched": "What customers search for",
+    "phrase": "Phrase",
+    "aiStates": {
+      "no_data": "no data",
+      "not_supported": "the provider has no data for this country",
+      "not_read": "not checked"
+    },
+    "noVolume": "DataForSEO does not have enough data on searches for these services in this country. The questions were made from what people ask in Google and from the firm's profile.",
+    "demandOf": "{phrase}, searches a month, {country}: {median, number}. The median of {months, number} months, Google Ads, read {when}",
+    "ready": "The set keeps all the rules.",
+    "approval": "Approval of the set",
+    "dropQuestion": "Discard version {version, number}?",
+    "dropBody": "The changes of this version will be gone. Version {before, number} stays in use.",
+    "leaveQuestion": "Leave without saving?",
+    "leaveBody": "Unsaved changes to the questions will be lost.",
+    "leave": "Leave without saving",
+    "held": "Collecting questions is on hold. The reason is above, next to the state of the site.",
+    "failed": "The questions could not be collected",
+    "failedHelp": "The reason is above, next to the state of the site. You can try again.",
+    "basketTotal": "{name}: {count, number}",
+    "asOf": "As of {when}.",
+    "againTitle": "New reads",
+    "again": {
+      "replace": "A new proposal will replace the questions you see above.",
+      "keep": "New questions will go to the bank. The set you are working on will not change.",
+      "version": "A proposal of version {next, number} will be made. The approved version will not change."
+    }
+  },
+  "answers": {
+    "title": "No answers yet",
+    "help": "Here you will read what the assistants answered to the approved questions, word for word and with their sources. The answers appear after the first measurement.",
+    "run": "{kind}, {when}",
+    "version": "Question set version {version}.",
+    "starting": "Preparing the questions",
+    "expect": "Some platforms answer after minutes, others after hours. You can close this page.",
+    "held": "The measurement waits. The reason is above, next to the state of the site.",
+    "platforms": "Platforms",
+    "list": "Answers",
+    "listHelp": "The newest first.",
+    "filter": "Platform",
+    "all": "All platforms",
+    "none": "No answers here yet.",
+    "more": "Show more",
+    "read": "Read the answer: {question}, {platform}",
+    "readShort": "Read",
+    "collected": "{done} of {total} answers",
+    "overviewNone": "{count, plural, one {Google showed no answer # time} other {Google showed no answer # times}}",
+    "missing": "{count, plural, one {# answer missing} other {# answers missing}}",
+    "waiting": "{count, plural, one {# still to come} other {# still to come}}",
+    "missingOne": "{question}: {reason}",
+    "notAsked": "Not asked: {reason}",
+    "noReason": "it was not collected",
+    "origin": {
+      "app": "The real app",
+      "model": "The maker's model asked directly; the app may answer differently",
+      "search": "Google Search on a phone"
+    },
+    "state": {
+      "none": "Google shows no answer",
+      "error": "Broken, not counted: {reason}"
+    },
+    "basis": {
+      "searched": "With sources from the web",
+      "memory": "From memory, without sources",
+      "unnamed": "Searched the web, names no source"
+    },
+    "second": "asked again after a broken answer",
+    "answeredAt": "Answered",
+    "place": "Asked from",
+    "country": "whole country: {country}",
+    "noPlace": "No place: the model did not search",
+    "language": "Language of the question",
+    "model": "Model",
+    "modelUnknown": "It did not say",
+    "cost": "Cost",
+    "text": "The answer, word for word",
+    "noText": "No text came back.",
+    "cited": "Sources it names ({count, number})",
+    "found": "Pages it only found ({count, number})",
+    "searches": "What it searched for",
+    "businesses": "Local firms it showed",
+    "rating": "{value, number} from {votes, number} reviews",
+    "platform": {
+      "chatgpt": "ChatGPT",
+      "gemini": "Gemini",
+      "claude": "Claude",
+      "perplexity": "Perplexity",
+      "google_overview": "AI Overview in Google",
+      "google_ai_mode": "AI Mode in Google",
+      "chatgpt_memory": "ChatGPT, from memory",
+      "gemini_memory": "Gemini, from memory",
+      "claude_memory": "Claude, from memory"
+    },
+    "asking": "Asking the assistants",
+    "noneEnded": "No answers came. The reason is above, under Platforms.",
+    "some": "{done} of {total} answers collected. Incomplete: {platforms}.",
+    "allCollected": "All {total} answers collected.",
+    "stopped": "The measurement stopped before its end.",
+    "time": "answer {repetition} of {times}",
+    "noMemory": "Perplexity always searches the web, so it has no answer from memory."
+  },
+  "analysis": {
+    "emptyTitle": "There is nothing to read yet",
+    "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
+    "noAnswers": "No usable answer has arrived yet.",
+    "notReadAll": "The answers are collected, but nobody has read them yet.",
+    "readOf": "{done} of {total} answers read.",
+    "readFailed": "Could not be read: {count}. Reason: {reasons}.",
+    "readMissing": "Unread: {count}.",
+    "readBy": "Read by {model}, instructions {version}.",
+    "domainsTyped": "Every cited source has its kind.",
+    "domainsUntyped": "Sources of an unknown kind: {count}.",
+    "noReference": "This is a single measurement. There will be something to compare it with after the next one.",
+    "read": "Read the answers",
+    "readAgain": "Read again",
+    "readStarted": "The reading has started",
+    "figures": "Figures",
+    "figuresHelp": "Answers with a web search and answers from a model’s memory are counted separately, because they change at a different pace.",
+    "searched": "With a web search",
+    "memory": "From memory",
+    "fraction": "{hits} of {of}",
+    "decidedOf": "of these confirmed by a person: {count}",
+    "noise": "spread between repetitions: {points} pp",
+    "value": {
+      "few": "Too little data: no buying question has three read answers yet",
+      "none": "No data: there is nothing to count",
+      "apart": "Does not apply"
+    },
+    "table": "Questions and platforms",
+    "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a result to see what was read.",
+    "tableMemory": "From the models’ memory",
+    "tableMemoryHelp": "The same models without a web search. They are asked about the firm only.",
+    "question": "Question",
+    "cell": {
+      "notAsked": "not asked",
+      "noResult": "no result",
+      "noData": "no data",
+      "noAnswer": "Google shows no answer",
+      "missing": "missing: {count}",
+      "unread": "unread: {count}",
+      "refused": "refused: {count}",
+      "uncertain": "unclear who is meant: {count}",
+      "memory": "without a web search: {count}",
+      "none": "no answer in Google: {count}"
+    },
+    "answerNumber": "answer {number}",
+    "wholeAnswer": "The whole answer and its sources",
+    "notRead": "This answer could not be read: {reason}. It is in no figure.",
+    "notReadYet": "Nobody has read this answer yet. It is in no figure.",
+    "standing": {
+      "ours": "Speaks of your firm",
+      "unknown": "Says that it does not know your firm",
+      "collision": "Speaks of another firm with a similar name",
+      "uncertain": "Unclear whether your firm is meant",
+      "absent": "Your firm is not in it",
+      "refused": "The assistant refused to answer"
+    },
+    "says": {
+      "recommended": "Recommends it.",
+      "described": "Describes it but does not recommend it.",
+      "named": "Only names it.",
+      "place": "Place {place} of {of}.",
+      "cited": "Names your website as a source.",
+      "found": "Found your website but did not name it as a source.",
+      "notCited": "Does not name your website as a source.",
+      "nobody": "Recommends nobody."
+    },
+    "quoted": "“{quote}”",
+    "offers": "Recommended firms ({count}):",
+    "statements": "What it says about the firm and prices",
+    "registerSays": "In the register: {value}",
+    "kinds": {
+      "rating": "rating",
+      "reviews": "number of reviews"
+    },
+    "choices": {
+      "correct": "Correct",
+      "stale": "Out of date",
+      "incomplete": "Incomplete",
+      "invented": "Not on the pages that were read",
+      "collision": "About another firm",
+      "market": "Market price",
+      "other_firm": "Another firm’s price"
+    },
+    "unchecked": {
+      "no_listing": "There is no listing to compare with.",
+      "page_changed": "Your page changed or did not open.",
+      "other_service": "It is unclear which service this price is for."
+    },
+    "proposal": "Proposed by the app",
+    "decidedBy": "Decided by {name}, {when}",
+    "agree": "Agree",
+    "agreeWith": "Agree: {about}",
+    "change": "Change verdict",
+    "changeOf": "Change verdict: {about}",
+    "takeBack": "Undo",
+    "takeBackOf": "Undo the decision: {about}",
+    "decided": "Saved",
+    "isUs": "This is my firm",
+    "isUsIn": "This is my firm: {about}",
+    "isNotUs": "This is another firm",
+    "isNotUsIn": "This is another firm: {about}",
+    "ruledUs": "A person confirmed that this is your firm.",
+    "ruledNotUs": "A person confirmed that this is another firm.",
+    "claims": "Facts to check",
+    "claimsHelp": "What the assistants say about the firm next to the register of facts. The app proposes a verdict and you confirm or change it. The most urgent come first.",
+    "noClaims": "No answer that was read states a fact about your firm.",
+    "claimsMore": "Others: {count}. They will appear as you decide the ones above.",
+    "saidIn": "Answers: {count} ({platforms})",
+    "vacant": "Free places",
+    "vacantHelp": "Buying questions in which at least one answer recommends nobody. Those with the most room come first.",
+    "sources": "Where the answers come from",
+    "sourcesHelp": "You can correct the kind of a source.",
+    "noSources": "No answer to a buying question names a source.",
+    "ownCited": "Your website is a source of {cited} of {of} buying answers.",
+    "ownFound": "In others the assistant found it but did not name it: {count}.",
+    "inAnswers": "answers: {count}",
+    "namedIn": "your firm in {hits} of {of}",
+    "rival": "Competitor: {name}",
+    "untyped": "Unknown kind",
+    "typeOf": "Kind of source: {host}",
+    "domainsMore": "Other sources: {count}.",
+    "types": {
+      "listing": "Listing or map",
+      "price_page": "Price page",
+      "ranking": "Ranking",
+      "directory": "Directory",
+      "reviews": "Reviews",
+      "guide": "Guide or article",
+      "forum": "Forum",
+      "portfolio": "Portfolio or social media",
+      "competitor": "Another firm"
+    },
+    "database": "Mention database",
+    "databaseHelp": "Separate data that is in none of the figures above. Country: {country}, as of {when}.",
+    "databases": {
+      "google": "AI Overview in Google",
+      "chat_gpt": "ChatGPT"
+    },
+    "parts": {
+      "named": "“{about}”, {platform}",
+      "compared": "Next to competitors, {platform}",
+      "sources": "Sources for “{about}”, {platform}",
+      "search_results": "Pages found for “{about}”, {platform}"
+    },
+    "partState": {
+      "empty": "The database has nothing on this.",
+      "not_supported": "The database does not cover this country or language."
+    },
+    "names": "Is it really your firm?",
+    "namesHelp": "See which words in the answers were taken for your name, and list the firms it must not be confused with.",
+    "toNames": "Check the names",
+    "back": "Back to the results",
+    "found": "The name in the answers",
+    "foundHelp": "First the answers in which it is unclear who is meant. Your decision changes the figures at once.",
+    "foundEmpty": "No answer holds the firm’s name",
+    "foundEmptyHelp": "If the firm is also known by another name, add it in the settings of the site.",
+    "why": {
+      "named": "Taken for your name.",
+      "not_us": "Left out: it is on the list “not to be confused with”.",
+      "other_case": "Left out: written in lower case, so it is an ordinary word.",
+      "no_context": "Left out: it may be an ordinary word, and neither the city nor a service stands near it."
+    },
+    "lookalikes": "Not to be confused with",
+    "lookalikesHelp": "Firms with a similar name. They stop counting at once in every stored answer.",
+    "lookalikeKind": "What you enter",
+    "lookalikeKinds": {
+      "words": "name",
+      "host": "website"
+    },
+    "lookalikeValue": {
+      "words": "Full name of the other firm",
+      "host": "Address of its website"
+    },
+    "lookalikeHelp": {
+      "words": "For example the name with its city, as it stands in the answers.",
+      "host": "For example example.com."
+    },
+    "lookalikeAdd": "Add to the list",
+    "lookalikeAdded": "Added",
+    "lookalikeDrop": "Remove",
+    "lookalikeDropOf": "Remove from the list: {value}",
+    "lookalikeDropped": "Removed from the list",
+    "notOurs": "Not about your firm",
+    "toCheck": "To check",
+    "nameOnly": "The name matches, but no city, service or website stands near it to confirm it."
+  },
+  "audit": {
+    "title": "Can bots read the website?",
+    "measured": "Measured: {when}, {run}.",
+    "empty": "No result yet",
+    "emptyHelp": "After a measurement you will see here whether the bots of the assistants can come in, and what they read.",
+    "verdict": {
+      "works": "Works",
+      "partial": "Partial",
+      "gap": "Gap",
+      "needs_access": "Needs access",
+      "none": "Not checked"
+    },
+    "lead": {
+      "works": "Nothing was seen that stops bots. Only the server logs can confirm that.",
+      "partial": "Something important needs fixing. Start with: “{first}”.",
+      "gap": "The assistants do not get the content of this website, or may not use it. The main obstacle: “{first}”.",
+      "needs_access": "The website did not let our probe in, not even as a browser. Whether it lets bots in, only the logs of the server or the panel of the firewall can show.",
+      "none": "Not enough data for a verdict. What could not be checked is on the list below."
+    },
+    "state": {
+      "good": "No remarks",
+      "wrong": "To fix",
+      "maybe": "To confirm",
+      "access": "Needs access",
+      "unknown": "Not checked",
+      "note": "Noted"
+    },
+    "strength": {
+      "strong": "Importance: high",
+      "medium": "Importance: medium",
+      "cheap": "Noted only"
+    },
+    "checksTitle": "Checks",
+    "checksHelp": "The most important ones are on top. Open a check to see the evidence.",
+    "check": "Check",
+    "outcome": "Outcome",
+    "where": "Where",
+    "wholeSite": "the whole website",
+    "onPages": "{count, plural, one {# page} other {# pages}}",
+    "nothingWrong": "No check found anything to fix.",
+    "showAll": "Show the other checks: {count}",
+    "showLess": "Show only what needs attention",
+    "pagesTitle": "Pages",
+    "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
+    "page": "Page",
+    "wordsPlain": "Words without JavaScript",
+    "wordsJs": "Words with JavaScript",
+    "noData": "no data",
+    "botsTitle": "Bots",
+    "botsHelp": "What robots.txt tells them, and how the server answers our probe when it asks for the home page under their name. From another place the answer may differ. “No block seen” does not prove that the real bot gets in.",
+    "bot": "Bot",
+    "role": {
+      "training": "trains models",
+      "search": "builds a search index",
+      "visit": "comes when a person asks"
+    },
+    "allowed": "may come in",
+    "banned": "banned",
+    "rulesUnknown": "not known",
+    "rulesColumn": "robots.txt",
+    "answerColumn": "Server response",
+    "noBlock": "no block seen",
+    "refusedWith": "refused, code {status}",
+    "challenged": "asked to prove it is human",
+    "answeredWith": "code {status}",
+    "notCheckedTitle": "What was not checked",
+    "notCheckedHelp": "No result does not mean that all is well.",
+    "always": {
+      "other_pages": "Pages that were not chosen for the study.",
+      "previews": "Test copies under other domains, for example previews at the hosting provider.",
+      "amounts": "Amounts on the other pages: with and without JavaScript they are compared on one."
+    },
+    "missing": {
+      "logs": "The logs of the server are needed.",
+      "cloudflare": "Access to the Cloudflare panel is needed.",
+      "bing": "Bing Webmaster Tools are needed.",
+      "backlinks": "The links module of the DataForSEO account is needed."
+    },
+    "changesTitle": "Changes on the website",
+    "changesHelp": "The last ten the app noticed.",
+    "changed": {
+      "title": "The title changed: {page}",
+      "description": "The description changed: {page}",
+      "canonical": "The canonical address changed: {page}",
+      "price": "The amounts changed: {page}"
+    },
+    "before": "Before",
+    "after": "Now",
+    "nothing": "none",
+    "settledTitle": "What would confirm it",
+    "settledBy": {
+      "another_measurement": "The next measurement.",
+      "browser_without_scripts": "Opening the page in a browser with JavaScript switched off.",
+      "rich_results_test": "The Rich Results Test of Google.",
+      "project_settings": "The settings of the Next.js project.",
+      "opening_it": "Opening the address: whether it is a working copy or a product of its own.",
+      "owner_answer": "The owner's answer: whether the second firm is somebody else.",
+      "google_maps": "A look at Google Maps by name and address.",
+      "whole_sitemap": "A look through all pages: there may be one already.",
+      "owner_says": "An answer from the owner."
+    },
+    "seen": "What was seen",
+    "details": {
+      "status": "Response code",
+      "bots": "Which bots",
+      "rules": "Rules",
+      "places": "Places that saw it",
+      "of": "Whom the ban is for",
+      "files": "Addresses",
+      "count": "How many",
+      "headings": "Missing headings",
+      "amounts": "Missing amounts",
+      "words": "Words without JavaScript",
+      "all": "Words with JavaScript",
+      "kilobytes": "Largest size",
+      "blocked": "Ban for Google-Extended",
+      "statuses": "Response codes",
+      "hops": "Redirects in order",
+      "bingbot": "Bingbot gets them in the head",
+      "mainAt": "The main text begins after",
+      "titles": "Title shown and title of today",
+      "gone": "Words that are no longer on the page",
+      "compared": "Titles compared",
+      "platforms": "Who cites it",
+      "answers": "Answers with this address",
+      "inGoogle": "Results in Google, an estimate",
+      "inSitemap": "Addresses in the sitemap",
+      "inBing": "Website seen in this reading",
+      "chosen": "Phrases chosen",
+      "read": "Phrases read",
+      "ten": "In the first ten or on the map",
+      "hit": "In the first five or on the map",
+      "phrases": "Phrases",
+      "judged": "Phrases that could be judged",
+      "kinds": "What prevails there",
+      "alike": "Listings with this name",
+      "onMapOnly": "Seen in Google, not in the database",
+      "listings": "Listings",
+      "missing": "What is missing",
+      "reviews": "Reviews",
+      "median": "Median of others",
+      "counted": "Listings in the median",
+      "withoutCount": "Listings without a review count",
+      "radius": "Radius",
+      "fields": "What differs",
+      "inListing": "In the listing",
+      "inRegister": "In the approved facts",
+      "inData": "In the structured data",
+      "hosts": "Websites",
+      "unlisted": "Profiles the website does not name",
+      "unsure": "Profiles to confirm",
+      "first10": "Phrases in the first ten",
+      "phrasesKnown": "All known phrases",
+      "known": "DataForSEO database",
+      "mentions": "Mentions",
+      "mixed": "May include other firms with this name",
+      "domains": "Linking domains",
+      "domainsAtLeast": "Linking domains, at least"
+    },
+    "yes": "yes",
+    "no": "no",
+    "everybody": "all bots",
+    "evidence": "Evidence",
+    "noEvidence": "No single stored answer stands behind this result.",
+    "tool": {
+      "read_website": "Our own probe",
+      "page_visit": "The DataForSEO reader from another place",
+      "google_results": "Google results, DataForSEO",
+      "bing_results": "Bing results, DataForSEO",
+      "site_rank": "DataForSEO database of positions",
+      "phrase_gap": "DataForSEO database of positions",
+      "links_domains": "DataForSEO database of links",
+      "links_places": "DataForSEO database of links",
+      "listings": "DataForSEO database of listings",
+      "brand_mentions": "DataForSEO database of texts"
+    },
+    "evidenceTool": "Source",
+    "evidenceAt": "When",
+    "evidenceAddress": "Address we asked for",
+    "evidenceAgent": "Under which name",
+    "browser": "a browser",
+    "kilobytes": "{size, number} kB",
+    "pageSheet": {
+      "about": "As of {when}",
+      "answer": "Server response",
+      "unread": "Could not be read: {reason}.",
+      "leads": "Leads to",
+      "title": "Title",
+      "description": "Description",
+      "canonical": "Canonical address",
+      "robots": "Robots tags",
+      "noRobots": "no bans",
+      "headings": "Page structure",
+      "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
+      "types": "Structured data",
+      "words": "Words in the HTML our probe fetched",
+      "amounts": "Amounts without JavaScript",
+      "size": "Size of the HTML",
+      "markdown": "Version in Markdown",
+      "headers": "HTTP headers",
+      "noHeaders": "The server sent none of the headers we look for.",
+      "remarks": "Remarks on this page",
+      "noRemarks": "No check has a remark on this page."
+    },
+    "checks": {
+      "robots_unreadable": {
+        "name": "The robots.txt file",
+        "what": "A bot starts with this file. When the server answers it with an error, the crawlers of Google and the assistants take it that they may go nowhere."
+      },
+      "robots_blocks_bot": {
+        "name": "Rules for bots in robots.txt",
+        "what": "A bot with a group of its own in the file reads only that group and skips the rules for everybody. Remove the ban from its group if it is to read the website."
+      },
+      "bot_refused": {
+        "name": "Bots refused",
+        "what": "A browser gets in, and the same address under the name of a bot gets a refusal or is asked to prove that it is human. A firewall or a CDN usually does it. Let the bots of the assistants in there."
+      },
+      "real_bot_access": {
+        "name": "Visits by real bots",
+        "what": "An answer under a borrowed name of a bot only says that no block was seen. A firewall knows bots by their address, so only the logs of the server prove access."
+      },
+      "cloudflare_training": {
+        "name": "Bot blocking in Cloudflare",
+        "what": "The website stands behind Cloudflare. Whether the block of training bots is on can be seen only in its panel. Such a block also stops the crawlers of Google and Bing."
+      },
+      "noindex": {
+        "name": "Hidden from search results (noindex)",
+        "what": "A noindex in the code or in a header takes the page out of the search engines, and that is where the assistants search. Remove it from the pages that are to sell."
+      },
+      "snippet_blocked": {
+        "name": "Ban on quoting",
+        "what": "The website forbids showing parts of its text (nosnippet), so an AI answer cannot rest on it."
+      },
+      "page_empty": {
+        "name": "An empty page without JavaScript",
+        "what": "Without running scripts there is almost nothing on the page. Most bots of the assistants run no scripts. The content has to be in the HTML the server sends."
+      },
+      "same_everywhere": {
+        "name": "The same page under every address",
+        "what": "Without scripts every page has the same title and canonical address, and a part of the content is gone. A bot sees one page instead of many."
+      },
+      "content_needs_js": {
+        "name": "Content that needs JavaScript",
+        "what": "These headings or amounts are not in the HTML the server sends, so most bots of the assistants will not see them."
+      },
+      "fewer_words": {
+        "name": "Less text without JavaScript",
+        "what": "Without scripts there are over 10% fewer words, and all the headings are there. It can be content, or for example a cookie notice."
+      },
+      "title": {
+        "name": "Titles of the pages",
+        "what": "Every page needs a title of its own. By it a search engine and an assistant know what the page is about."
+      },
+      "description": {
+        "name": "Descriptions of the pages",
+        "what": "Every page should have a description of its own in the code. Google and Bing often show it under the title."
+      },
+      "canonical": {
+        "name": "Canonical addresses",
+        "what": "The canonical address says where a page really stands. Each page should have one, and each a different one."
+      },
+      "canonical_differs": {
+        "name": "The canonical address points elsewhere",
+        "what": "The page itself says that its proper address is another one. A search engine then shows that one and skips this one."
+      },
+      "sitemap_missing": {
+        "name": "The sitemap",
+        "what": "The sitemap.xml file gives search engines the list of pages. Without it new and deeply hidden pages reach them later."
+      },
+      "sitemap_unlisted": {
+        "name": "The sitemap in robots.txt",
+        "what": "A “Sitemap:” line in robots.txt shows the sitemap to every bot, also to one nobody submitted it to."
+      },
+      "sitemap_route_missing": {
+        "name": "Pages missing from the sitemap",
+        "what": "These studied pages are not in the sitemap, and they should be."
+      },
+      "hreflang_missing": {
+        "name": "Links between languages",
+        "what": "The website has several languages, and its pages do not name their counterparts (hreflang). A customer may get the wrong language."
+      },
+      "soft_404": {
+        "name": "The answer to an address that does not exist",
+        "what": "Under a made-up address the server should answer with 404 or 410. Another code misleads a search engine: it collects empty pages."
+      },
+      "no_https": {
+        "name": "Redirect to HTTPS",
+        "what": "An address that starts with http:// should lead straight to https://."
+      },
+      "redirect_chain": {
+        "name": "Redirects",
+        "what": "An old address should lead to the new one in one permanent redirect (301 or 308). With several in a row or a temporary one a bot may not reach the end."
+      },
+      "two_addresses": {
+        "name": "The address with www and without",
+        "what": "Both should end at one address. Otherwise the website exists twice."
+      },
+      "resources_blocked": {
+        "name": "Blocked scripts, styles and images",
+        "what": "The robots.txt file forbids Google or Bing to fetch files the page is made of, so they see it in pieces."
+      },
+      "html_size": {
+        "name": "Size of the page",
+        "what": "Google reads the first 2 MB of the code of a page and does not see the rest. The remark appears from 1.5 MB."
+      },
+      "wp_noindex_everywhere": {
+        "name": "WordPress: website hidden from search engines",
+        "what": "The ban stands on every studied page. In WordPress one box in Settings, under Reading, switches it on, and it is often forgotten after the website is built."
+      },
+      "wp_two_firms": {
+        "name": "WordPress: two descriptions of the firm",
+        "what": "The structured data describe two firms. Often two plugins describe the same firm separately; then keep one. If the other is a client or a parent company, all is well."
+      },
+      "wp_sitemap_noise": {
+        "name": "WordPress: needless addresses in the sitemap",
+        "what": "The sitemap leads to files, tags, attachments, redirects or banned pages. Switch those types off in the SEO plugin."
+      },
+      "wp_consent_wall": {
+        "name": "WordPress: content behind a consent notice",
+        "what": "Without consent to cookies there is almost no text on the page. A bot does not click consent."
+      },
+      "next_metadata_in_body": {
+        "name": "Next.js: the title outside the head",
+        "what": "GPTBot gets the title, the description or the canonical address in the body of the page and not in the head. The htmlLimitedBots setting replaces the default list of bots, so put the bots of the assistants there together with that list."
+      },
+      "next_internal_host": {
+        "name": "Next.js: a development address in the code",
+        "what": "The code gives search engines an address of a developer's computer or of a preview. Usually the metadataBase setting is missing."
+      },
+      "test_copy": {
+        "name": "A test copy in Google",
+        "what": "Google shows an address that looks like a working copy of the website. Such a copy competes with the real one. Close it with a password."
+      },
+      "google_extended": {
+        "name": "Google-Extended in robots.txt",
+        "what": "This rule decides about training Gemini and about its answers outside Search. It affects neither AI Overview, nor AI Mode, nor the result of this stage."
+      },
+      "llms": {
+        "name": "The llms.txt files",
+        "what": "An extra that no large assistant has confirmed as a source. It is noted, not judged."
+      },
+      "markdown": {
+        "name": "Pages in Markdown",
+        "what": "An extra for tools that read plain text. It is noted, not judged."
+      },
+      "page_status": {
+        "name": "Pages that do not open",
+        "what": "A page should answer with code 200. With another one a bot gets no content, and after a while a search engine drops the address."
+      },
+      "data_by_script": {
+        "name": "Structured data in the HTML",
+        "what": "Structured data should be in the HTML the server sends. If Tag Manager adds them, bots without JavaScript do not see them."
+      },
+      "google_missing": {
+        "name": "The website in Google",
+        "what": "We searched for the address and for the name of the firm, alone and with a service. When Google does not show the website, neither will some of the assistants. Check it in Google Search Console."
+      },
+      "google_title_old": {
+        "name": "Titles in Google",
+        "what": "Google shows a title with words that are no longer on the page, so it holds an older version. Ask for it to be indexed again in Google Search Console. A title that Google made of words from today’s page is no flaw."
+      },
+      "cited_title_old": {
+        "name": "Titles at the assistants",
+        "what": "An assistant gives a title with words that are no longer on the page. It uses an older version of the website."
+      },
+      "cited_gone": {
+        "name": "Cited pages that are gone",
+        "what": "Assistants send customers to these addresses, and the server says that the page is gone. Redirect each for good to the page about the same thing."
+      },
+      "cited_unlisted": {
+        "name": "Cited pages outside the sitemap",
+        "what": "Assistants cite these pages, and the sitemap does not name them. Add them."
+      },
+      "index_size": {
+        "name": "Number of results in Google",
+        "what": "Google gives an estimate. A difference from the sitemap does not prove that a page is missing."
+      },
+      "bing_current": {
+        "name": "The website in Bing",
+        "what": "Some assistants use Bing. Only Bing Webmaster Tools show this reliably, so without them this stage is never said to work."
+      },
+      "bing_seen": {
+        "name": "Reading from Bing",
+        "what": "A reading through DataForSEO, not verified on this market. It proves nothing either way and changes no verdict."
+      },
+      "phrases_low": {
+        "name": "Places for the phrases that matter",
+        "what": "Assistants take their candidates from search results and from the map. The firm should be in the first five or on the map for at least half of the chosen phrases."
+      },
+      "page_type_mismatch": {
+        "name": "The kind of page Google looks for",
+        "what": "For these phrases the first ten are mostly pages of a kind that this website lacks. An offer alone will not get there: a page of that kind is needed, or a place in those rankings and directories."
+      },
+      "listing_missing": {
+        "name": "Listing of the firm",
+        "what": "Without a listing the firm cannot be on the map, and assistants take local firms from the map. Create it in Google Business Profile. A listing of another firm with the same name is not taken for ours."
+      },
+      "listing_twice": {
+        "name": "Doubled listing",
+        "what": "Two listings at one address split the reviews. Merge them in Google Business Profile. Two different addresses are branches, and that is fine."
+      },
+      "listing_fields": {
+        "name": "Fields of the listing",
+        "what": "Fill in what is empty. It tells Google which questions the firm fits."
+      },
+      "reviews_below_median": {
+        "name": "Number of reviews",
+        "what": "The firm has fewer reviews than half of the other listings of this category nearby. Ask every customer for a review after the service."
+      },
+      "contact_differs": {
+        "name": "Different details of the firm",
+        "what": "The listing, the approved facts and the data on the website say different things. Decide which is true and correct the others."
+      },
+      "contact_spelling": {
+        "name": "How the details are written",
+        "what": "The details are the same, only written differently. It can be tidied up in passing."
+      },
+      "name_collision": {
+        "name": "Other firms with this name",
+        "what": "By the name alone Google shows other firms too. An assistant may mix them up, so the name should stand next to the city and the service. If it is another firm, add it to the names not to be confused."
+      },
+      "profiles_unlisted": {
+        "name": "Profiles of the firm in the structured data",
+        "what": "The website should name its own profiles in the structured data (sameAs). It tells an assistant that they are one firm."
+      },
+      "labs_visibility": {
+        "name": "Visibility according to the database",
+        "what": "An estimate by DataForSEO for the whole domain. The database may not know a young or small website, so what the live results showed stands beside it."
+      },
+      "phrase_gap": {
+        "name": "Phrases of the competitors",
+        "what": "For these phrases a competitor can be seen and this website cannot. They feed the plan of content and are no task of their own."
+      },
+      "mentions": {
+        "name": "Mentions of the firm",
+        "what": "Texts with the name of the firm in the DataForSEO database. When other firms have this name, the number includes them."
+      },
+      "links": {
+        "name": "Links from other websites",
+        "what": "We count domains whose link passes its value on and that do not look like spam. This is information: it does not change the verdict, so accounts with and without the links module can be compared."
+      },
+      "link_places": {
+        "name": "Places that link to competitors",
+        "what": "These websites link to two competitors or more and not to this one. They feed the plan of links and are no task of their own."
+      }
+    },
+    "passed": "We did not find this problem. What we looked for:",
+    "open": "It is not known whether this applies here. What we looked for:",
+    "home": "Home page (/)",
+    "homeProblem": "Home page: {reason}.",
+    "gate": {
+      "passed": "Strict test: passed",
+      "failed": "Strict test: not passed",
+      "open": "Strict test: not known yet",
+      "enters": "Nothing seen keeps bots out",
+      "opens": "Every studied page opens",
+      "same": "As many words, headings and amounts without JavaScript",
+      "agrees": "The facts on the website agree",
+      "yes": "yes",
+      "no": "no",
+      "met": "met",
+      "unmet": "not met"
+    },
+    "index": {
+      "title": "Do search engines hold today’s website?",
+      "lead": {
+        "works": "Google and Bing show today’s titles.",
+        "partial": "Search engines hold the website, but not everything agrees. Start with: “{first}”.",
+        "gap": "Google did not show this website, neither by its address nor by the name of the firm.",
+        "needs_access": "Google shows today’s website. Some assistants use Bing, though, and only Bing Webmaster Tools show what it holds."
+      },
+      "always": {
+        "unseen": "Pages that Google did not show in this reading. That does not prove it lacks them.",
+        "capped": "Own addresses beyond the first 100 that assistants and Google lead to."
+      }
+    },
+    "candidate": {
+      "title": "Is the firm among those that assistants choose from?",
+      "lead": {
+        "works": "The firm stands high where customers look for such services.",
+        "partial": "The firm can be seen, but something weakens it. Start with: “{first}”.",
+        "gap": "The firm cannot be seen where customers look for such services. The main obstacle: “{first}”."
+      },
+      "readOf": "{read} of {all} were read.",
+      "median": "Median {median}, counted from {count, plural, one {# other listing} other {# other listings}} nearby.",
+      "medianPart": "Median not known: there are more listings than could be read.",
+      "medianFew": "Median not known. Other listings with a review count: {count}, and 5 are needed.",
+      "medianNone": "Median not known.",
+      "estimate": "An estimate by DataForSEO, {when}.",
+      "unknownToLabs": "The DataForSEO database does not know this domain. That is not a zero: see the table below.",
+      "inactive": "Not active on this DataForSEO account.",
+      "always": {
+        "listing": "Posts, photos, priced services, dates of reviews and replies in the listing.",
+        "profiles": "Profiles of the firm that Google did not show by its name."
+      },
+      "readFew": "{read} of {all} were read. A verdict needs {fewest}."
+    },
+    "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
+    "of": "{count} of {all}",
+    "atLeast": "at least {count, number}",
+    "kilometres": "{size, number} km",
+    "phrase": {
+      "title": "Phrases that customers type",
+      "help": "Google on a phone, {place}, {when}. One reading: places change from day to day.",
+      "none": "There are no phrases to check yet. They come from the approved set of questions.",
+      "phrase": "Phrase",
+      "place": "Place",
+      "map": "On the map",
+      "overview": "AI Overview",
+      "overviewOurs": "cites this website",
+      "overviewOthers": "without this website, sources: {count}",
+      "main": "What fills the first ten",
+      "mixed": "different pages",
+      "about": "Google on a phone, {when}",
+      "unread": "This phrase could not be read.",
+      "ourPage": "This firm’s page in the results",
+      "inMap": "Firms on the map",
+      "noOverview": "Google showed no AI Overview.",
+      "noSources": "There is an AI Overview, but without sources.",
+      "questions": "People also ask",
+      "first": "The first ten",
+      "firstHelp": "The kind of a website can be corrected. The change holds for the whole domain, for other sites too.",
+      "ours": "this website",
+      "rival": "competitor",
+      "unknownKind": "kind not known",
+      "noSourcesShort": "without sources",
+      "domainKind": "Kind of the whole domain"
+    },
+    "range": {
+      "1-3": "1–3",
+      "4-10": "4–10",
+      "11-20": "11–20",
+      "beyond": "21+ or not found"
+    },
+    "resultKinds": {
+      "offer": "offer of a firm",
+      "pricing": "price list",
+      "article": "article",
+      "list": "ranking or directory",
+      "marketplace": "marketplace",
+      "reviews": "reviews",
+      "forum": "forum",
+      "social": "social media"
+    },
+    "listing": {
+      "title": "Listing in Google",
+      "help": "From the DataForSEO database of listings, {when}. It may be behind Google.",
+      "none": "The database has no listing of this firm."
+    },
+    "listingFields": {
+      "name": "Name",
+      "category": "Category",
+      "address": "Address",
+      "phone": "Phone",
+      "website": "Website",
+      "hours": "Opening hours",
+      "description": "Description"
+    },
+    "estimates": {
+      "title": "Estimates, links and mentions",
+      "help": "Figures from the DataForSEO databases, not measured by Echolot.",
+      "ranges": "Phrases in Google",
+      "rangesValue": "places 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
+      "traffic": "Visits from Google in the last month with data",
+      "noMentions": "the database knows none",
+      "links": "Links",
+      "gained": "New linking domains since {since}",
+      "lost": "Lost linking domains since {since}",
+      "rank": "Strength of the domain, up to 100",
+      "spam": "Spam score, the lower the better",
+      "anchors": "Most common link texts",
+      "noAnchor": "no text",
+      "pictures": "A first picture of the website is stored for {count} of {all} competitors.",
+      "strongest": "Pages with the most phrases in the first ten",
+      "tone": "Tone of the mentions",
+      "toneValue": "good: {positive, number}, neutral: {neutral, number}, bad: {negative, number}",
+      "trend": "New mentions in the last months",
+      "films": "Films on YouTube: {service}"
+    },
+    "evidenceAsked": "What was asked",
+    "evidenceDevice": "Device",
+    "mobile": "phone",
+    "desktop": "computer",
+    "nothingFound": "Among the checks that were made, nothing needs correcting."
   }
 }

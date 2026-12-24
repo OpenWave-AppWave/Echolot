@@ -1,0 +1,50 @@
+{
+  "cost": 0.002,
+  "result": [
+    {
+      "keyword": "",
+      "type": "organic",
+      "se_domain": "youtube.com",
+      "location_code": 0,
+      "language_code": "",
+      "check_url": "https://www.youtube.com/",
+      "datetime": "",
+      "spell": null,
+      "item_types": [
+        "youtube_video"
+      ],
+      "se_results_count": 2,
+      "items_count": 2,
+      "items": [
+        {
+          "type": "youtube_video",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "block_rank": 1,
+          "title": "Jak odkamienić ekspres",
+          "url": "https://www.youtube.com/watch?v=invented1",
+          "video_id": "invented1",
+          "channel_name": "Kawa w domu",
+          "channel_url": "https://www.youtube.com/@invented1",
+          "views_count": 41000,
+          "publication_date": "2 years ago",
+          "timestamp": "2024-12-01 00:00:00 +00:00"
+        },
+        {
+          "type": "youtube_video",
+          "rank_group": 2,
+          "rank_absolute": 2,
+          "block_rank": 2,
+          "title": "Naprawa ekspresu krok po kroku",
+          "url": "https://www.youtube.com/watch?v=invented2",
+          "video_id": "invented2",
+          "channel_name": "Rywal",
+          "channel_url": "https://www.youtube.com/@invented2",
+          "views_count": 900,
+          "publication_date": "2 years ago",
+          "timestamp": "2024-12-01 00:00:00 +00:00"
+        }
+      ]
+    }
+  ]
+}

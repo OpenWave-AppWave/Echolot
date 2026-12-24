@@ -1,0 +1,298 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
+import { answerAs, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
+
+// A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
+// nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
+
+export const FAKE_LOGIN = { login: "tests@example.com", password: "invented-password-1" };
+
+/** How it misbehaves. Set with `POST /control`; `once` gives it to the next request that is not free only. */
+export type Behaviour = {
+  /** Orders stay in the queue. */
+  hold?: boolean;
+  /** A status for the whole request (`top`) or for each task, and what it charged. */
+  code?: { status: number; at: "top" | "task"; cost?: number };
+  /** Fields of the result that come back changed, or left out when undefined is written as null. */
+  result?: Record<string, unknown>;
+  /** The connection breaks after the request was taken, or it never answers. */
+  breaks?: "after" | "silent";
+  /** The body as it is, or packed, instead of JSON. */
+  raw?: { status: number; text: string } | { zerosMb: number };
+  redirect?: string;
+  slowMs?: number;
+  /** The same for the free questions: the balance and the lists of tasks. */
+  slowFreeMs?: number;
+  once?: boolean;
+  /** Only requests with this in their path. */
+  of?: string;
+  /** The list of tasks does not show tags, or nothing at all. */
+  list?: "no_tags" | "empty" | "fails";
+};
+type Task = { id: string; tag?: string; endpoint: string; data: Record<string, unknown>; cost: number; at: number; collected: boolean };
+
+/** The names of the client's list; a test checks that each has a fixture. */
+const PATHS: Record<string, string> = {
+  "serp/google/organic": "google_results",
+  "serp/google/locations": "google_places",
+  "serp/bing/organic": "bing_results",
+  // The longer one first: a path belongs to the first that it starts with.
+  "ai_optimization/chat_gpt/llm_scraper/locations": "chatgpt_places",
+  "ai_optimization/chat_gpt/llm_scraper/languages": "chatgpt_languages",
+  "ai_optimization/chat_gpt/llm_scraper": "chatgpt_answer",
+  "ai_optimization/chat_gpt/llm_responses/models": "chatgpt_models",
+  "ai_optimization/chat_gpt/llm_responses": "chatgpt_model",
+  "ai_optimization/gemini/llm_scraper/locations": "gemini_places",
+  "ai_optimization/gemini/llm_scraper/languages": "gemini_languages",
+  "ai_optimization/gemini/llm_scraper": "gemini_answer",
+  "ai_optimization/gemini/llm_responses/models": "gemini_models",
+  "ai_optimization/gemini/llm_responses": "gemini_model",
+  "ai_optimization/claude/llm_responses/models": "claude_models",
+  "ai_optimization/claude/llm_responses": "claude_model",
+  "ai_optimization/perplexity/llm_responses/models": "perplexity_models",
+  "ai_optimization/perplexity/llm_responses": "perplexity_model",
+  "serp/google/ai_mode/languages": "ai_mode_languages",
+  "serp/google/ai_mode": "google_ai_mode",
+  "ai_optimization/llm_mentions/search_mentions": "mentions",
+  "ai_optimization/llm_mentions/locations_and_languages": "mentions_places",
+  "ai_optimization/llm_mentions/multi_target_metrics": "mentions_compared",
+  "ai_optimization/llm_mentions/top_mentioned_domains": "mentions_domains",
+  "dataforseo_labs/google/ranked_keywords": "site_phrases",
+  "on_page/instant_pages": "page_visit",
+  "on_page/content_parsing": "page_text",
+  "domain_analytics/technologies/domain_technologies": "domain_technologies",
+  "domain_analytics/whois/overview": "domain_age",
+  "business_data/business_listings/search": "listings",
+  "dataforseo_labs/google/competitors_domain": "site_competitors",
+  "dataforseo_labs/google/domain_rank_overview": "site_rank",
+  "dataforseo_labs/google/relevant_pages": "site_pages",
+  "dataforseo_labs/google/historical_bulk_traffic_estimation": "sites_traffic",
+  "dataforseo_labs/google/domain_intersection": "phrase_gap",
+  "backlinks/summary": "links_summary",
+  "backlinks/referring_domains": "links_domains",
+  "backlinks/anchors": "links_anchors",
+  "backlinks/bulk_ranks": "links_ranks",
+  "backlinks/bulk_spam_score": "links_spam",
+  "backlinks/domain_intersection": "links_places",
+  "serp/google/ads_search": "ads",
+  "content_analysis/summary": "brand_mentions",
+  "content_analysis/phrase_trends": "brand_trend",
+  "serp/youtube/organic": "video_results",
+  "dataforseo_labs/google/keyword_overview": "phrase_overview",
+  "dataforseo_labs/google/keyword_ideas": "phrase_ideas",
+  "serp/google/autocomplete": "phrase_suggestions",
+  "keywords_data/dataforseo_trends/explore": "phrase_trend",
+  "ai_optimization/ai_keyword_data/keywords_search_volume": "ai_volume",
+  "ai_optimization/ai_keyword_data/locations_and_languages": "ai_volume_places",
+};
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { cost: number; result: Record<string, unknown>[] };
+
+const stamp = (at: number) => `${new Date(at).toISOString().slice(0, 19).replace("T", " ")} +00:00`;
+/** The provider reads `%xx` as a sign and `+` as a space. */
+const decoded = (text: string) => {
+  try {
+    return decodeURIComponent(text.replaceAll("+", " "));
+  } catch {
+    return text;
+  }
+};
+const body = async (request: IncomingMessage) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+type Handler = (request: IncomingMessage, response: ServerResponse, text: string) => Promise<void>;
+
+/** `others`: fakes of other providers that share the port, by the start of their paths. */
+export async function startFake(port = 0, host = "127.0.0.1", others: Record<string, Handler> = {}) {
+  let behaviour: Behaviour = {};
+  let balance = 32.95;
+  let tasks: Task[] = [];
+  let log: { path: string; tags: string[] }[] = [];
+  let open = 0;
+  let mostOpen = 0;
+  const reset = () => {
+    behaviour = {};
+    balance = 32.95;
+    tasks = [];
+    log = [];
+    mostOpen = 0;
+  };
+
+  function resultOf(name: string, data: Record<string, unknown>, changed: Record<string, unknown> = {}) {
+    const { result } = fixture(name);
+    const [first] = result;
+    if ("datetime" in first) first.datetime = stamp(Date.now());
+    if ("location_code" in first && !("location_name" in first)) Object.assign(first, { location_code: data.location_code, language_code: data.language_code });
+    if ("keyword" in first) first.keyword = decoded(String(data.keyword));
+    if (name === "site_phrases" || name === "site_competitors") first.target = data.target;
+    if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()), ...visitAs(String(data.url), data.enable_javascript === true, String(data.custom_user_agent ?? "")) };
+    const items = first.items as Record<string, unknown>[];
+    if (["phrase_overview", "ai_volume", "phrase_trend"].includes(name)) {
+      const phrases = data.keywords as string[];
+      // A phrase of five words or more is one the provider has no data for.
+      if (name !== "phrase_trend") first.items = phrases.filter((one) => one.split(" ").length < 5).map((keyword) => ({ ...items[0], keyword }));
+      else {
+        Object.assign(first, { keywords: phrases, location_code: data.location_code });
+        for (const part of items[0].data as { values: number[] }[]) part.values = phrases.map((_, i) => 100 - 10 * i);
+      }
+      if (name !== "phrase_trend") first.items_count = (first.items as unknown[]).length;
+    }
+    if (name === "page_text") {
+      const read = readAs(String(data.url), data.enable_javascript === true);
+      Object.assign(items[0], { fetch_time: stamp(Date.now()), ...(read && { status_code: read.status, page_as_markdown: read.text, page_content: null }) });
+    }
+    // Asked without search, a model names no source.
+    if (name === "claude_model" && data.web_search === false) Object.assign(first, { web_search: false, fan_out_queries: null, search_results: null, items: [{ type: "message", sections: [{ type: "text", text: "Nie mam o tej firmie danych.", annotations: null }] }] });
+    // The last of the firms is one the database does not know.
+    if (name === "mentions_compared") {
+      const known = (data.targets as { key: string }[]).slice(0, -1).map(({ key }, i) => ({ ...items[0], key, total: { mentions: 3 + 4 * i, ai_search_volume: 120 } }));
+      Object.assign(first, { total_count: known.length, items_count: known.length, items: known });
+    }
+    if (name === "domain_technologies") Object.assign(first, { domain: data.target }, siteAt(String(data.target))?.technologies && { technologies: siteAt(String(data.target))!.technologies });
+    // Asked by name or by category, the listings come as they are.
+    if ((name === "listings" && data.filters) || name === "domain_age") {
+      const domain = (data.filters as string[])[2];
+      const none = name === "listings" && siteAt(domain)?.listing === null;
+      items[0].domain = domain;
+      if (none) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
+    }
+    // A website stands for its own name, unless the name belongs to others.
+    const named = name !== "google_results" ? undefined : (siteNamed(String(first.keyword)) ?? (data.device === "mobile" ? siteOffering(String(first.keyword)) : undefined));
+    if (named?.sharedName) for (const item of items) if (item.type === "organic") item.title = `${named.profile!.brand} w innym mieście`;
+    // Who has no listing is on no map.
+    if (named?.listing === null) {
+      const rest = items.filter(({ type }) => type !== "local_pack" && type !== "knowledge_graph");
+      items.splice(0, items.length, ...rest);
+      Object.assign(first, { item_types: (first.item_types as string[]).filter((type) => rest.some((one) => one.type === type)), items_count: rest.length });
+    }
+    if (named && !named.sharedName) for (const item of items) if (item.domain === "example.com") Object.assign(item, { domain: named.host, url: `https://${named.host}/` }, item.type === "organic" && { title: pagesAt(named.host)[0].title });
+    const [, listed] = /^site:(\S+)$/.exec(String(first.keyword)) ?? [];
+    if (listed && name === "google_results") {
+      const rows = pagesAt(listed).map(({ url, title }, i) => ({ type: "organic", rank_group: i + 1, rank_absolute: i + 1, domain: listed, url, title }));
+      Object.assign(first, { items: rows, items_count: rows.length, item_types: rows.length ? ["organic"] : [], se_results_count: rows.length });
+    }
+    if (["site_rank", "site_phrases", "site_pages"].includes(name) && siteAt(String(data.target))?.young) Object.assign(first, { items: null, items_count: 0, total_count: 0 });
+    const holder = name === "listings" ? (data.filters ? siteAt((data.filters as string[])[2]) : siteNamed(String(data.title))) : undefined;
+    if (holder?.listing === null) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
+    else if (holder && holder.host !== "kowalski.example" && !holder.sharedName) {
+      Object.assign(items[0], { title: holder.profile?.brand ?? holder.host, domain: holder.host, url: `https://${holder.host}/` });
+      if (holder.listing === "twice") Object.assign(first, { items: [items[0], { ...items[0], cid: "1000000000000000009", place_id: "invented-place-9" }], items_count: 2, total_count: 2 });
+    }
+    if (name === "listings" && data.categories) {
+      const others = Array.from({ length: 8 }, (_, i) => ({ ...items[0], title: `Serwis numer ${i + 1}`, cid: `20${i}`, place_id: `other-${i}`, domain: null, url: null, phone: `+4812000000${i}`, address_info: { address: `Krótka ${i + 1}`, city: "Kraków" }, rating: { value: 4.5, votes_count: 10 * (i + 1) } }));
+      Object.assign(first, { items: [items[0], ...others], items_count: 9, total_count: 9 });
+    }
+    return [{ ...first, ...changed }, ...result.slice(1)];
+  }
+
+  const server = createServer(async (request, response) => {
+    if (request.headers.host?.endsWith(".example")) return answerAs(request, response);
+    const path = new URL(request.url ?? "/", "http://fake").pathname.slice(1);
+    const text = await body(request);
+    const other = Object.keys(others).find((start) => `/${path}`.startsWith(start));
+    if (other) return others[other](request, response, text);
+    const json = (value: unknown, status = 200) => {
+      const packed = gzipSync(JSON.stringify(value));
+      response.writeHead(status, { "content-type": "application/json", "content-encoding": "gzip", "content-length": packed.length }).end(packed);
+    };
+    if (path === "health") return json({ ok: true });
+    if (path === "control") {
+      const { reset: again, balance: amount, ...rest } = JSON.parse(text) as Behaviour & { reset?: boolean; balance?: number };
+      if (again) reset();
+      if (amount !== undefined) balance = amount;
+      behaviour = rest;
+      return json({ ok: true });
+    }
+    if (path === "log") return json({ log, mostOpen, tasks });
+
+    const envelope = (list: unknown[], status = 20000) => json({ version: "0.1.fake", status_code: status, status_message: "invented message", time: "0 sec.", cost: 0, tasks_count: list.length, tasks_error: 0, tasks: status === 20000 ? list : null });
+    const free = (result: unknown, status = 20000) => envelope([{ id: randomUUID(), status_code: status, status_message: "Ok.", cost: 0, result_count: 1, path: path.split("/"), data: {}, result }]);
+    const { login, password } = FAKE_LOGIN;
+    if (request.headers.authorization !== `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`) return json({ status_code: 40100, status_message: `not authorized: ${request.headers.authorization}`, tasks: null }, 401);
+
+    const route = path.replace(/^v3\//, "");
+    const posted = (text ? JSON.parse(text) : [{}]) as Record<string, unknown>[];
+    if (behaviour.slowFreeMs && /^appendix\/user_data$|\/(id_list|tasks_ready)$/.test(route)) await new Promise((done) => setTimeout(done, behaviour.slowFreeMs));
+    if (route === "appendix/user_data") return behaviour.breaks === "silent" ? undefined : free([{ login, money: { total: 100, balance } }]);
+    if (route.endsWith("/id_list")) {
+      log.push({ path: route, tags: [] });
+      if (behaviour.list === "fails") return envelope([], 50000);
+      const family = route.split("/")[0];
+      const shown = behaviour.list === "empty" ? [] : tasks.filter((task) => task.endpoint.startsWith(family)).sort((a, b) => b.at - a.at);
+      const { offset = 0, limit = 1000 } = posted[0] as { offset?: number; limit?: number };
+      return free(shown.slice(offset, offset + limit).map((task) => ({ id: task.id, url: `v3/${task.endpoint}`, status: "20000", cost: task.cost, metadata: behaviour.list === "no_tags" ? { ...task.data, tag: undefined } : task.data })));
+    }
+
+    const prefix = Object.keys(PATHS).find((one) => route.startsWith(one));
+    const name = prefix && PATHS[prefix];
+    if (!prefix || !name) return envelope([], 40402);
+    if (route.endsWith("/tasks_ready")) return free(behaviour.hold ? [] : tasks.filter((task) => task.endpoint === prefix && !task.collected).map(({ id, tag }) => ({ id, tag })));
+
+    log.push({ path: route, tags: posted.map((one) => String(one.tag)) });
+    const now = behaviour.of && !route.includes(behaviour.of) ? {} : behaviour;
+    if (now.once) behaviour = {};
+    mostOpen = Math.max(mostOpen, ++open);
+    response.on("close", () => open--);
+    if (now.slowMs) await new Promise((done) => setTimeout(done, now.slowMs));
+    if (now.redirect) return response.writeHead(307, { location: now.redirect }).end();
+    if (now.raw && "text" in now.raw) return response.writeHead(now.raw.status, { "content-type": "text/html" }).end(now.raw.text);
+    if (now.raw) return response.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync(Buffer.alloc(now.raw.zerosMb * 1024 * 1024)));
+    if (now.code?.at === "top") return envelope([], now.code.status);
+    if (balance <= 0 && !route.includes("/task_get/")) return envelope([], 40200);
+
+    const collect = /\/task_get\/(?:advanced\/)?(.+)$/.exec(route)?.[1];
+    if (collect) {
+      const task = tasks.find(({ id }) => id === collect);
+      if (!task) return free(null, 40401);
+      const about = { id: task.id, data: task.data, path: path.split("/") };
+      if (now.hold) return envelope([{ ...about, status_code: 40602, cost: 0, result: null }]);
+      task.collected = true;
+      if (now.breaks === "after") return request.socket.destroy();
+      return envelope([now.code ? { ...about, status_code: now.code.status, cost: now.code.cost ?? 0, result: null } : { ...about, status_code: 20000, cost: task.cost, result: resultOf(name, task.data, now.result) }]);
+    }
+
+    const { cost } = fixture(name);
+    const isOrder = route.endsWith("/task_post");
+    const made = posted.map((sent) => {
+      const data = { api: route.split("/")[0], ...sent, ...("keyword" in sent && { keyword: decoded(String(sent.keyword)) }) };
+      if (now.code) return { id: randomUUID(), status_code: now.code.status, status_message: "invented message", cost: now.code.cost ?? 0, data, result: now.result ? resultOf(name, sent, now.result) : null };
+      const task: Task = { id: randomUUID(), tag: sent.tag as string | undefined, endpoint: prefix, data, cost, at: Date.now(), collected: !isOrder };
+      tasks.push(task);
+      balance -= cost;
+      return isOrder ? { id: task.id, status_code: 20100, cost, data, result: null } : { id: task.id, status_code: 20000, cost, data, result: resultOf(name, sent, now.result) };
+    });
+    if (now.breaks === "after") return request.socket.destroy();
+    if (now.breaks === "silent") return;
+    return envelope(made);
+  });
+  await new Promise<void>((listening) => server.listen(port, host, listening));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    url,
+    control: (next: Behaviour & { reset?: boolean; balance?: number }) => {
+      if (next.reset) reset();
+      if (next.balance !== undefined) balance = next.balance;
+      behaviour = { ...next };
+    },
+    /** How often each tag was given to the provider. */
+    get sent() {
+      return log.flatMap(({ path: to, tags }) => (to.includes("/id_list") || to.includes("/task_get/") ? [] : tags));
+    },
+    get tasks() {
+      return tasks;
+    },
+    get log() {
+      return log;
+    },
+    get mostOpen() {
+      return mostOpen;
+    },
+    close: () => new Promise<void>((closed) => (server.closeAllConnections(), server.close(() => closed()))),
+  };
+}
+export type Fake = Awaited<ReturnType<typeof startFake>>;

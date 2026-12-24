@@ -13,8 +13,9 @@ is compared with it.
 
 ## Project status
 
-Early development. There is no release yet and nothing here is ready to run in production. Releases appear on the
-[releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
+Early development. The app reads a website, keeps a register of facts about the firm, puts together the questions its
+customers ask, asks them to AI assistants in a trial run, keeps every answer and shows who is recommended and which facts are wrong. It also checks whether their bots can read your website, whether search engines hold its current version and whether your firm shows up where customers search.
+It does not give a score or compare measurements yet, so there is no reason to run it in production. Changes are on the [releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
 
 ## Run it locally
 
@@ -24,7 +25,8 @@ You need Docker, Node 24 or newer and pnpm 12 (through corepack).
    `BETTER_AUTH_SECRET` and `ENCRYPTION_KEYS` as its comments show and uncomment `COMPOSE_FILE`.
 2. Run `docker compose up --build -d --wait`.
 3. Make your account: `docker compose exec web node cli.mjs create-member --email you@example.com --name "Your Name"`.
-4. Open <http://localhost:3004> and sign in. Accounts, roles and settings work; adding a site comes next.
+4. Open <http://localhost:3004> and sign in. Connect DataForSEO and OpenRouter, then add a site: Echolot reads it, proposes
+   the profile of the firm for you to correct, lists its facts and contradictions, and proposes 15 to 20 questions to approve.
 
 Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md). Commands:
 [docs/reference/cli.md](docs/reference/cli.md). Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:

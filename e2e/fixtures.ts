@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, type Browser, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, expect, type Locator, type Page } from "@playwright/test";
 import { ImapFlow } from "imapflow";
 
 export { expect };
@@ -11,7 +11,18 @@ export type Member = { email: string; name: string; password: string };
 // Locally there is no proxy, so each browser context gets its own client address for the sign-in limits.
 const clientIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 
-export const test = base.extend({
+// Playwright closes only the context it made: pages left open here would keep animating and streaming under every later test.
+const opened = new Set<BrowserContext>();
+
+export const test = base.extend<{ closeOpened: void }>({
+  closeOpened: [
+    async ({}, provide) => {
+      await provide();
+      await Promise.all([...opened].map((context) => context.close()));
+      opened.clear();
+    },
+    { auto: true },
+  ],
   context: async ({ context }, provide) => {
     await context.setExtraHTTPHeaders({ "x-forwarded-for": clientIp() });
     await provide(context);
@@ -20,6 +31,7 @@ export const test = base.extend({
 
 export async function newUserPage(browser: Browser, options: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({ locale: "en-GB", ...options, extraHTTPHeaders: { "x-forwarded-for": clientIp() } });
+  opened.add(context);
   return context.newPage();
 }
 
@@ -61,6 +73,18 @@ export async function signOut(page: Page) {
 
 /** Runs SQL in the local database, for a state that the screens cannot make. */
 export const sql = (query: string) => execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "echolot", "-d", "echolot", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: query, encoding: "utf8" }).trim();
+
+const compose = (...args: string[]) => execFileSync("docker", ["compose", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+/** One container of the local stack: kill it, stop it, start it. */
+export const worker = (...args: string[]) => compose(...args, "worker");
+export const web = (...args: string[]) => compose(...args, "web");
+
+/** An invented site, made in the database until a screen can add one. */
+export function createSite(host: string) {
+  return sql(`insert into site (host, display_url, brand, country, language, confirmed_at) values ('${host}', 'https://${host}', 'Example', 'PL', 'pl', now()) returning id`);
+}
+/** Starts the run of three fake steps with the command an operator uses. */
+export const measure = (host: string, kind = "test") => compose("exec", "-T", "web", "node", "cli.mjs", "measure", "--site", host, "--kind", kind);
 
 /** A toast by its text: the visible item, not Radix's announcement that lives about a second. */
 export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /^(Notifications|Powiadomienia)/ }).getByRole("listitem").filter({ hasText: text });

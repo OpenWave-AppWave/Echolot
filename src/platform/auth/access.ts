@@ -17,6 +17,7 @@ const violates = (code: string) =>
     return typeof error === "object" && error !== null && ((error as { code?: string }).code === code || test((error as { cause?: unknown }).cause));
   };
 export const isUniqueViolation = violates("23505");
+export const isForeignKeyViolation = violates("23503");
 
 const ACCESS_LOCK = 7_310_001;
 /**
@@ -33,6 +34,9 @@ async function roleIfSignedIn(tx: Tx, by: SignedIn) {
   const [current] = await tx.select({ id: session.id }).from(session).where(and(eq(session.id, by.sessionId), eq(session.userId, by.id), gt(session.expiresAt, new Date())));
   return current ? member.role : null;
 }
+
+/** For what outlives its request, like an open stream. */
+export const stillSignedIn = async (by: SignedIn) => (await db.transaction((tx) => roleIfSignedIn(tx, by))) !== null;
 
 export async function currentPasswordHash(userId: string, conn: Tx | typeof db = db) {
   const [credential] = await conn

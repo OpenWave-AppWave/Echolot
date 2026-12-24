@@ -24,6 +24,12 @@ export async function requireMemberChoosingPassword() {
   return session;
 }
 
+/** Starts every route handler: null instead of a redirect, which a script would follow. */
+export async function memberOrNull() {
+  const session = await getSession();
+  return session && !session.user.deactivatedAt && !session.user.mustChangePassword ? session : null;
+}
+
 /** Starts every page and action (the proxy only looks for a cookie). */
 export async function requireMember() {
   const session = await requireMemberChoosingPassword();

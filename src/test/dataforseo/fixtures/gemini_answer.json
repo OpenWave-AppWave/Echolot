@@ -1,0 +1,37 @@
+{
+  "cost": 0.0012,
+  "result": [
+    {
+      "keyword": "",
+      "location_code": 0,
+      "language_code": "",
+      "model": "gemini-example",
+      "check_url": "https://gemini.google.com/",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "markdown": "W Przykładowie działa Serwis Kowalski.",
+      "sources": [
+        {
+          "type": "gemini_source",
+          "title": "Serwis Kowalski",
+          "snippet": "Naprawa ekspresów",
+          "domain": "www.kowalski.example",
+          "url": "https://www.kowalski.example/",
+          "source_name": "Serwis Kowalski"
+        }
+      ],
+      "item_types": [
+        "gemini_text"
+      ],
+      "items_count": 1,
+      "items": [
+        {
+          "type": "gemini_text",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "markdown": "W Przykładowie działa Serwis Kowalski.",
+          "sources": null
+        }
+      ]
+    }
+  ]
+}

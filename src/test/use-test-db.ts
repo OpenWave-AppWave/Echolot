@@ -4,4 +4,8 @@ process.env.DATABASE_URL = testUrl(process.env.DATABASE_URL!);
 // Values of the tests alone, so that they never depend on the local .env.
 process.env.BETTER_AUTH_SECRET = "database-tests-only-0123456789-abcdef";
 process.env.BETTER_AUTH_URL = "http://localhost:3004";
+// A port nothing listens on: a test that forgets its fake fails instead of reaching the provider.
+process.env.DATAFORSEO_TEST_URL = "http://127.0.0.1:9";
+delete process.env.DATAFORSEO_LOGIN;
+delete process.env.DATAFORSEO_PASSWORD;
 process.env.ENCRYPTION_KEYS = `t1:${Buffer.from("database-tests-only-32-bytes-key").toString("base64")}`;

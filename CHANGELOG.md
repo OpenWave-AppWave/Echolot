@@ -1,0 +1,43 @@
+# Changelog
+
+## [0.3.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.2.0...v0.3.0) (2026-12-24)
+
+
+### Features
+
+* **answers:** ask the approved questions on every assistant and keep each answer ([#17](https://github.com/OpenWave-AppWave/Echolot/issues/17)) ([44dda64](https://github.com/OpenWave-AppWave/Echolot/commit/44dda64d285ff927f6139225197872ab80bf55bc))
+* **answers:** read every answer and show who is recommended and what is wrong ([#18](https://github.com/OpenWave-AppWave/Echolot/issues/18)) ([d4937ce](https://github.com/OpenWave-AppWave/Echolot/commit/d4937ce65df7034bd8ad55f79a94d36d87784a34))
+* **providers:** one client for the language model and its row on the tools page ([#13](https://github.com/OpenWave-AppWave/Echolot/issues/13)) ([75d5e80](https://github.com/OpenWave-AppWave/Echolot/commit/75d5e80e19f27ac8dddc80bbfe2e7c361ee38034))
+* **questions:** collect customers' questions and approve the set that is measured ([#16](https://github.com/OpenWave-AppWave/Echolot/issues/16)) ([065f87a](https://github.com/OpenWave-AppWave/Echolot/commit/065f87a7427ceb86233ea711a3b0d67f6822c3c3))
+* **site-audit:** judge whether search engines hold the website and whether the firm is a candidate ([#20](https://github.com/OpenWave-AppWave/Echolot/issues/20)) ([da499e3](https://github.com/OpenWave-AppWave/Echolot/commit/da499e3862a65618032e938215b61a073e03d78f))
+* **site-audit:** show whether the bots of AI assistants can read the website ([#19](https://github.com/OpenWave-AppWave/Echolot/issues/19)) ([a6e9b52](https://github.com/OpenWave-AppWave/Echolot/commit/a6e9b5284dffad55b5f0795979471f97cec72728))
+* **sites:** add a site, recognise it and keep a register of its facts ([#15](https://github.com/OpenWave-AppWave/Echolot/issues/15)) ([2839e67](https://github.com/OpenWave-AppWave/Echolot/commit/2839e676c1e3dec1d173db167e6c1990ffa7b168))
+
+## [0.2.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **providers:** one client for DataForSEO and the screen that connects it ([#10](https://github.com/OpenWave-AppWave/Echolot/issues/10))
+
+### Features
+
+* **providers:** one client for DataForSEO and the screen that connects it ([#10](https://github.com/OpenWave-AppWave/Echolot/issues/10)) ([b6e800b](https://github.com/OpenWave-AppWave/Echolot/commit/b6e800b568439b5e3291d5a5f82bddd369423740))
+
+## 0.1.0 (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **accounts:** accounts, roles and instance settings ([#4](https://github.com/OpenWave-AppWave/Echolot/issues/4))
+
+### Features
+
+* **accounts:** accounts, roles and instance settings ([#4](https://github.com/OpenWave-AppWave/Echolot/issues/4)) ([68e882d](https://github.com/OpenWave-AppWave/Echolot/commit/68e882d8096e6be6dc542482091c02ddf5fe21d7))
+* **sites:** sites with runs that survive a restart and a page that shows them live ([#6](https://github.com/OpenWave-AppWave/Echolot/issues/6)) ([c3c6bde](https://github.com/OpenWave-AppWave/Echolot/commit/c3c6bde5251b469c470e356414cd18d2edb90a6c))
+
+
+### Bug fixes
+
+* **ui:** a button that looks free takes the click ([#9](https://github.com/OpenWave-AppWave/Echolot/issues/9)) ([4ef8841](https://github.com/OpenWave-AppWave/Echolot/commit/4ef8841477cf000db938edeceaa6f571d1445104))
+* **ui:** the sign-in form stays when the network goes away ([#7](https://github.com/OpenWave-AppWave/Echolot/issues/7)) ([adfdf8a](https://github.com/OpenWave-AppWave/Echolot/commit/adfdf8a50cf13ddd24ac2e70788b70561722cd4e))

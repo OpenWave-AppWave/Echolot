@@ -1,0 +1,60 @@
+import type { Page } from "@playwright/test";
+import { createMember, expect, signIn, sql } from "./fixtures";
+
+// The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
+export const FAKE = "http://127.0.0.1:3009";
+const HOSTS = ["kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example", "wzor.example", "wpis.example"];
+export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from source_domain where host like '%.example'; delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
+
+/** Both tools connected, as an admin does it on the screen. */
+export async function connected(page: Page) {
+  const admin = createMember("recognition");
+  await signIn(page, admin, { path: "/settings/tools" });
+  await page.getByLabel("API login").fill("tests@example.com");
+  await page.getByLabel("API password").fill("invented-password-1");
+  const data = page.getByRole("region", { name: "DataForSEO", exact: true });
+  await data.getByLabel("Your Echolot password").fill(admin.password);
+  await data.getByRole("button", { name: "Check and save" }).click();
+  await expect(data.getByText("$32.95")).toBeVisible();
+  const model = page.getByRole("region", { name: "OpenRouter", exact: true });
+  await model.getByLabel("API key").fill("invented-key-1");
+  await model.getByLabel("Your Echolot password").fill(admin.password);
+  await model.getByRole("button", { name: "Check and save" }).click();
+  await expect(model.getByRole("button", { name: "Change: OpenRouter" })).toBeVisible();
+}
+
+/** An address, read until its profile can be saved. */
+export async function add(page: Page, address: string) {
+  await page.goto("/sites/new");
+  await page.getByLabel("Address of the website").fill(address);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Save the profile" })).toBeVisible({ timeout: 60_000 });
+}
+
+/** The invented websites, tools and answers as they were. */
+export async function anew() {
+  forget();
+  await fetch(`${FAKE}/control`, { method: "POST", body: '{"reset":true}' });
+  await fetch(`${FAKE}/openrouter/control`, { method: "POST", body: '{"reset":true}' });
+}
+
+const QUESTIONS = [["brand", "Co wiesz o firmie Serwis Kowalski?"], ["buying", "Kto w Krakowie naprawi ekspres i ile to kosztuje?"], ["informational", "Jak często odkamieniać ekspres?"]];
+
+/** A site with approved questions, as the screens before this one leave it. */
+export function approved(host: string) {
+  const [siteId, setId] = [crypto.randomUUID(), crypto.randomUUID()];
+  sql(`
+    insert into site (id, host, display_url, brand, country, language, time_zone, city, location_code, services, confirmed_at) values ('${siteId}', '${host}', 'https://${host}', 'Serwis Kowalski', 'PL', 'pl', 'Europe/Warsaw', 'Kraków', 9000002, '{naprawa}', now());
+    insert into question_set (id, site_id, version) values ('${setId}', '${siteId}', 1);
+    ${QUESTIONS.map(([basket, text], i) => `with t as (insert into topic (site_id, question, key, subject, source, source_text) values ('${siteId}', '${text}', 'k${i}', 'other', 'profile', 'x') returning id)
+    insert into question (question_set_id, topic_id, position, text, basket, source, source_text) select '${setId}', id, ${i + 1}, '${text}', '${basket}', 'profile', 'x' from t;`).join("\n")}
+    update question_set set approved_at = now(), approved_by = (select id from "user" limit 1) where id = '${setId}';`);
+  return siteId;
+}
+/** The pages of an approved site that were chosen for reading. */
+export const studied = (siteId: string, addresses: string[], platform = "other") =>
+  sql(`update site set platform = '${platform}' where id = '${siteId}'; ${addresses.map((address) => `insert into page (site_id, address, kind, studied) values ('${siteId}', '${address}', '${address === "/" ? "home" : "offer"}', true);`).join(" ")}`);
+/** The run looks at the provider's queue once a minute; a test does not wait that long. */
+export async function ended(siteId: string) {
+  await expect.poll(() => sql(`update run set resume_at = now() where site_id = '${siteId}' and resume_at > now(); select status from run where site_id = '${siteId}' and kind <> 'drift' order by created_at desc limit 1`), { timeout: 240_000, intervals: [2000] }).toMatch(/^(done|partial)$/);
+}

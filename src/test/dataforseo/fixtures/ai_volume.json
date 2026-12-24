@@ -1,0 +1,17 @@
+{
+  "cost": 0.0102,
+  "result": [
+    {
+      "location_code": 0,
+      "language_code": "",
+      "items_count": 1,
+      "items": [
+        {
+          "keyword": "",
+          "ai_search_volume": 40,
+          "ai_monthly_searches": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "cost": 0.0101,
+  "result": [
+    {
+      "se_type": "google",
+      "target": "",
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 1,
+      "items_count": 1,
+      "items": [
+        {
+          "se_type": "google",
+          "location_code": 0,
+          "language_code": "",
+          "metrics": {
+            "organic": {
+              "pos_1": 0,
+              "pos_2_3": 1,
+              "pos_4_10": 2,
+              "pos_11_20": 4,
+              "pos_21_30": 3,
+              "pos_31_40": 2,
+              "pos_41_50": 1,
+              "pos_51_60": 0,
+              "pos_61_70": 1,
+              "pos_71_80": 0,
+              "pos_81_90": 0,
+              "pos_91_100": 0,
+              "etv": 38.4,
+              "count": 14,
+              "estimated_paid_traffic_cost": 61.2,
+              "is_new": 2,
+              "is_up": 3,
+              "is_down": 1,
+              "is_lost": 1
+            },
+            "paid": null
+          }
+        }
+      ]
+    }
+  ]
+}

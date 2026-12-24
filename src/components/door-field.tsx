@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 // The shader lives in its own chunk: nothing of it is in the first load, so it can never hold back LCP (DECISIONS #41).
-const TideField = dynamic(() => import("@/components/tide-field").then((m) => m.TideField), { ssr: false });
+// A chunk that does not arrive (the network went away) leaves plain paper: decoration never takes the form down with it.
+const TideField = dynamic(() => import("@/components/tide-field").then((m) => m.TideField, () => () => null), { ssr: false });
 
 /**
  * The door screens' field, mounted after the first render once the browser is idle. Until then (and without WebGL2)

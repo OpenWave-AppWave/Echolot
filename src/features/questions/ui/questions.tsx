@@ -1,0 +1,147 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { useFormatter, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { z } from "zod";
+import { EmptyState } from "@/components/empty-state";
+import { Panel } from "@/components/panel";
+import { buttonVariants } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { db, withoutQueryValues } from "@/platform/db/client";
+import { BASKETS, code } from "@/platform/db/question-kinds";
+import { run, runStep } from "@/platform/db/schema";
+import { nextStep as stepOf } from "@/platform/runs/path";
+import { RunProgress } from "@/platform/shell/run-progress";
+import { current, demandFor, demandOf } from "../demand";
+import { firmNow } from "../firm";
+import { setsOf, type SetWithQuestions, topicsOf } from "../sets";
+import { phrasesOf } from "../topics";
+import { Bank, type BankTopic } from "./bank";
+import { Collect, CollectAgain, NewVersion } from "./buttons";
+import { Editor } from "./editor";
+import { SourceLine } from "./source-line";
+
+const SEARCHED = 5;
+type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
+
+/** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
+export async function Questions({ id, nextStep }: { id: string; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode }) {
+  if (!z.uuid().safeParse(id).success) notFound();
+  const t = await getTranslations();
+  const firm = await withoutQueryValues(firmNow(id));
+  if (!firm) return <div className="w-full max-w-work">{nextStep}</div>;
+  const [[last], { draft, approved }, topics, phrases] = await withoutQueryValues(Promise.all([
+    db.select().from(run).where(and(eq(run.siteId, id), eq(run.kind, "questions"))).orderBy(desc(run.createdAt)).limit(1),
+    setsOf(id),
+    topicsOf(id),
+    phrasesOf(id, firm),
+  ]));
+  const steps = last ? await withoutQueryValues(db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position))) : [];
+  const works = Boolean(last && (last.status === "queued" || last.status === "running" || last.status === "waiting"));
+  // A step that waits needs a person: a tool is not connected or was stopped.
+  const held = works && steps.some(({ status }) => status === "waiting");
+  const bank = topics.map((one): BankTopic => ({ id: one.id, question: one.question, subject: one.subject, service: one.service, source: one.source, sourceText: one.sourceText, demand: demandFor(one, phrases) }));
+  const none = firm.services.length === 0;
+  const { number, of } = stepOf({ confirmedAt: new Date(), questionsApproved: false });
+  return (
+    <div className="grid w-full max-w-work min-w-0 gap-10">
+      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t("addSite.stepQuestions", { number, of })}</p>}
+      {!draft && !approved && !works && (
+        <EmptyState
+          title={t(none || !last ? "questions.title" : "questions.failed")}
+          description={none ? t("questions.noServices") : `${t(last ? "questions.failedHelp" : "questions.intro")} ${t("questions.cost")}`}
+          action={none ? <Link href={`/sites/${id}/settings`} className={buttonVariants()}>{t("questions.toSettings")}</Link> : <Collect siteId={id} />}
+        />
+      )}
+      {held ? <p className="max-w-2xl text-sm">{t("questions.held")}</p> : works && <RunProgress steps={steps} starting={t("questions.starting")} expect={t("questions.expect")} />}
+      {draft && (
+        <div className="grid gap-2">
+          <h2 className="text-base font-medium">{t("questions.draft", { version: draft.version })}</h2>
+          <p className="max-w-2xl text-sm text-text-secondary">{t("questions.draftHelp")}</p>
+          {approved && <p className="max-w-2xl text-sm text-text-secondary">{t("questions.versions", { version: approved.version, next: draft.version })}</p>}
+          {draft.wordedBy === "patterns" && <p className="max-w-2xl text-sm">{t("questions.patterns")}</p>}
+        </div>
+      )}
+      {draft && (
+        <Editor
+          siteId={id}
+          firm={{ brands: firm.brands, services: firm.services, competitors: firm.competitors, language: firm.language }}
+          topics={bank}
+          works={works}
+          set={{
+            id: draft.id, version: draft.version, seen: draft.editedAt?.toISOString() ?? null, before: approved?.version ?? null,
+            rows: draft.questions.map(({ id: questionId, topicId, text, basket, service, source, sourceText, demand }) => ({ questionId, topicId, text, basket, service, source, sourceText, demand })),
+          }}
+        />
+      )}
+      {!draft && approved && <Approved set={approved} siteId={id} timeZone={firm.timeZone} />}
+      {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
+      <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
+      {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
+    </div>
+  );
+}
+
+function Approved({ set, siteId, timeZone }: { set: SetWithQuestions; siteId: string; timeZone: string }) {
+  const [t, format] = [useTranslations("questions"), useFormatter()];
+  return (
+    <div className="grid min-w-0 gap-8" data-testid="approved">
+      <div className="grid justify-items-start gap-2">
+        <h2 className="text-base font-medium">{t("approved", { version: set.version, when: format.dateTime(set.approvedAt!, { dateStyle: "long", timeZone }) })}</h2>
+        <p className="max-w-2xl text-sm text-text-secondary">{t("approvedHelp")}</p>
+        <p className="max-w-2xl text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
+        <NewVersion siteId={siteId} />
+      </div>
+      {BASKETS.map((basket) => {
+        const here = set.questions.filter((one) => one.basket === basket);
+        return (
+          <Panel key={basket} variant="plain" headingLevel={3} title={t("basketTotal", { name: t(`baskets.${basket}`), count: here.length })}>
+            <ol className="grid">
+              {here.map((one) => (
+                <li key={one.id} className="grid gap-x-2 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)]">
+                  <span className="font-mono text-xs leading-5 text-muted-foreground">{code(one.position)}</span>
+                  <div className="grid gap-1">
+                    <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.text}</p>
+                    <SourceLine {...one} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The phrases people search most, as numbers of the whole country. "No data" is said only when it was asked for. */
+function Searched({ phrases, timeZone }: { phrases: Phrases; timeZone: string }) {
+  const [t, format] = [useTranslations(), useFormatter()];
+  const known = phrases.flatMap((one) => { const demand = one.readAt && demandOf(one.months); return demand ? [{ ...one, median: demand.median, readAt: one.readAt! }] : []; }).sort((a, b) => b.median - a.median).slice(0, SEARCHED);
+  if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Panel variant="plain" title={t("questions.searched")}><p className="max-w-2xl text-sm">{t("questions.noVolume")}</p></Panel> : null;
+  const when = format.dateTime(new Date(Math.min(...known.map(({ readAt }) => readAt.getTime()))), { dateStyle: "medium", timeZone });
+  return (
+    <Panel variant="plain" title={t("questions.searched")} description={`${t("metrics.phrase_demand.what")} ${t("metrics.ai_demand.what")} ${t("questions.asOf", { when })}`}>
+      <Table aria-label={t("questions.searched")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("questions.phrase")}</TableHead>
+            <TableHead className="text-right whitespace-normal">{t("metrics.phrase_demand.name")}</TableHead>
+            <TableHead className="text-right whitespace-normal">{t("metrics.ai_demand.name")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {known.map((one) => (
+            <TableRow key={one.id}>
+              <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{one.text}</TableCell>
+              <TableCell className="text-right tabular-nums">{format.number(one.median)}</TableCell>
+              <TableCell className="text-right whitespace-normal tabular-nums">{one.aiVolume === null ? t(`questions.aiStates.${one.aiVolumeState}`) : format.number(one.aiVolume)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Panel>
+  );
+}

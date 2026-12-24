@@ -1,0 +1,37 @@
+{
+  "cost": 0.002,
+  "result": [
+    {
+      "keyword": "",
+      "type": "autocomplete",
+      "se_domain": "google.pl",
+      "location_code": 0,
+      "language_code": "",
+      "datetime": "",
+      "item_types": [
+        "autocomplete"
+      ],
+      "items_count": 3,
+      "items": [
+        {
+          "type": "autocomplete",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "suggestion": "naprawa ekspresu cena"
+        },
+        {
+          "type": "autocomplete",
+          "rank_group": 2,
+          "rank_absolute": 2,
+          "suggestion": "ile kosztuje naprawa ekspresu do kawy"
+        },
+        {
+          "type": "autocomplete",
+          "rank_group": 3,
+          "rank_absolute": 3,
+          "suggestion": "naprawa ekspresu warszawa"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "cost": 0.0201,
+  "result": [
+    {
+      "items_count": 2,
+      "items": [
+        {
+          "type": "backlinks_bulk_spam_score",
+          "target": "example.com",
+          "spam_score": 3
+        },
+        {
+          "type": "backlinks_bulk_spam_score",
+          "target": "rywal.example",
+          "spam_score": 5
+        }
+      ]
+    }
+  ]
+}

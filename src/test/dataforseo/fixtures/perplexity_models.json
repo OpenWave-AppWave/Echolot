@@ -1,0 +1,17 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "model_name": "sonar",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": false
+    },
+    {
+      "model_name": "sonar-pro",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": false
+    }
+  ]
+}

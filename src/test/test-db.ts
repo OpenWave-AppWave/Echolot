@@ -5,7 +5,8 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 // The compose database on localhost:5436; CI gives its own address.
 if (!process.env.DATABASE_URL) process.loadEnvFile(".env");
 
-const NAME = "echolot_test";
+/** `TEST_DB` gives parts of the suite that run at the same time (`--shard`) a database each. */
+const NAME = /^\w+$/.exec(process.env.TEST_DB ?? "")?.[0] ?? "echolot_test";
 /** The tests' own database next to the app's: what they leave behind must not reach the e2e specs or the local app. */
 export const testUrl = (url: string) => Object.assign(new URL(url), { pathname: `/${NAME}` }).href;
 

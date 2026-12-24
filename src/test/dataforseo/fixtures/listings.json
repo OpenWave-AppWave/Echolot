@@ -1,0 +1,55 @@
+{
+  "cost": 0.01236,
+  "result": [
+    {
+      "total_count": 1,
+      "count": 1,
+      "offset": 0,
+      "items_count": 1,
+      "items": [
+        {
+          "type": "business_listing",
+          "title": "Serwis Kowalski",
+          "category": "Coffee machine repair",
+          "cid": "1000000000000000001",
+          "place_id": "invented-place-1",
+          "address": "Długa 5, 31-147 Kraków",
+          "address_info": {
+            "address": "Długa 5",
+            "city": "Kraków",
+            "zip": "31-147",
+            "country_code": "PL"
+          },
+          "phone": "+48123456789",
+          "domain": "",
+          "url": "https://example.com/",
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": 5
+          },
+          "description": "Naprawa ekspresów do kawy.",
+          "category_ids": [
+            "coffee_machine_repair"
+          ],
+          "additional_categories": [
+            "Coffee store"
+          ],
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "total_photos": 14,
+          "work_time": {
+            "work_hours": {
+              "timetable": {
+                "monday": []
+              },
+              "current_status": "open"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

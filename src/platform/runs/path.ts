@@ -1,0 +1,12 @@
+import type { SiteFlow } from "./flow-data";
+
+/** The way of a new site: each step is saved at once, and coming back opens the first one that is not finished. */
+export const PATH_STEPS = ["site", "data", "questions", "audit"] as const;
+export type PathStep = (typeof PATH_STEPS)[number];
+
+/** Where a site is on its way. A feature that adds a step adds its condition here, so every screen names the same one. */
+export function nextStep({ confirmedAt, questionsApproved }: Pick<SiteFlow["site"], "confirmedAt" | "questionsApproved">): { key: Exclude<PathStep, "data">; number: number; of: number } {
+  // No feature connects data yet, so nothing waits for it.
+  const key = !confirmedAt ? "site" : questionsApproved ? "audit" : "questions";
+  return { key, number: PATH_STEPS.indexOf(key) + 1, of: PATH_STEPS.length };
+}

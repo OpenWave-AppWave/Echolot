@@ -28,11 +28,36 @@ services:
     ports:
       - "127.0.0.1:3996:3993"
 
+  # Fake DataForSEO and OpenRouter with invented data, so that no test reaches a provider or costs anything.
+  fake-providers:
+    image: node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    command: ["node", "/fake/fake-providers.mjs"]
+    volumes:
+      - ./src/test:/fake:ro
+    user: node
+    ports:
+      - "127.0.0.1:3009:3009"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3009/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   web:
     environment:
+      DATAFORSEO_TEST_URL: &fake-provider http://fake-providers:3009
+      OPENROUTER_TEST_URL: *fake-provider
+      WEBSITES_TEST_URL: *fake-provider
+      # The fake ones must never receive real credentials that a developer keeps in .env.
+      DATAFORSEO_LOGIN: ""
+      DATAFORSEO_PASSWORD: ""
+      OPENROUTER_API_KEY: ""
       DATABASE_URL: &local-db postgres://echolot:${POSTGRES_PASSWORD}@db:5432/echolot
       # Test hook, local only: GreenMail has a private address, a self-signed certificate and its own port (3465).
       INSECURE_MAIL_TEST_HOSTS: greenmail
+      # The run made of fake steps, for the e2e tests.
+      ALLOW_TEST_RUNS: "1"
     depends_on:
       db:
         condition: service_healthy
@@ -42,6 +67,14 @@ services:
   worker:
     environment:
       DATABASE_URL: *local-db
+      DATAFORSEO_TEST_URL: *fake-provider
+      OPENROUTER_TEST_URL: *fake-provider
+      WEBSITES_TEST_URL: *fake-provider
+      DATAFORSEO_LOGIN: ""
+      DATAFORSEO_PASSWORD: ""
+      OPENROUTER_API_KEY: ""
+      ALLOW_TEST_RUNS: "1"
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL is required}
 
 volumes:
   pgdata:

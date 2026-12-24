@@ -18,6 +18,9 @@ test("without a connection the form says so and can be sent again", async ({ pag
   await page.getByLabel("Password", { exact: true }).fill(member.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(formAlert(page)).toHaveText("Something went wrong. Try again.");
+  // The field behind the form asks for its code within 1.2 s; without it the form must stay.
+  await page.waitForTimeout(2000);
+  await expect(page.getByLabel("Email")).toHaveValue(member.email);
   await context.setOffline(false);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expectSignedIn(page, member.name);

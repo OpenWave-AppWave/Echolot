@@ -9,7 +9,348 @@
   },
   "home": {
     "title": "Nie ma jeszcze żadnej strony",
-    "description": "Ta wersja ma konta i ustawienia. Dodawanie strony do pomiaru pojawi się w następnej."
+    "description": "Dodaj adres swojej strony. Aplikacja przeczyta ją i zaproponuje profil firmy, a Ty go sprawdzisz.",
+    "list": "Strony",
+    "site": "Strona",
+    "now": "Co się teraz dzieje"
+  },
+  "runs": {
+    "states": {
+      "live": "Pracuje",
+      "done": "Gotowe",
+      "waiting": "Czeka",
+      "late": "Trwa dłużej niż zwykle",
+      "attention": "Wymaga Ciebie",
+      "off": "Niepodłączone"
+    },
+    "kinds": {
+      "recognition": "rozpoznanie strony",
+      "trial": "przebieg próbny",
+      "point_zero": "punkt zero",
+      "cycle": "kolejny pomiar",
+      "monthly": "pomiar miesięczny",
+      "drift": "kontrola zmian",
+      "test": "przebieg testowy",
+      "questions": "zbieranie pytań",
+      "analysis": "czytanie odpowiedzi"
+    },
+    "steps": {
+      "test_read": "Czytanie strony testowej",
+      "test_ask": "Pytania do {platform}",
+      "test_count": "Liczenie wyniku testu",
+      "read_home": "Szukanie podstron",
+      "read_pages": "Czytanie podstron",
+      "read_facts": "Wypisywanie faktów",
+      "build_register": "Szukanie sprzeczności",
+      "read_market": "Sprawdzanie rynku",
+      "read_suggestions": "Czytanie podpowiedzi Google",
+      "read_demand": "Sprawdzanie, czego ludzie szukają",
+      "read_questions": "Zbieranie pytań z Google",
+      "propose_set": "Układanie zestawu pytań",
+      "prepare_answers": "Wybór miejsc i modeli",
+      "ask_chatgpt": "Pytania: ChatGPT",
+      "ask_gemini": "Pytania: Gemini",
+      "ask_claude": "Pytania: Claude",
+      "ask_perplexity": "Pytania: Perplexity",
+      "ask_google_overview": "Pytania: AI Overview w Google",
+      "ask_google_ai_mode": "Pytania: AI Mode w Google",
+      "ask_chatgpt_memory": "Pytania: ChatGPT, z pamięci",
+      "ask_gemini_memory": "Pytania: Gemini, z pamięci",
+      "ask_claude_memory": "Pytania: Claude, z pamięci",
+      "reread_site": "Czytanie strony na nowo",
+      "read_answers": "Czytanie odpowiedzi",
+      "type_sources": "Rozpoznawanie źródeł",
+      "read_mentions": "Pytanie bazy wzmianek",
+      "probe_site": "Sprawdzanie, co widzą boty",
+      "render_pages": "Czytanie podstron z JavaScriptem i bez",
+      "judge_access": "Ocena dostępu dla botów",
+      "look_site": "Sprawdzanie zmian na stronie",
+      "read_google": "Czytanie wyników Google",
+      "read_position": "Sprawdzanie pozycji i linków",
+      "snapshot_firms": "Pierwsze zdjęcie stron konkurentów",
+      "read_firms": "Czytanie danych o konkurentach",
+      "read_listing": "Sprawdzanie wizytówki i wzmianek",
+      "type_hosts": "Rozpoznawanie stron w wynikach",
+      "visit_cited": "Odwiedzanie cytowanych podstron",
+      "judge_outside": "Ocena widoczności w wyszukiwarkach"
+    },
+    "sources": {
+      "dataforseo": "DataForSEO",
+      "ga4": "Google Analytics",
+      "gsc": "Search Console",
+      "bing": "Bing",
+      "logs": "Logi botów"
+    },
+    "reasons": {
+      "unknown": "nieznany błąd",
+      "step_unknown": "ta wersja aplikacji nie zna tego kroku",
+      "timeout": "brak odpowiedzi na czas",
+      "interrupted": "przerwane przed końcem",
+      "no_units": "nie było czego sprawdzić",
+      "in_queue": "dostawca jeszcze nad tym pracuje",
+      "not_sent": "nie udało się połączyć z dostawcą",
+      "no_answer": "dostawca nie odpowiada",
+      "too_many": "dostawca prosi o wolniejsze pytania",
+      "provider_error": "chwilowy błąd dostawcy",
+      "model_timeout": "model nie odpowiedział na czas",
+      "credentials_refused": "dostawca odrzucił login lub hasło",
+      "account_unverified": "konto u dostawcy czeka na weryfikację",
+      "account_paused": "konto u dostawcy jest wstrzymane",
+      "account_blocked": "konto u dostawcy jest zablokowane",
+      "address_refused": "dostawca nie dopuszcza adresu tego serwera",
+      "no_balance": "puste konto u dostawcy",
+      "cost_limit": "dzienny limit wydatków ustawiony u dostawcy",
+      "not_connected": "narzędzie nie jest podłączone",
+      "module_inactive": "ten moduł nie jest włączony u dostawcy",
+      "request_refused": "dostawca odrzucił pytanie jako błędne",
+      "duplicate_limit": "za dużo takich samych pytań naraz",
+      "place_outdated": "dostawca nie zna już tego miejsca",
+      "not_supported": "dostawca nie ma danych dla tego kraju lub języka",
+      "website_not_ours": "to nie jest adres tej strony ani zapisanej firmy",
+      "wrong_place": "odpowiedź dotyczy innego miejsca, języka lub urządzenia niż pytanie",
+      "not_understood": "odpowiedź w nieznanej postaci",
+      "too_large": "odpowiedź jest za duża",
+      "outcome_unknown": "nie wiadomo, czy dostawca przyjął pytanie, więc nie zadajemy go drugi raz",
+      "did_not_come_back": "dostawca nie oddał wyniku w 3 dni",
+      "task_gone": "dostawca nie ma już tego wyniku",
+      "raw_answer_gone": "zapis odpowiedzi został już usunięty",
+      "unit_reused": "błąd aplikacji: dwa pytania pod jednym numerem",
+      "page_too_short": "na stronie jest za mało treści",
+      "page_not_found": "nie znaleziono strony pod tym adresem",
+      "page_too_slow": "strona nie otworzyła się na czas",
+      "site_gone": "strona została usunięta z aplikacji",
+      "place_unconfirmed": "odpowiedź nie mówi, którego miejsca dotyczy",
+      "question_changed": "odpowiedź dotyczy innego pytania",
+      "status": "nieznany status dostawcy: {status}",
+      "key_refused": "dostawca odrzucił klucz",
+      "key_limit": "limit wydatków klucza jest wyczerpany",
+      "guardrail_budget": "budżet ustawiony w zasadach konta u dostawcy jest wyczerpany",
+      "workspace_budget": "budżet przestrzeni roboczej u dostawcy jest wyczerpany",
+      "no_credits": "na koncie u dostawcy nie ma środków",
+      "credits_in_flight": "środki są zajęte przez trwające zapytania",
+      "access_refused": "dostawca odmówił dostępu temu kluczowi",
+      "no_private_provider": "żaden dostawca tego modelu nie gwarantuje teraz, że nie przechowa treści",
+      "rate_refused": "dostawca nie przyjmie tego pytania, także później",
+      "content_blocked": "filtr dostawcy zablokował treść",
+      "answer_cut": "odpowiedź nie zmieściła się w limicie długości",
+      "model_refused": "model odmówił odpowiedzi, musi to sprawdzić człowiek",
+      "wrong_shape": "model dwa razy odpowiedział w złej postaci, musi to sprawdzić człowiek",
+      "model_changed": "odpowiedział inny model niż wybrany",
+      "input_too_long": "tekst jest za długi, żeby przeczytać go w całości",
+      "model_not_chosen": "nie wybrano modelu",
+      "model_unavailable": "tego modelu nie ma na liście dostępnych",
+      "models_unreadable": "listy modeli nie da się teraz wczytać",
+      "site_not_read": "nie udało się przeczytać żadnej podstrony",
+      "market_unknown": "nie wiadomo jeszcze, jaki to rodzaj firmy, kraj albo język",
+      "host_not_found": "nie ma strony pod tą nazwą",
+      "address_not_allowed": "ten adres nie jest publiczny",
+      "website_address_refused": "strona prowadzi pod adres, którego aplikacja nie otwiera",
+      "certificate_expired": "certyfikat strony wygasł",
+      "certificate_invalid": "certyfikat strony jest nieprawidłowy",
+      "website_unreachable": "strona nie odpowiada",
+      "website_too_slow": "strona nie odpowiedziała w 10 sekund",
+      "website_too_large": "strona jest za duża",
+      "website_unreadable": "strona odpowiada w nieznanej postaci",
+      "redirect_loop": "strona przekierowuje bez końca",
+      "reader_refused": "strona nie wpuściła naszego czytnika",
+      "page_broken": "strona odpowiedziała błędem",
+      "no_services": "w profilu nie ma żadnej usługi",
+      "profile_not_confirmed": "profil firmy nie jest potwierdzony",
+      "empty": "odpowiedź była pusta",
+      "error_text": "zamiast odpowiedzi przyszedł komunikat o błędzie",
+      "sign_in": "platforma kazała się zalogować",
+      "cut_off": "odpowiedź urywa się w połowie",
+      "no_sources": "szukał w sieci, ale nie podał żadnego źródła",
+      "not_known": "Google zapowiedział odpowiedź i jej nie podał",
+      "smoke_failed": "dwa pierwsze pytania nie dały dobrej odpowiedzi, więc reszty nie zadano",
+      "not_prepared": "nie udało się wybrać miejsc i modeli",
+      "place_not_supported": "lokalizacja nieobsługiwana",
+      "language_not_supported": "język nieobsługiwany",
+      "incomplete": "część nie dała nic użytecznego",
+      "no_answers": "nie ma jeszcze odpowiedzi do przeczytania",
+      "all_typed": "rodzaj każdej strony był już znany",
+      "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
+      "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz",
+      "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej",
+      "no_competitors": "nie ma zatwierdzonych konkurentów"
+    },
+    "count": "{what}, {done} z {total}",
+    "lateFor": "{what}, {time} bez nowego wyniku",
+    "because": "{what}. Powód: {reason}",
+    "dataUntil": "{what}, dane do: {when}",
+    "runQueued": "W kolejce: {run}",
+    "runUnderWay": "Trwa: {run}",
+    "runFailed": "Nie udało się: {run}",
+    "next": "Następny raz: {when}, {run}",
+    "nothingPlanned": "Nic nie jest teraz zaplanowane",
+    "workerSilent": "Praca w tle stoi, ostatni znak: {when}",
+    "workerNever": "Praca w tle jeszcze nie ruszyła",
+    "again": "Uruchom ponownie",
+    "seeInstance": "Zobacz stan instancji",
+    "tellAdmin": "Naprawi to administrator",
+    "sentence": "{state}: {what}",
+    "now": "teraz",
+    "then": "Potem: {run}, {when}",
+    "quiet": "Nic się jeszcze nie wydarzyło. Każde zdarzenie pojawi się tu od razu.",
+    "background": "Teraz w tle",
+    "lastEvents": "Ostatnie zdarzenia",
+    "events": {
+      "run_queued": "W kolejce: {run}",
+      "run_started": "Zaczęło się: {run}",
+      "step_started": "{what}: start",
+      "result_stored": "{what}: zapisany wynik {done} z {total}",
+      "step_done": "{what}: gotowe, {done} z {total}",
+      "step_waiting": "{what}: czeka na człowieka",
+      "step_failed": "{what}: nie udało się",
+      "run_done": "Skończone: {run}",
+      "run_failed": "Skończone z błędem: {run}",
+      "site_changed": "Zmiana na stronie",
+      "result_unusable": "{what}: nie ma użytecznego wyniku, wciąż {done} z {total}"
+    },
+    "map": {
+      "label": "Skąd są dane",
+      "empty": "Nie ma jeszcze żadnych danych",
+      "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, skąd pochodzą dane i co się z nimi dzieje.",
+      "from": "Skąd bierzemy",
+      "through": "Co z tym robimy",
+      "out": "Co z tego wiemy",
+      "count": "{done} z {total}",
+      "dataUntil": "dane do: {when}",
+      "ready": "Gotowe źródła: {ready} z {all}",
+      "step": "Krok {step} z {all}",
+      "finished": "Zakończone",
+      "notRunning": "Teraz nic nie trwa",
+      "notCounted": "Jeszcze bez oceny",
+      "notCountedYet": "Oceny pojawią się po pomiarze",
+      "sources": {
+        "site": {
+          "name": "Strona WWW",
+          "gives": "Treść, ceny i dane firmy"
+        },
+        "google": {
+          "name": "Google i mapy",
+          "gives": "Pozycje, wizytówka, opinie"
+        },
+        "assistants": {
+          "name": "Asystenci AI",
+          "gives": "Co odpowiadają i kogo cytują"
+        },
+        "gsc": {
+          "name": "Search Console",
+          "gives": "Co Google ma w indeksie"
+        },
+        "bing": {
+          "name": "Bing",
+          "gives": "Co Bing ma w indeksie"
+        },
+        "ga4": {
+          "name": "Google Analytics",
+          "gives": "Wejścia z asystentów AI"
+        },
+        "logs": {
+          "name": "Logi botów",
+          "gives": "Które boty weszły na stronę"
+        }
+      },
+      "work": {
+        "collect": {
+          "name": "Zbieramy",
+          "does": "Pobieramy dane i pytamy asystentów"
+        },
+        "check": {
+          "name": "Sprawdzamy",
+          "does": "Czy boty mogą wejść i przeczytać stronę"
+        },
+        "compare": {
+          "name": "Porównujemy",
+          "does": "Odpowiedzi z faktami z Twojej strony"
+        },
+        "count": {
+          "name": "Liczymy",
+          "does": "Punkty za każdy z pięciu etapów"
+        }
+      },
+      "results": {
+        "index": {
+          "name": "Indeks",
+          "asks": "Czy Google i Bing znają stronę?"
+        },
+        "choice": {
+          "name": "Wybór",
+          "asks": "Czy asystent bierze Cię pod uwagę?"
+        },
+        "fetch": {
+          "name": "Pobranie",
+          "asks": "Czy boty mogą przeczytać stronę?"
+        },
+        "understanding": {
+          "name": "Zrozumienie",
+          "asks": "Czy treść jest jasna bez kontekstu?"
+        },
+        "citation": {
+          "name": "Cytat",
+          "asks": "Czy asystent podaje Cię w odpowiedzi?"
+        },
+        "effect": {
+          "name": "Efekt",
+          "asks": "Ile osób przychodzi z asystentów?"
+        }
+      },
+      "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
+      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
+    },
+    "overdue": "Termin minął: {when}, {run}",
+    "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
+    "repeatLater": "{what}. Powód: {reason}. Powtórzysz to po zakończeniu przebiegu",
+    "holds": "Wstrzymane: {results}",
+    "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
+    "seeTools": "Zobacz narzędzia",
+    "cost": "Koszt {name}, {run} ({when}): {cost}.",
+    "skipped": "{what}. Pominięte: {reason}",
+    "looked": "Strona sprawdzona, {changes, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+    "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron, zmiany: {changes}",
+    "lookedSame": "Strona sprawdzona, bez zmian",
+    "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu"
+  },
+  "site": {
+    "tabs": {
+      "label": "Części strony",
+      "overview": "Przegląd",
+      "data": "Skąd są dane",
+      "settings": "Ustawienia",
+      "questions": "Pytania",
+      "answers": "Odpowiedzi",
+      "ai": "Co mówi AI"
+    },
+    "businessTypes": {
+      "local_service": "usługi lokalne",
+      "national_service": "usługi w całym kraju",
+      "ecommerce": "sklep internetowy",
+      "personal_brand": "marka osobista"
+    },
+    "facts": {
+      "title": "Dane strony",
+      "about": "Adres: {address}. Strefa czasu: {timeZone}."
+    },
+    "export": {
+      "title": "Pobierz dane strony",
+      "help": "Jeden plik JSON ze wszystkim, co aplikacja przechowuje o tej stronie.",
+      "button": "Pobierz plik"
+    },
+    "remove": {
+      "title": "Usuń stronę",
+      "help": "Usuwa stronę z aplikacji razem z pomiarami i historią. Samej strony w internecie to nie zmienia.",
+      "button": "Usuń stronę",
+      "question": "Usunąć {address}?",
+      "body": "Znikną wszystkie pomiary, zdarzenia, konkurenci i ustalenia tej strony. Nie da się tego cofnąć. Jeśli chcesz je zachować, najpierw pobierz dane.",
+      "type": "Wpisz {address}, żeby potwierdzić"
+    },
+    "gone": {
+      "title": "Nie ma takiej strony",
+      "what": "Tej strony nie ma w aplikacji",
+      "description": "Ktoś ją usunął albo adres jest niepełny.",
+      "home": "Wróć do listy stron"
+    }
   },
   "toast": {
     "label": "Powiadomienia",
@@ -185,7 +526,8 @@
       "label": "Sekcje ustawień",
       "account": "Konto",
       "team": "Zespół",
-      "instance": "Instancja"
+      "instance": "Instancja",
+      "tools": "Narzędzia"
     },
     "account": {
       "profile": "Profil",
@@ -214,7 +556,9 @@
         "end": "Zakończ",
         "endFor": "Zakończ sesję: {device}",
         "ended": "Sesja zakończona"
-      }
+      },
+      "motion": "Ruch, gdy aplikacja pracuje",
+      "motionHelp": "Pulsujący znak i kwadrat na mapie danych. Bez nich słowa mówią to samo."
     }
   },
   "team": {
@@ -301,7 +645,11 @@
         "role_changed": "Zmiana roli",
         "member_deactivated": "Dostęp odebrany",
         "member_reactivated": "Dostęp przywrócony",
-        "job_retried": "Ponowiono nieudane zadanie"
+        "job_retried": "Ponowiono nieudane zadanie",
+        "site_removed": "Usunięto stronę",
+        "tool_saved": "Podłączono narzędzie",
+        "tool_removed": "Odłączono narzędzie",
+        "tool_resumed": "Wznowiono pracę z narzędziem"
       }
     },
     "ownPassword": "Twoje hasło do Echolot",
@@ -408,7 +756,8 @@
       "title": "Ostatni błąd każdego dostawcy",
       "empty": "Żaden dostawca nie zgłosił jeszcze błędu.",
       "name": "Dostawca",
-      "mail": "Serwer poczty"
+      "mail": "Serwer poczty",
+      "dataforseo": "DataForSEO"
     },
     "unknownError": "nieznany błąd, szczegóły w logach kontenera worker",
     "asOf": "Stan kolejki z {when}."
@@ -439,13 +788,1524 @@
     "temporary_expired": "To hasło tymczasowe wygasło. Poproś administratora o nowe.",
     "inactive": "Ta osoba nie ma teraz dostępu. Najpierw go przywróć.",
     "role_changed": "Rola zmieniła się w międzyczasie. Odśwież stronę.",
+    "site_gone": "Tej strony już nie ma.",
+    "run_under_way": "Taki przebieg już trwa dla tej strony. Poczekaj, aż się skończy.",
+    "run_without_steps": "Tego przebiegu nie da się jeszcze uruchomić: nie ma w nim żadnych kroków.",
+    "test_run_refused": "Przebieg testowy działa tylko lokalnie.",
     "job_gone": "To zadanie nie jest już nieudane. Odśwież stronę.",
     "job_waiting": "Takie samo zadanie już czeka w kolejce.",
-    "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie."
+    "queue_unavailable": "Kolejka nie odpowiada. Sprawdź workera i spróbuj ponownie.",
+    "address_differs": "To nie jest adres tej strony. Wpisz go dokładnie tak, jak w pytaniu.",
+    "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę.",
+    "pause_changed": "Powód zatrzymania zmienił się w międzyczasie. Odśwież stronę.",
+    "address_invalid": "To nie jest adres strony. Wpisz na przykład example.com.",
+    "host_not_found": "Nie ma strony pod tą nazwą. Sprawdź, czy nie ma literówki.",
+    "address_not_allowed": "Ten adres nie jest publiczny, więc nie da się go zmierzyć.",
+    "website_address_refused": "Ta strona prowadzi pod adres, którego aplikacja nie otwiera.",
+    "too_many_attempts": "Za dużo prób. Spróbuj ponownie za godzinę.",
+    "profile_incomplete": "Uzupełnij markę, kraj i język. Konkurentów może być najwyżej 5.",
+    "city_unknown": "Dostawca danych nie zna tego miasta w wybranym kraju. Wpisz najbliższe większe albo zostaw puste.",
+    "city_several": "Jest kilka miast o tej nazwie. Wybierz właściwe w polu „Które z nich?”.",
+    "city_unchecked": "Nie da się teraz sprawdzić miasta u dostawcy danych. Zostaw puste albo spróbuj później.",
+    "pages_elsewhere": "Wpisz tylko podstrony tej strony, na przykład /oferta.",
+    "pages_too_many": "Zostaw najwyżej 8 podstron razem ze stroną główną.",
+    "fact_incomplete": "Uzupełnij fakt, miejsce zapisu i datę.",
+    "fact_changed": "Ten fakt zmienił się w międzyczasie. Odśwież stronę.",
+    "set_changed": "Ktoś w międzyczasie zmienił ten zestaw. Odśwież stronę.",
+    "set_breaks_rules": "Zestaw nie spełnia jeszcze zasad. Popraw to, co jest na liście.",
+    "question_empty": "Wpisz pytanie słowami.",
+    "topic_gone": "Tego pytania już nie ma w banku. Odśwież stronę.",
+    "profile_not_confirmed": "Najpierw sprawdź i zapisz profil firmy.",
+    "paste_too_long": "Wklej naraz najwyżej 500 pytań i 50 000 znaków.",
+    "bank_full": "Bank jest pełny, mieści 3000 pytań.",
+    "input_invalid": "Nie udało się tego zapisać. Odśwież stronę i spróbuj ponownie.",
+    "statement_changed": "To stwierdzenie zmieniło się w międzyczasie. Odśwież stronę.",
+    "answer_gone": "Tej odpowiedzi już nie ma. Odśwież stronę.",
+    "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
+    "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
+    "run_not_needed": "Strona była sprawdzana przed chwilą."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
     "description": "Adres jest błędny albo strona została usunięta.",
     "home": "Przejdź na start"
+  },
+  "replaceable": {
+    "change": "Zmień",
+    "changeFor": "Zmień: {name}",
+    "cancel": "Anuluj"
+  },
+  "flow": {
+    "live": "pracuje",
+    "done": "gotowe",
+    "waiting": "czeka",
+    "late": "Trwa dłużej niż zwykle",
+    "attention": "wymaga Ciebie",
+    "off": "niepodłączone",
+    "points": "{points} z 3",
+    "feeds": "<b>{name}</b> daje dane do: {names}.",
+    "restsOn": "<b>{name}</b> wynika z: {names}.",
+    "hint": "Wskaż źródło albo wynik, a zobaczysz drogę, którą idą dane."
+  },
+  "metrics": {
+    "provider_balance": {
+      "name": "Saldo konta",
+      "what": "Tyle zostało na koncie DataForSEO, w dolarach."
+    },
+    "provider_cost": {
+      "name": "Koszt w tym miesiącu",
+      "what": "Suma kwot, które dostawca pobrał za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pracy z powodu kosztu."
+    },
+    "provider_run_cost": {
+      "name": "Koszt przebiegu",
+      "what": "Suma kwot, które dostawca pobrał za zapytania jednego przebiegu."
+    },
+    "provider_calls": {
+      "name": "Zapytania",
+      "what": "Liczba wysłanych zapytań, także tych bez odpowiedzi."
+    },
+    "key_limit_left": {
+      "name": "Zostało z limitu klucza",
+      "what": "Tyle ten klucz może jeszcze wydać, w dolarach. To nie jest saldo konta w OpenRouter."
+    },
+    "model_price_in": {
+      "name": "Cena czytania",
+      "what": "Dolary za milion tokenów, które model czyta. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
+    },
+    "model_price_out": {
+      "name": "Cena pisania",
+      "what": "Dolary za milion tokenów, które model pisze. Bierzemy najdroższego dostawcę, który nie przechowuje treści."
+    },
+    "pages_read": {
+      "name": "Przeczytane podstrony",
+      "what": "Ile wybranych podstron udało się przeczytać w ostatnim czytaniu."
+    },
+    "home_words": {
+      "name": "Słowa na stronie głównej",
+      "what": "Ile słów widać bez JavaScriptu, a ile z nim. Większość botów asystentów widzi tylko te pierwsze."
+    },
+    "facts": {
+      "name": "Fakty",
+      "what": "Różne stwierdzenia w rejestrze, które teraz obowiązują."
+    },
+    "contradictions": {
+      "name": "Sprzeczności",
+      "what": "Miejsca, w których strona podaje dwie wersje jednej rzeczy."
+    },
+    "firm_searches": {
+      "name": "Wyszukiwania z tą firmą",
+      "what": "W ilu wyszukiwaniach usług firma była w pierwszej dziesiątce Google, spośród tych, które dały wynik."
+    },
+    "firm_maps": {
+      "name": "Mapy z tą firmą",
+      "what": "W ilu z tych wyszukiwań firma była na mapie."
+    },
+    "firm_phrases": {
+      "name": "Wspólne frazy",
+      "what": "Na ile fraz Google pokazuje obie strony, według DataForSEO."
+    },
+    "listing_rating": {
+      "name": "Ocena wizytówki",
+      "what": "Średnia ocen w Google, w skali do 5."
+    },
+    "set_questions": {
+      "name": "Pytania w grupie",
+      "what": "Ile pytań zestawu należy do tej grupy."
+    },
+    "bank_questions": {
+      "name": "Bank pytań",
+      "what": "Ile różnych pytań klientów zna aplikacja. Dwie formy jednego pytania liczą się raz."
+    },
+    "phrase_demand": {
+      "name": "Wyszukiwania miesięcznie",
+      "what": "Mediana miesięczna w całym kraju z ostatniego roku (najwyżej 12, najmniej 6 miesięcy), według Google Ads. Jeden nietypowy miesiąc jej nie zmienia."
+    },
+    "ai_demand": {
+      "name": "Pytania do asystentów miesięcznie",
+      "what": "Pytania do asystentów to szacunek DataForSEO na podstawie pytań z Google, a nie liczba zmierzona u asystentów."
+    },
+    "answers_collected": {
+      "name": "Zebrane odpowiedzi",
+      "what": "Odpowiedzi, z których można skorzystać, spośród wszystkich, o które pytamy. Pytanie zadane trzy razy liczy się trzy razy. Gdy Google nie pokazuje odpowiedzi, to też się liczy. Zepsuta odpowiedź się nie liczy i nigdy nie znaczy, że firmy w niej nie ma."
+    },
+    "answers_read": {
+      "name": "Przeczytane odpowiedzi",
+      "what": "Ile użytecznych odpowiedzi przeczytał wybrany model. Nieprzeczytane nie wchodzą do żadnego wskaźnika."
+    },
+    "brand_presence": {
+      "name": "Opis firmy",
+      "what": "Odpowiedzi na pytania o firmę, w których asystent coś o niej mówi. „Nie znam tej firmy” się nie liczy."
+    },
+    "buying_presence": {
+      "name": "Firma w odpowiedziach zakupowych",
+      "what": "Odpowiedzi na pytania zakupowe, w których pada nazwa Twojej firmy. Odpowiedzi, w których nie wiadomo, o kogo chodzi, stoją osobno."
+    },
+    "answers_recommended": {
+      "name": "Polecenia",
+      "what": "Odpowiedzi na pytania zakupowe, które podają Twoją firmę jako wybór dla klienta. Sama wzmianka albo ostrzeżenie się nie liczy."
+    },
+    "answers_first": {
+      "name": "Pierwsze miejsce",
+      "what": "Odpowiedzi na pytania zakupowe, w których Twoja firma jest pierwszą z polecanych."
+    },
+    "share_of_voice": {
+      "name": "Udział w poleceniach",
+      "what": "Polecenia Twojej firmy spośród poleceń Twojej firmy i zapisanych konkurentów, tylko w pytaniach zakupowych. Bez konkurentów w profilu nie ma z czym porównać."
+    },
+    "own_cited": {
+      "name": "Twoja strona jako źródło",
+      "what": "Odpowiedzi, które podają Twoją stronę jako źródło. Strona znaleziona, ale niepodana, się nie liczy."
+    },
+    "facts_correct": {
+      "name": "Poprawne fakty",
+      "what": "Stwierdzenia o Twojej firmie zgodne z rejestrem faktów. Nie liczą się stwierdzenia o innej firmie ani te, których nie ma z czym porównać."
+    },
+    "titles_fresh": {
+      "name": "Aktualne tytuły",
+      "what": "Ile z podanych tytułów Twoich podstron zgadza się z dzisiejszymi. Stary tytuł znaczy, że asystent zna starszą wersję strony."
+    },
+    "models_remember": {
+      "name": "Modele, które znają firmę",
+      "what": "Ile modeli opisuje firmę z pamięci, bez szukania w sieci."
+    },
+    "answers_vacant": {
+      "name": "Nikt niepolecony",
+      "what": "Odpowiedzi na pytania zakupowe, które nie polecają żadnej firmy. To miejsce jest jeszcze wolne."
+    },
+    "answers_noise": {
+      "name": "Rozrzut między powtórzeniami",
+      "what": "Różnica między najwyższym a najniższym wynikiem w trzech powtórzeniach punktu zero. Późniejsza zmiana w tych granicach nie jest zmianą."
+    },
+    "domain_answers": {
+      "name": "Odpowiedzi z tym źródłem",
+      "what": "Ile odpowiedzi na pytania zakupowe podaje tę domenę jako źródło."
+    },
+    "database_mentions": {
+      "name": "Wzmianki w bazie",
+      "what": "Ile odpowiedzi w bazie DataForSEO zawiera te słowa. Baza liczy słowa, więc nie wie, czy chodzi o Twoją firmę."
+    },
+    "domain_named": {
+      "name": "Twoja firma przy tym źródle",
+      "what": "W ilu odpowiedziach z tą domeną wśród źródeł pada nazwa Twojej firmy."
+    },
+    "own_found": {
+      "name": "Strona znaleziona, ale niepodana",
+      "what": "Odpowiedzi, przy których asystent znalazł Twoją stronę, ale nie podał jej jako źródła."
+    },
+    "page_words": {
+      "name": "Słowa na podstronie",
+      "what": "Ile słów widać bez JavaScriptu, a ile z nim."
+    },
+    "page_size": {
+      "name": "Rozmiar podstrony",
+      "what": "Rozmiar kodu HTML przed spakowaniem. Google czyta pierwsze 2 MB."
+    },
+    "phrases_high": {
+      "name": "Frazy w pierwszej piątce albo na mapie",
+      "what": "Ile z wybranych fraz pokazuje firmę w pierwszej piątce Google albo na mapie."
+    },
+    "listing_reviews": {
+      "name": "Opinie w Google",
+      "what": "Liczba opinii w wizytówce obok mediany innych wizytówek tej kategorii w okolicy."
+    },
+    "phrases_estimated": {
+      "name": "Frazy w pierwszej dziesiątce, szacunek",
+      "what": "Na ile fraz cała domena stoi w pierwszej dziesiątce, według bazy DataForSEO."
+    },
+    "linking_domains": {
+      "name": "Domeny z linkami",
+      "what": "Domeny, których link przekazuje wartość i które nie wyglądają na spam."
+    },
+    "brand_mentions": {
+      "name": "Wzmianki o firmie",
+      "what": "Ile tekstów w bazie DataForSEO ma nazwę firmy. Może obejmować inne firmy o tej nazwie."
+    }
+  },
+  "tools": {
+    "title": "Podłącz narzędzia",
+    "intro": "Z tych narzędzi korzysta Echolot. Podłączasz je raz, dla wszystkich stron.",
+    "skip": "Pomiń na razie",
+    "skipHelp": "Podłączysz później w ustawieniach.",
+    "goOn": "Przejdź do aplikacji",
+    "adminOnly": "Podłączy je administrator.",
+    "save": "Sprawdź i zapisz",
+    "saved": "Zapisano. Połączenie działa",
+    "notSaved": "Nie zapisano: {reason}.",
+    "ownPasswordHelp": "Podłączasz płatne konto, dlatego sprawdzamy, że to Ty.",
+    "remove": "Odłącz",
+    "removeTitle": "Odłączyć {name}?",
+    "removed": "Odłączono: {name}",
+    "works": "Działa.",
+    "savedBy": "Podłączenie: {name}, {date}.",
+    "savedAt": "Podłączono {date}.",
+    "paused": "Praca z tym narzędziem stoi od {when}. Powód: {reason}.",
+    "notNow": "Sprawdzenie teraz się nie udało: {reason}.",
+    "lastError": "Ostatni błąd, {when}: {reason}.",
+    "resume": "Wznów",
+    "resumeFor": "Wznów pracę: {name}",
+    "resumed": "Praca wznowiona",
+    "asOf": "Stan z {when}",
+    "balanceUnknown": "brak danych: dostawca jeszcze go nie podał",
+    "costs": "Koszt {name}",
+    "since": "od {date}.",
+    "incomplete": "Kwota jest niepełna: przynajmniej jednego kosztu nie znamy.",
+    "noCosts": "W tym miesiącu nie było jeszcze żadnego zapytania.",
+    "site": "Strona",
+    "cost": "Koszt",
+    "noSite": "Bez strony lub strona usunięta",
+    "dataforseo": {
+      "name": "DataForSEO",
+      "purpose": "Wyniki Google i Bing, odpowiedzi asystentów AI i dane o frazach.",
+      "missing": "Niepodłączone. Bez niego Echolot nie zmierzy pozycji ani odpowiedzi asystentów.",
+      "where": "Login i hasło do API znajdziesz na stronie <link>API Access w DataForSEO</link>. To nie jest hasło, którym logujesz się na ich stronie.",
+      "login": "Login API",
+      "loginHelp": "Zwykle Twój adres e-mail z DataForSEO.",
+      "password": "Hasło API",
+      "passwordHelp": "Zapisujemy je zaszyfrowane i nigdy nie pokazujemy.",
+      "empty": "Saldo jest puste. Doładuj konto w DataForSEO.",
+      "removeBody": "Login i hasło znikną z aplikacji, a pomiary, które z nich korzystają, będą czekać. Zapisane wyniki zostają.",
+      "fromServer": "Login i hasło są ustawione na serwerze.",
+      "unreadable": "Zapisanego loginu i hasła nie da się odczytać: zmienił się klucz szyfrowania.",
+      "fixOnServer": "Popraw login i hasło na serwerze."
+    },
+    "checking": "Sprawdzamy połączenie…",
+    "typeAgain": "Wpisz dane jeszcze raz.",
+    "notResumed": "Nie wznowiono: {reason}.",
+    "noData": "brak danych",
+    "partly": "(niepełny)",
+    "notChecked": "Połączenie nie zostało teraz sprawdzone: za dużo sprawdzeń w ciągu minuty.",
+    "notSavedModel": "Nie zapisano. Model {model}: {reason}.",
+    "removeFor": "Odłącz: {name}",
+    "openrouter": {
+      "name": "OpenRouter",
+      "purpose": "Model językowy, który czyta strony i odpowiedzi oraz przygotowuje propozycje. Wszystkie liczby i oceny liczy kod.",
+      "missing": "Niepodłączone. Bez niego Echolot nie rozpozna firmy na stronie i nie odczyta odpowiedzi asystentów.",
+      "where": "Klucz utworzysz na stronie <link>API Keys w OpenRouter</link>. Ustaw mu tam od razu limit wydatków.",
+      "key": "Klucz API",
+      "keyHelp": "Zapisujemy go zaszyfrowany i nigdy nie pokazujemy.",
+      "keyKept": "Zostaw puste, jeśli klucz się nie zmienia.",
+      "reading": "Model do czytania",
+      "readingHelp": "Czyta strony i odpowiedzi. Na liście: najwyższa cena w dolarach za milion tokenów, czytanie / pisanie.",
+      "writing": "Model do pisania",
+      "writingHelp": "Pisze szkice, na przykład artykułów.",
+      "same": "Ten sam co do czytania",
+      "choose": "Wybierz model",
+      "search": "Szukaj modelu",
+      "listUnreadable": "Listy modeli nie da się teraz wczytać. Odśwież stronę za kilka minut.",
+      "modelPrice": "{name}. Za milion tokenów najwyżej {in} za czytanie i {out} za pisanie.",
+      "noModel": "Nie wybrano modelu, więc praca z tym narzędziem czeka.",
+      "modelGone": "Modelu {model} nie ma już na liście.",
+      "modelLeaves": "Model {model} będzie dostępny do {date}.",
+      "noLimit": "bez limitu",
+      "setLimit": "Ten klucz może wydać wszystko, co jest na koncie. <link>Ustaw mu limit w OpenRouter</link>.",
+      "limitUnknown": "brak danych: klucz nie został teraz sprawdzony",
+      "empty": "Limit klucza jest wyczerpany.",
+      "removeBody": "Klucz zniknie z aplikacji, a praca, która potrzebuje modelu, będzie czekać. Wybrane modele i zapisane wyniki zostają.",
+      "fromServer": "Klucz jest ustawiony na serwerze.",
+      "unreadable": "Zapisanego klucza nie da się odczytać: zmienił się klucz szyfrowania.",
+      "fixOnServer": "Popraw klucz na serwerze.",
+      "loadingList": "Wczytujemy listę modeli…",
+      "chooseAnother": "Wybierz inny.",
+      "mayAll": "Ten klucz może wydać wszystko, co jest na koncie.",
+      "advice": {
+        "key_limit": "<link>Zwiększ limit klucza w OpenRouter</link>.",
+        "guardrail_budget": "Zwiększ budżet w OpenRouter.",
+        "workspace_budget": "Zwiększ budżet w OpenRouter.",
+        "no_credits": "Doładuj konto w OpenRouter.",
+        "access_refused": "<link>Sprawdź uprawnienia klucza w OpenRouter</link> albo podaj inny klucz.",
+        "no_private_provider": "Wybierz inny model albo wznów później.",
+        "model_changed": "Zapisz model jeszcze raz albo wybierz inny."
+      }
+    },
+    "saving": "Sprawdzamy…"
+  },
+  "addSite": {
+    "title": "Dodaj stronę",
+    "step": "Krok {number} z {of}: podaj adres swojej strony.",
+    "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić.",
+    "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza.",
+    "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci.",
+    "saved": "Profil jest zapisany. Zmienisz go w ustawieniach strony.",
+    "address": "Adres strony",
+    "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en.",
+    "button": "Przeczytaj stronę",
+    "starting": "Zaczynamy czytać stronę",
+    "expect": "Zwykle do 2 minut. Możesz zamknąć tę kartę i wrócić później.",
+    "recognise": "Przeczytaj stronę",
+    "recogniseAgain": "Przeczytaj stronę jeszcze raz",
+    "goOn": "Dokończ profil",
+    "unfinished": "Profil czeka na sprawdzenie",
+    "questions": "Dalej: pytania",
+    "seeNext": "Zobacz następny krok",
+    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google.",
+    "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
+    "audit": "Dalej: audyt zero",
+    "auditWhy": "Ta wersja aplikacji nie robi jeszcze audytu zero."
+  },
+  "reading": {
+    "title": "Co przeczytaliśmy",
+    "when": "Stan z {when}",
+    "notes": "Uwagi",
+    "redirected": "{from} prowadzi pod adres {to}. Dalej używamy tego drugiego.",
+    "refused": "Strona nie wpuściła naszego czytnika. Tak samo może traktować boty asystentów AI. Wypełnij profil samodzielnie, reszta działa dalej.",
+    "homeProblem": "Nie udało się przeczytać strony głównej: {reason}. Wypełnij profil samodzielnie.",
+    "certificate": "Przeglądarka ostrzeże przed tą stroną: {reason}.",
+    "scripted": "Puste podstrony, dopóki nie zadziała JavaScript: {pages}. Większość botów asystentów AI go nie uruchamia, więc nic tam nie czyta.",
+    "unread": "Przeczytane podstrony: {read} z {all}. Nie udało się: {pages}.",
+    "noListing": "W bazie wizytówek Google nie ma firmy z adresem {host}. Wizytówka może istnieć bez adresu strony.",
+    "sharedName": "Na „{name}” Google nie pokazuje tej strony w pierwszej dziesiątce. Pokazuje: {others}.",
+    "cities": "Na stronie są też inne miasta: {cities}. Wybierz to, z którego jest najwięcej klientów.",
+    "noCity": "Strona nie podaje miasta, więc rynek to cały kraj.",
+    "pages": "Podstrony",
+    "pagesRead": "{read} z {all} przeczytane",
+    "words": "Słowa na stronie głównej",
+    "homeWords": "{plain, number} bez JavaScriptu, {js, number} z JavaScriptem",
+    "register": "Fakty o firmie",
+    "registerCount": "{facts, number}, sprzeczności: {contradictions, number}",
+    "age": "Domena zarejestrowana",
+    "ageUnknown": "Brak danych: dostawca nie zna daty rejestracji",
+    "technologies": "Na czym działa strona",
+    "noTechnologies": "Brak danych: dostawca nie rozpoznał technologii",
+    "listing": "Wizytówki Google z tym adresem",
+    "rating": "ocena {rating, number} ({votes, number} opinii)",
+    "ratingOnly": "ocena {rating, number}, liczba opinii: brak danych",
+    "before": "{value} (stan z {when})"
+  },
+  "profile": {
+    "who": "Firma",
+    "market": "Rynek",
+    "website": "Strona",
+    "brand": "Marka",
+    "brandVariants": "Inne zapisy marki",
+    "brandVariantsHelp": "Każdy w osobnym wierszu. Po nich poznamy, że asystent mówi o Tobie.",
+    "businessType": "Rodzaj działalności",
+    "services": "Usługi albo produkty",
+    "servicesHelp": "Od najważniejszej, każda w osobnym wierszu.",
+    "country": "Kraj, w którym są klienci",
+    "language": "Język strony",
+    "city": "Miasto",
+    "cityHelp": "Zostaw puste, jeśli klienci są w całym kraju.",
+    "whichCity": "Które z nich?",
+    "pages": "Podstrony, które czytamy",
+    "pagesHelp": "Do 8, każda w osobnym wierszu: strona główna, oferta, o firmie, cennik, jeden wpis.",
+    "platform": "Na czym zbudowana jest strona",
+    "platforms": {
+      "nextjs": "Next.js",
+      "wordpress": "WordPress",
+      "other": "coś innego"
+    },
+    "voice": "Jak strona mówi o firmie",
+    "voices": {
+      "i": "ja",
+      "we": "my",
+      "neutral": "bezosobowo"
+    },
+    "gender": "Forma czasowników",
+    "genders": {
+      "feminine": "żeńska",
+      "masculine": "męska"
+    },
+    "unknown": "nie wiadomo",
+    "firms": "Konkurenci",
+    "firmsHelp": "Firmy, które Google pokazuje na Twoje usługi. Zostaw najwyżej 5, może nie być żadnej.",
+    "noFirms": "Google nie pokazał innych firm. Sprawdzone wyszukiwania: {count}. Portali i katalogów tu nie ma.",
+    "firmsNotRead": "Konkurentów jeszcze nie sprawdzono. Do tego potrzebne są rodzaj działalności, kraj, język i usługi.",
+    "reasons": {
+      "searches": "W pierwszej dziesiątce Google: {count} z {asked} wyszukiwań",
+      "maps": "W mapach: {count} z {asked}",
+      "phrases": "Wspólne frazy z Twoją stroną: {count, number}",
+      "unknown": "Bez zapisanego powodu"
+    },
+    "required": {
+      "brand": "Wpisz markę.",
+      "country": "Wybierz kraj.",
+      "language": "Wybierz język."
+    },
+    "confirm": "Zapisz profil",
+    "saved": "Profil zapisany",
+    "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
+    "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego."
+  },
+  "register": {
+    "panel": "Fakty o firmie",
+    "panelHelp": "Ceny, terminy, osoby i liczby ze strony. Z nimi porównamy odpowiedzi asystentów.",
+    "open": "Zobacz fakty ({count, number})",
+    "title": "Fakty: {count, number}",
+    "help": "Każdy fakt ma zdanie ze strony albo datę odpowiedzi właściciela.",
+    "empty": "Nie ma jeszcze faktów",
+    "emptyHelp": "Pojawią się po przeczytaniu strony. Możesz też dodać je niżej.",
+    "fact": "Fakt",
+    "source": "Skąd",
+    "state": "Stan",
+    "confirmed": "Potwierdzony",
+    "unconfirmed": "Niepotwierdzony",
+    "confirm": "Właściciel potwierdza",
+    "confirmFor": "Właściciel potwierdza: {name}",
+    "close": "Nieaktualny",
+    "closeFor": "Nieaktualny: {name}",
+    "confirmedToast": "Fakt potwierdzony",
+    "closedToast": "Fakt trafił do historii",
+    "newTab": "otwiera się w nowej karcie",
+    "quote": "„{quote}”",
+    "dataToo": "Jest też w danych strukturalnych",
+    "dataNot": "Nie ma go w danych strukturalnych",
+    "dataNotRead": "Danych strukturalnych nie odczytano",
+    "sources": {
+      "site": "strona",
+      "owner": "Właściciel: {reference}, {date}",
+      "document": "Dokument: {reference}, {date}"
+    },
+    "types": {
+      "name": "nazwa",
+      "person": "osoba",
+      "address": "adres",
+      "phone": "telefon",
+      "email": "e-mail",
+      "hours": "godziny",
+      "service": "usługa",
+      "price": "cena",
+      "timeline": "czas",
+      "number": "liczba",
+      "differentiator": "wyróżnik",
+      "not_done": "czego firma nie robi",
+      "client": "klient",
+      "education": "wykształcenie",
+      "event": "wydarzenie"
+    },
+    "contradictions": "Sprzeczności: {count, number}",
+    "contradictionsHelp": "Asystent może podać dowolną z tych wersji. Popraw je na stronie albo zapytaj właściciela.",
+    "differs": "Różni się",
+    "toCheck": "Do sprawdzenia",
+    "inData": "w danych strukturalnych strony",
+    "codes": {
+      "price_differs": "Dwie ceny: {subject}",
+      "price_to_check": "Dwie ceny, a jedna nie mówi, czego dotyczy: {subject}",
+      "time_differs": "Dwa różne czasy: {subject}",
+      "hours_differ": "Dwie wersje godzin otwarcia",
+      "name_differs": "Dwa zapisy nazwy",
+      "phone_differs": "Dwa różne telefony",
+      "data_price_differs": "Inna cena w treści i w danych strukturalnych: {subject}",
+      "data_phone_differs": "Inny telefon w treści i w danych strukturalnych",
+      "confirmed_fact_gone": "Potwierdzony fakt zniknął ze strony"
+    },
+    "add": "Dodaj fakt",
+    "addHelp": "To, co właściciel odpowiedział albo co jest w dokumencie. Taki fakt jest od razu potwierdzony.",
+    "addButton": "Dodaj fakt",
+    "added": "Fakt dodany",
+    "form": {
+      "type": "Rodzaj",
+      "subject": "Czego dotyczy",
+      "subjectHelp": "Na przykład nazwa usługi. Może być puste.",
+      "value": "Fakt",
+      "source": "Skąd",
+      "owner": "odpowiedź właściciela",
+      "document": "dokument",
+      "reference": "Gdzie to jest zapisane",
+      "referenceHelp": "Na przykład: e-mail od właściciela albo nazwa dokumentu.",
+      "sourceDate": "Z dnia",
+      "dateLater": "Podaj dzisiejszą albo wcześniejszą datę."
+    },
+    "alsoOn": "Także na: {pages}",
+    "notNow": "(tym razem nie sprawdzono tego miejsca)"
+  },
+  "owner": {
+    "title": "Pytania do właściciela",
+    "help": "Skopiuj i wyślij. Aplikacja niczego nie wysyła.",
+    "list": "Lista pytań",
+    "copy": "Kopiuj pytania",
+    "intro": "Pytania o {host}. Gdzie strona już coś mówi, jest to pod pytaniem.",
+    "siteSays": "Strona mówi: {values}. Czy to się zgadza?",
+    "notFound": "Nie ma tego na przeczytanych podstronach ({count}).",
+    "notChecked": "Nie wiemy, czy strona to mówi: przeczytane podstrony to {read} z {all}.",
+    "questions": {
+      "name": "Jak brzmi pełna nazwa firmy i jak ma być zapisywana? Kto jest twarzą firmy?",
+      "services": "Jakie usługi lub produkty są w ofercie, od najważniejszej dla firmy?",
+      "prices": "Ile kosztuje każda usługa: od ilu do ilu, netto czy brutto i od czego to zależy?",
+      "time": "Ile trwa wycena, ile realizacja i ile jest rund poprawek?",
+      "area": "Gdzie firma działa: w jakich miastach i regionach, a co robi zdalnie?",
+      "difference": "Co firma robi inaczej niż konkurencja? Prosimy o przykład z realizacji.",
+      "refusals": "Jakich zleceń firma nie przyjmuje?",
+      "clients": "Których klientów można wymienić za ich zgodą i w jakiej roli: bezpośrednio czy przez agencję?",
+      "education": "Jakie wykształcenie, certyfikaty, wystąpienia i publikacje można podać? Prosimy o linki.",
+      "contact": "Jakie są dane kontaktowe, godziny pracy i czas odpowiedzi?",
+      "reviews": "Które opinie można zacytować: z imieniem i nazwiskiem czy bez?",
+      "profiles": "Które profile w sieci należą do firmy?",
+      "process": "Jak wygląda praca krok po kroku, od pierwszej rozmowy do końca?",
+      "terms": "Jakie są warunki: zaliczka, gwarancja, umowa, rezygnacja?"
+    },
+    "more": "Strona podaje jeszcze {count, number}, są w rejestrze faktów.",
+    "missing": "Na przeczytanych podstronach nie ma: {what}."
+  },
+  "questions": {
+    "title": "Pytania klientów",
+    "intro": "Aplikacja sprawdzi, czego ludzie szukają i o co pytają w związku z Twoimi usługami, i zaproponuje od 15 do 20 pytań. Będziemy je zadawać asystentom przy każdym pomiarze.",
+    "collect": "Zbierz pytania",
+    "collectAgain": "Zbierz pytania jeszcze raz",
+    "starting": "Zaczynamy zbierać pytania",
+    "expect": "Zwykle do 3 minut. Możesz zamknąć tę kartę i wrócić później.",
+    "cost": "To płatne odczyty w DataForSEO i jedno zapytanie do modelu językowego. Koszt zobaczysz w ustawieniach narzędzi.",
+    "noServices": "Najpierw dodaj usługi w ustawieniach strony. Z nich powstają pytania.",
+    "toSettings": "Otwórz ustawienia",
+    "draft": "Wersja {version, number}: do zatwierdzenia",
+    "approved": "Wersja {version, number}: zatwierdzona {when}",
+    "draftHelp": "Popraw pytania tak, jak zadaje je klient. Każde pokazuje, skąd się wzięło.",
+    "approvedHelp": "Te pytania zadajemy przy każdym pomiarze. Nie da się ich zmienić, żeby wyniki można było porównać.",
+    "versions": "Zmiana pytań tworzy wersję {next, number}. Wyników wersji {version, number} i {next, number} nie porównamy ze sobą.",
+    "patterns": "Pytania ułożyła aplikacja według wzorów, bo model językowy nie odpowiedział albo nie jest podłączony. Popraw ich brzmienie albo zbierz pytania jeszcze raz.",
+    "baskets": {
+      "brand": "O firmie",
+      "buying": "Zakupowe",
+      "informational": "Informacyjne"
+    },
+    "basketHelp": {
+      "brand": "Z nazwą firmy. Sprawdzają, co asystent o niej wie.",
+      "buying": "Klient szuka firmy i nie zna Twojej. Bez nazwy firmy.",
+      "informational": "Klient chce się czegoś dowiedzieć przed zakupem."
+    },
+    "basketCount": "{name}: {count, number} (ma być od {least, number} do {most, number})",
+    "basketEmpty": "W tej grupie nie ma jeszcze pytań",
+    "textOf": "Pytanie {code}",
+    "kindOf": "Grupa pytania {code}",
+    "remove": "Usuń",
+    "removeOf": "Usuń pytanie {code}",
+    "add": "Dodaj pytanie",
+    "addTo": "Dodaj pytanie: {name}",
+    "serviceOf": "Usługa w pytaniu {code}",
+    "noService": "bez konkretnej usługi",
+    "sources": {
+      "phrase": "Fraza z Google: {text}",
+      "people_also_ask": "Pytanie z Google: {text}",
+      "autocomplete": "Podpowiedź Google: {text}",
+      "profile": "Z profilu firmy: {text}",
+      "customer": "Pytanie od klienta: {text}",
+      "team": "Dodane przez zespół"
+    },
+    "demand": "Wyszukiwania miesięcznie, {country}: {median, number}. To mediana z {months, number} mies., Google Ads, odczyt {when}",
+    "odd": "Nietypowy miesiąc: {months}. Mediana go nie podnosi.",
+    "noDemand": "za mało danych o liczbie wyszukiwań",
+    "save": "Zapisz zmiany",
+    "saved": "Zmiany zapisane",
+    "unsaved": "Masz niezapisane zmiany.",
+    "approve": "Zatwierdź pytania",
+    "approvedToast": "Pytania zatwierdzone",
+    "approveHelp": "Zatwierdzenie zapisuje tę wersję na stałe. Niczego jeszcze nie mierzy.",
+    "undo": "Odrzuć niezapisane zmiany",
+    "newVersion": "Zmień pytania",
+    "drop": "Odrzuć wersję {version, number}",
+    "dropped": "Obowiązuje poprzednia wersja",
+    "toFix": "Do poprawy przed zatwierdzeniem: {count, number}",
+    "good": "Dobrze wiedzieć",
+    "rules": {
+      "size": "Pytań jest {count, number}. Ma być od 15 do 20.",
+      "share": "{name}: {count, number}. Ma być od {least, number} do {most, number}.",
+      "too_long": "{code}: pytanie ma ponad 500 znaków, asystent go nie przyjmie.",
+      "empty": "{code}: pytanie jest puste.",
+      "twice": "{code} pyta o to samo co {what}.",
+      "brand_in_buying": "{code} zawiera nazwę firmy. Taki wynik niczego nie powie, bo asystent dostał odpowiedź w pytaniu.",
+      "no_brand": "{code} jest w grupie „O firmie”, a nie ma w nim nazwy firmy.",
+      "price": "Pytań o cenę jest {count, number}. Potrzebne są co najmniej 2.",
+      "comparison": "Żadne pytanie nie porównuje firmy z konkurentem. Konkurentów dodasz w ustawieniach strony.",
+      "service": "Żadne pytanie nie dotyczy usługi: {what}.",
+      "maybe_brand": "{code}: jedno ze słów może być nazwą firmy. Sprawdź, czy to zwykłe słowo.",
+      "personal": "{code}: w pytaniu jest adres e-mail albo telefon. Usuń go.",
+      "rival_in_buying": "{code} zawiera nazwę konkurenta. Asystent dostałby go w pytaniu i wynik niczego by nie powiedział."
+    },
+    "bank": "Bank pytań: {count, number}",
+    "bankHelp": "Wszystkie znalezione i dodane pytania. Te spoza zestawu przydadzą się przy treściach na stronę.",
+    "bankEmpty": "Bank jest pusty",
+    "bankEmptyHelp": "Pojawią się tu pytania z Google i te, które wkleisz niżej.",
+    "bankMore": "Pokaż kolejne ({count, number})",
+    "subjectOf": "Temat pytania: {question}",
+    "subjects": {
+      "price": "cena",
+      "problems": "problemy",
+      "comparisons": "porównanie",
+      "reviews": "opinie",
+      "lists": "ranking",
+      "other": "inny"
+    },
+    "use": "Dodaj do zestawu",
+    "useOf": "Dodaj do zestawu: {question}",
+    "used": "W zestawie",
+    "paste": "Wklej pytania od klientów",
+    "pasteHelp": "Jedno w wierszu, na przykład z e-maili i rozmów. Bez nazwisk, adresów i telefonów.",
+    "pasteLabel": "Pytania od klientów",
+    "pasteButton": "Dodaj do banku",
+    "pasted": "Dodano: {added, number}. Już były: {known, number}.",
+    "refused": {
+      "personal": "Wiersz {line, number}: jest w nim adres e-mail albo telefon. Usuń go i dodaj pytanie jeszcze raz.",
+      "too_long": "Wiersz {line, number}: pytanie jest za długie."
+    },
+    "searched": "Czego szukają klienci",
+    "phrase": "Fraza",
+    "aiStates": {
+      "no_data": "brak danych",
+      "not_supported": "dostawca nie ma danych dla tego kraju",
+      "not_read": "nie sprawdzono"
+    },
+    "noVolume": "DataForSEO nie ma wystarczających danych o wyszukiwaniach dla tych usług w tym kraju. Pytania powstały z tego, o co ludzie pytają w Google, i z profilu firmy.",
+    "demandOf": "{phrase}, wyszukiwania miesięcznie, {country}: {median, number}. To mediana z {months, number} mies., Google Ads, odczyt {when}",
+    "ready": "Zestaw spełnia wszystkie zasady.",
+    "approval": "Zatwierdzenie zestawu",
+    "dropQuestion": "Odrzucić wersję {version, number}?",
+    "dropBody": "Zmiany z tej wersji znikną. Obowiązuje wtedy wersja {before, number}.",
+    "leaveQuestion": "Wyjść bez zapisywania?",
+    "leaveBody": "Niezapisane zmiany w pytaniach przepadną.",
+    "leave": "Wyjdź bez zapisywania",
+    "held": "Zbieranie pytań czeka. Powód jest wyżej, przy stanie strony.",
+    "failed": "Nie udało się zebrać pytań",
+    "failedHelp": "Powód jest wyżej, przy stanie strony. Możesz spróbować jeszcze raz.",
+    "basketTotal": "{name}: {count, number}",
+    "asOf": "Stan na {when}.",
+    "againTitle": "Nowe odczyty",
+    "again": {
+      "replace": "Powstanie nowa propozycja i zastąpi pytania, które widzisz wyżej.",
+      "keep": "Nowe pytania trafią do banku. Zestaw, nad którym pracujesz, się nie zmieni.",
+      "version": "Powstanie propozycja wersji {next, number}. Zatwierdzona wersja się nie zmieni."
+    }
+  },
+  "answers": {
+    "title": "Nie ma jeszcze odpowiedzi",
+    "help": "Tu przeczytasz, co asystenci odpowiedzieli na zatwierdzone pytania, słowo w słowo i ze źródłami. Odpowiedzi pojawią się po pierwszym pomiarze.",
+    "run": "{kind}, {when}",
+    "version": "Zestaw pytań, wersja {version}.",
+    "starting": "Przygotowujemy pytania",
+    "expect": "Jedne platformy odpowiadają po minutach, inne po godzinach. Możesz zamknąć tę stronę.",
+    "held": "Pomiar czeka. Powód jest wyżej, przy stanie strony.",
+    "platforms": "Platformy",
+    "list": "Odpowiedzi",
+    "listHelp": "Najnowsze na górze.",
+    "filter": "Platforma",
+    "all": "Wszystkie platformy",
+    "none": "Nie ma tu jeszcze odpowiedzi.",
+    "more": "Pokaż więcej",
+    "read": "Przeczytaj odpowiedź: {question}, {platform}",
+    "readShort": "Przeczytaj",
+    "collected": "{done} z {total} odpowiedzi",
+    "overviewNone": "{count, plural, one {Google nie pokazał odpowiedzi # raz} few {Google nie pokazał odpowiedzi # razy} many {Google nie pokazał odpowiedzi # razy} other {Google nie pokazał odpowiedzi # razy}}",
+    "missing": "{count, plural, one {# odpowiedzi brakuje} few {# odpowiedzi brakuje} many {# odpowiedzi brakuje} other {# odpowiedzi brakuje}}",
+    "waiting": "{count, plural, one {# odpowiedź w drodze} few {# odpowiedzi w drodze} many {# odpowiedzi w drodze} other {# odpowiedzi w drodze}}",
+    "missingOne": "{question}: {reason}",
+    "notAsked": "Nie pytamy: {reason}",
+    "noReason": "nie udało się jej zebrać",
+    "origin": {
+      "app": "Prawdziwa aplikacja",
+      "model": "Model producenta zapytany bezpośrednio; aplikacja może odpowiadać inaczej",
+      "search": "Wyszukiwarka Google na telefonie"
+    },
+    "state": {
+      "none": "Google nie pokazuje odpowiedzi",
+      "error": "Zepsuta, nie liczy się: {reason}"
+    },
+    "basis": {
+      "searched": "Ze źródłami z sieci",
+      "memory": "Z pamięci, bez źródeł",
+      "unnamed": "Szukał w sieci, nie podaje źródła"
+    },
+    "second": "zapytano ponownie po zepsutej odpowiedzi",
+    "answeredAt": "Kiedy",
+    "place": "Skąd pytamy",
+    "country": "cały kraj: {country}",
+    "noPlace": "Bez miejsca: model nie szukał w sieci",
+    "language": "Język pytania",
+    "model": "Model",
+    "modelUnknown": "Nie podał",
+    "cost": "Koszt",
+    "text": "Odpowiedź słowo w słowo",
+    "noText": "Nie przyszedł żaden tekst.",
+    "cited": "Źródła, które podaje ({count, number})",
+    "found": "Strony, które tylko znalazł ({count, number})",
+    "searches": "Czego szukał",
+    "businesses": "Firmy z okolicy, które pokazał",
+    "rating": "{value, number} z {votes, number} opinii",
+    "platform": {
+      "chatgpt": "ChatGPT",
+      "gemini": "Gemini",
+      "claude": "Claude",
+      "perplexity": "Perplexity",
+      "google_overview": "AI Overview w Google",
+      "google_ai_mode": "AI Mode w Google",
+      "chatgpt_memory": "ChatGPT, z pamięci",
+      "gemini_memory": "Gemini, z pamięci",
+      "claude_memory": "Claude, z pamięci"
+    },
+    "asking": "Pytamy asystentów",
+    "noneEnded": "Nie przyszła żadna odpowiedź. Powód jest wyżej, w części Platformy.",
+    "some": "Zebrano {done} z {total} odpowiedzi. Niepełne: {platforms}.",
+    "allCollected": "Zebrano wszystkie odpowiedzi: {total}.",
+    "stopped": "Pomiar zatrzymał się przed końcem.",
+    "time": "odpowiedź {repetition} z {times}",
+    "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci."
+  },
+  "analysis": {
+    "emptyTitle": "Nie ma jeszcze czego czytać",
+    "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, w ilu odpowiedziach jest Twoja firma, kto jest polecany zamiast niej i które fakty się nie zgadzają.",
+    "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
+    "notReadAll": "Odpowiedzi są zebrane, ale nikt ich jeszcze nie przeczytał.",
+    "readOf": "Przeczytano {done} z {total} odpowiedzi.",
+    "readFailed": "Nie udało się przeczytać: {count}. Powód: {reasons}.",
+    "readMissing": "Nieprzeczytane: {count}.",
+    "readBy": "Czytał {model}, instrukcja {version}.",
+    "domainsTyped": "Każde podane źródło ma swój rodzaj.",
+    "domainsUntyped": "Źródła bez rozpoznanego rodzaju: {count}.",
+    "noReference": "To pojedynczy pomiar. Z czym go porównać, będzie wiadomo po następnym.",
+    "read": "Przeczytaj odpowiedzi",
+    "readAgain": "Przeczytaj jeszcze raz",
+    "readStarted": "Czytanie ruszyło",
+    "figures": "Wskaźniki",
+    "figuresHelp": "Odpowiedzi z wyszukiwaniem i z pamięci modelu liczymy osobno, bo zmieniają się w innym tempie.",
+    "searched": "Z wyszukiwaniem",
+    "memory": "Z pamięci",
+    "fraction": "{hits} z {of}",
+    "decidedOf": "w tym potwierdzone przez człowieka: {count}",
+    "noise": "rozrzut między powtórzeniami: {points} p.p.",
+    "value": {
+      "few": "Za mało danych: żadne pytanie zakupowe nie ma jeszcze trzech przeczytanych odpowiedzi",
+      "none": "Brak danych: nie ma czego policzyć",
+      "apart": "Nie dotyczy"
+    },
+    "table": "Pytania i platformy",
+    "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz wynik, żeby zobaczyć, co przeczytaliśmy.",
+    "tableMemory": "Z pamięci modeli",
+    "tableMemoryHelp": "Te same modele bez wyszukiwania w sieci. Pytamy tylko o firmę.",
+    "question": "Pytanie",
+    "cell": {
+      "notAsked": "nie pytamy",
+      "noResult": "bez wyniku",
+      "noData": "brak danych",
+      "noAnswer": "Google nie pokazuje odpowiedzi",
+      "missing": "brakuje: {count}",
+      "unread": "nieprzeczytane: {count}",
+      "refused": "odmowa: {count}",
+      "uncertain": "nie wiadomo, o kogo chodzi: {count}",
+      "memory": "bez szukania w sieci: {count}",
+      "none": "Google bez odpowiedzi: {count}"
+    },
+    "answerNumber": "odpowiedź {number}",
+    "wholeAnswer": "Cała odpowiedź i jej źródła",
+    "notRead": "Tej odpowiedzi nie udało się przeczytać: {reason}. Nie wchodzi do wskaźników.",
+    "notReadYet": "Nikt jeszcze nie przeczytał tej odpowiedzi. Nie wchodzi do wskaźników.",
+    "standing": {
+      "ours": "Mówi o Twojej firmie",
+      "unknown": "Mówi, że nie zna Twojej firmy",
+      "collision": "Mówi o innej firmie o podobnej nazwie",
+      "uncertain": "Nie wiadomo, czy chodzi o Twoją firmę",
+      "absent": "Nie ma w niej Twojej firmy",
+      "refused": "Asystent odmówił odpowiedzi"
+    },
+    "says": {
+      "recommended": "Poleca ją.",
+      "described": "Opisuje ją, ale nie poleca.",
+      "named": "Tylko ją wymienia.",
+      "place": "Miejsce {place} z {of}.",
+      "cited": "Podaje Twoją stronę jako źródło.",
+      "found": "Znalazł Twoją stronę, ale nie podał jej jako źródła.",
+      "notCited": "Nie podaje Twojej strony jako źródła.",
+      "nobody": "Nie poleca nikogo."
+    },
+    "quoted": "„{quote}”",
+    "offers": "Polecane firmy ({count}):",
+    "statements": "Co mówi o firmie i cenach",
+    "registerSays": "W rejestrze: {value}",
+    "kinds": {
+      "rating": "ocena",
+      "reviews": "liczba opinii"
+    },
+    "choices": {
+      "correct": "Poprawne",
+      "stale": "Nieaktualne",
+      "incomplete": "Niepełne",
+      "invented": "Nie ma tego na przeczytanych podstronach",
+      "collision": "Dotyczy innej firmy",
+      "market": "Cena rynkowa",
+      "other_firm": "Cena innej firmy"
+    },
+    "unchecked": {
+      "no_listing": "Brak wizytówki do porównania.",
+      "page_changed": "Twoja strona się zmieniła albo się nie otworzyła.",
+      "other_service": "Nie wiadomo, której usługi dotyczy ta cena."
+    },
+    "proposal": "Propozycja aplikacji",
+    "decidedBy": "Decyzja: {name}, {when}",
+    "agree": "Zgadza się",
+    "agreeWith": "Zgadza się: {about}",
+    "change": "Zmień ocenę",
+    "changeOf": "Zmień ocenę: {about}",
+    "takeBack": "Cofnij",
+    "takeBackOf": "Cofnij decyzję: {about}",
+    "decided": "Zapisane",
+    "isUs": "To moja firma",
+    "isUsIn": "To moja firma: {about}",
+    "isNotUs": "To inna firma",
+    "isNotUsIn": "To inna firma: {about}",
+    "ruledUs": "Człowiek potwierdził, że to Twoja firma.",
+    "ruledNotUs": "Człowiek potwierdził, że to inna firma.",
+    "claims": "Fakty do sprawdzenia",
+    "claimsHelp": "Co asystenci mówią o firmie, obok tego, co jest w rejestrze faktów. Aplikacja proponuje ocenę, a Ty ją potwierdzasz albo zmieniasz. Najpilniejsze są na górze.",
+    "noClaims": "Żadna przeczytana odpowiedź nie podaje faktu o Twojej firmie.",
+    "claimsMore": "Pozostałe: {count}. Pojawią się, gdy ocenisz te z góry.",
+    "saidIn": "Odpowiedzi: {count} ({platforms})",
+    "vacant": "Wolne miejsca",
+    "vacantHelp": "Pytania zakupowe, w których co najmniej jedna odpowiedź nie poleca nikogo. Najwięcej wolnego miejsca jest na górze.",
+    "sources": "Skąd asystenci biorą odpowiedzi",
+    "sourcesHelp": "Rodzaj źródła możesz poprawić.",
+    "noSources": "Żadna odpowiedź na pytanie zakupowe nie podaje źródła.",
+    "ownCited": "Twoja strona jest źródłem {cited} z {of} odpowiedzi zakupowych.",
+    "ownFound": "W innych asystent ją znalazł, ale nie podał: {count}.",
+    "inAnswers": "odpowiedzi: {count}",
+    "namedIn": "Twoja firma w {hits} z {of}",
+    "rival": "Konkurent: {name}",
+    "untyped": "Nieznany rodzaj",
+    "typeOf": "Rodzaj źródła: {host}",
+    "domainsMore": "Pozostałe źródła: {count}.",
+    "types": {
+      "listing": "Wizytówka albo mapa",
+      "price_page": "Strona z cenami",
+      "ranking": "Ranking",
+      "directory": "Katalog firm",
+      "reviews": "Opinie",
+      "guide": "Poradnik albo artykuł",
+      "forum": "Forum",
+      "portfolio": "Portfolio albo media społecznościowe",
+      "competitor": "Inna firma"
+    },
+    "database": "Baza wzmianek",
+    "databaseHelp": "To osobne dane, nie wchodzą do wskaźników wyżej. Kraj: {country}, stan na {when}.",
+    "databases": {
+      "google": "AI Overview w Google",
+      "chat_gpt": "ChatGPT"
+    },
+    "parts": {
+      "named": "„{about}”, {platform}",
+      "compared": "Obok konkurentów, {platform}",
+      "sources": "Źródła przy „{about}”, {platform}",
+      "search_results": "Znalezione strony przy „{about}”, {platform}"
+    },
+    "partState": {
+      "empty": "Baza nic o tym nie ma.",
+      "not_supported": "Baza nie obejmuje tego kraju lub języka."
+    },
+    "names": "Czy na pewno chodzi o Twoją firmę?",
+    "namesHelp": "Sprawdź, które miejsca w odpowiedziach uznaliśmy za Twoją nazwę, i wskaż firmy, z którymi nie wolno jej mylić.",
+    "toNames": "Sprawdź nazwy",
+    "back": "Wróć do wyników",
+    "found": "Nazwa w odpowiedziach",
+    "foundHelp": "Najpierw odpowiedzi, przy których nie wiadomo, o kogo chodzi. Twoja decyzja od razu zmienia wskaźniki.",
+    "foundEmpty": "Nazwa firmy nie pada w żadnej odpowiedzi",
+    "foundEmptyHelp": "Jeśli firma działa też pod inną nazwą, dopisz ją w ustawieniach strony.",
+    "why": {
+      "named": "Uznane za Twoją nazwę.",
+      "not_us": "Pominięte: jest na liście „nie mylić z”.",
+      "other_case": "Pominięte: napisane małą literą, więc to zwykłe słowo.",
+      "no_context": "Pominięte: to może być zwykłe słowo, a obok nie ma miasta ani usługi."
+    },
+    "lookalikes": "Nie mylić z",
+    "lookalikesHelp": "Firmy o podobnej nazwie. Od razu przestają się liczyć we wszystkich zapisanych odpowiedziach.",
+    "lookalikeKind": "Co wpisujesz",
+    "lookalikeKinds": {
+      "words": "nazwa",
+      "host": "strona WWW"
+    },
+    "lookalikeValue": {
+      "words": "Pełna nazwa innej firmy",
+      "host": "Adres jej strony"
+    },
+    "lookalikeHelp": {
+      "words": "Na przykład nazwa razem z miastem, tak jak stoi w odpowiedziach.",
+      "host": "Na przykład example.com."
+    },
+    "lookalikeAdd": "Dodaj do listy",
+    "lookalikeAdded": "Dodano",
+    "lookalikeDrop": "Usuń",
+    "lookalikeDropOf": "Usuń z listy: {value}",
+    "lookalikeDropped": "Usunięto z listy",
+    "notOurs": "Nie dotyczy Twojej firmy",
+    "toCheck": "Do sprawdzenia",
+    "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
+  },
+  "audit": {
+    "title": "Czy boty mogą przeczytać stronę?",
+    "measured": "Zmierzone: {when}, {run}.",
+    "empty": "Nie ma jeszcze wyniku",
+    "emptyHelp": "Po pomiarze zobaczysz tu, czy boty asystentów mogą wejść na stronę i co z niej czytają.",
+    "verdict": {
+      "works": "Działa",
+      "partial": "Częściowo",
+      "gap": "Luka",
+      "needs_access": "Wymaga dostępu",
+      "none": "Nie sprawdzono"
+    },
+    "lead": {
+      "works": "Nie widać nic, co zatrzymuje boty. Pewność dadzą dopiero logi serwera.",
+      "partial": "Jest coś ważnego do poprawy. Zacznij od: „{first}”.",
+      "gap": "Asystenci nie dostają treści tej strony albo nie wolno im jej użyć. Główna przeszkoda: „{first}”.",
+      "needs_access": "Strona nie wpuściła naszej sondy, nawet jako przeglądarki. Czy wpuszcza boty, pokażą tylko logi serwera albo panel zapory.",
+      "none": "Za mało danych na ocenę. Czego nie udało się sprawdzić, jest na liście niżej."
+    },
+    "state": {
+      "good": "Bez uwag",
+      "wrong": "Do poprawy",
+      "maybe": "Do potwierdzenia",
+      "access": "Wymaga dostępu",
+      "unknown": "Nie sprawdzono",
+      "note": "Odnotowane"
+    },
+    "strength": {
+      "strong": "Znaczenie: duże",
+      "medium": "Znaczenie: średnie",
+      "cheap": "Tylko odnotowane"
+    },
+    "checksTitle": "Sprawdzenia",
+    "checksHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć dowód.",
+    "check": "Sprawdzenie",
+    "outcome": "Wynik",
+    "where": "Gdzie",
+    "wholeSite": "cała strona",
+    "onPages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
+    "nothingWrong": "Żadne sprawdzenie nie znalazło nic do poprawy.",
+    "showAll": "Pokaż pozostałe sprawdzenia: {count}",
+    "showLess": "Pokaż tylko to, co wymaga uwagi",
+    "pagesTitle": "Podstrony",
+    "pagesHelp": "Ile słów widzi bot, który nie uruchamia JavaScriptu, a ile przeglądarka.",
+    "page": "Podstrona",
+    "wordsPlain": "Słowa bez JavaScriptu",
+    "wordsJs": "Słowa z JavaScriptem",
+    "noData": "brak danych",
+    "botsTitle": "Boty",
+    "botsHelp": "Co mówi im robots.txt i jak serwer odpowiada naszej sondzie, gdy pod ich nazwą pyta o stronę główną. Z innego miejsca odpowiedź może być inna. „Nie widać blokady” nie dowodzi, że prawdziwy bot wchodzi.",
+    "bot": "Bot",
+    "role": {
+      "training": "trenuje modele",
+      "search": "zbiera strony do wyszukiwarki",
+      "visit": "wchodzi na prośbę człowieka"
+    },
+    "allowed": "wolno wejść",
+    "banned": "zakaz",
+    "rulesUnknown": "nie wiadomo",
+    "rulesColumn": "robots.txt",
+    "answerColumn": "Odpowiedź serwera",
+    "noBlock": "nie widać blokady",
+    "refusedWith": "odmowa, kod {status}",
+    "challenged": "prośba o potwierdzenie, że to człowiek",
+    "answeredWith": "kod {status}",
+    "notCheckedTitle": "Czego nie sprawdzono",
+    "notCheckedHelp": "Brak wyniku nie znaczy, że jest dobrze.",
+    "always": {
+      "other_pages": "Podstrony, które nie zostały wybrane do badania.",
+      "previews": "Kopie testowe pod innymi domenami, na przykład podglądy u dostawcy hostingu.",
+      "amounts": "Kwoty na pozostałych podstronach: z JavaScriptem i bez niego porównujemy je na jednej."
+    },
+    "missing": {
+      "logs": "Potrzebne logi serwera.",
+      "cloudflare": "Potrzebny dostęp do panelu Cloudflare.",
+      "bing": "Potrzebne Bing Webmaster Tools.",
+      "backlinks": "Potrzebny moduł linków na koncie DataForSEO."
+    },
+    "changesTitle": "Zmiany na stronie",
+    "changesHelp": "Dziesięć ostatnich, które zauważyła aplikacja.",
+    "changed": {
+      "title": "Zmienił się tytuł: {page}",
+      "description": "Zmienił się opis: {page}",
+      "canonical": "Zmienił się adres kanoniczny: {page}",
+      "price": "Zmieniły się kwoty: {page}"
+    },
+    "before": "Było",
+    "after": "Jest",
+    "nothing": "brak",
+    "settledTitle": "Co to potwierdzi",
+    "settledBy": {
+      "another_measurement": "Następny pomiar.",
+      "browser_without_scripts": "Otwarcie podstrony w przeglądarce z wyłączonym JavaScriptem.",
+      "rich_results_test": "Test wyników z elementami rozszerzonymi w Google.",
+      "project_settings": "Ustawienia projektu Next.js.",
+      "opening_it": "Otwarcie tego adresu: czy to robocza kopia, czy osobny produkt.",
+      "owner_answer": "Odpowiedź właściciela: czy druga firma to ktoś inny.",
+      "google_maps": "Sprawdzenie w Mapach Google po nazwie i adresie.",
+      "whole_sitemap": "Przejrzenie wszystkich podstron: może taka już jest.",
+      "owner_says": "Odpowiedź właściciela."
+    },
+    "seen": "Co widać",
+    "details": {
+      "status": "Kod odpowiedzi",
+      "bots": "Których botów dotyczy",
+      "rules": "Reguły",
+      "places": "Sprawdzone miejsca z tym wynikiem",
+      "of": "Kogo dotyczy zakaz",
+      "files": "Adresy",
+      "count": "Ile",
+      "headings": "Brakujące nagłówki",
+      "amounts": "Brakujące kwoty",
+      "words": "Słowa bez JavaScriptu",
+      "all": "Słowa z JavaScriptem",
+      "kilobytes": "Największy rozmiar",
+      "blocked": "Zakaz dla Google-Extended",
+      "statuses": "Kody odpowiedzi",
+      "hops": "Przekierowania po kolei",
+      "bingbot": "Bingbot dostaje je w nagłówku",
+      "mainAt": "Główny tekst zaczyna się po",
+      "titles": "Tytuł pokazany i dzisiejszy",
+      "gone": "Słowa, których nie ma już na stronie",
+      "compared": "Porównane tytuły",
+      "platforms": "Kto cytuje",
+      "answers": "Odpowiedzi z tym adresem",
+      "inGoogle": "Wyniki w Google, szacunek",
+      "inSitemap": "Adresy w mapie witryny",
+      "inBing": "Strona widoczna w tym odczycie",
+      "chosen": "Wybrane frazy",
+      "read": "Przeczytane frazy",
+      "ten": "W pierwszej dziesiątce albo na mapie",
+      "hit": "W pierwszej piątce albo na mapie",
+      "phrases": "Frazy",
+      "judged": "Frazy, które dało się ocenić",
+      "kinds": "Co tam przeważa",
+      "alike": "Wizytówki o tej nazwie",
+      "onMapOnly": "Widoczna w Google, nie ma jej w bazie",
+      "listings": "Wizytówki",
+      "missing": "Czego brakuje",
+      "reviews": "Opinie",
+      "median": "Mediana innych",
+      "counted": "Wizytówki w medianie",
+      "withoutCount": "Wizytówki bez liczby opinii",
+      "radius": "Promień",
+      "fields": "Co się różni",
+      "inListing": "W wizytówce",
+      "inRegister": "W zatwierdzonych faktach",
+      "inData": "W danych strukturalnych",
+      "hosts": "Strony",
+      "unlisted": "Profile, których strona nie wskazuje",
+      "unsure": "Profile do potwierdzenia",
+      "first10": "Frazy w pierwszej dziesiątce",
+      "phrasesKnown": "Wszystkie znane frazy",
+      "known": "Baza DataForSEO",
+      "mentions": "Wzmianki",
+      "mixed": "Może obejmować inne firmy o tej nazwie",
+      "domains": "Domeny z linkami",
+      "domainsAtLeast": "Domeny z linkami, co najmniej"
+    },
+    "yes": "jest",
+    "no": "nie ma",
+    "everybody": "wszystkie boty",
+    "evidence": "Dowód",
+    "noEvidence": "Do tego wyniku nie ma jednej zapisanej odpowiedzi.",
+    "tool": {
+      "read_website": "Nasza sonda",
+      "page_visit": "Czytnik DataForSEO z innego miejsca",
+      "google_results": "Wyniki Google, DataForSEO",
+      "bing_results": "Wyniki Bing, DataForSEO",
+      "site_rank": "Baza pozycji DataForSEO",
+      "phrase_gap": "Baza pozycji DataForSEO",
+      "links_domains": "Baza linków DataForSEO",
+      "links_places": "Baza linków DataForSEO",
+      "listings": "Baza wizytówek DataForSEO",
+      "brand_mentions": "Baza tekstów DataForSEO"
+    },
+    "evidenceTool": "Skąd",
+    "evidenceAt": "Kiedy",
+    "evidenceAddress": "Adres, o który pytaliśmy",
+    "evidenceAgent": "Pod jaką nazwą",
+    "browser": "przeglądarka",
+    "kilobytes": "{size, number} kB",
+    "pageSheet": {
+      "about": "Stan z {when}",
+      "answer": "Odpowiedź serwera",
+      "unread": "Nie udało się przeczytać: {reason}.",
+      "leads": "Prowadzi do",
+      "title": "Tytuł",
+      "description": "Opis",
+      "canonical": "Adres kanoniczny",
+      "robots": "Znaczniki dla robotów",
+      "noRobots": "bez zakazów",
+      "headings": "Budowa strony",
+      "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
+      "types": "Dane strukturalne",
+      "words": "Słowa w HTML pobranym przez naszą sondę",
+      "amounts": "Kwoty bez JavaScriptu",
+      "size": "Rozmiar HTML",
+      "markdown": "Wersja w Markdownie",
+      "headers": "Nagłówki HTTP",
+      "noHeaders": "Serwer nie wysłał żadnego z nagłówków, których szukamy.",
+      "remarks": "Uwagi do tej podstrony",
+      "noRemarks": "Żadne sprawdzenie nie ma uwag do tej podstrony."
+    },
+    "checks": {
+      "robots_unreadable": {
+        "name": "Plik robots.txt",
+        "what": "Bot zaczyna od tego pliku. Gdy serwer odpowiada na niego błędem, roboty Google i asystentów uznają, że nie wolno im wejść nigdzie."
+      },
+      "robots_blocks_bot": {
+        "name": "Reguły dla botów w robots.txt",
+        "what": "Bot, który ma w pliku własną grupę, czyta tylko ją i pomija reguły dla wszystkich. Usuń zakaz z jego grupy, jeśli ma czytać stronę."
+      },
+      "bot_refused": {
+        "name": "Odmowa dla botów",
+        "what": "Przeglądarka wchodzi, a ten sam adres pod nazwą bota dostaje odmowę albo prośbę o potwierdzenie, że jest człowiekiem. Robi to zwykle zapora albo CDN. Dopuść tam boty asystentów."
+      },
+      "real_bot_access": {
+        "name": "Wejścia prawdziwych botów",
+        "what": "Odpowiedź pod pożyczoną nazwą bota mówi tylko, że nie widać blokady. Zapora rozpoznaje boty po adresie, więc pewność dają dopiero logi serwera."
+      },
+      "cloudflare_training": {
+        "name": "Blokada botów w Cloudflare",
+        "what": "Strona stoi za Cloudflare. Czy blokada botów trenujących modele jest tam włączona, widać tylko w panelu. Taka blokada zatrzymuje też roboty Google i Bing."
+      },
+      "noindex": {
+        "name": "Zakaz pokazywania w wynikach (noindex)",
+        "what": "Znacznik noindex w kodzie albo w nagłówku usuwa podstronę z wyszukiwarek, a asystenci szukają właśnie tam. Usuń go z podstron, które mają sprzedawać."
+      },
+      "snippet_blocked": {
+        "name": "Zakaz cytowania",
+        "what": "Strona zabrania pokazywania fragmentów swojego tekstu (nosnippet), więc odpowiedź AI nie może się na niej oprzeć."
+      },
+      "page_empty": {
+        "name": "Pusta strona bez JavaScriptu",
+        "what": "Bez uruchomienia skryptów na podstronie nie ma prawie nic. Większość botów asystentów skryptów nie uruchamia. Treść musi być w HTML, który wysyła serwer."
+      },
+      "same_everywhere": {
+        "name": "Ta sama strona pod każdym adresem",
+        "what": "Bez skryptów każda podstrona ma ten sam tytuł i adres kanoniczny, a część treści znika. Bot widzi jedną stronę zamiast wielu."
+      },
+      "content_needs_js": {
+        "name": "Treść widoczna tylko z JavaScriptem",
+        "what": "Tych nagłówków albo kwot nie ma w HTML, który wysyła serwer, więc większość botów asystentów ich nie zobaczy."
+      },
+      "fewer_words": {
+        "name": "Mniej tekstu bez JavaScriptu",
+        "what": "Bez skryptów jest ponad 10% słów mniej, ale wszystkie nagłówki są na miejscu. To może być treść albo na przykład okno zgody na ciasteczka."
+      },
+      "title": {
+        "name": "Tytuły podstron",
+        "what": "Każda podstrona potrzebuje własnego tytułu. Po nim wyszukiwarka i asystent poznają, o czym ona jest."
+      },
+      "description": {
+        "name": "Opisy podstron",
+        "what": "Każda podstrona powinna mieć własny opis w kodzie. Google i Bing często pokazują go pod tytułem."
+      },
+      "canonical": {
+        "name": "Adresy kanoniczne",
+        "what": "Adres kanoniczny mówi, pod którym adresem podstrona jest naprawdę. Powinien być na każdej i na każdej inny."
+      },
+      "canonical_differs": {
+        "name": "Adres kanoniczny wskazuje gdzie indziej",
+        "what": "Podstrona sama mówi, że właściwy adres jest inny. Wyszukiwarka pokaże wtedy tamten, a tę pominie."
+      },
+      "sitemap_missing": {
+        "name": "Mapa witryny",
+        "what": "Plik sitemap.xml podaje wyszukiwarkom listę podstron. Bez niego nowe i głęboko schowane podstrony trafiają do nich później."
+      },
+      "sitemap_unlisted": {
+        "name": "Mapa witryny w robots.txt",
+        "what": "Linia „Sitemap:” w robots.txt pokazuje mapę każdemu botowi, także temu, któremu nikt jej nie zgłosił."
+      },
+      "sitemap_route_missing": {
+        "name": "Podstrony spoza mapy witryny",
+        "what": "Tych badanych podstron nie ma w mapie, choć powinny w niej być."
+      },
+      "hreflang_missing": {
+        "name": "Powiązanie wersji językowych",
+        "what": "Strona ma kilka języków, a podstrony nie wskazują swoich odpowiedników (hreflang). Klient może dostać wersję w złym języku."
+      },
+      "soft_404": {
+        "name": "Odpowiedź na adres, którego nie ma",
+        "what": "Pod zmyślonym adresem serwer powinien odpowiedzieć kodem 404 albo 410. Inny kod myli wyszukiwarkę: zbiera puste podstrony."
+      },
+      "no_https": {
+        "name": "Przejście na HTTPS",
+        "what": "Adres zaczynający się od http:// powinien od razu prowadzić na https://."
+      },
+      "redirect_chain": {
+        "name": "Przekierowania",
+        "what": "Stary adres powinien prowadzić do nowego jednym stałym przekierowaniem (301 albo 308). Przy kilku po kolei albo tymczasowych bot może nie dotrzeć do celu."
+      },
+      "two_addresses": {
+        "name": "Adres z www i bez www",
+        "what": "Oba warianty powinny kończyć się pod jednym adresem. Inaczej strona istnieje dwa razy."
+      },
+      "resources_blocked": {
+        "name": "Zablokowane skrypty, style i obrazy",
+        "what": "Robots.txt zabrania Google albo Bing pobrać pliki, z których składa się strona, więc widzą ją w kawałkach."
+      },
+      "html_size": {
+        "name": "Rozmiar strony",
+        "what": "Google czyta pierwsze 2 MB kodu podstrony, reszty nie widzi. Uwaga pojawia się od 1,5 MB."
+      },
+      "wp_noindex_everywhere": {
+        "name": "WordPress: strona ukryta przed wyszukiwarkami",
+        "what": "Zakaz jest na każdej badanej podstronie. W WordPressie włącza go jedno pole w Ustawieniach, w części Czytanie, często zapomniane po budowie strony."
+      },
+      "wp_two_firms": {
+        "name": "WordPress: dwa opisy firmy w danych",
+        "what": "Dane strukturalne opisują dwie firmy. Często robią to dwie wtyczki opisujące tę samą firmę osobno; wtedy zostaw jedną. Jeśli druga to klient albo spółka matka, wszystko jest w porządku."
+      },
+      "wp_sitemap_noise": {
+        "name": "WordPress: zbędne adresy w mapie witryny",
+        "what": "Mapa prowadzi do plików, tagów, załączników, przekierowań albo podstron z zakazem. Wyłącz te typy we wtyczce SEO."
+      },
+      "wp_consent_wall": {
+        "name": "WordPress: treść za oknem zgody",
+        "what": "Bez zgody na ciasteczka na podstronie prawie nie ma tekstu. Bot zgody nie kliknie."
+      },
+      "next_metadata_in_body": {
+        "name": "Next.js: tytuł poza nagłówkiem strony",
+        "what": "GPTBot dostaje tytuł, opis albo adres kanoniczny w treści strony zamiast w nagłówku. Ustawienie htmlLimitedBots zastępuje domyślną listę botów, więc wpisz tam boty asystentów razem z tą listą."
+      },
+      "next_internal_host": {
+        "name": "Next.js: adres roboczy w kodzie",
+        "what": "Kod podaje wyszukiwarkom adres z komputera programisty albo z podglądu. Zwykle brakuje ustawienia metadataBase."
+      },
+      "test_copy": {
+        "name": "Kopia testowa w Google",
+        "what": "Google pokazuje adres, który wygląda na roboczą kopię strony. Taka kopia konkuruje z prawdziwą. Zamknij ją hasłem."
+      },
+      "google_extended": {
+        "name": "Google-Extended w robots.txt",
+        "what": "Ta reguła decyduje o trenowaniu Gemini i o jego odpowiedziach poza wyszukiwarką. Nie wpływa na AI Overview, na AI Mode ani na wynik tego etapu."
+      },
+      "llms": {
+        "name": "Pliki llms.txt",
+        "what": "Dodatek, którego żaden duży asystent nie potwierdził jako źródła. Odnotowujemy, nie oceniamy."
+      },
+      "markdown": {
+        "name": "Podstrony w Markdownie",
+        "what": "Dodatek dla narzędzi, które czytają zwykły tekst. Odnotowujemy, nie oceniamy."
+      },
+      "page_status": {
+        "name": "Podstrony, które się nie otwierają",
+        "what": "Podstrona powinna odpowiadać kodem 200. Przy innym kodzie bot nie dostaje treści, a wyszukiwarka po pewnym czasie usuwa adres."
+      },
+      "data_by_script": {
+        "name": "Dane strukturalne w HTML",
+        "what": "Dane strukturalne powinny być w HTML, który wysyła serwer. Jeśli dodaje je Menedżer tagów, boty bez JavaScriptu ich nie widzą."
+      },
+      "google_missing": {
+        "name": "Strona w Google",
+        "what": "Szukaliśmy adresu strony oraz nazwy firmy, samej i z usługą. Jeśli Google nie pokazuje strony, nie pokaże jej też część asystentów. Sprawdź jej stan w Google Search Console."
+      },
+      "google_title_old": {
+        "name": "Tytuły w Google",
+        "what": "Google pokazuje tytuł ze słowami, których na podstronie już nie ma, więc zna jej starszą wersję. Poproś o ponowne zaindeksowanie w Google Search Console. Tytuł ułożony przez Google ze słów z dzisiejszej strony nie jest błędem."
+      },
+      "cited_title_old": {
+        "name": "Tytuły u asystentów",
+        "what": "Asystent podaje tytuł ze słowami, których na podstronie już nie ma. Korzysta ze starszej wersji strony."
+      },
+      "cited_gone": {
+        "name": "Cytowane podstrony, których nie ma",
+        "what": "Asystenci odsyłają klientów pod te adresy, a serwer odpowiada, że podstrony nie ma. Przekieruj je na stałe na podstronę o tym samym."
+      },
+      "cited_unlisted": {
+        "name": "Cytowane podstrony spoza mapy witryny",
+        "what": "Asystenci cytują te podstrony, a mapa witryny ich nie wymienia. Dopisz je."
+      },
+      "index_size": {
+        "name": "Liczba wyników w Google",
+        "what": "Google podaje liczbę szacunkową. Różnica względem mapy witryny nie dowodzi, że jakiejś podstrony brakuje."
+      },
+      "bing_current": {
+        "name": "Strona w Bing",
+        "what": "Część asystentów korzysta z Binga. Wiarygodnie pokaże to dopiero Bing Webmaster Tools, dlatego bez niego ten etap nie dostanie oceny „Działa”."
+      },
+      "bing_seen": {
+        "name": "Odczyt z Bing",
+        "what": "Odczyt przez DataForSEO, na tym rynku niesprawdzony. Niczego nie dowodzi w żadną stronę i nie zmienia oceny."
+      },
+      "phrases_low": {
+        "name": "Miejsca na ważne frazy",
+        "what": "Asystenci biorą kandydatów z wyników wyszukiwania i z mapy. Firma powinna być w pierwszej piątce albo na mapie dla co najmniej połowy wybranych fraz."
+      },
+      "page_type_mismatch": {
+        "name": "Rodzaj podstrony, którego szuka Google",
+        "what": "Dla tych fraz pierwsza dziesiątka to głównie strony innego rodzaju niż na tej stronie. Sama oferta tam nie wejdzie: potrzebna jest podstrona tego rodzaju albo obecność w tych rankingach i katalogach."
+      },
+      "listing_missing": {
+        "name": "Wizytówka firmy",
+        "what": "Bez wizytówki firma nie trafi na mapę, a z mapy asystenci biorą firmy lokalne. Załóż ją w Profilu Firmy w Google. Wizytówki innej firmy o tej samej nazwie Echolot nie bierze za tę."
+      },
+      "listing_twice": {
+        "name": "Podwójna wizytówka",
+        "what": "Dwie wizytówki pod jednym adresem dzielą opinie między siebie. Połącz je w Profilu Firmy. Dwa różne adresy to oddziały i tak ma być."
+      },
+      "listing_fields": {
+        "name": "Pola wizytówki",
+        "what": "Uzupełnij puste pola. Z nich Google wie, do jakich pytań pasuje firma."
+      },
+      "reviews_below_median": {
+        "name": "Liczba opinii",
+        "what": "Firma ma mniej opinii niż połowa innych wizytówek z tej kategorii w okolicy. Proś o opinię każdego klienta po usłudze."
+      },
+      "contact_differs": {
+        "name": "Różne dane firmy",
+        "what": "Wizytówka, zatwierdzone fakty i dane na stronie podają co innego. Ustal, które dane są prawdziwe, i popraw resztę."
+      },
+      "contact_spelling": {
+        "name": "Zapis danych firmy",
+        "what": "Dane są te same, tylko inaczej zapisane. Ujednolić można przy okazji."
+      },
+      "name_collision": {
+        "name": "Inne firmy o tej nazwie",
+        "what": "Po samej nazwie Google pokazuje też inne firmy. Asystent może je pomylić, dlatego nazwa powinna stać obok miasta i usługi. Jeśli to inna firma, dopisz ją do nazw, których nie wolno mylić."
+      },
+      "profiles_unlisted": {
+        "name": "Profile firmy w danych strukturalnych",
+        "what": "Strona powinna wskazywać w danych strukturalnych (sameAs) swoje profile. Dzięki temu asystent wie, że to jedna firma."
+      },
+      "labs_visibility": {
+        "name": "Widoczność według bazy",
+        "what": "Szacunek DataForSEO dla całej domeny. Młodej albo małej strony baza może nie znać, dlatego obok stoi to, co pokazały wyniki na żywo."
+      },
+      "phrase_gap": {
+        "name": "Frazy konkurentów",
+        "what": "Na te frazy widać konkurenta, a tej strony nie. Posłużą do planu treści, nie są osobnym zadaniem."
+      },
+      "mentions": {
+        "name": "Wzmianki o firmie",
+        "what": "Teksty z nazwą firmy w bazie DataForSEO. Jeśli inne firmy mają tę nazwę, liczba obejmuje także je."
+      },
+      "links": {
+        "name": "Linki z innych stron",
+        "what": "Liczymy domeny, których link przekazuje wartość i które nie wyglądają na spam. To informacja: nie zmienia oceny etapu, więc konta z modułem linków i bez niego da się porównać."
+      },
+      "link_places": {
+        "name": "Miejsca, które linkują do konkurentów",
+        "what": "Te strony linkują do co najmniej dwóch konkurentów, a do tej strony nie. Posłużą do planu linków, nie są osobnym zadaniem."
+      }
+    },
+    "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
+    "open": "Nie wiadomo, czy to dotyczy tej strony. Czego szukaliśmy:",
+    "home": "Strona główna (/)",
+    "homeProblem": "Strona główna: {reason}.",
+    "gate": {
+      "passed": "Test zaostrzony: zaliczony",
+      "failed": "Test zaostrzony: niezaliczony",
+      "open": "Test zaostrzony: jeszcze nie wiadomo",
+      "enters": "Nie widać nic, co zatrzymuje boty",
+      "opens": "Każda zbadana podstrona się otwiera",
+      "same": "Bez JavaScriptu jest tyle samo słów, nagłówków i kwot",
+      "agrees": "Fakty na stronie się zgadzają",
+      "yes": "tak",
+      "no": "nie",
+      "met": "spełnione",
+      "unmet": "niespełnione"
+    },
+    "index": {
+      "title": "Czy wyszukiwarki znają dzisiejszą stronę?",
+      "lead": {
+        "works": "Google i Bing pokazują dzisiejsze tytuły.",
+        "partial": "Wyszukiwarki znają stronę, ale nie wszystko się zgadza. Zacznij od: „{first}”.",
+        "gap": "Google nie pokazał tej strony ani po adresie, ani po nazwie firmy.",
+        "needs_access": "Google pokazuje dzisiejszą stronę. Część asystentów korzysta jednak z Binga, a jego stan widać dopiero w Bing Webmaster Tools."
+      },
+      "always": {
+        "unseen": "Podstrony, których Google nie pokazał w tym odczycie. To nie dowodzi, że ich nie zna.",
+        "capped": "Własne adresy ponad pierwsze 100, do których prowadzą asystenci i Google."
+      }
+    },
+    "candidate": {
+      "title": "Czy firma jest wśród tych, z których wybierają asystenci?",
+      "lead": {
+        "works": "Firma stoi wysoko tam, gdzie klienci szukają takich usług.",
+        "partial": "Firmę widać, ale coś ją osłabia. Zacznij od: „{first}”.",
+        "gap": "Firmy nie widać tam, gdzie klienci szukają takich usług. Główna przeszkoda: „{first}”."
+      },
+      "readOf": "Przeczytano {read} z {all}.",
+      "median": "Mediana {median}, policzona z {count, plural, one {# innej wizytówki} other {# innych wizytówek}} w okolicy.",
+      "medianPart": "Mediana nieznana: wizytówek jest więcej, niż udało się przeczytać.",
+      "medianFew": "Mediana nieznana. Innych wizytówek z liczbą opinii: {count}, a potrzeba 5.",
+      "medianNone": "Mediana nieznana.",
+      "estimate": "Szacunek DataForSEO, {when}.",
+      "unknownToLabs": "Baza DataForSEO nie zna tej domeny. To nie znaczy zero: patrz tabela niżej.",
+      "inactive": "Nieaktywne na tym koncie DataForSEO.",
+      "always": {
+        "listing": "Wpisy, zdjęcia, usługi z cenami, daty opinii i odpowiedzi w wizytówce.",
+        "profiles": "Profile firmy, których nie pokazał Google po jej nazwie."
+      },
+      "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}."
+    },
+    "outsideHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć, z czego wynika.",
+    "of": "{count} z {all}",
+    "atLeast": "co najmniej {count, number}",
+    "kilometres": "{size, number} km",
+    "phrase": {
+      "title": "Frazy, które wpisują klienci",
+      "help": "Google na telefonie, {place}, {when}. Jeden odczyt: miejsce zmienia się z dnia na dzień.",
+      "none": "Nie ma jeszcze fraz do sprawdzenia. Biorą się z zatwierdzonego zestawu pytań.",
+      "phrase": "Fraza",
+      "place": "Miejsce",
+      "map": "Na mapie",
+      "overview": "AI Overview",
+      "overviewOurs": "cytuje tę stronę",
+      "overviewOthers": "bez tej strony, źródeł: {count}",
+      "main": "Co stoi w pierwszej dziesiątce",
+      "mixed": "różne strony",
+      "about": "Google na telefonie, {when}",
+      "unread": "Tej frazy nie udało się przeczytać.",
+      "ourPage": "Podstrona tej firmy w wynikach",
+      "inMap": "Firmy na mapie",
+      "noOverview": "Google nie pokazał AI Overview.",
+      "noSources": "AI Overview jest, ale bez źródeł.",
+      "questions": "Podobne pytania",
+      "first": "Pierwsza dziesiątka",
+      "firstHelp": "Rodzaj strony można poprawić. Zmiana obowiązuje dla całej domeny, także w innych stronach.",
+      "ours": "ta strona",
+      "rival": "konkurent",
+      "unknownKind": "rodzaj nieznany",
+      "noSourcesShort": "bez źródeł",
+      "domainKind": "Rodzaj całej domeny"
+    },
+    "range": {
+      "1-3": "1–3",
+      "4-10": "4–10",
+      "11-20": "11–20",
+      "beyond": "21+ albo brak"
+    },
+    "resultKinds": {
+      "offer": "oferta firmy",
+      "pricing": "cennik",
+      "article": "artykuł",
+      "list": "ranking albo katalog",
+      "marketplace": "platforma sprzedaży",
+      "reviews": "opinie",
+      "forum": "forum",
+      "social": "media społecznościowe"
+    },
+    "listing": {
+      "title": "Wizytówka w Google",
+      "help": "Z bazy wizytówek DataForSEO, {when}. Baza bywa opóźniona względem Google.",
+      "none": "W bazie nie ma wizytówki tej firmy."
+    },
+    "listingFields": {
+      "name": "Nazwa",
+      "category": "Kategoria",
+      "address": "Adres",
+      "phone": "Telefon",
+      "website": "Strona",
+      "hours": "Godziny otwarcia",
+      "description": "Opis"
+    },
+    "estimates": {
+      "title": "Szacunki, linki i wzmianki",
+      "help": "Liczby z baz DataForSEO, nie z pomiaru Echolota.",
+      "ranges": "Frazy w Google",
+      "rangesValue": "miejsca 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
+      "traffic": "Wejścia z Google w ostatnim miesiącu z danymi",
+      "noMentions": "baza nie zna żadnej",
+      "links": "Linki",
+      "gained": "Nowe domeny z linkami od {since}",
+      "lost": "Utracone domeny z linkami od {since}",
+      "rank": "Siła domeny w skali do 100",
+      "spam": "Wskaźnik spamu, im niżej, tym lepiej",
+      "anchors": "Najczęstsze teksty linków",
+      "noAnchor": "bez tekstu",
+      "pictures": "Pierwsze zdjęcie strony zapisane dla {count} z {all} konkurentów.",
+      "strongest": "Podstrony z największą liczbą fraz w pierwszej dziesiątce",
+      "tone": "Ton wzmianek",
+      "toneValue": "dobre: {positive, number}, obojętne: {neutral, number}, złe: {negative, number}",
+      "trend": "Nowe wzmianki w ostatnich miesiącach",
+      "films": "Filmy w YouTube: {service}"
+    },
+    "evidenceAsked": "O co pytaliśmy",
+    "evidenceDevice": "Urządzenie",
+    "mobile": "telefon",
+    "desktop": "komputer",
+    "nothingFound": "Wśród wykonanych sprawdzeń nic nie wymaga poprawy."
   }
 }

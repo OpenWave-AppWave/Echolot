@@ -28,6 +28,8 @@ export const user = pgTable(
     mustChangePassword: boolean("must_change_password").default(false).notNull(),
     deactivatedAt: instant("deactivated_at"),
     lastSignInAt: instant("last_sign_in_at"),
+    /** Stops the motion that says "works now"; the words stay. */
+    reduceMotion: boolean("reduce_motion").default(false).notNull(),
   },
   (table) => [check("user_role_check", sql`${table.role} in (${oneOf(ROLES)})`), check("user_locale_check", sql`${table.locale} in (${oneOf(LOCALES)})`)],
 );

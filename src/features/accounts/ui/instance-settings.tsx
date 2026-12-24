@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { providerErrors } from "@/platform/providers/errors";
+import { reasonText } from "@/platform/providers/reasons";
 import { lastWorkerReport, queueFigures } from "@/platform/runs/status";
 import { smtpStatus } from "../mail-server";
 import { RetryButton } from "./row-button";
@@ -26,7 +27,7 @@ export async function InstanceSettings() {
   const state = !worker ? t("instance.never") : t.rich(worker.silent ? "instance.silent" : "instance.running", { when: when(worker.reportedAt), b });
   const figure = (n: number | undefined) => (n === undefined ? t("instance.noData") : format.number(n));
   // A code the app gives has words; a kind of error from a job is shown as it is.
-  const reason = (code: string) => (t.has(`connection.${code}`) ? t(`connection.${code}`) : code);
+  const reason = (code: string) => (t.has(`connection.${code}`) ? t(`connection.${code}`) : t.has(`runs.reasons.${code}`) || code.startsWith("status_") ? reasonText(t, code) : code);
   return (
     <>
       <Panel title={t("instance.title")}>

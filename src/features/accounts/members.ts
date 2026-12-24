@@ -100,7 +100,7 @@ export async function reactivateMember({ tx, id: actorId }: AdminStep, targetId:
   return { ok: true };
 }
 
-export async function updateProfile(memberId: string, values: { name?: string; locale?: Locale }) {
+export async function updateProfile(memberId: string, values: { name?: string; locale?: Locale; reduceMotion?: boolean }) {
   await db.update(user).set(values).where(eq(user.id, memberId));
 }
 

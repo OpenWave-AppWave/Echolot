@@ -6,7 +6,7 @@ import { Field } from "@/components/field";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { changePasswordAction, updateNameAction } from "../actions/account";
-import { settle } from "./settle";
+import { settle } from "@/lib/settle";
 
 export function ProfileForm({ name, email }: { name: string; email: string }) {
   const t = useTranslations();

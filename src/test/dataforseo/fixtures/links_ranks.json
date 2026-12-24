@@ -1,0 +1,18 @@
+{
+  "cost": 0.0201,
+  "result": [
+    {
+      "items_count": 2,
+      "items": [
+        {
+          "target": "example.com",
+          "rank": 12
+        },
+        {
+          "target": "rywal.example",
+          "rank": 19
+        }
+      ]
+    }
+  ]
+}

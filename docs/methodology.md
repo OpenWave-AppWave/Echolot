@@ -15,14 +15,130 @@ some of them. A site can drop out at each step:
 
 The stages work in order. The lowest stage counted from the top is the bottleneck, and work starts there.
 
+## What a site says about itself
+
+- The home page, the offer, about, pricing and one post are read, chosen from the site map and the menu.
+- A page is read without JavaScript and with it. Words that appear only with JavaScript do not reach most assistants' bots.
+- A fact counts only when its sentence is on the page, word for word. A number that is not in that sentence is dropped.
+- Two different prices, times, opening hours or phone numbers for one thing are a contradiction and are shown side by side.
+- "Not on the website" is said only when every page that should have been read was read.
+- What a language model proposes about the firm is a proposal until a person confirms it.
+- Competitors are the firms that Google shows for the services, with the count of searches where each one appeared.
+
+## Which questions are asked
+
+- A set has 15 to 20 questions: 4 or 5 name the firm, 7 to 9 look for a firm without naming ours, 4 to 6 ask about the
+  service. At least two ask for a price. A question that looks for a firm and has our name or a competitor's in it is
+  refused: it would give the answer away.
+- Every question shows its source: a phrase people type in Google, a question from "People also ask", a search
+  suggestion, the firm's profile, a customer, or the team. A language model only words questions from these sources; code
+  drops a question without one, or with a number the source does not have. A question reworded into another one becomes
+  the team's. Without a model the wording comes from patterns, and the page says so.
+- Demand is the median of the last 12 months for the whole country, as Google Ads counts it. A month far from the others
+  is marked and does not move it. Fewer than six months is "no data".
+- The volume of questions to assistants is an estimate by the data provider. Where it has none for a country, the page says
+  so; the number of another country is never shown.
+- Questions outside the set stay in a bank. Two forms of one question are one entry.
+
 ## How answers are measured
 
 - The set of questions is approved once and frozen. A changed set is a new version; versions are never mixed.
 - Buying questions are asked three times per platform, because answers differ between attempts. Presence is a fraction.
 - The spread between repetitions at point zero is the noise. A later change inside it is not reported as a change.
 - Country, language, city, date and model are stored with every answer, together with its text and sources.
-- An error or an empty response is collected again. It is never counted as "the site is absent".
-- Some platforms are read through their real interface, others through the model's API. The report says which.
+- An error, an empty response, a request to sign in, an opening that nothing follows or a text cut off
+  half-way is broken. It is asked once more; if it is
+  broken again, the question has no answer on that platform. It is never counted as "the site is absent".
+- A text that breaks off without any mark of it cannot be recognised: no assistant says why its answer ended.
+- An assistant that searched and names no source is asked once more. If it does so again, its answer counts: about a firm
+  it does not know there is nothing to name.
+- When Google shows no AI answer to a question, that is a result of its own, not an error.
+- A platform gets two questions first. If neither gives a usable answer, the rest is not asked and the run names it.
+- ChatGPT and Gemini are read in their real interface, Google's answers on its results page for a phone. Claude and
+  Perplexity are asked through the model's API, which may answer differently from the app. Every answer says which.
+- Every question is asked with web search. Questions with the firm's name are also asked without it, to see what the model
+  remembers. Perplexity always searches, so it has no such answer.
+- A country or a language that a platform does not support is not replaced with another one: the platform is not asked and
+  the page says why.
+- A source that an answer names is kept apart from a page the assistant only found.
+- A stored answer cannot be changed. What is concluded from it can be computed again.
+
+## How answers are read
+
+- Code finds the firm's name in an answer, in every form of Polish declension. A name that is an ordinary word counts only
+  when it is written as a name and the city or a service stands near it. A list of firms "not to be confused with" takes
+  their mentions out of every stored answer at once.
+- A language model reads each answer once: who is recommended, how the firm is treated and what is said about it. A name or
+  a quote that does not stand in the answer is dropped. The model and the version of its instructions are kept with the
+  reading; readings of two versions are never put side by side.
+- An answer that says it does not know the firm is not a presence. A warning is not a recommendation. A website named only as
+  a source is not a mention of the firm. A refusal, an unread answer and a name nobody can place are counted apart.
+- A statement is compared with the register of facts, after the pages behind it were read again. It is correct, out of
+  date, incomplete, not on the pages that were read, or about another firm. "Correct" needs the same numbers. Without
+  something to compare it with there is no verdict. Ratings and reviews are compared with the listing in Google.
+- Every verdict is a proposal. A person confirms or changes it, and their word stays when another model reads the answer.
+- Answers with a web search and answers from a model's memory are counted apart and never added up.
+- Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
+  three read answers. The share of recommendations needs a competitor to compare with.
+- The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
+- Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
+
+## Whether search engines hold the website
+
+- Google is asked for the website by its address and by the name of the firm, alone and with its main service. Only when all
+  three show nothing of it is it called missing. The number of results that Google gives is an estimate and proves nothing.
+- Titles shown by Google and by assistants are compared with the pages as they are now. A title is old only when it holds a
+  word that stands nowhere on the page any more. A title that Google made of words from the page is no flaw.
+  Where a script fills in the page, or the page was first read after the title was, there is no verdict on it.
+- Every own page that assistants cite is opened once, up to 100. One that is gone (404 or 410) is a finding.
+- Bing read through a data provider is noted and concludes nothing. Until Bing Webmaster Tools are connected, this stage is
+  never said to work.
+
+## Whether the firm is a candidate
+
+- Up to 12 buying phrases are read once in Google on a phone, in the firm's city. A place is shown as a range, because it
+  changes from day to day. With fewer than 8 phrases read there is no verdict.
+- The verdict depends on the kind of firm. It works when at least half of the chosen phrases show the firm among the first
+  five results or on the map. A local firm also needs one listing with at least the median number of reviews. A personal
+  brand also needs a profile that its website names.
+- What fills the first ten is told by the address, the title and the kind of the website. A model is asked only about
+  websites that code cannot place, and a person can correct it.
+- The median of reviews counts other listings of the same category within 20 km and in the same city, at least 5 of them,
+  and only when all of them could be read.
+- A listing is the firm's own when it leads to its website, has its phone, or has its exact name at its address. The same
+  name alone is never enough. A listing is called missing only when the live results show none either and nothing with a
+  similar name could be the firm's.
+- Figures from the provider's databases are called estimates. When a database does not know a website, the page says so
+  and shows no zero.
+- Links count by domain, without those that pass no weight on and those that look like spam. They change no verdict, so
+  accounts with and without that part of the provider can be compared.
+- A first picture of each competitor's website is kept for later comparison: its sitemap and up to 8 pages. Echolot comes
+  under its own name, at most once a second, and stays out of what robots.txt closes to it.
+
+## Whether bots can read the website
+
+- A run asks for every studied page as a browser. It asks for the home page under the name of each of ten bots of the
+  assistants and search engines, and reads robots.txt, the sitemap and an address that does not exist. One website is asked
+  at most once a second.
+- The page without JavaScript and with it comes from the data provider's reader. Missing headings or amounts are a finding.
+  Fewer words alone are a guess, because a cookie notice does the same.
+- robots.txt is read the way crawlers read it (RFC 9309). A bot with a group of its own reads only that group.
+- Google-Extended, llms.txt and Markdown versions are noted. They never change the verdict.
+- While a browser gets the home page, any other code than 200 under the name of a bot counts as a refusal. The provider's
+  reader counts as a second place only when a browser gets in there too.
+- A page that answers with an error is a finding of its own and does not keep the other pages from being judged.
+- A sitemap that failed, a question "are you human" and a robots.txt with more than 2000 lines are "not checked", not
+  "missing". Structured data that are not in the HTML are "not checked" too, because a script may add them.
+- Amounts with and without JavaScript are compared on one page. Headings about cookies and privacy are left out.
+- An answer under a borrowed name says "no block seen" and nothing more: a firewall knows bots by their address. Only the
+  logs of the server prove that the real bot gets in.
+- The verdict is one of: works, partial, gap, needs access. A website that did not answer gets none. What could not be
+  checked is listed, and the list is never empty.
+- Next to the verdict stands a stricter test: nothing seen keeps bots out, every studied page opens, nothing differs without JavaScript, and the facts
+  on the website agree. What was not measured is "no data".
+- Every finding names the tool, the time, the address and the name it was asked under, and its raw answer is kept.
+- Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed
+  title, description, canonical address or amount. It is no measurement and changes no verdict.
 
 ## What the result does not say
 

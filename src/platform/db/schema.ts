@@ -2,8 +2,16 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, ROLES, user } from "./auth-schema";
 
-// Every table of the app is declared here or in auth-schema.ts; `pnpm db:generate` turns a change into a migration.
+// Every table of the app is declared here or in auth-, site-, provider-, profile-, question-, answer-, reading- and audit-schema.ts; `pnpm db:generate` turns a change into
+// a migration.
 export * from "./auth-schema";
+export * from "./site-schema";
+export * from "./provider-schema";
+export * from "./profile-schema";
+export * from "./question-schema";
+export * from "./answer-schema";
+export * from "./reading-schema";
+export * from "./audit-schema";
 
 export const invite = pgTable(
   "invite",
@@ -63,6 +71,10 @@ export const ACCOUNT_EVENT_TYPES = [
   "smtp_unconfirmed",
   "smtp_confirmed",
   "job_retried",
+  "site_removed",
+  "tool_saved",
+  "tool_removed",
+  "tool_resumed",
 ] as const;
 export type AccountEventType = (typeof ACCOUNT_EVENT_TYPES)[number];
 
@@ -88,6 +100,8 @@ export const accountEvent = pgTable(
   ],
 );
 
+export const APP_SETTINGS = ["system_smtp", "dataforseo", "dataforseo_balance", "tools_skipped", "openrouter"] as const;
+
 /** Settings of the whole instance, one JSON value each; secrets inside are sealed (`encryptSecret`). */
 export const appSetting = pgTable(
   "app_setting",
@@ -97,7 +111,7 @@ export const appSetting = pgTable(
     updatedById: text("updated_by_id").references(() => user.id),
     updatedAt: instant("updated_at").defaultNow().notNull(),
   },
-  (table) => [check("app_setting_name_check", sql`${table.name} in ('system_smtp')`)],
+  (table) => [check("app_setting_name_check", sql`${table.name} in (${oneOf(APP_SETTINGS)})`)],
 );
 
 /** One row the worker rewrites while it runs: since when it is silent when it does not. */
@@ -111,13 +125,17 @@ export const workerReport = pgTable(
   (table) => [check("worker_report_one_row", sql`${table.id} = 1`)],
 );
 
-/** The last error of each outside provider: its kind only, never what it answered. */
+/**
+ * The last error of each outside provider: its kind only, never what it answered. `pausedAt`: the error will not go away by
+ * itself, so nothing asks this provider until a person acts.
+ */
 export const providerError = pgTable(
   "provider_error",
   {
     provider: text("provider").primaryKey(),
     code: text("code").notNull(),
     at: instant("at").defaultNow().notNull(),
+    pausedAt: instant("paused_at"),
   },
   (table) => [check("provider_error_code_check", sql`${table.code} ~ '^\\w{1,40}$'`)],
 );

@@ -11,11 +11,32 @@ From an empty instance to a colleague who is signed in.
    ```
 
 3. Open the app and sign in.
-4. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
+4. "Connect the tools" opens. Type the API login and password of [DataForSEO](https://app.dataforseo.com/api-access), the
+   source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
+   encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
+   that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
+   form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
+   the tool wait for it.
+5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
+   (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
+   with the reason for each. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
+   read, or a tool that is not connected, does not stop you: fill in the profile yourself.
+6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
+   and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
+   questions from customers' e-mails and calls. The list above the button says what still breaks a rule. "Approve the
+   questions" freezes the set as version 1 and starts nothing. A later change makes version 2.
+   To ask them on every platform once as a trial, run `docker compose exec web node cli.mjs measure --site <address> --kind
+   trial`; the tab "Answers" shows what came back, word for word. It uses your DataForSEO account.
+   The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
+   which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
+   say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
+   The same run asks your website as a browser and under the names of the assistants' bots. The tab "Overview" then says
+   whether they can read it, what stops them and what could not be checked.
+7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
-5. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
+8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
    shown once and works for 48 hours.
-6. Your colleague opens the link, types a name and a password, and is signed in.
+9. Your colleague opens the link, types a name and a password, and is signed in.
 
 ## Roles
 
@@ -23,8 +44,11 @@ From an empty instance to a colleague who is signed in.
 |---|---|---|
 | Own name, language, password, sessions | yes | yes |
 | See who is in the team | yes | yes |
+| Add sites, change their profile, facts and questions, download a site's data, start a failed run again | yes | yes |
+| Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
-| Mail server, background work, history of access | yes | no |
+| See the state and cost of the tools | yes | yes |
+| Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 
 Nobody changes their own role or access, so an instance always keeps an admin.
 
@@ -32,3 +56,29 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 Settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run
 again there. "Background work has been silent" means that the worker container is stopped or cannot reach the database.
+
+The page of a site says the same about that site: its mark pulses while the worker reports, and stands still with the time
+of the last report when it does not.
+
+## When a tool stops
+
+An empty balance, a used-up limit or a refused password or key stops every measurement that needs the tool, so that nothing is asked in vain. The
+page of the site says why, and Settings, Tools has the button "Resume" for when the reason is gone. Runs then go on where
+they stopped: what was paid for is not asked again.
+
+Settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
+information and never stops anything; a daily limit can be set in your account at
+DataForSEO, and a limit on the key at OpenRouter.
+
+## Behind a reverse proxy
+
+Open pages receive news from `/api/live` as server-sent events. The proxy must pass them on at once: no buffering or
+caching of that address, and an idle timeout above 30 seconds. The app sends a line every 15 seconds and the header
+`X-Accel-Buffering: no`, which nginx respects. A page whose connection breaks connects again by itself.
+
+## How long data is kept
+
+Raw answers of the tools are kept for 24 months, those of point zero for good; the cost of each call stays after them.
+
+Events of runs become daily counts after 12 months; those of point zero stay. "Download the site's data" gives one JSON
+file with everything stored about a site.
