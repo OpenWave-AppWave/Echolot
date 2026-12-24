@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* **site-audit:** judge whether the content can be cited and whether there is a reason to cite it ([#21](https://github.com/OpenWave-AppWave/Echolot/issues/21)) ([ccfd33b](https://github.com/OpenWave-AppWave/Echolot/commit/ccfd33b05a83f61f640b1790c046e92cffe69104))
+
 ## [0.3.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.2.0...v0.3.0) (2026-12-24)
 
 
