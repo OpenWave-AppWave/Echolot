@@ -77,11 +77,12 @@ const active = (siteId: string) => db.select().from(firm).where(and(eq(firm.site
 describe("confirming the profile", () => {
   it("[E.1] [E.2] [F0.3] needs only brand, country and language; the next step is then the questions", async () => {
     const { siteId } = await siteWith();
-    expect(nextStep(await siteOf("kowalski.example"))).toEqual({ key: "site", number: 1, of: 4 });
+    expect(nextStep({ ...(await siteOf("kowalski.example")), questionsApproved: false })).toEqual({ key: "site", number: 1, of: 4 });
     expect(await confirmProfile(siteId, MEMBER, { ...INPUT, brandVariants: [], businessType: null, city: "", services: [], pages: [], platform: null, voice: null, gender: null })).toEqual({ ok: true, otherMarket: false });
     const saved = await siteOf("kowalski.example");
     expect(saved).toMatchObject({ brand: "Serwis Kowalski", city: null, locationCode: null, timeZone: "Europe/Warsaw", confirmedBy: MEMBER, status: "setup" });
-    expect(nextStep(saved)).toEqual({ key: "questions", number: 3, of: 4 });
+    expect(nextStep({ ...saved, questionsApproved: false })).toEqual({ key: "questions", number: 3, of: 4 });
+    expect(nextStep({ ...saved, questionsApproved: true })).toEqual({ key: "audit", number: 4, of: 4 });
   });
   it("[W0.2] [F0.3] stores the city of the list, the pages of this website and a gender only for somebody who says I", async () => {
     const { siteId } = await siteWith();

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
+import { questionSet } from "./question-schema";
 
 // Everything the app knows about a site. One record for one thing: a page and a firm are rows with an identifier that
 // other tables refer to, never a list inside a site. All of it goes with the site.
@@ -124,26 +125,8 @@ export const siteSource = pgTable(
   ],
 );
 
-/** Once `approvedAt` is set, triggers refuse any change of the set and its questions. */
-export const questionSet = pgTable(
-  "question_set",
-  { id: id(), siteId: siteId(), version: integer("version").notNull(), approvedAt: instant("approved_at"), createdAt: createdAt() },
-  (table) => [unique("question_set_version_unique").on(table.siteId, table.version)],
-);
-
-export const question = pgTable(
-  "question",
-  {
-    id: id(),
-    questionSetId: uuid("question_set_id").notNull().references(() => questionSet.id, { onDelete: "cascade" }),
-    position: integer("position").notNull(),
-    text: text("text").notNull(),
-  },
-  (table) => [unique("question_position_unique").on(table.questionSetId, table.position)],
-);
-
 /** `test` is made of fake steps and runs only where the operator allowed it. */
-export const RUN_KINDS = ["recognition", "trial", "point_zero", "cycle", "monthly", "drift", "test"] as const;
+export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;
@@ -158,7 +141,7 @@ export const run = pgTable(
     siteId: siteId(),
     kind: text("kind", { enum: RUN_KINDS }).notNull(),
     status: text("status", { enum: RUN_STATUSES }).default("queued").notNull(),
-    questionSetId: uuid("question_set_id").references(() => questionSet.id, { onDelete: "cascade" }),
+    questionSetId: uuid("question_set_id").references((): AnyPgColumn => questionSet.id, { onDelete: "cascade" }),
     /** What it was started with, so that only comparable runs are compared. */
     parameters: jsonb("parameters").$type<Record<string, unknown>>().default({}).notNull(),
     /** Raised by whoever takes the run; a worker that holds an older one stores nothing more. */

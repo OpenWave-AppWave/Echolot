@@ -10,7 +10,7 @@ import { readRaw } from "@/platform/providers/raw-answer";
 import { type StepContext, StepError } from "@/platform/runs/steps";
 import { problemOf, structuredData, titleOf, visibleText } from "./html";
 import { isEmpty, type PageText, pageText } from "./page-text";
-import { wordCount } from "./text";
+import { wordCount } from "@/lib/text";
 
 /** Words of a cookie notice or of "please wait". */
 const NOTICE = 100;

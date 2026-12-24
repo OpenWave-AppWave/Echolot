@@ -1,12 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
-import { TideProgress } from "@/components/tide-progress";
 import { withoutQueryValues } from "@/platform/db/client";
 import { nextStep } from "@/platform/runs/path";
+import { RunProgress } from "@/platform/shell/run-progress";
 import { profileOf } from "../recognition/profile";
 import { AddSiteForm } from "./add-site-form";
-import type { Words } from "./flow-text";
 import { Live } from "./live";
 import { NextStep } from "./next-step";
 import { RecogniseAgain } from "./recognise-again";
@@ -49,26 +48,10 @@ export async function SetUp({ id }: { id?: string }) {
       <PageHeader title={name} description={t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number, of })} />
       <Live siteId={site.id} timeZone={site.timeZone} after={after} />
       <SiteStatus id={id} />
-      {reads && <Reading steps={profile.steps} t={t} />}
+      {reads && <RunProgress steps={profile.steps} starting={t("addSite.starting")} expect={t("addSite.expect")} />}
       {!profile.run && <div><RecogniseAgain siteId={id} first /></div>}
       {!reads && <ReadingPanel profile={profile} words={words} />}
       <ProfilePanel profile={profile} words={words} ready={!reads} />
     </div>
-  );
-}
-
-/** What is read now, with its real counts. */
-function Reading({ steps, t }: { steps: NonNullable<Awaited<ReturnType<typeof profileOf>>>["steps"]; t: Words["t"] }) {
-  const now = steps.find(({ status }) => status === "running" || status === "waiting") ?? steps.find(({ status }) => status === "queued");
-  const label = (key: string) => t(`runs.steps.${key as "read_home"}`, { platform: "" });
-  return (
-    <TideProgress
-      label={now ? label(now.key) : t("addSite.starting")}
-      value={now?.total ? now.done : undefined}
-      of={now?.total ?? undefined}
-      stages={steps.map(({ key }) => ({ key, label: label(key) }))}
-      current={now?.key}
-      expect={t("addSite.expect")}
-    />
   );
 }

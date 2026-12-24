@@ -21,11 +21,15 @@ From an empty instance to a colleague who is signed in.
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
    with the reason for each. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
    read, or a tool that is not connected, does not stop you: fill in the profile yourself.
-6. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
+6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
+   and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
+   questions from customers' e-mails and calls. The list above the button says what still breaks a rule. "Approve the
+   questions" freezes the set as version 1 and starts nothing. A later change makes version 2.
+7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
-7. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
+8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
    shown once and works for 48 hours.
-8. Your colleague opens the link, types a name and a password, and is signed in.
+9. Your colleague opens the link, types a name and a password, and is signed in.
 
 ## Roles
 
@@ -33,7 +37,7 @@ From an empty instance to a colleague who is signed in.
 |---|---|---|
 | Own name, language, password, sessions | yes | yes |
 | See who is in the team | yes | yes |
-| Add sites, change their profile and facts, download a site's data, start a failed run again | yes | yes |
+| Add sites, change their profile, facts and questions, download a site's data, start a failed run again | yes | yes |
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | See the state and cost of the tools | yes | yes |

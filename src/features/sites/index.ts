@@ -1,5 +1,6 @@
-export { AddSite, anySite } from "./ui/add-site";
 export { exportSite } from "./export";
+export { AddSite, anySite } from "./ui/add-site";
+export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";
 export { SetUp } from "./ui/set-up";
 export { SiteFlow } from "./ui/site-flow";

@@ -15,7 +15,7 @@ import { proposalsOf } from "./proposal";
 import { profileOf } from "./profile";
 import { needsJavaScript, readingsOf, usable } from "./readings";
 import { RECOGNITION_STEPS } from "./steps";
-import { numbersIn } from "./text";
+import { numbersIn } from "@/lib/text";
 
 const data = await startFake();
 const model = await startFakeModels();

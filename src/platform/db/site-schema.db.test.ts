@@ -1,6 +1,6 @@
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { newSite } from "@/test/sites";
+import { asked, newMember, newSite } from "@/test/sites";
 import { db } from "./client";
 import { finding, firm, page, question, questionSet, run, runEvent, site, siteChange } from "./schema";
 
@@ -71,20 +71,23 @@ it("[R.1] a finding is stored only with exactly the record its evidence label as
 it("an approved question set and its questions cannot be changed, and an approval waits for a question under way", async () => {
   const { id: siteId } = await newSite("frozen.example");
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
-  const [asked] = await db.insert(question).values({ questionSetId: set.id, position: 1, text: "Ile kosztuje przegląd?" }).returning();
+  const approvedBy = await newMember();
+  const [first] = await db.insert(question).values(await asked(siteId, set.id, 1, "Ile kosztuje przegląd?")).returning();
+  const second = await asked(siteId, set.id, 2, "Kto robi przeglądy?");
+  const third = await asked(siteId, set.id, 3, "Co to?");
 
   let approval: Promise<unknown> | undefined;
   await db.transaction(async (tx) => {
-    await tx.insert(question).values({ questionSetId: set.id, position: 2, text: "Kto robi przeglądy?" });
-    approval = db.update(questionSet).set({ approvedAt: new Date() }).where(eq(questionSet.id, set.id)).execute();
+    await tx.insert(question).values(second);
+    approval = db.update(questionSet).set({ approvedAt: new Date(), approvedBy }).where(eq(questionSet.id, set.id)).execute();
     expect(await Promise.race([approval.then(() => "approved"), new Promise((resolve) => setTimeout(resolve, 200, "waits"))])).toBe("waits");
   });
   await approval;
 
   const frozen = "an approved question set is frozen";
-  expect(await refusal(db.insert(question).values({ questionSetId: set.id, position: 3, text: "?" }))).toBe(frozen);
-  expect(await refusal(db.update(question).set({ text: "?" }).where(eq(question.id, asked.id)))).toBe(frozen);
-  expect(await refusal(db.delete(question).where(eq(question.id, asked.id)))).toBe(frozen);
+  expect(await refusal(db.insert(question).values(third))).toBe(frozen);
+  expect(await refusal(db.update(question).set({ text: "?" }).where(eq(question.id, first.id)))).toBe(frozen);
+  expect(await refusal(db.delete(question).where(eq(question.id, first.id)))).toBe(frozen);
   expect(await refusal(db.update(questionSet).set({ approvedAt: null }).where(eq(questionSet.id, set.id)))).toBe(frozen);
   expect(await refusal(db.delete(questionSet).where(eq(questionSet.id, set.id)))).toBe(frozen);
   expect(await db.$count(question, eq(question.questionSetId, set.id))).toBe(2);
@@ -115,8 +118,9 @@ it("a site is removed with everything under it, frozen questions and events incl
   const fill = async (host: string) => {
     const { id: siteId } = await newSite(host);
     const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
-    await db.insert(question).values({ questionSetId: set.id, position: 1, text: "?" });
-    await db.update(questionSet).set({ approvedAt: new Date() }).where(eq(questionSet.id, set.id));
+    await db.insert(question).values(await asked(siteId, set.id, 1, "Kto?"));
+    const approvedBy = await newMember();
+    await db.update(questionSet).set({ approvedAt: new Date(), approvedBy }).where(eq(questionSet.id, set.id));
     const [address] = await db.insert(page).values({ siteId, address: "/" }).returning();
     const [rival] = await db.insert(firm).values({ siteId, name: "Rival", host: "rival.example", reason: "seen" }).returning();
     const [zero] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id }).returning();

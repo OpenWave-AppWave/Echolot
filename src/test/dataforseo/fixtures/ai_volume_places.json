@@ -1,0 +1,25 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "location_code": 2616,
+      "location_name": "Poland",
+      "available_languages": [
+        {
+          "language_name": "Polish",
+          "language_code": "pl"
+        }
+      ]
+    },
+    {
+      "location_code": 2840,
+      "location_name": "United States",
+      "available_languages": [
+        {
+          "language_name": "English",
+          "language_code": "en"
+        }
+      ]
+    }
+  ]
+}

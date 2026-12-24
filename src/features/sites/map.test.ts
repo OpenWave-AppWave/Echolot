@@ -21,6 +21,12 @@ it("an old failure gives way to a newer run of the same source", () => {
   expect(mapRows(rows({ runs: [failed, newer] })).sources).toMatchObject([{ row: { id: "a", state: "attention" } }]);
 });
 
+it("a trouble with the market is not hidden by a newer run that did other work", () => {
+  const market = { id: "old", kind: "recognition" as const, status: "partial" as const, steps: [{ ...step("a", "read_market", "done"), status: "failed" as const, errorCode: "timeout" }] };
+  const questions = { id: "new", kind: "questions" as const, status: "done" as const, steps: [step("b", "read_demand", "done")] };
+  expect(mapRows(rows({ runs: [questions, market] })).sources).toMatchObject([{ id: "google", row: { id: "a", state: "attention" } }]);
+});
+
 it("[S.2] the map, the sentence and the list speak of the same row", () => {
   const all = rows({ sources: [{ kind: "gsc", state: "needs_attention", lastSuccessAt: null, lastErrorCode: "timeout" }] });
   expect(mapRows(all)).toMatchObject({ sources: [{ id: "gsc", row: { state: "attention" } }], results: [{ id: "index", restsOn: ["gsc"] }] });

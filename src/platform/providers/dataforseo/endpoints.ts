@@ -15,9 +15,11 @@ const device = z.enum(["desktop", "mobile"]);
 /** Rows about one website only: without the filter these two give, and charge for, everybody's. */
 const ofDomain = z.tuple([z.literal("domain"), z.literal("="), z.string().min(1)]);
 const depth = z.int().min(10).max(100).multipleOf(10);
+/** Lists of phrases are kept to what each part of the provider takes; it returns them in lowercase. */
+const phrases = (most: number, longest: number) => z.array(z.string().trim().min(1).max(longest)).min(1).max(most);
 
 /** The products of the provider; each has its own lists of tasks. */
-export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "domain_analytics" | "business_data" | "appendix";
+export type Family = "serp" | "ai_optimization" | "dataforseo_labs" | "on_page" | "domain_analytics" | "business_data" | "keywords_data" | "appendix";
 
 export type Endpoint = {
   doc: string;
@@ -38,7 +40,7 @@ export type Endpoint = {
   /** Parameters that hold the address of a website. */
   websites?: string[];
   /** Another list says first whether the question can be asked at all, so that a refusal is not paid. */
-  supported?: (params: Record<string, unknown>) => { list: { endpoint: "mentions_places"; params: Record<string, never> }; allows: (rows: unknown[]) => boolean };
+  supported?: (params: Record<string, unknown>) => { list: { endpoint: "mentions_places" | "ai_volume_places"; params: Record<string, never> }; allows: (rows: unknown[]) => boolean };
 };
 
 const google = "https://docs.dataforseo.com/v3/serp/google";
@@ -51,7 +53,7 @@ export const ENDPOINTS = {
     live: { path: "serp/google/organic/live/advanced", method: "POST" },
     queue: { post: "serp/google/organic/task_post", ready: "serp/google/organic/tasks_ready", get: "serp/google/organic/task_get/advanced" },
     // `load_async_ai_overview` has no default: without it a missing overview means "not known".
-    params: z.strictObject({ keyword: question, ...place, device, depth, load_async_ai_overview: z.boolean() }),
+    params: z.strictObject({ keyword: question, ...place, device, depth, load_async_ai_overview: z.boolean(), people_also_ask_click_depth: z.int().min(1).max(4).optional() }),
     confirms: "result",
     encoded: true,
   },
@@ -172,8 +174,59 @@ export const ENDPOINTS = {
     confirms: "result",
     websites: ["target"],
   },
+  /** What is known about phrases: how often they are searched, for how much they are advertised, what is meant. One it does not know is left out of the answer. */
+  phrase_overview: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/keyword_overview/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/keyword_overview/live", method: "POST" },
+    params: z.strictObject({ keywords: phrases(700, 80), ...place }),
+    confirms: "result",
+  },
+  phrase_ideas: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/keyword_ideas/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/keyword_ideas/live", method: "POST" },
+    params: z.strictObject({ keywords: phrases(200, 80), ...place, limit: z.int().min(1).max(1000) }),
+    confirms: "result",
+  },
+  phrase_suggestions: {
+    doc: `${google}/autocomplete/live/advanced/`,
+    family: "serp",
+    live: { path: "serp/google/autocomplete/live/advanced", method: "POST" },
+    params: z.strictObject({ keyword: question, ...place }),
+    confirms: "result",
+    encoded: true,
+  },
+  /** For the whole country; it names no language. */
+  phrase_trend: {
+    doc: "https://docs.dataforseo.com/v3/keywords_data/dataforseo_trends/explore/live/",
+    family: "keywords_data",
+    live: { path: "keywords_data/dataforseo_trends/explore/live", method: "POST" },
+    params: z.strictObject({ keywords: phrases(5, 80), location_code: place.location_code, time_range: z.literal("past_12_months") }),
+    confirms: "echo",
+  },
+  ai_volume: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/ai_keyword_data/keywords_search_volume/live/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/ai_keyword_data/keywords_search_volume/live", method: "POST" },
+    params: z.strictObject({ keywords: phrases(1000, 250), ...place }),
+    confirms: "result",
+    supported: ({ location_code, language_code }) => ({
+      list: { endpoint: "ai_volume_places", params: {} },
+      allows: (rows) => z.array(PLACE_OF_VOLUME).parse(rows).some((row) => row.location_code === location_code && row.available_languages.some((l) => l.language_code === language_code)),
+    }),
+  },
+  ai_volume_places: {
+    doc: "https://docs.dataforseo.com/v3/ai_optimization/ai_keyword_data/locations_and_languages/",
+    family: "ai_optimization",
+    live: { path: "ai_optimization/ai_keyword_data/locations_and_languages", method: "GET" },
+    params: z.strictObject({}),
+    confirms: "none",
+    list: true,
+  },
 } satisfies Record<string, Endpoint>;
 
+const PLACE_OF_VOLUME = z.object({ location_code: z.int(), available_languages: z.array(z.object({ language_code: z.string() })) });
 const PLACE_WITH_LANGUAGES = z.object({ location_code: z.int(), available_languages: z.array(z.object({ language_code: z.string(), available_platforms: z.array(z.string()) })) });
 
 export type EndpointName = keyof typeof ENDPOINTS;

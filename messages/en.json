@@ -30,7 +30,8 @@
       "cycle": "next measurement",
       "monthly": "monthly measurement",
       "drift": "check for changes",
-      "test": "test run"
+      "test": "test run",
+      "questions": "collecting questions"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -40,7 +41,11 @@
       "read_pages": "Reading the pages",
       "read_facts": "Listing the facts",
       "build_register": "Looking for contradictions",
-      "read_market": "Checking the market"
+      "read_market": "Checking the market",
+      "read_suggestions": "Reading Google suggestions",
+      "read_demand": "Checking what people search for",
+      "read_questions": "Collecting questions from Google",
+      "propose_set": "Putting the set of questions together"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -121,7 +126,9 @@
       "website_unreadable": "the website answers in an unknown form",
       "redirect_loop": "the website redirects without an end",
       "reader_refused": "the website did not let our reader in",
-      "page_broken": "the page answered with an error"
+      "page_broken": "the page answered with an error",
+      "no_services": "the profile has no service",
+      "profile_not_confirmed": "the profile of the firm is not confirmed"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -260,7 +267,8 @@
       "label": "Parts of the site",
       "overview": "Overview",
       "data": "Where the data comes from",
-      "settings": "Settings"
+      "settings": "Settings",
+      "questions": "Questions"
     },
     "noResult": "No result yet",
     "noResultHelp": "The result appears here after the first finished measurement.",
@@ -752,7 +760,14 @@
     "pages_elsewhere": "Enter only pages of this website, for example /offer.",
     "pages_too_many": "Keep up to 8 pages, the home page among them.",
     "fact_incomplete": "Fill in the fact, where it is written and the date.",
-    "fact_changed": "This fact changed in the meantime. Reload the page."
+    "fact_changed": "This fact changed in the meantime. Reload the page.",
+    "set_changed": "Somebody has changed this set meanwhile. Refresh the page.",
+    "set_breaks_rules": "The set does not keep the rules yet. Correct what is on the list.",
+    "question_empty": "Write the question in words.",
+    "topic_gone": "This question is no longer in the bank. Refresh the page.",
+    "profile_not_confirmed": "First check and save the profile of the firm.",
+    "paste_too_long": "Paste at most 500 questions and 50,000 characters at once.",
+    "bank_full": "The bank is full, it holds 3,000 questions."
   },
   "notFound": {
     "title": "There is no such page",
@@ -836,6 +851,22 @@
     "listing_rating": {
       "name": "Rating of the listing",
       "what": "The average of ratings in Google, out of 5."
+    },
+    "set_questions": {
+      "name": "Questions in a group",
+      "what": "How many questions of the set belong to this group."
+    },
+    "bank_questions": {
+      "name": "Question bank",
+      "what": "How many different customer questions the app knows. Two forms of one question count once."
+    },
+    "phrase_demand": {
+      "name": "Searches a month",
+      "what": "The monthly median of the last year in the whole country (at most 12 and at least 6 months), from Google Ads. One unusual month does not change it."
+    },
+    "ai_demand": {
+      "name": "Questions to assistants a month",
+      "what": "Questions to assistants are an estimate of DataForSEO made from questions in Google, not a number measured at the assistants."
     }
   },
   "tools": {
@@ -953,9 +984,11 @@
     "goOn": "Finish the profile",
     "unfinished": "The profile waits to be checked",
     "questions": "Next: questions",
-    "questionsWhy": "This version of the app does not put questions together yet.",
     "seeNext": "See the next step",
-    "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google."
+    "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google.",
+    "stepAudit": "Step {number} of {of}: the questions are approved, the zero audit is left.",
+    "audit": "Next: zero audit",
+    "auditWhy": "This version of the app does not do the zero audit yet."
   },
   "reading": {
     "title": "What was read",
@@ -1150,5 +1183,133 @@
     },
     "more": "The website gives {count, number} more; they are in the register of facts.",
     "missing": "Not on the pages that were read: {what}."
+  },
+  "questions": {
+    "title": "Customers' questions",
+    "intro": "The app checks what people search for and ask about your services, and proposes 15 to 20 questions. We will ask the assistants these questions in every measurement.",
+    "collect": "Collect questions",
+    "collectAgain": "Collect questions again",
+    "starting": "Starting to collect questions",
+    "expect": "Usually up to 3 minutes. You can close this tab and come back later.",
+    "cost": "These are paid reads in DataForSEO and one question to the language model. The cost is in the settings of the tools.",
+    "noServices": "First add the services in the settings of the site. The questions are made from them.",
+    "toSettings": "Open settings",
+    "draft": "Version {version, number}: to approve",
+    "approved": "Version {version, number}: approved {when}",
+    "draftHelp": "Edit the questions so that they sound like a customer. Each one shows where it comes from.",
+    "approvedHelp": "We ask these questions in every measurement. They cannot be changed, so that results can be compared.",
+    "versions": "Changing the questions makes version {next, number}. Results of versions {version, number} and {next, number} are not compared.",
+    "patterns": "The app made these questions from patterns, because the language model did not answer or is not connected. Correct the wording or collect the questions again.",
+    "baskets": {
+      "brand": "About the firm",
+      "buying": "Buying",
+      "informational": "Informational"
+    },
+    "basketHelp": {
+      "brand": "With the firm's name. They check what the assistant knows about it.",
+      "buying": "The customer looks for a firm and does not know yours. Without the firm's name.",
+      "informational": "The customer wants to know something before buying."
+    },
+    "basketCount": "{name}: {count, number} (should be {least, number} to {most, number})",
+    "basketEmpty": "There are no questions in this group yet",
+    "textOf": "Question {code}",
+    "kindOf": "Group of question {code}",
+    "remove": "Remove",
+    "removeOf": "Remove question {code}",
+    "add": "Add a question",
+    "addTo": "Add a question: {name}",
+    "serviceOf": "Service in question {code}",
+    "noService": "no particular service",
+    "sources": {
+      "phrase": "Google phrase: {text}",
+      "people_also_ask": "Question from Google: {text}",
+      "autocomplete": "Google suggestion: {text}",
+      "profile": "From the firm's profile: {text}",
+      "customer": "Question from a customer: {text}",
+      "team": "Added by the team"
+    },
+    "demand": "Searches a month, {country}: {median, number}. The median of {months, number} months, Google Ads, read {when}",
+    "odd": "Unusual month: {months}. It does not raise the median.",
+    "noDemand": "not enough data on the number of searches",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "unsaved": "You have unsaved changes.",
+    "approve": "Approve the questions",
+    "approvedToast": "Questions approved",
+    "approveHelp": "Approving saves this version for good. It does not measure anything yet.",
+    "undo": "Discard unsaved changes",
+    "newVersion": "Change the questions",
+    "drop": "Discard version {version, number}",
+    "dropped": "The previous version stays in use",
+    "toFix": "To correct before approval: {count, number}",
+    "good": "Good to know",
+    "rules": {
+      "size": "Questions: {count, number}. There should be 15 to 20.",
+      "share": "{name}: {count, number}. There should be {least, number} to {most, number}.",
+      "too_long": "{code}: the question is over 500 characters, the assistant will not take it.",
+      "empty": "{code}: the question is empty.",
+      "twice": "{code} asks the same as {what}.",
+      "brand_in_buying": "{code} has the firm's name in it. Such a result says nothing, because the assistant got the answer in the question.",
+      "no_brand": "{code} is in the group “About the firm” and does not name the firm.",
+      "price": "Questions about price: {count, number}. At least 2 are needed.",
+      "comparison": "No question compares the firm with a competitor. You can add competitors in the settings of the site.",
+      "service": "No question is about the service: {what}.",
+      "maybe_brand": "{code}: one of the words may be the firm's name. Check that it is a common word.",
+      "personal": "{code}: the question has an e-mail address or a phone number in it. Remove it.",
+      "rival_in_buying": "{code} has a competitor's name in it. The assistant would get it in the question, and the result would say nothing."
+    },
+    "bank": "Question bank: {count, number}",
+    "bankHelp": "All questions that were found or added. Those outside the set will help with the content of the website.",
+    "bankEmpty": "The bank is empty",
+    "bankEmptyHelp": "Questions from Google and those you paste below will appear here.",
+    "bankMore": "Show more ({count, number})",
+    "subjectOf": "Subject of the question: {question}",
+    "subjects": {
+      "price": "price",
+      "problems": "problems",
+      "comparisons": "comparison",
+      "reviews": "reviews",
+      "lists": "ranking",
+      "other": "other"
+    },
+    "use": "Add to the set",
+    "useOf": "Add to the set: {question}",
+    "used": "In the set",
+    "paste": "Paste questions from customers",
+    "pasteHelp": "One per line, for example from e-mails and calls. Without names, addresses and phone numbers.",
+    "pasteLabel": "Questions from customers",
+    "pasteButton": "Add to the bank",
+    "pasted": "Added: {added, number}. Already there: {known, number}.",
+    "refused": {
+      "personal": "Line {line, number}: it has an e-mail address or a phone number. Remove it and add the question again.",
+      "too_long": "Line {line, number}: the question is too long."
+    },
+    "searched": "What customers search for",
+    "phrase": "Phrase",
+    "aiStates": {
+      "no_data": "no data",
+      "not_supported": "the provider has no data for this country",
+      "not_read": "not checked"
+    },
+    "noVolume": "DataForSEO does not have enough data on searches for these services in this country. The questions were made from what people ask in Google and from the firm's profile.",
+    "demandOf": "{phrase}, searches a month, {country}: {median, number}. The median of {months, number} months, Google Ads, read {when}",
+    "ready": "The set keeps all the rules.",
+    "approval": "Approval of the set",
+    "dropQuestion": "Discard version {version, number}?",
+    "dropBody": "The changes of this version will be gone. Version {before, number} stays in use.",
+    "leaveQuestion": "Leave without saving?",
+    "leaveBody": "Unsaved changes to the questions will be lost.",
+    "leave": "Leave without saving",
+    "held": "Collecting questions is on hold. The reason is above, next to the state of the site.",
+    "failed": "The questions could not be collected",
+    "failedHelp": "The reason is above, next to the state of the site. You can try again.",
+    "basketTotal": "{name}: {count, number}",
+    "asOf": "As of {when}.",
+    "againTitle": "New reads",
+    "again": {
+      "replace": "A new proposal will replace the questions you see above.",
+      "keep": "New questions will go to the bank. The set you are working on will not change.",
+      "version": "A proposal of version {next, number} will be made. The approved version will not change."
+    }
   }
 }

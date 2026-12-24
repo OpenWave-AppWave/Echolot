@@ -10,7 +10,7 @@ type Source = Extract<FlowRow, { kind: "source" }>;
  */
 const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string[] }[] = [
   { id: "site", steps: ["test_read", "read_home", "read_pages", "read_facts"], feeds: ["fetch", "understanding", "citation"] },
-  { id: "google", source: "dataforseo", steps: ["read_market"], feeds: ["index", "choice"] },
+  { id: "google", source: "dataforseo", steps: ["read_market", "read_suggestions", "read_demand", "read_questions"], feeds: ["index", "choice"] },
   { id: "assistants", steps: ["test_ask"], feeds: ["choice", "citation"] },
   { id: "gsc", source: "gsc", steps: [], feeds: ["index"] },
   { id: "bing", source: "bing", steps: [], feeds: ["index"] },
@@ -18,9 +18,9 @@ const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string
   { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
 ];
 const WORK: { id: string; steps: string[] }[] = [
-  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market"] },
+  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions"] },
   { id: "check", steps: [] },
-  { id: "compare", steps: ["build_register"] },
+  { id: "compare", steps: ["build_register", "propose_set"] },
   { id: "count", steps: ["test_count"] },
 ];
 const RESULTS = ["index", "choice", "fetch", "understanding", "citation", "effect"];
@@ -36,7 +36,7 @@ export function mapRows(rows: FlowRow[]): FlowMapRows {
   };
   const steps = rows.filter((row) => row.kind === "step");
   // Runs come newest first: what an older one left behind says nothing once a newer one did the same work.
-  const stepsWith = (keys: string[]) => steps.filter(({ key }) => keys.includes(key)).filter(({ runId, ended }, _, found) => !ended || runId === found[0].runId);
+  const stepsWith = (keys: string[]) => steps.filter(({ key }) => keys.includes(key)).filter(({ key, runId, ended }, _, found) => !ended || runId === found.find((one) => one.key === key)!.runId);
   const sources = SOURCES.flatMap(({ id, source, steps: keys, feeds }) =>
     place<Step | Source>(id, [...rows.filter((row) => row.kind === "source").filter((row) => row.source === source), ...stepsWith(keys)]).map((placed) => ({ ...placed, feeds })),
   );
