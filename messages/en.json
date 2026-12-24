@@ -3653,6 +3653,53 @@
     "reread": "The app read the pages itself as well.",
     "fromMemory": "From memory the models are asked only about the firm.",
     "cameBack": "The table shows how much came back.",
-    "readLater": "They were read on {when}, after point zero, and compared with the website of that day."
+    "readLater": "They were read on {when}, after point zero, and compared with the website of that day.",
+    "done": {
+      "title": "Definition of done of the playbook",
+      "help": "Verified means the app saw it itself. Everything else stays open, also when it may well be done.",
+      "state": {
+        "verified": "Verified",
+        "not_verified": "Not verified",
+        "needs_access": "Needs access"
+      },
+      "asOf": {
+        "point_zero": "Point zero, {when}",
+        "today": "Today, {when}"
+      },
+      "item": {
+        "register": "The register of facts covers every number on the website",
+        "probe": "Every studied page passes the probe and reads the same without JavaScript",
+        "consistency_test": "A test of fact consistency passes in CI",
+        "reviews": "Five persona reviews and the QA are closed with decisions",
+        "language": "The language linter finds no error in the rendered pages",
+        "lighthouse": "Lighthouse mobile: accessibility at least 95 and no drop in performance",
+        "indexing": "IndexNow works, Bing and Google show the current titles",
+        "listing": "Listing: right category, services, a process for collecting reviews",
+        "monitoring": "Monitoring: prompts, sheet of figures, AI channel in GA4, uptime alert",
+        "after_deploy": "The first measurement after deployment is compared with point zero",
+        "report": "A final report says what was not checked"
+      },
+      "note": {
+        "register": "In the register: confirmed facts {confirmed, number}, unconfirmed {unconfirmed, number}, open disagreements {disagreements, number}. Nobody has held every number of the website against it.",
+        "register_unread": "Nobody has read the facts of the website.",
+        "probe_ok": "Studied pages: {pages, number}. Each let the bots in, opened and said the same without JavaScript.",
+        "probe_flaws": "On the studied pages a bot was kept out, a page did not open or something needed JavaScript.",
+        "probe_unknown": "Not every studied page was read both ways, or the measurement was not complete.",
+        "consistency_test": "The app has no access to the code of the website.",
+        "reviews": "The app cannot see reviews that happen outside it.",
+        "language": "The app does not run a language linter on the website.",
+        "lighthouse": "The lowest accessibility figure measured: {points, number}. A drop in performance needs a figure from before.",
+        "lighthouse_none": "This measurement stored no Lighthouse figure.",
+        "indexing_old": "Google shows an old title. IndexNow and Bing can only be seen with access.",
+        "indexing_ok": "The titles in Google are current. IndexNow and Bing can only be seen with access.",
+        "indexing_unknown": "IndexNow and Bing can only be seen with access, and the titles in Google could not be told.",
+        "listing_read": "The listing was looked at from outside. Only its owner can show the review process.",
+        "listing_unread": "The listing was not read.",
+        "monitoring": "These are set up in accounts the app has no access to.",
+        "after_deploy": "Not verified, comes later.",
+        "report": "This report lists what was not checked."
+      }
+    },
+    "brief": "Agent brief (.md)"
   }
 }

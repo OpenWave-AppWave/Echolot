@@ -1,0 +1,45 @@
+import type { RunStatus } from "@/platform/db/schema";
+
+// The definition of done of the playbook for one site. Code decides: verified only what the app itself saw, whole.
+
+export const DONE_ITEMS = ["register", "probe", "consistency_test", "reviews", "language", "lighthouse", "indexing", "listing", "monitoring", "after_deploy", "report"] as const;
+export type DoneState = "verified" | "not_verified" | "needs_access";
+export type DoneNote =
+  | "register" | "register_unread" | "probe_ok" | "probe_flaws" | "probe_unknown" | "consistency_test" | "reviews" | "language" | "lighthouse" | "lighthouse_none"
+  | "indexing_old" | "indexing_ok" | "indexing_unknown" | "listing_read" | "listing_unread" | "monitoring" | "after_deploy" | "report";
+export type DoneRow = { item: (typeof DONE_ITEMS)[number]; state: DoneState; /** Whether it speaks of point zero or of today, and the date of that. */ asOf: "point_zero" | "today"; at: Date; note: DoneNote; values: Record<string, number> };
+
+export type DoneInput = {
+  zero: { at: Date; status: RunStatus };
+  today: Date;
+  /** Null: nobody has read the facts of the website. */
+  register: { confirmed: number; unconfirmed: number; disagreements: number } | null;
+  /** The studied pages as point zero read them; null: it asked the website nothing. `null` inside: not known. */
+  probe: { pages: number; enters: boolean | null; opens: boolean | null; same: boolean | null } | null;
+  /** The titles Google showed. */
+  titles: "good" | "wrong" | "unknown";
+  isListingRead: boolean;
+  /** The lowest accessibility figure of the pages that were measured. */
+  accessibility: number | null;
+};
+
+export function doneListOf({ zero, today, register, probe, titles, isListingRead, accessibility }: DoneInput): DoneRow[] {
+  const then = (item: DoneRow["item"], state: DoneState, note: DoneNote, values: Record<string, number> = {}): DoneRow => ({ item, state, asOf: "point_zero", at: zero.at, note, values });
+  const now = (item: DoneRow["item"], state: DoneState, note: DoneNote, values: Record<string, number> = {}): DoneRow => ({ item, state, asOf: "today", at: today, note, values });
+  const parts = probe ? [probe.enters, probe.opens, probe.same] : [];
+  const isPassed = zero.status === "done" && !!probe && probe.pages > 0 && parts.every((one) => one === true);
+  return [
+    register ? now("register", "not_verified", "register", register) : now("register", "not_verified", "register_unread"),
+    then("probe", isPassed ? "verified" : "not_verified", isPassed ? "probe_ok" : parts.includes(false) ? "probe_flaws" : "probe_unknown", { pages: probe?.pages ?? 0 }),
+    now("consistency_test", "needs_access", "consistency_test"),
+    now("reviews", "not_verified", "reviews"),
+    now("language", "not_verified", "language"),
+    // "No drop" needs a figure from before, which point zero is the first to be.
+    accessibility === null ? then("lighthouse", "not_verified", "lighthouse_none") : then("lighthouse", "not_verified", "lighthouse", { points: accessibility }),
+    then("indexing", "needs_access", titles === "wrong" ? "indexing_old" : titles === "good" ? "indexing_ok" : "indexing_unknown"),
+    then("listing", "needs_access", isListingRead ? "listing_read" : "listing_unread"),
+    now("monitoring", "needs_access", "monitoring"),
+    now("after_deploy", "not_verified", "after_deploy"),
+    then("report", "verified", "report"),
+  ];
+}

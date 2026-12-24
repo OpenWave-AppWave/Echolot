@@ -1,0 +1,47 @@
+import { and, eq } from "drizzle-orm";
+import { analysisOf } from "@/features/answers/server";
+import { judgedRun } from "@/features/site-audit/server";
+import { db } from "@/platform/db/client";
+import { site } from "@/platform/db/schema";
+import { doneOf } from "../done-read";
+import { notCheckedOf } from "../not-checked";
+import { plannedTasks, pointZeroOf, scoredRun } from "../read";
+import { briefOf, type Words } from "./brief";
+import type { BriefData, BriefDeps } from "./data";
+
+/** Everything the brief says. Figures come from point zero alone; facts and tasks are as they are now. Null: not an ended point zero of this site. */
+export async function briefData(siteId: string, runId: string, { registerOf, openDisagreements }: BriefDeps, today = new Date()): Promise<BriefData | null> {
+  const zero = await pointZeroOf(siteId, runId);
+  if (!zero || (zero.status !== "done" && zero.status !== "partial")) return null;
+  const [[about], register, disagreements, tasks, scored, analysis] = await Promise.all([
+    db.select().from(site).where(and(eq(site.id, siteId))),
+    registerOf(siteId),
+    openDisagreements(siteId),
+    plannedTasks(siteId),
+    scoredRun(siteId, runId),
+    analysisOf(siteId, runId),
+  ]);
+  if (!about) return null;
+  const [{ judged }, done] = await Promise.all([judgedRun(siteId, runId, scored?.businessType ?? about.businessType), doneOf(siteId, zero, disagreements, today)]);
+  const answers = analysis?.report.answers ?? [];
+  const cited = new Set([...answers.flatMap(({ rivals }) => rivals), ...(analysis?.report.us.rivals.filter(({ name }) => analysis.domains.all.some(({ rival }) => rival === name)).map(({ id }) => id) ?? [])]);
+  const { host, basePath, displayUrl, brand, country, language, city, platform, services, timeZone } = about;
+  return {
+    site: { host, basePath, address: displayUrl, brand, country, language, city, platform, services, timeZone },
+    zero,
+    today,
+    register,
+    tasks,
+    scored,
+    access: judged.access?.checks ?? null,
+    competitors: (analysis?.report.us.rivals ?? []).filter(({ id }) => cited.has(id)).map(({ name, host: at }) => ({ name, host: at })),
+    gaps: { ...notCheckedOf({ scored, platforms: analysis?.measured.platforms ?? [], answers }), isAsked: !!analysis },
+    done,
+  };
+}
+
+/** The brief as a file, with what its name is made of. */
+export async function briefFor(siteId: string, runId: string, deps: BriefDeps, words: Words) {
+  const data = await briefData(siteId, runId, deps);
+  return data && { markdown: briefOf(data, words), host: data.site.host, day: data.zero.at.toISOString().slice(0, 10) };
+}

@@ -25,19 +25,24 @@ With Docker Compose: `docker compose exec web node cli.mjs create-member --email
 ## measure
 
 ```
-node cli.mjs measure --site <address> --kind trial
+node cli.mjs measure --site <address> --kind trial|cycle
 ```
 
-Puts a trial run of a site in the queue of the worker and ends at once; the app shows its progress and the answers. The
-address is the one the site has in the app, with its path if it has one. The run asks the newest approved set of questions
-on every platform and uses the connected DataForSEO account, so it costs money. Point zero and its cycles start in the app
-only.
+Puts a run of a site in the queue of the worker and ends at once; the app shows its progress. The address is the one the
+site has in the app, with its path if it has one. Both kinds use the connected DataForSEO account, so **they make paid
+calls**. Point zero starts in the app only.
+
+- `trial` asks the newest approved set of questions on every platform and reads the answers. It is refused once point zero
+  is measured or under way.
+- `cycle` asks the questions of point zero again, after it has ended. The answers are stored as they came and nothing else
+  happens yet: they are not read, not scored and make no task, and the app shows what it showed before. A question with the
+  name of the firm is asked three times at point zero and once in a cycle.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The run is in the queue; the command prints its id |
 | 1 | Wrong arguments, no connection to the database, or the worker has never run |
-| 2 | No such site, a run of this kind is under way, the run has no steps yet, or no set of questions is approved |
+| 2 | No such site, a run of this kind is under way, the run has no steps yet, no set of questions is approved, a trial after point zero, or a cycle without an ended point zero |
 
 ## model check
 

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
@@ -58,7 +58,7 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     const { siteId, runId } = context;
     const [measured, version] = await Promise.all([measuredBy(context), versionOf(runId)]);
     const [answers, rows] = await Promise.all([
-      db.select({ id: answer.id, runId: answer.runId, at: run.createdAt }).from(answer).innerJoin(run, eq(run.id, answer.runId)).where(and(eq(answer.siteId, siteId), eq(answer.state, "valid"))).orderBy(asc(answer.answeredAt), asc(answer.id)),
+      db.select({ id: answer.id, runId: answer.runId, at: run.createdAt }).from(answer).innerJoin(run, eq(run.id, answer.runId)).where(and(eq(answer.siteId, siteId), eq(answer.state, "valid"), inArray(run.kind, [...MEASUREMENTS]))).orderBy(asc(answer.answeredAt), asc(answer.id)),
       db.select({ answerId: answerReading.answerId, runId: answerReading.runId, model: answerReading.model, promptVersion: answerReading.promptVersion, problem: answerReading.problem }).from(answerReading).where(eq(answerReading.siteId, siteId)),
     ]);
     const of = Map.groupBy(rows, ({ answerId }) => answerId);
