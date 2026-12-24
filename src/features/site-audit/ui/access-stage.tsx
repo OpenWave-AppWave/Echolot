@@ -7,8 +7,9 @@ import { TimelineList } from "@/components/timeline-list";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
+import { reasonText } from "@/platform/providers/reasons";
 import { AddressSheet } from "@/platform/shell/address-sheet";
-import { type Check, refused, type StageVerdict } from "../checks";
+import { type Check, refused, type Route, type StageVerdict } from "../checks";
 import { AUDIT_CODES } from "../codes";
 import { type Measured, stageNow } from "../stage";
 import { CheckSheet } from "./check-sheet";
@@ -42,20 +43,26 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
   const check = checks.find(({ code }) => code === shown.check);
   const route = material.routes.find((one) => one.address === shown.page);
   const nameOf = (code: Check["code"]) => t(`audit.checks.${code}.name`);
+  // A lone "/" is hard to hit and says nothing when it is read out.
+  const pageName = ({ kind, address: path }: Pick<Route, "kind" | "address">) => (kind === "home" ? t("audit.home") : path);
+  const homeProblem = material.routes.find(({ kind }) => kind === "home")?.got?.problem;
   const number = (value: number | null) => (value === null ? t("audit.noData") : format.number(value));
   return (
     <div className="grid min-w-0 gap-10" data-testid="access-stage">
       <Panel
         variant="plain"
         title={t("audit.title")}
-        action={<Badge variant={VERDICT[word]} data-testid="verdict">{t(`audit.verdict.${word}`)}</Badge>}
         description={t("audit.measured", { when: format.dateTime(run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }), run: t(`runs.kinds.${run.kind}`) })}
       >
-        <p className="max-w-2xl text-sm">{t(`audit.lead.${word}`, { first: first ? nameOf(first) : "" })}</p>
+        <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+          <Badge variant={VERDICT[word]} data-testid="verdict">{t(`audit.verdict.${word}`)}</Badge>
+          <p>{t(`audit.lead.${word}`, { first: first ? nameOf(first) : "" })}</p>
+          {homeProblem && <p>{t("audit.homeProblem", { reason: reasonText(t, homeProblem) })}</p>}
+        </div>
       </Panel>
-      <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={t("audit.checksHelp")}>
+      <Panel variant="plain" headingLevel={3} title={<span id={LIST} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={t("audit.checksHelp")}>
         <div className="grid min-w-0 gap-3">
-          {!open.length && <p className="text-sm">{t("audit.nothingWrong")}</p>}
+          {!open.length && verdict === "works" && <p className="text-sm">{t("audit.nothingWrong")}</p>}
           {listed.length > 0 && (
             <Table aria-label={t("audit.checksTitle")}>
               <TableHeader>
@@ -70,6 +77,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
                   <TableRow key={one.code}>
                     <TableCell className="min-w-40 whitespace-normal">
                       <Link id={`read-${one.code}`} href={address({ check: one.code })} scroll={false} className="inline-flex min-h-6 items-center underline underline-offset-4">{nameOf(one.code)}</Link>
+                      <span className="block text-xs text-muted-foreground">{t(`audit.strength.${one.strength}`)}</span>
                     </TableCell>
                     <TableCell><Badge variant={markOf(one)}>{t(`audit.state.${one.state}`)}</Badge></TableCell>
                     <TableCell className="hidden text-text-secondary @xl:table-cell">{one.routes.length ? t("audit.onPages", { count: one.routes.length }) : t("audit.wholeSite")}</TableCell>
@@ -78,25 +86,25 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
               </TableBody>
             </Table>
           )}
-          <Link href={`/sites/${id}${shown.all ? "" : "?all=1"}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">
+          {quiet.length > 0 && <Link href={`/sites/${id}${shown.all ? "" : "?all=1"}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">
             {shown.all ? t("audit.showLess") : t("audit.showAll", { count: quiet.length })}
-          </Link>
+          </Link>}
         </div>
       </Panel>
-      <Panel variant="plain" title={t("audit.pagesTitle")} description={t("audit.pagesHelp")}>
+      <Panel variant="plain" headingLevel={3} title={t("audit.pagesTitle")} description={t("audit.pagesHelp")}>
         <Table aria-label={t("audit.pagesTitle")}>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">{t("audit.page")}</TableHead>
-              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.plainShort")}</TableHead>
-              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.jsShort")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.wordsPlain")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-normal">{t("audit.wordsJs")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {material.routes.map((one) => (
               <TableRow key={one.address}>
                 <TableCell className="min-w-40 whitespace-normal">
-                  <Link id={`read-${one.address}`} href={address({ page: one.address })} scroll={false} className="inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]">{one.address}</Link>
+                  <Link id={`read-${one.address}`} href={address({ page: one.address })} scroll={false} className="inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]">{pageName(one)}</Link>
                 </TableCell>
                 <TableCell className="text-right">{number(one.plain?.words ?? null)}</TableCell>
                 <TableCell className="text-right">{number(one.js?.words ?? null)}</TableCell>
@@ -105,10 +113,10 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
           </TableBody>
         </Table>
       </Panel>
-      <Panel variant="plain" title={t("audit.botsTitle")} description={t("audit.botsHelp")}>
+      <Panel variant="plain" headingLevel={3} title={t("audit.botsTitle")} description={t("audit.botsHelp")}>
         <Bots bots={bots} pages={material.routes.length} t={t} />
       </Panel>
-      <Panel variant="plain" title={t("audit.notCheckedTitle")} description={t("audit.notCheckedHelp")}>
+      <Panel variant="plain" headingLevel={3} title={t("audit.notCheckedTitle")} description={t("audit.notCheckedHelp")}>
         <ul className="grid max-w-2xl gap-2 text-sm" data-testid="not-checked">
           {notChecked.map(({ code, state }) => (
             <li key={code}>
@@ -120,7 +128,7 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
         </ul>
       </Panel>
       {changes.length > 0 && (
-        <Panel variant="plain" title={t("audit.changesTitle")} description={t("audit.changesHelp")}>
+        <Panel variant="plain" headingLevel={3} title={t("audit.changesTitle")} description={t("audit.changesHelp")}>
           <TimelineList
             label={t("audit.changesTitle")}
             items={changes.map(({ id: key, at, field, before, after, address: page }) => ({
@@ -145,11 +153,11 @@ export async function AccessStage({ id, search }: { id: string; search: Record<s
       )}
       {check && (
         <AddressSheet key={check.code} id={check.code} list={LIST} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
-          <CheckSheet check={check} measured={measured} pageLink={(page) => address({ page })} timeZone={timeZone} language={language} />
+          <CheckSheet check={check} measured={measured} pageName={pageName} pageLink={(page) => address({ page })} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}
       {!check && route && (
-        <AddressSheet key={route.address} id={route.address} list={LIST} name={route.address} title={route.address} about={t("audit.pageSheet.about", { when: format.dateTime(route.got?.at ?? run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }) })} back={address({})}>
+        <AddressSheet key={route.address} id={route.address} list={LIST} name={pageName(route)} title={pageName(route)} about={t("audit.pageSheet.about", { when: format.dateTime(route.got?.at ?? run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }) })} back={address({})}>
           <PageSheet route={route} measured={measured} checkLink={(code) => address({ check: code })} language={language} />
         </AddressSheet>
       )}

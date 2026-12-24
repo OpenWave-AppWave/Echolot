@@ -30,6 +30,8 @@ From an empty instance to a colleague who is signed in.
    The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
    say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
+   The same run asks your website as a browser and under the names of the assistants' bots. The tab "Overview" then says
+   whether they can read it, what stops them and what could not be checked.
 7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
 8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is

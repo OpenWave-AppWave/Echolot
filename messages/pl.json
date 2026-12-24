@@ -299,7 +299,7 @@
     "cost": "Koszt {name}, {run} ({when}): {cost}.",
     "skipped": "{what}. Pominięte: {reason}",
     "looked": "Strona sprawdzona, {changes, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
-    "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron",
+    "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron, zmiany: {changes}",
     "lookedSame": "Strona sprawdzona, bez zmian"
   },
   "site": {
@@ -1694,10 +1694,10 @@
     "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
   },
   "audit": {
-    "title": "Czy boty mogą przeczytać stronę",
+    "title": "Czy boty mogą przeczytać stronę?",
     "measured": "Zmierzone: {when}, {run}.",
     "empty": "Nie ma jeszcze wyniku",
-    "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, czy boty asystentów mogą wejść na stronę i co z niej czytają.",
+    "emptyHelp": "Po pomiarze zobaczysz tu, czy boty asystentów mogą wejść na stronę i co z niej czytają.",
     "verdict": {
       "works": "Działa",
       "partial": "Częściowo",
@@ -1707,13 +1707,13 @@
     },
     "lead": {
       "works": "Nie widać nic, co zatrzymuje boty. Pewność dadzą dopiero logi serwera.",
-      "partial": "Boty czytają stronę, ale nie całą albo nie wszystkie. Główna przeszkoda: „{first}”.",
+      "partial": "Boty wchodzą na stronę, ale jest coś ważnego do poprawy. Zacznij od: „{first}”.",
       "gap": "Asystenci nie dostają treści tej strony albo nie wolno im jej użyć. Główna przeszkoda: „{first}”.",
       "needs_access": "Strona nie wpuściła naszej sondy, nawet jako przeglądarki. Czy wpuszcza boty, pokażą tylko logi serwera albo panel zapory.",
       "none": "Za mało danych na ocenę. Czego nie udało się sprawdzić, jest na liście niżej."
     },
     "state": {
-      "good": "W porządku",
+      "good": "Bez uwag",
       "wrong": "Do poprawy",
       "maybe": "Do potwierdzenia",
       "access": "Wymaga dostępu",
@@ -1721,9 +1721,9 @@
       "note": "Odnotowane"
     },
     "strength": {
-      "strong": "mocny wpływ",
-      "medium": "średni wpływ",
-      "cheap": "bez wpływu na ocenę"
+      "strong": "Znaczenie dla botów: duże",
+      "medium": "Znaczenie dla botów: średnie",
+      "cheap": "Tylko odnotowane"
     },
     "checksTitle": "Sprawdzenia",
     "checksHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć dowód.",
@@ -1742,11 +1742,11 @@
     "wordsJs": "Słowa z JavaScriptem",
     "noData": "brak danych",
     "botsTitle": "Boty",
-    "botsHelp": "Co mówi im robots.txt i jak serwer odpowiada, gdy pytamy pod ich nazwą. „Nie widać blokady” nie dowodzi, że prawdziwy bot wchodzi.",
+    "botsHelp": "Co mówi im robots.txt i jak serwer odpowiada naszej sondzie, gdy pod ich nazwą pyta o stronę główną. Z innego miejsca odpowiedź może być inna. „Nie widać blokady” nie dowodzi, że prawdziwy bot wchodzi.",
     "bot": "Bot",
     "role": {
       "training": "trenuje modele",
-      "search": "buduje wyszukiwarkę",
+      "search": "zbiera strony do wyszukiwarki",
       "visit": "wchodzi na prośbę człowieka"
     },
     "allowed": "wolno wejść",
@@ -1758,7 +1758,7 @@
     "refusedWith": "odmowa, kod {status}",
     "challenged": "prośba o potwierdzenie, że to człowiek",
     "answeredWith": "kod {status}",
-    "notCheckedTitle": "Czego nie udało się sprawdzić",
+    "notCheckedTitle": "Czego nie sprawdzono",
     "notCheckedHelp": "Brak wyniku nie znaczy, że jest dobrze.",
     "always": {
       "other_pages": "Podstrony, które nie zostały wybrane do badania.",
@@ -1828,14 +1828,14 @@
       "canonical": "Adres kanoniczny",
       "robots": "Znaczniki dla robotów",
       "noRobots": "bez zakazów",
-      "headings": "Nagłówki",
+      "headings": "Budowa strony",
       "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
       "types": "Dane strukturalne",
-      "words": "Słowa w naszej sondzie",
+      "words": "Słowa w HTML pobranym przez naszą sondę",
       "amounts": "Kwoty bez JavaScriptu",
       "size": "Rozmiar HTML",
       "markdown": "Wersja w Markdownie",
-      "headers": "Nagłówki odpowiedzi",
+      "headers": "Nagłówki HTTP",
       "noHeaders": "Serwer nie wysłał żadnego z nagłówków, których szukamy.",
       "remarks": "Uwagi do tej podstrony",
       "noRemarks": "Żadne sprawdzenie nie ma uwag do tej podstrony."
@@ -1862,7 +1862,7 @@
         "what": "Strona stoi za Cloudflare. Czy blokada botów trenujących modele jest tam włączona, widać tylko w panelu. Taka blokada zatrzymuje też roboty Google i Bing."
       },
       "noindex": {
-        "name": "Zakaz pokazywania w wynikach",
+        "name": "Zakaz pokazywania w wynikach (noindex)",
         "what": "Znacznik noindex w kodzie albo w nagłówku usuwa podstronę z wyszukiwarek, a asystenci szukają właśnie tam. Usuń go z podstron, które mają sprzedawać."
       },
       "snippet_blocked": {
@@ -1927,7 +1927,7 @@
       },
       "redirect_chain": {
         "name": "Przekierowania",
-        "what": "Stary adres powinien prowadzić do nowego jednym stałym przekierowaniem (301 albo 308). Kilka po kolei albo tymczasowe gubią boty."
+        "what": "Stary adres powinien prowadzić do nowego jednym stałym przekierowaniem (301 albo 308). Przy kilku po kolei albo tymczasowych bot może nie dotrzeć do celu."
       },
       "two_addresses": {
         "name": "Adres z www i bez www",
@@ -1942,7 +1942,7 @@
         "what": "Google czyta pierwsze 2 MB kodu podstrony, reszty nie widzi. Uwaga pojawia się od 1,5 MB."
       },
       "wp_noindex_everywhere": {
-        "name": "WordPress: proszenie wyszukiwarek o pominięcie",
+        "name": "WordPress: strona ukryta przed wyszukiwarkami",
         "what": "Zakaz jest na każdej badanej podstronie. W WordPressie włącza go jedno pole w Ustawieniach, w części Czytanie, często zapomniane po budowie strony."
       },
       "wp_two_firms": {
@@ -1954,7 +1954,7 @@
         "what": "W HTML nie ma danych strukturalnych, a strona ładuje Menedżera tagów. Jeśli dodaje je on, boty bez JavaScriptu ich nie widzą."
       },
       "wp_sitemap_noise": {
-        "name": "WordPress: śmieci w mapie witryny",
+        "name": "WordPress: zbędne adresy w mapie witryny",
         "what": "Mapa prowadzi do plików, tagów, załączników, przekierowań albo podstron z zakazem. Wyłącz te typy we wtyczce SEO."
       },
       "wp_consent_wall": {
@@ -1986,7 +1986,9 @@
         "what": "Dodatek dla narzędzi, które czytają zwykły tekst. Odnotowujemy, nie oceniamy."
       }
     },
-    "plainShort": "Bez JavaScriptu",
-    "jsShort": "Z JavaScriptem"
+    "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
+    "open": "Nie wiadomo, czy to dotyczy tej strony. Czego szukaliśmy:",
+    "home": "Strona główna (/)",
+    "homeProblem": "Strona główna: {reason}."
   }
 }

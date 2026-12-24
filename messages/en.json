@@ -299,7 +299,7 @@
     "cost": "Cost of {name}, {run} ({when}): {cost}.",
     "skipped": "{what}. Skipped: {reason}",
     "looked": "Website checked, {changes, plural, one {# change} other {# changes}}",
-    "lookClosed": "Website checked, {closed} of {pages} pages do not open",
+    "lookClosed": "Website checked, {closed} of {pages} pages do not open, changes: {changes}",
     "lookedSame": "Website checked, nothing changed"
   },
   "site": {
@@ -1694,10 +1694,10 @@
     "nameOnly": "The name matches, but no city, service or website stands near it to confirm it."
   },
   "audit": {
-    "title": "Can bots read the website",
+    "title": "Can bots read the website?",
     "measured": "Measured: {when}, {run}.",
     "empty": "No result yet",
-    "emptyHelp": "After the first measurement you will see here whether the bots of the assistants can come in, and what they read.",
+    "emptyHelp": "After a measurement you will see here whether the bots of the assistants can come in, and what they read.",
     "verdict": {
       "works": "Works",
       "partial": "Partial",
@@ -1706,14 +1706,14 @@
       "none": "Not checked"
     },
     "lead": {
-      "works": "Nothing was seen that stops bots. Only the logs of the server prove it.",
-      "partial": "Bots read the website, but not all of it, or not all of them do. The main obstacle: “{first}”.",
+      "works": "Nothing was seen that stops bots. Only the server logs can confirm that.",
+      "partial": "Bots get in, but something important needs fixing. Start with: “{first}”.",
       "gap": "The assistants do not get the content of this website, or may not use it. The main obstacle: “{first}”.",
       "needs_access": "The website did not let our probe in, not even as a browser. Whether it lets bots in, only the logs of the server or the panel of the firewall can show.",
       "none": "Not enough data for a verdict. What could not be checked is on the list below."
     },
     "state": {
-      "good": "Fine",
+      "good": "No remarks",
       "wrong": "To fix",
       "maybe": "To confirm",
       "access": "Needs access",
@@ -1721,9 +1721,9 @@
       "note": "Noted"
     },
     "strength": {
-      "strong": "strong effect",
-      "medium": "medium effect",
-      "cheap": "no effect on the verdict"
+      "strong": "Importance for bots: high",
+      "medium": "Importance for bots: medium",
+      "cheap": "Noted only"
     },
     "checksTitle": "Checks",
     "checksHelp": "The most important ones are on top. Open a check to see the evidence.",
@@ -1742,7 +1742,7 @@
     "wordsJs": "Words with JavaScript",
     "noData": "no data",
     "botsTitle": "Bots",
-    "botsHelp": "What robots.txt tells them, and how the server answers when we ask under their name. “No block seen” does not prove that the real bot gets in.",
+    "botsHelp": "What robots.txt tells them, and how the server answers our probe when it asks for the home page under their name. From another place the answer may differ. “No block seen” does not prove that the real bot gets in.",
     "bot": "Bot",
     "role": {
       "training": "trains models",
@@ -1753,12 +1753,12 @@
     "banned": "banned",
     "rulesUnknown": "not known",
     "rulesColumn": "robots.txt",
-    "answerColumn": "Answer of the server",
+    "answerColumn": "Server response",
     "noBlock": "no block seen",
     "refusedWith": "refused, code {status}",
     "challenged": "asked to prove it is human",
     "answeredWith": "code {status}",
-    "notCheckedTitle": "What could not be checked",
+    "notCheckedTitle": "What was not checked",
     "notCheckedHelp": "No result does not mean that all is well.",
     "always": {
       "other_pages": "Pages that were not chosen for the study.",
@@ -1820,22 +1820,22 @@
     "kilobytes": "{size, number} kB",
     "pageSheet": {
       "about": "As of {when}",
-      "answer": "Answer of the server",
+      "answer": "Server response",
       "unread": "Could not be read: {reason}.",
       "leads": "Leads to",
       "title": "Title",
       "description": "Description",
       "canonical": "Canonical address",
-      "robots": "Marks for robots",
+      "robots": "Robots tags",
       "noRobots": "no bans",
-      "headings": "Headings",
+      "headings": "Page structure",
       "headingCounts": "H1: {h1}, H2: {h2}, main: {main}, hreflang: {hreflang}",
       "types": "Structured data",
-      "words": "Words our probe saw",
+      "words": "Words in the HTML our probe fetched",
       "amounts": "Amounts without JavaScript",
       "size": "Size of the HTML",
       "markdown": "Version in Markdown",
-      "headers": "Response headers",
+      "headers": "HTTP headers",
       "noHeaders": "The server sent none of the headers we look for.",
       "remarks": "Remarks on this page",
       "noRemarks": "No check has a remark on this page."
@@ -1850,19 +1850,19 @@
         "what": "A bot with a group of its own in the file reads only that group and skips the rules for everybody. Remove the ban from its group if it is to read the website."
       },
       "bot_refused": {
-        "name": "Refusal of bots",
+        "name": "Bots refused",
         "what": "A browser gets in, and the same address under the name of a bot gets a refusal or is asked to prove that it is human. A firewall or a CDN usually does it. Let the bots of the assistants in there."
       },
       "real_bot_access": {
-        "name": "Visits of the real bots",
+        "name": "Visits by real bots",
         "what": "An answer under a borrowed name of a bot only says that no block was seen. A firewall knows bots by their address, so only the logs of the server prove access."
       },
       "cloudflare_training": {
-        "name": "Block of bots in Cloudflare",
+        "name": "Bot blocking in Cloudflare",
         "what": "The website stands behind Cloudflare. Whether the block of training bots is on can be seen only in its panel. Such a block also stops the crawlers of Google and Bing."
       },
       "noindex": {
-        "name": "Ban on showing in results",
+        "name": "Hidden from search results (noindex)",
         "what": "A noindex in the code or in a header takes the page out of the search engines, and that is where the assistants search. Remove it from the pages that are to sell."
       },
       "snippet_blocked": {
@@ -1922,12 +1922,12 @@
         "what": "Under a made-up address the server should answer with 404 or 410. Another code misleads a search engine: it collects empty pages."
       },
       "no_https": {
-        "name": "The way to HTTPS",
+        "name": "Redirect to HTTPS",
         "what": "An address that starts with http:// should lead straight to https://."
       },
       "redirect_chain": {
         "name": "Redirects",
-        "what": "An old address should lead to the new one in one permanent redirect (301 or 308). Several in a row or a temporary one lose bots."
+        "what": "An old address should lead to the new one in one permanent redirect (301 or 308). With several in a row or a temporary one a bot may not reach the end."
       },
       "two_addresses": {
         "name": "The address with www and without",
@@ -1942,7 +1942,7 @@
         "what": "Google reads the first 2 MB of the code of a page and does not see the rest. The remark appears from 1.5 MB."
       },
       "wp_noindex_everywhere": {
-        "name": "WordPress: asking search engines to stay away",
+        "name": "WordPress: website hidden from search engines",
         "what": "The ban stands on every studied page. In WordPress one box in Settings, under Reading, switches it on, and it is often forgotten after the website is built."
       },
       "wp_two_firms": {
@@ -1954,7 +1954,7 @@
         "what": "The HTML holds no structured data, and the page loads Tag Manager. If that adds them, bots without JavaScript do not see them."
       },
       "wp_sitemap_noise": {
-        "name": "WordPress: noise in the sitemap",
+        "name": "WordPress: needless addresses in the sitemap",
         "what": "The sitemap leads to files, tags, attachments, redirects or banned pages. Switch those types off in the SEO plugin."
       },
       "wp_consent_wall": {
@@ -1966,7 +1966,7 @@
         "what": "GPTBot gets the title, the description or the canonical address in the body of the page, and Bingbot gets it in the head. Add the bots of the assistants to the htmlLimitedBots setting."
       },
       "next_internal_host": {
-        "name": "Next.js: a working address in the code",
+        "name": "Next.js: a development address in the code",
         "what": "The code gives search engines an address of a developer's computer or of a preview. Usually the metadataBase setting is missing."
       },
       "test_copy": {
@@ -1986,7 +1986,9 @@
         "what": "An extra for tools that read plain text. It is noted, not judged."
       }
     },
-    "plainShort": "Without JavaScript",
-    "jsShort": "With JavaScript"
+    "passed": "We did not find this problem. What we looked for:",
+    "open": "It is not known whether this applies here. What we looked for:",
+    "home": "Home page (/)",
+    "homeProblem": "Home page: {reason}."
   }
 }

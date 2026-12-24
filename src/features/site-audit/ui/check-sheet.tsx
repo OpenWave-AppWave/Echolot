@@ -3,18 +3,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Facts } from "@/components/facts";
 import { Badge } from "@/components/ui/badge";
-import { reasonText } from "@/platform/providers/reasons";
-import type { Check } from "../checks";
+import type { Check, Route } from "../checks";
 import type { Measured } from "../stage";
 import { SETTLED_BY } from "../codes";
 import { markOf } from "./mark";
 
 /** One check: what it means, what was seen, on which pages, and the stored answer it stands on. */
-export function CheckSheet({ check, measured, pageLink, timeZone, language }: { check: Check; measured: Measured; pageLink: (address: string) => string; timeZone: string; language: string | null }) {
-  const [t, all, format] = [useTranslations("audit"), useTranslations(), useFormatter()];
+export function CheckSheet({ check, measured, pageName, pageLink, timeZone, language }: { check: Check; measured: Measured; pageName: (route: Route) => string; pageLink: (address: string) => string; timeZone: string; language: string | null }) {
+  const [t, format] = [useTranslations("audit"), useFormatter()];
   const { code, state, details, routes, rawId } = check;
   const proof = rawId ? measured.proofs.get(rawId) : undefined;
-  const problem = state === "unknown" ? measured.material.routes.map(({ got }) => got?.problem).find(Boolean) : null;
   const shown = (key: string, value: string | number | string[]): ReactNode => {
     if (key === "blocked") return t(value ? "yes" : "no");
     if (key === "kilobytes") return t("kilobytes", { size: Number(value) });
@@ -34,9 +32,9 @@ export function CheckSheet({ check, measured, pageLink, timeZone, language }: { 
     <>
       <div className="grid justify-items-start gap-3">
         <Badge variant={markOf(check)}>{t(`state.${state}`)}</Badge>
+        {(state === "good" || state === "unknown") && <p className="text-sm font-medium">{t(state === "good" ? "passed" : "open")}</p>}
         <p className="text-sm">{t(`checks.${code}.what`)}</p>
         {state === "access" && <p className="text-sm">{t(`missing.${code === "cloudflare_training" ? "cloudflare" : "logs"}`)}</p>}
-        {problem && <p className="text-sm">{t("pageSheet.unread", { reason: reasonText(all, problem) })}</p>}
       </div>
       {seen.length > 0 && (
         <Part title={t("seen")}>
@@ -46,12 +44,11 @@ export function CheckSheet({ check, measured, pageLink, timeZone, language }: { 
       {routes.length > 0 && (
         <Part title={t("pagesTitle")}>
           <ul className="grid gap-1.5 text-sm">
-            {routes.map((address) => (
-              <li key={address}>
-                {/* An old address that leads elsewhere is no studied page. */}
-                {measured.material.routes.some((one) => one.address === address) ? <Link href={pageLink(address)} scroll={false} className="underline underline-offset-4 [overflow-wrap:anywhere]">{address}</Link> : <span className="[overflow-wrap:anywhere]">{address}</span>}
-              </li>
-            ))}
+            {routes.map((address) => {
+              const route = measured.material.routes.find((one) => one.address === address);
+              // An old address that leads elsewhere is no studied page.
+              return <li key={address} className="[overflow-wrap:anywhere]">{route ? <Link href={pageLink(address)} scroll={false} className="underline underline-offset-4">{pageName(route)}</Link> : address}</li>;
+            })}
           </ul>
         </Part>
       )}

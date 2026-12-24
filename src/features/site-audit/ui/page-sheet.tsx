@@ -16,7 +16,8 @@ export function PageSheet({ route, measured, checkLink, language }: { route: Rou
   const words = (value: number | null | undefined) => (value === null || value === undefined ? t("noData") : format.number(value));
   const said = (value: string | null) => (value ? <span lang={language ?? undefined}>{value}</span> : t("nothing"));
   const list = (values: string[]) => (values.length ? values.join(", ") : t("nothing"));
-  const markdown = measured.material.markdown.some(({ address, got: one }) => address === route.address && one.status === 200 && !/text\/html/i.test(one.headers["content-type"] ?? ""));
+  const asked = measured.material.markdown.filter(({ address, got: one }) => address === route.address && one.status !== null);
+  const markdown = asked.some(({ got: one }) => one.status === 200 && !/text\/html/i.test(one.headers["content-type"] ?? ""));
   const headers = Object.entries(got?.headers ?? {});
   return (
     <>
@@ -54,7 +55,7 @@ export function PageSheet({ route, measured, checkLink, language }: { route: Rou
                 { key: "types", label: t("pageSheet.types"), value: list(facts.types), wide: true },
               ]
             : []),
-          { key: "markdown", label: t("pageSheet.markdown"), value: t(markdown ? "yes" : "no") },
+          { key: "markdown", label: t("pageSheet.markdown"), value: t(!asked.length ? "noData" : markdown ? "yes" : "no") },
         ]}
       />
       {got?.status && (

@@ -86,7 +86,8 @@ export function checksOf(m: Material): Check[] {
       details: blocked.length ? { bots: blocked.map(({ token }) => token), rules: [...new Set(blocked.map(({ token, routes }) => `${token}: ${accessOf(rules, token, new URL(m.routes.find(({ address }) => address === routes[0])!.url).pathname).rule}`))] } : {},
     });
   }
-  say("google_extended", state === "read" || state === "none" ? "note" : "unknown", "cheap", { details: { blocked: Number(home ? blocks("Google-Extended", home.url) : false) } });
+  const isKnown = (state === "read" || state === "none") && !!home;
+  say("google_extended", isKnown ? "note" : "unknown", "cheap", { details: isKnown ? { blocked: Number(blocks("Google-Extended", home.url)) } : {} });
 
   // Who is let in
   const browserIn = !!home && isPage(home);
@@ -117,7 +118,7 @@ export function checksOf(m: Material): Check[] {
     const these = ending(...states);
     say(code, these.length ? as : allCompared ? "good" : "unknown", strength, {
       routes: these.map(({ route }) => route.address), rawId: these[0]?.route.renderedRawId ?? null,
-      details: these.length ? { headings: [...new Set(these.flatMap(({ outcome }) => outcome.headings))].slice(0, 10), amounts: [...new Set(these.flatMap(({ outcome }) => outcome.amounts))].slice(0, 10), words: these[0].outcome.words![0], all: these[0].outcome.words![1] } : {},
+      details: these.length ? { headings: [...new Set(these.flatMap(({ outcome }) => outcome.headings))].slice(0, 10), amounts: [...new Set(these.flatMap(({ outcome }) => outcome.amounts))].slice(0, 10), ...(these.length === 1 && { words: these[0].outcome.words![0], all: these[0].outcome.words![1] }) } : {},
     });
   };
   lost("content_needs_js", ["missing"]);
@@ -181,10 +182,10 @@ export function checksOf(m: Material): Check[] {
   if (m.platform === "nextjs" || m.platform === "wordpress") say("test_copy", !m.copies ? "unknown" : m.copies.hosts.length ? "wrong" : "good", "medium", { rawId: m.copies?.rawId, details: m.copies?.hosts.length ? { files: m.copies.hosts } : {} });
 
   // Cheap: noted, never a flaw
-  const answered = m.files.filter(({ path }) => path.startsWith("/llms"));
+  const answered = m.files.filter(({ path, got }) => path.startsWith("/llms") && got.status !== null);
   const there = ({ status, headers }: Got) => status === 200 && !/text\/html/i.test(headers["content-type"] ?? "");
-  say("llms", answered.length ? "note" : "unknown", "cheap", { details: { files: answered.filter(({ got }) => there(got)).map(({ path }) => path) } });
-  say("markdown", m.markdown.length ? "note" : "unknown", "cheap", { routes: [...new Set(m.markdown.filter(({ got }) => there(got)).map(({ address }) => address))] });
+  say("llms", answered.length ? "note" : "unknown", "cheap", { details: answered.length ? { files: answered.filter(({ got }) => there(got)).map(({ path }) => path) } : {} });
+  say("markdown", m.markdown.some(({ got }) => got.status !== null) ? "note" : "unknown", "cheap", { routes: [...new Set(m.markdown.filter(({ got }) => there(got)).map(({ address }) => address))] });
   return found.map((check) => ({ ...check, rawId: check.rawId ?? null }));
 }
 

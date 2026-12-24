@@ -3,7 +3,7 @@ import { createMember, expect, measure, newUserPage, signIn, sql, test, wcagViol
 import { anew, approved, connected, ended, forget, studied } from "./invented";
 
 const stage = (page: Page) => page.getByTestId("access-stage");
-const NAME = "Can bots read the website";
+const NAME = "Can bots read the website?";
 
 test.beforeEach(anew);
 test.afterAll(forget);
@@ -18,10 +18,10 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
   await page.goto(`/sites/${siteId}`);
   await expect(stage(page).getByRole("heading", { name: NAME })).toBeVisible();
   await expect(page.getByTestId("verdict")).toHaveText("Gap");
-  await expect(stage(page)).toContainText("The main obstacle: “Ban on showing in results”.");
+  await expect(stage(page)).toContainText("The main obstacle: “Hidden from search results (noindex)”.");
 
   // By keyboard: a check opens with what was seen and where from, leads to a page, and gives the focus back.
-  const check = stage(page).getByRole("table", { name: "Checks" }).getByRole("link", { name: "Ban on showing in results" });
+  const check = stage(page).getByRole("table", { name: "Checks" }).getByRole("link", { name: "Hidden from search results (noindex)" });
   await check.focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog");
@@ -40,7 +40,7 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
 
   // A borrowed name proves nothing, and the list of what was not checked says so.
   await expect(stage(page).getByRole("row", { name: /^GPTBot/ })).toContainText("no block seen");
-  await expect(page.getByTestId("not-checked")).toContainText("Visits of the real bots. The logs of the server are needed.");
+  await expect(page.getByTestId("not-checked")).toContainText("Visits by real bots. The logs of the server are needed.");
 
   // The website said something else ten minutes ago: coming in finds it.
   sql(`update site_probe set at = at - interval '10 minutes', facts = case when address = '/' and kind = 'page' and agent = 'browser' then jsonb_set(facts, '{page,title}', '"Dawny tytuł"') else facts end where site_id = '${siteId}'; update run set created_at = created_at - interval '10 minutes' where site_id = '${siteId}'`);
