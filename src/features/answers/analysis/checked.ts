@@ -50,20 +50,23 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
 }
 
 /**
- * Whether the words name the service of this row and no other one with a price. Every word that tells it from the others has
- * to stand there: "ekspres" alone says nothing about which of the works on it is meant.
+ * Whether the words name the service of this row and no other one with a price. Every word and number that tells it from the
+ * others has to stand there: "package" alone says nothing about which of the packages is meant.
  */
 function tells(quote: string, row: RegisterRow, register: RegisterRow[]) {
-  const wordsIn = (subject: string) => subject.match(/[\p{L}\p{N}]{4,}/gu) ?? [subject];
+  const wordsIn = (subject: string) => subject.match(/[\p{L}\p{N}]+/gu) ?? [subject];
+  // The "5" of "5 pages" is not in "5 000 zł".
+  const has = (text: string, word: string) => (/^\d+$/.test(word) ? numbersIn(text).includes(numbersIn(word)[0]) : mentions(text, word));
+  const lacks = (subject: string, other: string) => wordsIn(subject).filter((word) => !has(other, word));
   const subjects = register.flatMap(({ type, subject }) => (type === "price" && subject ? [subject] : []));
-  const lacks = (subject: string, other: string) => wordsIn(subject).filter((word) => !mentions(other, word));
+  // shortcut: a service the register does not have is not noticed, when its name shares the telling word; needs the full list of services.
   const isNamed = (subject: string) => {
-    const own = wordsIn(subject).filter((word) => !subjects.some((other) => loose(other) !== loose(subject) && mentions(other, word)));
-    return (own.length ? own : wordsIn(subject)).every((word) => mentions(quote, word));
+    const own = wordsIn(subject).filter((word) => !subjects.some((other) => loose(other) !== loose(subject) && has(other, word)));
+    return lacks(own.length ? own.join(" ") : subject, quote).length === 0;
   };
   const ours = row.subject!;
-  // A longer name holds the shorter one: that is no second service.
-  return isNamed(ours) && !subjects.some((other) => loose(other) !== loose(ours) && lacks(other, ours).length > 0 && isNamed(other));
+  // For ours every word is needed, for another one any is enough: answers shorten names.
+  return isNamed(ours) && !subjects.some((other) => lacks(other, ours).some((word) => has(quote, word)));
 }
 
 /** The website cannot tell what its reviews say: the listing can. */

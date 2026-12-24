@@ -61,6 +61,18 @@ describe("[R.7] what a model read is a proposal that code checks", () => {
     expect(said("Przegląd ekspresu 200 zł", [row("repair", "Naprawa ekspresu", "200 zł")])).toMatchObject(other);
     expect(said("Przegląd ekspresu 200 zł", [row("repair", "Naprawa ekspresu", "200 zł"), row("cut", "Strzyżenie", "90 zł")])).toMatchObject(other);
     expect(said("naprawa 199 zł, przegląd 200 zł", [row("repair", "Naprawa ekspresu", "200 zł"), row("check", "Przegląd ekspresu", "199 zł")])).toMatchObject(other);
+    // Names that differ in a short word or a number.
+    expect(said("Pakiet PRO 200 zł", [row("seo", "Pakiet SEO", "200 zł"), row("pro", "Pakiet PRO", "400 zł")])).toMatchObject(other);
+    expect(said("Pakiet SEO 200 zł", [row("seo", "Pakiet SEO", "200 zł"), row("pro", "Pakiet PRO", "400 zł")])).toMatchObject({ verdict: "correct" });
+    const sites = [row("small", "Strona do 5 podstron", "5 000 zł"), row("big", "Strona do 10 podstron", "9 000 zł")];
+    expect(said("Strona do 10 podstron 200 zł", sites)).toMatchObject(other);
+    expect(said("Strona do 5 podstron 200 zł", sites)).toMatchObject({ verdict: "stale", factId: "small" });
+    expect(said("Strona 5 000 zł i 200 zł", sites)).toMatchObject(other);
+    expect(said("Strona CMS 200 zł", [row("site", "Strona", "200 zł"), row("cms", "Strona CMS", "400 zł")])).toMatchObject(other);
+    // Answers shorten the names of services.
+    expect(said("naprawa 199 zł, przegląd 200 zł", [row("repair", "Naprawa ekspresu", "200 zł"), row("check", "Przegląd roczny ekspresu", "199 zł")])).toMatchObject(other);
+    expect(said("Strona CMS 200 zł", [row("site", "Strona", "200 zł"), row("cms", "Strona z CMS", "400 zł")])).toMatchObject(other);
+    expect(said("Naprawa ekspresu z dojazdem 200 zł", [row("any", "Naprawa ekspresu", "200 zł"), row("drive", "Naprawa ekspresu ciśnieniowego z dojazdem", "300 zł")])).toMatchObject(other);
     // One name may be a part of another.
     const nested = [row("any", "Naprawa ekspresu", "200 zł"), row("big", "Naprawa ekspresu ciśnieniowego", "300 zł")];
     expect(said("Naprawa ekspresu 200 zł", nested)).toMatchObject({ verdict: "correct", factId: "any" });
