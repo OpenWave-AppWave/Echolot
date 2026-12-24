@@ -35,7 +35,7 @@ async function stepOf(siteId: string) {
 }
 const params = { keyword: "serwis ekspresów", location_code: 2616, language_code: "pl", device: "mobile", depth: 20, load_async_ai_overview: true } as const;
 const daily = { endpoint: "google_results", params, rhythm: "daily" } as const satisfies Question;
-const model = (repeat: number) => ({ endpoint: "chatgpt_model", params: { user_prompt: "Jaki serwis?", model_name: "gpt-example", web_search: true, web_search_country_iso_code: "PL" }, rhythm: "always_new", repeat }) as const satisfies Question;
+const model = (repeat: number) => ({ endpoint: "chatgpt_model", params: { user_prompt: "Jaki serwis?", model_name: "gpt-example", max_output_tokens: 4096, web_search: false }, rhythm: "always_new", repeat }) as const satisfies Question;
 const callsOf = (siteId: string) => db.select().from(providerCall).where(eq(providerCall.siteId, siteId)).orderBy(providerCall.createdAt);
 const fault = (work: Promise<unknown>) =>
   work.then(

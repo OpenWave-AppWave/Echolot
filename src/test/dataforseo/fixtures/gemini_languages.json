@@ -1,0 +1,17 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "language_name": "Polish",
+      "language_code": "pl"
+    },
+    {
+      "language_name": "English",
+      "language_code": "en"
+    },
+    {
+      "language_name": "German",
+      "language_code": "de"
+    }
+  ]
+}

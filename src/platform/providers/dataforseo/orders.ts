@@ -160,12 +160,14 @@ export async function take<K extends EndpointName>(question: QueueQuestion, aske
 /**
  * A whole step that asks through the provider's queue. The only way to make one, so that ordering, waiting and the pause of
  * the provider cannot be forgotten. `questions` must give the same for the same run, by the names of their units.
+ * `again` asks the question of the unit a second time, for an answer that came and cannot be used.
  */
 export function queueStep<Q extends QueueQuestion>({ key, platform, questions, store }: {
   key: string;
   platform?: string;
   questions: (context: StepContext) => Promise<Record<string, Q>> | Record<string, Q>;
-  store: (unit: string, answer: Answer<Q["endpoint"]>, context: StepContext) => Promise<StoreUnit> | StoreUnit;
+  /** `first` and `again` fail as the call did: `later` while the answer is still out. */
+  store: (unit: string, first: () => Promise<Answer<Q["endpoint"]>>, context: StepContext, again: () => Promise<Answer<Q["endpoint"]>>) => Promise<StoreUnit> | StoreUnit;
 }): StepDefinition {
   return {
     key,
@@ -177,7 +179,12 @@ export function queueStep<Q extends QueueQuestion>({ key, platform, questions, s
       await order(units.map((unit) => ({ unit, question: all[unit] })), context);
     },
     async run(unit, context) {
-      return store(unit, await take<Q["endpoint"]>((await questions(context))[unit], askerOf(context, unit)), context);
+      const question = (await questions(context))[unit];
+      return store(unit, () => take<Q["endpoint"]>(question, askerOf(context, unit)), context, async () => {
+        const second = `${unit}~2`;
+        await order([{ unit: second, question }], context);
+        return take<Q["endpoint"]>(question, askerOf(context, second));
+      });
     },
   };
 }

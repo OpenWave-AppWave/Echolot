@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { fact, finding, firm, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runResult, runStep, site, siteChange, siteProposal, siteSource, topic } from "@/platform/db/schema";
+import { answer, answerSource, fact, finding, firm, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runStep, site, siteChange, siteProposal, siteSource, topic } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -16,6 +16,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   const sets = db.select({ id: questionSet.id }).from(questionSet).where(eq(questionSet.siteId, id));
   const runs = db.select({ id: run.id }).from(run).where(eq(run.siteId, id));
   const steps = db.select({ id: runStep.id }).from(runStep).where(inArray(runStep.runId, runs));
+  const given = db.select({ id: answer.id }).from(answer).where(eq(answer.siteId, id));
   const parts: [string, PgTable, SQL][] = [
     ["pages", page, eq(page.siteId, id)],
     ["pageReadings", pageReading, eq(pageReading.siteId, id)],
@@ -31,6 +32,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["runs", run, eq(run.siteId, id)],
     ["runSteps", runStep, inArray(runStep.runId, runs)],
     ["runResults", runResult, inArray(runResult.runStepId, steps)],
+    ["platforms", runPlatform, inArray(runPlatform.runId, runs)],
+    ["answers", answer, eq(answer.siteId, id)],
+    ["answerSources", answerSource, inArray(answerSource.answerId, given)],
     ["changes", siteChange, eq(siteChange.siteId, id)],
     ["findings", finding, eq(finding.siteId, id)],
     ["calls", providerCall, eq(providerCall.siteId, id)],

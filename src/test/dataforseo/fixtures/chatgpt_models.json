@@ -1,0 +1,29 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "model_name": "gpt-4.1",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gpt-5.9",
+      "reasoning": true,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gpt-5.10",
+      "reasoning": true,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gpt-5.10-mini",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    }
+  ]
+}

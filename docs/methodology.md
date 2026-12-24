@@ -46,8 +46,22 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Buying questions are asked three times per platform, because answers differ between attempts. Presence is a fraction.
 - The spread between repetitions at point zero is the noise. A later change inside it is not reported as a change.
 - Country, language, city, date and model are stored with every answer, together with its text and sources.
-- An error or an empty response is collected again. It is never counted as "the site is absent".
-- Some platforms are read through their real interface, others through the model's API. The report says which.
+- An error, an empty response, a request to sign in, an opening that nothing follows or a text cut off
+  half-way is broken. It is asked once more; if it is
+  broken again, the question has no answer on that platform. It is never counted as "the site is absent".
+- A text that breaks off without any mark of it cannot be recognised: no assistant says why its answer ended.
+- An assistant that searched and names no source is asked once more. If it does so again, its answer counts: about a firm
+  it does not know there is nothing to name.
+- When Google shows no AI answer to a question, that is a result of its own, not an error.
+- A platform gets two questions first. If neither gives a usable answer, the rest is not asked and the run names it.
+- ChatGPT and Gemini are read in their real interface, Google's answers on its results page for a phone. Claude and
+  Perplexity are asked through the model's API, which may answer differently from the app. Every answer says which.
+- Every question is asked with web search. Questions with the firm's name are also asked without it, to see what the model
+  remembers. Perplexity always searches, so it has no such answer.
+- A country or a language that a platform does not support is not replaced with another one: the platform is not asked and
+  the page says why.
+- A source that an answer names is kept apart from a page the assistant only found.
+- A stored answer cannot be changed. What is concluded from it can be computed again.
 
 ## What the result does not say
 

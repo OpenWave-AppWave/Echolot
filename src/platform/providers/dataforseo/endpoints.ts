@@ -44,7 +44,18 @@ export type Endpoint = {
 };
 
 const google = "https://docs.dataforseo.com/v3/serp/google";
-const chatGpt = "https://docs.dataforseo.com/v3/ai_optimization/chat_gpt";
+const ai = "https://docs.dataforseo.com/v3/ai_optimization";
+const chatGpt = `${ai}/chat_gpt`;
+
+const scraper = (name: string) => {
+  const base = `ai_optimization/${name}/llm_scraper`;
+  return { queue: { post: `${base}/task_post`, ready: `${base}/tasks_ready`, get: `${base}/task_get/advanced` } };
+};
+/** What every model is asked with. A text that reaches the longest output was cut. */
+const prompt = { user_prompt: z.string().trim().min(1).max(500), model_name: z.string().min(1), max_output_tokens: z.int().min(1024).max(4096) };
+const country = z.string().regex(/^[A-Z]{2}$/);
+/** A list that takes no parameters: it is free and belongs to no site. */
+const freeList = (family: Family, path: string) => ({ doc: `https://docs.dataforseo.com/v3/${path}/`, family, live: { path, method: "GET" as const }, params: z.strictObject({}), confirms: "none" as const, list: true });
 
 export const ENDPOINTS = {
   google_results: {
@@ -77,21 +88,85 @@ export const ENDPOINTS = {
   chatgpt_answer: {
     doc: `${chatGpt}/llm_scraper/task_post/`,
     family: "ai_optimization",
-    live: { path: "ai_optimization/chat_gpt/llm_scraper/live/advanced", method: "POST" },
-    queue: { post: "ai_optimization/chat_gpt/llm_scraper/task_post", ready: "ai_optimization/chat_gpt/llm_scraper/tasks_ready", get: "ai_optimization/chat_gpt/llm_scraper/task_get/advanced" },
+    ...scraper("chat_gpt"),
     params: z.strictObject({ keyword: question, ...place, force_web_search: z.boolean() }),
     confirms: "result",
     encoded: true,
     answers: "assistant",
   },
+  chatgpt_places: {
+    doc: `${chatGpt}/llm_scraper/locations/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/chat_gpt/llm_scraper/locations/{country}", method: "GET" },
+    params: z.strictObject({ country: z.string().regex(/^[a-z]{2}$/) }),
+    confirms: "none",
+    list: true,
+  },
+  chatgpt_languages: freeList("ai_optimization", "ai_optimization/chat_gpt/llm_scraper/languages"),
+  /** It decides itself whether to search: no parameter forces it. */
+  gemini_answer: {
+    doc: `${ai}/gemini/llm_scraper/task_post/`,
+    family: "ai_optimization",
+    ...scraper("gemini"),
+    params: z.strictObject({ keyword: question, ...place }),
+    confirms: "result",
+    encoded: true,
+    answers: "assistant",
+  },
+  gemini_places: freeList("ai_optimization", "ai_optimization/gemini/llm_scraper/locations"),
+  gemini_languages: freeList("ai_optimization", "ai_optimization/gemini/llm_scraper/languages"),
   chatgpt_model: {
     doc: `${chatGpt}/llm_responses/live/`,
     family: "ai_optimization",
     live: { path: "ai_optimization/chat_gpt/llm_responses/live", method: "POST" },
-    params: z.strictObject({ user_prompt: z.string().trim().min(1).max(500), model_name: z.string().min(1), web_search: z.boolean(), web_search_country_iso_code: z.string().regex(/^[A-Z]{2}$/) }),
+    // A country is taken only together with the search.
+    params: z.strictObject({ ...prompt, web_search: z.literal(false) }),
     confirms: "none",
     answers: "model",
   },
+  gemini_model: {
+    doc: `${ai}/gemini/llm_responses/live/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/gemini/llm_responses/live", method: "POST" },
+    params: z.strictObject({ ...prompt, web_search: z.literal(false) }),
+    confirms: "none",
+    answers: "model",
+  },
+  claude_model: {
+    doc: `${ai}/claude/llm_responses/task_post/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/claude/llm_responses/live", method: "POST" },
+    queue: { post: "ai_optimization/claude/llm_responses/task_post", ready: "ai_optimization/claude/llm_responses/tasks_ready", get: "ai_optimization/claude/llm_responses/task_get" },
+    params: z
+      .strictObject({ ...prompt, web_search: z.boolean(), force_web_search: z.literal(true).optional(), web_search_country_iso_code: country.optional(), web_search_city: z.string().min(1).optional() })
+      // Without a country it would search from nowhere we know; without a search it takes none.
+      .refine((asked) => (asked.web_search ? asked.force_web_search && asked.web_search_country_iso_code : !asked.force_web_search && !asked.web_search_country_iso_code && !asked.web_search_city)),
+    confirms: "none",
+    answers: "model",
+  },
+  /** Its models always search and have no queue. */
+  perplexity_model: {
+    doc: `${ai}/perplexity/llm_responses/live/`,
+    family: "ai_optimization",
+    live: { path: "ai_optimization/perplexity/llm_responses/live", method: "POST" },
+    params: z.strictObject({ ...prompt, web_search_country_iso_code: country }),
+    confirms: "none",
+    answers: "model",
+  },
+  chatgpt_models: freeList("ai_optimization", "ai_optimization/chat_gpt/llm_responses/models"),
+  gemini_models: freeList("ai_optimization", "ai_optimization/gemini/llm_responses/models"),
+  claude_models: freeList("ai_optimization", "ai_optimization/claude/llm_responses/models"),
+  perplexity_models: freeList("ai_optimization", "ai_optimization/perplexity/llm_responses/models"),
+  google_ai_mode: {
+    doc: `${google}/ai_mode/task_post/`,
+    family: "serp",
+    queue: { post: "serp/google/ai_mode/task_post", ready: "serp/google/ai_mode/tasks_ready", get: "serp/google/ai_mode/task_get/advanced" },
+    params: z.strictObject({ keyword: question, ...place, device }),
+    confirms: "result",
+    encoded: true,
+    answers: "assistant",
+  },
+  ai_mode_languages: freeList("serp", "serp/google/ai_mode/languages"),
   mentions: {
     doc: "https://docs.dataforseo.com/v3/ai_optimization/llm_mentions/search_mentions/live/",
     family: "ai_optimization",

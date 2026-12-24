@@ -28,14 +28,16 @@ With Docker Compose: `docker compose exec web node cli.mjs create-member --email
 node cli.mjs measure --site <address> --kind trial
 ```
 
-Puts a trial run of a site in the queue of the worker and ends at once; the app shows its progress. The address is the
-one the site has in the app, with its path if it has one. Point zero and its cycles start in the app only.
+Puts a trial run of a site in the queue of the worker and ends at once; the app shows its progress and the answers. The
+address is the one the site has in the app, with its path if it has one. The run asks the newest approved set of questions
+on every platform and uses the connected DataForSEO account, so it costs money. Point zero and its cycles start in the app
+only.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The run is in the queue; the command prints its id |
 | 1 | Wrong arguments, no connection to the database, or the worker has never run |
-| 2 | No such site, a run of this kind is under way, or the run has no steps yet |
+| 2 | No such site, a run of this kind is under way, the run has no steps yet, or no set of questions is approved |
 
 ## Nobody can sign in as an admin
 

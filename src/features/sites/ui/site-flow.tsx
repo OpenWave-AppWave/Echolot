@@ -24,12 +24,20 @@ export async function SiteFlow({ id }: { id: string }) {
     return run ? <EmptyState title={flowText(run, words)} description={t(run.ended ? "runs.map.endedHelp" : "runs.map.queuedHelp")} /> : <EmptyState title={t("runs.map.empty")} description={t("runs.map.emptyHelp")} />;
   }
 
+  /** Of a source with several steps, such as the platforms, all that they have; nothing until each has said how much it is. */
+  const total = (rows: FlowRow[]) => {
+    const steps = rows.filter((row) => row.kind === "step").filter(({ state, code }) => state !== "done" || !code);
+    return steps.length > 1 && steps.every((step) => step.total !== null) ? t("runs.map.count", { done: steps.reduce((sum, { done }) => sum + done, 0), total: steps.reduce((sum, step) => sum + step.total!, 0) }) : null;
+  };
   const count = (row: FlowRow) => (row.kind === "step" && row.total !== null ? t("runs.map.count", { done: row.done, total: row.total }) : row.kind === "source" && row.at ? t("runs.map.dataUntil", { when: siteTime(row.at, words) }) : t(`runs.states.${row.state}`));
-  const sources: View["sources"]["rows"] = map.sources.map(({ id: source, row, feeds }) => {
-    const base = { id: source, name: t(`runs.map.sources.${source}.name`), gives: t(`runs.map.sources.${source}.gives`), feeds, lastEvent: row.kind === "step" && row.done > 0 ? `${row.id}:${row.done}` : undefined };
-    if (row.state === "live" || row.state === "done") return { ...base, state: row.state, fact: count(row) };
-    if (row.state === "late") return { ...base, state: row.state, fact: count(row), note: row.at ? lateTime(row.at, words) : "" };
-    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? flowText(row, words) : undefined, action: rowAction(row, { t, siteId: site.id, admin: user.role === "admin" }) };
+  const sources: View["sources"]["rows"] = map.sources.map(({ id: source, row, all, feeds }) => {
+    const several = source === "assistants" && all.length > 1;
+    const done = (several ? all : [row]).reduce((sum: number, one: FlowRow) => sum + (one.kind === "step" ? one.done : 0), 0);
+    const base = { id: source, name: t(`runs.map.sources.${source}.name`), gives: t(`runs.map.sources.${source}.gives`), feeds, lastEvent: done > 0 ? `${several ? source : row.id}:${done}` : undefined };
+    const fact = several ? (total(all) ?? t(`runs.states.${row.state}`)) : count(row);
+    if (row.state === "live" || row.state === "done") return { ...base, state: row.state, fact };
+    if (row.state === "late") return { ...base, state: row.state, fact, note: row.at ? lateTime(row.at, words) : "" };
+    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? [...(several && total(all) ? [`${total(all)}.`] : []), flowText(row, words)].join(" ") : undefined, action: rowAction(row, { t, siteId: site.id, admin: user.role === "admin" }) };
   });
   const work: View["work"]["rows"] = map.work.map(({ id: step, row }) => ({
     id: step,
@@ -47,11 +55,11 @@ export async function SiteFlow({ id }: { id: string }) {
     const events = stepIds.length ? await withoutQueryValues(recentEvents(site.id, SHOWN, stepIds)) : [];
     const next = rows.find((plan) => plan.kind === "plan" && from.some((one) => one.kind === "step" && one.runKind === plan.runKind));
     const facts = [...from.map((one) => t("runs.sentence", { state: t(`runs.states.${one.state}`), what: flowText(one, words) })), ...(next ? [flowText(next, words)] : [])];
-    return [row.id, { name: row.name, about, facts, events: events.map((event) => ({ id: `${event.id}`, at: event.at.toISOString(), time: siteTime(event.at, words), marker: eventMark(event.type), title: eventText(event, words) })) }];
+    return [row.id, { name: row.name, about, facts, events: events.map((event) => ({ id: `${event.id}`, at: event.at.toISOString(), time: siteTime(event.at, words), marker: eventMark(event), title: eventText(event, words) })) }];
   };
   const under = (ids: string[]) => map.sources.filter(({ id }) => ids.includes(id));
   const opened = await Promise.all([
-    ...sources.map((row, i) => evidence(row, row.gives, map.sources[i].stepIds, [map.sources[i].row])),
+    ...sources.map((row, i) => evidence(row, row.gives, map.sources[i].stepIds, map.sources[i].all)),
     ...work.map((row, i) => evidence(row, row.does, map.work[i].stepIds, [map.work[i].row])),
     ...results.map((row, i) => evidence(row, row.asks, under(map.results[i].restsOn).flatMap(({ stepIds }) => stepIds), under(map.results[i].restsOn).map((source) => source.row))),
   ]);

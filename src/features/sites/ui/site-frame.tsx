@@ -17,7 +17,7 @@ export async function SiteFrame({ id, children }: { id: string; children: ReactN
       <PageHeader title={<span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>} description={site.brand} />
       <Live siteId={site.id} timeZone={site.timeZone} after={after} />
       <SiteStatus id={site.id} />
-      <SectionTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }, { href: `/sites/${site.id}/settings`, label: t("tabs.settings") }]} />
+      <SectionTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/answers`, label: t("tabs.answers") }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }, { href: `/sites/${site.id}/settings`, label: t("tabs.settings") }]} />
       {children}
     </div>
   );

@@ -25,6 +25,8 @@ From an empty instance to a colleague who is signed in.
    and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
    questions from customers' e-mails and calls. The list above the button says what still breaks a rule. "Approve the
    questions" freezes the set as version 1 and starts nothing. A later change makes version 2.
+   To ask them on every platform once as a trial, run `docker compose exec web node cli.mjs measure --site <address> --kind
+   trial`; the tab "Answers" shows what came back, word for word. It uses your DataForSEO account.
 7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
 8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is

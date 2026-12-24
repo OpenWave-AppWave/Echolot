@@ -1,0 +1,29 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "model_name": "gemini-2.5-flash",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gemini-3.1-flash",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gemini-3.1-pro",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    },
+    {
+      "model_name": "gemini-3.2-flash-lite",
+      "reasoning": false,
+      "web_search_supported": true,
+      "task_post_supported": true
+    }
+  ]
+}

@@ -31,6 +31,7 @@ export function flowText(row: FlowRow, words: Words): string {
     case "step": {
       const what = t.has(`runs.steps.${row.key}`) ? t(`runs.steps.${row.key}`, { platform: row.platform ?? "" }) : row.key;
       if (row.state === "late" && row.at) return t("runs.lateFor", { what, time: lateTime(row.at, words) });
+      if (row.state === "done" && row.code) return t("runs.skipped", { what, reason: reasonText(t, row.code) });
       const counted = row.total === null ? what : t("runs.count", { what, done: row.done, total: row.total });
       if (row.state === "attention" || row.code) return t(row.state === "attention" ? "runs.because" : row.held ? "runs.goesOn" : "runs.repeatLater", { what: counted, reason: reasonText(t, row.code) });
       return counted;
@@ -52,7 +53,9 @@ export function eventText({ type, code, done, total, runKind, key, platform }: F
   const what = key ? (t.has(`runs.steps.${key}`) ? t(`runs.steps.${key}`, { platform: platform ?? "" }) : key) : "";
   if (type === "run_finished") return t(code === "done" ? "runs.events.run_done" : "runs.events.run_failed", { run });
   if (type === "step_failed") return t("runs.events.step_failed", { what: total === null ? what : t("runs.count", { what, done: done ?? 0, total }) });
+  if (type === "step_done" && code) return t("runs.skipped", { what, reason: reasonText(t, code) });
+  if (type === "result_stored" && code) return t("runs.events.result_unusable", { what, done: done ?? 0, total: total ?? 0 });
   return t(`runs.events.${type}`, { run, what, done: done ?? 0, total: total ?? 0 });
 }
 const EVENT_MARK = { result_stored: "success", step_done: "success", step_waiting: "warning", step_failed: "danger" } as const;
-export const eventMark = (type: FlowEvent["type"]) => (type in EVENT_MARK ? EVENT_MARK[type as keyof typeof EVENT_MARK] : "system");
+export const eventMark = ({ type, code }: Pick<FlowEvent, "type" | "code">) => (type === "result_stored" && code ? "danger" : type === "step_done" && code ? "system" : type in EVENT_MARK ? EVENT_MARK[type as keyof typeof EVENT_MARK] : "system");

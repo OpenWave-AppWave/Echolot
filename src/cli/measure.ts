@@ -1,7 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
-import { site } from "@/platform/db/schema";
+import { questionSet, site } from "@/platform/db/schema";
 import { queue } from "@/platform/runs/queue";
 import { startRun } from "@/platform/runs/start-run";
 
@@ -23,13 +23,18 @@ export async function measure(values: { site?: string; kind?: string }, refuse: 
     console.error(REASONS.site_gone);
     return 2;
   }
+  const [set] = kind === "trial" ? await db.select({ id: questionSet.id }).from(questionSet).where(and(eq(questionSet.siteId, found.id), isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1) : [];
+  if (kind === "trial" && !set) {
+    console.error("no approved questions: approve them on the page of the site first");
+    return 2;
+  }
   const boss = await queue().catch(() => null);
   if (!boss) {
     console.error("the queue does not answer: start the worker first");
     return 1;
   }
   try {
-    const started = await startRun(boss, { siteId: found.id, kind });
+    const started = await startRun(boss, { siteId: found.id, kind, questionSetId: set?.id });
     if (started.ok) console.log(`${kind} run started: ${started.runId}`);
     else console.error(REASONS[started.error]);
     return started.ok ? 0 : 2;

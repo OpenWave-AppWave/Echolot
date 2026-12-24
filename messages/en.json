@@ -45,7 +45,17 @@
       "read_suggestions": "Reading Google suggestions",
       "read_demand": "Checking what people search for",
       "read_questions": "Collecting questions from Google",
-      "propose_set": "Putting the set of questions together"
+      "propose_set": "Putting the set of questions together",
+      "prepare_answers": "Choosing places and models",
+      "ask_chatgpt": "Asking ChatGPT",
+      "ask_gemini": "Asking Gemini",
+      "ask_claude": "Asking Claude",
+      "ask_perplexity": "Asking Perplexity",
+      "ask_google_overview": "Asking AI Overview in Google",
+      "ask_google_ai_mode": "Asking AI Mode in Google",
+      "ask_chatgpt_memory": "Asking ChatGPT, from memory",
+      "ask_gemini_memory": "Asking Gemini, from memory",
+      "ask_claude_memory": "Asking Claude, from memory"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -128,7 +138,18 @@
       "reader_refused": "the website did not let our reader in",
       "page_broken": "the page answered with an error",
       "no_services": "the profile has no service",
-      "profile_not_confirmed": "the profile of the firm is not confirmed"
+      "profile_not_confirmed": "the profile of the firm is not confirmed",
+      "empty": "the answer was empty",
+      "error_text": "an error message came instead of an answer",
+      "sign_in": "the platform asked to sign in",
+      "cut_off": "the answer was cut off",
+      "no_sources": "it searched the web but named no source",
+      "not_known": "Google announced an answer and did not give it",
+      "smoke_failed": "the first two questions gave no usable answer, so the rest was not asked",
+      "not_prepared": "the places and models could not be chosen",
+      "place_not_supported": "location not supported",
+      "language_not_supported": "language not supported",
+      "incomplete": "some of it gave nothing usable"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -160,7 +181,8 @@
       "step_failed": "{what}: did not succeed",
       "run_done": "Finished: {run}",
       "run_failed": "Finished with an error: {run}",
-      "site_changed": "A change on the site"
+      "site_changed": "A change on the site",
+      "result_unusable": "{what}: no usable result, still {done} of {total}"
     },
     "map": {
       "label": "Where the data comes from",
@@ -260,7 +282,8 @@
     "holds": "Held back: {results}",
     "disconnected": "No connection since {when}. You see how things stood then.",
     "seeTools": "See the tools",
-    "cost": "Cost of {name}, {run} ({when}): {cost}."
+    "cost": "Cost of {name}, {run} ({when}): {cost}.",
+    "skipped": "{what}. Not asked: {reason}"
   },
   "site": {
     "tabs": {
@@ -268,7 +291,8 @@
       "overview": "Overview",
       "data": "Where the data comes from",
       "settings": "Settings",
-      "questions": "Questions"
+      "questions": "Questions",
+      "answers": "Answers"
     },
     "noResult": "No result yet",
     "noResultHelp": "The result appears here after the first finished measurement.",
@@ -867,6 +891,10 @@
     "ai_demand": {
       "name": "Questions to assistants a month",
       "what": "Questions to assistants are an estimate of DataForSEO made from questions in Google, not a number measured at the assistants."
+    },
+    "answers_collected": {
+      "name": "Answers collected",
+      "what": "Answers that can be used, out of all that were asked for. A question asked three times counts three times. When Google shows no answer, that counts too. A broken answer does not count and never means that the firm is absent."
     }
   },
   "tools": {
@@ -1311,5 +1339,78 @@
       "keep": "New questions will go to the bank. The set you are working on will not change.",
       "version": "A proposal of version {next, number} will be made. The approved version will not change."
     }
+  },
+  "answers": {
+    "title": "No answers yet",
+    "help": "Here you will read what the assistants answered to the approved questions, word for word and with their sources. The answers appear after the first measurement.",
+    "run": "{kind}, {when}",
+    "version": "Question set version {version}.",
+    "starting": "Preparing the questions",
+    "expect": "Some platforms answer after minutes, others after hours. You can close this page.",
+    "held": "The measurement waits. The reason is above, next to the state of the site.",
+    "platforms": "Platforms",
+    "list": "Answers",
+    "listHelp": "The newest first.",
+    "filter": "Platform",
+    "all": "All platforms",
+    "none": "No answers here yet.",
+    "more": "Show more",
+    "read": "Read the answer: {question}, {platform}",
+    "readShort": "Read",
+    "collected": "{done} of {total} answers",
+    "overviewNone": "{count, plural, one {Google showed no answer # time} other {Google showed no answer # times}}",
+    "missing": "{count, plural, one {# answer missing} other {# answers missing}}",
+    "waiting": "{count, plural, one {# still to come} other {# still to come}}",
+    "missingOne": "{question}: {reason}",
+    "notAsked": "Not asked: {reason}",
+    "noReason": "it was not collected",
+    "origin": {
+      "app": "The real app",
+      "model": "The maker's model asked directly; the app may answer differently",
+      "search": "Google Search on a phone"
+    },
+    "state": {
+      "none": "Google shows no answer",
+      "error": "Broken, not counted: {reason}"
+    },
+    "basis": {
+      "searched": "With sources from the web",
+      "memory": "From memory, without sources",
+      "unnamed": "Searched the web, names no source"
+    },
+    "second": "asked again after a broken answer",
+    "answeredAt": "Answered",
+    "place": "Asked from",
+    "country": "whole country: {country}",
+    "noPlace": "No place: the model did not search",
+    "language": "Language of the question",
+    "model": "Model",
+    "modelUnknown": "It did not say",
+    "cost": "Cost",
+    "text": "The answer, word for word",
+    "noText": "No text came back.",
+    "cited": "Sources it names ({count, number})",
+    "found": "Pages it only found ({count, number})",
+    "searches": "What it searched for",
+    "businesses": "Local firms it showed",
+    "rating": "{value, number} from {votes, number} reviews",
+    "platform": {
+      "chatgpt": "ChatGPT",
+      "gemini": "Gemini",
+      "claude": "Claude",
+      "perplexity": "Perplexity",
+      "google_overview": "AI Overview in Google",
+      "google_ai_mode": "AI Mode in Google",
+      "chatgpt_memory": "ChatGPT, from memory",
+      "gemini_memory": "Gemini, from memory",
+      "claude_memory": "Claude, from memory"
+    },
+    "asking": "Asking the assistants",
+    "noneEnded": "No answers came. The reason is above, under Platforms.",
+    "some": "{done} of {total} answers collected. Incomplete: {platforms}.",
+    "allCollected": "All {total} answers collected.",
+    "stopped": "The measurement stopped before its end.",
+    "time": "answer {repetition} of {times}",
+    "noMemory": "Perplexity always searches the web, so it has no answer from memory."
   }
 }

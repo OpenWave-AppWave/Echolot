@@ -11,8 +11,8 @@ porównywany.
 
 ## Stan projektu
 
-Wczesny etap prac. Aplikacja czyta stronę i prowadzi rejestr faktów o firmie. Asystentów jeszcze nie pyta, więc nie ma po co
-uruchamiać jej na produkcji. Zmiany są na [stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
+Wczesny etap prac. Aplikacja czyta stronę, prowadzi rejestr faktów o firmie, układa pytania klientów, zadaje je
+asystentom AI w przebiegu próbnym i zachowuje każdą odpowiedź. Wyniku jeszcze nie liczy, więc nie ma po co uruchamiać jej na produkcji. Zmiany są na [stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
 
 ## Uruchomienie lokalne
 
