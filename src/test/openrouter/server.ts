@@ -62,7 +62,7 @@ const COST = 0.00123;
 const all = ["max_tokens", "structured_outputs", "response_format"];
 function lists(canonical = MODEL.canonical) {
   const model = (id: string, name: string, more: object = {}) => ({ id, canonical_slug: id, name, expiration_date: null, supported_parameters: all, ...more });
-  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all, max_completion_tokens: number | null = 64_000) => ({ model_id, max_completion_tokens, context_length: 200_000, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
+  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all, max_completion_tokens: number | null = 64_000, context_length = 200_000) => ({ model_id, max_completion_tokens, context_length, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
   return {
     models: [
       model(MODEL.id, "Anthropic: Claude Sonnet 5.6", { canonical_slug: canonical }),
@@ -70,6 +70,7 @@ function lists(canonical = MODEL.canonical) {
       model("example/reader-leaving", "Example: Reader Leaving", { expiration_date: "2027-01-31" }),
       model("example/keeps-data", "Example: Keeps Data"),
       model("example/short-answers", "Example: Short Answers"),
+      model("example/reads-little", "Example: Reads Little"),
       model("example/loose-shape", "Example: Loose Shape"),
       model("example/reader-small:free", "Example: Reader Small (free)"),
       model("openrouter/auto", "Auto Router"),
@@ -79,8 +80,10 @@ function lists(canonical = MODEL.canonical) {
       endpoint(MODEL.id, "0.000002", "0.00001", [...all, "reasoning"]),
       endpoint(MODEL.id, "0.000001", "0.00005", ["max_tokens", "reasoning"]),
       endpoint(SMALL.id, "0.0000001", "0.0000004"),
+      endpoint(SMALL.id, "0.0000003", "0.0000012", all, 32_000),
       endpoint("example/reader-leaving", "0.0000003", "0.0000012"),
       endpoint("example/short-answers", "0.0000001", "0.0000001", all, 8000),
+      endpoint("example/reads-little", "0.0000001", "0.0000001", all, 64_000, 100_000),
       endpoint("example/loose-shape", "0.0000001", "0.0000001", ["max_tokens", "response_format"]),
       endpoint("example/reader-small:free", "0", "0"),
       endpoint("openrouter/auto", "0", "0"),

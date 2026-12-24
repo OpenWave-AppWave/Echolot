@@ -857,7 +857,7 @@
       "modelLeaves": "Model {model} is available until {date}.",
       "noLimit": "no limit",
       "setLimit": "This key may spend everything on the account. <link>Set a limit on it at OpenRouter</link>.",
-      "limitUnknown": "no data: the check failed just now",
+      "limitUnknown": "no data: the key was not checked just now",
       "empty": "The limit of the key is used up.",
       "removeBody": "The key is removed from the app, and work that needs the model will wait. The chosen models and stored results stay.",
       "fromServer": "The key is set on the server.",

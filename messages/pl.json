@@ -857,7 +857,7 @@
       "modelLeaves": "Model {model} będzie dostępny do {date}.",
       "noLimit": "bez limitu",
       "setLimit": "Ten klucz może wydać wszystko, co jest na koncie. <link>Ustaw mu limit w OpenRouter</link>.",
-      "limitUnknown": "brak danych: sprawdzenie teraz się nie udało",
+      "limitUnknown": "brak danych: klucz nie został teraz sprawdzony",
       "empty": "Limit klucza jest wyczerpany.",
       "removeBody": "Klucz zniknie z aplikacji, a praca, która potrzebuje modelu, będzie czekać. Wybrane modele i zapisane wyniki zostają.",
       "fromServer": "Klucz jest ustawiony na serwerze.",

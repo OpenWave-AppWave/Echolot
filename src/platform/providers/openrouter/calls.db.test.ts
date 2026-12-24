@@ -166,6 +166,7 @@ const TABLE: [string, Reply[], string, string[], string | null][] = [
   ["no text twice", [{ empty: true }, { empty: true }], "unit wrong_shape", ["failed wrong_shape", "failed wrong_shape"], null],
   ["content_filter", [{ finish: "content_filter" }], "unit content_blocked", ["failed content_blocked"], null],
   ["not JSON", [{ raw: "<html>" }], "unit not_understood", ["failed not_understood"], null],
+  ["an error in another shape inside 200", [{ raw: '{"error":"invented, quoting the question"}' }], "unit not_understood", ["failed not_understood"], null],
   ["over 5 MB", [{ raw: 6 }], "unit too_large", ["failed too_large"], null],
 ];
 
@@ -208,7 +209,7 @@ describe("[L.1] the table of failures", () => {
     fake.control({ replies: [{ status: 429, headers: { "retry-after": "20" } }] });
     await ask(question, await asker());
     expect(waits.reduce((sum, ms) => sum + ms, 0)).toBeGreaterThan(19_000);
-    fake.control({ reset: true, replies: [{ status: 429, headers: { "retry-after": "600" } }] });
+    fake.control({ reset: true, replies: [{ status: 429, headers: { "retry-after": "7200" } }] });
     const [first, second] = [await asker(), await asker()];
     expect(await fault(ask(question, first))).toBe("later too_many");
     expect(await fault(ask(question, second))).toBe("later too_many");
@@ -217,8 +218,16 @@ describe("[L.1] the table of failures", () => {
     await db.update(appSetting).set({ updatedAt: new Date() }).where(eq(appSetting.name, PROVIDER));
     expect(await fault(ask(question, second))).toBe("answered");
     await db.update(appSetting).set({ updatedAt: new Date(0) }).where(eq(appSetting.name, PROVIDER));
-    vi.setSystemTime(Date.now() + 601_000);
+    vi.setSystemTime(Date.now() + 7_100_000);
+    expect(await fault(ask(question, first))).toBe("later too_many");
+    vi.setSystemTime(Date.now() + 101_000);
     expect(await fault(ask(question, first))).toBe("answered");
+    // No provider holds the work for longer than a day.
+    fake.control({ replies: [{ status: 429, headers: { "retry-after": "999999" } }] });
+    const third = await asker();
+    expect(await fault(ask(question, third))).toBe("later too_many");
+    expect((await callsOf(third.siteId))[0].retryAt!.getTime() - Date.now()).toBeLessThanOrEqual(86_400_000);
+    vi.setSystemTime(Date.now() + 86_401_000);
   });
 
   it("the worker's stop ends a wait at once", async () => {
@@ -263,6 +272,16 @@ describe("the worker's round", () => {
     await endDeadCalls(new Date(Date.now() + 200_000));
     expect(await callsOf(by.siteId)).toMatchObject([{ state: "unknown", code: "outcome_unknown", cost: null }]);
     expect(await fault(ask(question, by))).toBe("unit outcome_unknown");
+  });
+
+  it("an answer that arrives after its request was given up is given to nobody", async () => {
+    const by = await asker();
+    fake.control({ always: { slowMs: 300 } });
+    const asking = fault(ask(question, by));
+    await vi.waitUntil(() => fake.asked.length > 0);
+    await endDeadCalls(new Date(Date.now() + 200_000));
+    expect(await asking).toBe("unit outcome_unknown");
+    expect(await callsOf(by.siteId)).toMatchObject([{ state: "unknown", rawResponseId: null }]);
   });
 
   it("[K.2] without a key or a model the work waits, and goes on by itself once they are there", async () => {

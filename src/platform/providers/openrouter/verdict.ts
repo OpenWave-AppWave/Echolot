@@ -73,7 +73,7 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
   const reply = REPLY.safeParse(json).data;
   const success = httpStatus >= 200 && httpStatus < 300;
   if (!success) return ofError(httpStatus, reply?.error?.metadata, headers, now);
-  if (!reply) return { state: "failed", code: "not_understood", next: "end", evidence: json !== null };
+  if (!reply) return { state: "failed", code: "not_understood", next: "end", evidence: json !== null && !(json as { error?: unknown }).error };
   const [choice] = reply.choices ?? [];
   const { usage } = reply;
   const answer: Answered = {

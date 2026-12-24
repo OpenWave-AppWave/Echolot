@@ -28,26 +28,27 @@ let asking: Promise<ListedModel[] | null> | null = null;
 
 /**
  * Models that answer in a strict schema at a provider that keeps nothing, with room for every job. Null when the lists
- * cannot be read now. `now`: read again, for a decision that must not stand on an hour-old list.
+ * cannot be read now. `now`: read again, for a decision that must not stand on an older list.
  */
 export async function listModels({ now = false } = {}): Promise<ListedModel[] | null> {
   if (last && !now && Date.now() - last.at < FRESH_MS) return last.models;
   if (!now && Date.now() - failedAt < REST_MS) return null;
   const read = await (asking ??= readModels().finally(() => (asking = null)));
   failedAt = read ? 0 : Date.now();
-  return read ?? (now ? (last?.models ?? null) : null);
+  return read;
 }
 
 async function readModels(): Promise<ListedModel[] | null> {
   try {
     const [all, private_] = await Promise.all([getList("models?supported_parameters=structured_outputs"), getList("endpoints/zdr")]);
     if (all.httpStatus !== 200 || private_.httpStatus !== 200) return null;
-    const usable = Map.groupBy(ENDPOINTS.parse(private_.json).data.filter((at) => NEEDED.every((one) => at.supported_parameters.includes(one)) && (at.max_completion_tokens ?? Infinity) >= LONGEST_ANSWER && (at.context_length ?? Infinity) >= LONGEST_QUESTION), ({ model_id }) => model_id);
+    const usable = Map.groupBy(ENDPOINTS.parse(private_.json).data.filter((at) => NEEDED.every((one) => at.supported_parameters.includes(one))), ({ model_id }) => model_id);
+    const roomy = (at: { max_completion_tokens?: number | null; context_length?: number | null }) => (at.max_completion_tokens ?? Infinity) >= LONGEST_ANSWER && (at.context_length ?? Infinity) >= LONGEST_QUESTION;
     const models = MODELS.parse(all.json).data.flatMap((model) => {
       const at = usable.get(model.id);
       // Variants, "newest of" names and routers would let another model answer.
-      if (!at || /[:~]|^openrouter\//.test(model.id)) return [];
-      // The dearest of them: a question may go to any.
+      if (!at?.some(roomy) || /[:~]|^openrouter\//.test(model.id)) return [];
+      // The dearest of them: a short question may go to any, also to one without room for the longest.
       const dearest = (of: "prompt" | "completion") => Math.max(...at.map(({ pricing }) => pricing[of])) * 1_000_000;
       const reasoning = at.some(({ supported_parameters: known }) => known.includes("reasoning"));
       return [{ id: model.id, canonical: model.canonical_slug, name: model.name, reasoning, expires: model.expiration_date ?? null, priceIn: dearest("prompt"), priceOut: dearest("completion") }];

@@ -103,9 +103,10 @@ export async function resumeOpenrouter(by: SignedIn, seen: string): Promise<Resu
   const [checked, listed] = await Promise.all([checkKey(key, 15_000), listModels({ now: true })]);
   if (!checked.ok) return refused(checked.code);
   if (checked.left !== null && checked.left <= 0) return refused("key_limit");
+  if (!listed) return refused("models_unreadable");
   for (const model of [reading, writing]) {
-    const found = model && listed?.find(({ id }) => id === model.id);
-    if (model && listed && !found) return refused("model_unavailable", model.id);
+    const found = model && listed.find(({ id }) => id === model.id);
+    if (model && !found) return refused("model_unavailable", model.id);
     if (model && found && found.canonical !== model.canonical) return refused("model_changed", model.id);
   }
   return adminChange(by, { password: null }, (step) => resumeProvider(step, "openrouter", seen));

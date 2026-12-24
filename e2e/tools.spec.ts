@@ -162,7 +162,7 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await model(page).getByLabel("Model for writing").click();
   await page.getByPlaceholder("Search models").fill("small");
   await expect(page.getByRole("option")).toHaveCount(1);
-  await expect(page.getByRole("option")).toContainText("0.10 / $0.40");
+  await expect(page.getByRole("option")).toContainText("0.30 / $1.20");
   await page.keyboard.press("Enter");
   await model(page).getByRole("button", { name: "Check and save" }).click();
   await expect(model(page).getByText(/^Example: Reader Small\. Per million tokens/)).toBeVisible();
