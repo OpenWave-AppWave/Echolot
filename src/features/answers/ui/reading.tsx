@@ -7,10 +7,15 @@ import { Decide, Rule } from "./corrections";
 
 const MARK = { correct: "success", stale: "warning", incomplete: "warning", invented: "danger", collision: "danger" } as const satisfies Record<Verdict, string>;
 
-/** The verdict in a word, and why there is none when there is none. */
+/** The verdict in a word. */
 export function VerdictBadge({ verdict, unchecked }: Pick<StatementNow, "verdict" | "unchecked">) {
   const t = useTranslations("analysis");
-  return verdict ? <Badge variant={MARK[verdict]}>{t(`choices.${verdict}`)}</Badge> : <Badge variant="neutral">{t(`unchecked.${unchecked as "not_ours"}`)}</Badge>;
+  return verdict ? <Badge variant={MARK[verdict]}>{t(`choices.${verdict}`)}</Badge> : <Badge variant="neutral">{t(unchecked === "not_ours" ? "notOurs" : "toCheck")}</Badge>;
+}
+/** Why there is no verdict. */
+export function Why({ verdict, unchecked }: Pick<StatementNow, "verdict" | "unchecked">) {
+  const t = useTranslations("analysis");
+  return !verdict && unchecked && unchecked !== "not_ours" ? <p className="text-text-secondary">{t(`unchecked.${unchecked}`)}</p> : null;
 }
 
 /** Who gave the verdict: a proposal of the model is told apart from the word of a person. */
@@ -49,7 +54,8 @@ export function Reading({ siteId, answer, timeZone, language, about }: { siteId:
               <li key={i} data-row tabIndex={-1} className="grid gap-2 border-b border-border py-3 text-sm">
                 <Said one={one} language={language} />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><VerdictBadge {...one} /><DecidedBy decided={one.decided} timeZone={timeZone} /></div>
-                <Decide siteId={siteId} statements={[{ answerId: answer.id, key: one.key }]} about={one.value} verdict={one.verdict} isPrice={one.type === "price"} decided={!!one.decided} />
+                <Why {...one} />
+                <Decide siteId={siteId} statements={[{ answerId: answer.id, key: one.key }]} about={`${about}, ${one.value}`} verdict={one.verdict} isPrice={one.type === "price"} decided={!!one.decided} />
               </li>
             ))}
           </ul>

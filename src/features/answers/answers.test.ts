@@ -147,6 +147,6 @@ it("[W5.G] names every question without a usable record and why; a broken answer
   const record = (questionId: string, repetition: number, state: "valid" | "none" | "error", attempt = 1, reason: string | null = null) => ({ platform: "chatgpt" as const, questionId, repetition, attempt, state, reason });
   const given = [record("q1", 1, "error", 1, "empty"), record("q1", 1, "valid", 2), record("q2", 1, "none"), record("q2", 2, "error", 1, "cut_off"), record("q2", 2, "error", 2, "sign_in"), record("q3", 1, "valid")];
   const { missing, ...counted } = coverageOf("chatgpt", "trial", SET, [...given, { ...given[1], platform: "gemini", questionId: "q2", repetition: 3 }]);
-  expect(counted).toEqual({ platform: "chatgpt", asked: 5, valid: 2, none: 1 });
+  expect(counted).toEqual({ platform: "chatgpt", asked: 5, valid: 2, none: ["q2"] });
   expect(missing.map(({ position, repetition, reason }) => [position, repetition, reason])).toEqual([[2, 2, "sign_in"], [2, 3, null]]);
 });

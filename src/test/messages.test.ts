@@ -32,6 +32,14 @@ it("every kind of run, source, event and business has a text", () => {
   for (const kind of SOURCE_KINDS) expect(en.runs.sources, kind).toHaveProperty(kind);
 });
 
+it("[M.1] every figure of the answers is registered with its unit, source and rhythm, and none is counted in two ways", () => {
+  const page = readFileSync("src/features/answers/analysis/figures.ts", "utf8");
+  const figures = /FIGURES = \[([^\]]+)\]/.exec(page)![1].match(/\w+/g)!;
+  expect(figures.length).toBeGreaterThan(8);
+  for (const name of [...figures, "domain_answers", "domain_named", "own_found", "answers_noise", "database_mentions"]) expect(METRICS).toHaveProperty(name);
+  for (const metric of Object.values(METRICS)) expect(metric).toMatchObject({ unit: expect.any(String), source: expect.any(String), rhythm: expect.any(String) });
+});
+
 it("every reason a provider or a step can give has a text", () => {
   const sources = globSync("src/{platform/{providers,runs},features/sites/recognition}/**/*.ts", { exclude: ["**/*.test.ts"] }).map((file) => readFileSync(file, "utf8")).join("\n");
   const codes = new Set(KNOWN_CODES.map((status) => meaningOf(status)).filter(({ meaning }) => !["done", "queued", "empty", "partial"].includes(meaning)).map(({ code }) => code));

@@ -6,7 +6,6 @@ import { LOOKALIKE_KINDS, PRICE_OWNERS, SOURCE_TYPES, VERDICTS } from "@/platfor
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerRuling, answerSource, answerStatement, site, siteLookalike, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { statementKey } from "./judged";
-import { noiseOfSite } from "./steps";
 
 // What people say about what was read. It lies beside the readings, so another model or a newer run never takes it away.
 
@@ -20,7 +19,7 @@ export type Decision = z.infer<typeof DECISION>;
 
 export async function decide(siteId: string, by: string, { statements, verdict }: Decision): Promise<Result> {
   const ids = [...new Set(statements.map(({ answerId }) => answerId))];
-  const there = await db.select({ answerId: answerReading.answerId, type: answerStatement.type, quote: answerStatement.quote }).from(answerStatement).innerJoin(answerReading, eq(answerReading.id, answerStatement.readingId)).where(and(eq(answerReading.siteId, siteId), inArray(answerReading.answerId, ids)));
+  const there = await db.select({ answerId: answerReading.answerId, type: answerStatement.type, quote: answerStatement.quote, value: answerStatement.value }).from(answerStatement).innerJoin(answerReading, eq(answerReading.id, answerStatement.readingId)).where(and(eq(answerReading.siteId, siteId), inArray(answerReading.answerId, ids)));
   const known = new Map(there.map((one) => [`${one.answerId} ${statementKey(one)}`, one.type]));
   const wanted = [...new Map(statements.map((one) => [`${one.answerId} ${one.key}`, one])).entries()];
   const isOwner = (PRICE_OWNERS as readonly string[]).includes(verdict);
@@ -35,7 +34,6 @@ export async function decide(siteId: string, by: string, { statements, verdict }
       await tx.insert(statementDecision).values({ answerId, statement, ...row }).onConflictDoUpdate({ target: [statementDecision.answerId, statementDecision.statement], set: row });
     }
   });
-  await noiseOfSite(siteId);
   return { ok: true };
 }
 
@@ -45,7 +43,6 @@ export async function rule(siteId: string, by: string, answerId: string, isUs: b
   if (!found) return { ok: false, error: "answer_gone" };
   if (isUs === null) await db.delete(answerRuling).where(eq(answerRuling.answerId, answerId));
   else await db.insert(answerRuling).values({ answerId, isUs, by }).onConflictDoUpdate({ target: answerRuling.answerId, set: { isUs, by, at: new Date() } });
-  await noiseOfSite(siteId);
   return { ok: true };
 }
 
@@ -64,13 +61,11 @@ export async function addLookalike(siteId: string, by: string, { kind, value: ty
   if (own) return { ok: false, error: "lookalike_is_us" };
   if ((await db.$count(siteLookalike, eq(siteLookalike.siteId, siteId))) >= LOOKALIKES) return { ok: false, error: "lookalikes_full" };
   await db.insert(siteLookalike).values({ siteId, kind, value, by }).onConflictDoNothing();
-  await noiseOfSite(siteId);
   return { ok: true };
 }
 
 export async function dropLookalike(siteId: string, { kind, value }: Lookalike): Promise<Result> {
   await db.delete(siteLookalike).where(and(eq(siteLookalike.siteId, siteId), eq(siteLookalike.kind, kind), eq(siteLookalike.value, value)));
-  await noiseOfSite(siteId);
   return { ok: true };
 }
 

@@ -24,7 +24,7 @@ const WORK: { id: string; steps: string[] }[] = [
   { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions"] },
   { id: "check", steps: [] },
   { id: "compare", steps: ["build_register", "propose_set", "read_answers", "type_sources"] },
-  { id: "count", steps: ["test_count", "count_noise"] },
+  { id: "count", steps: ["test_count"] },
 ];
 const RESULTS = ["index", "choice", "fetch", "understanding", "citation", "effect"];
 

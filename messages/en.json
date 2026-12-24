@@ -60,8 +60,7 @@
       "reread_site": "Reading the website again",
       "read_answers": "Reading the answers",
       "type_sources": "Sorting the sources",
-      "read_mentions": "Asking the mention database",
-      "count_noise": "Counting the spread"
+      "read_mentions": "Asking the mention database"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -159,7 +158,6 @@
       "no_answers": "there are no answers to read yet",
       "all_typed": "all sources are sorted already",
       "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
-      "no_point_zero": "the spread is counted at point zero",
       "reading_model_changed": "the model was changed during the reading; start the reading again"
     },
     "count": "{what}, {done} of {total}",
@@ -968,6 +966,14 @@
     "database_mentions": {
       "name": "Mentions in the database",
       "what": "How many answers in the DataForSEO database hold these words. The database counts words, so it cannot tell whether your firm is meant."
+    },
+    "domain_named": {
+      "name": "Your firm with this source",
+      "what": "How many of the answers with this domain among their sources name your firm."
+    },
+    "own_found": {
+      "name": "Website found but not named",
+      "what": "Answers for which the assistant found your website but did not name it as a source."
     }
   },
   "tools": {
@@ -1492,7 +1498,7 @@
     "noAnswers": "No usable answer has arrived yet.",
     "notReadAll": "The answers are collected, but nobody has read them yet.",
     "readOf": "{done} of {total} answers read.",
-    "readFailed": "Not possible: {count}. Reason: {reasons}.",
+    "readFailed": "Could not be read: {count}. Reason: {reasons}.",
     "readMissing": "Unread: {count}.",
     "readBy": "Read by {model}, instructions {version}.",
     "domainsTyped": "Every cited source has its kind.",
@@ -1502,7 +1508,7 @@
     "readAgain": "Read again",
     "readStarted": "The reading has started",
     "figures": "Figures",
-    "figuresHelp": "Answers with a web search and answers from a model’s memory are counted apart, because they change at a different pace.",
+    "figuresHelp": "Answers with a web search and answers from a model’s memory are counted separately, because they change at a different pace.",
     "searched": "With a web search",
     "memory": "From memory",
     "fraction": "{hits} of {of}",
@@ -1514,7 +1520,7 @@
       "apart": "Does not apply"
     },
     "table": "Questions and platforms",
-    "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a field to see what was read.",
+    "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a result to see what was read.",
     "tableMemory": "From the models’ memory",
     "tableMemoryHelp": "The same models without a web search. They are asked about the firm only.",
     "question": "Question",
@@ -1527,7 +1533,8 @@
       "unread": "unread: {count}",
       "refused": "refused: {count}",
       "uncertain": "unclear who is meant: {count}",
-      "memory": "without a web search: {count}"
+      "memory": "without a web search: {count}",
+      "none": "no answer in Google: {count}"
     },
     "answerNumber": "answer {number}",
     "wholeAnswer": "The whole answer and its sources",
@@ -1569,17 +1576,16 @@
       "other_firm": "Another firm’s price"
     },
     "unchecked": {
-      "not_ours": "Not about your firm",
-      "no_listing": "No listing to compare with",
-      "page_changed": "To check: your page changed or did not open",
-      "other_service": "To check: unclear which service it is about"
+      "no_listing": "There is no listing to compare with.",
+      "page_changed": "Your page changed or did not open.",
+      "other_service": "It is unclear which service this price is for."
     },
     "proposal": "Proposed by the app",
     "decidedBy": "Decided by {name}, {when}",
     "agree": "Agree",
     "agreeWith": "Agree: {about}",
-    "change": "Change the verdict",
-    "changeOf": "Change the verdict: {about}",
+    "change": "Change verdict",
+    "changeOf": "Change verdict: {about}",
     "takeBack": "Undo",
     "takeBackOf": "Undo the decision: {about}",
     "decided": "Saved",
@@ -1595,7 +1601,7 @@
     "claimsMore": "Others: {count}. They will appear as you decide the ones above.",
     "saidIn": "Answers: {count} ({platforms})",
     "vacant": "Free places",
-    "vacantHelp": "Buying questions whose answers often recommend nobody. These are the easiest to win.",
+    "vacantHelp": "Buying questions in which at least one answer recommends nobody. Those with the most room come first.",
     "sources": "Where the answers come from",
     "sourcesHelp": "You can correct the kind of a source.",
     "noSources": "No answer to a buying question names a source.",
@@ -1621,7 +1627,7 @@
     "database": "Mention database",
     "databaseHelp": "Separate data that is in none of the figures above. Country: {country}, as of {when}.",
     "databases": {
-      "google": "Google AI Overviews",
+      "google": "AI Overview in Google",
       "chat_gpt": "ChatGPT"
     },
     "parts": {
@@ -1667,6 +1673,9 @@
     "lookalikeAdded": "Added",
     "lookalikeDrop": "Remove",
     "lookalikeDropOf": "Remove from the list: {value}",
-    "lookalikeDropped": "Removed from the list"
+    "lookalikeDropped": "Removed from the list",
+    "notOurs": "Not about your firm",
+    "toCheck": "To check",
+    "nameOnly": "The name matches, but no city, service or website stands near it to confirm it."
   }
 }

@@ -3,9 +3,9 @@ import { isOwn } from "@/lib/own-address";
 import { loose } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { mentionData, run, runNoise, runStep, sourceDomain } from "@/platform/db/schema";
+import { mentionData, run, runStep, sourceDomain } from "@/platform/db/schema";
 import { lastMeasured, type Measured } from "../reports";
-import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions } from "./figures";
+import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, vacancies } from "./figures";
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
@@ -16,15 +16,16 @@ const ONLY: Partial<Record<FigureName, Side>> = { models_remember: "memory", own
 
 const LEAVES_OUT: Partial<Record<FigureName, AnswerNow["basket"]>> = { brand_presence: "brand", buying_presence: "buying", answers_recommended: "buying", answers_first: "buying" };
 
-function valueOf(name: FigureName, side: Side, { answers, us }: Report, noise: (typeof runNoise.$inferSelect)[]): Value {
+function valueOf(name: FigureName, side: Side, { answers, us }: Report, isZero: boolean): Value {
   if ((ONLY[name] ?? side) !== side) return { state: "apart" };
   const here = answers.filter(({ basis }) => sideOf(basis) === side);
   const fraction = figure(name, here, side);
   // Next to nobody a share is always the whole.
   if (!fraction.of || (name === "share_of_voice" && !us.rivals.length)) return { state: "none" };
-  if (needsRepetitions(name) && !isRepeated(here)) return { state: "few" };
-  const spread = noise.find((one) => one.metric === name && one.basis === side)?.spread;
-  return { state: "known", fraction, noise: spread === undefined ? null : Number(spread), decided: name === "facts_correct" ? here.flatMap(({ verdicts }) => verdicts).filter(({ verdict, decided }) => decided && verdict !== null && verdict !== "collision").length : 0, unclear: here.filter(({ basket, outcome }) => basket === LEAVES_OUT[name] && outcome.standing === "uncertain").length };
+  if (needsRepetitions(name) && !isRepeated(name, here)) return { state: "few" };
+  // Counted from the stored answers each time, so that no correction leaves an old one behind.
+  const noise = isZero ? noiseOf(name, here, side) : null;
+  return { state: "known", fraction, noise: noise && noise.spread, decided: name === "facts_correct" ? here.flatMap(({ verdicts }) => verdicts).filter(({ verdict, decided }) => decided && verdict !== null && verdict !== "collision").length : 0, unclear: here.filter(({ basket, outcome }) => basket === LEAVES_OUT[name] && outcome.standing === "uncertain").length };
 }
 
 /** The same thing said in several answers, as one row that a person judges once. */
@@ -32,14 +33,14 @@ export type Claim = Omit<StatementNow, "key"> & { id: string; in: { answerId: st
 const URGENCY = ["invented", "stale", "collision", "incomplete", null, "correct"] as const;
 function claimsOf(answers: AnswerNow[]): Claim[] {
   const said = answers.flatMap(({ id, platform, statements, outcome }) => (outcome.standing === "collision" || outcome.standing === "absent" ? [] : statements.filter(({ unchecked }) => unchecked !== "not_ours").map((one) => ({ ...one, answerId: id, platform }))));
-  const alike = Map.groupBy(said, (one) => [one.type, loose(one.value), one.verdict, one.unchecked, one.known?.value, one.decided?.by].join("|"));
+  const alike = Map.groupBy(said, (one) => [one.type, loose(one.value), one.verdict, one.unchecked, one.known?.value ?? loose(one.quote), one.decided?.by].join("|"));
   return [...alike].map(([id, of]) => ({ ...of[0], id, in: of.map(({ answerId, key }) => ({ answerId, key })), platforms: [...new Set(of.map(({ platform }) => platform))] })).sort((a, b) => Number(!!a.decided) - Number(!!b.decided) || URGENCY.indexOf(a.verdict) - URGENCY.indexOf(b.verdict) || b.in.length - a.in.length);
 }
 
-export type Domain = { host: string; type: SourceType | null; typedBy: (typeof sourceDomain.$inferSelect)["typedBy"] | null; /** One of the competitors a person confirmed. */ rival: string | null; answers: number; named: number };
+type Domain = { host: string; type: SourceType | null; typedBy: (typeof sourceDomain.$inferSelect)["typedBy"] | null; /** One of the competitors a person confirmed. */ rival: string | null; answers: number; named: number };
 /** What the answers to buying questions rest on, and how often the firm is named in those that rest on it. */
 async function domainsOf({ answers, us }: Report) {
-  const buying = answers.filter(({ basket }) => basket === "buying");
+  const buying = answers.filter(({ basket, basis, outcome }) => basket === "buying" && sideOf(basis) === "searched" && outcome.standing !== "refused");
   const pairs = buying.flatMap((one) => [...new Set(one.sources.filter(({ cited, url }) => cited && !isOwn(url, us.own)).map(({ host }) => host))].map((host) => ({ host, one })));
   const by = Map.groupBy(pairs, ({ host }) => host);
   const typed = by.size ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, [...by.keys()])) : [];
@@ -48,12 +49,12 @@ async function domainsOf({ answers, us }: Report) {
     const rival = us.rivals.find((one) => one.host && (host === one.host || host.endsWith(`.${one.host}`)))?.name ?? null;
     return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named: of.filter(({ one }) => one.outcome.standing === "ours").length };
   }).sort((a, b) => b.answers - a.answers || a.host.localeCompare(b.host));
-  return { all, untyped: all.filter(({ typedBy, rival }) => !typedBy && !rival).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length } };
+  return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length } };
 }
 
 /** The newest answer of the provider's database to each part, whichever run asked. */
 async function mentionsOf(siteId: string) {
-  const [last] = await db.select({ runId: mentionData.runId }).from(mentionData).innerJoin(run, eq(run.id, mentionData.runId)).where(eq(run.siteId, siteId)).orderBy(desc(mentionData.at)).limit(1);
+  const [last] = await db.select({ runId: mentionData.runId }).from(mentionData).innerJoin(run, eq(run.id, mentionData.runId)).where(eq(run.siteId, siteId)).orderBy(desc(run.createdAt)).limit(1);
   const rows = last ? await db.select().from(mentionData).where(eq(mentionData.runId, last.runId)).orderBy(asc(mentionData.part)) : [];
   return rows.flatMap(({ part, value, at }) => {
     const read = MENTIONED.safeParse(value).data;
@@ -69,19 +70,20 @@ export async function analysisOf(siteId: string) {
   if (!measured || !report) return null;
   const [reader] = await db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"))).orderBy(desc(run.createdAt)).limit(1);
   const last = reader && reader.createdAt > measured.run.createdAt ? reader : null;
-  const [steps, noise, domains, mentions] = await Promise.all([
+  const [steps, domains, mentions] = await Promise.all([
     last ? db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position)) : measured.steps,
-    db.select().from(runNoise).where(eq(runNoise.runId, measured.run.id)),
     domainsOf(report),
     mentionsOf(siteId),
   ]);
   const { answers } = report;
   const now = last ?? measured.run;
+  const isZero = measured.run.kind === "point_zero";
   return {
     measured, report, steps, domains, mentions,
     works: ["queued", "running", "waiting"].includes(now.status),
-    figures: FIGURES.map((name) => ({ name, searched: valueOf(name, "searched", report, noise), memory: valueOf(name, "memory", report, noise) })),
+    figures: FIGURES.map((name) => ({ name, searched: valueOf(name, "searched", report, isZero), memory: valueOf(name, "memory", report, isZero) })),
     claims: claimsOf(answers),
+    vacant: vacancies(answers.filter(({ basis }) => sideOf(basis) === "searched")),
   };
 }
 export type Analysis = NonNullable<Awaited<ReturnType<typeof analysisOf>>>;
@@ -91,7 +93,8 @@ export function cellOf(answers: AnswerNow[], measured: Measured, questionId: str
   const here = answers.filter((one) => one.questionId === questionId && one.platform === platform);
   const plain = here.filter(({ outcome }) => !["unread", "refused", "uncertain"].includes(outcome.standing));
   const missing = measured.platforms.find((one) => one.platform === platform)?.missing.filter(({ id }) => id === questionId).length ?? 0;
+  const none = measured.platforms.find((one) => one.platform === platform)?.none.filter((id) => id === questionId).length ?? 0;
   const count = (standing: AnswerNow["outcome"]["standing"]) => here.filter(({ outcome }) => outcome.standing === standing).length;
   const isHit = ({ basket, outcome }: AnswerNow) => (basket === "brand" ? outcome.described : outcome.standing === "ours");
-  return { here, hits: plain.filter(isHit).length, of: plain.length, missing, unread: count("unread"), refused: count("refused"), uncertain: count("uncertain"), memory: platform.endsWith("_memory") ? 0 : here.filter(({ basis }) => basis === "memory").length };
+  return { here, hits: plain.filter(isHit).length, of: plain.length, missing, none, unread: count("unread"), refused: count("refused"), uncertain: count("uncertain"), memory: platform.endsWith("_memory") ? 0 : here.filter(({ basis }) => basis === "memory").length };
 }

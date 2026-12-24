@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { type Own, ownOf } from "@/lib/own-address";
+import { ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
 import { firm, site, siteLookalike } from "@/platform/db/schema";
 import type { Listing } from "./checked";
@@ -30,7 +30,7 @@ export async function usOf(siteId: string): Promise<Us | null> {
     brand: brand!, host: found.host, city, services, rivals, country: found.country!, language: found.language!,
     // A service that is a part of the name shows nothing: it stands wherever the name does.
     names: { names, context: [...(city ? [city] : []), ...services].filter((words) => !names.some((name) => mentions(name, words))), notUs: like("words") },
-    own: ownOf(found) as Own,
+    own: ownOf(found),
     notUs: like("host"),
   };
 }

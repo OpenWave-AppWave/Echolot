@@ -63,7 +63,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   // A platform that is not asked has no list of its own.
   const platform = asked.find((one) => one.platform === shown.platform)?.platform;
   const { rows, more } = await withoutQueryValues(answersOf(run.id, platform, PAGE * shown.show));
-  const [total, collected] = [asked.reduce((sum, one) => sum + one.asked, 0), asked.reduce((sum, one) => sum + one.valid + one.none, 0)];
+  const [total, collected] = [asked.reduce((sum, one) => sum + one.asked, 0), asked.reduce((sum, one) => sum + one.valid + one.none.length, 0)];
   const incomplete = asked.filter(({ missing }) => missing.length).map((one) => t(`answers.platform.${one.platform}`));
   const outcome = incomplete.length ? t("answers.some", { done: collected, total, platforms: format.list(incomplete) }) : t("answers.allCollected", { total });
   const prepared = steps.find(({ key }) => key === "prepare_answers")?.status === "done";
@@ -155,8 +155,8 @@ function PlatformRow({ one, works, kind, t }: { one: Measured["platforms"][numbe
           <p>{t("answers.notAsked", { reason: reasonText(t, plan.reason) })}</p>
         ) : (
           <>
-            <p className="tabular-nums">{t("answers.collected", { done: valid + none, total: asked })}</p>
-            {none > 0 && <p className="text-text-secondary">{t("answers.overviewNone", { count: none })}</p>}
+            <p className="tabular-nums">{t("answers.collected", { done: valid + none.length, total: asked })}</p>
+            {none.length > 0 && <p className="text-text-secondary">{t("answers.overviewNone", { count: none.length })}</p>}
             {step?.status === "failed" && step.errorCode && step.errorCode !== "incomplete" && <p className="text-destructive">{reasonText(t, step.errorCode)}</p>}
             {waiting > 0 && <p className="text-text-secondary">{t("answers.waiting", { count: waiting })}</p>}
             {lost.length > 0 && (

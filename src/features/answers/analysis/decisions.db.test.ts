@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, question, questionSet, run, runNoise, site, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, question, questionSet, run, site, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
 import { analysisOf, cellOf } from "./page";
@@ -68,12 +68,26 @@ it("[R.14] nobody decides about an answer of another site or a statement that is
   expect(await db.$count(statementDecision)).toBe(0);
 });
 
-it("[X.4] a list of others and a word about one answer change every figure at once, the stored noise too", async () => {
-  const { by, siteId, runId, answers } = await read("names.example", [1, 2, 3].map((repetition) => ({ ...OURS, repetition, text: repetition === 1 ? "Polecam Serwis Kowalski Gdańsk, blisko Krakowa." : OURS.text, said: [] })));
+it("[R.7] a decision about one amount says nothing about another one in the same sentence", async () => {
+  const quote = "przegląd 250 zł, wynajem 90 zł";
+  const { by, siteId } = await read("two.example", [{ text: `W Krakowie Serwis Kowalski: ${quote}.`, said: [{ quote, value: "250 zł", verdict: "stale" }, { quote, value: "90 zł", verdict: "stale" }] }]);
+  const claim = (await analysisOf(siteId))!.claims.find(({ value }) => value === "250 zł")!;
+  await decide(siteId, by, { statements: claim.in, verdict: "correct" });
+  expect((await analysisOf(siteId))!.claims.map(({ value, verdict }) => [value, verdict]).sort()).toEqual([["250 zł", "correct"], ["90 zł", "stale"]]);
+});
+
+it("[W5b] what Google shows no answer to stands beside the count", async () => {
+  const { siteId, runId, questions } = await read("none.example", [OURS]);
+  await db.insert(answer).values({ siteId, runId, questionId: questions.buying, platform: "google_overview", origin: "search", repetition: 1, attempt: 1, state: "none", language: "pl", answeredAt: new Date() });
+  const { report, measured } = (await analysisOf(siteId))!;
+  expect(cellOf(report.answers, measured, questions.buying, "google_overview")).toMatchObject({ of: 0, none: 1, missing: 2 });
+});
+
+it("[X.4] a list of others and a word about one answer change every figure at once, the noise too", async () => {
+  const { by, siteId, answers } = await read("names.example", [1, 2, 3].map((repetition) => ({ ...OURS, repetition, text: repetition === 1 ? "Polecam Serwis Kowalski Gdańsk, blisko Krakowa." : OURS.text, said: [] })));
   expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 3 } });
   expect(await addLookalike(siteId, by, { kind: "words", value: "Serwis Kowalski Gdańsk" })).toEqual({ ok: true });
   expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 2, of: 3 }, noise: 1 });
-  expect((await db.select().from(runNoise).where(eq(runNoise.runId, runId))).map(({ metric }) => metric)).toContain("buying_presence");
   expect(await rule(siteId, by, answers[0], true)).toEqual({ ok: true });
   expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 3 } });
   expect(await rule(siteId, by, answers[1], false)).toEqual({ ok: true });

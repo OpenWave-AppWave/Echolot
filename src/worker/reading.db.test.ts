@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import type { AnswerBasis, Platform } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, runNoise, type RunKind, runStep, site, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runStep, site, sourceDomain } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
@@ -79,7 +79,7 @@ const RIGHT = "W Krakowie polecam Serwis Kowalski. Naprawa ekspresu kosztuje tam
 it("[R.7] [X.1] [L.2] an answer is read once by one model and prompt, against the website as it is now", async () => {
   const { siteId, priceId, ids: [right, old, market] } = await answered([{ text: RIGHT }, { platform: "gemini", text: "Serwis Kowalski w Krakowie: naprawa ekspresu 199 zł." }, { platform: "claude", text: "Naprawa ekspresu kosztuje na rynku średnio 300 zł." }]);
   const runId = await analysed(siteId);
-  expect(await stepsOf(runId)).toMatchObject({ reread_site: "done 2/2", read_answers: "done 3/3", type_sources: "done all_typed", count_noise: "done no_point_zero" });
+  expect(await stepsOf(runId)).toMatchObject({ reread_site: "done 2/2", read_answers: "done 3/3", type_sources: "done all_typed" });
   expect(await readingOf(right)).toMatchObject([{ runId, model: MODEL.id, promptVersion: 1, problem: null, treatment: "described", recommended: [{ name: "Serwis Kowalski" }], modelCallId: expect.any(String) }]);
   expect(await statementsOf(right)).toEqual([{ value: "250 zł", verdict: "correct", unchecked: null, factId: priceId }]);
   expect(await statementsOf(old)).toEqual([{ value: "199 zł", verdict: "stale", unchecked: null, factId: priceId }]);
@@ -176,12 +176,27 @@ it("[O.5] [F2.4] a name that is an ordinary word or that others share is not cou
   expect((await db.select().from(mentionData).where(eq(mentionData.runId, runId))).map(({ part }) => part).sort()).toEqual(["search_results chat_gpt", "sources chat_gpt", "sources google"]);
 });
 
-it("[R.14] the noise of point zero is stored with the version it was counted from", async () => {
-  const none = "W Krakowie polecam Serwis Nowak.";
-  const { siteId, runId: zero } = await answered([1, 2, 3].flatMap((repetition) => [{ repetition, text: RIGHT }, { repetition, platform: "gemini" as const, text: repetition === 2 ? none : RIGHT }]), { kind: "point_zero" });
+it("[R.7] a trial that starts meanwhile does not change what is read, and an old answer is judged by the register of its time", async () => {
+  const { siteId, measure, ids: [first], priceId } = await answered([{ text: RIGHT }]);
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "analysis" }).returning();
+  const { ids: [later] } = await measure([{ text: RIGHT }]);
+  await look(runId);
+  expect(await statementsOf(first)).toMatchObject([{ verdict: "correct", factId: priceId }]);
+  expect(await readingOf(later)).toHaveLength(0);
+  // Another model reads the old answer: its run never read the website again, and the register knew this price then.
+  await readWith(SMALL);
+  await analysed(siteId);
+  expect((await statementsOf(first)).map(({ verdict }) => verdict)).toEqual(["correct", "correct"]);
+});
+
+it("[R.7] an analysis reads the own pages that were cited, and one that leads to another website gives no title", async () => {
+  const away = siteAt("kowalski.example")!.pages;
+  away["/partner"] = { title: "", lines: [], to: "https://studio.example/" };
+  const cited = (path: string) => ({ url: `https://kowalski.example${path}`, title: "Kontakt" });
+  const { siteId } = await answered([{ text: RIGHT, sources: [cited("/kontakt"), cited("/partner")] }]);
   const runId = await analysed(siteId);
-  expect((await stepsOf(runId)).count_noise).toBe("done 1/1");
-  const noise = await db.select().from(runNoise).where(eq(runNoise.runId, zero));
-  expect(noise.find(({ metric }) => metric === "buying_presence")).toMatchObject({ basis: "searched", model: MODEL.id, promptVersion: 1, spread: "0.5", answers: [2, 2, 2] });
-  expect(noise.some(({ basis }) => basis === "memory")).toBe(false);
+  const read = new Map((await db.select().from(pageReading).where(eq(pageReading.runId, runId))).map(({ address, title }) => [address, title]));
+  expect(read.has("https://kowalski.example/kontakt")).toBe(true);
+  expect(read.get("https://kowalski.example/partner")).toBeNull();
+  delete away["/partner"];
 });

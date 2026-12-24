@@ -60,8 +60,7 @@
       "reread_site": "Czytanie strony na nowo",
       "read_answers": "Czytanie odpowiedzi",
       "type_sources": "Rozpoznawanie źródeł",
-      "read_mentions": "Pytanie bazy wzmianek",
-      "count_noise": "Liczenie rozrzutu"
+      "read_mentions": "Pytanie bazy wzmianek"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -159,7 +158,6 @@
       "no_answers": "nie ma jeszcze odpowiedzi do przeczytania",
       "all_typed": "wszystkie źródła są już rozpoznane",
       "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
-      "no_point_zero": "rozrzut liczymy dopiero przy punkcie zero",
       "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz"
     },
     "count": "{what}, {done} z {total}",
@@ -968,6 +966,14 @@
     "database_mentions": {
       "name": "Wzmianki w bazie",
       "what": "Ile odpowiedzi w bazie DataForSEO zawiera te słowa. Baza liczy słowa, więc nie wie, czy chodzi o Twoją firmę."
+    },
+    "domain_named": {
+      "name": "Twoja firma przy tym źródle",
+      "what": "W ilu odpowiedziach z tą domeną wśród źródeł pada nazwa Twojej firmy."
+    },
+    "own_found": {
+      "name": "Strona znaleziona, ale niepodana",
+      "what": "Odpowiedzi, przy których asystent znalazł Twoją stronę, ale nie podał jej jako źródła."
     }
   },
   "tools": {
@@ -1492,7 +1498,7 @@
     "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
     "notReadAll": "Odpowiedzi są zebrane, ale nikt ich jeszcze nie przeczytał.",
     "readOf": "Przeczytano {done} z {total} odpowiedzi.",
-    "readFailed": "Nie udało się: {count}. Powód: {reasons}.",
+    "readFailed": "Nie udało się przeczytać: {count}. Powód: {reasons}.",
     "readMissing": "Nieprzeczytane: {count}.",
     "readBy": "Czytał {model}, instrukcja {version}.",
     "domainsTyped": "Każde podane źródło ma swój rodzaj.",
@@ -1514,7 +1520,7 @@
       "apart": "Nie dotyczy"
     },
     "table": "Pytania i platformy",
-    "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz pole, żeby zobaczyć, co przeczytaliśmy.",
+    "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz wynik, żeby zobaczyć, co przeczytaliśmy.",
     "tableMemory": "Z pamięci modeli",
     "tableMemoryHelp": "Te same modele bez wyszukiwania w sieci. Pytamy tylko o firmę.",
     "question": "Pytanie",
@@ -1527,7 +1533,8 @@
       "unread": "nieprzeczytane: {count}",
       "refused": "odmowa: {count}",
       "uncertain": "nie wiadomo, o kogo chodzi: {count}",
-      "memory": "bez szukania w sieci: {count}"
+      "memory": "bez szukania w sieci: {count}",
+      "none": "Google bez odpowiedzi: {count}"
     },
     "answerNumber": "odpowiedź {number}",
     "wholeAnswer": "Cała odpowiedź i jej źródła",
@@ -1569,10 +1576,9 @@
       "other_firm": "Cena innej firmy"
     },
     "unchecked": {
-      "not_ours": "Nie dotyczy Twojej firmy",
-      "no_listing": "Brak wizytówki do porównania",
-      "page_changed": "Do sprawdzenia: Twoja strona się zmieniła albo się nie otworzyła",
-      "other_service": "Do sprawdzenia: nie wiadomo, której usługi dotyczy"
+      "no_listing": "Brak wizytówki do porównania.",
+      "page_changed": "Twoja strona się zmieniła albo się nie otworzyła.",
+      "other_service": "Nie wiadomo, której usługi dotyczy ta cena."
     },
     "proposal": "Propozycja aplikacji",
     "decidedBy": "Decyzja: {name}, {when}",
@@ -1595,7 +1601,7 @@
     "claimsMore": "Pozostałe: {count}. Pojawią się, gdy ocenisz te z góry.",
     "saidIn": "Odpowiedzi: {count} ({platforms})",
     "vacant": "Wolne miejsca",
-    "vacantHelp": "Pytania zakupowe, w których odpowiedzi często nie polecają nikogo. Tu najłatwiej się pojawić.",
+    "vacantHelp": "Pytania zakupowe, w których co najmniej jedna odpowiedź nie poleca nikogo. Najwięcej wolnego miejsca jest na górze.",
     "sources": "Skąd asystenci biorą odpowiedzi",
     "sourcesHelp": "Rodzaj źródła możesz poprawić.",
     "noSources": "Żadna odpowiedź na pytanie zakupowe nie podaje źródła.",
@@ -1667,6 +1673,9 @@
     "lookalikeAdded": "Dodano",
     "lookalikeDrop": "Usuń",
     "lookalikeDropOf": "Usuń z listy: {value}",
-    "lookalikeDropped": "Usunięto z listy"
+    "lookalikeDropped": "Usunięto z listy",
+    "notOurs": "Nie dotyczy Twojej firmy",
+    "toCheck": "Do sprawdzenia",
+    "nameOnly": "Nazwa się zgadza, ale obok nie ma miasta, usługi ani strony, które by to potwierdziły."
   }
 }

@@ -81,7 +81,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
   three read answers. The share of recommendations needs a competitor to compare with.
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
-- Before a model reads real answers, `model check` compares it with a person on 30 invented ones.
+- Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
 
 ## What the result does not say
 

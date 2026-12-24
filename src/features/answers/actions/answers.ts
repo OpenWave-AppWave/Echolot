@@ -22,7 +22,7 @@ async function forSite(siteId: string, work: (site: string) => Promise<Result>):
   revalidatePath(`/sites/${site.data}`, "layout");
   return result;
 }
-/** A correction by a member: what was sent is checked, and each counts all figures of point zero again, so there is a limit. */
+/** A correction by a member: what was sent is checked, and each builds the pages of the site again, so there is a limit. */
 const correct = <T,>(siteId: string, memberId: string, shape: z.ZodType<T>, sent: unknown, work: (site: string, given: T) => Promise<Result>) =>
   forSite(siteId, async (site) => {
     if (!allow(`answers-correct:${memberId}`, CORRECTIONS, HOUR)) return { ok: false, error: "too_many_attempts" };

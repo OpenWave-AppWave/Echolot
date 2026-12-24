@@ -15,13 +15,12 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
 import { RunProgress } from "@/platform/shell/run-progress";
-import { vacancies } from "../analysis/figures";
 import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, type Value } from "../analysis/page";
 import { ASKING } from "../platforms";
 import { siteNow } from "../reports";
 import { AnswerSheet } from "./answer-sheet";
 import { Decide, DomainType, ReadAnswers } from "./corrections";
-import { DecidedBy, Reading, Said, VerdictBadge } from "./reading";
+import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
 type T = Awaited<ReturnType<typeof getTranslations<never>>>;
 type Format = Awaited<ReturnType<typeof getFormatter>>;
@@ -76,7 +75,7 @@ export async function Analysis({ id, search, nextStep }: { id: string; search: R
           </Panel>
           {([false, true] as const).map((memory) => <Questions key={`${memory}`} data={data} memory={memory} here={here} language={language} t={t} />)}
           <Claims claims={data.claims} siteId={id} language={language} timeZone={timeZone} t={t} />
-          <Vacant answers={answers} language={language} t={t} />
+          <Vacant free={data.vacant} answers={answers} language={language} t={t} />
           <Sources data={data} siteId={id} t={t} />
         </>
       )}
@@ -155,10 +154,10 @@ function Questions({ data: { measured, report: { answers } }, memory, here, lang
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.id}>
-              <TableCell className="h-auto min-w-56 py-2 align-top whitespace-normal">
-                <span className="text-xs text-muted-foreground">{t(`questions.baskets.${row.basket}`)}</span>
-                <p className="[overflow-wrap:anywhere]">{code(row.position)} <span lang={language}>{row.text}</span></p>
-              </TableCell>
+              <TableHead scope="row" className="h-auto min-w-56 py-2 align-top text-sm font-normal whitespace-normal text-foreground">
+                <span className="block text-xs text-muted-foreground">{t(`questions.baskets.${row.basket}`)}</span>
+                <span className="[overflow-wrap:anywhere]">{code(row.position)} <span lang={language}>{row.text}</span></span>
+              </TableHead>
               {platforms.map(({ platform, plan }) => <Cell key={platform} cell={plan?.state === "not_asked" ? null : cellOf(answers, measured, row.id, platform)} href={`${here}?question=${row.id}&platform=${platform}`} id={`${row.id}-${platform}`} name={`${code(row.position)}, ${t(`answers.platform.${platform}`)}`} t={t} />)}
             </TableRow>
           ))}
@@ -169,7 +168,7 @@ function Questions({ data: { measured, report: { answers } }, memory, here, lang
 }
 
 function Cell({ cell, href, id, name, t }: { cell: ReturnType<typeof cellOf> | null; href: string; id: string; name: string; t: T }) {
-  const notes = cell ? (["missing", "unread", "refused", "uncertain", "memory"] as const).flatMap((key) => (cell[key] ? [t(`analysis.cell.${key}`, { count: cell[key] })] : [])) : [];
+  const notes = cell ? (["none", "missing", "unread", "refused", "uncertain", "memory"] as const).flatMap((key) => (cell[key] ? [t(`analysis.cell.${key}`, { count: cell[key] })] : [])) : [];
   const fraction = cell && cell.of > 0 ? t("analysis.fraction", { hits: cell.hits, of: cell.of }) : null;
   return (
     <TableCell className="h-auto py-2 align-top whitespace-normal">
@@ -205,7 +204,8 @@ function Claims({ claims, siteId, language, timeZone, t }: { claims: Claim[]; si
               </div>
               <div className="grid content-start gap-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><VerdictBadge {...one} /><DecidedBy decided={one.decided} timeZone={timeZone} /></div>
-                <Decide siteId={siteId} statements={one.in} about={one.value} verdict={one.verdict} isPrice={one.type === "price"} decided={!!one.decided} />
+                <Why {...one} />
+                <Decide siteId={siteId} statements={one.in} about={one.value} verdict={one.verdict} isPrice={one.type === "price"} decided={!!one.decided} moves />
               </div>
             </li>
           ))}
@@ -216,8 +216,7 @@ function Claims({ claims, siteId, language, timeZone, t }: { claims: Claim[]; si
   );
 }
 
-function Vacant({ answers, language, t }: { answers: Data["report"]["answers"]; language: string; t: T }) {
-  const free = vacancies(answers);
+function Vacant({ free, answers, language, t }: { free: Data["vacant"]; answers: Data["report"]["answers"]; language: string; t: T }) {
   if (!free.length) return null;
   const text = (id: string) => answers.find(({ questionId }) => questionId === id)!.question;
   return (

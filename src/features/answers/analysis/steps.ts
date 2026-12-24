@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
@@ -8,16 +8,15 @@ import { ask, current } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { checked } from "./checked";
 import { isOrdinary } from "./detect";
-import { keepNoise } from "./judged";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { PROMPT_VERSION, readingQuestion } from "./prompt";
 import { knownType, typeQuestion } from "./sources";
 import { isSame, lastMeasuring, MEASURING, type Version } from "./versions";
 
-/** The run whose answers are read: the run itself, or the newest that asked when this one only reads. */
+/** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
   const [own] = await db.select().from(run).where(eq(run.id, runId));
-  const measured = own && (MEASURING as readonly string[]).includes(own.kind) ? own : await lastMeasuring(siteId);
+  const measured = own && (MEASURING as readonly string[]).includes(own.kind) ? own : own && (await lastMeasuring(siteId, own.createdAt));
   if (!measured) throw new StepError("skip", "no_answers");
   return measured;
 }
@@ -84,7 +83,8 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     if (reading && (reading.id !== model || promptVersion !== PROMPT_VERSION)) throw new StepError("final", "reading_model_changed");
     const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith };
     try {
-      const { result, callId } = await ask(readingQuestion({ question: found.question, text: found.answer.text! }, { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs }, known.facts), { siteId, runStepId, unit, signal });
+      // The unit names what it is read with: a register or a name changed half-way makes another question.
+      const { result, callId } = await ask(readingQuestion({ question: found.question, text: found.answer.text! }, { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs }, known.facts), { siteId, runStepId, unit: `${unit} ${madeWith}`, signal });
       const { statements, ...read } = checked(result, found.answer.text!, known.facts, known.listing);
       return async (tx: Tx) => {
         const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId: callId }).returning({ id: answerReading.id });
@@ -139,11 +139,11 @@ const typeSources = (needs: string[]): StepDefinition => ({
 const total = z.looseObject({ mentions: z.number() });
 const COMPARED = z.looseObject({ items: z.array(z.looseObject({ key: z.string(), total })).nullish() });
 const DOMAIN_ROWS = z.looseObject({ items: z.array(z.looseObject({ domain: z.string(), total })).nullish() });
-const NAMED = z.looseObject({ total_count: z.number().nullish(), items: z.array(z.looseObject({ question: z.string() })).nullish() });
+const NAMED = z.looseObject({ total_count: z.number().nullish() });
 /** `empty`: the database has nothing, which is not zero. `about`: the words that were looked for. */
 export const MENTIONED = z.discriminatedUnion("state", [
   z.object({ state: z.enum(["empty", "not_supported"]), about: z.string(), country: z.string() }),
-  z.object({ state: z.literal("found"), about: z.string(), country: z.string(), rows: z.array(z.object({ key: z.string(), mentions: z.number() })), more: z.array(z.string()).default([]) }),
+  z.object({ state: z.literal("found"), about: z.string(), country: z.string(), rows: z.array(z.object({ key: z.string(), mentions: z.number() })) }),
 ]);
 type Rows = { key: string; mentions: number }[];
 const ROWS = 20;
@@ -170,20 +170,20 @@ const readMentions: StepDefinition = {
     const asker = { siteId, runStepId, unit, signal };
     const [service] = us.services;
     const about = part === "named" || part === "compared" ? us.brand : service;
-    const keep = (value: z.input<typeof MENTIONED>, given?: Answer) => async (tx: Tx) => void (await tx.insert(mentionData).values({ runId, part: unit, value, callId: given?.callId, at: given?.readAt ?? new Date() }));
+    const keep = (value: z.infer<typeof MENTIONED>, given?: Answer) => async (tx: Tx) => void (await tx.insert(mentionData).values({ runId, part: unit, value, callId: given?.callId, at: given?.readAt ?? new Date() }));
     const nothing = { about, country: us.country };
     if (!place) return keep({ state: "not_supported", ...nothing });
     const where = { platform, location_code: place.code, language_code: us.language };
     const word = (keyword: string, scope: "question" | "answer") => ({ keyword, search_scope: [scope], match_type: "word_match" as const });
-    const rowsOf = <T,>(given: Answer, shape: z.ZodType<T>, rows: (read: T) => Rows, more: (read: T) => string[] = () => []) => {
+    const rowsOf = <T,>(given: Answer, shape: z.ZodType<T>, rows: (read: T) => Rows) => {
       if (given.state === "empty") return keep({ state: "empty", ...nothing }, given);
       const read = shape.safeParse(given.result[0]).data;
       if (!read) throw new StepError("unit", "not_understood");
       const found = rows(read);
-      return keep(found.length ? { state: "found", ...nothing, rows: found, more: more(read) } : { state: "empty", ...nothing }, given);
+      return keep(found.length ? { state: "found", ...nothing, rows: found } : { state: "empty", ...nothing }, given);
     };
     try {
-      if (part === "named") return rowsOf(await askNow({ endpoint: "mentions", params: { target: [{ keyword: us.brand }], ...where, limit: 10 }, rhythm: "monthly" }, asker), NAMED, ({ total_count: count }) => (count ? [{ key: us.brand, mentions: count }] : []), ({ items }) => (items ?? []).map((one) => one.question));
+      if (part === "named") return rowsOf(await askNow({ endpoint: "mentions", params: { target: [{ keyword: us.brand }], ...where, limit: 10 }, rhythm: "monthly" }, asker), NAMED, ({ total_count: count }) => (count ? [{ key: us.brand, mentions: count }] : []));
       if (part === "compared") {
         const firms = [us.brand, ...us.rivals.map(({ name }) => name).filter((name) => !isOrdinary(name) && name !== us.brand)].slice(0, 10);
         // A firm that is not in the answer is one the database does not know. It has no number, and none is made up.
@@ -197,26 +197,10 @@ const readMentions: StepDefinition = {
   },
 };
 
-const countNoise = (needs: string[]): StepDefinition => ({
-  key: "count_noise",
-  needs,
-  async units({ siteId }) {
-    const [zero] = await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"))).limit(1);
-    if (!zero) throw new StepError("skip", "no_point_zero");
-    return ["noise"];
-  },
-  run: async (_, { siteId }) => noiseOfSite(siteId),
-});
-/** Point zero is the measure of every later change, so its noise follows each correction. */
-export async function noiseOfSite(siteId: string) {
-  const zeros = await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["running", "waiting", "done", "partial"])));
-  for (const { id } of zeros) await keepNoise(siteId, id);
-}
-
 /**
  * Reads what the assistants answered. `reread` reads the website again first and `knownIn` gives the register as that run saw
  * it: both belong to another feature, and the worker joins them. `after`: the steps that ask.
  */
 export function readingSteps({ reread, knownIn }: { reread: StepDefinition; knownIn: KnownIn }, after: string[] = []): StepDefinition[] {
-  return [{ ...reread, needs: after }, readAnswers([...after, reread.key], knownIn), typeSources(after), { ...readMentions, needs: after }, countNoise(["read_answers"])];
+  return [{ ...reread, needs: after }, readAnswers([...after, reread.key], knownIn), typeSources(after), { ...readMentions, needs: after }];
 }

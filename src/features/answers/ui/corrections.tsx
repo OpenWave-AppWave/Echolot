@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Field } from "@/components/field";
 import { FormMessage } from "@/components/form-message";
 import { useToast } from "@/components/toast";
@@ -40,28 +40,49 @@ export function ReadAnswers({ siteId, again }: { siteId: string; again: boolean 
 
 type Statement = { answerId: string; key: string };
 type Choice = Verdict | "market" | "other_firm" | "proposed";
-/** The pressed button goes away, the row stays: the keyboard goes on from it, and a screen reader says what it holds now. */
-const toRow = (inside: HTMLElement | null) => inside?.closest<HTMLElement>("[data-row]")?.focus({ preventScroll: true });
+/**
+ * A decided row changes its buttons and may move to the end of the list. The keyboard goes on from the row that stands in its
+ * place now, once the page shows what was stored; also when this row is not on the page any more.
+ */
+function usePlace(pending: boolean) {
+  const inside = useRef<HTMLDivElement>(null);
+  const place = useRef<{ list: Element; at: number }>(null);
+  const goOn = () => {
+    const { list, at } = place.current ?? {};
+    place.current = null;
+    if (list) (list.children[Math.min(at!, list.children.length - 1)] as HTMLElement | undefined)?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!pending) goOn();
+  }, [pending]);
+  useEffect(() => goOn, []);
+  const keep = () => {
+    const row = inside.current?.closest("[data-row]");
+    const list = row?.parentElement;
+    if (list) place.current = { list, at: [...list.children].indexOf(row!) };
+  };
+  return { inside, keep };
+}
 
 /** The word of a person about a statement: they agree with what is proposed, or say what it is instead. */
-export function Decide({ siteId, statements, about, verdict, isPrice, decided }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean }) {
+export function Decide({ siteId, statements, about, verdict, isPrice, decided, moves = false }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean; /** The list puts what is decided last, so the change has to be said. */ moves?: boolean }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
-  const here = useRef<HTMLDivElement>(null);
-  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), null, () => toRow(here.current));
+  const { inside, keep } = usePlace(pending);
+  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), moves ? t("decided") : null, keep);
   const choices: Choice[] = [...VERDICTS, ...(isPrice ? (["market", "other_firm"] as const) : [])];
   return (
-    <div ref={here} className="flex flex-wrap items-center gap-2">
+    <div ref={inside} className="flex flex-wrap items-center gap-2">
       {verdict && !decided && (
-        <Button type="button" size="sm" variant="secondary" disabled={pending} aria-label={t("agreeWith", { about })} onClick={() => choose(verdict)}>
+        <Button type="button" size="sm" variant="secondary" pending={pending} aria-label={t("agreeWith", { about })} onClick={() => choose(verdict)}>
           {t("agree")}
         </Button>
       )}
       <div className="w-44">
-        <Select value="" disabled={pending} placeholder={t("change")} aria-label={t("changeOf", { about })} options={choices.filter((one) => one !== verdict).map((value) => ({ value, label: t(`choices.${value}`) }))} onValueChange={(value) => value && choose(value as Choice)} />
+        <Select value="" placeholder={t("change")} aria-label={t("changeOf", { about })} options={choices.filter((one) => one !== verdict).map((value) => ({ value, label: t(`choices.${value}`) }))} onValueChange={(value) => value && !pending && choose(value as Choice)} />
       </div>
       {decided && (
-        <Button type="button" size="sm" variant="ghost" disabled={pending} aria-label={t("takeBackOf", { about })} onClick={() => choose("proposed")}>
+        <Button type="button" size="sm" variant="ghost" pending={pending} aria-label={t("takeBackOf", { about })} onClick={() => choose("proposed")}>
           {t("takeBack")}
         </Button>
       )}
@@ -70,16 +91,16 @@ export function Decide({ siteId, statements, about, verdict, isPrice, decided }:
 }
 
 /** Whose name stands in an answer. */
-export function Rule({ siteId, answerId, about, isUs }: { siteId: string; answerId: string; about: string; isUs: boolean | null }) {
+export function Rule({ siteId, answerId, about, isUs, moves = false }: { siteId: string; answerId: string; about: string; isUs: boolean | null; moves?: boolean }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
-  const here = useRef<HTMLDivElement>(null);
-  const say = (next: boolean | null) => send(() => ruleAction(siteId, answerId, next), null, () => toRow(here.current));
+  const { inside, keep } = usePlace(pending);
+  const say = (next: boolean | null) => send(() => ruleAction(siteId, answerId, next), moves ? t("decided") : null, keep);
   return (
-    <div ref={here} className="flex flex-wrap items-center gap-2">
-      {isUs !== true && <Button type="button" size="sm" variant="secondary" disabled={pending} aria-label={t("isUsIn", { about })} onClick={() => say(true)}>{t("isUs")}</Button>}
-      {isUs !== false && <Button type="button" size="sm" variant="secondary" disabled={pending} aria-label={t("isNotUsIn", { about })} onClick={() => say(false)}>{t("isNotUs")}</Button>}
-      {isUs !== null && <Button type="button" size="sm" variant="ghost" disabled={pending} aria-label={t("takeBackOf", { about })} onClick={() => say(null)}>{t("takeBack")}</Button>}
+    <div ref={inside} className="flex flex-wrap items-center gap-2">
+      {isUs !== true && <Button type="button" size="sm" variant="secondary" pending={pending} aria-label={t("isUsIn", { about })} onClick={() => say(true)}>{t("isUs")}</Button>}
+      {isUs !== false && <Button type="button" size="sm" variant="secondary" pending={pending} aria-label={t("isNotUsIn", { about })} onClick={() => say(false)}>{t("isNotUs")}</Button>}
+      {isUs !== null && <Button type="button" size="sm" variant="ghost" pending={pending} aria-label={t("takeBackOf", { about })} onClick={() => say(null)}>{t("takeBack")}</Button>}
     </div>
   );
 }
@@ -89,7 +110,7 @@ export function DomainType({ siteId, host, type }: { siteId: string; host: strin
   const { pending, send } = useCorrection();
   return (
     <div className="w-48">
-      <Select value={type ?? ""} disabled={pending} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && send(() => typeDomainAction(siteId, host, value), t("decided"))} />
+      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => typeDomainAction(siteId, host, value), t("decided"))} />
     </div>
   );
 }
@@ -134,7 +155,7 @@ export function DropLookalike({ siteId, kind, value }: { siteId: string; kind: "
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
   return (
-    <Button type="button" size="sm" variant="ghost" disabled={pending} aria-label={t("lookalikeDropOf", { value })} onClick={() => send(() => dropLookalikeAction(siteId, { kind, value }), t("lookalikeDropped"), () => document.getElementById("lookalikes")?.focus())}>
+    <Button type="button" size="sm" variant="ghost" pending={pending} aria-label={t("lookalikeDropOf", { value })} onClick={() => send(() => dropLookalikeAction(siteId, { kind, value }), t("lookalikeDropped"), () => document.getElementById("lookalikes")?.focus())}>
       {t("lookalikeDrop")}
     </Button>
   );

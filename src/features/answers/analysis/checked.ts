@@ -9,7 +9,7 @@ export type Statement = { type: StatementType; quote: string; value: string; pri
 export type CheckedReading = { refused: boolean; recommended: Recommended[]; treatment: Treatment; quote: string | null; statements: Statement[] };
 
 /** The words a reader sees, without the signs of markdown and the addresses of links. */
-export const plainOf = (markdown: string) => markdown.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`#|]+/g, " ");
+const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\([^)\s]{0,2000}[^)]{0,300}\)/g, "$1").replace(/[*_`#|]+/g, " ");
 
 /**
  * What stays of a reading: only what stands in the answer, with verdicts that the register or the listing bears out. The
@@ -19,8 +19,11 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
   const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
   const said = (quote: string) => inPlain(plainOf(quote)) || inText(quote);
   const recommended = read.recommended.filter(({ name, quote }, i, all) => loose(name) && said(name) && said(quote) && all.findIndex((one) => loose(one.name) === loose(name)) === i);
-  const statements = read.statements.flatMap(({ type, quote, value, price_of, register: number, verdict: proposed }): Statement[] => {
-    if (!value.trim() || !said(quote)) return [];
+  const statements = read.statements.flatMap(({ type, quote, value: short, price_of, register: number, verdict: proposed }): Statement[] => {
+    if (!short.trim() || !said(quote)) return [];
+    // A number that the words do not hold is the model's own: the words speak for themselves then.
+    const inQuote = numbersIn(quote);
+    const value = numbersIn(short).every((one) => inQuote.includes(one)) ? short : quote.slice(0, 200);
     const row = (number && register[number - 1]) || null;
     const priceOf = type === "price" ? (price_of ?? "firm") : null;
     const about = { type, quote, value, priceOf };
@@ -36,7 +39,7 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
     // The register may be the old one of the two: its sentence is not on the page any more, or the page did not open.
     if (!row.holds) return [{ ...about, factId: row.id, verdict: null, unchecked: "page_changed" }];
     // The same amount for another service is not a right answer.
-    if (type === "price" && row.subject && register.filter((one) => one.type === "price").length > 1 && !(row.subject.match(/[\p{L}\p{N}]{4,}/gu) ?? [row.subject]).some((word) => mentions(quote, word))) return [{ ...about, factId: row.id, verdict: null, unchecked: "other_service" }];
+    if (type === "price" && row.subject && !tells(quote, row, register)) return [{ ...about, factId: row.id, verdict: null, unchecked: "other_service" }];
     const known = new Set(numbersIn(`${row.value} ${row.subject ?? ""}`));
     return [{ ...about, factId: row.id, verdict: proposed === "correct" && !numbersIn(value).every((one) => known.has(one)) ? "stale" : proposed, unchecked: null }];
   });
@@ -44,6 +47,13 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
   // Without words of the answer that show it, what stays is what is certain: some statement about the firm, or nothing.
   const shown = treatment === "not_named" || said(quote);
   return { refused: read.refused, recommended, treatment: shown ? treatment : statements.some(({ verdict }) => verdict && verdict !== "collision") ? "described" : "not_named", quote: shown && treatment !== "not_named" ? quote : null, statements };
+}
+
+/** Whether the words name the service of this row by something that no other service with a price has in its name. */
+function tells(quote: string, row: RegisterRow, register: RegisterRow[]) {
+  const others = register.flatMap(({ type, subject }) => (type === "price" && subject && loose(subject) !== loose(row.subject!) ? [subject] : []));
+  const own = (row.subject!.match(/[\p{L}\p{N}]{4,}/gu) ?? [row.subject!]).filter((word) => !others.some((other) => mentions(other, word)));
+  return !others.length || (own.length > 0 && mentions(quote, ...own));
 }
 
 /** The website cannot tell what its reviews say: the listing can. */

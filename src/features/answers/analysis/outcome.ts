@@ -19,7 +19,7 @@ export type Firm = { names: Names; own: Own; /** Websites of others with a like 
  * `ours`: it speaks of our firm. `unknown`: it names the firm only to say that it knows nothing. `collision`: it speaks of
  * another firm of that name. `uncertain`: the name is there and nothing shows whose it is. `refused` and `unread` say nothing.
  */
-export type Standing = "ours" | "unknown" | "collision" | "uncertain" | "absent" | "refused" | "unread";
+type Standing = "ours" | "unknown" | "collision" | "uncertain" | "absent" | "refused" | "unread";
 export type Outcome = { standing: Standing; described: boolean; recommended: boolean; first: boolean; /** Among the firms it offers, from 1. */ place: number | null; /** One of our addresses is a source of the answer. */ cited: boolean; /** Our pages were found and not used. */ found: boolean; list: string[]; matches: Match[] };
 
 const LINKS = /https?:\/\/[^\s)>\]"]+/g;
@@ -46,9 +46,9 @@ export function outcomeOf({ text, businesses, sources, basket, reading, isUs }: 
   if (isUs === null && reading.treatment === "other_firm") return { ...nothing, standing: "collision" };
   if (isUs === null && !named) return { ...nothing, standing: matches.some(({ why }) => why === "not_us") ? "collision" : "absent" };
   if (reading.treatment === "unknown") return { ...nothing, standing: "unknown" };
-  const isShown = isUs || cited || found || businesses.some(({ url }) => url && isOwn(url, own)) || reading.verdicts.includes("correct") || names.context.some((words) => mentions(text, words));
+  const isShown = isUs || cited || found || businesses.some(({ url }) => url && isOwn(url, own)) || reading.verdicts.includes("correct") || mentions(text, ...names.context);
   if (!isShown) return { ...nothing, standing: "uncertain" };
-  return { ...said, standing: "ours", described: reading.treatment === "described", recommended: place >= 0, first: place === 0, place: place < 0 ? null : place + 1 };
+  return { ...said, standing: "ours", described: reading.treatment === "described" || (isUs === true && reading.treatment === "other_firm"), recommended: place >= 0, first: place === 0, place: place < 0 ? null : place + 1 };
 }
 
 /** An answer that names no source although it searched belongs to those that searched. */

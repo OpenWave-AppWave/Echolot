@@ -29,12 +29,12 @@ const lines = () => said.mock.calls.map(([line]) => String(line));
 it("[L.3] a model that reads too little is refused, with its agreement, where it differs and the cost", async () => {
   const before = await db.$count(modelCall);
   expect(await model("check", refuse)).toBe(2);
-  expect(await db.$count(modelCall)).toBe(before + 30);
+  expect(await db.$count(modelCall)).toBe(before + 33);
   expect(lines()[0]).toBe(`${MODEL.id}, instructions 1`);
-  expect(lines()).toContainEqual(expect.stringMatching(/^recommended: \d+ of 30 \(\d+%\), too low$/));
+  expect(lines()).toContainEqual(expect.stringMatching(/^recommended: \d+ of 33 \(\d+%\), too low$/));
   expect(lines()).toContainEqual(expect.stringMatching(/^facts: \d+ of \d+ \(\d+%\)/));
   expect(lines()).toContainEqual(expect.stringMatching(/^ {2}answer \d+: /));
-  expect(lines()).toContain("cost: 0.0369 USD");
+  expect(lines()).toContain("cost: 0.0406 USD");
   expect(lines().at(-1)).toMatch(/^do not use this model/);
 });
 

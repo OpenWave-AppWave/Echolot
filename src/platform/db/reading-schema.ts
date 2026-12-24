@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, numeric, pgTable, primaryKey, text, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid } from "drizzle-orm/pg-core";
 import { LOOKALIKE_KINDS, PRICE_OWNERS, type Recommended, SOURCE_TYPES, STATEMENT_TYPES, TREATMENTS, TYPED_BY, VERDICTS } from "./answer-kinds";
 import { answer } from "./answer-schema";
 import { instant, oneOf, user } from "./auth-schema";
@@ -132,22 +132,4 @@ export const mentionData = pgTable(
     at: instant("at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.runId, table.part] })],
-);
-
-/** How far apart the repetitions of point zero lie: a later change inside it is no change. Counted from one version of the readings. */
-export const runNoise = pgTable(
-  "run_noise",
-  {
-    runId: uuid("run_id").notNull().references(() => run.id, { onDelete: "cascade" }),
-    metric: text("metric").notNull(),
-    basis: text("basis").notNull(),
-    model: text("model").notNull(),
-    promptVersion: integer("prompt_version").notNull(),
-    /** Highest minus lowest share, 0 to 1. */
-    spread: numeric("spread").notNull(),
-    /** Answers behind the share of each repetition. */
-    answers: integer("answers").array().notNull(),
-    at: instant("at").defaultNow().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.runId, table.metric, table.basis] })],
 );

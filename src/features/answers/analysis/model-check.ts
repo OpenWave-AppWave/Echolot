@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { loose, numbersIn } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { modelCall } from "@/platform/db/schema";
@@ -35,13 +35,12 @@ export async function checkModel() {
   const { reading: model } = await current();
   const stop = new AbortController();
   const results: { label: Labelled; read: CheckedReading | null; problem: string | null }[] = [];
-  const calls: string[] = [];
+  const started = new Date();
   const left = [...LABELLED];
   const reader = async () => {
     for (let label = left.shift(); label; label = left.shift()) {
       try {
-        const { result, callId } = await ask(readingQuestion(label, FIRM, REGISTER), { siteId: null, signal: stop.signal });
-        calls.push(callId);
+        const { result } = await ask(readingQuestion(label, FIRM, REGISTER), { siteId: null, signal: stop.signal });
         results.push({ label, read: checked(result, label.text, REGISTER, LISTING), problem: null });
       } catch (error) {
         // An answer that cannot be read counts against the model. Anything else is no word about it.
@@ -56,7 +55,8 @@ export async function checkModel() {
   const ended = await Promise.allSettled(Array.from({ length: AT_ONCE }, reader));
   const failures = ended.flatMap((one) => (one.status === "rejected" ? [one.reason as unknown] : []));
   if (failures.length) throw failures.find((one) => one instanceof StepError) ?? failures[0];
-  const costs = calls.length ? await db.select({ cost: modelCall.cost }).from(modelCall).where(inArray(modelCall.id, calls)) : [];
+  // With those that gave no usable answer: they are paid too.
+  const costs = await db.select({ cost: modelCall.cost }).from(modelCall).where(and(isNull(modelCall.siteId), eq(modelCall.job, "read_answer"), gte(modelCall.createdAt, started)));
   const scores = JOBS.map((job) => {
     const all = results.map(({ label, read }) => agreement(label, read)[job]);
     const [agreed, of] = [all.reduce((sum, one) => sum + one.agreed, 0), all.reduce((sum, one) => sum + one.of, 0)];

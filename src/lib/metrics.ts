@@ -59,10 +59,13 @@ export const METRICS = {
   answers_noise: { unit: "points", source: "answers", rhythm: "cycle", minimum: 3 },
   /** Answers to buying questions that name a domain as their source. */
   domain_answers: { unit: "count", source: "answers", rhythm: "cycle" },
+  /** Of the answers above: those that name the firm. */
+  domain_named: { unit: "count", source: "answers", rhythm: "cycle" },
+  /** Answers whose assistant found one of our pages and did not use it. */
+  own_found: { unit: "count", source: "answers", rhythm: "cycle" },
   /** Answers in the provider's database that hold the words. Never added to our own measurement. */
   database_mentions: { unit: "count", source: "database", rhythm: "month" },
 } as const satisfies Record<string, Metric>;
-export type MetricName = keyof typeof METRICS;
 
 /** An amount as its provider charges it: a single call may cost a fraction of a cent. */
 export const usd = { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;

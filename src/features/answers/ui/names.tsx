@@ -45,7 +45,7 @@ export async function Names({ id, search, nextStep }: { id: string; search: Reco
                 <div className="grid content-start justify-items-start gap-2">
                   <Badge variant={one.outcome.standing === "ours" ? "success" : one.outcome.standing === "collision" ? "danger" : one.outcome.standing === "uncertain" ? "warning" : "neutral"}>{t(`analysis.standing.${one.outcome.standing}`)}</Badge>
                   {one.isUs !== null && <p className="text-xs text-muted-foreground">{t(one.isUs ? "analysis.ruledUs" : "analysis.ruledNotUs")}</p>}
-                  <Rule siteId={id} answerId={one.id} about={`${code(one.position)}, ${t(`answers.platform.${one.platform}`)}, ${t("analysis.answerNumber", { number: one.repetition })}`} isUs={one.isUs} />
+                  <Rule siteId={id} answerId={one.id} about={`${code(one.position)}, ${t(`answers.platform.${one.platform}`)}, ${t("analysis.answerNumber", { number: one.repetition })}`} isUs={one.isUs} moves />
                 </div>
               </li>
             ))}
@@ -84,7 +84,7 @@ function Found({ answer: { text, position, platform, repetition, outcome }, lang
           {at > AROUND && "…"}{whole.slice(Math.max(0, at - AROUND), at)}<strong className="font-medium underline underline-offset-4">{words}</strong>{whole.slice(at + words.length, at + words.length + AROUND)}{at + words.length + AROUND < whole.length && "…"}
         </p>
       ))}
-      {why.map((one) => <p key={one} className="text-text-secondary">{t(`analysis.why.${one}`)}</p>)}
+      {why.map((one) => <p key={one} className="text-text-secondary">{t(one === "named" && outcome.standing === "uncertain" ? "analysis.nameOnly" : `analysis.why.${one}`)}</p>)}
     </div>
   );
 }

@@ -28,10 +28,11 @@ const SOFT: Record<string, string> = { k: "c", g: "dz", r: "rz", t: "ci", d: "dz
 /** One word of a name with every form it may take in a sentence. */
 function wordForms(word: string) {
   const plain = folded(word);
-  const foreign = "(?:['’-][a-z]{1,4})?";
-  if (plain.length < 4 || !/^\p{L}+$/u.test(plain)) return `${plain}${foreign}`;
+  const foreign = "['’-][a-z]{1,4}";
+  if (plain.length < 4 || !/^\p{L}+$/u.test(plain)) return `${plain}(?:${foreign})?`;
   const stem = plain.replace(/[aeiouy]$/, "");
   const soft = SOFT[stem.at(-1)!];
+  // No two of these fit the same letters: a long name would otherwise be tried in every mix of them.
   return `(?:${[
     `${plain}${foreign}`,
     `${stem}(?:${ENDINGS})?`,
@@ -41,8 +42,10 @@ function wordForms(word: string) {
   ].join("|")})`;
 }
 const wordsIn = (name: string): string[] => normalized(name).match(/[\p{L}\p{N}]+/gu) ?? [];
+/** More words than a name has. What follows them changes nothing about whose name it is. */
+const WORDS = 8;
 function finder(name: string) {
-  const words = wordsIn(name);
+  const words = wordsIn(name).slice(0, WORDS);
   return words.length ? new RegExp(`(?<![\\p{L}\\p{N}])${words.map(wordForms).join("[^\\p{L}\\p{N}\\n]{0,3}")}(?![\\p{L}\\p{N}])`, "gu") : null;
 }
 const placesOf = (name: string, text: string) => {
@@ -51,15 +54,18 @@ const placesOf = (name: string, text: string) => {
 };
 
 /** Addresses hold names too, and naming a page is not naming the firm. */
-const ADDRESS = /\]\([^)\s]*\)?|\bhttps?:\/\/[^\s)>\]]+|\b(?:[\p{L}\p{N}-]+\.)+[a-z]{2,}(?:\/[^\s)>\]]*)?/giu;
+const ADDRESS = /\]\([^)\s]*\)?|\bhttps?:\/\/[^\s)>\]]+|\b(?:[\p{L}\p{N}-]{1,63}\.){1,10}[a-z]{2,20}(?:\/[^\s)>\]]*)?/giu;
 
 /** A capital or a figure inside a word is nothing an ordinary word has. */
 const isOwnWord = (word: string) => /\p{N}|\p{Ll}\p{Lu}|\p{Lu}{2}\p{Ll}/u.test(word);
 /** A name that is one word of the dictionary, for all that anybody can tell. */
 export const isOrdinary = (name: string) => wordsIn(name).length < 2 && !isOwnWord(name);
 const withoutAddresses = (text: string) => folded(text).replace(ADDRESS, (found) => " ".repeat(found.length));
-/** Whether the words stand in a text in any form of declension. */
-export const mentions = (text: string, words: string) => placesOf(words, withoutAddresses(normalized(text))).length > 0;
+/** Whether any of the words stand in a text, in any form of declension. */
+export function mentions(text: string, ...words: string[]) {
+  const plain = withoutAddresses(normalized(text));
+  return words.some((one) => placesOf(one, plain).length > 0);
+}
 
 export function detect(given: string, { names, context, notUs }: Names, /** The question or a source is about the firm already. */ isAbout = false): Match[] {
   const text = normalized(given);

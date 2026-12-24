@@ -37,7 +37,7 @@ describe("[O.5] whose name it is", () => {
   it("a collision clears everything, and a person has the last word both ways", () => {
     const other = { reading: reading(["Serwis Kowalski"], { treatment: "other_firm" as const }) };
     expect(outcome(other)).toMatchObject({ standing: "collision", described: false, recommended: false, first: false });
-    expect(outcome({ ...other, isUs: true })).toMatchObject({ standing: "ours", recommended: true, first: true });
+    expect(outcome({ ...other, isUs: true })).toMatchObject({ standing: "ours", described: true, recommended: true, first: true });
     expect(outcome({ isUs: false })).toMatchObject({ standing: "collision", recommended: false });
   });
   it("to say that nothing is known is not to describe", () => {
@@ -61,6 +61,8 @@ describe("[W5e] figures counted by hand", () => {
     expect(figure("answers_recommended", rows, "searched")).toEqual({ hits: 2, of: 3 });
     expect(figure("answers_first", rows, "searched")).toEqual({ hits: 0, of: 3 });
     expect(figure("buying_presence", rows, "memory")).toEqual({ hits: 0, of: 0 });
+    // Who refuses to answer had no occasion to name a source.
+    expect(figure("own_cited", rows, "searched")).toEqual({ hits: 0, of: 5 });
   });
   it("[O.6] a search that names no source belongs to the searched, memory stands apart", () => {
     const rows = [judged({ basis: "unnamed" }), judged({ basis: "memory" }), judged({ ...absent, basis: "memory" })];
@@ -103,7 +105,14 @@ describe("[R.14] noise of the repetitions", () => {
   it("a question that lacks one repetition is left out, and one that was asked once has no noise", () => {
     expect(noiseOf("buying_presence", [...three("a", [true, true, true]), ...three("b", [false, false, false]).slice(1)], "searched")).toEqual({ spread: 0, answers: [1, 1, 1] });
     expect(noiseOf("buying_presence", [judged({ questionId: "a" })], "searched")).toBeNull();
-    expect(isRepeated(three("a", [true, false, true]))).toBe(true);
-    expect(isRepeated(three("a", [true, false, true]).slice(1))).toBe(false);
+    expect(isRepeated("buying_presence", three("a", [true, false, true]))).toBe(true);
+    expect(isRepeated("buying_presence", three("a", [true, false, true]).slice(1))).toBe(false);
+    // An answer nobody can place is not one of the three.
+    const unclear = [...three("a", [true, true, true]).slice(1), judged({ text: "Serwis Kowalski.", reading: reading([]), questionId: "a" })];
+    expect([isRepeated("buying_presence", unclear), isRepeated("answers_vacant", unclear)]).toEqual([false, true]);
+  });
+  it("an answer from memory among the repetitions is no change of the searched ones", () => {
+    const mixed = [1, 2, 3].map((repetition) => judged({ ...absent, questionId: "b", repetition, basis: repetition === 1 ? "searched" : "memory" }));
+    expect(noiseOf("buying_presence", [...three("a", [true, true, true]), ...mixed], "searched")).toEqual({ spread: 0, answers: [1, 1, 1] });
   });
 });

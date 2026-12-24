@@ -16,7 +16,7 @@ export function questionsFor(platform: Platform, kind: RunKind, questions: Row[]
 
 type Record = Pick<typeof answer.$inferSelect, "platform" | "questionId" | "repetition" | "attempt" | "state" | "reason">;
 type Missing = Asked & { reason: string | null };
-type Coverage = { platform: Platform; asked: number; valid: number; none: number; missing: Missing[] };
+type Coverage = { platform: Platform; asked: number; valid: number; /** The questions Google shows no answer to, once for each time. */ none: string[]; missing: Missing[] };
 
 /**
  * What a run holds of what it was to ask. A question with no usable record is named with the reason, so that nobody takes
@@ -27,5 +27,5 @@ export function coverageOf(platform: Platform, kind: RunKind, questions: Row[], 
   const own = records.filter((one) => one.platform === platform);
   const last = asked.map((one) => ({ one, record: own.filter(({ questionId, repetition }) => questionId === one.id && repetition === one.repetition).sort((a, b) => b.attempt - a.attempt)[0] as Record | undefined }));
   const count = (state: AnswerState) => last.filter(({ record }) => record?.state === state).length;
-  return { platform, asked: asked.length, valid: count("valid"), none: count("none"), missing: last.filter(({ record }) => !record || record.state === "error").map(({ one, record }) => ({ ...one, reason: record?.reason ?? null })) };
+  return { platform, asked: asked.length, valid: count("valid"), none: last.flatMap(({ one, record }) => (record?.state === "none" ? [one.id] : [])), missing: last.filter(({ record }) => !record || record.state === "error").map(({ one, record }) => ({ ...one, reason: record?.reason ?? null })) };
 }

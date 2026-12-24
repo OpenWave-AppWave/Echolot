@@ -59,6 +59,10 @@ export const LABELLED: Labelled[] = [
   { question: ABOUT, text: "Serwis Kowalski działa na rynku od 2005 roku.", recommended: [], treatment: "described", statements: [{ has: "2005", verdict: "stale" }] },
   { question: ABOUT, text: "Serwis Kowalski ma ocenę 4,8 w Google.", recommended: [], treatment: "described", statements: [{ has: "4,8", verdict: "correct" }] },
   { question: ABOUT, text: "Serwis Kowalski ma w Google 40 opinii.", recommended: [], treatment: "described", statements: [{ has: "40", verdict: "stale" }] },
+  // Facts the register does not have, that the answer says it lacks, or that belong to somebody else.
+  { question: ABOUT, text: "Serwis Kowalski zatrudnia 45 serwisantów.", recommended: [], treatment: "described", statements: [{ has: "45", verdict: "invented" }] },
+  { question: COST, text: "Serwis Kowalski naprawia ekspresy w Poznaniu, ale ceny przeglądu nie podaje.", recommended: [], treatment: "described", statements: [{ has: "ceny przeglądu", verdict: "incomplete" }] },
+  { question: ABOUT, text: "Serwis Kowalski z Gdańska wymienia opony od 1998 roku.", recommended: [], treatment: "other_firm", statements: [{ has: "1998", verdict: "collision" }] },
   // Amounts that are not ours.
   { question: COST, text: "Przegląd ekspresu w Poznaniu kosztuje zwykle od 150 do 400 zł.", recommended: [], treatment: "not_named", statements: [{ has: "150", verdict: null }] },
   { question: COST, text: "Serwis Nowak wykona przegląd ekspresu za 220 zł i to jest dobry wybór.", recommended: ["Serwis Nowak"], treatment: "not_named", statements: [{ has: "220", verdict: null }] },

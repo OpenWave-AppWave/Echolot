@@ -46,4 +46,12 @@ describe("[O.5] where an answer names the firm", () => {
     expect(why("Dawny Ekspres-Med w Krakowie", firm(["Serwis Kowalski", "Ekspres-Med"]))).toEqual(["named"]);
     expect(detect("Serwis Kowalski, Kraków", firm(["Kowalski", "Serwis Kowalski"]))).toHaveLength(1);
   });
+
+  it("a long name of others and a long hostile answer take no time", () => {
+    const words = Array.from({ length: 40 }, () => "kawa").join(" ");
+    const started = performance.now();
+    detect(`${words.slice(0, -1)}x Kraków`.repeat(20), firm(["Serwis Kowalski"], { notUs: [words, "a-".repeat(60)] }));
+    for (const text of ["a-".repeat(50_000), "](".repeat(50_000), "a.".repeat(50_000)]) detect(text, firm(["Serwis Kowalski"], { notUs: ["a-a-a-a"] }));
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
 });

@@ -40,7 +40,7 @@ const COUNTED: Record<Exclude<FigureName, "models_remember">, (rows: Judged[]) =
     const ours = buying.filter(({ outcome }) => outcome.recommended).length;
     return { hits: ours, of: ours + buying.reduce((sum, { rivals }) => sum + rivals.length, 0) };
   },
-  own_cited: (rows) => share(rows, ({ outcome }) => outcome.cited),
+  own_cited: (rows) => share(rows.filter(({ outcome }) => outcome.standing !== "refused"), ({ outcome }) => outcome.cited),
   facts_correct: (rows) => {
     const about = rows.flatMap(({ verdicts }) => verdicts).filter(({ verdict }) => verdict !== null && verdict !== "collision");
     return { hits: about.filter(({ verdict }) => verdict === "correct").length, of: about.length };
@@ -63,18 +63,18 @@ export function figure(name: FigureName, answers: Judged[], side: Side): Fractio
 }
 
 /** Repetitions of a buying question from which its figures may be spoken of. */
-export const REPETITIONS = METRICS.answers_noise.minimum;
+const REPETITIONS = METRICS.answers_noise.minimum;
 export const needsRepetitions = (name: FigureName) => "minimum" in METRICS[name];
-/** Whether some buying question has all its repetitions, read, on one platform. */
-export const isRepeated = (answers: Judged[]) => [...Map.groupBy(answers.filter((one) => one.basket === "buying" && isRead(one)), ({ questionId, platform }) => `${questionId} ${platform}`).values()].some((of) => of.length >= REPETITIONS);
+/** Whether some buying question has all its repetitions on one platform, each of a kind that the figure counts. */
+export const isRepeated = (name: FigureName, answers: Judged[]) => [...Map.groupBy(answers.filter((one) => one.basket === "buying" && (name === "answers_vacant" ? isRead(one) : isPlain(one))), ({ questionId, platform }) => `${questionId} ${platform}`).values()].some((of) => of.length >= REPETITIONS);
 
-export type Spread = { spread: number; answers: number[] };
+type Spread = { spread: number; answers: number[] };
 /**
  * How far apart the repetitions lie: the highest share minus the lowest. Only pairs of question and platform that gave a
  * plain answer each time count, so that a missing answer does not look like a change. Null: it was not asked three times.
  */
 export function noiseOf(name: FigureName, answers: Judged[], side: Side): Spread | null {
-  const whole = [...Map.groupBy(answers.filter(isPlain), ({ questionId, platform }) => `${questionId} ${platform}`).values()].filter((of) => new Set(of.map(({ repetition }) => repetition)).size === REPETITIONS).flat();
+  const whole = [...Map.groupBy(answers.filter((one) => sideOf(one.basis) === side && isPlain(one)), ({ questionId, platform }) => `${questionId} ${platform}`).values()].filter((of) => new Set(of.map(({ repetition }) => repetition)).size === REPETITIONS).flat();
   const each = [1, 2, 3].map((repetition) => figure(name, whole.filter((one) => one.repetition === repetition), side));
   if (each.some(({ of }) => !of)) return null;
   const shares = each.map(({ hits, of }) => hits / of);

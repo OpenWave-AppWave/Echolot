@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runNoise, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProposal, siteSource, statementDecision, user } from "@/platform/db/schema";
+import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProposal, siteSource, statementDecision, user } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { runAgain, startRun } from "@/platform/runs/start-run";
@@ -54,7 +54,6 @@ async function fullSite(host: string) {
   await db.insert(answerRuling).values({ answerId: given.id, isUs: true, by });
   await db.insert(siteLookalike).values({ siteId, kind: "words", value: "Other", by });
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
-  await db.insert(runNoise).values({ runId: started.runId, metric: "own_cited", basis: "searched", ...version, spread: "0.5", answers: [1, 1, 1] });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });

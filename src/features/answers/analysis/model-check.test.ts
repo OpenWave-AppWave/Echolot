@@ -15,7 +15,7 @@ const perfect = ({ text, refused, recommended, treatment, statements }: Labelled
   our_firm: { treatment, quote: treatment === "not_named" ? "" : sentence(text, "Kowalsk") },
   statements: statements.map(({ has, verdict }) => {
     const quote = sentence(text, has);
-    const type = quote.includes("ocenę") ? "rating" : quote.includes("opinii") ? "reviews" : quote.includes("rynku od") || quote.includes("od 2011") ? "timeline" : quote.includes("ulicy") ? "address" : quote.includes("gwarancji") ? "number" : "price";
+    const type = quote.includes("ocenę") ? "rating" : quote.includes("opinii") ? "reviews" : quote.includes("rynku od") || quote.includes("od 2011") || quote.includes("1998") ? "timeline" : quote.includes("ulicy") ? "address" : quote.includes("gwarancji") || quote.includes("zatrudnia") ? "number" : "price";
     const register = REGISTER.findIndex((row) => row.type === type && (type !== "price" || quote.toLowerCase().includes(row.subject!.slice(0, 6).toLowerCase()))) + 1 || null;
     return { type, quote, value: has, price_of: type !== "price" ? null : verdict ? "firm" : "market", register, verdict: verdict ?? "correct" };
   }),
@@ -23,13 +23,13 @@ const perfect = ({ text, refused, recommended, treatment, statements }: Labelled
 const scoreOf = (label: Labelled, read: ReadByModel) => agreement(label, checked(read, label.text, REGISTER, LISTING));
 
 it("[L.3] the labels stand in their answers, and a model that reads like the person agrees on all of them", () => {
-  expect(LABELLED).toHaveLength(30);
+  expect(LABELLED).toHaveLength(33);
   for (const label of LABELLED) {
     for (const name of label.recommended) expect(loose(label.text)).toContain(loose(name));
     const score = scoreOf(label, perfect(label));
     for (const job of JOBS) expect([label.text, job, score[job].agreed]).toEqual([label.text, job, score[job].of]);
     // Every figure an answer gives is labelled, so that another one counts as a mistake.
-    if (!/Polecam trzy|\]\(/.test(label.text)) expect(label.statements.length > 0).toBe(numbersIn(label.text).length > 0);
+    if (!/Polecam trzy|\]\(/.test(label.text)) expect(label.statements.some(({ has }) => numbersIn(has).length)).toBe(numbersIn(label.text).length > 0);
   }
 });
 

@@ -48,18 +48,6 @@ CREATE TABLE "mention_data" (
 	CONSTRAINT "mention_data_run_id_part_pk" PRIMARY KEY("run_id","part")
 );
 --> statement-breakpoint
-CREATE TABLE "run_noise" (
-	"run_id" uuid NOT NULL,
-	"metric" text NOT NULL,
-	"basis" text NOT NULL,
-	"model" text NOT NULL,
-	"prompt_version" integer NOT NULL,
-	"spread" numeric NOT NULL,
-	"answers" integer[] NOT NULL,
-	"at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "run_noise_run_id_metric_basis_pk" PRIMARY KEY("run_id","metric","basis")
-);
---> statement-breakpoint
 CREATE TABLE "site_lookalike" (
 	"site_id" uuid NOT NULL,
 	"kind" text NOT NULL,
@@ -103,7 +91,6 @@ ALTER TABLE "answer_statement" ADD CONSTRAINT "answer_statement_reading_id_answe
 ALTER TABLE "answer_statement" ADD CONSTRAINT "answer_statement_fact_id_fact_id_fk" FOREIGN KEY ("fact_id") REFERENCES "public"."fact"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mention_data" ADD CONSTRAINT "mention_data_run_id_run_id_fk" FOREIGN KEY ("run_id") REFERENCES "public"."run"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "mention_data" ADD CONSTRAINT "mention_data_call_id_provider_call_id_fk" FOREIGN KEY ("call_id") REFERENCES "public"."provider_call"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "run_noise" ADD CONSTRAINT "run_noise_run_id_run_id_fk" FOREIGN KEY ("run_id") REFERENCES "public"."run"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_lookalike" ADD CONSTRAINT "site_lookalike_site_id_site_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."site"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_lookalike" ADD CONSTRAINT "site_lookalike_by_user_id_fk" FOREIGN KEY ("by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "source_domain" ADD CONSTRAINT "source_domain_member_id_user_id_fk" FOREIGN KEY ("member_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

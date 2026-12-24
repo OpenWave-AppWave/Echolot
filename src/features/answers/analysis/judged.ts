@@ -1,18 +1,18 @@
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import { isOwn, pageOf } from "@/lib/own-address";
-import { evened, loose } from "@/lib/text";
+import { evened, loose, numbersIn } from "@/lib/text";
 import type { PriceOwner, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answerRuling, answerSource, answerStatement, fact, pageReading, question, runNoise, site, statementDecision, user } from "@/platform/db/schema";
+import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, statementDecision, user } from "@/platform/db/schema";
 
 import { detect, isNamed } from "./detect";
-import { FIGURES, type Judged, noiseOf } from "./figures";
+import type { Judged } from "./figures";
 import { type Us, usOf } from "./material";
 import { outcomeOf } from "./outcome";
-import { choose, type Chosen, readingsOf } from "./versions";
+import { choose, type Chosen, lastMeasuring, readingsOf } from "./versions";
 
-/** The words of a statement in one form: a later reading that finds the same words finds the decision about them too. */
-export const statementKey = ({ type, quote }: { type: string; quote: string }) => `${type} ${loose(quote)}`;
+/** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
+export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
 
 export type StatementNow = {
   key: string;
@@ -51,13 +51,16 @@ export async function reportOf(siteId: string, runId: string): Promise<Report | 
   if (!answers.length) return { us, chosen, answers: [] };
   const ids = answers.map(({ id }) => id);
   const readings = chosen ? [...chosen.readings.values()] : [];
+  // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
+  const newest = await lastMeasuring(siteId);
+  const later = newest?.id === runId ? await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"), gt(run.createdAt, newest.createdAt))) : [];
   const [questions, sources, rulings, decisions, statements, titles] = await Promise.all([
     db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
     db.select().from(answerSource).where(inArray(answerSource.answerId, ids)).orderBy(asc(answerSource.position)),
     db.select().from(answerRuling).where(inArray(answerRuling.answerId, ids)),
     db.select({ decision: statementDecision, by: user.name }).from(statementDecision).innerJoin(user, eq(user.id, statementDecision.by)).where(inArray(statementDecision.answerId, ids)),
     readings.length ? db.select({ statement: answerStatement, known: { subject: fact.subject, value: fact.value } }).from(answerStatement).leftJoin(fact, eq(fact.id, answerStatement.factId)).where(inArray(answerStatement.readingId, readings.map(({ id }) => id))).orderBy(asc(answerStatement.position)) : [],
-    titlesIn([...new Set([runId, ...readings.map((one) => one.runId)])], home.displayUrl),
+    titlesIn([runId, ...later.map(({ id }) => id)], home.displayUrl),
   ]);
   const asked = new Map(questions.map((one) => [one.id, one]));
   const [sourcesBy, statementsBy] = [Map.groupBy(sources, ({ answerId }) => answerId), Map.groupBy(statements, ({ statement }) => statement.readingId)];
@@ -89,21 +92,6 @@ export async function reportOf(siteId: string, runId: string): Promise<Report | 
       };
     }),
   };
-}
-
-/** Counts how far apart the repetitions of a run lie and keeps it. Counted again when a person corrects what it rests on. */
-export async function keepNoise(siteId: string, runId: string) {
-  const report = await reportOf(siteId, runId);
-  if (!report?.chosen) return;
-  const { version } = report.chosen;
-  const rows = FIGURES.flatMap((metric) => (["searched", "memory"] as const).flatMap((basis) => {
-    const noise = noiseOf(metric, report.answers, basis);
-    return noise ? [{ runId, metric, basis, ...version, spread: `${noise.spread}`, answers: noise.answers }] : [];
-  }));
-  await db.transaction(async (tx) => {
-    await tx.delete(runNoise).where(eq(runNoise.runId, runId));
-    if (rows.length) await tx.insert(runNoise).values(rows);
-  });
 }
 
 /** Everything that is known about one answer, in the version its run is reported in. */

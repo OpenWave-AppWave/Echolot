@@ -43,20 +43,39 @@ describe("[R.7] what a model read is a proposal that code checks", () => {
     expect(one(two, { register: 2 })).toMatchObject({ verdict: "stale", factId: "price" });
   });
 
+  it("[W5c] a price is right only for its own service, whatever else the names of two services share", () => {
+    const rows = [{ id: "repair", type: "price", subject: "Naprawa ekspresu", value: "200 zł", holds: true }, { id: "check", type: "price", subject: "Przegląd ekspresu", value: "199 zł", holds: true }];
+    const one = checked(read({ statements: [statement({ quote: "przegląd kosztuje 200 zł" })] }), TEXT, rows, null).statements[0];
+    expect(one).toMatchObject({ verdict: null, unchecked: "other_service" });
+    const text = "Przegląd ekspresu kosztuje 200 zł.";
+    expect(checked(read({ statements: [statement({ quote: text })] }), text, rows, null).statements[0]).toMatchObject({ verdict: null, unchecked: "other_service" });
+    expect(checked(read({ statements: [statement({ quote: text, register: 2 })] }), text, rows, null).statements[0]).toMatchObject({ verdict: "stale", factId: "check" });
+    // The model says 199, the answer 200.
+    expect(checked(read({ statements: [statement({ quote: text, value: "199 zł", register: 2 })] }), text, rows, null).statements[0]).toMatchObject({ verdict: "stale", value: text });
+  });
+
   it("[X.1] a market range and another firm's price get no verdict", () => {
     for (const price_of of ["market", "other_firm"] as const) expect(verdictOf({ quote: "zwykle 150–400 zł", value: "150–400 zł", price_of })).toEqual([null]);
   });
 
   it("[X.2] rating and reviews are compared with the listing, not with the website", () => {
     const rating = { type: "rating" as const, quote: "ma ocenę 4,9", price_of: null, register: null, verdict: "invented" as const };
-    expect(verdictOf({ ...rating, value: "4,8" })).toEqual(["correct"]);
+    expect(verdictOf({ ...rating, value: "4,9" }, { rating: 4.9, votes: 12 })).toEqual(["correct"]);
     expect(verdictOf({ ...rating, value: "4,9" })).toEqual(["stale"]);
+    // A number the words do not hold is not taken from the model.
+    expect(verdictOf({ ...rating, value: "4,8" })).toEqual(["stale"]);
     const none = { ...rating, type: "reviews" as const, quote: "Nie znalazłem opinii o firmie Serwis Kowalski", value: "brak opinii" };
     expect(verdictOf(none)).toEqual(["incomplete"]);
     expect(verdictOf({ ...none, value: "0" })).toEqual(["incomplete"]);
     expect(verdictOf(none, { rating: null, votes: 0 })).toEqual(["correct"]);
     expect(verdictOf(none, null)).toEqual([null]);
   });
+});
+
+it("a long hostile answer is checked at once", () => {
+  const started = performance.now();
+  for (const text of ["[".repeat(100_000), "a-".repeat(50_000), "](".repeat(50_000)]) checked(read({ recommended: [{ name: "x", quote: "y" }] }), text, register, null);
+  expect(performance.now() - started).toBeLessThan(3000);
 });
 
 it("the answer is handed over as data, apart from the instructions", () => {
