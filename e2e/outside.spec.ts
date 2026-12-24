@@ -37,11 +37,11 @@ test("@screen:outside [W4b] [W4e] [W4.G] a trial says whether search engines hol
   await expect(page.getByTestId("first-pictures")).toHaveText("A first picture of the website is stored for 1 of 2 competitors.");
 
   // What was paid for is shown, as an estimate of the provider.
-  await expect(candidate.getByText(/^\w{3} 2026: \d+, \w{3} 2026: \d+/)).toBeVisible();
+  await expect(candidate.getByText(/^Nov 2026: \d+$/)).toBeVisible();
   await expect(candidate.getByText(/^good: \d+, neutral: \d+, bad: \d+$/)).toBeVisible();
 
   // By keyboard: a check opens with what differs and where from, and gives the focus back.
-  const check = candidate.getByRole("table", { name: "Checks" }).getByRole("link", { name: "Different details of the firm" });
+  const check = candidate.getByRole("table", { name: "Checks: Is the firm among those that assistants choose from?" }).getByRole("link", { name: "Different details of the firm" });
   await check.focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog");

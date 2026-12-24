@@ -6,7 +6,7 @@ import type { PageFacts } from "../page-facts";
 import type { ProbeFacts } from "../probe";
 import type { HostType } from "./page-kind";
 import type { Listed, Listing, readAds, readAnchors, readDomains, readGap, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, Result, Results, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
-import type { CitedFacts } from "./steps";
+import type { CitedFacts } from "./visits";
 import type { Titles } from "./titles";
 import { type Surroundings, usOf } from "./us";
 
@@ -69,7 +69,8 @@ export async function outsideOf(siteId: string, runId: string) {
   const phrases = part<{ phrases: string[] }>("google", "chosen")?.facts?.phrases ?? null;
   const [brand, brandService] = [part<Results>("google", "brand"), part<Results>("google", "brand_service")];
   const shown = [brand, brandService, ...rows.filter(({ kind }) => kind === "phrase").map((row) => about<Results>(row))].flatMap((got) => got?.facts?.organic ?? []);
-  const hosts = [...new Set(shown.map(({ host }) => host))];
+  const placed = rows.flatMap(({ facts }) => ["maps", "panel", "listings"].flatMap((key) => (facts[key] as { host: string | null }[] | null | undefined) ?? [])).flatMap(({ host }) => host ?? []);
+  const hosts = [...new Set([...shown.map(({ host }) => host), ...placed])];
   const callIds = [...new Set(rows.flatMap(({ callId }) => callId ?? []))];
   const [us, types, strangers, pages, calls] = await Promise.all([
     usOf(siteId),

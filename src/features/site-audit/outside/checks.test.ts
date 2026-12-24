@@ -136,6 +136,16 @@ describe("[W4b] [F2.2] places and kinds of pages", () => {
   it("a place is a range, and beyond the twentieth nobody looked", () => {
     expect([1, 3, 4, 10, 11, 20, 21, null].map(rangeOf)).toEqual(["1-3", "1-3", "4-10", "4-10", "11-20", "11-20", "beyond", "beyond"]);
   });
+  it("a site under a path of its language keeps its places on the map; under another path nobody can tell", () => {
+    const onMap = results(offers(), { maps: [{ title: "Wzór", host: "wzor.example", cid: null }] });
+    const under = (basePath: string) => {
+      const m = good({ businessType: "national_service", phrases: phrases(times(8, onMap)) });
+      return { ...m, us: { ...m.us, own: [{ host: "wzor.example", basePath }] } };
+    };
+    expect(second(under("/pl"))).toEqual({ verdict: "works", first: null });
+    expect(placesOn(under("/serwis")).every((one) => one.onMap === null)).toBe(true);
+    expect(second(under("/serwis")).verdict).toBeNull();
+  });
   it("a block that was not read is not said to be empty", () => {
     const [unread, unknownMap] = placesOn(good({ phrases: phrases([results(null), results(offers(), { maps: null })]) }));
     expect(unread).toMatchObject({ got: null, rank: null });
@@ -185,7 +195,12 @@ describe("[W4e] [F8.6] [F8.7] the listing", () => {
     expect(candidate(good(elsewhere)).listing_missing.state).toBe("maybe");
     expect(candidate(good({ ...elsewhere, firms: [{ id: "f", name: "Rywal", host: null, listing: part({ listing: listing({ city: "Krakow" }) }), ads: null, links: null, hasPicture: false }] })).listing_missing.state).toBe("wrong");
     // One with its own website is another firm.
-    expect(candidate(good({ own: listings(), named: listings(listing({ host: "inny.example", phone: null, street: "Krótka 1" })) })).listing_missing.state).toBe("wrong");
+    expect(candidate(good({ own: listings(), named: listings(listing({ host: "inny.example", phone: null, street: "Krótka 1" })), types: new Map([["inny.example", { type: "competitor", typedBy: "model" }]]) })).listing_missing.state).toBe("wrong");
+    expect(candidate(good({ own: listings(), named: listings(listing({ host: "inny.example", phone: null, street: "Krótka 1" })), strangers: new Set(["inny.example"]) })).listing_missing.state).toBe("wrong");
+    // Of a website that nobody has named the kind of, nobody knows whose it is.
+    expect(candidate(good({ own: listings(), named: listings(listing({ host: "umow-wizyte.example", phone: null, street: "Krótka 1" })) })).listing_missing.state).toBe("maybe");
+    // At our address it may lead to the website the firm had before.
+    expect(candidate(good({ own: listings(), named: listings(listing({ host: "dawny-wzor.example", phone: "999 888 777" })), types: new Map([["dawny-wzor.example", { type: "competitor", typedBy: "model" }]]) })).listing_missing.state).toBe("maybe");
   });
   it("two at one address are doubled, two at two addresses are branches", () => {
     const two = (more: Partial<Listing>) => candidate(good({ own: listings(listing(), listing({ id: "2", ...more })) })).listing_twice.state;

@@ -23,7 +23,7 @@ export function Verdict({ verdict, lead, testId, t }: { verdict: StageVerdict; l
 }
 
 /** What needs attention first; what is in order and what is only noted after a link. `all`: the value in the address that shows both. */
-export function Checks({ checks, id, list, all, isAll, address, where, verdict, help, t }: { checks: AnyCheck[]; id: string; list: string; all: string; isAll: boolean; address: (to: Record<string, string>) => string; /** The last column, when it says anything. */ where?: (check: AnyCheck) => string; verdict: StageVerdict; help: string; t: T }) {
+export function Checks({ checks, id, list, stage, all, isAll, address, where, verdict, help, t }: { checks: AnyCheck[]; id: string; list: string; /** The title of the stage, which tells its table and links from those of the others. */ stage: string; all: string; isAll: boolean; address: (to: Record<string, string>) => string; /** The last column, when it says anything. */ where?: (check: AnyCheck) => string; verdict: StageVerdict; help: string; t: T }) {
   const open = checks.filter(({ state }) => state === "wrong" || state === "maybe");
   const quiet = checks.filter(({ state }) => state === "good" || state === "note");
   const listed = isAll ? [...open, ...quiet] : open;
@@ -31,9 +31,9 @@ export function Checks({ checks, id, list, all, isAll, address, where, verdict, 
   return (
     <Panel variant="plain" headingLevel={3} title={<span id={list} tabIndex={-1}>{t("audit.checksTitle")}</span>} description={help}>
       <div className="grid min-w-0 gap-3">
-        {!open.length && verdict === "works" && <p className="text-sm">{t("audit.nothingWrong")}</p>}
+        {!open.length && quiet.length > 0 && <p className="text-sm">{t(verdict === "works" ? "audit.nothingWrong" : "audit.nothingFound")}</p>}
         {listed.length > 0 && (
-          <Table aria-label={t("audit.checksTitle")}>
+          <Table aria-label={`${t("audit.checksTitle")}: ${stage}`}>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{t("audit.check")}</TableHead>
@@ -58,6 +58,7 @@ export function Checks({ checks, id, list, all, isAll, address, where, verdict, 
         {quiet.length > 0 && (
           <Link href={`/sites/${id}${isAll ? "" : `?all=${all}`}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">
             {isAll ? t("audit.showLess") : t("audit.showAll", { count: quiet.length })}
+            <span className="sr-only">: {stage}</span>
           </Link>
         )}
       </div>

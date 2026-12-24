@@ -145,6 +145,15 @@ describe("[W4c] a title is held only against a page that is known", () => {
     const { said } = (await rowsOf(runId)).get("cited titles")!.facts as { said: { by: string; state: string }[] };
     expect(said.find(({ by }) => by === "chatgpt")).toMatchObject({ state });
   }, 60_000);
+  it("a page that is not studied, on a website that scripts fill in", async () => {
+    // Its HTML has a menu and a footer of more than twenty words, and the studied pages were seen to change with scripts.
+    const { runId } = await started("skrypt.example", { rivals: [], cited: [{ url: "https://skrypt.example/regulamin", title: "Serwis pralek" }] });
+    await go(runId);
+    const rows = await rowsOf(runId);
+    expect(rows.get("cited https://skrypt.example/regulamin")).toMatchObject({ statusCode: 200 });
+    const { said } = rows.get("cited titles")!.facts as { said: { by: string; state: string }[] };
+    expect(said.find(({ by }) => by === "chatgpt")).toMatchObject({ state: "unknown" });
+  }, 60_000);
   it("a page whose text comes with a script", async () => {
     const { runId } = await started("skrypt.example", { rivals: [], cited: [{ url: "https://skrypt.example/oferta/logo", title: "Identyfikacja wizualna" }] });
     await go(runId);

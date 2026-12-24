@@ -17,16 +17,19 @@ describe("[W4e] two contacts of one firm", () => {
 });
 
 describe("[W4e] which listing is ours", () => {
-  it("one with our website, phone or address, and never one with our name only", () => {
+  it("one with our website or phone, or our very name at our address, and never one with our name only", () => {
     expect(isOurs(listing({ host: "kowalski.example" }), us)).toBe(true);
     expect(isOurs(listing({ phone: "123456789" }), us)).toBe(true);
-    expect(isOurs(listing({ street: "ul. Długa 5", city: "Kraków" }), us)).toBe(true);
-    expect(isOurs(listing({ street: "ul. Długa 5", city: "Warszawa" }), us)).toBe(false);
-    expect(isOurs(listing({ street: "ul. Długa 5", city: "Krakow" }), us)).toBe(true);
+    expect(isOurs(listing({ title: "Serwis Kowalski", street: "ul. Długa 5", city: "Kraków" }), us)).toBe(true);
+    expect(isOurs(listing({ title: "Serwis Kowalski", street: "ul. Długa 5", city: "Warszawa" }), us)).toBe(false);
+    expect(isOurs(listing({ title: "Serwis Kowalski", street: "ul. Długa 5", city: "Krakow" }), us)).toBe(true);
     // A neighbour under the same number, and our own listing with an old phone.
     expect(isOurs(listing({ title: "Kowalski Meble", street: "Długa 5", city: "Kraków", host: "meble.example" }), us)).toBe(false);
     expect(isOurs(listing({ title: "Kowalski Meble", street: "Długa 5", city: "Kraków", phone: "999 888 777" }), us)).toBe(false);
     expect(isOurs(listing({ title: "Serwis Kowalski", street: "Długa 5", city: "Kraków", phone: "999 888 777", host: "facebook.com" }), us)).toBe(true);
+    // Without a phone to compare, only our exact name at our address is ours.
+    expect(isOurs(listing({ title: "Kowalski Meble", street: "Długa 5", city: "Kraków" }), { ...us, phones: [] })).toBe(false);
+    expect(isOurs(listing({ host: "kowalski.example" }), { ...us, own: [{ host: "kowalski.example", basePath: "/pl" }] })).toBe(true);
     // On a shared host the host alone says nothing.
     expect(isOurs(listing({ host: "kowalski.example" }), { ...us, own: [{ host: "kowalski.example", basePath: "/serwis" }] })).toBe(false);
     expect(isOurs(listing({ title: "Serwis Kowalski" }), us)).toBe(false);

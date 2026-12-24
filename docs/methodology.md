@@ -89,6 +89,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   three show nothing of it is it called missing. The number of results that Google gives is an estimate and proves nothing.
 - Titles shown by Google and by assistants are compared with the pages as they are now. A title is old only when it holds a
   word that stands nowhere on the page any more. A title that Google made of words from the page is no flaw.
+  Where a script fills in the page, or the page was first read after the title was, there is no verdict on it.
 - Every own page that assistants cite is opened once, up to 100. One that is gone (404 or 410) is a finding.
 - Bing read through a data provider is noted and concludes nothing. Until Bing Webmaster Tools are connected, this stage is
   never said to work.
@@ -104,8 +105,9 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   websites that code cannot place, and a person can correct it.
 - The median of reviews counts other listings of the same category within 20 km and in the same city, at least 5 of them,
   and only when all of them could be read.
-- A listing is the firm's own when it leads to its website, has its phone or stands at its address. The same name alone is
-  never enough. A listing is called missing only when the live results show none either.
+- A listing is the firm's own when it leads to its website, has its phone, or has its exact name at its address. The same
+  name alone is never enough. A listing is called missing only when the live results show none either and nothing with a
+  similar name could be the firm's.
 - Figures from the provider's databases are called estimates. When a database does not know a website, the page says so
   and shows no zero.
 - Links count by domain, without those that pass no weight on and those that look like spam. They change no verdict, so

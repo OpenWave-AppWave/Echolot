@@ -1001,7 +1001,7 @@
       "what": "Rozmiar kodu HTML przed spakowaniem. Google czyta pierwsze 2 MB."
     },
     "phrases_high": {
-      "name": "Frazy z wysokim miejscem",
+      "name": "Frazy w pierwszej piątce albo na mapie",
       "what": "Ile z wybranych fraz pokazuje firmę w pierwszej piątce Google albo na mapie."
     },
     "listing_reviews": {
@@ -1763,7 +1763,7 @@
     "wholeSite": "cała strona",
     "onPages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
     "nothingWrong": "Żadne sprawdzenie nie znalazło nic do poprawy.",
-    "showAll": "Pokaż też sprawdzenia bez uwag: {count}",
+    "showAll": "Pokaż pozostałe sprawdzenia: {count}",
     "showLess": "Pokaż tylko to, co wymaga uwagi",
     "pagesTitle": "Podstrony",
     "pagesHelp": "Ile słów widzi bot, który nie uruchamia JavaScriptu, a ile przeglądarka.",
@@ -2102,7 +2102,7 @@
       },
       "bing_current": {
         "name": "Strona w Bing",
-        "what": "Bing karmi część asystentów. Wiarygodnie pokaże to dopiero Bing Webmaster Tools, dlatego bez niego ten etap nie dostanie oceny „Działa”."
+        "what": "Część asystentów korzysta z Binga. Wiarygodnie pokaże to dopiero Bing Webmaster Tools, dlatego bez niego ten etap nie dostanie oceny „Działa”."
       },
       "bing_seen": {
         "name": "Odczyt z Bing",
@@ -2114,11 +2114,11 @@
       },
       "page_type_mismatch": {
         "name": "Rodzaj podstrony, którego szuka Google",
-        "what": "Dla tych fraz pierwsza dziesiątka to głównie strony innego rodzaju niż nasze. Sama oferta tam nie wejdzie: potrzebna jest podstrona tego rodzaju albo obecność w tych rankingach i katalogach."
+        "what": "Dla tych fraz pierwsza dziesiątka to głównie strony innego rodzaju niż na tej stronie. Sama oferta tam nie wejdzie: potrzebna jest podstrona tego rodzaju albo obecność w tych rankingach i katalogach."
       },
       "listing_missing": {
         "name": "Wizytówka firmy",
-        "what": "Bez wizytówki firma nie trafi na mapę, a z mapy asystenci biorą firmy lokalne. Załóż ją w Profilu Firmy w Google. Wizytówki innej firmy o tej samej nazwie nie bierzemy za naszą."
+        "what": "Bez wizytówki firma nie trafi na mapę, a z mapy asystenci biorą firmy lokalne. Załóż ją w Profilu Firmy w Google. Wizytówki innej firmy o tej samej nazwie Echolot nie bierze za tę."
       },
       "listing_twice": {
         "name": "Podwójna wizytówka",
@@ -2162,11 +2162,11 @@
       },
       "links": {
         "name": "Linki z innych stron",
-        "what": "Liczymy domeny, których link przekazuje wartość i które nie wyglądają na spam. To informacja: nie zmienia oceny etapu."
+        "what": "Liczymy domeny, których link przekazuje wartość i które nie wyglądają na spam. To informacja: nie zmienia oceny etapu, więc konta z modułem linków i bez niego da się porównać."
       },
       "link_places": {
         "name": "Miejsca, które linkują do konkurentów",
-        "what": "Te strony linkują do co najmniej dwóch konkurentów, a do nas nie. Posłużą do planu linków, nie są osobnym zadaniem."
+        "what": "Te strony linkują do co najmniej dwóch konkurentów, a do tej strony nie. Posłużą do planu linków, nie są osobnym zadaniem."
       }
     },
     "passed": "Nie znaleźliśmy tego problemu. Czego szukaliśmy:",
@@ -2192,7 +2192,7 @@
         "works": "Google i Bing pokazują dzisiejsze tytuły.",
         "partial": "Wyszukiwarki znają stronę, ale nie wszystko się zgadza. Zacznij od: „{first}”.",
         "gap": "Google nie pokazał tej strony ani po adresie, ani po nazwie firmy.",
-        "needs_access": "Google pokazuje dzisiejszą stronę. Bing karmi część asystentów, a jego stan widać dopiero w Bing Webmaster Tools."
+        "needs_access": "Google pokazuje dzisiejszą stronę. Część asystentów korzysta jednak z Binga, a jego stan widać dopiero w Bing Webmaster Tools."
       },
       "always": {
         "unseen": "Podstrony, których Google nie pokazał w tym odczycie. To nie dowodzi, że ich nie zna.",
@@ -2206,7 +2206,7 @@
         "partial": "Firmę widać, ale coś ją osłabia. Zacznij od: „{first}”.",
         "gap": "Firmy nie widać tam, gdzie klienci szukają takich usług. Główna przeszkoda: „{first}”."
       },
-      "readOf": "Przeczytano {read} z {all}. Poniżej 8 nie ma oceny.",
+      "readOf": "Przeczytano {read} z {all}.",
       "median": "Mediana {median}, policzona z {count, plural, one {# innej wizytówki} other {# innych wizytówek}} w okolicy.",
       "medianPart": "Mediana nieznana: wizytówek jest więcej, niż udało się przeczytać.",
       "medianFew": "Mediana nieznana. Innych wizytówek z liczbą opinii: {count}, a potrzeba 5.",
@@ -2216,9 +2216,9 @@
       "inactive": "Nieaktywne na tym koncie DataForSEO.",
       "always": {
         "listing": "Wpisy, zdjęcia, usługi z cenami, daty opinii i odpowiedzi w wizytówce.",
-        "profiles": "Profile firmy, których nie pokazał Google po jej nazwie.",
-        "links": "Linki nie zmieniają oceny etapu, więc wyniki kont z modułem linków i bez niego da się porównać."
-      }
+        "profiles": "Profile firmy, których nie pokazał Google po jej nazwie."
+      },
+      "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}."
     },
     "outsideHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć, z czego wynika.",
     "of": "{count} z {all}",
@@ -2238,7 +2238,7 @@
       "mixed": "różne strony",
       "about": "Google na telefonie, {when}",
       "unread": "Tej frazy nie udało się przeczytać.",
-      "ourPage": "Nasza podstrona w wynikach",
+      "ourPage": "Podstrona tej firmy w wynikach",
       "inMap": "Firmy na mapie",
       "noOverview": "Google nie pokazał AI Overview.",
       "noSources": "AI Overview jest, ale bez źródeł.",
@@ -2247,7 +2247,9 @@
       "firstHelp": "Rodzaj strony można poprawić. Zmiana obowiązuje dla całej domeny, także w innych stronach.",
       "ours": "ta strona",
       "rival": "konkurent",
-      "unknownKind": "rodzaj nieznany"
+      "unknownKind": "rodzaj nieznany",
+      "noSourcesShort": "bez źródeł",
+      "domainKind": "Rodzaj całej domeny"
     },
     "range": {
       "1-3": "1–3",
@@ -2281,7 +2283,7 @@
     },
     "estimates": {
       "title": "Szacunki, linki i wzmianki",
-      "help": "Liczby z baz DataForSEO, nie z naszego pomiaru.",
+      "help": "Liczby z baz DataForSEO, nie z pomiaru Echolota.",
       "ranges": "Frazy w Google",
       "rangesValue": "miejsca 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
       "traffic": "Wejścia z Google w ostatnim miesiącu z danymi",
@@ -2303,6 +2305,7 @@
     "evidenceAsked": "O co pytaliśmy",
     "evidenceDevice": "Urządzenie",
     "mobile": "telefon",
-    "desktop": "komputer"
+    "desktop": "komputer",
+    "nothingFound": "Wśród wykonanych sprawdzeń nic nie wymaga poprawy."
   }
 }

@@ -11,7 +11,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { CANDIDATE_CODES, INDEX_CODES, OPENED_BY, OUTSIDE_SETTLED_BY } from "../codes";
-import { kindIn, mainKind, type Place, placesOn, rangeOf, reviewsOf } from "../outside/checks";
+import { FEWEST_PHRASES, kindIn, mainKind, type Place, placesOn, rangeOf, reviewsOf } from "../outside/checks";
 import type { Outside } from "../outside/material";
 import { outsideNow } from "../outside/stage";
 import { CheckSheet } from "./check-sheet";
@@ -53,7 +53,7 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
             <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t("audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
           </div>
         </Panel>
-        <Checks checks={index.checks} id={id} list="index-checks" all="index" isAll={shown.all === "index"} address={address} verdict={index.verdict} help={t("audit.outsideHelp")} t={t} />
+        <Checks checks={index.checks} id={id} list="index-checks" stage={t("audit.index.title")} all="index" isAll={shown.all === "index"} address={address} verdict={index.verdict} help={t("audit.outsideHelp")} t={t} />
         <NotChecked checks={index.checks} address={address} always={[t("audit.index.always.unseen"), ...(outside.cited?.facts?.isCapped ? [t("audit.index.always.capped")] : [])]} missing={missing} testId="index-not-checked" t={t} />
       </div>
       <div className="grid min-w-0 gap-10" data-testid="candidate-stage">
@@ -66,8 +66,8 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
         <Phrases outside={outside} places={places} address={address} t={t} format={format} />
         <Listing outside={outside} t={t} format={format} />
         <Estimates now={now} t={t} format={format} />
-        <Checks checks={candidate.checks} id={id} list="candidate-checks" all="candidate" isAll={shown.all === "candidate"} address={address} verdict={candidate.verdict} help={t("audit.outsideHelp")} t={t} />
-        <NotChecked checks={candidate.checks} address={address} always={(["listing", "profiles", "links"] as const).map((key) => t(`audit.candidate.always.${key}`))} missing={missing} testId="candidate-not-checked" t={t} />
+        <Checks checks={candidate.checks} id={id} list="candidate-checks" stage={t("audit.candidate.title")} all="candidate" isAll={shown.all === "candidate"} address={address} verdict={candidate.verdict} help={t("audit.outsideHelp")} t={t} />
+        <NotChecked checks={candidate.checks} address={address} always={(["listing", "profiles"] as const).map((key) => t(`audit.candidate.always.${key}`))} missing={missing} testId="candidate-not-checked" t={t} />
       </div>
       {check && (
         <AddressSheet key={check.code} id={check.code} list={list} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
@@ -93,7 +93,7 @@ function Headline({ now: { outside, candidate }, places, t, format }: { now: Now
   const isInactive = candidate.checks.find(({ code }) => code === "links")!.state === "access";
   return (
     <FigureRow className="mt-6">
-      <Figure label={t("metrics.phrases_high.name")} value={read ? t("audit.of", { count: places.filter(({ isHit }) => isHit).length, all: places.length }) : null} note={read ? t("audit.candidate.readOf", { read, all: places.length }) : t("audit.noData")} />
+      <Figure label={t("metrics.phrases_high.name")} value={read ? t("audit.of", { count: places.filter(({ isHit }) => isHit).length, all: places.length }) : null} note={read ? t(read < FEWEST_PHRASES ? "audit.candidate.readFew" : "audit.candidate.readOf", { read, all: places.length, fewest: FEWEST_PHRASES }) : t("audit.noData")} />
       <Figure label={t("metrics.listing_reviews.name")} value={listing?.reviews == null ? null : format.number(listing.reviews)} note={!listing ? t("audit.noData") : median !== null ? t("audit.candidate.median", { median: format.number(median), count: counted }) : around && !around.isWhole ? t("audit.candidate.medianPart") : around ? t("audit.candidate.medianFew", { count: counted }) : t("audit.candidate.medianNone")} />
       <Figure label={t("metrics.phrases_estimated.name")} value={rank?.facts?.rank ? format.number(rank.facts.rank.first10) : null} note={rank?.facts ? (rank.facts.rank ? t("audit.candidate.estimate", { when: day(rank.at) }) : t("audit.candidate.unknownToLabs")) : t("audit.noData")} />
       <Figure label={t("metrics.linking_domains.name")} value={clean?.facts && !clean.isEmpty ? (clean.facts.isWhole ? format.number(clean.facts.domains) : t("audit.atLeast", { count: clean.facts.domains })) : null} note={isInactive ? t("audit.candidate.inactive") : clean?.facts ? day(clean.at) : t("audit.noData")} />
@@ -131,7 +131,7 @@ function Phrases({ outside, places, address, t, format }: { outside: Outside; pl
                   </TableCell>
                   <TableCell className="whitespace-normal">{one.got ? t(`audit.range.${rangeOf(one.rank)}`) : t("audit.noData")}</TableCell>
                   <TableCell className="hidden @md:table-cell">{known(one.onMap)}</TableCell>
-                  <TableCell className="hidden whitespace-normal @xl:table-cell">{one.got?.overview ? (one.got.sources.some(({ host }) => outside.us.own.some((own) => own.host === host)) ? t("audit.phrase.overviewOurs") : t("audit.phrase.overviewOthers", { count: new Set(one.got.sources.map(({ host }) => host)).size })) : known(one.got?.overview)}</TableCell>
+                  <TableCell className="hidden whitespace-normal @xl:table-cell">{one.got?.overview ? (!one.got.sources.length ? t("audit.phrase.noSourcesShort") : one.got.sources.some(({ host }) => outside.us.own.some((own) => own.host === host)) ? t("audit.phrase.overviewOurs") : t("audit.phrase.overviewOthers", { count: new Set(one.got.sources.map(({ host }) => host)).size })) : known(one.got?.overview)}</TableCell>
                   <TableCell className="hidden whitespace-normal @2xl:table-cell">{kind ? t(`audit.resultKinds.${kind}`) : one.got ? t("audit.phrase.mixed") : t("audit.noData")}</TableCell>
                 </TableRow>
               );
@@ -148,6 +148,7 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, 
   const { language, host: ours } = outside.us.site;
   const names = (list: { title: string | null; host?: string | null }[] | null) => (list === null ? t("audit.noData") : list.length ? list.map(({ title, host }) => title ?? host).filter(Boolean).join(", ") : t("audit.nothing"));
   const newTab = t("register.newTab");
+  const { kind } = mainKind(outside, got);
   return (
     <>
       <Facts
@@ -155,6 +156,7 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, 
           { key: "place", label: t("audit.phrase.place"), value: t(`audit.range.${rangeOf(rank)}`) },
           { key: "map", label: t("audit.phrase.map"), value: onMap === null ? t("audit.noData") : t(onMap ? "audit.gate.yes" : "audit.gate.no") },
           ...(page ? [{ key: "page", label: t("audit.phrase.ourPage"), value: page, wide: true }] : []),
+          { key: "main", label: t("audit.phrase.main"), value: kind ? t(`audit.resultKinds.${kind}`) : t("audit.phrase.mixed"), wide: true },
           { key: "maps", label: t("audit.phrase.inMap"), value: <span lang={language ?? undefined}>{names(got.maps)}</span>, wide: true },
         ]}
       />
@@ -176,7 +178,12 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, typeControl, 
               <li key={`${one.url} ${i}`} className="grid gap-2 border-b border-border py-3 text-sm">
                 <span className="[overflow-wrap:anywhere]"><span className="tabular-nums">{one.rank}.</span> <LinkChip href={one.url} newTab={newTab}>{one.title ?? one.host}</LinkChip></span>
                 <span className="text-text-secondary">{[one.host, isOurs ? t("audit.phrase.ours") : isRival ? t("audit.phrase.rival") : kind ? t(`audit.resultKinds.${kind}`) : t("audit.phrase.unknownKind")].join(", ")}</span>
-                {!isOurs && !isRival && typeControl(one.host, outside.types.get(one.host)?.type ?? null)}
+                {!isOurs && !isRival && (
+                  <span className="grid gap-1">
+                    <span className="text-xs text-muted-foreground" aria-hidden="true">{t("audit.phrase.domainKind")}</span>
+                    {typeControl(one.host, outside.types.get(one.host)?.type ?? null)}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -233,7 +240,10 @@ function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t:
   const count = (got: Outside["gained"]) => (!got?.facts || (!isKnown && got.isEmpty) ? noData : got.facts.isWhole ? number(got.facts.domains) : t("audit.atLeast", { count: got.facts.domains }));
   const month = (one: string) => format.dateTime(new Date(`${one}-15T12:00:00Z`), { month: "short", year: "numeric", timeZone: "UTC" });
   const day = (iso: string) => format.dateTime(new Date(`${iso}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
-  const each = (rows: { host: string; value: number | null }[] | undefined) => (!rows?.length ? noData : [...rows].sort((a, b) => Number(b.host === ours) - Number(a.host === ours)).map(({ host, value }) => `${host}: ${number(value)}`).join(", "));
+  const lines = (all: string[], lang?: string) => <ul className="grid gap-1 [overflow-wrap:anywhere]" lang={lang}>{all.map((one, i) => <li key={`${one} ${i}`}>{one}</li>)}</ul>;
+  // The running month is not over, and beside the whole ones it would look like a drop.
+  const months = (m.trend?.facts?.months ?? []).filter(({ month: one }) => one < m.trend!.at.toISOString().slice(0, 7)).slice(-6);
+  const each = (rows: { host: string; value: number | null }[] | undefined) => (!rows?.length ? noData : lines([...rows].sort((a, b) => Number(b.host === ours) - Number(a.host === ours)).map(({ host, value }) => `${host}: ${number(value)}`)));
   const rank = m.rank?.facts?.rank;
   const mentions = m.mentions?.facts;
   const tone = mentions?.count ? mentions.tone : null;
@@ -244,12 +254,12 @@ function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t:
         <Facts
           items={[
             { key: "ranges", label: t("audit.estimates.ranges"), value: rank ? t("audit.estimates.rangesValue", { first3: rank.first3, first10: rank.first10, to20: rank.to20 }) : m.rank?.facts ? t("audit.candidate.unknownToLabs") : noData, wide: true },
-            { key: "strongest", label: t("audit.estimates.strongest"), value: m.strongest?.facts?.pages.length ? m.strongest.facts.pages.slice(0, 3).map(({ url, first10 }) => `${url}: ${number(first10)}`).join(", ") : noData, wide: true },
+            { key: "strongest", label: t("audit.estimates.strongest"), value: m.strongest?.facts?.pages.length ? lines(m.strongest.facts.pages.slice(0, 3).map(({ url, first10 }) => `${url}: ${number(first10)}`)) : noData, wide: true },
             { key: "traffic", label: t("audit.estimates.traffic"), value: each(m.traffic?.facts?.sites.map(({ host, months }) => ({ host, value: months.at(-1)?.visits ?? null }))), wide: true },
             { key: "mentions", label: t("metrics.brand_mentions.name"), value: mentions?.count ? number(mentions.count) : m.mentions?.facts ? t("audit.estimates.noMentions") : noData },
             { key: "tone", label: t("audit.estimates.tone"), value: tone && tone.positive !== null && tone.negative !== null && tone.neutral !== null ? t("audit.estimates.toneValue", { positive: tone.positive, neutral: tone.neutral, negative: tone.negative }) : noData },
-            { key: "trend", label: t("audit.estimates.trend"), value: m.trend?.facts?.months.length ? m.trend.facts.months.slice(-6).map(({ month: one, count: many }) => `${month(one)}: ${number(many)}`).join(", ") : noData, wide: true },
-            ...m.films.map(({ service, got }) => ({ key: `films ${service}`, label: t("audit.estimates.films", { service }), value: got.facts?.films.length ? <span lang={m.us.language}>{got.facts.films.slice(0, 3).map(({ title, channel }) => [title, channel].filter(Boolean).join(", ")).join("; ")}</span> : got.facts ? t("audit.nothing") : noData, wide: true })),
+            { key: "trend", label: t("audit.estimates.trend"), value: months.length ? lines(months.map(({ month: one, count: many }) => `${month(one)}: ${number(many)}`)) : noData, wide: true },
+            ...m.films.map(({ service, got }) => ({ key: `films ${service}`, label: t("audit.estimates.films", { service }), value: got.facts?.films.length ? lines(got.facts.films.slice(0, 3).map(({ title, channel }) => [title, channel].filter(Boolean).join(", ")), m.us.language) : got.facts ? t("audit.nothing") : noData, wide: true })),
             ...(isInactive ? [{ key: "links", label: t("audit.estimates.links"), value: t("audit.candidate.inactive") }] : [
               { key: "gained", label: t("audit.estimates.gained", { since: m.gained?.facts ? day(m.gained.facts.since) : "" }), value: count(m.gained) },
               { key: "lost", label: t("audit.estimates.lost", { since: m.lost?.facts ? day(m.lost.facts.since) : "" }), value: count(m.lost) },

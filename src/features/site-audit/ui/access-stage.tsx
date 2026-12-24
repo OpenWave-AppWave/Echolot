@@ -63,7 +63,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
           <Facts items={(["enters", "opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.gate.met" : "audit.gate.unmet") }))} />
         </div>
       </Panel>
-      <Checks checks={checks} id={id} list={LIST} all="1" isAll={isAll} address={address} where={(one) => (one.routes.length ? t("audit.onPages", { count: one.routes.length }) : t("audit.wholeSite"))} verdict={verdict} help={t("audit.checksHelp")} t={t} />
+      <Checks checks={checks} id={id} list={LIST} stage={t("audit.title")} all="1" isAll={isAll} address={address} where={(one) => (one.routes.length ? t("audit.onPages", { count: one.routes.length }) : t("audit.wholeSite"))} verdict={verdict} help={t("audit.checksHelp")} t={t} />
       <Panel variant="plain" headingLevel={3} title={t("audit.pagesTitle")} description={t("audit.pagesHelp")}>
         <Table aria-label={t("audit.pagesTitle")}>
           <TableHeader>

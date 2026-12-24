@@ -69,7 +69,7 @@ export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdic
 }
 
 /** Whether a place on the map or in the panel is ours, by what the live results tell of it. */
-const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us) || (!!cid && ids.has(cid));
+const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us) === true || (!!cid && ids.has(cid));
 const idsOf = (listings: Listing[]) => new Set(listings.flatMap(({ id }) => id ?? []));
 export const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
 
@@ -81,7 +81,7 @@ export function placesOn(m: Outside): Place[] {
     // Without the ordinary results the reading says nothing about our place.
     const read = got?.facts?.organic ? got.facts : null;
     const own = ownIn(m, got);
-    const onMap = read?.maps ? read.maps.some(isPlace) : null;
+    const onMap = read?.maps ? read.maps.some(isPlace) || (read.maps.some(({ host }) => leadsToUs(host, m.us) === null) ? null : false) : null;
     const rank = own?.rank ?? null;
     return { phrase, got: read, at: got?.at ?? null, rawId: got?.rawId ?? null, rank, page: own?.url ?? null, onMap, isTen: (rank !== null && rank <= 10) || onMap === true, isHit: (rank !== null && rank <= 5) || onMap === true };
   });
@@ -211,12 +211,17 @@ function listingChecks(m: Outside, places: Place[], isLocal: boolean, say: Say<C
   const live = [m.brand?.facts?.maps, m.brand?.facts?.panel, ...places.map(({ got }) => got?.maps)];
   const isPlace = isOurPlace(m, idsOf(all));
   const isOnMap = live.some((list) => list?.some(isPlace));
-  // A listing with our name that nothing says is somebody else's: no website of its own, and no other city. How our city is
+  // A listing with our name that nothing says is somebody else's: its website is not known to be another firm's, and it stands
+  // in no other city. At our own address it is always a question: a firm may have had another website. How our city is
   // spelled there is known only when some listing of a competitor stands in it.
   const isSpelled = m.firms.some(({ listing: got }) => isSameCity(got?.facts?.listing?.city ?? null, m.us.city));
-  const mayLead = (host: string | null) => !host || m.us.own.some((one) => one.host === host) || AROUND.includes(kindIn(m, { url: `https://${host}/`, host, title: null, rank: 0 }) ?? "offer");
+  const mayLead = (host: string | null) => {
+    const kind = host && !m.strangers.has(host) ? kindIn(m, { url: `https://${host}/`, host, title: null, rank: 0 }) : null;
+    return !host || (!m.strangers.has(host) && (kind === null || AROUND.includes(kind)));
+  };
+  const isAtOurs = ({ street }: Listing) => m.us.addresses.some((one) => ["same", "spelling"].includes(sameAddress(one, street)));
   const isNamed = (title: string | null) => ["same", "spelling"].includes(sameName(title, m.us.names));
-  const alike = (m.named?.facts?.listings ?? []).filter((one) => !isOurs(one, m.us) && mayLead(one.host) && isNamed(one.title) && (!isSpelled || !one.city || isSameCity(one.city, m.us.city)));
+  const alike = (m.named?.facts?.listings ?? []).filter((one) => !isOurs(one, m.us) && (mayLead(one.host) || isAtOurs(one)) && isNamed(one.title) && (!isSpelled || !one.city || isSameCity(one.city, m.us.city)));
   const alikeLive = live.some((list) => list?.some(({ title, host }) => mayLead(host) && isNamed(title)));
   const isSeenWhole = m.named?.facts?.isWhole && m.brand?.facts?.maps && m.brand.facts.panel && places.filter(({ got }) => got?.maps).length >= Math.min(FEWEST_PHRASES, places.length) && places.length > 0;
   const rawId = m.named?.rawId ?? null;

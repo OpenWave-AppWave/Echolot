@@ -72,6 +72,8 @@ const WEBSITES: Website[] = [
     pages: {
       "/": { title: "Pracownia Skrypt", scripted: true, lines: ["Pracownia Skrypt", "Projektujemy logo dla firm z całej Polski, a każde pokazujemy w trzech wersjach na prawdziwych wizytówkach, żeby było widać, jak wygląda w użyciu, zanim klient je wybierze."] },
       "/oferta/logo": { title: "Logo", scripted: true, lines: ["Logo", "Logo od 1 200 zł netto.", "Pracę zaczynamy od rozmowy o firmie i jej klientach, potem rysujemy szkice i dopiero z wybranego robimy pełny znak wraz z opisem, jak go używać na co dzień."] },
+      // Nothing leads here: only its menu and footer stand in the HTML.
+      "/regulamin": { title: "Pracownia Skrypt", lines: ["Oferta, realizacje, kontakt, regulamin, polityka prywatności, mapa strony.", "Pracownia Skrypt działa od poniedziałku do piątku, w godzinach od ósmej do szesnastej, a na wiadomości odpowiada następnego dnia roboczego."] },
     },
     sitemap: ["/", "/oferta/logo"],
     technologies: { web_development: { javascript_libraries: ["React"] } },

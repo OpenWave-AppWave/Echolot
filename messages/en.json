@@ -1001,7 +1001,7 @@
       "what": "Size of the HTML code before it is packed. Google reads the first 2 MB."
     },
     "phrases_high": {
-      "name": "Phrases with a high place",
+      "name": "Phrases in the first five or on the map",
       "what": "How many of the chosen phrases show the firm in the first five results of Google or on the map."
     },
     "listing_reviews": {
@@ -1763,7 +1763,7 @@
     "wholeSite": "the whole website",
     "onPages": "{count, plural, one {# page} other {# pages}}",
     "nothingWrong": "No check found anything to fix.",
-    "showAll": "Show the checks without remarks too: {count}",
+    "showAll": "Show the other checks: {count}",
     "showLess": "Show only what needs attention",
     "pagesTitle": "Pages",
     "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
@@ -2102,7 +2102,7 @@
       },
       "bing_current": {
         "name": "The website in Bing",
-        "what": "Bing feeds some of the assistants. Only Bing Webmaster Tools show this reliably, so without them this stage is never said to work."
+        "what": "Some assistants use Bing. Only Bing Webmaster Tools show this reliably, so without them this stage is never said to work."
       },
       "bing_seen": {
         "name": "Reading from Bing",
@@ -2114,7 +2114,7 @@
       },
       "page_type_mismatch": {
         "name": "The kind of page Google looks for",
-        "what": "For these phrases the first ten are mostly pages of another kind than ours. An offer alone will not get there: a page of that kind is needed, or a place in those rankings and directories."
+        "what": "For these phrases the first ten are mostly pages of a kind that this website lacks. An offer alone will not get there: a page of that kind is needed, or a place in those rankings and directories."
       },
       "listing_missing": {
         "name": "Listing of the firm",
@@ -2162,11 +2162,11 @@
       },
       "links": {
         "name": "Links from other websites",
-        "what": "We count domains whose link passes its value on and that do not look like spam. This is information: it does not change the verdict."
+        "what": "We count domains whose link passes its value on and that do not look like spam. This is information: it does not change the verdict, so accounts with and without the links module can be compared."
       },
       "link_places": {
         "name": "Places that link to competitors",
-        "what": "These websites link to two competitors or more and not to us. They feed the plan of links and are no task of their own."
+        "what": "These websites link to two competitors or more and not to this one. They feed the plan of links and are no task of their own."
       }
     },
     "passed": "We did not find this problem. What we looked for:",
@@ -2192,7 +2192,7 @@
         "works": "Google and Bing show today’s titles.",
         "partial": "Search engines hold the website, but not everything agrees. Start with: “{first}”.",
         "gap": "Google did not show this website, neither by its address nor by the name of the firm.",
-        "needs_access": "Google shows today’s website. Bing feeds some of the assistants, and only Bing Webmaster Tools shows what it holds."
+        "needs_access": "Google shows today’s website. Some assistants use Bing, though, and only Bing Webmaster Tools show what it holds."
       },
       "always": {
         "unseen": "Pages that Google did not show in this reading. That does not prove it lacks them.",
@@ -2206,7 +2206,7 @@
         "partial": "The firm can be seen, but something weakens it. Start with: “{first}”.",
         "gap": "The firm cannot be seen where customers look for such services. The main obstacle: “{first}”."
       },
-      "readOf": "{read} of {all} were read. Below 8 there is no verdict.",
+      "readOf": "{read} of {all} were read.",
       "median": "Median {median}, counted from {count, plural, one {# other listing} other {# other listings}} nearby.",
       "medianPart": "Median not known: there are more listings than could be read.",
       "medianFew": "Median not known. Other listings with a review count: {count}, and 5 are needed.",
@@ -2216,9 +2216,9 @@
       "inactive": "Not active on this DataForSEO account.",
       "always": {
         "listing": "Posts, photos, priced services, dates of reviews and replies in the listing.",
-        "profiles": "Profiles of the firm that Google did not show by its name.",
-        "links": "Links do not change the verdict, so accounts with and without the links module can be compared."
-      }
+        "profiles": "Profiles of the firm that Google did not show by its name."
+      },
+      "readFew": "{read} of {all} were read. A verdict needs {fewest}."
     },
     "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
     "of": "{count} of {all}",
@@ -2238,7 +2238,7 @@
       "mixed": "different pages",
       "about": "Google on a phone, {when}",
       "unread": "This phrase could not be read.",
-      "ourPage": "Our page in the results",
+      "ourPage": "This firm’s page in the results",
       "inMap": "Firms on the map",
       "noOverview": "Google showed no AI Overview.",
       "noSources": "There is an AI Overview, but without sources.",
@@ -2247,7 +2247,9 @@
       "firstHelp": "The kind of a website can be corrected. The change holds for the whole domain, for other sites too.",
       "ours": "this website",
       "rival": "competitor",
-      "unknownKind": "kind not known"
+      "unknownKind": "kind not known",
+      "noSourcesShort": "without sources",
+      "domainKind": "Kind of the whole domain"
     },
     "range": {
       "1-3": "1–3",
@@ -2281,7 +2283,7 @@
     },
     "estimates": {
       "title": "Estimates, links and mentions",
-      "help": "Figures from the DataForSEO databases, not from our own measurement.",
+      "help": "Figures from the DataForSEO databases, not measured by Echolot.",
       "ranges": "Phrases in Google",
       "rangesValue": "places 1–3: {first3, number}, 1–10: {first10, number}, 11–20: {to20, number}",
       "traffic": "Visits from Google in the last month with data",
@@ -2303,6 +2305,7 @@
     "evidenceAsked": "What was asked",
     "evidenceDevice": "Device",
     "mobile": "phone",
-    "desktop": "computer"
+    "desktop": "computer",
+    "nothingFound": "Among the checks that were made, nothing needs correcting."
   }
 }

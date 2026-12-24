@@ -49,19 +49,22 @@ export function sameName(said: string | null, names: string[]): Match {
 export type Us = { own: Own; names: string[]; phones: string[]; addresses: string[]; city: string | null };
 const inCity = (city: string | null, text: string | null) => !!city && !!text && plain(text).includes(plain(city));
 const isMatch = (match: Match) => match === "same" || match === "spelling";
-/** Whether a website alone says that something is the firm's: not when the firm has only a part of a shared host. */
-export const leadsToUs = (host: string | null, { own }: Pick<Us, "own">) => !!host && own.some((one) => !one.basePath && (host === one.host || host.endsWith(`.${one.host}`)));
+const isUnder = (host: string | null, { host: ours }: Own[number]) => !!host && (host === ours || host.endsWith(`.${ours}`));
+/** A path that only says the language, as in "firma.example/pl", leaves the whole host to the firm. */
+const isWholeHost = ({ basePath }: Own[number]) => /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?$/i.test(basePath);
+/** Whether a website alone says that something is the firm's; null when the firm has only a part of that host. */
+export const leadsToUs = (host: string | null, { own }: Pick<Us, "own">): boolean | null => own.some((one) => isWholeHost(one) && isUnder(host, one)) || (own.some((one) => isUnder(host, one)) ? null : false);
 /** Whether the website of a listing is somebody else's. A profile in place of a website may be anybody's. */
-const isOthers = (host: string | null, { own }: Us) => !!host && !isSocial(host) && !own.some((one) => host === one.host || host.endsWith(`.${one.host}`));
+const isOthers = (host: string | null, { own }: Us) => !!host && !isSocial(host) && !own.some((one) => isUnder(host, one));
 /**
- * Whether a listing is the firm's own: it leads to its website, or has its phone, or stands at its address and nothing says that
- * it is a neighbour. A name alone never says so.
+ * Whether a listing is the firm's own: it leads to its website, or has its phone, or has its very name at its address and no
+ * other firm's website. A name alone never says so, and neither does an address: a building has many firms.
  */
 export const isOurs = ({ title, host, phone, street, city }: Pick<Listing, "title" | "host" | "phone" | "street" | "city">, us: Us): boolean =>
-  leadsToUs(host, us) ||
+  leadsToUs(host, us) === true ||
   us.phones.some((one) => isMatch(samePhone(one, phone))) ||
   (!isOthers(host, us) &&
-    (sameName(title, us.names) === "same" || us.phones.every((one) => samePhone(one, phone) !== "differs")) &&
+    sameName(title, us.names) === "same" &&
     us.addresses.some((one) => isMatch(sameAddress(one, street)) && (inCity(city, one) || inCity(city, us.city))));
 export const isSameCity = (one: string | null, other: string | null) => !!one && !!other && plain(one) === plain(other);
 /** In the firm's city; one that does not say its city may be there. */
