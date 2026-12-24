@@ -39,8 +39,23 @@ const PATHS: Record<string, string> = {
   "serp/google/organic": "google_results",
   "serp/google/locations": "google_places",
   "serp/bing/organic": "bing_results",
+  // The longer one first: a path belongs to the first that it starts with.
+  "ai_optimization/chat_gpt/llm_scraper/locations": "chatgpt_places",
+  "ai_optimization/chat_gpt/llm_scraper/languages": "chatgpt_languages",
   "ai_optimization/chat_gpt/llm_scraper": "chatgpt_answer",
+  "ai_optimization/chat_gpt/llm_responses/models": "chatgpt_models",
   "ai_optimization/chat_gpt/llm_responses": "chatgpt_model",
+  "ai_optimization/gemini/llm_scraper/locations": "gemini_places",
+  "ai_optimization/gemini/llm_scraper/languages": "gemini_languages",
+  "ai_optimization/gemini/llm_scraper": "gemini_answer",
+  "ai_optimization/gemini/llm_responses/models": "gemini_models",
+  "ai_optimization/gemini/llm_responses": "gemini_model",
+  "ai_optimization/claude/llm_responses/models": "claude_models",
+  "ai_optimization/claude/llm_responses": "claude_model",
+  "ai_optimization/perplexity/llm_responses/models": "perplexity_models",
+  "ai_optimization/perplexity/llm_responses": "perplexity_model",
+  "serp/google/ai_mode/languages": "ai_mode_languages",
+  "serp/google/ai_mode": "google_ai_mode",
   "ai_optimization/llm_mentions/search_mentions": "mentions",
   "ai_optimization/llm_mentions/locations_and_languages": "mentions_places",
   "dataforseo_labs/google/ranked_keywords": "site_phrases",
@@ -115,6 +130,8 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const read = readAs(String(data.url), data.enable_javascript === true);
       Object.assign(items[0], { fetch_time: stamp(Date.now()), ...(read && { status_code: read.status, page_as_markdown: read.text, page_content: null }) });
     }
+    // Asked without search, a model names no source.
+    if (name === "claude_model" && data.web_search === false) Object.assign(first, { web_search: false, fan_out_queries: null, search_results: null, items: [{ type: "message", sections: [{ type: "text", text: "Nie mam o tej firmie danych.", annotations: null }] }] });
     if (name === "domain_technologies") Object.assign(first, { domain: data.target }, siteAt(String(data.target))?.technologies && { technologies: siteAt(String(data.target))!.technologies });
     if (name === "listings" || name === "domain_age") {
       const domain = (data.filters as string[])[2];
@@ -183,7 +200,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if (now.code?.at === "top") return envelope([], now.code.status);
     if (balance <= 0 && !route.includes("/task_get/")) return envelope([], 40200);
 
-    const collect = /\/task_get\/advanced\/(.+)$/.exec(route)?.[1];
+    const collect = /\/task_get\/(?:advanced\/)?(.+)$/.exec(route)?.[1];
     if (collect) {
       const task = tasks.find(({ id }) => id === collect);
       if (!task) return free(null, 40401);
@@ -198,7 +215,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     const isOrder = route.endsWith("/task_post");
     const made = posted.map((sent) => {
       const data = { api: route.split("/")[0], ...sent, ...("keyword" in sent && { keyword: decoded(String(sent.keyword)) }) };
-      if (now.code) return { id: randomUUID(), status_code: now.code.status, status_message: "invented message", cost: now.code.cost ?? 0, data, result: null };
+      if (now.code) return { id: randomUUID(), status_code: now.code.status, status_message: "invented message", cost: now.code.cost ?? 0, data, result: now.result ? resultOf(name, sent, now.result) : null };
       const task: Task = { id: randomUUID(), tag: sent.tag as string | undefined, endpoint: prefix, data, cost, at: Date.now(), collected: !isOrder };
       tasks.push(task);
       balance -= cost;

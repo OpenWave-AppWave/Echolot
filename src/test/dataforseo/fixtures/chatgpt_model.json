@@ -6,23 +6,32 @@
       "input_tokens": 10,
       "output_tokens": 20,
       "reasoning_tokens": 0,
-      "web_search": true,
-      "money_spent": 0.029,
+      "web_search": false,
+      "money_spent": 0.01,
       "datetime": "2026-12-23 08:15:00 +00:00",
       "items": [
+        {
+          "type": "reasoning",
+          "sections": [
+            {
+              "type": "summary_text",
+              "text": "Invented reasoning."
+            }
+          ]
+        },
         {
           "type": "message",
           "sections": [
             {
               "type": "text",
-              "text": "Serwis Kowalski.",
-              "annotations": []
+              "text": "Nie znam tej firmy.",
+              "annotations": null
             }
           ]
         }
       ],
-      "fan_out_queries": [],
-      "search_results": []
+      "fan_out_queries": null,
+      "search_results": null
     }
   ]
 }

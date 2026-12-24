@@ -14,6 +14,12 @@ it("[S.1] shows what exists and nothing else", () => {
   expect(map.results).toEqual([{ id: "choice", restsOn: ["assistants"] }, { id: "fetch", restsOn: ["site"] }, { id: "understanding", restsOn: ["site"] }, { id: "citation", restsOn: ["site", "assistants"] }]);
 });
 
+it("[S.1] the assistants open into every platform a run asks, and one that is not asked by design needs nobody", () => {
+  const steps = [step("a", "ask_chatgpt", "running"), { ...step("b", "ask_gemini", "done"), done: 0, total: null, errorCode: "place_not_supported" }];
+  const [assistants] = mapRows(rows({ runs: [{ id: "r", kind: "trial", status: "running", steps }] })).sources;
+  expect(assistants).toMatchObject({ id: "assistants", row: { id: "a", state: "live" }, all: [{ id: "a" }, { id: "b", state: "done", code: "place_not_supported" }] });
+});
+
 it("an old failure gives way to a newer run of the same source", () => {
   const failed = { id: "old", kind: "trial" as const, status: "partial" as const, steps: [{ ...step("a", "test_ask", "done"), status: "failed" as const, errorCode: "timeout" }] };
   const newer = { id: "new", kind: "cycle" as const, status: "done" as const, steps: [step("b", "test_ask", "done")] };

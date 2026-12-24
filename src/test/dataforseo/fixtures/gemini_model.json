@@ -1,0 +1,37 @@
+{
+  "cost": 0.0106,
+  "result": [
+    {
+      "model_name": "gemini-example",
+      "input_tokens": 10,
+      "output_tokens": 20,
+      "reasoning_tokens": 0,
+      "web_search": false,
+      "money_spent": 0.01,
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "items": [
+        {
+          "type": "reasoning",
+          "sections": [
+            {
+              "type": "summary_text",
+              "text": "Invented reasoning."
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "sections": [
+            {
+              "type": "text",
+              "text": "Serwis Kowalski to firma z Przykładowa.",
+              "annotations": null
+            }
+          ]
+        }
+      ],
+      "fan_out_queries": null,
+      "search_results": null
+    }
+  ]
+}

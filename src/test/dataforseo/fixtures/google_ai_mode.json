@@ -1,0 +1,57 @@
+{
+  "cost": 0.0012,
+  "result": [
+    {
+      "keyword": "",
+      "type": "ai_mode",
+      "se_domain": "google.pl",
+      "location_code": 0,
+      "language_code": "",
+      "check_url": "https://www.google.pl/search",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "spell": null,
+      "item_types": [
+        "ai_overview"
+      ],
+      "se_results_count": 0,
+      "items_count": 1,
+      "items": [
+        {
+          "type": "ai_overview",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "asynchronous_ai_overview": false,
+          "markdown": "W Przykładowie jest kilka serwisów.",
+          "items": [
+            {
+              "type": "ai_overview_element",
+              "title": null,
+              "text": "W Przykładowie jest kilka serwisów.",
+              "markdown": "W Przykładowie jest kilka serwisów.",
+              "references": [
+                {
+                  "type": "ai_overview_reference",
+                  "source": "Poradnik",
+                  "domain": "www.kowalski.example",
+                  "url": "https://www.kowalski.example/",
+                  "title": "Serwis Kowalski",
+                  "text": "Kilka firm"
+                }
+              ]
+            }
+          ],
+          "references": [
+            {
+              "type": "ai_overview_reference",
+              "source": "Poradnik",
+              "domain": "poradnik.example",
+              "url": "https://poradnik.example/serwis",
+              "title": "Jak wybrać serwis",
+              "text": "Kilka firm"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

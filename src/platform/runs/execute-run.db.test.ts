@@ -209,6 +209,27 @@ describe("errors", () => {
     expect(await db.$count(providerError)).toBe(0);
   });
 
+  it("[O.10] what gave nothing usable is kept but not counted as done, and its step ends as incomplete", async () => {
+    const { runId } = await queued();
+    const work = vi.fn(async (unit: string) => async () => (unit === "b" ? ("unusable" as const) : undefined));
+    // The run is cut between two looks: the end of the step must still know.
+    const steps = (last: StepDefinition["run"]) => [step("ask", ["a", "b", "c"], (unit, context) => (unit === "c" ? last(unit, context) : work(unit))), step("other", ["x"])];
+    await execute(runId, steps(async () => { throw new StepError("later", "in_queue"); }));
+    await execute(runId, steps(work));
+    expect(work).toHaveBeenCalledTimes(3);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "incomplete", done: 2, total: 3 }, { status: "done" }]);
+    expect(await status(runId)).toBe("partial");
+  });
+
+  it("a unit that keeps failing fails alone where the step says so, and a step that stops by itself is no error of its provider", async () => {
+    await db.delete(providerError);
+    const { runId } = await queued();
+    const work = async (unit: string) => { if (unit === "a") throw new StepError("retry", "provider_error"); };
+    await execute(runId, [step("lists", ["a", "b"], work, { apart: true }), step("whole", ["a", "b"], work), step("stop", ["a"], async () => { throw new StepError("final", "smoke_failed"); }, { provider: "answers" })]);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "failed", errorCode: "provider_error", done: 1 }, { status: "failed", done: 0 }, { status: "failed", errorCode: "smoke_failed" }]);
+    expect(await db.$count(providerError)).toBe(0);
+  });
+
   it("does units side by side up to the limit, and stores what is under way before a failure ends the step", async () => {
     await db.delete(providerError);
     const { runId } = await queued();

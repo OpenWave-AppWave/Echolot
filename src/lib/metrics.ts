@@ -34,6 +34,8 @@ export const METRICS = {
   phrase_demand: { unit: "count" },
   /** An estimate of the provider, made of questions in Google; nobody measured it in the assistants. */
   ai_demand: { unit: "count" },
+  /** Of a run and a platform: questions with a usable answer, or with the record that there is none, of those it was to ask. */
+  answers_collected: { unit: "count" },
 } as const satisfies Record<string, { unit: "usd" | "count" | "stars" }>;
 
 /** An amount as its provider charges it: a single call may cost a fraction of a cent. */

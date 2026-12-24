@@ -84,7 +84,7 @@ export function createSite(host: string) {
   return sql(`insert into site (host, display_url, brand, country, language, confirmed_at) values ('${host}', 'https://${host}', 'Example', 'PL', 'pl', now()) returning id`);
 }
 /** Starts the run of three fake steps with the command an operator uses. */
-export const measure = (host: string) => compose("exec", "-T", "web", "node", "cli.mjs", "measure", "--site", host, "--kind", "test");
+export const measure = (host: string, kind = "test") => compose("exec", "-T", "web", "node", "cli.mjs", "measure", "--site", host, "--kind", kind);
 
 /** A toast by its text: the visible item, not Radix's announcement that lives about a second. */
 export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /^(Notifications|Powiadomienia)/ }).getByRole("listitem").filter({ hasText: text });

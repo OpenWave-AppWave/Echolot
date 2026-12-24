@@ -1,0 +1,61 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "location_code": 2616,
+      "location_name": "Poland",
+      "location_code_parent": null,
+      "country_iso_code": "PL",
+      "location_type": "Country"
+    },
+    {
+      "location_code": 9000001,
+      "location_name": "Przykladowo,Masovian Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 9000002,
+      "location_name": "Krakow,Lesser Poland Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 9000003,
+      "location_name": "Warsaw,Masovian Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 9000004,
+      "location_name": "Lodz,Lodz Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 9000005,
+      "location_name": "Dabrowka,Masovian Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 9000006,
+      "location_name": "Dabrowka,Podlaskie Voivodeship,Poland",
+      "location_code_parent": 2616,
+      "country_iso_code": "PL",
+      "location_type": "City"
+    },
+    {
+      "location_code": 2276,
+      "location_name": "Germany",
+      "location_code_parent": null,
+      "country_iso_code": "DE",
+      "location_type": "Country"
+    }
+  ]
+}

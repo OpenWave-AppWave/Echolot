@@ -44,8 +44,8 @@ const asking = (units: number): StepDefinition =>
   queueStep({
     key: "ask",
     questions: () => Object.fromEntries(Array.from({ length: units }, (_, i) => [`q${i}`, question(i)])),
-    store: (unit, answer) => {
-      read[unit] = answer.state;
+    store: async (unit, first) => {
+      read[unit] = (await first()).state;
       return async () => {};
     },
   });
@@ -112,7 +112,7 @@ describe("a step that asks through the provider's queue", () => {
 
   it("[S.3] the balance ends in the middle: what is stored stays, the run waits, and goes on by itself after the pause", async () => {
     const { runId } = await queued();
-    const two = queueStep({ key: "ask", questions: () => ({ a: question("a") }), store: () => async () => {} });
+    const two = queueStep({ key: "ask", questions: () => ({ a: question("a") }), store: async (_, first) => (await first(), async () => {}) });
     fake.control({ balance: 0 });
     await execute(runId, two);
     expect(await stateOf(runId)).toMatchObject({ status: "waiting", step: "waiting", error: "no_balance" });
@@ -263,7 +263,7 @@ describe("when the provider fails", () => {
   it("questions refused for three days without a break end with the reason; what was ordered before is still taken", async () => {
     const { siteId, runId } = await queued();
     const chat: QueueQuestion = { endpoint: "chatgpt_answer", params: { keyword: "pytanie", location_code: 2616, language_code: "pl", force_web_search: true }, rhythm: "always_new", repeat: 1 };
-    const both = (questions: Record<string, QueueQuestion>) => queueStep({ key: "ask", questions: () => questions, store: () => async () => {} });
+    const both = (questions: Record<string, QueueQuestion>) => queueStep({ key: "ask", questions: () => questions, store: async (_, first) => (await first(), async () => {}) });
     const step = both({ paid: chat, refused: question(1), alsoRefused: question(2) });
     await execute(runId, both({ paid: chat }));
     fake.control({ code: { status: 40202, at: "task" } });

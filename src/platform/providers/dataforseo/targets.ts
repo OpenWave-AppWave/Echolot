@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { firm, site } from "@/platform/db/schema";
+import { answer, answerSource, firm, site } from "@/platform/db/schema";
 import { StepError } from "@/platform/runs/steps";
 import type { Endpoint } from "./endpoints";
 
@@ -16,8 +16,8 @@ function hostsIn(value: unknown): string[] {
 }
 
 /**
- * The provider visits or looks up only websites this site has to do with: its own and those of its stored firms. The pages
- * cited in answers join them with the feature that stores them.
+ * The provider visits or looks up only websites this site has to do with: its own, those of its stored firms, and those
+ * that an answer about it named.
  */
 export async function checkWebsites(endpoint: Endpoint, params: Record<string, unknown>, siteId: string | null) {
   const hosts = (endpoint.websites ?? []).flatMap((name) => hostsIn(params[name])).map(bare);
@@ -26,7 +26,8 @@ export async function checkWebsites(endpoint: Endpoint, params: Record<string, u
     ? [
         ...(await db.select({ host: site.host }).from(site).where(eq(site.id, siteId))),
         ...(await db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host)))),
+        ...(await db.selectDistinct({ host: answerSource.host }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.siteId, siteId), inArray(answerSource.host, hosts)))),
       ].map(({ host }) => bare(host as string))
     : [];
-  if (hosts.some((host) => isIP(host) || !known.includes(host))) throw new StepError("unit", "website_not_ours");
+  if (hosts.some((host) => isIP(host) || host.startsWith("[") || !host.includes(".") || !known.includes(host))) throw new StepError("unit", "website_not_ours");
 }

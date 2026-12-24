@@ -1,6 +1,8 @@
 /** What a question measures. The shares are those of the method and do not change with the subjects. */
 export const BASKETS = ["brand", "buying", "informational"] as const;
 export type Basket = (typeof BASKETS)[number];
+/** How a question is called on the screen, by its place in the set. */
+export const code = (position: number) => `P${String(position).padStart(2, "0")}`;
 /** Five things customers ask about before they buy, and the rest. */
 export const SUBJECTS = ["price", "problems", "comparisons", "reviews", "lists", "other"] as const;
 export type Subject = (typeof SUBJECTS)[number];

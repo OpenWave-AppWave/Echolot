@@ -45,7 +45,17 @@
       "read_suggestions": "Czytanie podpowiedzi Google",
       "read_demand": "Sprawdzanie, czego ludzie szukają",
       "read_questions": "Zbieranie pytań z Google",
-      "propose_set": "Układanie zestawu pytań"
+      "propose_set": "Układanie zestawu pytań",
+      "prepare_answers": "Wybór miejsc i modeli",
+      "ask_chatgpt": "Pytania: ChatGPT",
+      "ask_gemini": "Pytania: Gemini",
+      "ask_claude": "Pytania: Claude",
+      "ask_perplexity": "Pytania: Perplexity",
+      "ask_google_overview": "Pytania: AI Overview w Google",
+      "ask_google_ai_mode": "Pytania: AI Mode w Google",
+      "ask_chatgpt_memory": "Pytania: ChatGPT, z pamięci",
+      "ask_gemini_memory": "Pytania: Gemini, z pamięci",
+      "ask_claude_memory": "Pytania: Claude, z pamięci"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -128,7 +138,18 @@
       "reader_refused": "strona nie wpuściła naszego czytnika",
       "page_broken": "strona odpowiedziała błędem",
       "no_services": "w profilu nie ma żadnej usługi",
-      "profile_not_confirmed": "profil firmy nie jest potwierdzony"
+      "profile_not_confirmed": "profil firmy nie jest potwierdzony",
+      "empty": "odpowiedź była pusta",
+      "error_text": "zamiast odpowiedzi przyszedł komunikat o błędzie",
+      "sign_in": "platforma kazała się zalogować",
+      "cut_off": "odpowiedź urywa się w połowie",
+      "no_sources": "szukał w sieci, ale nie podał żadnego źródła",
+      "not_known": "Google zapowiedział odpowiedź i jej nie podał",
+      "smoke_failed": "dwa pierwsze pytania nie dały dobrej odpowiedzi, więc reszty nie zadano",
+      "not_prepared": "nie udało się wybrać miejsc i modeli",
+      "place_not_supported": "lokalizacja nieobsługiwana",
+      "language_not_supported": "język nieobsługiwany",
+      "incomplete": "część nie dała nic użytecznego"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -160,7 +181,8 @@
       "step_failed": "{what}: nie udało się",
       "run_done": "Skończone: {run}",
       "run_failed": "Skończone z błędem: {run}",
-      "site_changed": "Zmiana na stronie"
+      "site_changed": "Zmiana na stronie",
+      "result_unusable": "{what}: nie ma użytecznego wyniku, wciąż {done} z {total}"
     },
     "map": {
       "label": "Skąd są dane",
@@ -260,7 +282,8 @@
     "holds": "Wstrzymane: {results}",
     "disconnected": "Brak połączenia od {when}. Widzisz stan z tamtej chwili.",
     "seeTools": "Zobacz narzędzia",
-    "cost": "Koszt {name}, {run} ({when}): {cost}."
+    "cost": "Koszt {name}, {run} ({when}): {cost}.",
+    "skipped": "{what}. Nie pytamy: {reason}"
   },
   "site": {
     "tabs": {
@@ -268,7 +291,8 @@
       "overview": "Przegląd",
       "data": "Skąd są dane",
       "settings": "Ustawienia",
-      "questions": "Pytania"
+      "questions": "Pytania",
+      "answers": "Odpowiedzi"
     },
     "noResult": "Nie ma jeszcze wyniku",
     "noResultHelp": "Wynik pojawi się tu po pierwszym zakończonym pomiarze.",
@@ -867,6 +891,10 @@
     "ai_demand": {
       "name": "Pytania do asystentów miesięcznie",
       "what": "Pytania do asystentów to szacunek DataForSEO na podstawie pytań z Google, a nie liczba zmierzona u asystentów."
+    },
+    "answers_collected": {
+      "name": "Zebrane odpowiedzi",
+      "what": "Odpowiedzi, z których można skorzystać, spośród wszystkich, o które pytamy. Pytanie zadane trzy razy liczy się trzy razy. Gdy Google nie pokazuje odpowiedzi, to też się liczy. Zepsuta odpowiedź się nie liczy i nigdy nie znaczy, że firmy w niej nie ma."
     }
   },
   "tools": {
@@ -1311,5 +1339,78 @@
       "keep": "Nowe pytania trafią do banku. Zestaw, nad którym pracujesz, się nie zmieni.",
       "version": "Powstanie propozycja wersji {next, number}. Zatwierdzona wersja się nie zmieni."
     }
+  },
+  "answers": {
+    "title": "Nie ma jeszcze odpowiedzi",
+    "help": "Tu przeczytasz, co asystenci odpowiedzieli na zatwierdzone pytania, słowo w słowo i ze źródłami. Odpowiedzi pojawią się po pierwszym pomiarze.",
+    "run": "{kind}, {when}",
+    "version": "Zestaw pytań, wersja {version}.",
+    "starting": "Przygotowujemy pytania",
+    "expect": "Jedne platformy odpowiadają po minutach, inne po godzinach. Możesz zamknąć tę stronę.",
+    "held": "Pomiar czeka. Powód jest wyżej, przy stanie strony.",
+    "platforms": "Platformy",
+    "list": "Odpowiedzi",
+    "listHelp": "Najnowsze na górze.",
+    "filter": "Platforma",
+    "all": "Wszystkie platformy",
+    "none": "Nie ma tu jeszcze odpowiedzi.",
+    "more": "Pokaż więcej",
+    "read": "Przeczytaj odpowiedź: {question}, {platform}",
+    "readShort": "Przeczytaj",
+    "collected": "{done} z {total} odpowiedzi",
+    "overviewNone": "{count, plural, one {Google nie pokazał odpowiedzi # raz} few {Google nie pokazał odpowiedzi # razy} many {Google nie pokazał odpowiedzi # razy} other {Google nie pokazał odpowiedzi # razy}}",
+    "missing": "{count, plural, one {# odpowiedzi brakuje} few {# odpowiedzi brakuje} many {# odpowiedzi brakuje} other {# odpowiedzi brakuje}}",
+    "waiting": "{count, plural, one {# odpowiedź w drodze} few {# odpowiedzi w drodze} many {# odpowiedzi w drodze} other {# odpowiedzi w drodze}}",
+    "missingOne": "{question}: {reason}",
+    "notAsked": "Nie pytamy: {reason}",
+    "noReason": "nie udało się jej zebrać",
+    "origin": {
+      "app": "Prawdziwa aplikacja",
+      "model": "Model producenta zapytany bezpośrednio; aplikacja może odpowiadać inaczej",
+      "search": "Wyszukiwarka Google na telefonie"
+    },
+    "state": {
+      "none": "Google nie pokazuje odpowiedzi",
+      "error": "Zepsuta, nie liczy się: {reason}"
+    },
+    "basis": {
+      "searched": "Ze źródłami z sieci",
+      "memory": "Z pamięci, bez źródeł",
+      "unnamed": "Szukał w sieci, nie podaje źródła"
+    },
+    "second": "zapytano ponownie po zepsutej odpowiedzi",
+    "answeredAt": "Kiedy",
+    "place": "Skąd pytamy",
+    "country": "cały kraj: {country}",
+    "noPlace": "Bez miejsca: model nie szukał w sieci",
+    "language": "Język",
+    "model": "Model",
+    "modelUnknown": "Nie podał",
+    "cost": "Koszt",
+    "text": "Odpowiedź słowo w słowo",
+    "noText": "Nie przyszedł żaden tekst.",
+    "cited": "Źródła, które podaje ({count, number})",
+    "found": "Strony, które tylko znalazł ({count, number})",
+    "searches": "Czego szukał",
+    "businesses": "Firmy z okolicy, które pokazał",
+    "rating": "{value, number} z {votes, number} opinii",
+    "platform": {
+      "chatgpt": "ChatGPT",
+      "gemini": "Gemini",
+      "claude": "Claude",
+      "perplexity": "Perplexity",
+      "google_overview": "AI Overview w Google",
+      "google_ai_mode": "AI Mode w Google",
+      "chatgpt_memory": "ChatGPT, z pamięci",
+      "gemini_memory": "Gemini, z pamięci",
+      "claude_memory": "Claude, z pamięci"
+    },
+    "asking": "Pytamy asystentów",
+    "noneEnded": "Nie przyszła żadna odpowiedź. Powód jest wyżej, w części Platformy.",
+    "some": "Zebrano {done} z {total} odpowiedzi. Niepełne: {platforms}.",
+    "allCollected": "Zebrano wszystkie odpowiedzi: {total}.",
+    "stopped": "Pomiar zatrzymał się przed końcem.",
+    "time": "odpowiedź {repetition} z {times}",
+    "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci."
   }
 }

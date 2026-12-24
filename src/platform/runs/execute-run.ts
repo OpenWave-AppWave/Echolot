@@ -112,7 +112,7 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
       try {
         store = await attempt(() => definition.run(unit, context), context.signal, timing);
       } catch (error) {
-        if (!(error instanceof StepFailure) || (error.reason.kind !== "later" && error.reason.kind !== "unit")) throw error;
+        if (!(error instanceof StepFailure) || !["later", "unit", ...(definition.apart ? ["retry"] : [])].includes(error.reason.kind)) throw error;
         if (error.reason.kind === "later") pending = error.reason.code;
         else failed ??= error;
         return;
@@ -120,19 +120,20 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
       await whileHeld(claimed, async (tx) => {
         const [added] = await tx.insert(runResult).values({ runStepId: step.id, unit }).onConflictDoNothing().returning();
         if (!added) return;
-        await store?.(tx);
-        const [{ done, total }] = await tx.update(runStep).set({ done: sql`${runStep.done} + 1` }).where(eq(runStep.id, step.id)).returning();
-        await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "result_stored", unit, done, total });
+        const unusable = (await store?.(tx)) === "unusable";
+        const [{ done, total }] = await tx.update(runStep).set({ done: sql`${runStep.done} + ${unusable ? 0 : 1}` }).where(eq(runStep.id, step.id)).returning();
+        await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "result_stored", unit, code: unusable ? "incomplete" : null, done, total });
       });
     };
     await sideBySide(missing, definition.atOnce ?? 1, one);
   } catch (error) {
     if (!(error instanceof StepFailure)) throw error;
     const { kind, code } = error.reason;
+    if (kind === "skip" && !asking) return endStep(claimed, step, "done", code);
     // The one that failed: a step of one provider may ask another on the way.
     const provider = error.reason.provider ?? definition.provider;
-    // Nothing was asked, so it is no error of the provider.
-    if (provider && (asking || kind === "provider")) {
+    // Nothing was asked, or the step itself decided to stop, so it is no error of the provider.
+    if (provider && (asking || kind === "provider") && kind !== "final") {
       if (kind !== "provider") await noteProviderError(provider, code);
       // Whoever names the provider has paused it already. Again would undo what a person did about it meanwhile.
       else if (!error.reason.provider) await pauseProvider(provider, code);
@@ -144,7 +145,9 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   if (pending) return pending === "in_queue" ? undefined : void (await whileHeld(claimed, (tx) => tx.update(runStep).set({ errorCode: pending }).where(eq(runStep.id, step.id))));
   const blamed = failed && (failed.reason.provider ?? definition.provider);
   if (blamed) await noteProviderError(blamed, failed!.reason.code);
-  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code, definition.provider ?? null);
+  const [{ done, total }] = await db.select({ done: runStep.done, total: runStep.total }).from(runStep).where(eq(runStep.id, step.id));
+  const code = failed?.reason.code ?? (done < total! ? "incomplete" : undefined);
+  await endStep(claimed, step, code ? "failed" : "done", code, definition.provider ?? null);
 }
 
 /** After an error nothing new is started, but what is under way is stored first: it may be paid for. */

@@ -1,6 +1,6 @@
 import { evened } from "@/lib/text";
 import { isPersonal, names, questionKey } from "./bank";
-import { type Basket, BASKETS } from "@/platform/db/question-kinds";
+import { type Basket, BASKETS, code } from "@/platform/db/question-kinds";
 import { asksPrice } from "./words";
 
 /** How many questions each basket has, and all of them together. */
@@ -61,5 +61,3 @@ export function brokenRules(set: SetQuestion[], { brands, services, competitors,
   return found;
 }
 
-/** P01 to P20: what the question is called in every measurement. */
-export const code = (position: number) => `P${String(position).padStart(2, "0")}`;

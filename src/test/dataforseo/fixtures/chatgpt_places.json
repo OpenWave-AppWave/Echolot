@@ -1,0 +1,12 @@
+{
+  "cost": 0,
+  "result": [
+    {
+      "location_code": 2616,
+      "location_name": "Poland",
+      "location_code_parent": null,
+      "country_iso_code": "PL",
+      "location_type": "Country"
+    }
+  ]
+}
