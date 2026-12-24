@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { InputModality } from "@/components/input-modality";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
+import "./print.css";
 
 // IBM Plex Sans for words and figures, IBM Plex Mono only for codes; two weights, latin-ext for Polish.
 const plexSans = IBM_Plex_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], variable: "--font-plex-sans" });

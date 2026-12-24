@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "run_point_zero_once" ON "run" USING btree ("site_id") WHERE kind = 'point_zero' and status <> 'failed';

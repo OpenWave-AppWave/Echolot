@@ -39,7 +39,7 @@ export function detailsIn({ code, details }: { code: string; details: Record<str
     if (key === "known") return t("noData");
     if (key === "kilobytes" || key === "mainAt") return t("kilobytes", { size: Number(value) });
     if (key === "radius") return t("kilometres", { size: Number(value) });
-    if (!Array.isArray(value)) return typeof value === "string" ? value : format.number(value);
+    if (!Array.isArray(value)) return typeof value === "string" ? (key in CODED ? wordOf(key, value) : value) : format.number(value);
     if (!value.length) return t("nothing");
     return ["of", "kinds", "missing", "fields", "platforms", ...Object.keys(CODED)].includes(key) ? value.map((one) => wordOf(key, one)).join(", ") : value.map((one) => worded(key, one));
   };

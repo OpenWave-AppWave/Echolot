@@ -9,15 +9,18 @@ import { type ProfileStep, StageProfile } from "@/components/stage-profile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { reportOf } from "@/features/answers/server";
 import type { GateReason } from "../gate";
 import { type OpenTask, resultOf } from "../read";
 import type { StagePoints } from "../rubric";
 import { bottleneckOf, weightsFor } from "../score";
+import { summaryOf } from "../summary";
 import { codeName, type Format, placeName, type T, titleOf } from "./guide-text";
+import { Summary } from "./summary";
 
 /** Read once per request: the next step and the result speak of the same tasks. */
-const resultNow = cache((siteId: string) => withoutQueryValues(resultOf(siteId)));
-const taskPath = (siteId: string, taskId: string) => `/sites/${siteId}/tasks/${taskId}`;
+export const resultNow = cache((siteId: string) => withoutQueryValues(resultOf(siteId)));
+export const taskPath = (siteId: string, taskId: string) => `/sites/${siteId}/tasks/${taskId}`;
 
 /** The first thing to do now, for the one next step of every page of the site; null before the first score. */
 export async function nextTask(siteId: string) {
@@ -40,8 +43,12 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
   const unread = scored?.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`)) ?? [];
   const note = live ? t("score.live") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : scored!.score === null ? t("score.noPoints", { stages: format.list(unread), when: day(scored!.at) }) : `${t("score.unit", { when: day(scored!.at) })} ${t("score.comparedLater")}`;
   const counted = !live && !uncounted && scored;
+  // Its three sentences lead, and the second of them says what stops the website.
+  const zero = counted && counted.kind === "point_zero" ? counted : null;
+  const said = zero && (await withoutQueryValues(reportOf(id, zero.runId, true)));
   return (
     <div className="grid min-w-0 gap-10" data-testid="site-result">
+      {zero && <Summary siteId={id} summary={summaryOf({ answers: said?.answers ?? [], stages: zero.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={zero.stages} language={said?.us.language ?? null} more={<Link href={`/sites/${id}/runs/${zero.runId}`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("report.open")}</Link>} t={t} format={format} />}
       <div className="grid max-w-2xl" data-testid="score">
         <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>
@@ -49,9 +56,9 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
       {stages && (
         <Panel variant="plain" title={t("score.stages")}>
           <div className="grid gap-6">
-            <p className="max-w-2xl text-sm" data-testid="bottleneck">{live ? t("score.under") : bottleneckText(stages, t, format)}</p>
+            {!zero && <p className="max-w-2xl text-sm" data-testid="bottleneck">{live ? t("score.under") : bottleneckText(stages, t, format)}</p>}
             <StageProfile label={t("score.stages")} steps={stages.map((one) => stepOf(one, !!live, t, format))} stopsAt={live ? undefined : stopOf(stages)} />
-            {!live && scored!.gate.length > 0 && <p className="max-w-2xl text-xs text-muted-foreground" data-testid="incomplete">{t("score.gap", { list: format.list(missingOf(scored!.gate, t)) })}</p>}
+            {!live && scored!.gate.length > 0 && <p className="max-w-2xl text-xs text-muted-foreground" data-testid="incomplete">{t("score.gap", { list: format.list(missingOf(scored!.gate, t)) })}{zero && ` ${t("report.gapHelp")}`}</p>}
           </div>
         </Panel>
       )}
@@ -104,7 +111,7 @@ export function bottleneckText(stages: StagePoints[], t: T, format: Format): str
     holdsLater && t("score.holds"),
   ].filter(Boolean).join(" ");
 }
-const stopOf = (stages: StagePoints[]) => {
+export const stopOf = (stages: StagePoints[]) => {
   const found = bottleneckOf(stages);
   return found.state === "known" && !found.isWeakest && !found.needsAccess ? `${found.stage}` : undefined;
 };
@@ -123,7 +130,7 @@ export function stepOf({ stage, verdict, points, missing, unread }: StagePoints,
 }
 
 /** Each missing thing once: a stage without a word has no evidence either. */
-const missingOf = (gate: GateReason[], t: T) => [...new Set(gate.map((reason) => {
+export const missingOf = (gate: GateReason[], t: T) => [...new Set(gate.map((reason) => {
   const stage = /^stage_(\d)_/.exec(reason)?.[1];
   if (stage) return t("score.gate.stage", { stage });
   return reason.startsWith("metric_") ? t("score.gate.metric", { name: t(`metrics.${reason.slice("metric_".length)}.name`) }) : t(`score.gate.${reason}`);

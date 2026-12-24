@@ -5,8 +5,8 @@ export type WrongStatement = { type: string; quote: string; value: string; /** T
 export type WrongStatements = { /** Answers of the run that may be judged, and those of them that were read. */ valid: number; read: number; wrong: WrongStatement[] };
 
 /** The word of a person comes before that of the model. A price of the market or of another firm is no statement about ours. */
-export async function wrongStatements(siteId: string, runId: string): Promise<WrongStatements> {
-  return wrongIn((await reportOf(siteId, runId))?.answers ?? []);
+export async function wrongStatements(siteId: string, runId: string, isAlone?: boolean): Promise<WrongStatements> {
+  return wrongIn((await reportOf(siteId, runId, isAlone))?.answers ?? []);
 }
 export function wrongIn(answers: AnswerNow[]): WrongStatements {
   const found = new Map<string, WrongStatement>();

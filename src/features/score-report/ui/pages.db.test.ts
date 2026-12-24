@@ -20,8 +20,8 @@ afterAll(async () => {
 });
 
 const shown = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
-async function measured(siteId: string, minutesAgo: number, isScored = true) {
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial", status: "done", createdAt: new Date(Date.now() - minutesAgo * 60_000) }).returning();
+async function measured(siteId: string, minutesAgo: number, { isScored = true, kind = "trial" as "trial" | "point_zero" } = {}) {
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done", createdAt: new Date(Date.now() - minutesAgo * 60_000) }).returning();
   const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: 3, verdict: "works", decided: [], missing: [], unread: [] }));
   if (isScored) await db.insert(runScore).values({ siteId, runId, version: 1, rulesVersion: 1, score: 100, stages, gate: [], inputs: {} });
 }
@@ -37,7 +37,9 @@ it("[E.4] a task that is done, dismissed or gone says what to do next, and an op
 it("[E.9] a scored site without a task has nothing to do now; before the first score nobody knows", async () => {
   const { id: siteId } = await newSite("example.com");
   expect(await nextTask(siteId)).toBeNull();
-  await measured(siteId, 5);
+  await measured(siteId, 9);
+  expect(await nextTask(siteId)).toBeNull();
+  await measured(siteId, 5, { kind: "point_zero" });
   expect(await nextTask(siteId)).toBe("nothing");
   await work(siteId, {});
   expect(await nextTask(siteId)).toMatchObject({ number: 1, of: 1 });
@@ -49,7 +51,7 @@ it("[E.1] says after every run that scores are compared later, and of a run with
     await measured(siteId, minutes);
     expect(shown(await SiteResult({ id: siteId, search: {} }))).toContain("Comparing scores over time comes in a later version.");
   }
-  await measured(siteId, 1, false);
+  await measured(siteId, 1, { isScored: false });
   const html = shown(await SiteResult({ id: siteId, search: {} }));
   expect(html).toContain("ended without a score");
   expect(html).not.toContain("by itself");

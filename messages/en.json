@@ -321,7 +321,8 @@
     "looked": "Website checked, {changes, plural, one {# change} other {# changes}}",
     "lookClosed": "Website checked, {closed} of {pages} pages do not open, changes: {changes}",
     "lookedSame": "Website checked, nothing changed",
-    "lookedFirst": "Website checked for the first time, changes will show from the next time"
+    "lookedFirst": "Website checked for the first time, changes will show from the next time",
+    "missed": "{what}. Did not succeed: {reason}"
   },
   "site": {
     "tabs": {
@@ -835,6 +836,8 @@
     "lookalike_is_us": "This is your own name or website. Only others belong on this list.",
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
+    "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
     "task_gone": "This task no longer exists. Reload the page.",
     "task_changed": "This task changed in the meantime. Reload the page.",
@@ -1213,10 +1216,13 @@
     "dataLater": "Step 2, connecting the data of the site, comes in a later version. Until then it is not known how many people visit the website and what they search for in Google.",
     "stepTask": "Task {number} of {of}: {title}",
     "stepNothing": "There is nothing to do now. The next measurement may bring new tasks.",
-    "openTask": "Open the task",
-    "stepAudit": "Step {number} of {of}: the questions are approved, the zero audit is left.",
-    "audit": "Next: zero audit",
-    "auditWhy": "This version of the app does not do the zero audit yet."
+    "openTask": "Start with task {number}",
+    "stepAudit": "Step {number} of {of}: the questions are approved, audit zero is left.",
+    "audit": "Next: audit zero",
+    "seeReport": "See the report",
+    "stepAuditRuns": "Step {number} of {of}: audit zero is under way. The result and the first tasks appear on the overview when it ends.",
+    "stepAuditFailed": "Step {number} of {of}: audit zero did not succeed. Start it again.",
+    "stepAuditNoScore": "Audit zero ended without a score. What it collected is in the report."
   },
   "reading": {
     "title": "What was read",
@@ -1467,7 +1473,7 @@
     "unsaved": "You have unsaved changes.",
     "approve": "Approve the questions",
     "approvedToast": "Questions approved",
-    "approveHelp": "Approving saves this version for good. It does not measure anything yet.",
+    "approveHelp": "Approving saves this version for good.",
     "undo": "Discard unsaved changes",
     "newVersion": "Change the questions",
     "drop": "Discard version {version, number}",
@@ -2728,7 +2734,8 @@
       "none": "In this measurement no assistant cited any of the watched competitors.",
       "noAnswers": "This measurement has no answers of assistants to choose the pages from.",
       "unread": "{firm}: the page was not read. {reason}",
-      "partly": "Not every answer of the assistants was read, so nobody can say whether one cited a competitor."
+      "partly": "Not every answer of the assistants was read, so nobody can say whether one cited a competitor.",
+      "noPages": "This measurement read no pages to compare."
     },
     "questions": {
       "title": "Questions of customers",
@@ -3476,5 +3483,176 @@
     "noneHeld": "No question was held against the pages in this measurement.",
     "readOnce": "Read once so far, so there is nothing to compare it with.",
     "card": "Card of the page."
+  },
+  "auditZero": {
+    "start": "Start audit zero",
+    "approveAndStart": "Approve and start audit zero",
+    "onlyApprove": "Only approve",
+    "question": "Start audit zero?",
+    "body": "It is measured once. The app asks the assistants your questions, reads the website and counts the first result. That result is point zero, and every later one is compared with it. It uses the paid tools you connected and may take a few hours. You can close the page.",
+    "started": "Audit zero has started",
+    "approvedAndStarted": "Questions approved, audit zero has started",
+    "notStarted": "The questions are approved, but audit zero did not start. {reason} You can start it from this page."
+  },
+  "report": {
+    "title": "Audit zero",
+    "open": "Audit zero as a report, to read or save as PDF",
+    "pdf": "Save as PDF",
+    "running": "The measurement is still under way. The report is ready when it ends.",
+    "failed": "This measurement did not succeed, so there is nothing to report. Start it again from the overview.",
+    "partial": "This measurement is incomplete. The report counts what was collected and says where something is missing. You do not have to do anything.",
+    "gapHelp": "You do not have to do anything: the result counts what was collected.",
+    "date": "Point zero",
+    "market": "Market",
+    "language": "Language",
+    "questions": "Questions",
+    "platforms": "Asked on",
+    "summary": "The result in three sentences",
+    "recommended": "Assistants recommend the firm in {hits, number} of {of, number} answers to buying questions.",
+    "notRecommended": "No answer to a buying question could be counted, so it is not known whether assistants recommend the firm.",
+    "named": "They name it in {hits, number} of these {of, number} answers.",
+    "quoted": "{platform} says:",
+    "noQuote": "None of the answers that speak of the firm has a sentence that can be quoted.",
+    "nobodyNames": "None of the answers that could be counted speaks of the firm, so there is nothing to quote. Counted: {count, number}.",
+    "cutQuote": "The quote is cut. Read the whole answer",
+    "first": "The first task now: “{title}” ({place}).",
+    "lifts": "It belongs to stage {stage}, “{name}”, which had {points} of 3 points at point zero.",
+    "noTask": "No task is open now.",
+    "noScore": "This measurement ended without a score.",
+    "score": "Score and five stages",
+    "evidence": "{label}: {what}",
+    "answers": "What the assistants answer",
+    "answersHelp": "First whether they recommend the firm, last whether they only name it.",
+    "partlyRead": "Read: {done, number} of {total, number} answers. Only these are counted.",
+    "byPlatform": "Questions by platform",
+    "platform": "Platform",
+    "present": "Is the firm there",
+    "instead": "Who else is recommended",
+    "nobody": "nobody",
+    "wrong": "Wrong facts about the firm",
+    "wrongHelp": "What assistants say, beside the register of facts.",
+    "saying": "What the answers say",
+    "verdict": "Verdict",
+    "noWrong": "The checked facts agree with the register: {count, number}.",
+    "noneJudged": "None of these facts could be checked against the register.",
+    "unjudged": "Facts that nobody has judged yet: {count, number}.",
+    "website": "Website",
+    "citedIn": "Answers that cite it",
+    "mapHelp": "The questions of customers: does the website answer them, and what do assistants do with them. The tasks are shown as they are today.",
+    "noMap": "This measurement did not hold the questions of customers against the website.",
+    "ours": "Answers with your firm",
+    "citedInstead": "Another website cited most",
+    "plan": "Plan",
+    "planHelp": "The tasks as they are today, in the order of the queue. Dismissed ones are left out.",
+    "horizon": {
+      "quick": "Quick wins, up to 2 weeks",
+      "foundation": "Foundation, up to 6 weeks",
+      "ongoing": "Ongoing work"
+    },
+    "horizonEmpty": "No task here.",
+    "waits": {
+      "funnel": "Later: first the website has to be in Google and let the bots in.",
+      "facts": "Later: first the page needs its prices and facts."
+    },
+    "phase": {
+      "F0": "Facts from the owner",
+      "F4": "Texts",
+      "F5": "Code of the website",
+      "F6": "Accessibility",
+      "F8": "Search engines, listings and other websites"
+    },
+    "notChecked": "What we did not check",
+    "unread": "Checks without a result",
+    "accessTitle": "Access to ask for",
+    "access": {
+      "search_console": {
+        "name": "Google Search Console",
+        "what": "Which pages Google holds, what people search for and how often they come."
+      },
+      "bing_webmaster_tools": {
+        "name": "Bing Webmaster Tools",
+        "what": "Which pages Bing holds and which of them Copilot cites."
+      },
+      "ga4": {
+        "name": "Google Analytics 4",
+        "what": "How many people come from assistants and what they do on the website."
+      },
+      "listing_panel": {
+        "name": "Google Business Profile",
+        "what": "What people do on the listing: calls, routes, visits to the website."
+      },
+      "server_logs": {
+        "name": "Logs of the server or CDN",
+        "what": "Which bots of assistants really come, how often and what they get."
+      },
+      "cdn_panel": {
+        "name": "Panel of the CDN or firewall",
+        "what": "Whether a rule there stops the bots."
+      },
+      "cms": {
+        "name": "CMS of the website",
+        "what": "Whether the content can be corrected there and what the plugins switch off."
+      },
+      "fact_sheet": {
+        "name": "Sheet of facts from the firm",
+        "what": "Current prices, deadlines and terms, confirmed by the owner."
+      }
+    },
+    "method": "Method and limits",
+    "how": "How it was measured",
+    "tools": "Collected through DataForSEO: {list}.",
+    "repeated": "Approved questions: {count, number}. The plan is to ask questions about the firm and buying questions three times on each platform, informational ones once.",
+    "reader": "Answers read: {done, number} of {total, number}, by the model {model}, instruction version {version}. Code looked up every quote in its answer and counted every figure.",
+    "noReader": "No model has read the answers yet.",
+    "parameters": "How each platform was asked",
+    "askedHow": "What was asked",
+    "collected": "Answers",
+    "engines": "Where the assistants search",
+    "enginesHelp": "Only what each maker documents, as of 24 December 2026. What it says of an API or of a plan for companies does not have to be true of the app.",
+    "engine": {
+      "chatgpt": "ChatGPT: OpenAI writes of “third-party search providers” and of its own bot, OAI-SearchBot. That the consumer app searches in Bing is not documented by OpenAI. It names Bing only for ChatGPT Enterprise and Edu.",
+      "google": "AI Overviews and AI Mode in Google: the index of Google Search.",
+      "gemini": "Gemini: for answers through its API, Google documents Google Search as the source.",
+      "claude": "Claude: the list of Anthropic’s subprocessors names Brave Search among others.",
+      "perplexity": "Perplexity: a crawler of its own.",
+      "copilot": "Microsoft Copilot for work: Bing. Copilot was not asked in this audit."
+    },
+    "limits": "Limits",
+    "limit": {
+      "once": "This is a single measurement. The same question may get another answer the next time.",
+      "place": "The questions came from one market. A person elsewhere, or signed in to an account, may see something else.",
+      "databases": "Search demand and the mentions of the firm come from databases that hold only a part of what people type and read. Nothing found there does not prove that there is nothing.",
+      "bots": "The server was asked under the names of the bots, not by the bots themselves. Only the logs show how it treats the real ones.",
+      "model": "A language model reads the answers and may misread one. A person can correct its verdict, and the figures are then counted again."
+    },
+    "namedThere": "Answers citing it that name your firm",
+    "evidenceGood": "Evidence: checks that found no problem: {count, number}, “{name}” among them.",
+    "tooFew": "Too few answers to buying questions could be counted to say how often assistants recommend the firm. Counted: {of, number}.",
+    "nothingCounted": "No answer could be counted, so there is nothing to quote.",
+    "leftOut": "Answers left out: {list}.",
+    "nobodyElse": "nobody else",
+    "noneWrong": "No checked fact is out of date or missing from the pages that were read.",
+    "otherClaims": "Incomplete, or about another firm",
+    "unscored": "Stages without points",
+    "nothingScored": "Nothing was scored: this measurement ended without points for any stage.",
+    "stageOf": "Stage {stage}: {name}",
+    "gaps": "Assistants without a full result",
+    "nobodyAsked": "No assistant was asked.",
+    "gap": {
+      "not_asked": "{platform}: not asked. Reason: {reason}.",
+      "not_reached": "{platform}: not asked.",
+      "missing": "{platform}: answers that did not come, {count, number} of {of, number}.",
+      "unread": "{platform}: answers that nobody read, {count, number} of {of, number}."
+    },
+    "tool": {
+      "answers": "the answers",
+      "results": "the search results",
+      "walk": "the walk through the website"
+    },
+    "noTools": "No answers, search results or walk through the website were collected through DataForSEO.",
+    "reread": "The app read the pages itself as well.",
+    "fromMemory": "From memory the models are asked only about the firm.",
+    "cameBack": "The table shows how much came back.",
+    "readLater": "They were read on {when}, after point zero, and compared with the website of that day."
   }
 }

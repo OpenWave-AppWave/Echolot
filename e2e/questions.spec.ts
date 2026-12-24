@@ -12,7 +12,7 @@ async function collected(page: Page) {
   await expect(page.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });
 }
 const questions = (page: Page) => page.getByTestId("draft").getByRole("textbox");
-const approve = (page: Page) => page.getByRole("button", { name: "Approve the questions" });
+const approve = (page: Page) => page.getByRole("button", { name: "Only approve" });
 
 test.beforeEach(anew);
 test.afterAll(forget);
@@ -75,8 +75,8 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await expect(toast(page, "Questions approved")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
   await expect(page.getByTestId("approved").getByRole("listitem")).toHaveCount(count);
-  await expect(page.getByText("Step 4 of 4: the questions are approved, the zero audit is left.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next: zero audit" })).toBeDisabled();
+  await expect(page.getByText("Step 4 of 4: the questions are approved, audit zero is left.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start audit zero" })).toBeEnabled();
   await expect(page.getByText("Results of versions 1 and 2 are not compared.")).toBeVisible();
 
   await page.getByRole("button", { name: "Change the questions" }).click();
@@ -86,6 +86,34 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard version 2" }).click();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
   expect(sql("select count(*) from question_set q join site s on s.id = q.site_id where s.host = 'kowalski.example'")).toBe("1");
+});
+
+test("[E.3] one button approves the questions and starts audit zero, by keyboard, and it is measured once", async ({ page }) => {
+  test.setTimeout(180_000);
+  await collected(page);
+  const button = page.getByRole("button", { name: "Approve and start audit zero" });
+  await button.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("It is measured once.");
+  // The dialog hears the key a few milliseconds after it opens, sooner than a person but not than a test.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden({ timeout: 1000 });
+  }).toPass();
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Approve and start audit zero" }).press("Enter");
+  await expect(toast(page, "Questions approved, audit zero has started")).toBeVisible();
+  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
+  await expect(page.locator("#main")).toBeFocused();
+  const runs = "select count(*) from run r join site s on s.id = r.site_id where s.host = 'kowalski.example' and r.kind = 'point_zero'";
+  expect(sql(runs)).toBe("1");
+  // A new version is approved, and nothing is measured a second time.
+  await page.getByRole("button", { name: "Change the questions" }).click();
+  await expect(page.getByRole("heading", { name: "Version 2: to approve" })).toBeVisible();
+  await expect(button).toBeHidden();
+  await expect(page.getByRole("button", { name: "Approve the questions" })).toBeVisible();
+  expect(sql(runs)).toBe("1");
 });
 
 test("[T.1] questions pasted from customers enter the bank with their source and subject, and a line with personal data stays out", async ({ page }) => {

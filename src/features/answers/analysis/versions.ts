@@ -1,28 +1,25 @@
 import { and, asc, desc, eq, exists, inArray, lt } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, run } from "@/platform/db/schema";
-
-/** Runs that ask the assistants. */
-export const MEASURING = ["trial", "point_zero", "cycle", "monthly"] as const;
+import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
 
 /** A model and a prompt: two readings are compared only when both are the same. */
 export type Version = { model: string; promptVersion: number };
 export const isSame = (a: Version, b: Version) => a.model === b.model && a.promptVersion === b.promptVersion;
 
 export async function lastMeasuring(siteId: string, before?: Date) {
-  const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASURING]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
+  const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 
-/** The last measurement that has ended and has answers: one that still runs has not asked everything. */
-export async function lastAnswered(siteId: string) {
+/** The last measurement that has ended and has answers, or this one: one that still runs has not asked everything. */
+export async function lastAnswered(siteId: string, runId?: string) {
   const answers = db.select().from(answer).where(eq(answer.runId, run.id));
-  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASURING]), inArray(run.status, ["done", "partial", "failed"]), exists(answers))).orderBy(desc(run.createdAt)).limit(1);
+  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial", "failed"]), exists(answers), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 
 type Row = typeof answerReading.$inferSelect;
-export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
+export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** When the newest of them was made. */ at: number; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
 
 /** The one version a report of a run speaks from: the newest that covers every answer, or the one that covers most of them. One that failed on more than a tenth counts only with what it read. */
 export function choose(rows: Row[], valid: number): Chosen | null {
@@ -33,6 +30,14 @@ export function choose(rows: Row[], valid: number): Chosen | null {
   const covers = ({ read, failed }: { read: number; failed: number }) => (failed * 10 <= read ? read : read - failed);
   const [best] = versions.sort((a, b) => covers(b) - covers(a) || b.at - a.at);
   return best ?? null;
+}
+
+/** What a run read itself, whatever read its answers later. One that could read nothing speaks through the first run that did. */
+export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: boolean } {
+  const byRun = Map.groupBy(rows.filter(({ problem }) => !problem).toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime()), (one) => one.runId);
+  const isOwn = byRun.has(runId);
+  const from = isOwn ? runId : (byRun.keys().next().value ?? runId);
+  return { rows: rows.filter((one) => one.runId === from), isOwn };
 }
 
 /** The answers of a run that may be judged, with their readings in every version. */

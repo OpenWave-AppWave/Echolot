@@ -3,7 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { Ledger } from "@/components/ledger";
@@ -15,6 +15,7 @@ import { db, withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code } from "@/platform/db/question-kinds";
 import { run, runStep } from "@/platform/db/schema";
 import { nextStep as stepOf } from "@/platform/runs/path";
+import { alreadyMeasured } from "@/platform/runs/start-run";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { RunProgress } from "@/platform/shell/run-progress";
 import { demandOf } from "@/platform/db/question-kinds";
@@ -32,16 +33,17 @@ const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
 /** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, search, nextStep, map }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode }) {
+export async function Questions({ id, search, nextStep, map, startAudit }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]> }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
   if (!firm) return <div className="w-full max-w-work">{nextStep}</div>;
-  const [[last], { draft, approved }, topics, phrases] = await withoutQueryValues(Promise.all([
+  const [[last], { draft, approved }, topics, phrases, isMeasured] = await withoutQueryValues(Promise.all([
     db.select().from(run).where(and(eq(run.siteId, id), eq(run.kind, "questions"))).orderBy(desc(run.createdAt)).limit(1),
     setsOf(id),
     topicsOf(id),
     phrasesOf(id, firm),
+    db.transaction(alreadyMeasured(id)),
   ]));
   const steps = last ? await withoutQueryValues(db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position))) : [];
   const works = Boolean(last && (last.status === "queued" || last.status === "running" || last.status === "waiting"));
@@ -75,6 +77,7 @@ export async function Questions({ id, search, nextStep, map }: { id: string; sea
           firm={{ brands: firm.brands, services: firm.services, competitors: firm.competitors, language: firm.language }}
           topics={bank}
           works={works}
+          startAudit={isMeasured ? null : startAudit}
           set={{
             id: draft.id, version: draft.version, seen: draft.editedAt?.toISOString() ?? null, before: approved?.version ?? null,
             rows: draft.questions.map(({ id: questionId, topicId, text, basket, service, source, sourceText, demand }) => ({ questionId, topicId, text, basket, service, source, sourceText, demand })),

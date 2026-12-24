@@ -13,5 +13,8 @@ const reading = (after?: string[]) => readingSteps({ reread: REREAD, knownIn }, 
 const ASKING = ANSWER_STEPS.map(({ key }) => key);
 const SCORING = { registerOf: lastRegister };
 
+/** A trial and point zero measure the same: what differs is how often a question is asked and what follows from the result. */
+const MEASURING = [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)];
+
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
-export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)], analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };
+export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };

@@ -26,10 +26,10 @@ import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { type Corrected, Decide, DomainType, ReadAnswers } from "./corrections";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
-type T = Awaited<ReturnType<typeof getTranslations<never>>>;
-type Format = Awaited<ReturnType<typeof getFormatter>>;
+export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
+export type Format = Awaited<ReturnType<typeof getFormatter>>;
 const CELL = z.object({ question: z.uuid(), platform: z.enum(PLATFORMS) });
-const DOMAINS = 20;
+export const DOMAINS = 20;
 /** Bars compare named things only from three on, and at most twelve can be told apart. */
 const BARS = { least: 3, most: 12 };
 const CLAIMS = 30;
@@ -127,7 +127,7 @@ function Read({ data: { report: { chosen, answers }, domains }, t }: { data: Dat
   );
 }
 
-function Amount({ label, value, t, format }: { label: string; value: Value; t: T; format: Format }) {
+export function Amount({ label, value, t, format }: { label: string; value: Value; t: T; format: Format }) {
   return (
     <div className="grid content-start gap-0.5 text-sm">
       <span className="text-xs text-muted-foreground">{label}</span>
@@ -213,9 +213,15 @@ function Questions({ data: { measured, report: { answers } }, memory, here, lang
   );
 }
 
+/** The fraction of one field, or null, and what is left out of it. */
+export const cellText = (cell: ReturnType<typeof cellOf>, t: T) => ({
+  fraction: cell.of > 0 ? t("analysis.fraction", { hits: cell.hits, of: cell.of }) : null,
+  notes: (["none", "missing", "unread", "refused", "uncertain", "memory"] as const).flatMap((key) => (cell[key] ? [t(`analysis.cell.${key}`, { count: cell[key] })] : [])),
+});
+export const kindOf = ({ rival, type }: Data["domains"]["all"][number], t: T) => (rival ? t("analysis.rival", { name: rival }) : t(type ? `analysis.types.${type}` : "analysis.untyped"));
+
 function Cell({ cell, href, id, name, t }: { cell: ReturnType<typeof cellOf> | null; href: string; id: string; name: string; t: T }) {
-  const notes = cell ? (["none", "missing", "unread", "refused", "uncertain", "memory"] as const).flatMap((key) => (cell[key] ? [t(`analysis.cell.${key}`, { count: cell[key] })] : [])) : [];
-  const fraction = cell && cell.of > 0 ? t("analysis.fraction", { hits: cell.hits, of: cell.of }) : null;
+  const { fraction, notes } = cell ? cellText(cell, t) : { fraction: null, notes: [] };
   return (
     <TableCell className="h-auto py-2 align-top whitespace-normal">
       {!cell ? (
@@ -273,11 +279,10 @@ function Vacant({ free, answers, language, t }: { free: Data["vacant"]; answers:
 }
 
 function Sources({ data: { domains: { all, own, rows }, report: { us: { host } } }, siteId, corrected, here, isOpened, measured, language, t }: { data: Data; here: string; isOpened: boolean; measured: string; language: string; siteId: string; corrected: Corrected; t: T }) {
-  const kindOf = ({ rival, type }: (typeof all)[number]) => (rival ? t("analysis.rival", { name: rival }) : t(type ? `analysis.types.${type}` : "analysis.untyped"));
   const text = (hits: number) => t("analysis.inAnswers", { hits, of: own.of });
   const cited = [
     ...(own.cited ? [{ key: "own", name: host, own: t("analysis.ownSite"), count: own.cited, text: text(own.cited) }] : []),
-    ...all.map((one) => ({ key: one.host, name: one.host, detail: kindOf(one), count: one.answers, text: text(one.answers) })),
+    ...all.map((one) => ({ key: one.host, name: one.host, detail: kindOf(one, t), count: one.answers, text: text(one.answers) })),
   ].toSorted((a, b) => b.count - a.count);
   const bars = cited.slice(0, BARS.most);
   return (

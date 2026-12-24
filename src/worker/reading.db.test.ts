@@ -76,6 +76,11 @@ const statementsOf = async (answerId: string) => db.select({ value: answerStatem
 
 const RIGHT = "W Krakowie polecam Serwis Kowalski. Naprawa ekspresu kosztuje tam 250 zł.";
 
+it("[E.3] point zero does everything a trial does, its score among it", () => {
+  expect(RUNS.point_zero).toEqual(RUNS.trial);
+  expect(RUNS.point_zero!.at(-1)!.key).toBe("score_run");
+});
+
 it("[R.7] [X.1] [L.2] an answer is read once by one model and prompt, against the website as it is now", async () => {
   const { siteId, priceId, ids: [right, old, market] } = await answered([{ text: RIGHT }, { platform: "gemini", text: "Serwis Kowalski w Krakowie: naprawa ekspresu 199 zł." }, { platform: "claude", text: "Naprawa ekspresu kosztuje na rynku średnio 300 zł." }]);
   const runId = await analysed(siteId);

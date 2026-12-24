@@ -6,13 +6,13 @@ export const SILENT_AFTER_MS = 2 * 60_000;
 /** The closed list of states: works, finished, waits, longer than usual, needs a person, not connected. */
 export type FlowState = "live" | "done" | "waiting" | "late" | "attention" | "off";
 
-/** `ended`: the run is over, so it can be started again. */
-type RunFacts = { runId: string; runKind: RunKind; ended: boolean };
+/** `ended`: the run is over. `again`: it may be started once more; no measurement may once there is a point zero that did not fail. */
+type RunFacts = { runId: string; runKind: RunKind; ended: boolean; again: boolean };
 export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }
   | { kind: "source"; source: SourceKind; at: Date | null; code: string | null }
   | ({ kind: "run" } & RunFacts)
-  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its provider asked for time; it goes on by itself. */ held: boolean; /** Its last event. */ at: Date | null } & RunFacts)
+  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its provider asked for time; it goes on by itself. */ held: boolean; /** It did not succeed, and the run is over for good: nobody can do anything about it. */ missed: boolean; /** Its last event. */ at: Date | null } & RunFacts)
   | { kind: "plan"; runKind: RunKind; at: Date }
 );
 
@@ -38,17 +38,20 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
   const alive = workerIsAlive(workerSeenAt, now);
   const rows: FlowRow[] = alive ? [] : [{ id: "worker", kind: "worker", state: "attention", since: workerSeenAt }];
   for (const { kind, state, lastSuccessAt, lastErrorCode } of sources) rows.push({ id: kind, kind: "source", source: kind, state: SOURCE_STATE[state], at: lastSuccessAt, code: lastErrorCode });
+  const isMeasured = runs.some(({ kind, status }) => kind === "point_zero" && status !== "failed");
   for (const { id: runId, kind: runKind, status, steps } of runs) {
     const underWay = status === "queued" || status === "running" || status === "waiting";
+    const about = { runId, runKind, ended: !underWay, again: !underWay && !(isMeasured && (runKind === "trial" || runKind === "point_zero")) };
+    const isOver = !underWay && !about.again;
     const shown = steps
       // In a run that ended, a step nobody started waits for nothing: the row of the run says what happened.
       .filter((step) => underWay || step.status !== "queued" || step.startedAt)
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", runId, runKind, ended: !underWay, paused: underWay && step.status === "waiting", held: held(step), key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
+        return { id: step.id, kind: "step", state: isOver ? "done" : underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", ...about, paused: underWay && step.status === "waiting", held: held(step), missed: isOver && step.status !== "done", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
       });
     const spoken = shown.some((row) => row.state === "live" || row.state === "late" || row.state === "attention" || (row.kind === "step" && row.held));
-    if (!spoken && status !== "done") rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", runId, runKind, ended: !underWay });
+    if (!spoken && status !== "done" && !isOver) rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", ...about });
     rows.push(...shown);
   }
   for (const { kind, startsAt } of [...plans].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) rows.push({ id: `plan-${kind}`, kind: "plan", state: "waiting", runKind: kind, at: startsAt });

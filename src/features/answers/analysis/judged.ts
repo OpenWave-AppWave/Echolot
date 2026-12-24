@@ -9,7 +9,7 @@ import { detect, isNamed } from "./detect";
 import type { Judged } from "./figures";
 import { type Us, usOf } from "./material";
 import { outcomeOf } from "./outcome";
-import { choose, type Chosen, lastMeasuring, readingsOf } from "./versions";
+import { choose, type Chosen, lastMeasuring, ownReadings, readingsOf } from "./versions";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -27,23 +27,28 @@ export type StatementNow = {
   decided: { by: string; at: Date } | null;
 };
 export type AnswerNow = Judged & { id: string; question: string; text: string; sources: (typeof answerSource.$inferSelect)[]; statements: StatementNow[]; quote: string | null; problem: string | null; isUs: boolean | null; answeredAt: Date };
-export type Report = { us: Us; chosen: Chosen | null; answers: AnswerNow[] };
+export type Report = { us: Us; chosen: Chosen | null; /** The run read its answers itself. */ isOwn: boolean; answers: AnswerNow[] };
 
 /** Titles of the site's pages as one run read them. The website writes its name after some and an assistant cuts the long ones. */
 async function titlesIn(runIds: string[], displayUrl: string) {
   const rows = await db.select().from(pageReading).where(and(inArray(pageReading.runId, runIds), eq(pageReading.how, "html"), isNotNull(pageReading.title))).orderBy(asc(pageReading.at));
   return new Map(rows.flatMap(({ address, title, problem }) => (problem ? [] : [[pageOf(new URL(address, displayUrl).href), title!] as const])));
 }
-/** Everything that is known about the answers of one run, put together from what is stored. */
-export async function reportOf(siteId: string, runId: string): Promise<Report | null> {
+/**
+ * Everything that is known about the answers of one run, put together from what is stored. `isAlone`: as the run itself
+ * read them and the website, whatever ran later; what a person decided counts either way.
+ */
+export async function reportOf(siteId: string, runId: string, isAlone = false): Promise<Report | null> {
   const [us, { answers, rows }, [home]] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId))]);
   if (!us) return null;
-  const chosen = choose(rows, answers.length);
-  if (!answers.length) return { us, chosen, answers: [] };
+  const own = ownReadings(rows, runId);
+  const { isOwn: isOwnReading } = own;
+  const chosen = choose(isAlone ? own.rows : rows, answers.length);
+  if (!answers.length) return { us, chosen, isOwn: isOwnReading, answers: [] };
   const ids = answers.map(({ id }) => id);
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
-  const newest = await lastMeasuring(siteId);
+  const newest = isAlone ? null : await lastMeasuring(siteId);
   const later = newest?.id === runId ? await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"), gt(run.createdAt, newest.createdAt))) : [];
   const [questions, sources, rulings, decisions, statements, titles] = await Promise.all([
     db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
@@ -59,6 +64,7 @@ export async function reportOf(siteId: string, runId: string): Promise<Report | 
   return {
     us,
     chosen,
+    isOwn: isOwnReading,
     answers: answers.map((one): AnswerNow => {
       const { text: words, position, basket } = asked.get(one.questionId)!;
       const reading = chosen?.readings.get(one.id);

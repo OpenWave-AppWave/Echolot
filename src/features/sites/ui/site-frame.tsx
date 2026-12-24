@@ -16,10 +16,13 @@ export async function SiteFrame({ id, children }: { id: string; children: ReactN
   return (
     // Once the page lost its connection, nobody knows whether work goes on: the marks stand still.
     <div className="grid min-w-0 gap-6 [&:has([data-disconnected])_.animate-live]:animate-none">
-      <PageHeader title={<span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>} description={site.brand} actions={<Link href={`/sites/${site.id}/settings`} className={buttonVariants({ variant: "secondary" })}>{t("tabs.settings")}</Link>} />
-      <Live siteId={site.id} timeZone={site.timeZone} after={after} />
-      <SiteStatus id={site.id} />
-      <SiteTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/answers`, label: t("tabs.answers") }, { href: `/sites/${site.id}/ai`, label: t("tabs.ai") }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }]} />
+      {/* On paper the report has its own title. */}
+      <div className="contents print:hidden">
+        <PageHeader title={<span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>} description={site.brand} actions={<Link href={`/sites/${site.id}/settings`} className={buttonVariants({ variant: "secondary" })}>{t("tabs.settings")}</Link>} />
+        <Live siteId={site.id} timeZone={site.timeZone} after={after} />
+        <SiteStatus id={site.id} />
+        <SiteTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/answers`, label: t("tabs.answers") }, { href: `/sites/${site.id}/ai`, label: t("tabs.ai") }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }]} />
+      </div>
       {children}
     </div>
   );

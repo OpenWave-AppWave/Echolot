@@ -321,7 +321,8 @@
     "looked": "Strona sprawdzona, {changes, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
     "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron, zmiany: {changes}",
     "lookedSame": "Strona sprawdzona, bez zmian",
-    "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu"
+    "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu",
+    "missed": "{what}. Nie udało się: {reason}"
   },
   "site": {
     "tabs": {
@@ -835,6 +836,8 @@
     "lookalike_is_us": "To Twoja własna nazwa albo strona. Na tej liście mogą być tylko inni.",
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
+    "already_measured": "Audyt zero mierzy się raz. Dla tej strony już się odbył albo trwa.",
+    "questions_not_approved": "Żaden zestaw pytań nie jest jeszcze zatwierdzony. Najpierw go zatwierdź.",
     "card_gone": "Tej karty już nie ma. Odśwież stronę.",
     "task_gone": "Tego zadania już nie ma. Odśwież stronę.",
     "task_changed": "To zadanie zmieniło się w międzyczasie. Odśwież stronę.",
@@ -1213,10 +1216,13 @@
     "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google.",
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
-    "openTask": "Otwórz zadanie",
+    "openTask": "Zacznij od zadania {number}",
     "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
     "audit": "Dalej: audyt zero",
-    "auditWhy": "Ta wersja aplikacji nie robi jeszcze audytu zero."
+    "seeReport": "Zobacz raport",
+    "stepAuditRuns": "Krok {number} z {of}: trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
+    "stepAuditFailed": "Krok {number} z {of}: audyt zero się nie udał. Zacznij go jeszcze raz.",
+    "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie."
   },
   "reading": {
     "title": "Co przeczytaliśmy",
@@ -1467,7 +1473,7 @@
     "unsaved": "Masz niezapisane zmiany.",
     "approve": "Zatwierdź pytania",
     "approvedToast": "Pytania zatwierdzone",
-    "approveHelp": "Zatwierdzenie zapisuje tę wersję na stałe. Niczego jeszcze nie mierzy.",
+    "approveHelp": "Zatwierdzenie zapisuje tę wersję na stałe.",
     "undo": "Odrzuć niezapisane zmiany",
     "newVersion": "Zmień pytania",
     "drop": "Odrzuć wersję {version, number}",
@@ -2728,7 +2734,8 @@
       "none": "Asystenci nie zacytowali w tym pomiarze żadnego z obserwowanych konkurentów.",
       "noAnswers": "Ten pomiar nie ma odpowiedzi asystentów, z których dałoby się wybrać podstrony.",
       "unread": "{firm}: podstrony nie przeczytano. {reason}",
-      "partly": "Nie wszystkie odpowiedzi asystentów zostały przeczytane, więc nie wiadomo, czy któryś cytował konkurenta."
+      "partly": "Nie wszystkie odpowiedzi asystentów zostały przeczytane, więc nie wiadomo, czy któryś cytował konkurenta.",
+      "noPages": "Ten pomiar nie przeczytał podstron do porównania."
     },
     "questions": {
       "title": "Pytania klientów",
@@ -3476,5 +3483,176 @@
     "noneHeld": "W tym pomiarze nie porównano z podstronami żadnego pytania.",
     "readOnce": "Przeczytana dopiero raz, więc nie ma z czym porównać.",
     "card": "Karta podstrony."
+  },
+  "auditZero": {
+    "start": "Zacznij audyt zero",
+    "approveAndStart": "Zatwierdź i zacznij audyt zero",
+    "onlyApprove": "Tylko zatwierdź",
+    "question": "Zacząć audyt zero?",
+    "body": "Audyt zero mierzy się raz. Aplikacja zada asystentom Twoje pytania, przeczyta stronę i policzy pierwszy wynik. To będzie punkt zero, z którym porównasz każdy następny. Audyt korzysta z płatnych narzędzi, które masz podłączone, i może potrwać kilka godzin. Możesz zamknąć stronę.",
+    "started": "Audyt zero ruszył",
+    "approvedAndStarted": "Pytania zatwierdzone, audyt zero ruszył",
+    "notStarted": "Pytania są zatwierdzone, ale audyt zero nie ruszył. {reason} Możesz go zacząć na tej stronie."
+  },
+  "report": {
+    "title": "Audyt zero",
+    "open": "Audyt zero jako raport, do czytania albo zapisania jako PDF",
+    "pdf": "Zapisz jako PDF",
+    "running": "Pomiar jeszcze trwa. Raport będzie gotowy, gdy się skończy.",
+    "failed": "Ten pomiar się nie udał, więc nie ma czego opisać. Zacznij go jeszcze raz w przeglądzie strony.",
+    "partial": "Ten pomiar jest niepełny. Raport liczy to, co udało się zebrać, i mówi, gdzie czegoś brakuje. Nic nie musisz robić.",
+    "gapHelp": "Nic nie musisz robić: wynik liczy to, co udało się zebrać.",
+    "date": "Punkt zero",
+    "market": "Rynek",
+    "language": "Język",
+    "questions": "Pytania",
+    "platforms": "Gdzie pytaliśmy",
+    "summary": "Wynik w trzech zdaniach",
+    "recommended": "Asystenci polecają firmę w {hits, number} z {of, number} odpowiedzi na pytania zakupowe.",
+    "notRecommended": "Żadnej odpowiedzi na pytanie zakupowe nie dało się policzyć, więc nie wiadomo, czy asystenci polecają firmę.",
+    "named": "Jej nazwa pada w {hits, number} z tych {of, number} odpowiedzi.",
+    "quoted": "{platform} mówi:",
+    "noQuote": "W odpowiedziach, które mówią o firmie, nie ma zdania, które da się zacytować.",
+    "nobodyNames": "Żadna z odpowiedzi, które dało się policzyć, nie mówi o firmie, więc nie ma czego zacytować. Policzone: {count, number}.",
+    "cutQuote": "Cytat jest skrócony. Przeczytaj całą odpowiedź",
+    "first": "Pierwsze zadanie na teraz: „{title}” ({place}).",
+    "lifts": "Należy do etapu {stage}, „{name}”, który w punkcie zero miał {points} z 3 punktów.",
+    "noTask": "Żadne zadanie nie jest teraz otwarte.",
+    "noScore": "Ten pomiar skończył się bez wyniku.",
+    "score": "Wynik i pięć etapów",
+    "evidence": "{label}: {what}",
+    "answers": "Co odpowiadają asystenci",
+    "answersHelp": "Najpierw to, czy polecają firmę, na końcu to, czy tylko ją wymieniają.",
+    "partlyRead": "Przeczytano {done, number} z {total, number} odpowiedzi. Liczymy tylko te.",
+    "byPlatform": "Pytania według platform",
+    "platform": "Platforma",
+    "present": "Czy jest firma",
+    "instead": "Kogo jeszcze polecają",
+    "nobody": "nikogo",
+    "wrong": "Błędne fakty o firmie",
+    "wrongHelp": "Co mówią asystenci, obok rejestru faktów.",
+    "saying": "Co mówią odpowiedzi",
+    "verdict": "Ocena",
+    "noWrong": "Sprawdzone fakty zgadzają się z rejestrem: {count, number}.",
+    "noneJudged": "Żadnego z tych faktów nie dało się porównać z rejestrem.",
+    "unjudged": "Fakty, których nikt jeszcze nie ocenił: {count, number}.",
+    "website": "Strona",
+    "citedIn": "Odpowiedzi, które ją cytują",
+    "mapHelp": "Pytania klientów: czy odpowiada na nie strona i co robią z nimi asystenci. Zadania widzisz w dzisiejszym stanie.",
+    "noMap": "W tym pomiarze pytań klientów nie porównano ze stroną.",
+    "ours": "Odpowiedzi z Twoją firmą",
+    "citedInstead": "Najczęściej cytowana inna strona",
+    "plan": "Plan",
+    "planHelp": "Zadania w dzisiejszym stanie, w kolejności z kolejki. Bez odrzuconych.",
+    "horizon": {
+      "quick": "Szybkie zadania, do 2 tygodni",
+      "foundation": "Fundament, do 6 tygodni",
+      "ongoing": "Praca ciągła"
+    },
+    "horizonEmpty": "Nie ma tu zadań.",
+    "waits": {
+      "funnel": "Później: najpierw strona musi być w Google i wpuszczać boty.",
+      "facts": "Później: najpierw podstrona potrzebuje cen i faktów."
+    },
+    "phase": {
+      "F0": "Fakty od właściciela",
+      "F4": "Teksty",
+      "F5": "Kod strony",
+      "F6": "Dostępność",
+      "F8": "Wyszukiwarki, wizytówki i inne strony"
+    },
+    "notChecked": "Czego nie sprawdziliśmy",
+    "unread": "Sprawdzenia bez wyniku",
+    "accessTitle": "O jaki dostęp poprosić",
+    "access": {
+      "search_console": {
+        "name": "Google Search Console",
+        "what": "Które podstrony ma Google, czego szukają ludzie i jak często wchodzą."
+      },
+      "bing_webmaster_tools": {
+        "name": "Bing Webmaster Tools",
+        "what": "Które podstrony ma Bing i które z nich cytuje Copilot."
+      },
+      "ga4": {
+        "name": "Google Analytics 4",
+        "what": "Ile osób przychodzi od asystentów i co robią na stronie."
+      },
+      "listing_panel": {
+        "name": "Profil Firmy w Google",
+        "what": "Co ludzie robią na wizytówce: telefony, trasy, wejścia na stronę."
+      },
+      "server_logs": {
+        "name": "Logi serwera albo CDN",
+        "what": "Które boty asystentów naprawdę przychodzą, jak często i co dostają."
+      },
+      "cdn_panel": {
+        "name": "Panel CDN albo zapory",
+        "what": "Czy jakaś reguła zatrzymuje tam boty."
+      },
+      "cms": {
+        "name": "CMS strony",
+        "what": "Czy da się tam poprawić treść i co wyłączają wtyczki."
+      },
+      "fact_sheet": {
+        "name": "Arkusz faktów od firmy",
+        "what": "Aktualne ceny, terminy i warunki, potwierdzone przez właściciela."
+      }
+    },
+    "method": "Metoda i ograniczenia",
+    "how": "Jak mierzyliśmy",
+    "tools": "Zebrane przez DataForSEO: {list}.",
+    "repeated": "Zatwierdzone pytania: {count, number}. Plan to trzy próby na każdej platformie dla pytań o firmę i zakupowych, a jedna dla informacyjnych.",
+    "reader": "Przeczytane odpowiedzi: {done, number} z {total, number}. Czytał model {model}, instrukcja w wersji {version}. Kod odszukał każdy cytat w odpowiedzi i policzył każdą liczbę.",
+    "noReader": "Żaden model nie przeczytał jeszcze odpowiedzi.",
+    "parameters": "Jak pytaliśmy każdą platformę",
+    "askedHow": "Kogo pytaliśmy",
+    "collected": "Odpowiedzi",
+    "engines": "Gdzie szukają asystenci",
+    "enginesHelp": "Tylko to, co dokumentuje sam producent, stan na 24 grudnia 2026. To, co pisze o API albo o planie dla firm, nie musi być prawdą o aplikacji.",
+    "engine": {
+      "chatgpt": "ChatGPT: OpenAI pisze o „third-party search providers” (zewnętrznych dostawcach wyszukiwania) i o własnym bocie OAI-SearchBot. Tego, że zwykła aplikacja szuka w Bingu, OpenAI nie dokumentuje. Binga wymienia tylko przy ChatGPT Enterprise i Edu.",
+      "google": "AI Overviews i AI Mode w Google: indeks wyszukiwarki Google.",
+      "gemini": "Gemini: dla odpowiedzi przez API Google podaje jako źródło wyszukiwarkę Google.",
+      "claude": "Claude: lista podwykonawców Anthropic wymienia między innymi Brave Search.",
+      "perplexity": "Perplexity: własny robot.",
+      "copilot": "Microsoft Copilot do pracy: Bing. W tym audycie nie pytaliśmy Copilota."
+    },
+    "limits": "Ograniczenia",
+    "limit": {
+      "once": "To pojedynczy pomiar. To samo pytanie może następnym razem dostać inną odpowiedź.",
+      "place": "Pytania wyszły z jednego rynku. Ktoś w innym miejscu albo zalogowany na swoje konto może zobaczyć co innego.",
+      "databases": "Liczba wyszukiwań i wzmianki o firmie pochodzą z baz, które mają tylko część tego, co ludzie wpisują i czytają. Brak wyniku nie dowodzi, że nic nie ma.",
+      "bots": "Serwer pytaliśmy pod nazwami botów, a nie pytały go same boty. Jak traktuje prawdziwe, pokażą dopiero logi.",
+      "model": "Odpowiedzi czyta model językowy i może którąś źle zrozumieć. Człowiek może poprawić ocenę, a liczby policzą się wtedy od nowa."
+    },
+    "namedThere": "Ile z nich wymienia Twoją firmę",
+    "evidenceGood": "Dowód: sprawdzenia, które nie znalazły błędu: {count, number}, wśród nich „{name}”.",
+    "tooFew": "Za mało odpowiedzi na pytania zakupowe dało się policzyć, żeby powiedzieć, jak często asystenci polecają firmę. Policzone: {of, number}.",
+    "nothingCounted": "Żadnej odpowiedzi nie dało się policzyć, więc nie ma czego zacytować.",
+    "leftOut": "Odpowiedzi, których nie liczymy: {list}.",
+    "nobodyElse": "nikogo więcej",
+    "noneWrong": "Żaden sprawdzony fakt nie jest nieaktualny i każdy jest na przeczytanych podstronach.",
+    "otherClaims": "Niepełne albo o innej firmie",
+    "unscored": "Etapy bez punktów",
+    "nothingScored": "Nic nie dostało punktów: ten pomiar skończył się bez oceny etapów.",
+    "stageOf": "Etap {stage}: {name}",
+    "gaps": "Asystenci bez pełnego wyniku",
+    "nobodyAsked": "Nie zapytaliśmy żadnego asystenta.",
+    "gap": {
+      "not_asked": "{platform}: bez pytania. Powód: {reason}.",
+      "not_reached": "{platform}: bez pytania.",
+      "missing": "{platform}: odpowiedzi, które nie przyszły, {count, number} z {of, number}.",
+      "unread": "{platform}: odpowiedzi, których nikt nie przeczytał, {count, number} z {of, number}."
+    },
+    "tool": {
+      "answers": "odpowiedzi",
+      "results": "wyniki wyszukiwania",
+      "walk": "przejście po stronie"
+    },
+    "noTools": "Przez DataForSEO nie zebraliśmy odpowiedzi, wyników wyszukiwania ani przejścia po stronie.",
+    "reread": "Podstrony czytała też sama aplikacja.",
+    "fromMemory": "Z pamięci modele odpowiadają tylko na pytania o firmę.",
+    "cameBack": "Tabela pokazuje, ile odpowiedzi wróciło.",
+    "readLater": "Przeczytano je {when}, po punkcie zero, i porównano ze stroną z tego dnia."
   }
 }

@@ -23,14 +23,18 @@ From an empty instance to a colleague who is signed in.
    read, or a tool that is not connected, does not stop you: fill in the profile yourself.
 6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
    and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
-   questions from customers' e-mails and calls. The list above the button says what still breaks a rule. "Approve the
-   questions" freezes the set as version 1 and starts nothing. A later change makes version 2.
-   To ask them on every platform once as a trial, run `docker compose exec web node cli.mjs measure --site <address> --kind
-   trial`; the tab "Answers" shows what came back, word for word. It uses your DataForSEO account.
+   questions from customers' e-mails and calls. The list above the button says what still breaks a rule. "Approve and
+   start audit zero" freezes the set as version 1 and starts the measurement; "Only approve" leaves the start for later. A
+   later change makes version 2.
+   Audit zero is measured once for a site, may take a few hours and uses your DataForSEO and OpenRouter accounts. When it
+   ends, the overview shows the result in three sentences, the five stages and the button "Start with task 1". The link
+   under the sentences opens the whole report; "Save as PDF" there opens the print of your browser.
+   To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
+   trial gives a score and proposes no tasks. The tab "Answers" shows what came back, word for word.
    The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
    say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
-   The same run asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
+   The same measurement asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
    shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what
    stops it and what could not be checked. For the last one, open a page to see its card with the sentences behind the

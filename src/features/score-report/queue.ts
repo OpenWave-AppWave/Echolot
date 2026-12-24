@@ -9,7 +9,7 @@ const AT_ONCE = 3;
 /** On so many platforms assistants cite the website, and then their bots do get in. */
 const PLATFORMS = 2;
 
-type Queued = Pick<Proposal, "matter" | "place" | "stage" | "strength" | "impact" | "effort" | "isGuess" | "reasons">;
+export type Queued = Pick<Proposal, "matter" | "place" | "stage" | "strength" | "impact" | "effort" | "isGuess" | "reasons">;
 export type QueueTask = Queued & { state: "open" | "accepted" };
 /** `citedOn`: platforms whose answers cite the website. */
 export type Around = { stages: StagePoints[]; citedOn: number };
@@ -18,7 +18,10 @@ const EFFORTS = ["s", "m", "l"];
 /** A page without prices or facts: its structured data have nothing to say yet. */
 const isLacking = ({ code, details }: TaskReason) => code === "no_numbers" || (code === "page_elements" && [details.elements, details.proposed].flat().includes("price"));
 const isData = ({ matter }: Queued) => matter.startsWith("data_");
-const isFirst = (one: Queued, facts: Set<string>) => !(isData(one) && facts.has(one.place));
+/** Places whose prices or facts are still to be written. */
+export const lackingIn = (tasks: Queued[]) => new Set(tasks.filter(({ reasons }) => reasons.some(isLacking)).map(({ place }) => place));
+/** Data of a page have to wait for its prices and facts. */
+export const isFirst = (one: Queued, facts: Set<string>) => !(isData(one) && facts.has(one.place));
 
 export const isQuickWin = (one: Queued, stages: StagePoints[]) => one.impact >= 2 && one.effort === "s" && one.strength !== "cheap" && !isHeldBack(one.stage, stages);
 
@@ -32,7 +35,7 @@ function wantOf({ reasons }: Queued): [number, number] {
 export function queueOf<T extends Queued>(tasks: T[], { stages, citedOn }: Around): T[] {
   const bottleneck = bottleneckOf(stages);
   const narrow = bottleneck.state === "known" ? bottleneck.stage : null;
-  const facts = new Set(tasks.filter(({ reasons }) => reasons.some(isLacking)).map(({ place }) => place));
+  const facts = lackingIn(tasks);
   /** From the first key to the last; the lower number stands higher. */
   const keys = (one: T): number[] => {
     const [demand, vacancy] = wantOf(one);

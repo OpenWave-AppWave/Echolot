@@ -132,4 +132,11 @@ export async function setsOf(siteId: string) {
   return { draft, approved };
 }
 export type SetWithQuestions = NonNullable<Awaited<ReturnType<typeof setsOf>>["draft"]>;
+/** The questions of customers a site knows, each with the demand of the phrase it was made of. */
+export async function bankOf(siteId: string) {
+  const now = await firmNow(siteId);
+  if (!now) return [];
+  const [topics, phrases] = await Promise.all([topicsOf(siteId), phrasesOf(siteId, now)]);
+  return topics.map((one) => ({ id: one.id, question: one.question, subject: one.subject, demand: demandFor(one, phrases) }));
+}
 export const topicsOf = (siteId: string) => db.select().from(topic).where(eq(topic.siteId, siteId)).orderBy(sql`array_position(array['customer','team','people_also_ask','autocomplete','phrase','profile'], ${topic.source})`, desc(topic.createdAt), asc(topic.id));

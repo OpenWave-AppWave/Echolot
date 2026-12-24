@@ -32,7 +32,7 @@ async function words(screen: ReactNode) {
 }
 const sheet = async (id: string, address: string) => words(createElement(SitePage, { id, search: { page: address }, here: `/sites/${id}` }));
 
-/** A site after its trial: one question it was asked about in three answers, of which one cites its page, and one that was not. */
+/** A site after its point zero: one question it was asked about in three answers, of which one cites its page, and one that was not. */
 async function measured() {
   const by = await newMember();
   const { id } = await newSite("example.com", { brand: "Example", city: "Kraków", services: ["Naprawa"], confirmedAt: new Date(), confirmedBy: by });
@@ -40,7 +40,7 @@ async function measured() {
   const [one] = await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket: "buying" }).returning();
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
   const [offer] = await db.insert(page).values({ siteId: id, address: "/oferta", kind: "offer", studied: true }).returning();
-  const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "trial", status: "done", questionSetId: set.id }).returning();
+  const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "point_zero", status: "done", questionSetId: set.id }).returning();
   for (const repetition of [1, 2, 3]) {
     const [{ id: answerId }] = await db.insert(answer).values({ siteId: id, runId, questionId: one.id, platform: "chatgpt", origin: "app", repetition, attempt: 1, state: "valid", basis: "searched", text: "Polecam Example z Krakowa.", language: "pl", answeredAt: new Date() }).returning();
     await db.insert(answerSource).values({ answerId, position: 1, url: repetition === 1 ? "https://www.example.com/oferta/?utm_source=chatgpt.com" : "https://rywal.example/", host: repetition === 1 ? "example.com" : "rywal.example", title: null, cited: true });
@@ -190,7 +190,7 @@ it("[M.2] [F2.7] demand and the price of a click open their phrases, months and 
   const { id } = await measured();
   const months = Array.from({ length: 12 }, (_, i) => ({ year: 2026, month: i + 1, volume: i < 4 ? 5400 : 0 }));
   await db.insert(phrase).values({ siteId: id, text: "naprawa", service: "Naprawa", country: "PL", language: "pl", months, cpc: 1.5, origin: "suggested", readAt: new Date("2026-12-20T10:00:00Z") });
-  const screen = async (figure?: string) => words(await Questions({ id, search: { figure }, nextStep: null, map: () => null }));
+  const screen = async (figure?: string) => words(await Questions({ id, search: { figure }, nextStep: null, map: () => null, startAudit: async () => ({ ok: true }) }));
   expect(await screen()).toMatch(/As of Dec 20, 2026\..*Searched only in some months: “naprawa” in 4 of 12 months, with at most 5,400 searches in one/);
   expect(opened(await screen("phrase_demand"))).toMatch(/Measured Dec 20, 2026 .*naprawa Jan 2026: 5,400, .*Dec 2026: 0 0/);
   expect(opened(await screen("phrase_cpc"))).toMatch(/Unit US dollars .*naprawa \$1\.50/);

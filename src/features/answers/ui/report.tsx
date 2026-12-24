@@ -1,0 +1,206 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+import { Fragment } from "react";
+import { LinkChip } from "@/components/link-chip";
+import { Panel } from "@/components/panel";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { loose } from "@/lib/text";
+import { reasonText } from "@/platform/providers/reasons";
+import type { FigureName } from "../analysis/figures";
+import { type Analysis, cellOf, type Claim } from "../analysis/page";
+import { ASKING } from "../platforms";
+import { Amount, cellText, DOMAINS, kindOf, type T } from "./analysis";
+import { DecidedBy, Said, VerdictBadge } from "./reading";
+
+// What the report of one measurement says of the answers. It is read and printed: nothing is corrected here.
+
+/** Whether the firm is recommended comes first; that it is only named says less. */
+const ORDER: FigureName[] = ["answers_recommended", "answers_first", "share_of_voice", "facts_correct", "own_cited", "titles_fresh", "models_remember", "answers_vacant", "buying_presence", "brand_presence"];
+
+/** Whom the answers of one field recommend beside us, each with the answers that do. */
+function othersIn(here: Analysis["report"]["answers"], t: T): string {
+  const read = here.filter(({ outcome }) => outcome.standing !== "unread" && outcome.standing !== "refused");
+  if (!read.length) return t("audit.noData");
+  const names = read.flatMap(({ outcome: { list, place } }) => [...new Map(list.filter((_, i) => i + 1 !== place).map((name) => [loose(name), name])).values()]);
+  const by = [...Map.groupBy(names, loose).values()].sort((a, b) => b.length - a.length);
+  return by.length ? by.map((same) => `${same[0]}: ${t("analysis.fraction", { hits: same.length, of: read.length })}`).join(", ") : t(read.some(({ outcome }) => outcome.recommended) ? "report.nobodyElse" : "report.nobody");
+}
+
+/** The figures, then every question on every platform that searches the web. */
+export async function ReportAnswers({ data: { figures, measured, report: { chosen, answers, us } } }: { data: Analysis }) {
+  const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
+  const isRead = !!chosen && chosen.read > chosen.failed;
+  const platforms = measured.platforms.filter(({ platform, plan }) => !ASKING[platform].memory && plan?.state !== "not_asked");
+  const asked = [...answers.map(({ questionId, position, question, basket }) => ({ id: questionId, position, text: question, basket })), ...platforms.flatMap(({ missing }) => missing)];
+  const questions = [...new Map(asked.map(({ id, position, text, basket }) => [id, { id, position, text, basket }])).values()].sort((a, b) => a.position - b.position);
+  return (
+    <Panel variant="plain" title={t("report.answers")} description={t("report.answersHelp")} data-testid="report-answers">
+      <div className="grid min-w-0 gap-8">
+        {!isRead ? <p className="text-sm">{t(answers.length ? "analysis.notReadAll" : "analysis.noAnswers")}</p> : (
+          <>
+            {chosen.valid > chosen.read - chosen.failed && <p className="max-w-2xl text-sm">{t("report.partlyRead", { done: chosen.read - chosen.failed, total: chosen.valid })}</p>}
+            <ul className="grid">
+              {ORDER.map((name) => figures.find((one) => one.name === name)!).map(({ name, searched, memory }) => (
+                <li key={name} className="grid gap-x-6 gap-y-2 break-inside-avoid border-b border-border py-3 @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                  <div className="grid content-start">
+                    <h3 className="text-sm font-medium">{t(`metrics.${name}.name`)}</h3>
+                    <p className="text-xs text-muted-foreground">{t(`metrics.${name}.what`)}</p>
+                  </div>
+                  {searched.state !== "apart" && <Amount label={t("analysis.searched")} value={searched} t={t} format={format} />}
+                  {memory.state !== "apart" && <Amount label={t("analysis.memory")} value={memory} t={t} format={format} />}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {questions.length > 0 && platforms.length > 0 && (
+          <Table aria-label={t("report.byPlatform")}>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t("report.platform")}</TableHead>
+                <TableHead scope="col" className="whitespace-normal">{t("report.present")}</TableHead>
+                <TableHead scope="col" className="whitespace-normal">{t("report.instead")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {questions.map((one) => (
+                <Fragment key={one.id}>
+                  <TableRow className="break-after-avoid">
+                    <TableHead scope="colgroup" colSpan={3} className="h-auto pt-4 pb-2 font-medium whitespace-normal text-foreground [overflow-wrap:anywhere]">
+                      <span lang={us.language}>{one.text}</span>
+                      <span className="block text-xs font-normal text-muted-foreground">{t(`questions.baskets.${one.basket}`)}</span>
+                    </TableHead>
+                  </TableRow>
+                  {platforms.map(({ platform }) => {
+                    const cell = cellOf(answers, measured, one.id, platform);
+                    const { fraction, notes } = cellText(cell, t);
+                    return (
+                      <TableRow key={platform}>
+                        <TableHead scope="row" className="h-auto py-2 align-top font-normal whitespace-normal text-foreground">{t(`answers.platform.${platform}`)}</TableHead>
+                        <TableCell className="h-auto py-2 align-top whitespace-normal">
+                          {fraction ?? t(cell.here.length ? "analysis.cell.noResult" : cell.missing ? "analysis.cell.noData" : "analysis.cell.noAnswer")}
+                          {notes.map((note) => <span key={note} className="block text-xs text-muted-foreground">{note}</span>)}
+                        </TableCell>
+                        <TableCell className="h-auto py-2 align-top whitespace-normal [overflow-wrap:anywhere]">{othersIn(cell.here, t)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function Claims({ label, rows, language, timeZone, t }: { label: string; rows: Claim[]; language: string; timeZone: string; t: T }) {
+  return (
+    <Table aria-label={label}>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">{t("report.saying")}</TableHead>
+          <TableHead scope="col">{t("report.verdict")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((one) => (
+          <TableRow key={`${one.in[0].answerId} ${one.in[0].key}`}>
+            <TableCell className="h-auto py-3 align-top whitespace-normal">
+              <Said one={one} language={language} />
+              <span className="block text-xs text-muted-foreground">{t("analysis.saidIn", { count: one.in.length, platforms: one.platforms.map((platform) => t(`answers.platform.${platform}`)).join(", ") })}</span>
+            </TableCell>
+            <TableCell className="h-auto py-3 align-top whitespace-normal"><span className="grid justify-items-start gap-1"><VerdictBadge {...one} /><DecidedBy decided={one.decided} timeZone={timeZone} /></span></TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+/** What the answers say of the firm that does not agree with the register, and how much nobody could judge. */
+export async function ReportClaims({ data: { claims, report: { us, answers } }, timeZone }: { data: Analysis; timeZone: string }) {
+  const t = await getTranslations();
+  const judged = claims.filter(({ verdict }) => verdict);
+  const wrong = judged.filter(({ verdict }) => verdict === "stale" || verdict === "invented");
+  // Something left out, or said of another firm, is no wrong fact about ours.
+  const others = judged.filter(({ verdict }) => verdict === "incomplete" || verdict === "collision");
+  const correct = judged.length - wrong.length - others.length;
+  const open = claims.length - judged.length;
+  const isRead = answers.some(({ outcome }) => outcome.standing !== "unread");
+  return (
+    <Panel variant="plain" title={t("report.wrong")} description={t("report.wrongHelp")} data-testid="report-claims">
+      <div className="grid gap-3 text-sm">
+        {!isRead ? <p>{t("audit.noData")}</p> : !claims.length ? <p>{t("analysis.noClaims")}</p> : !wrong.length ? <p>{correct ? t("report.noWrong", { count: correct }) : t(judged.length ? "report.noneWrong" : "report.noneJudged")}</p> : (
+          <Claims label={t("report.wrong")} rows={wrong} language={us.language} timeZone={timeZone} t={t} />
+        )}
+        {others.length > 0 && (
+          <section className="grid gap-2">
+            <h3 className="font-medium">{t("report.otherClaims")}</h3>
+            <Claims label={t("report.otherClaims")} rows={others} language={us.language} timeZone={timeZone} t={t} />
+          </section>
+        )}
+        {open > 0 && <p className="text-text-secondary">{t("report.unjudged", { count: open })}</p>}
+      </div>
+    </Panel>
+  );
+}
+
+/** The websites that answers to buying questions rest on, and whether the firm is named beside them. */
+export async function ReportSources({ data: { domains: { all, own } } }: { data: Analysis }) {
+  const t = await getTranslations();
+  return (
+    <Panel variant="plain" title={t("analysis.sources")} description={t("metrics.domain_answers.what")} data-testid="report-sources">
+      <div className="grid gap-3 text-sm">
+        <p>{own.of ? <>{t("analysis.ownCited", own)} {own.found > 0 && t("analysis.ownFound", { count: own.found })}</> : t("audit.noData")}</p>
+        {own.of > 0 && !all.length && <p>{t("analysis.noSources")}</p>}
+        {all.length > 0 && (
+          <Table aria-label={t("analysis.sources")}>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t("report.website")}</TableHead>
+                <TableHead scope="col" className="whitespace-normal">{t("report.citedIn")}</TableHead>
+                <TableHead scope="col" className="whitespace-normal">{t("report.namedThere")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {all.slice(0, DOMAINS).map((one) => (
+                <TableRow key={one.host}>
+                  <TableCell className="h-auto py-2 align-top whitespace-normal [overflow-wrap:anywhere]"><LinkChip href={`https://${one.host}/`} newTab={t("register.newTab")}>{one.host}</LinkChip><span className="block text-xs text-muted-foreground">{kindOf(one, t)}</span></TableCell>
+                  <TableCell className="h-auto py-2 align-top whitespace-normal">{t("analysis.fraction", { hits: one.answers, of: own.of })}</TableCell>
+                  <TableCell className="h-auto py-2 align-top whitespace-normal">{one.placed ? t("analysis.fraction", { hits: one.named, of: one.placed }) : t("audit.noData")}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {all.length > DOMAINS && <p className="text-text-secondary">{t("analysis.domainsMore", { count: all.length - DOMAINS })}</p>}
+      </div>
+    </Panel>
+  );
+}
+
+/** How each platform was asked, by which model, and how much of it came back. */
+export async function ReportPlatforms({ data: { measured } }: { data: Analysis }) {
+  const t = await getTranslations();
+  return (
+    <Table aria-label={t("report.parameters")}>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">{t("report.platform")}</TableHead>
+          <TableHead scope="col" className="whitespace-normal">{t("report.askedHow")}</TableHead>
+          <TableHead scope="col" className="whitespace-normal">{t("report.collected")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {measured.platforms.map(({ platform, plan, valid, asked }) => (
+          <TableRow key={platform}>
+            <TableHead scope="row" className="h-auto py-2 align-top font-normal whitespace-normal text-foreground">{t(`answers.platform.${platform}`)}</TableHead>
+            <TableCell className="h-auto py-2 align-top whitespace-normal [overflow-wrap:anywhere]">{t(`answers.origin.${ASKING[platform].origin}`)}{plan?.model && <span className="block text-xs text-muted-foreground">{plan.model}</span>}</TableCell>
+            <TableCell className="h-auto py-2 align-top whitespace-normal">{plan?.state === "not_asked" ? t("answers.notAsked", { reason: reasonText(t, plan.reason) }) : t("audit.of", { count: valid, all: asked })}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

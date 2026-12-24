@@ -8,16 +8,21 @@ export type Unchecked = "not_ours" | "no_listing" | "page_changed" | "other_serv
 export type Statement = { type: StatementType; quote: string; value: string; priceOf: PriceOwner | null; factId: string | null; /** Null: there is nothing to compare it with, for the reason in `unchecked`. */ verdict: Verdict | null; unchecked: Unchecked | null };
 export type CheckedReading = { refused: boolean; recommended: Recommended[]; treatment: Treatment; quote: string | null; statements: Statement[] };
 
-/** The words a reader sees, without the signs of markdown and the addresses of links. */
-const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\([^)\s]{0,2000}[^)]{0,300}\)/g, "$1").replace(/[*_`#|]+/g, " ");
+/** The words a reader sees, without the signs of markdown and the addresses of links. The parts of the pattern cannot overlap: it runs on the text of an answer while a page is drawn. */
+const plainOf = (markdown: string) => markdown.replace(/!?\[([^\][]{0,500})\]\((?:[^()\s]|\([^()\s]{0,200}\)){0,2000}(?:\s[^()]{0,300})?\)/g, "$1").replace(/[*_`#|]+/g, " ");
+
+/** Whether words stand in an answer, as it is written or as a reader sees it. */
+export function saidIn(text: string): (quote: string) => boolean {
+  const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
+  return (quote) => inPlain(plainOf(quote)) || inText(quote);
+}
 
 /**
  * What stays of a reading: only what stands in the answer, with verdicts that the register or the listing bears out. The
  * model proposes, this code refuses, and a person decides.
  */
 export function checked(read: ReadByModel, text: string, register: RegisterRow[], listing: Listing): CheckedReading {
-  const [inText, inPlain] = [wordsOf(text), wordsOf(plainOf(text))];
-  const said = (quote: string) => inPlain(plainOf(quote)) || inText(quote);
+  const said = saidIn(text);
   const recommended = read.recommended.filter(({ name, quote }, i, all) => loose(name) && said(name) && said(quote) && all.findIndex((one) => loose(one.name) === loose(name)) === i);
   const statements = read.statements.flatMap(({ type, quote, value: short, price_of, register: number, verdict: proposed }): Statement[] => {
     if (!short.trim() || !said(quote)) return [];

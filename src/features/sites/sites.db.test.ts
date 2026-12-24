@@ -8,7 +8,7 @@ import { db } from "@/platform/db/client";
 import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
-import { runAgain, startRun } from "@/platform/runs/start-run";
+import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
 import { asked, newMember, newSite } from "@/test/sites";
 import { exportSite } from "./export";
 import { removeSite } from "./remove";
@@ -18,7 +18,7 @@ beforeAll(async () => {
   boss = new PgBoss(process.env.DATABASE_URL!);
   boss.on("error", () => {});
   await boss.start();
-  await boss.createQueue("run-trial");
+  for (const kind of ["trial", "point-zero"]) await boss.createQueue(`run-${kind}`);
 });
 afterAll(async () => {
   await boss.stop({ graceful: false });
@@ -169,4 +169,28 @@ it("a failed run starts again as a new one with the same parameters and question
   for (const one of runs) expect(one).toMatchObject({ parameters: { city: "Warszawa" }, questionSetId: set.id });
   const { id: stranger } = await newSite("stranger.example");
   expect(await runAgain(boss, stranger, failed.id)).toEqual({ ok: false, error: "run_changed" });
+});
+
+it("[E.3] point zero of a site is measured once: only a failed one starts again, and nothing is tried out after it", async () => {
+  const { id: siteId } = await newSite("zero.example");
+  const start = () => startRun(boss, { siteId, kind: "point_zero" }, alreadyMeasured(siteId));
+  const end = (status: "failed" | "partial" | "done", runId: string) => db.update(run).set({ status }).where(eq(run.id, runId));
+  const [tried] = await db.insert(run).values({ siteId, kind: "trial", status: "partial" }).returning();
+  const refused = { ok: false, error: "already_measured" };
+  const clicks = await Promise.all([start(), start(), start()]);
+  expect(clicks.filter(({ ok }) => ok)).toHaveLength(1);
+  expect(clicks.filter(({ ok }) => !ok)).toEqual([refused, refused]);
+  const { runId } = clicks.find((one) => one.ok) as { runId: string };
+
+  await end("failed", runId);
+  const again = await runAgain(boss, siteId, runId);
+  if (!again.ok) throw new Error(again.error);
+  await end("partial", again.runId);
+  for (const id of [again.runId, runId, tried.id]) expect(await runAgain(boss, siteId, id)).toEqual(refused);
+  expect(await start()).toEqual(refused);
+  await end("done", again.runId);
+  expect(await start()).toEqual(refused);
+  // The database holds it too, whoever asks.
+  await expect(db.insert(run).values({ siteId, kind: "point_zero" })).rejects.toMatchObject({ cause: { constraint: "run_point_zero_once" } });
+  expect(await db.$count(run, eq(run.siteId, siteId))).toBe(3);
 });

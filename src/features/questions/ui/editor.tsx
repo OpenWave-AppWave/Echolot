@@ -12,23 +12,24 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { focusContent, settle } from "@/lib/settle";
+import type { Result } from "@/platform/auth/access";
 import { type Basket, BASKETS, code, type Demand, type QuestionSource } from "@/platform/db/question-kinds";
+import { Confirm } from "@/platform/shell/confirm";
 import { approveAction, dropDraftAction, saveDraftAction } from "../actions/questions";
 import { names } from "../bank";
 import { type Broken, brokenRules, type Firm, LONGEST, SHARES } from "../rules";
 import { Bank, type BankTopic } from "./bank";
 import { CollectAgain } from "./buttons";
-import { Confirm } from "./confirm";
 import { useSource } from "./source-line";
 
 export type Row = { questionId: string | null; topicId: string | null; text: string; basket: Basket; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
 type Draft = Row & { key: string };
-type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** A run is collecting now. */ works: boolean };
+type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** A run is collecting now. */ works: boolean; /** Starts audit zero with what was approved. Null: it is measured already, so approving is all there is. */ startAudit: ((siteId: string) => Promise<Result>) | null };
 
 const keyed = (rows: Row[]): Draft[] => rows.map((row, i) => ({ ...row, key: row.questionId ?? `new-${i}` }));
 
 /** The draft of the set and the bank it is made of. What a person changes stays here until it is saved as a whole. */
-export function Editor({ siteId, set, firm, topics, works }: Props) {
+export function Editor({ siteId, set, firm, topics, works, startAudit }: Props) {
   const t = useTranslations();
   const toast = useToast();
   const router = useRouter();
@@ -102,6 +103,18 @@ export function Editor({ siteId, set, firm, topics, works }: Props) {
     setFocus(undefined);
     return result;
   };
+  const approve = (start: Props["startAudit"]) =>
+    startTransition(async () => {
+      const now = await save();
+      if (!now) return;
+      const result = await settle(approveAction)(siteId, set.id, now.seen);
+      if (!result.ok) return setError(result.error);
+      const started = start && (await settle(start)(siteId));
+      // The questions are approved either way: the page now shows the next step, where the audit starts.
+      if (started && !started.ok) toast({ variant: "error", title: t("auditZero.notStarted", { reason: t(`errors.${started.error}`) }) });
+      else toast({ title: t(started ? "auditZero.approvedAndStarted" : "questions.approvedToast") });
+      focusContent();
+    });
   return (
     <div className="grid min-w-0 gap-10">
       <div className="grid gap-8" data-testid="draft" inert={pending}>
@@ -169,22 +182,21 @@ export function Editor({ siteId, set, firm, topics, works }: Props) {
           )}
           <FormMessage error={error && t(`errors.${error}`)} />
           <div className="flex flex-wrap gap-3">
-            <Button
-              type="button"
-              disabled={stops.length > 0}
-              pending={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  const now = await save();
-                  if (!now) return;
-                  const result = await settle(approveAction)(siteId, set.id, now.seen);
-                  if (!result.ok) return setError(result.error);
-                  toast({ title: t("questions.approvedToast") });
-                  focusContent();
-                })
-              }
-            >
-              {t("questions.approve")}
+            {startAudit && (
+              <Confirm
+                trigger={
+                  <Button type="button" disabled={stops.length > 0} pending={pending}>
+                    {t("auditZero.approveAndStart")}
+                  </Button>
+                }
+                question={t("auditZero.question")}
+                body={t("auditZero.body")}
+                yes={t("auditZero.approveAndStart")}
+                onYes={() => approve(startAudit)}
+              />
+            )}
+            <Button type="button" variant={startAudit ? "secondary" : "default"} disabled={stops.length > 0 || (!!startAudit && pending)} pending={!startAudit && pending} onClick={() => approve(null)}>
+              {t(startAudit ? "auditZero.onlyApprove" : "questions.approve")}
             </Button>
             {dirty && (
               <>

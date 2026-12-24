@@ -21,10 +21,10 @@ afterAll(async () => {
 
 const HOST = "kowalski.example";
 /** A run that read the home page only, and in whose answers a page stood that nobody studied. */
-async function measured() {
+async function measured(kind: "trial" | "point_zero" = "trial") {
   const { id: siteId } = await newSite(HOST, { confirmedAt: new Date(), confirmedBy: await newMember(), services: ["Naprawa ekspresu"] });
   const [{ id: pageId }] = await db.insert(page).values({ siteId, address: "/", kind: "home", studied: true }).returning();
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial", status: "done" }).returning();
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done" }).returning();
   const about = { siteId, runId, at: new Date() };
   const cited = `https://${HOST}/oferta/naprawa`;
   const wrong = { type: "price", quote: "q", subject: null, known: "250 zł", answers: 1, rawId: null, sentence: "s", named: true };
@@ -49,6 +49,11 @@ it("[E.5] looks at a page that only assistants name, and at what they repeat fro
   pages["/oferta/naprawa"] = gone;
   expect((await recheck(siteId, { kind: "page", address: "/" }))?.statements).toEqual([{ said: "200 zł / 250 zł", isThere: true }, { said: "777 zł / 250 zł", isThere: false }]);
   expect(await db.$count(siteProbe, and(eq(siteProbe.siteId, siteId), eq(siteProbe.runId, runId)))).toBe(5);
+});
+
+it("[E.3] compares with point zero as with a trial", async () => {
+  const { siteId } = await measured("point_zero");
+  expect(await recheck(siteId, { kind: "robots" })).toMatchObject({ comparedAt: expect.any(Date) });
 });
 
 it("[E.5] never opens an address that is not on the site, and says nothing without a measurement", async () => {

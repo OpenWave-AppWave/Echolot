@@ -13,9 +13,9 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function measured() {
+async function measured(kind: "trial" | "point_zero" = "point_zero") {
   const { id: siteId } = await newSite("example.com");
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial", status: "done" }).returning({ id: run.id });
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done" }).returning({ id: run.id });
   await db.insert(finding).values({ siteId, runId, stage: 3, strength: "strong", receiver: "task", code: "noindex", evidence: "confirmed", tool: "read_website", measuredAt: new Date(), parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
   return { siteId, runId };
 }
@@ -59,11 +59,14 @@ describe("[F1.G] the score of a run and its tasks", () => {
     expect(await db.select({ since: site.correctedAt }).from(site)).toEqual([{ since: null }]);
   });
 
-  it("is the last step of a run", async () => {
-    const { siteId, runId } = await measured();
+  it.each(["trial", "point_zero"] as const)("[E.3] is the last step of a %s, and only point zero makes tasks", async (kind) => {
+    const { siteId, runId } = await measured(kind);
     const step = scoreStep([], deps);
     const store = await step.run("score", { siteId, runId, runStepId: runId, parameters: {}, signal: new AbortController().signal });
     await db.transaction(async (tx) => void (await store!(tx)));
     expect(await scores(runId)).toHaveLength(1);
+    expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
+    await rescore(siteId, deps);
+    expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
   });
 });

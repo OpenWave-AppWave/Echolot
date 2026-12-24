@@ -130,6 +130,8 @@ export const siteSource = pgTable(
 /** `test` is made of fake steps and runs only where the operator allowed it. */
 export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
+/** Runs that ask the assistants and read the whole website. `cycle` and `monthly` only ask: their answers are compared later. */
+export const MEASUREMENTS = ["trial", "point_zero"] as const satisfies RunKind[];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
@@ -159,6 +161,7 @@ export const run = pgTable(
   (table) => [
     index("run_resume_idx").on(table.resumeAt).where(sql`resume_at is not null`),
     uniqueIndex("run_under_way_idx").on(table.siteId, table.kind).where(sql`status in ('queued', 'running', 'waiting')`),
+    uniqueIndex("run_point_zero_once").on(table.siteId).where(sql`kind = 'point_zero' and status <> 'failed'`),
     index("run_site_idx").on(table.siteId, table.createdAt),
     check("run_kind_check", sql`${table.kind} in (${oneOf(RUN_KINDS)})`),
     check("run_status_check", sql`${table.status} in (${oneOf(RUN_STATUSES)})`),

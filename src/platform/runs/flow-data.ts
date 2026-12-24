@@ -4,7 +4,7 @@ import { questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSour
 import { type FlowRow, flowRows } from "./flow";
 import { lastWorkerReport } from "./status";
 
-export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean }; rows: FlowRow[] };
+export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
 
 /** The flow of these sites, or of all of them. A site that is gone is absent. */
 export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteFlow[]> {
@@ -31,7 +31,7 @@ export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteF
       .orderBy(asc(runStep.position)),
   ]);
   return sites.map((one) => ({
-    site: one,
+    site: { ...one, pointZero: runs.find(({ siteId, kind }) => siteId === one.id && kind === "point_zero") ?? null },
     rows: flowRows(
       {
         // The worker stamps a new site with its next report.

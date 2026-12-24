@@ -17,5 +17,5 @@ export const startLook = (boss: PgBoss, siteId: string, now = new Date()): Promi
       await tx.$count(run, and(eq(run.siteId, siteId), eq(run.kind, "drift"), gt(run.createdAt, since))),
       await tx.$count(siteProbe, and(eq(siteProbe.siteId, siteId), eq(siteProbe.kind, "page"), gt(siteProbe.at, since))),
     ];
-    return !about?.confirmedAt || !studied || looks > 0 || probes > 0;
+    return !about?.confirmedAt || !studied || looks > 0 || probes > 0 ? "run_not_needed" : null;
   });

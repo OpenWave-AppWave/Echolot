@@ -35,8 +35,8 @@ async function measured(host: string, platform: "wordpress" | null = null, addre
   const by = await newMember();
   const { id: siteId } = await newSite(host, { platform, locationCode: 2616, confirmedAt: new Date(), confirmedBy: by, services: ["Projekt ogrodu", "Nasadzenia"] });
   await db.insert(page).values(addresses.map((address) => ({ siteId, address, kind: address === "/" ? ("home" as const) : ("offer" as const), studied: true })));
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial" }).returning();
-  await executeRun(runId, { trial: [...auditSteps([]), ...nothing("visit_cited", "snapshot_firms", "propose_cards", "find_answers", "measure_pages", "take_pictures", "crawl_site"), ...content] }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero" }).returning();
+  await executeRun(runId, { point_zero: [...auditSteps([]), ...nothing("visit_cited", "snapshot_firms", "propose_cards", "find_answers", "measure_pages", "take_pictures", "crawl_site"), ...content] }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
   await rescore(siteId, deps);
   return { siteId, runId, by };
 }

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, measure, newUserPage, signIn, test, wcagViolations } from "./fixtures";
+import { createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { anew, connected, ended, firm, forget } from "./invented";
 
 const HOST = "ogrody.example";
@@ -8,11 +8,18 @@ const primary = (page: Page) => page.locator('[data-slot="button"][data-variant=
 test.beforeEach(anew);
 test.afterAll(forget);
 
-/** A site measured once: a score, a queue of tasks and a map of questions. */
+/** A site after its audit zero, started from its page by keyboard: a score, a queue of tasks and a map of questions. */
 async function measured(page: Page) {
   await connected(page);
   const siteId = firm(HOST);
-  measure(HOST, "trial");
+  await page.goto(`/sites/${siteId}`);
+  await page.getByRole("button", { name: "Start audit zero" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("It is measured once.");
+  await dialog.getByRole("button", { name: "Start audit zero" }).press("Enter");
+  await expect(toast(page, "Audit zero has started")).toBeVisible();
+  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
+  await expect(page.getByRole("button", { name: "Start audit zero" })).toBeHidden();
   await ended(siteId);
   return siteId;
 }
@@ -22,6 +29,12 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   const siteId = await measured(page);
   await page.goto(`/sites/${siteId}`);
   const sheet = page.getByRole("dialog");
+  // Three sentences, the five stages and one button that leads on.
+  await expect(page.getByTestId("summary")).toContainText("Assistants recommend the firm in 0 of 6 answers");
+  await expect(page.getByTestId("summary")).toContainText("there is nothing to quote");
+  await expect(page.getByTestId("site-result").getByRole("list", { name: "The five stages" })).toBeVisible();
+  await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
+  await expect(primary(page)).toHaveCount(0);
 
   const counted = page.getByTestId("score").getByRole("link", { name: /How it is counted/ });
   await counted.focus();
@@ -53,18 +66,52 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await expect(question).toBeFocused();
 });
 
-test("the score, task and map screens pass axe and never scroll sideways, in both languages and themes", async ({ browser }) => {
+test("[W8c] the report prints on A4 in the light theme, without the frame of the app and with nothing cut", async ({ browser }) => {
+  test.setTimeout(420_000);
+  const page = await newUserPage(browser, { colorScheme: "dark" });
+  const siteId = await measured(page);
+  await page.goto(`/sites/${siteId}`);
+  await page.getByRole("link", { name: /^Audit zero as a report/ }).press("Enter");
+  await expect(page.getByTestId("report")).toBeVisible();
+  const isDark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
+  expect(await isDark()).toBe(true);
+  await page.evaluate(() => { window.print = () => { document.title = "printed"; }; });
+  await page.getByRole("button", { name: "Save as PDF" }).press("Enter");
+  await expect(page).toHaveTitle("printed");
+
+  // A4 less its margins, at 96 dots an inch.
+  await page.setViewportSize({ width: 688, height: 1000 });
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => { dispatchEvent(new Event("beforeprint")); });
+  expect(await isDark()).toBe(false);
+  await expect(page.getByTestId("report")).toBeVisible();
+  for (const gone of [page.locator("aside"), page.locator("header").filter({ hasText: "Echolot" }), page.getByTestId("site-status"), page.getByRole("navigation"), page.getByRole("button", { name: "Save as PDF" })]) await expect(gone.filter({ visible: true })).toHaveCount(0);
+  const wide = await page.getByTestId("report").evaluate((report) => [...report.querySelectorAll<HTMLElement>("*")].filter((one) => !one.closest(".sr-only") && getComputedStyle(one).display !== "inline" && one.scrollWidth > one.clientWidth + 1).map((one) => `${one.tagName} ${one.textContent?.slice(0, 60)}`));
+  expect(wide).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  const pdf = await page.pdf({ format: "A4", printBackground: true });
+  expect(pdf.length).toBeGreaterThan(10_000);
+  if (process.env.SHOTS) await page.pdf({ format: "A4", path: `${process.env.SHOTS}/report.pdf` });
+  await page.evaluate(() => { dispatchEvent(new Event("afterprint")); });
+  expect(await isDark()).toBe(true);
+});
+
+test("the score, report, task and map screens pass axe and never scroll sideways, in both languages and themes", async ({ browser }) => {
   test.setTimeout(600_000);
   const first = await newUserPage(browser);
   const siteId = await measured(first);
   await first.goto(`/sites/${siteId}`);
   const task = await first.getByTestId("do-now").getByRole("link").first().getAttribute("href");
+  const runId = sql(`select id from run where site_id = '${siteId}' and kind = 'point_zero'`);
   const SCREENS = {
+    report: [`/sites/${siteId}/runs/${runId}`, "report"],
     result: [`/sites/${siteId}`, "site-result"],
     counted: [`/sites/${siteId}?figure=site_score`, "figure-rows"],
     task: [task!, "task"],
     map: [`/sites/${siteId}/questions`, "question-map"],
   };
+  const end = (status: string) => sql(`update run set status = '${status}' where id = '${runId}'`);
+  const STATES = { partial: "partial", waits: "failed" };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
@@ -77,7 +124,19 @@ test("the score, task and map screens pass axe and never scroll sideways, in bot
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await wcagViolations(page), at).toEqual([]);
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
         }
+      for (const [state, status] of Object.entries(STATES)) {
+        end(status);
+        for (const [name, address, shown] of [["overview", `/sites/${siteId}`, "next-step"], ["report", `/sites/${siteId}/runs/${runId}`, state === "waits" ? "report-waits" : "partial"]]) {
+          await page.setViewportSize({ width: 390, height: 900 });
+          await page.goto(address);
+          await expect(page.getByTestId(shown)).toBeVisible();
+          expect(await wcagViolations(page), `${name}, ${state}, ${locale}, ${colorScheme}`).toEqual([]);
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${name}-390-${locale}-${colorScheme}.png`, fullPage: true });
+        }
+      }
+      end("done");
       await page.context().close();
     }
 });

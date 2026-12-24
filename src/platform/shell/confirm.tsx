@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-/** Asks before work of a person is lost. With a trigger it opens by itself; otherwise `open` says when. */
+/** Asks before something that cannot be taken back. With a trigger it opens by itself; otherwise `open` says when. */
 export function Confirm({ trigger, open, onOpenChange, question, body, yes, onYes }: { trigger?: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void; question: string; body: string; yes: string; onYes: () => void }) {
   const t = useTranslations("common");
   return (
