@@ -228,11 +228,15 @@ function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t:
   const ours = m.us.site.host.replace(/:\d+$/, "");
   const isInactive = candidate.checks.find(({ code }) => code === "links")!.state === "access";
   const number = (value: number | null | undefined) => (value == null ? noData : format.number(value, { maximumFractionDigits: 0 }));
-  const count = (got: { domains: number; isWhole: boolean }) => (got.isWhole ? number(got.domains) : t("audit.atLeast", { count: got.domains }));
+  // "None" is said only of a website that the database of links knows.
+  const isKnown = !!m.clean?.facts && !m.clean.isEmpty;
+  const count = (got: Outside["gained"]) => (!got?.facts || (!isKnown && got.isEmpty) ? noData : got.facts.isWhole ? number(got.facts.domains) : t("audit.atLeast", { count: got.facts.domains }));
+  const month = (one: string) => format.dateTime(new Date(`${one}-15T12:00:00Z`), { month: "short", year: "numeric", timeZone: "UTC" });
   const day = (iso: string) => format.dateTime(new Date(`${iso}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
   const each = (rows: { host: string; value: number | null }[] | undefined) => (!rows?.length ? noData : [...rows].sort((a, b) => Number(b.host === ours) - Number(a.host === ours)).map(({ host, value }) => `${host}: ${number(value)}`).join(", "));
   const rank = m.rank?.facts?.rank;
   const mentions = m.mentions?.facts;
+  const tone = mentions?.count ? mentions.tone : null;
   const pictures = m.firms.filter(({ host }) => host);
   return (
     <Panel variant="plain" headingLevel={3} title={t("audit.estimates.title")} description={t("audit.estimates.help")}>
@@ -240,11 +244,15 @@ function Estimates({ now: { outside: m, candidate }, t, format }: { now: Now; t:
         <Facts
           items={[
             { key: "ranges", label: t("audit.estimates.ranges"), value: rank ? t("audit.estimates.rangesValue", { first3: rank.first3, first10: rank.first10, to20: rank.to20 }) : m.rank?.facts ? t("audit.candidate.unknownToLabs") : noData, wide: true },
+            { key: "strongest", label: t("audit.estimates.strongest"), value: m.strongest?.facts?.pages.length ? m.strongest.facts.pages.slice(0, 3).map(({ url, first10 }) => `${url}: ${number(first10)}`).join(", ") : noData, wide: true },
             { key: "traffic", label: t("audit.estimates.traffic"), value: each(m.traffic?.facts?.sites.map(({ host, months }) => ({ host, value: months.at(-1)?.visits ?? null }))), wide: true },
             { key: "mentions", label: t("metrics.brand_mentions.name"), value: mentions?.count ? number(mentions.count) : m.mentions?.facts ? t("audit.estimates.noMentions") : noData },
+            { key: "tone", label: t("audit.estimates.tone"), value: tone && tone.positive !== null && tone.negative !== null && tone.neutral !== null ? t("audit.estimates.toneValue", { positive: tone.positive, neutral: tone.neutral, negative: tone.negative }) : noData },
+            { key: "trend", label: t("audit.estimates.trend"), value: m.trend?.facts?.months.length ? m.trend.facts.months.slice(-6).map(({ month: one, count: many }) => `${month(one)}: ${number(many)}`).join(", ") : noData, wide: true },
+            ...m.films.map(({ service, got }) => ({ key: `films ${service}`, label: t("audit.estimates.films", { service }), value: got.facts?.films.length ? <span lang={m.us.language}>{got.facts.films.slice(0, 3).map(({ title, channel }) => [title, channel].filter(Boolean).join(", ")).join("; ")}</span> : got.facts ? t("audit.nothing") : noData, wide: true })),
             ...(isInactive ? [{ key: "links", label: t("audit.estimates.links"), value: t("audit.candidate.inactive") }] : [
-              { key: "gained", label: t("audit.estimates.gained", { since: m.gained?.facts ? day(m.gained.facts.since) : "" }), value: m.gained?.facts ? count(m.gained.facts) : noData },
-              { key: "lost", label: t("audit.estimates.lost", { since: m.lost?.facts ? day(m.lost.facts.since) : "" }), value: m.lost?.facts ? count(m.lost.facts) : noData },
+              { key: "gained", label: t("audit.estimates.gained", { since: m.gained?.facts ? day(m.gained.facts.since) : "" }), value: count(m.gained) },
+              { key: "lost", label: t("audit.estimates.lost", { since: m.lost?.facts ? day(m.lost.facts.since) : "" }), value: count(m.lost) },
               { key: "rank", label: t("audit.estimates.rank"), value: each(m.ranks?.facts?.ranks.map(({ host, rank: value }) => ({ host, value }))), wide: true },
               { key: "spam", label: t("audit.estimates.spam"), value: each(m.spam?.facts?.spam.map(({ host, spam: value }) => ({ host, value }))), wide: true },
               { key: "anchors", label: t("audit.estimates.anchors"), value: m.anchors?.facts ? <span lang={m.us.language}>{m.anchors.facts.anchors.slice(0, 5).map(({ anchor }) => anchor ?? t("audit.estimates.noAnchor")).join(", ") || t("audit.nothing")}</span> : noData, wide: true },

@@ -14,7 +14,7 @@ is compared with it.
 ## Project status
 
 Early development. The app reads a website, keeps a register of facts about the firm, puts together the questions its
-customers ask, asks them to AI assistants in a trial run, keeps every answer and shows who is recommended and which facts are wrong. It also checks whether their bots can read your website.
+customers ask, asks them to AI assistants in a trial run, keeps every answer and shows who is recommended and which facts are wrong. It also checks whether their bots can read your website, whether search engines hold its current version and whether your firm shows up where customers search.
 It does not give a score or compare measurements yet, so there is no reason to run it in production. Changes are on the [releases page](https://github.com/OpenWave-AppWave/Echolot/releases); this README describes only what already works.
 
 ## Run it locally

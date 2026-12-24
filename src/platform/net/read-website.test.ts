@@ -53,6 +53,12 @@ it("[W0.1] the guard is asked about every address of the way, and only the web's
   }
 });
 
+it("[C7] a redirect ends where the caller does not follow, and that address is never asked", async () => {
+  answer = (request, response) => (request.url === "/" ? response.writeHead(302, { location: "/closed" }).end() : response.end("secret"));
+  await expect(readWebsite("https://a.example/", { mayFollow: (address) => !address.endsWith("/closed") })).rejects.toMatchObject({ code: "robots_refused", address: "https://a.example/closed" });
+  expect(asked.map(({ url }) => url)).toEqual(["/"]);
+});
+
 it("reads packed answers and old character sets, and stops at the limit of what unpacks", async () => {
   answer = (_, response) => response.writeHead(200, { "content-encoding": "br" }).end(brotliCompressSync("zażółć"));
   expect((await readWebsite("https://a.example/")).text).toBe("zażółć");

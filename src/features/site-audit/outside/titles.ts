@@ -14,7 +14,8 @@ type Today = { title: string | null; social: string | null; headings: string[] }
 export function compareTitle(said: string, today: Today | null, { names, host, text, isSettled }: { names: string[]; host: string; text: string | null; isSettled: boolean }): { state: TitleState; gone: string[] } {
   const unknown = { state: "unknown" as const, gone: [] };
   // Some assistants give the address in place of a title.
-  if (!today?.title || !loose(said) || siteAddress(said)?.host === host || /^https?:\/\//i.test(said.trim())) return unknown;
+  const address = siteAddress(said)?.host;
+  if (!today?.title || !loose(said) || address === host || address?.endsWith(`.${host}`) || /^https?:\/\//i.test(said.trim())) return unknown;
   if (isTodays(said, today.title)) return { state: "current", gone: [] };
   if (!isSettled || text === null) return unknown;
   const now = wordsOf([today.title, today.social, ...today.headings, ...names, host, text].filter(Boolean).join("\n"));

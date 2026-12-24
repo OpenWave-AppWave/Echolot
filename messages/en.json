@@ -2293,7 +2293,12 @@
       "spam": "Spam score, the lower the better",
       "anchors": "Most common link texts",
       "noAnchor": "no text",
-      "pictures": "A first picture of the website is stored for {count} of {all} competitors."
+      "pictures": "A first picture of the website is stored for {count} of {all} competitors.",
+      "strongest": "Pages with the most phrases in the first ten",
+      "tone": "Tone of the mentions",
+      "toneValue": "good: {positive, number}, neutral: {neutral, number}, bad: {negative, number}",
+      "trend": "New mentions in the last months",
+      "films": "Films on YouTube: {service}"
     },
     "evidenceAsked": "What was asked",
     "evidenceDevice": "Device",

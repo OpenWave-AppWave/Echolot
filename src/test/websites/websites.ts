@@ -134,6 +134,8 @@ const WEBSITES: Website[] = [
   // Competitors: one that is open, one that asks to be left alone, and one that does not answer.
   { host: "rywal.example", language: "pl", pages: { "/": { title: "Rywal", lines: ["Rywal", "Naprawiamy ekspresy w całym mieście i przywozimy sprzęt zastępczy na czas naprawy, żeby biuro nie zostało rano bez kawy, a rachunek wysyłamy tego samego dnia."], links: { "/oferta": "Oferta", "/cennik": "Cennik", "/prywatne/ceny": "Ceny" } }, "/oferta": { title: "Oferta Rywala", lines: ["Oferta", "Naprawa od 180 zł."] }, "/cennik": { title: "Cennik Rywala", lines: ["Cennik", "Naprawa od 180 zł."] } }, robots: "User-agent: Echolot\nDisallow: /cennik\n\n", sitemap: ["/", "/oferta", "/cennik"] },
   { host: "trzeci.example", language: "pl", pages: { "/": { title: "Trzeci", lines: ["Trzeci"] } }, robots: "User-agent: Echolot\nDisallow: /\n\n" },
+  // One of its pages leads to a place that its robots.txt closes, and its sitemap is an index.
+  { host: "okrezny.example", language: "pl", indexed: true, robots: "User-agent: Echolot\nDisallow: /zamkniete\n\n", pages: { "/": { title: "Okrężny", lines: ["Okrężny"] }, "/oferta": { title: "Oferta", lines: [], to: "/zamkniete" }, "/zamkniete": { title: "Zamknięte", lines: ["Zamknięte"] } }, sitemap: ["/", "/oferta"] },
   { host: "cisza.example", language: "pl", dead: true, pages: {} },
   { host: "stary.example", language: "pl", redirect: "https://www.kowalski.example/", pages: {} },
   { host: "zgubiona.example", language: "pl", pages: { "/": { title: "404", lines: ["404"], status: 404 } } },

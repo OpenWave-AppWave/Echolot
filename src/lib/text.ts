@@ -13,6 +13,9 @@ const folded = (text: string) => evened(text).toLowerCase();
 /** A name without what may be written either way and still be the same name to a reader. */
 export const loose = (name: string) => folded(name).replace(/[^\p{L}\p{N}]/gu, "");
 
+/** A name of a place without local letters, as lists written in English give it: "Kraków" and "Krakow" are one city. */
+export const plain = (name: string) => name.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 /** Whether words stand in the text, whole: "Lo" is not found in "Logo". The text is prepared once, for thousands of questions about one page. */
 export function wordsOf(text: string): (words: string) => boolean {
   // Two lines that end and begin with a figure do not make one number.

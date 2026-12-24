@@ -11,9 +11,10 @@ export const ownOf = ({ host, basePath, typedAddress }: { host: string; basePath
 const TRACKING = /^(?:utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid|srsltid|_gl|mc_[ce]id)$/i;
 /** One form of an address of a page, without what only says where a visit came from. */
 export function pageOf(url: string): string | null {
-  const address = siteAddress(url);
-  if (!address) return null;
-  const { searchParams } = new URL(url);
+  // One without "https://" is a name that somebody typed, and no address of a page.
+  const [address, parsed] = [siteAddress(url), URL.parse(url)];
+  if (!address || !parsed) return null;
+  const { searchParams } = parsed;
   for (const name of [...searchParams.keys()]) if (TRACKING.test(name)) searchParams.delete(name);
   searchParams.sort();
   return `${address.host}${address.basePath}${searchParams.size ? `?${searchParams}` : ""}`;

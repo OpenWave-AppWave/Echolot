@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { finding } from "@/platform/db/schema";
+import { finding, run } from "@/platform/db/schema";
 import { type StepDefinition, StepError } from "@/platform/runs/steps";
 import { CANDIDATE_CODES, INDEX_CODES, OPENED_BY, type OutsideCode, OUTSIDE_SETTLED_BY } from "../codes";
 import { findingsOf } from "../steps";
@@ -29,5 +29,16 @@ export const judgeOutside: StepDefinition = { key: "judge_outside", needs: OUTSI
 /** After a person said what kind of website a host is, the last finished run is judged anew. Nothing is measured again. */
 export async function judgeAgain(siteId: string) {
   const last = await lastWithOutside(siteId);
-  if (last) await db.transaction(await judged("candidate", siteId, last.id));
+  if (!last) return;
+  // Each reads what stands there now only after the one before has written. In this process they wait in line, so that they
+  // never hold every connection while each needs one more.
+  const mine = line.then(() =>
+    db.transaction(async (tx) => {
+      await tx.select({ id: run.id }).from(run).where(eq(run.id, last.id)).for("no key update");
+      await (await judged("candidate", siteId, last.id))(tx);
+    }),
+  );
+  line = mine.catch(() => {});
+  await mine;
 }
+let line: Promise<unknown> = Promise.resolve();

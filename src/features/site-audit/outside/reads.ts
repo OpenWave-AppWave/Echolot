@@ -35,6 +35,8 @@ export type Results = {
   questions: Known<string>;
 };
 const hostOf = (url: string | null | undefined) => siteAddress(url ?? "")?.host ?? null;
+/** Of an address that a link can lead to; one without "https://" is none. */
+const linkHost = (url: string | null | undefined) => (url && URL.parse(url) ? hostOf(url) : null);
 const MOST_ROWS = 100;
 
 export function readResults(answer: Answer<"google_results">): Results {
@@ -44,9 +46,9 @@ export function readResults(answer: Answer<"google_results">): Results {
   const overview = serp.ai_overview;
   return {
     total,
-    organic: known(serp.organic, ({ rank_group: rank, url, title, description }) => (hostOf(url) ? [{ rank, url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title), text: cut(description) }] : [])),
+    organic: known(serp.organic, ({ rank_group: rank, url, title, description }) => (linkHost(url) ? [{ rank, url: cut(url, 2000)!, host: linkHost(url)!, title: cut(title), text: cut(description) }] : [])),
     overview: overview.state === "unknown" ? null : overview.state === "present",
-    sources: overview.state === "present" ? overview.items.flatMap(({ references }) => references ?? []).slice(0, MOST_ROWS).flatMap(({ url, title }) => (hostOf(url) ? [{ url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title) }] : [])) : [],
+    sources: overview.state === "present" ? overview.items.flatMap(({ references }) => references ?? []).slice(0, MOST_ROWS).flatMap(({ url, title }) => (linkHost(url) ? [{ url: cut(url, 2000)!, host: linkHost(url)!, title: cut(title) }] : [])) : [],
     maps: known(serp.local_pack, ({ title, domain, url, cid }) => [{ title: cut(title), host: hostOf(domain || url), cid: cut(cid) }]),
     panel: known(serp.knowledge_graph, ({ title, url, cid }) => [{ title: cut(title), host: hostOf(url), cid: cut(cid) }]),
     questions: known(serp.people_also_ask, ({ items }) => (items ?? []).flatMap(({ title }) => cut(title) ?? [])),
@@ -55,7 +57,7 @@ export function readResults(answer: Answer<"google_results">): Results {
 
 const BING = z.looseObject({ type: z.string(), url: text, title: text, rank_group: number });
 /** For markets outside the biggest ones the provider's Bing is not reliable, so nothing is concluded from it. */
-export const readBing = (answer: Answer<"bing_results">) => ({ organic: rowsOf(answer, BING).flatMap(({ type, url, title, rank_group: rank }): Result[] => (type === "organic" && url && hostOf(url) ? [{ rank: rank ?? 0, url: cut(url, 2000)!, host: hostOf(url)!, title: cut(title) }] : [])) });
+export const readBing = (answer: Answer<"bing_results">) => ({ organic: rowsOf(answer, BING).flatMap(({ type, url, title, rank_group: rank }): Result[] => (type === "organic" && url && linkHost(url) ? [{ rank: rank ?? 0, url: cut(url, 2000)!, host: linkHost(url)!, title: cut(title) }] : [])) });
 
 const PLACES = z.looseObject({ pos_1: number, pos_2_3: number, pos_4_10: number, pos_11_20: number, etv: number, count: number });
 const ORGANIC = z.looseObject({ organic: PLACES.nullish() });
@@ -87,16 +89,19 @@ const isWhole = (answer: Answer) => {
 };
 const REFERRING = z.looseObject({ domain: z.string(), rank: number, backlinks_spam_score: number });
 const SHOWN = 20;
+/** One without a score is not known to be clean. */
+const isClean = ({ backlinks_spam_score: spam }: { backlinks_spam_score?: number | null }) => spam != null && spam <= MOST_SPAM;
 /** Domains whose link passes its weight on and does not look like spam. The raw number says nothing, so it is not kept. */
 export function readDomains(answer: Answer<"links_domains">) {
-  const clean = rowsOf(answer, REFERRING).filter(({ backlinks_spam_score: spam }) => (spam ?? 0) <= MOST_SPAM);
-  return { domains: clean.length, isWhole: isWhole(answer), first: clean.slice(0, SHOWN).map(({ domain, rank }) => ({ host: cut(domain)!, rank: rank ?? null })) };
+  const rows = rowsOf(answer, REFERRING);
+  const clean = rows.filter(isClean);
+  return { domains: clean.length, isWhole: isWhole(answer) && rows.every((one) => one.backlinks_spam_score != null), first: clean.slice(0, SHOWN).map(({ domain, rank }) => ({ host: cut(domain)!, rank: rank ?? null })) };
 }
 export const readSummary = (answer: Answer<"links_summary">) => {
   const read = oneOf(answer, z.looseObject({ rank: number, broken_backlinks: number, broken_pages: number, first_seen: text, info: z.looseObject({ target_spam_score: number }).nullish() }));
   return read && { rank: read.rank ?? null, spam: read.info?.target_spam_score ?? null, brokenLinks: read.broken_backlinks ?? null, brokenPages: read.broken_pages ?? null, since: cut(read.first_seen, 10) };
 };
-export const readAnchors = (answer: Answer<"links_anchors">) => rowsOf(answer, z.looseObject({ anchor: text, referring_main_domains: number, backlinks_spam_score: number })).filter(({ backlinks_spam_score: spam }) => (spam ?? 0) <= MOST_SPAM).map(({ anchor, referring_main_domains: domains }) => ({ anchor: cut(anchor), domains: domains ?? null }));
+export const readAnchors = (answer: Answer<"links_anchors">) => rowsOf(answer, z.looseObject({ anchor: text, referring_main_domains: number, backlinks_spam_score: number })).filter(isClean).map(({ anchor, referring_main_domains: domains }) => ({ anchor: cut(anchor), domains: domains ?? null }));
 export const readRanks = (answer: Answer<"links_ranks">) => rowsOf(answer, z.looseObject({ target: z.string(), rank: number })).map(({ target, rank }) => ({ host: target.toLowerCase(), rank: rank ?? null }));
 export const readSpam = (answer: Answer<"links_spam">) => rowsOf(answer, z.looseObject({ target: z.string(), spam_score: number })).map(({ target, spam_score: spam }) => ({ host: target.toLowerCase(), spam: spam ?? null }));
 const SHARED = z.looseObject({ domain_intersection: z.record(z.string(), z.looseObject({ target: z.string(), rank: number, backlinks_spam_score: number })) });
@@ -104,7 +109,7 @@ const SHARED = z.looseObject({ domain_intersection: z.record(z.string(), z.loose
 export function readPlaces(answer: Answer<"links_places">) {
   const places = rowsOf(answer, SHARED).flatMap(({ domain_intersection: of }) => {
     const links = Object.values(of);
-    return links.length > 1 && links.every(({ backlinks_spam_score: spam }) => (spam ?? 0) <= MOST_SPAM) ? [{ host: links[0].target.toLowerCase(), firms: links.length, rank: links[0].rank ?? null }] : [];
+    return links.length > 1 && links.every(isClean) ? [{ host: links[0].target.toLowerCase(), firms: links.length, rank: links[0].rank ?? null }] : [];
   });
   return { places: places.sort((a, b) => b.firms - a.firms || (b.rank ?? 0) - (a.rank ?? 0)).slice(0, MOST_ROWS), isWhole: isWhole(answer) };
 }

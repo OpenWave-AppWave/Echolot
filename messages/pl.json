@@ -2293,7 +2293,12 @@
       "spam": "Wskaźnik spamu, im niżej, tym lepiej",
       "anchors": "Najczęstsze teksty linków",
       "noAnchor": "bez tekstu",
-      "pictures": "Pierwsze zdjęcie strony zapisane dla {count} z {all} konkurentów."
+      "pictures": "Pierwsze zdjęcie strony zapisane dla {count} z {all} konkurentów.",
+      "strongest": "Podstrony z największą liczbą fraz w pierwszej dziesiątce",
+      "tone": "Ton wzmianek",
+      "toneValue": "dobre: {positive, number}, obojętne: {neutral, number}, złe: {negative, number}",
+      "trend": "Nowe wzmianki w ostatnich miesiącach",
+      "films": "Filmy w YouTube: {service}"
     },
     "evidenceAsked": "O co pytaliśmy",
     "evidenceDevice": "Urządzenie",

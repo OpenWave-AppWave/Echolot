@@ -67,14 +67,16 @@ describe("[W4c] [W4.G] stage 1", () => {
     expect(first(good({ titles: part({ said: [said("current"), said("old", "chatgpt")], named: 2 }) }))).toEqual({ verdict: "partial", first: "cited_title_old" });
   });
   it("[O.8] a cited address that is gone is a flaw, one that failed for a while is not known", () => {
-    const with_ = (status: number | null, more = {}) => good({ cited: cited({ cited: 1, named: [{ url: "https://wzor.example/x", by: ["chatgpt", "gemini"], answers: 3 }], unlisted: ["https://wzor.example/x"], ...more }), visits: [{ url: "https://wzor.example/x", status, moved: false, rawId: "gone" }] });
+    const with_ = (status: number | null, more = {}, isStudied = false) => good({ cited: cited({ cited: 1, named: [{ url: "https://wzor.example/x", by: ["chatgpt", "gemini"], answers: 3 }], unlisted: ["https://wzor.example/x"], ...more }), visits: [{ url: "https://wzor.example/x", status, moved: false, isStudied, rawId: "gone" }] });
     for (const status of [404, 410]) {
       expect(index(with_(status)).cited_gone).toMatchObject({ state: "wrong", rawId: "gone", routes: ["https://wzor.example/x"], details: { platforms: ["chatgpt", "gemini"], answers: 3 } });
       expect(first(with_(status))).toEqual({ verdict: "partial", first: "cited_gone" });
       // What is gone does not belong in a sitemap.
       expect(index(with_(status)).cited_unlisted.state).toBe("good");
     }
-    expect(index(with_(null)).cited_gone.state).toBe("unknown");
+    for (const status of [null, 403, 429, 503]) expect(index(with_(status)).cited_gone.state).toBe("unknown");
+    // The stage about bots already asks to add a studied page to the sitemap: one work, one task.
+    expect(index(with_(200, {}, true)).cited_unlisted.state).toBe("note");
     expect(index(with_(200)).cited_unlisted).toMatchObject({ state: "wrong", routes: ["https://wzor.example/x"] });
     expect(index(with_(200, { partly: true })).cited_unlisted).toMatchObject({ state: "unknown", routes: [] });
     expect(index(with_(200, { isCapped: true })).cited_gone.state).toBe("unknown");
@@ -102,7 +104,9 @@ describe("[W4.G] the verdict of stage 2 by the kind of firm", () => {
     ["national_service", "places 11 to 20 only", { ...nowhere, phrases: phrases(times(8, results([...offers(), hit(14, "https://wzor.example/")]))) }, "partial", "phrases_low"],
     ["national_service", "one phrase was not read", { ...nowhere, phrases: phrases([...times(8, results(offers())), null]) }, "partial", "phrases_low"],
     ["ecommerce", "half of the chosen", { phrases: phrases([...times(5, own(2)), ...times(5, results(offers()))]) }, "works", null],
-    ["ecommerce", "half of those read is not half of the chosen", { phrases: phrases([...times(4, own(2)), ...times(4, results(offers())), null, null]) }, "partial", "phrases_low"],
+    ["ecommerce", "the unread ones could make the half", { phrases: phrases([...times(4, own(2)), ...times(4, results(offers())), null, null]) }, null, null],
+    ["ecommerce", "the unread ones could not make the half", { phrases: phrases([...times(3, own(2)), ...times(6, results(offers())), null]) }, "partial", "phrases_low"],
+    ["local_service", "the maps were not read", { phrases: phrases([...times(3, own(2)), ...times(5, results(offers(), { maps: null }))]) }, null, null],
     ["personal_brand", "found, with a profile it names", { brand: profile, pages: linked }, "works", null],
     ["personal_brand", "a profile the website does not name", { brand: profile, pages: [site({ outside: ["https://linkedin.com/in/wzor"] })] }, "partial", "profiles_unlisted"],
     ["personal_brand", "no profile was found", {}, null, null],
@@ -171,7 +175,15 @@ describe("[W4e] [F8.6] [F8.7] the listing", () => {
   });
   it("[F2.5] one that only has our name is not ours, and may be", () => {
     const alike = listing({ host: null, phone: null, street: "Krótka 1" });
-    expect(candidate(good({ own: listings(), named: listings(alike) })).listing_missing).toMatchObject({ state: "maybe", details: { alike: ["Wzór, Krótka 1"] } });
+    expect(candidate(good({ own: listings(), named: listings(alike) })).listing_missing).toMatchObject({ state: "maybe", details: { alike: ["Wzór, Krótka 1, Kraków"] } });
+    // A profile in place of a website may be anybody's, a map may write the name longer, and a cut list may end before ours.
+    expect(candidate(good({ own: listings(), named: listings(listing({ host: "facebook.com", phone: "999 888 777", street: "Krótka 1" })) })).listing_missing.state).toBe("maybe");
+    expect(candidate(good({ ...without, brand: part(results([], { maps: [{ title: "Wzór Serwis", host: null, cid: "7" }] })) })).listing_missing.state).toBe("maybe");
+    expect(candidate(good({ own: listings(), named: part({ listings: [], isWhole: false }) })).listing_missing.state).toBe("maybe");
+    // "Warsaw" and "Warszawa": another spelling is no other city, until a listing shows how ours is spelled.
+    const elsewhere = { own: listings(), named: listings(listing({ host: null, phone: null, street: "Krótka 1", city: "Gdańsk" })) };
+    expect(candidate(good(elsewhere)).listing_missing.state).toBe("maybe");
+    expect(candidate(good({ ...elsewhere, firms: [{ id: "f", name: "Rywal", host: null, listing: part({ listing: listing({ city: "Krakow" }) }), ads: null, links: null, hasPicture: false }] })).listing_missing.state).toBe("wrong");
     // One with its own website is another firm.
     expect(candidate(good({ own: listings(), named: listings(listing({ host: "inny.example", phone: null, street: "Krótka 1" })) })).listing_missing.state).toBe("wrong");
   });
@@ -182,6 +194,10 @@ describe("[W4e] [F8.6] [F8.7] the listing", () => {
     expect(two({ street: null })).toBe("maybe");
     // The same one, found by the address and by the name.
     expect(candidate(good()).listing_twice.state).toBe("good");
+  });
+  it("a neighbour in the same building is another firm", () => {
+    const neighbour = listing({ id: "2", title: "Wzór Meble", host: "meble.example", phone: "999 888 777" });
+    expect(candidate(good({ own: listings(listing()), named: listings(listing(), neighbour) })).listing_twice.state).toBe("good");
   });
   it("names the fields it lacks", () => {
     expect(candidate(good({ own: listings(listing({ hasHours: false, category: null })), named: listings() })).listing_fields).toMatchObject({ state: "wrong", details: { missing: ["category", "hours"] } });
@@ -234,6 +250,8 @@ describe("[F2.5] [F8.9] the bare name and the profiles", () => {
 
 it("[W4a] an empty database is said beside what the live results show, and is no zero", () => {
   expect(candidate(good({ rank: part({}, { isEmpty: true }) })).labs_visibility).toMatchObject({ state: "note", details: { known: 0, ten: 8 } });
+  // Nothing was read live either, so there is nothing to say beside it.
+  expect(candidate(good({ rank: part({}, { isEmpty: true }), phrases: phrases(times(8, null)) })).labs_visibility.details).toEqual({ known: 0 });
   expect(candidate(good({ rank: refused("not_supported") })).labs_visibility.state).toBe("unknown");
   expect(candidate(good({ mentions: part({} as never, { isEmpty: true }) })).mentions).toMatchObject({ state: "note", details: { known: 0 } });
   expect(candidate(good({ clean: part({ domains: 0, isWhole: true, first: [] }, { isEmpty: true }) })).links.details).toEqual({ known: 0 });

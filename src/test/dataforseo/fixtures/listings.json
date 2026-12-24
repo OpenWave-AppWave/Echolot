@@ -13,10 +13,10 @@
           "category": "Coffee machine repair",
           "cid": "1000000000000000001",
           "place_id": "invented-place-1",
-          "address": "Długa 5, 31-147 Przykładowo",
+          "address": "Długa 5, 31-147 Kraków",
           "address_info": {
             "address": "Długa 5",
-            "city": "Przykładowo",
+            "city": "Kraków",
             "zip": "31-147",
             "country_code": "PL"
           },

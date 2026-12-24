@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { plain } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { type BusinessType, page, site } from "@/platform/db/schema";
 import { type City, placesOf } from "@/platform/providers/dataforseo";
@@ -6,15 +7,14 @@ import { StepError } from "@/platform/runs/steps";
 import type { Competition } from "./competitors";
 import { proposalsOf } from "./proposal";
 
-const bare = (name: string) => name.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** The cities of the list that carry one of these names; the list writes them in English and without local letters. */
 export const citiesNamed = (cities: City[], names: (string | null)[]) => {
-  const wanted = names.flatMap((name) => (name ? [bare(name)] : []));
-  return cities.filter(({ name }) => wanted.includes(bare(name)));
+  const wanted = names.flatMap((name) => (name ? [plain(name)] : []));
+  return cities.filter(({ name }) => wanted.includes(plain(name)));
 };
 
 /** A page says "w Krakowie"; people search for "Kraków". Where the page declines the name, the list has its basic form. */
-const inBasicForm = (said: string | null, city: City | null) => (city && said && bare(said) !== bare(city.name) ? city.name : said);
+const inBasicForm = (said: string | null, city: City | null) => (city && said && plain(said) !== plain(city.name) ? city.name : said);
 
 /** Whether something was read for another market than the one that is saved now. */
 export const isOther = (market: Competition["market"], { country, language, locationCode }: { country: string | null; language: string | null; locationCode: number | null }) =>

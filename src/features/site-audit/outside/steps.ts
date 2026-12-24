@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { linksOf, visibleText } from "@/lib/html";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { accessOf, parseRobots, robotsState } from "@/lib/robots";
@@ -6,7 +6,7 @@ import { chooseRoutes, isAside, kindOf } from "@/lib/routes";
 import { siteAddress } from "@/lib/site-address";
 import { sitemapOf } from "@/lib/sitemap";
 import { storable } from "@/lib/storable";
-import { loose } from "@/lib/text";
+import { wordCount } from "@/lib/text";
 import { db, type Tx } from "@/platform/db/client";
 import { answer, answerSource, type ProbeKind, rawResponse, run, siteChange, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { ROBOT_NAME } from "@/platform/net/read-website";
@@ -16,7 +16,7 @@ import { readRaw } from "@/platform/providers/raw-answer";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { AGENTS } from "../agents";
 import { factsOf, type ProbeFacts } from "../probe";
-import { isHere, isOurs, mainListing } from "./contacts";
+import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
 import { cut, type Listing, readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
 import { compareTitle, type Said, type Titles } from "./titles";
 import { type Rival, usOf } from "./us";
@@ -253,8 +253,10 @@ const readListing = (after: string[]): StepDefinition => ({
       const [latitude, longitude] = from.at!;
       const got = await askNow({ endpoint: "listings", params: { categories: [from.categoryId!], location_coordinate: `${latitude.toFixed(4)},${longitude.toFixed(4)},${RADIUS}`, limit: 1000 }, rhythm }, asker);
       const { listings, isWhole } = readListings(got);
-      const others = listings.filter((one) => !isOurs(one, us) && (!us.city || (one.city !== null && loose(one.city) === loose(us.city))));
-      return keep(context, about, got, { category: from.category, radius: RADIUS, city: us.city, isWhole, others: others.length, reviews: others.flatMap(({ reviews }) => reviews ?? []).sort((a, b) => a - b) });
+      // Listings spell the city in their own way, which may not be how it was typed.
+      const city = from.city ?? us.city;
+      const others = listings.filter((one) => !isOurs(one, us) && (!city || isSameCity(one.city, city)));
+      return keep(context, about, got, { category: from.category, radius: RADIUS, city, isWhole, others: others.length, reviews: others.flatMap(({ reviews }) => reviews ?? []).sort((a, b) => a - b) });
     }
     const about = { kind: "web" as const, address: unit };
     return orInactive(context, about, async () => {
@@ -307,6 +309,8 @@ const typeHosts = ({ typeHost }: Joined): StepDefinition => {
 export type CitedFacts = { total: number; partly: boolean; cited: number; isCapped: boolean; unlisted: string[]; kinds: Record<string, number>; named: { url: string; by: string[]; answers: number }[] };
 const VISITED = 100;
 const LONGEST_UNIT = 2000;
+/** A page with fewer words in its HTML is filled in by a script. */
+const FEWEST_WORDS = 20;
 type Named = { url: string; page: string };
 /** Every own address that an assistant or Google names, once. Those of the assistants come first. */
 async function namedBy(siteId: string, runId: string) {
@@ -328,7 +332,7 @@ const visitCited = (after: string[]): StepDefinition => {
   const askedAs = (facts: unknown) => pageOf((facts as Partial<ProbeFacts>).asked ?? "");
   return {
     key: "visit_cited",
-    needs: [...after, "probe_site", "read_google"],
+    needs: [...after, "probe_site", "render_pages", "read_google"],
     apart: true,
     async units({ siteId, runId }) {
       const { cited, shown } = await namedBy(siteId, runId);
@@ -362,8 +366,8 @@ const visitCited = (after: string[]): StepDefinition => {
         const unlisted = all.filter(({ page }) => !listed.has(page) && !listed.has(pageOf(canonical(page) ?? ""))).map(({ url }) => url);
         return keep(context, { kind: "cited", address: unit }, null, { total, partly: partly || !total, cited: all.length, isCapped: all.length > VISITED, unlisted: unlisted.slice(0, VISITED), kinds, named: all.slice(0, VISITED).map(({ url, page }) => ({ url, by: [...new Set(cited.filter((one) => one.page === page).map(({ by }) => by))], answers: cited.filter((one) => one.page === page).length })) } satisfies CitedFacts);
       }
-      const [changes, [{ createdAt }]] = await Promise.all([db.select({ pageId: siteChange.pageId, at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, siteId), eq(siteChange.field, "title"), isNotNull(siteChange.pageId))), db.select({ createdAt: run.createdAt }).from(run).where(eq(run.id, runId))]);
-      const texts = new Map<string, string>();
+      const [rendered, since, changes, [{ createdAt }]] = await Promise.all([probes(runId, "js"), db.select({ pageId: siteProbe.pageId, first: sql<string | null>`min(${siteProbe.at})` }).from(siteProbe).where(and(eq(siteProbe.siteId, siteId), eq(siteProbe.kind, "page"), eq(siteProbe.agent, "browser"), isNotNull(siteProbe.pageId), sql`${siteProbe.facts}->>'page' is not null`)).groupBy(siteProbe.pageId), db.select({ pageId: siteChange.pageId, at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, siteId), eq(siteChange.field, "title"), isNotNull(siteChange.pageId))), db.select({ createdAt: run.createdAt }).from(run).where(eq(run.id, runId))]);
+      const texts = new Map<string, string | null>();
       const said: Said[] = [];
       const seen = new Set<string>();
       for (const { url, page, title, by, at } of [...cited, ...shown]) {
@@ -372,9 +376,17 @@ const visitCited = (after: string[]): StepDefinition => {
         const row = pages.find(({ facts }) => askedAs(facts) === page);
         const facts = (row?.facts as Partial<ProbeFacts> | undefined)?.page;
         // Of a page that is followed every change is known; of any other, only what it says today.
-        const isSettled = row?.pageId ? !changes.some((one) => one.pageId === row.pageId && one.at > at) : at >= createdAt;
-        const today = facts && { title: facts.title, social: facts.socialTitle ?? null, headings: facts.headings };
-        if (today && row?.rawResponseId && !texts.has(page)) texts.set(page, visibleText(((await readRaw(row.rawResponseId, 40 * MB)) as { text?: string } | null)?.text ?? ""));
+        // Known since before the title was read, and unchanged after it.
+        const isFollowed = !!row?.pageId && since.some((one) => one.pageId === row.pageId && one.first !== null && new Date(one.first) <= at);
+        const isSettled = at >= createdAt || (isFollowed && !changes.some((one) => one.pageId === row.pageId && one.at > at));
+        // With scripts a page may have another title and more words. What they add was not kept, so nothing is called gone there.
+        const js = rendered.find((one) => one.pageId === row?.pageId && one.pageId !== null && !one.problem)?.facts as { title?: string | null; words?: number | null } | undefined;
+        const today = facts && { title: js?.title ?? facts.title, social: facts.socialTitle ?? null, headings: facts.headings };
+        if (today && row?.rawResponseId && !texts.has(page)) {
+          const text = visibleText(((await readRaw(row.rawResponseId, 40 * MB)) as { text?: string } | null)?.text ?? "");
+          const words = wordCount(text);
+          texts.set(page, words < FEWEST_WORDS || (js && ((js.title && js.title !== facts.title) || (js.words ?? 0) > words * 1.5)) ? null : text);
+        }
         said.push({ url, by, said: title, today: today?.title ?? null, rawId: row?.rawResponseId ?? null, ...compareTitle(title, today ?? null, { names: us.names, host: us.site.host, text: texts.get(page) ?? null, isSettled }) });
       }
       return keep(context, { kind: "cited", address: unit }, null, { said: said.slice(0, 2 * VISITED), named: said.length } satisfies Titles);
@@ -422,19 +434,20 @@ const snapshotFirms: StepDefinition = {
     const rules = parseRobots(state === "read" ? robots.answer!.text : "");
     const mayRead = (address: string) => {
       const url = URL.parse(address);
-      return !!url && accessOf(rules, ROBOT_NAME, url.pathname + url.search).allowed;
+      // Another website has rules of its own, which were not read.
+      return !!url && siteAddress(address)?.host === host && accessOf(rules, ROBOT_NAME, url.pathname + url.search).allowed;
     };
     const refused = (address: string): StoreUnit => async (tx) => void (await tx.insert(siteProbe).values({ siteId: context.siteId, runId: context.runId, kind: "firm_page", address, firmId: rival.id, problem: "robots_refused", at: new Date() }));
     const closed: string[] = [];
     let home: OwnReading | null = null;
     if (mayRead(start)) {
-      home = await visit(start, context);
+      home = await visit(start, context, { mayFollow: mayRead });
       await add("firm_page", start, home, factsOf(home, host));
     } else closed.push(start);
-    let map: OwnReading | null = null;
-    const { addresses, partly } = await readSitemap(robots, { start, host }, context, async (_, got) => void (map ??= got), mayRead);
+    const files: OwnReading[] = [];
+    const { addresses, partly } = await readSitemap(robots, { start, host }, context, async (_, got) => void files.push(got), mayRead);
     // What it names may change by the next month, so it is kept whole and said to be whole or not.
-    if (map) await add("firm_file", `sitemap ${host}`, map, { total: addresses.length, partly, first: addresses.slice(0, 1000).flatMap((one) => cut(one, 500) ?? []) });
+    for (const [i, got] of files.entries()) await add("firm_file", i ? `file ${i} ${host}` : `sitemap ${host}`, got, i ? {} : { total: addresses.length, partly, isCut: addresses.length > 1000, first: addresses.slice(0, 1000).flatMap((one) => cut(one, 500) ?? []) });
     const from = home?.answer?.status === 200 && siteAddress(home.answer.address)?.host === host ? home.answer : null;
     const routes = chooseRoutes({ home: from?.address ?? start, basePath: "", links: from ? linksOf(from.text, from.address) : [], sitemap: addresses }).slice(1);
     for (const { address } of routes) {
@@ -443,7 +456,7 @@ const snapshotFirms: StepDefinition = {
         closed.push(url);
         continue;
       }
-      const got = await visit(url, context);
+      const got = await visit(url, context, { mayFollow: mayRead });
       await add("firm_page", url, got, factsOf(got, host));
     }
     return async (tx) => {

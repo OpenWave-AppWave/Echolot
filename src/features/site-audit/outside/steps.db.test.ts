@@ -30,7 +30,7 @@ afterAll(async () => {
 const PHRASES = ["naprawa ekspresu", "naprawa ekspresu kraków", "przegląd ekspresu", "wynajem ekspresów"];
 type Cited = { url: string; title?: string | null };
 /** A confirmed firm with its competitors, and a run whose answers cite these addresses. */
-async function started(host: string, { rivals = ["rywal.example", "trzeci.example", "cisza.example"], cited = [] as Cited[] } = {}) {
+async function started(host: string, { rivals = ["rywal.example", "trzeci.example", "cisza.example"], cited = [] as Cited[], answeredAt = undefined as Date | undefined } = {}) {
   const by = await newMember();
   const { brand, services } = siteAt(host)!.profile as { brand: string; services: string[] };
   const { id: siteId } = await newSite(host, { brand, confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 2616, services });
@@ -41,7 +41,7 @@ async function started(host: string, { rivals = ["rywal.example", "trzeci.exampl
   const [{ id: questionId }] = await db.insert(question).values(await asked(siteId, set.id, 1, "Kto naprawia ekspresy?")).returning();
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "trial" }).returning();
   if (cited.length) {
-    const [{ id: answerId }] = await db.insert(answer).values({ siteId, runId, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Tekst", language: "pl", answeredAt: new Date() }).returning();
+    const [{ id: answerId }] = await db.insert(answer).values({ siteId, runId, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Tekst", language: "pl", answeredAt: answeredAt ?? new Date() }).returning();
     await db.insert(answerSource).values(cited.map(({ url, title = null }, position) => ({ answerId, position, url, host: new URL(url).host, title, cited: true })));
   }
   return { siteId, runId };
@@ -131,7 +131,38 @@ describe("[W4c] [O.8] the pages assistants and Google lead to", () => {
   }, 60_000);
 });
 
+describe("[W4c] a title is held only against a page that is known", () => {
+  it.each([["first read after the title was", false, "unknown"], ["read before the title and unchanged since", true, "old"]])("a page %s", async (_, isSeenBefore, state) => {
+    const days = (count: number) => new Date(Date.now() - count * 86_400_000);
+    const { siteId, runId } = await started("kowalski.example", { rivals: [], cited: [{ url: "https://kowalski.example/", title: "Serwis pralek 2019" }], answeredAt: days(2) });
+    if (isSeenBefore) {
+      const [{ id: home }] = await db.select({ id: page.id }).from(page).where(and(eq(page.siteId, siteId), eq(page.address, "/")));
+      const [{ id: earlier }] = await db.insert(run).values({ siteId, kind: "drift", status: "done", createdAt: days(3) }).returning();
+      const { title } = siteAt("kowalski.example")!.pages["/"];
+      await db.insert(siteProbe).values({ siteId, runId: earlier, kind: "page", address: "/", pageId: home, statusCode: 200, facts: { page: { title, description: null, canonical: null, amounts: [] } }, at: days(3) });
+    }
+    await go(runId);
+    const { said } = (await rowsOf(runId)).get("cited titles")!.facts as { said: { by: string; state: string }[] };
+    expect(said.find(({ by }) => by === "chatgpt")).toMatchObject({ state });
+  }, 60_000);
+  it("a page whose text comes with a script", async () => {
+    const { runId } = await started("skrypt.example", { rivals: [], cited: [{ url: "https://skrypt.example/oferta/logo", title: "Identyfikacja wizualna" }] });
+    await go(runId);
+    const { said } = (await rowsOf(runId)).get("cited titles")!.facts as { said: { by: string; state: string }[] };
+    expect(said.find(({ by }) => by === "chatgpt")).toMatchObject({ state: "unknown" });
+  }, 60_000);
+});
+
 describe("[J.3] the first picture of the competitors", () => {
+  it("[C7] a redirect to a closed page is not followed, and every file of a sitemap is kept", async () => {
+    const { runId } = await started("kowalski.example", { rivals: ["okrezny.example"] });
+    await go(runId);
+    const rows = await rowsOf(runId);
+    expect(rows.get("firm_page https://okrezny.example/oferta")).toMatchObject({ problem: "robots_refused", rawResponseId: null });
+    expect([...rows.keys()].filter((key) => key.includes("zamkniete"))).toEqual([]);
+    expect(rows.get("firm_file sitemap okrezny.example")!.facts).toMatchObject({ total: 2 });
+    expect(rows.get("firm_file file 1 okrezny.example")).toMatchObject({ statusCode: 200, rawResponseId: expect.any(String) });
+  }, 60_000);
   it("is taken under the app's own name, stays out of closed pages and never reaches the register or the model", async () => {
     const { siteId, runId } = await started("kowalski.example");
     const facts = await db.$count(fact);
@@ -180,7 +211,8 @@ describe("[W4.G] the verdicts of a whole run", () => {
     // Only four phrases were chosen here, and four say nothing about a firm.
     expect(candidate.verdict).toBeNull();
     const before = found.map(({ code }) => code);
-    await judgeAgain(siteId);
+    // Two people correct at once: neither leaves a second copy.
+    await Promise.all([judgeAgain(siteId), judgeAgain(siteId), judgeAgain(siteId)]);
     expect((await findingsOf(runId)).map(({ code }) => code)).toEqual(before);
   }, 60_000);
   it.each([

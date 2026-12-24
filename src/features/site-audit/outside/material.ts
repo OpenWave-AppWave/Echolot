@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { type BusinessType, OUTSIDE_KINDS, page, providerCall, siteLookalike, siteProbe, sourceDomain } from "@/platform/db/schema";
 import type { Proof } from "../material";
@@ -30,7 +30,7 @@ export type Outside = {
   titles: Part<Titles>;
   cited: Part<CitedFacts>;
   /** Own pages that were visited, by the address that was asked for. */
-  visits: { url: string; status: number | null; moved: boolean; rawId: string | null }[];
+  visits: { url: string; status: number | null; moved: boolean; /** One of the pages chosen for reading, which the stage about bots judges. */ isStudied: boolean; rawId: string | null }[];
   pages: Own[];
   own: Part<Listings>;
   named: Part<Listings>;
@@ -59,7 +59,9 @@ export type Outside = {
 
 /** Null when the run asked nothing of this. */
 export async function outsideOf(siteId: string, runId: string) {
-  const rows = await db.select().from(siteProbe).where(and(eq(siteProbe.runId, runId), inArray(siteProbe.kind, [...OUTSIDE_KINDS, "page"]))).orderBy(asc(siteProbe.at));
+  // Of the competitors' pages only whether they were read is said here: what stands on them may be megabytes.
+  const facts = sql<Record<string, unknown>>`case when ${siteProbe.kind} = 'firm_page' then '{}'::jsonb else ${siteProbe.facts} end`;
+  const rows = await db.select({ ...getTableColumns(siteProbe), facts }).from(siteProbe).where(and(eq(siteProbe.runId, runId), ne(siteProbe.kind, "firm_file"), inArray(siteProbe.kind, [...OUTSIDE_KINDS, "page"]))).orderBy(asc(siteProbe.at));
   if (rows.every(({ kind }) => kind === "page")) return null;
   const about = <T>(row: (typeof rows)[number] | undefined): Part<T> => (row ? { facts: row.problem ? null : (row.facts as T), isEmpty: (row.facts as { state?: string }).state === "empty", problem: row.problem, rawId: row.rawResponseId, at: row.at } : null);
   const part = <T>(kind: string, address: string) => about<T>(rows.find((row) => row.kind === kind && row.address === address));
@@ -87,7 +89,7 @@ export async function outsideOf(siteId: string, runId: string) {
     bing: part("google", "bing"),
     titles: part("cited", "titles"),
     cited: part("cited", "sitemap"),
-    visits: visits.map((row) => ({ url: askedOf(row), status: row.problem ? null : row.statusCode, moved: ((row.facts as Partial<ProbeFacts>).hops ?? []).length > 0, rawId: row.rawResponseId })),
+    visits: visits.map((row) => ({ url: askedOf(row), status: row.problem ? null : row.statusCode, moved: ((row.facts as Partial<ProbeFacts>).hops ?? []).length > 0, isStudied: row.kind === "page", rawId: row.rawResponseId })),
     pages: visits.flatMap((row) => {
       const facts = row.statusCode === 200 ? ((row.facts as Partial<ProbeFacts>).page ?? null) : null;
       return facts ? [{ host: us.site.host, address: askedOf(row), kind: pages.find(({ id }) => id === row.pageId)?.kind ?? null, facts, rawId: row.rawResponseId }] : [];

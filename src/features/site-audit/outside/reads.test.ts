@@ -40,6 +40,10 @@ describe("[W4b] the page of results", () => {
     expect(read.organic!.every(({ host, rank }) => host.includes(".") && rank > 0)).toBe(true);
     expect(readResults({ ...given("google_results", () => ({ items: [], item_types: ["local_pack"] })) }).maps).toBeNull();
   });
+  it("a result without a whole address leads nowhere, so it is left out", () => {
+    const bare = readResults(given("google_results", ({ items }) => ({ items: items.map((item) => (item.type === "organic" ? { ...item, url: "firma.example/x" } : item)) })));
+    expect(bare.organic).toEqual([]);
+  });
   it("[W.T] cuts long text so that the database can store it", () => {
     const long = readResults(given("google_results", ({ items }) => ({ items: items.map((item) => (item.type === "organic" ? { ...item, title: `${"a".repeat(299)}😀\0` } : item)) })));
     expect(long.organic![0].title).toHaveLength(300);
@@ -52,6 +56,8 @@ describe("[W4d] links without noise", () => {
   it("counts domains whose links look clean, up to 30, and says when there may be more", () => {
     expect(readDomains(given("links_domains"))).toMatchObject({ domains: 3, isWhole: true });
     expect(readDomains(given("links_domains", () => ({ total_count: 4000 }))).isWhole).toBe(false);
+    // One without a score is neither clean nor counted as if it were.
+    expect(readDomains(given("links_domains", ({ items }) => ({ items: items.map((item, i) => (i ? item : { ...item, backlinks_spam_score: null })) })))).toMatchObject({ domains: 2, isWhole: false });
     expect(JSON.stringify(readSummary(given("links_summary")))).not.toMatch(/340|46|41/);
   });
   it("names places where two competitors stand and none that looks like spam", () => {
@@ -68,7 +74,7 @@ describe("[W4e] listings, mentions, films and advertisements", () => {
   it("reads one listing once, and what it lacks", () => {
     const { listings } = readListings(given("listings", ({ items }) => ({ items: [items[0], items[0], { title: "Inny", cid: "2" }], total_count: 3, items_count: 3 })));
     expect(listings).toHaveLength(2);
-    expect(listings[0]).toMatchObject({ title: "Serwis Kowalski", host: "example.com", city: "Przykładowo", categoryId: "coffee_machine_repair", at: [50.05, 19.93], reviews: 120, hasHours: true, hasDescription: true });
+    expect(listings[0]).toMatchObject({ title: "Serwis Kowalski", host: "example.com", city: "Kraków", categoryId: "coffee_machine_repair", at: [50.05, 19.93], reviews: 120, hasHours: true, hasDescription: true });
     expect(listings[1]).toMatchObject({ host: null, phone: null, reviews: null, hasHours: false });
   });
   it("[F8.11] reads mentions and their months", () => {
