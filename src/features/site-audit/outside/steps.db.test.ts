@@ -18,6 +18,7 @@ vi.stubEnv("WEBSITES_TEST_URL", data.url);
 vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
 vi.stubEnv("DATAFORSEO_PASSWORD", FAKE_LOGIN.password);
 beforeEach(async () => {
+  chosen = PHRASES;
   data.control({ reset: true });
   for (const table of [providerError, site, websiteTurn, sourceDomain]) await db.delete(table);
 });
@@ -31,7 +32,8 @@ type Cited = { url: string; title?: string | null };
 /** A confirmed firm with its competitors, and a run whose answers cite these addresses. */
 async function started(host: string, { rivals = ["rywal.example", "trzeci.example", "cisza.example"], cited = [] as Cited[] } = {}) {
   const by = await newMember();
-  const { id: siteId } = await newSite(host, { brand: "Serwis Kowalski", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 2616, services: ["Naprawa ekspresu"] });
+  const { brand, services } = siteAt(host)!.profile as { brand: string; services: string[] };
+  const { id: siteId } = await newSite(host, { brand, confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 2616, services });
   await db.insert(page).values(Object.keys(siteAt(host)?.pages ?? { "/": 1 }).slice(0, 2).map((address) => ({ siteId, address, kind: address === "/" ? ("home" as const) : ("offer" as const), studied: true })));
   if (rivals.length) await db.insert(firm).values(rivals.map((one) => ({ siteId, name: one.split(".")[0], host: one, reason: "seen" })));
   await db.insert(fact).values([{ siteId, type: "phone", value: "+48 123 456 789", source: "owner", reference: "rozmowa", sourceDate: "2026-12-01" }, { siteId, type: "address", value: "Długa 5, Kraków", source: "owner", reference: "rozmowa", sourceDate: "2026-12-01" }]);
@@ -45,7 +47,8 @@ async function started(host: string, { rivals = ["rywal.example", "trzeci.exampl
   return { siteId, runId };
 }
 const typed: string[] = [];
-const joined = { buyingPhrases: async () => PHRASES, typeHost: async (host: string) => async () => void typed.push(host) };
+let chosen = PHRASES;
+const joined = { buyingPhrases: async () => chosen, typeHost: async (host: string) => async () => void typed.push(host) };
 const nothing: StepDefinition = { key: "type_sources", units: () => [], run: async () => {} };
 const go = (runId: string) => executeRun(runId, { trial: [nothing, ...auditSteps([]), ...outsideSteps(joined, []), judgeOutside] }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
 const stepsOf = async (runId: string) => Object.fromEntries((await db.select().from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position))).map(({ key, status, errorCode }) => [key, errorCode ? `${status} ${errorCode}` : status]));
@@ -179,5 +182,22 @@ describe("[W4.G] the verdicts of a whole run", () => {
     const before = found.map(({ code }) => code);
     await judgeAgain(siteId);
     expect((await findingsOf(runId)).map(({ code }) => code)).toEqual(before);
+  }, 60_000);
+  it.each([
+    ["kowalski.example", { verdict: "works", first: null }, []],
+    ["bezwizytowki.example", { verdict: "partial", first: "listing_missing" }, ["listing_missing"]],
+    ["dwie.example", { verdict: "partial", first: "listing_twice" }, ["listing_twice"]],
+    ["studio.example", { verdict: "partial" }, ["name_collision"]],
+    ["mloda.example", { verdict: "works", first: null }, []],
+  ])("[W4e] [W4a] %s", async (host, verdict, expected) => {
+    const { siteId, runId } = await started(host, { rivals: [] });
+    const [service] = siteAt(host)!.profile!.services as string[];
+    chosen = ["", " kraków", " cena", " pilnie", " dziś", " w domu", " blisko", " tanio"].map((more) => `${service.toLowerCase()}${more}`);
+    await go(runId);
+    const { candidate, outside } = (await outsideNow(siteId))!;
+    expect(candidate).toMatchObject(verdict);
+    expect((await findingsOf(runId)).map(({ code }) => code)).toEqual(expect.arrayContaining(expected));
+    // A young website is unknown to the database, and that is said instead of a zero.
+    if (host === "mloda.example") expect([outside.rank?.isEmpty, candidate.checks.find(({ code }) => code === "labs_visibility")!.details.known]).toEqual([true, 0]);
   }, 60_000);
 });
