@@ -36,6 +36,7 @@ CREATE TABLE "page_reading" (
 	"problem" text,
 	"words" integer,
 	"title" text,
+	"dropped_claims" integer,
 	"raw_response_id" uuid,
 	"call_id" uuid,
 	"at" timestamp with time zone NOT NULL,

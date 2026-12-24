@@ -11,6 +11,7 @@ const createdAt = () => instant("created_at").defaultNow().notNull();
 
 export const SITE_STATUSES = ["setup", "active"] as const;
 export const BUSINESS_TYPES = ["local_service", "national_service", "ecommerce", "personal_brand"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 /** What the website is built with, as far as the app gives other instructions for it. */
 export const PLATFORMS = ["nextjs", "wordpress", "other"] as const;

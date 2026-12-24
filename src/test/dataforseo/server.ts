@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
+import { answerAs, readAs, siteAt, siteNamed } from "../websites/websites.ts";
 
 // A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
@@ -42,6 +43,11 @@ const PATHS: Record<string, string> = {
   "ai_optimization/llm_mentions/locations_and_languages": "mentions_places",
   "dataforseo_labs/google/ranked_keywords": "site_phrases",
   "on_page/instant_pages": "page_visit",
+  "on_page/content_parsing": "page_text",
+  "domain_analytics/technologies/domain_technologies": "domain_technologies",
+  "domain_analytics/whois/overview": "domain_age",
+  "business_data/business_listings/search": "listings",
+  "dataforseo_labs/google/competitors_domain": "site_competitors",
 };
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8")) as { cost: number; result: Record<string, unknown>[] };
 
@@ -84,12 +90,28 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     if ("datetime" in first) first.datetime = stamp(Date.now());
     if ("location_code" in first && !("location_name" in first)) Object.assign(first, { location_code: data.location_code, language_code: data.language_code });
     if ("keyword" in first) first.keyword = decoded(String(data.keyword));
-    if (name === "site_phrases") first.target = data.target;
+    if (name === "site_phrases" || name === "site_competitors") first.target = data.target;
     if (name === "page_visit") (first.items as Record<string, unknown>[])[0] = { ...(first.items as Record<string, unknown>[])[0], url: data.url, fetch_time: stamp(Date.now()) };
+    const items = first.items as Record<string, unknown>[];
+    if (name === "page_text") {
+      const read = readAs(String(data.url), data.enable_javascript === true);
+      Object.assign(items[0], { fetch_time: stamp(Date.now()), ...(read && { status_code: read.status, page_as_markdown: read.text, page_content: null }) });
+    }
+    if (name === "domain_technologies") Object.assign(first, { domain: data.target }, siteAt(String(data.target))?.technologies && { technologies: siteAt(String(data.target))!.technologies });
+    if (name === "listings" || name === "domain_age") {
+      const domain = (data.filters as string[])[2];
+      const none = name === "listings" && siteAt(domain)?.listing === null;
+      items[0].domain = domain;
+      if (none) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
+    }
+    // A website stands for its own name, unless the name belongs to others.
+    const named = name === "google_results" && siteNamed(String(first.keyword));
+    if (named && !named.sharedName) for (const item of items) if (item.domain === "example.com") Object.assign(item, { domain: named.host });
     return [{ ...first, ...changed }, ...result.slice(1)];
   }
 
   const server = createServer(async (request, response) => {
+    if (request.headers.host?.endsWith(".example")) return answerAs(request, response);
     const path = new URL(request.url ?? "/", "http://fake").pathname.slice(1);
     const text = await body(request);
     const other = Object.keys(others).find((start) => `/${path}`.startsWith(start));

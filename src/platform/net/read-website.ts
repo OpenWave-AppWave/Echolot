@@ -123,7 +123,8 @@ function decoded(body: Buffer, contentType = "", maxOutputLength: number): strin
   } catch {
     decoder = new TextDecoder();
   }
-  return decoder.decode(plain);
+  // A sign the database cannot store.
+  return decoder.decode(plain).replaceAll("\0", "");
 }
 
 /** Where the invented websites of the tests answer. Their names exist nowhere else, so no real website is ever read there. */

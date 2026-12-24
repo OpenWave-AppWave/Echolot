@@ -1,6 +1,6 @@
 {
-  "id": "76f65705-0702-4c89-8631-e0a0e738e4f1",
-  "prevId": "a0c5182d-4f8f-46ee-a3a0-3561eb11c9b7",
+  "id": "e3142cc0-9ebf-4c10-8034-39e5d11e9024",
+  "prevId": "aff3a72d-962b-43e4-b80f-b3d80dc44eeb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3696,6 +3696,12 @@
         "title": {
           "name": "title",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped_claims": {
+          "name": "dropped_claims",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

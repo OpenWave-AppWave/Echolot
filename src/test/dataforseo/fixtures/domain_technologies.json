@@ -1,0 +1,31 @@
+{
+  "cost": 0.012,
+  "result": [
+    {
+      "type": "domain_technology_item",
+      "domain": "",
+      "title": "Serwis Kowalski",
+      "domain_rank": 120,
+      "last_visited": "2026-12-23 08:15:00 +00:00",
+      "country_iso_code": "PL",
+      "language_code": "pl",
+      "technologies": {
+        "content": {
+          "cms": [
+            "WordPress"
+          ]
+        },
+        "servers": {
+          "cdn": [
+            "Cloudflare"
+          ]
+        },
+        "web_development": {
+          "programming_languages": [
+            "PHP"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -29,6 +29,8 @@ export const pageReading = pgTable(
     /** How many words a person can read there. */
     words: integer("words"),
     title: text("title"),
+    /** Statements the model proposed from it that do not stand on the page. */
+    droppedClaims: integer("dropped_claims"),
     rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
     callId: uuid("call_id").references(() => providerCall.id, { onDelete: "set null" }),
     /** When it was read, not when it was stored. */

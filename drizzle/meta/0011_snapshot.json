@@ -1,5 +1,5 @@
 {
-  "id": "a0c5182d-4f8f-46ee-a3a0-3561eb11c9b7",
+  "id": "aff3a72d-962b-43e4-b80f-b3d80dc44eeb",
   "prevId": "55d4dcd9-8dcd-4437-846f-d48eca9ab949",
   "version": "7",
   "dialect": "postgresql",
@@ -3696,6 +3696,12 @@
         "title": {
           "name": "title",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped_claims": {
+          "name": "dropped_claims",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },

@@ -8,6 +8,7 @@ import type { Endpoint } from "./endpoints";
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 
 function hostsIn(value: unknown): string[] {
+  if (Array.isArray(value) && value[0] === "domain" && value[1] === "=") return hostsIn(value[2]);
   if (Array.isArray(value)) return value.flatMap(hostsIn);
   if (typeof value === "string") return [URL.parse(value)?.hostname ?? value];
   const domain = (value as { domain?: unknown } | null)?.domain;
