@@ -143,7 +143,7 @@ const readContent = (needs: string[], { wrongStatements, openDisagreements }: Jo
       openDisagreements(siteId),
     ]);
     const ownCited = new Set(sources.filter(({ url }) => isOwn(url, us.own)).map(({ answerId }) => answerId)).size;
-    const held: AnswersHeld = { valid, read: said.read, wrong: said.wrong.length, ownCited, searched: 0, onSite: [], disagreements };
+    const held: AnswersHeld = { valid, read: said.read, wrong: said.wrong.length, ownCited, searched: 0, sought: said.wrong.slice(0, 50).map(({ type, value, subject }) => ({ type, value, subject })), onSite: [], disagreements };
     const looked = [...pages, ...others.filter((row) => row.agent === "browser" && row.statusCode === 200 && pageFactsIn(row))];
     held.searched = looked.length;
     for (const row of looked) {

@@ -142,8 +142,8 @@ function priceChecks(m: Content, read: Read[], say: Say<UnderstandingCode>) {
   const { answers } = m;
   const named = (answers?.onSite ?? []).filter(({ named: is }) => is);
   const onSite = named.length ? named : (answers?.onSite ?? []);
-  // Nothing wrong among answers that were not all read is not "nothing wrong".
-  const isWhole = !!answers && answers.valid > 0 && answers.read === answers.valid;
+  // Nothing wrong among answers that were not all read is not "nothing wrong", and what nobody looked for may be here.
+  const isWhole = !!answers && answers.valid > 0 && answers.read === answers.valid && !answers.isUnsought;
   say("answer_from_page", named.length ? "wrong" : onSite.length ? "maybe" : isWhole ? (answers.wrong ? "note" : "good") : "unknown", "strong", { routes: [...new Set(onSite.map(({ page }) => page))], rawId: named[0]?.rawId ?? null, details: onSite.length ? { wrong: onSite.map(({ value, known }) => (known ? `${value} / ${known}` : value)).slice(0, SHOWN), services: onSite.map(({ subject }) => subject ?? "").slice(0, SHOWN), types: onSite.map(({ type }) => type).slice(0, SHOWN), at: onSite.map(({ page }) => page).slice(0, SHOWN), sentences: onSite.map(({ sentence }) => sentence).slice(0, SHOWN) } : answers ? { wrongInAnswers: answers.wrong, searched: answers.searched, answersRead: answers.read } : {} });
   const disagree = answers?.disagreements ?? null;
   say("facts_disagree", disagree === null ? "unknown" : disagree ? "note" : "good", "strong", { details: disagree ? { count: disagree } : {} });

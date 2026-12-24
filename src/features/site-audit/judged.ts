@@ -3,8 +3,9 @@ import { type Check, checksOf, type Material, type StageVerdict, verdictOf } fro
 import { materialOf } from "./material";
 import type { AuditCode, CandidateCode, CitationCode, IndexCode, UnderstandingCode } from "./codes";
 import { citationChecks, citationVerdict, lowestCard, offerShows, understandingChecks, understandingVerdict } from "./content/checks";
+import { heldNow, type KnownNow } from "./content/held";
 import { type Content, contentOfRun } from "./content/material";
-import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, phraseCounts, placesOn } from "./outside/checks";
+import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, nowhereOf, phraseCounts, placesOn } from "./outside/checks";
 import { type Outside, outsideOf } from "./outside/material";
 
 export type JudgedStage<Code extends string> = { checks: Check<Code>[]; verdict: StageVerdict; first: Code | null };
@@ -12,7 +13,7 @@ export type JudgedStage<Code extends string> = { checks: Check<Code>[]; verdict:
 export type JudgedRun = {
   businessType: BusinessType | null;
   index: JudgedStage<IndexCode> | null;
-  candidate: (JudgedStage<CandidateCode> & { phrases: ReturnType<typeof phraseCounts> }) | null;
+  candidate: (JudgedStage<CandidateCode> & { phrases: ReturnType<typeof phraseCounts>; nowhere: ReturnType<typeof nowhereOf> }) | null;
   access: JudgedStage<AuditCode> | null;
   understanding: (JudgedStage<UnderstandingCode> & { card: ReturnType<typeof lowestCard> }) | null;
   citation: (JudgedStage<CitationCode> & { offer: ReturnType<typeof offerShows> }) | null;
@@ -27,15 +28,16 @@ export function judgedOf({ material, outside: found, content }: { material: Mate
   return {
     businessType,
     index: index && { checks: index, ...indexVerdict(index) },
-    candidate: candidate && { checks: candidate, ...candidateVerdict(outside!, candidate), phrases: phraseCounts(placesOn(outside!)) },
+    candidate: candidate && { checks: candidate, ...candidateVerdict(outside!, candidate), phrases: phraseCounts(placesOn(outside!)), nowhere: nowhereOf(outside!, candidate) },
     access: access && { checks: access, ...verdictOf(material!, access) },
     understanding: understanding && { checks: understanding, ...understandingVerdict(content!, understanding), card: lowestCard(content!) },
     citation: citation && { checks: citation, ...citationVerdict(content!, citation), offer: offerShows(content!) },
   };
 }
 
-/** One run judged, also while it is still going: what it has stored so far. */
-export async function judgedRun(siteId: string, runId: string, businessType: BusinessType | null) {
-  const [material, outside, content] = await Promise.all([materialOf(siteId, runId), outsideOf(siteId, runId), contentOfRun(siteId, runId)]);
-  return { judged: judgedOf({ material: material?.material ?? null, outside: outside?.outside ?? null, content: content?.content ?? null }, businessType), content: content?.content ?? null };
+/** One run judged, also while it is still going: what it has stored so far. `known`: what members have corrected since. */
+export async function judgedRun(siteId: string, runId: string, businessType: BusinessType | null, known?: KnownNow) {
+  const [material, outside, found] = await Promise.all([materialOf(siteId, runId), outsideOf(siteId, runId), contentOfRun(siteId, runId)]);
+  const content = found && { ...found.content, answers: found.content.answers && known ? heldNow(found.content.answers, known) : found.content.answers };
+  return { judged: judgedOf({ material: material?.material ?? null, outside: outside?.outside ?? null, content }, businessType), content };
 }

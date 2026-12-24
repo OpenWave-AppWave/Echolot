@@ -130,10 +130,12 @@ export function proposalsOf({ findings, symptoms, topics }: { findings: Finding[
 
 // What the answers show
 
-/** `hits` of `of` answers. `unknown`: not every answer was read, or there are too few of them. */
+/** `hits` of `of` answers. `unknown`: not every answer was read, there are too few of them, or one question or one platform alone shows it. */
 export type Symptom = { code: SymptomCode; stage: number | null; state: "present" | "absent" | "unknown"; hits: number; of: number; details: Record<string, unknown>; at: Date | null };
 /** Fewer answers than this show no habit of the assistants. */
 const FEWEST = 3;
+/** So many different questions, and platforms, have to show a sign: an answer that is asked for again repeats itself. */
+const SPREAD = 2;
 /** The kind of source behind at least one in so many answers without the firm is where the answers come from. */
 const ONE_IN = 4;
 const SYMPTOMS: Record<SymptomCode, { stage: number | null; strength: Strength }> = {
@@ -145,19 +147,21 @@ const RESTS_ON = { absent_listings: ["listing"], absent_prices: ["price_page"], 
 
 /**
  * The eight signs of the method's table of reactions, each with its count. Only answers with a web search: those from
- * memory do not follow a change of the website. `types`: what kind of website each source is. `botsKeptOut`: whether the
+ * memory do not follow a change of the website. `types`: what kind of website each source is, null when somebody looked
+ * and could not tell. `botsKeptOut`: whether the
  * stage about bots saw one refused; null when nobody knows.
  */
-export function symptomsOf({ us, answers }: Pick<Report, "us" | "answers">, types: ReadonlyMap<string, SourceType>, botsKeptOut: boolean | null): Symptom[] {
+export function symptomsOf({ us, answers }: Pick<Report, "us" | "answers">, types: ReadonlyMap<string, SourceType | null>, botsKeptOut: boolean | null): Symptom[] {
   const asked = answers.filter(({ basis }) => basis !== "memory");
   const isAllRead = asked.length > 0 && asked.every(({ outcome }) => outcome.standing !== "unread");
   const plain = asked.filter(({ outcome }) => !["unread", "refused", "uncertain"].includes(outcome.standing));
   const at = asked.reduce<Date | null>((last, { answeredAt }) => (last && last > answeredAt ? last : answeredAt), null);
-  /** `isOpen`: something was not read that could still show it. */
-  const say = (code: SymptomCode, among: AnswerNow[], shows: (one: AnswerNow) => boolean, isPresent: (hits: number, of: number) => boolean, { isOpen = false, more = () => ({}) }: { isOpen?: boolean; more?: (hits: AnswerNow[]) => Record<string, unknown> } = {}): Symptom => {
+  /** `fewest`: fewer answers than this say nothing either way. `isOpen`: something was not read that could still show it. */
+  const say = (code: SymptomCode, among: AnswerNow[], shows: (one: AnswerNow) => boolean, isPresent: (hits: number, of: number) => boolean, { fewest = 1, isOpen = false, more = () => ({}) }: { fewest?: number; isOpen?: boolean; more?: (hits: AnswerNow[]) => Record<string, unknown> } = {}): Symptom => {
     const hits = among.filter(shows);
-    const present = isPresent(hits.length, among.length);
-    return { code, stage: SYMPTOMS[code].stage, state: present ? "present" : isAllRead && !isOpen ? "absent" : "unknown", hits: hits.length, of: among.length, at, details: present ? { answers: hits.slice(0, 5).map(({ id }) => id), platforms: [...new Set(hits.map(({ platform }) => platform))], ...more(hits) } : {} };
+    const [isEnough, isSeen] = [among.length >= fewest, isPresent(hits.length, among.length)];
+    const present = isEnough && isSeen && [hits.map(({ questionId }) => questionId), hits.map(({ platform }) => platform)].every((all) => new Set(all).size >= SPREAD);
+    return { code, stage: SYMPTOMS[code].stage, state: present ? "present" : isEnough && !isSeen && isAllRead && !isOpen ? "absent" : "unknown", hits: hits.length, of: among.length, at, details: present ? { answers: hits.slice(0, 5).map(({ id }) => id), platforms: [...new Set(hits.map(({ platform }) => platform))], ...more(hits) } : {} };
   };
   const some = (hits: number) => hits > 0;
 
@@ -167,12 +171,12 @@ export function symptomsOf({ us, answers }: Pick<Report, "us" | "answers">, type
 
   const buying = plain.filter(({ basket }) => basket === "buying");
   const without = buying.filter(({ outcome }) => outcome.standing !== "ours");
-  // The firm is absent when at least half of the answers go without it.
-  const isAbsent = without.length >= FEWEST && without.length * 2 >= buying.length;
-  const isUntyped = isAbsent && without.some(({ sources }) => sources.some(({ cited, host }) => cited && !types.has(host)));
+  // The firm is absent when at least half of the answers go without it. Otherwise all of them show that it is not.
+  const isAbsent = without.length * 2 >= buying.length;
+  const isUntyped = isAbsent && without.some(({ sources }) => sources.some(({ cited, host, url }) => cited && !types.has(host) && !isOwn(url, us.own)));
   const restsOn = (code: keyof typeof RESTS_ON) => {
     const from = ({ sources }: AnswerNow) => sources.filter(({ cited, host }) => cited && (RESTS_ON[code] as readonly SourceType[]).includes(types.get(host)!)).map(({ host }) => host);
-    return say(code, without, (one) => from(one).length > 0, (hits, of) => isAbsent && hits >= FEWEST && hits * ONE_IN >= of, { isOpen: isUntyped || !buying.length, more: (hits) => ({ hosts: [...new Set(hits.flatMap(from))].slice(0, 20) }) });
+    return say(code, isAbsent ? without : buying, (one) => one.outcome.standing !== "ours" && from(one).length > 0, (hits, of) => isAbsent && hits >= FEWEST && hits * ONE_IN >= of, { fewest: FEWEST, isOpen: isUntyped, more: (hits) => ({ hosts: [...new Set(hits.flatMap(from))].slice(0, 20) }) });
   };
 
   const homes = new Set(us.own.map(({ host, basePath }) => `${host}${basePath}`));
@@ -184,9 +188,9 @@ export function symptomsOf({ us, answers }: Pick<Report, "us" | "answers">, type
     facts("facts_old", "stale"),
     facts("facts_invented", "invented"),
     restsOn("absent_listings"), restsOn("absent_prices"), restsOn("absent_rankings"),
-    say("only_home_cited", citing, isHomeOnly, (hits, of) => of >= FEWEST && hits === of, { isOpen: citing.length < FEWEST && citing.every(isHomeOnly) }),
+    say("only_home_cited", citing, isHomeOnly, (hits, of) => hits === of, { fewest: FEWEST }),
     // That no answer uses the website proves nothing about bots by itself; next to a bot that was refused it does.
-    say("bots_absent", read, ({ outcome }) => !outcome.cited && !outcome.found, (hits, of) => botsKeptOut === true && of >= FEWEST && hits === of, { isOpen: botsKeptOut === null }),
+    say("bots_absent", read, ({ outcome }) => !outcome.cited && !outcome.found, (hits, of) => botsKeptOut === true && hits === of, { fewest: FEWEST, isOpen: botsKeptOut === null }),
     say("firm_confused", plain.filter(({ outcome }) => outcome.standing !== "absent"), ({ outcome, statements }) => outcome.standing === "collision" || statements.some(({ verdict }) => verdict === "collision"), some),
   ];
 }
@@ -227,18 +231,15 @@ export function matched(stored: StoredTask[], proposals: Proposal[], services: s
 }
 
 /** What the newest run knows of the checks behind the tasks. */
-export type Now = { checks: Pick<Check<string>, "code" | "state" | "routes">[]; /** Pages this run has read. */ pagesRead: ReadonlySet<string>; topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; proposals: Proposal[]; host: string };
+export type Now = { checks: Pick<Check<string>, "code" | "state">[]; topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; proposals: Proposal[] };
 /** Whether the reason was looked at again and is gone. What nobody looked at stays. */
-function isSettled({ code, details }: TaskReason, place: string, now: Now): boolean {
+function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   if (code === TOPIC_CODE) return now.topics.get(place) === "yes";
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
-  const check = now.checks.find((one) => one.code === code);
-  if (!check) return false;
-  if (check.state === "good" || check.state === "note") return true;
-  // Other pages may still have the flaw. This one is free of it only when it was read.
-  const pages = textsIn(details.routes);
-  return MATTERS[code]?.scope === "page" && (check.state === "wrong" || check.state === "maybe") && pages.length > 0 && pages.every((page) => now.pagesRead.has(page)) && !meet(pages, check.routes.map((one) => placeOf(one, now.host)));
+  // A check speaks of every page at once and does not say which of them it could judge, so one page alone is never settled.
+  const state = now.checks.find((one) => one.code === code)?.state;
+  return state === "good" || state === "note";
 }
 /**
  * What the newest run makes of a stored task. `seen`: take its new reasons. `reopened`: it was done, and was measured again

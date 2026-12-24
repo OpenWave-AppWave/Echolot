@@ -17,7 +17,10 @@ const index = (verdict: StageVerdict, more: States = {}, first: string | null = 
 describe("[W8a] stage 1", () => {
   it("0: not in Google", () => expect(index("gap", { google_missing: "wrong", google_title_old: "unknown" }, "google_missing")).toMatchObject({ points: 0, verdict: "gap", decided: [{ code: "google_missing", state: "wrong", rawId: "raw" }] }));
   it("1: an old title in Google", () => expect(index("partial", { google_title_old: "wrong" }, "google_title_old")).toMatchObject({ points: 1, verdict: "partial", decided: [{ code: "google_title_old" }] }));
-  it("2: current in Google while Bing needs access, which names Bing as missing", () => expect(index("needs_access", {}, "bing_current")).toMatchObject({ points: 2, verdict: "needs_access", missing: ["bing_current"], unread: [] }));
+  it("2: current in Google while Bing needs access, which is no flaw and is named as not looked at", () => {
+    expect(index("needs_access", {}, "bing_current")).toMatchObject({ points: 2, verdict: "needs_access", missing: [], unread: ["bing_current"] });
+    expect(index("partial", { cited_gone: "wrong" }, "cited_gone")).toMatchObject({ points: 2, missing: ["cited_gone"], unread: ["bing_current"] });
+  });
   it("3: current in both, and assistants cite today's pages", () => expect(index("needs_access", { bing_current: "good" })).toMatchObject({ points: 3, verdict: "works", missing: [] }));
   it("an old or gone page at an assistant takes the third point and not the second", () => {
     for (const code of ["cited_title_old", "cited_gone"]) expect(index("partial", { bing_current: "good", [code]: "wrong" }, code), code).toMatchObject({ points: 2, missing: [code] });
@@ -33,7 +36,7 @@ describe("[W8a] stage 1", () => {
 
 const counts = (ten: number, more = {}) => ({ chosen: 12, read: 12, ten, hit: 0, mayHit: 0, mayTen: 0, ...more });
 const reviews = (ours: number, median: number): States => ({ reviews_below_median: { state: ours < median ? "wrong" : "good", strength: "strong", details: { reviews: ours, median } } });
-const candidate = (type: JudgedRun["businessType"], verdict: StageVerdict, phrases: ReturnType<typeof counts>, states: States, first: string | null = null) => only({ businessType: type, candidate: { ...judged(verdict, states, first), phrases } }, 2);
+const candidate = (type: JudgedRun["businessType"], verdict: StageVerdict, phrases: ReturnType<typeof counts>, states: States, first: string | null = null, nowhere: NonNullable<JudgedRun["candidate"]>["nowhere"] = []) => only({ businessType: type, candidate: { ...judged(verdict, states, first), phrases, nowhere } }, 2);
 const LISTED = good("listing_missing", "listing_twice");
 
 describe("[W8a] stage 2", () => {
@@ -49,6 +52,13 @@ describe("[W8a] stage 2", () => {
   it("3: the first five for buying phrases, and for a local firm more reviews than the median", () => {
     expect(candidate("national_service", "works", counts(9), good("phrases_low")).points).toBe(3);
     expect(candidate("local_service", "works", counts(9), { ...good("phrases_low"), ...LISTED, ...reviews(31, 30) }).points).toBe(3);
+  });
+  it("may be nowhere while no phrase shows the firm and the database or the listing was not read", () => {
+    const with_ = (labs: boolean | null, listing: boolean | null) => candidate("local_service", "partial", counts(0), { phrases_low: "wrong", ...reviews(3, 30) }, "phrases_low", [{ code: "phrases_low", holds: true }, { code: "labs_visibility", holds: labs }, { code: "listing_missing", holds: listing }]);
+    expect(with_(null, true)).toMatchObject({ points: null, unread: expect.arrayContaining(["labs_visibility"]) });
+    expect(with_(true, null)).toMatchObject({ points: null, unread: expect.arrayContaining(["listing_missing"]) });
+    // Seen in one place, the firm is somewhere.
+    expect([with_(false, null).points, with_(null, false).points]).toEqual([1, 1]);
   });
   it("reviews exactly at the median are not above it, although the word is works", () => expect(candidate("local_service", "works", counts(9), { ...good("phrases_low"), ...LISTED, ...reviews(30, 30) })).toMatchObject({ points: 2, verdict: "works", missing: ["reviews_below_median"] }));
   it("many phrases outweigh few reviews for the second point and not for the third", () => expect(candidate("local_service", "partial", counts(9), { ...good("phrases_low"), ...LISTED, ...reviews(3, 30) }, "reviews_below_median").points).toBe(2));
@@ -67,7 +77,7 @@ describe("[W8a] stage 2", () => {
   });
 });
 
-const WHOLE = good("page_status", "robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js", "title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "data_by_script");
+const WHOLE = good("page_status", "robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js", "title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "data_by_script", "no_https", "soft_404", "two_addresses", "resources_blocked");
 const access = (verdict: StageVerdict, more: States = {}, first: string | null = null) => only({ access: judged(verdict, { ...WHOLE, real_bot_access: { state: "access", strength: "strong" }, cloudflare_training: { state: "access", strength: "strong" }, google_extended: "note", llms: "note", markdown: "note", ...more }, first) }, 3);
 
 describe("[W8a] stage 3", () => {
@@ -89,6 +99,17 @@ describe("[W8a] stage 3", () => {
     expect(access("works", { sitemap_missing: "unknown" })).toMatchObject({ points: null, unread: ["sitemap_missing"] });
     // Pages without structured data leave this one open, and the next stage judges them.
     expect(access("works", { data_by_script: "unknown", hreflang_missing: "unknown" }).points).toBe(3);
+  });
+  it("may be a gap while nobody knows whether pages are empty, closed or refused, whatever else is wrong", () => {
+    const flaw = { content_needs_js: { state: "wrong", strength: "strong" } } satisfies States;
+    expect(access("partial", flaw, "content_needs_js").points).toBe(1);
+    for (const code of ["page_empty", "noindex", "bot_refused"]) expect(access("partial", { ...flaw, [code]: "unknown" }, "content_needs_js"), code).toMatchObject({ points: null, unread: [code] });
+  });
+  it("an address, a missing page or a file that nobody looked at may keep the third point back", () => {
+    for (const code of ["no_https", "soft_404", "two_addresses", "resources_blocked"]) expect(access("works", { [code]: "unknown" }), code).toMatchObject({ points: null, unread: [code] });
+    // A small flaw keeps it back anyway, and no https at all would be a serious one.
+    expect(access("works", { title: "wrong", soft_404: "unknown" }).points).toBe(2);
+    expect(access("works", { title: "wrong", no_https: "unknown" }).points).toBeNull();
   });
   it("has no points when our own visit was refused", () => expect(access("needs_access", { page_status: "unknown" }, "real_bot_access")).toMatchObject({ points: null, verdict: "needs_access", unread: ["real_bot_access"] }));
   it("shows at most three things that are missing", () => expect(access("works", Object.fromEntries(["title", "description", "canonical", "sitemap_missing", "soft_404"].map((code) => [code, "wrong"])) as States).missing).toHaveLength(3));

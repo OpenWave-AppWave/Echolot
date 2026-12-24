@@ -71,7 +71,7 @@ describe("a run reads the content of a website", () => {
     const { siteId, runId } = await started();
     expect(await go(runId)).toBe("done");
     expect(await stepsOf(runId)).toMatchObject({ read_content: "done", propose_cards: "done", find_answers: "done", measure_pages: "done", take_pictures: "done", crawl_site: "done", judge_content: "done" });
-    const now = (await contentNow(siteId))!;
+    const now = (await contentNow(siteId, joined))!;
     expect(now.content.pages.map(({ address, card }) => [address, card!.card.criteria.length])).toEqual([["/", 12], ["/oferta/nasadzenia", 12], ["/oferta/projekt", 12]]);
     // [R.6] SC-001: both values, and the stored answer behind them.
     const price = await found(runId, "price_in_data");
@@ -86,7 +86,7 @@ describe("a run reads the content of a website", () => {
   it("[Q.3] [F1.5] measures, takes pictures and walks through the website, each paid once", async () => {
     const { siteId, runId } = await started();
     await go(runId);
-    const { content } = (await contentNow(siteId))!;
+    const { content } = (await contentNow(siteId, joined))!;
     expect(content.pages[0].lighthouse).toMatchObject({ times: 1, performance: 82, accessibility: 91, spread: null });
     expect(content.crawl!.facts).toMatchObject({ crawled: 6, brokenLinks: 1, broken: [{ to: `https://${HOST}/nie-ma`, status: 404 }], orphans: [`https://${HOST}/oferta/stara`], titles: [{ title: "O nas", count: 2 }], linksPartly: false });
     expect(content.pictures.map(({ screen, address }) => `${screen} ${address}`)).toEqual(["phone /", "wide /", "phone /oferta/nasadzenia", "wide /oferta/nasadzenia"]);
@@ -102,7 +102,7 @@ describe("a run reads the content of a website", () => {
   it("[W6.4] reads one cited page of a competitor and leaves alone the one whose robots.txt says so", async () => {
     const { siteId, runId } = await started();
     await go(runId);
-    const { content } = (await contentNow(siteId))!;
+    const { content } = (await contentNow(siteId, joined))!;
     expect(content.firms.map(({ url, problem, reading, card }) => [url, problem, !!reading, !!card])).toEqual([["https://trzeci.example/", "robots_refused", false, false], ["https://zielen.example/", null, true, true]]);
     // [X.1] Its sentences reach neither the register nor the question about our pages.
     const theirs = "14 dni od wizyty";
@@ -116,7 +116,7 @@ describe("a run reads the content of a website", () => {
   it("[T.2] answers the questions of the bank from the pages, with the sentence", async () => {
     const { siteId, runId } = await started();
     await go(runId);
-    const { content } = (await contentNow(siteId))!;
+    const { content } = (await contentNow(siteId, joined))!;
     expect(content.topics.map(({ question: text, state, page: at, quote }) => [text, state, at, quote])).toEqual([
       ["Ile kosztuje projekt ogrodu?", "yes", "/oferta/projekt", "Projekt ogrodu kosztuje 1 500 zł brutto."],
       ["Czy sadzicie palmy?", "no", null, null],
@@ -134,7 +134,7 @@ describe("a run reads the content of a website", () => {
   it("counts a link written in the words of an answer as a citation of ours and of a competitor", async () => {
     const { siteId, runId } = await started({ cited: [], text: `Zobacz https://${HOST}/oferta/projekt oraz https://zielen.example/.` });
     await go(runId);
-    const { content, citation } = (await contentNow(siteId))!;
+    const { content, citation } = (await contentNow(siteId, joined))!;
     expect(citation.checks.find(({ code }) => code === "own_cited")).toMatchObject({ state: "good", details: { cited: 1 } });
     expect(content.firms.map(({ url }) => url)).toEqual(["https://zielen.example/"]);
   });
@@ -142,9 +142,9 @@ describe("a run reads the content of a website", () => {
   it("[W2.4] takes the middle of five measurements in point zero", async () => {
     const { siteId, runId } = await started({ kind: "point_zero", pages: ["/"], cited: [] });
     await go(runId);
-    const [home] = (await contentNow(siteId))!.content.pages;
+    const [home] = (await contentNow(siteId, joined))!.content.pages;
     expect(home.lighthouse).toMatchObject({ times: 5, performance: 82, spread: [82, 82] });
-    expect((await contentNow(siteId))!.content.firms).toEqual([]);
+    expect((await contentNow(siteId, joined))!.content.firms).toEqual([]);
   });
 });
 
@@ -153,7 +153,7 @@ describe("what goes wrong stays small", () => {
     models.control({ always: { content: { nonsense: true } } });
     const { siteId, runId } = await started();
     expect(await go(runId)).toBe("partial");
-    const { content, understanding } = (await contentNow(siteId))!;
+    const { content, understanding } = (await contentNow(siteId, joined))!;
     expect(content.pages.every(({ card }) => card!.read === null && card!.problem !== null && card!.card.judged < 12)).toBe(true);
     expect(await db.$count(topicAnswer, eq(topicAnswer.runId, runId))).toBe(0);
     expect(understanding.verdict).not.toBe("works");
@@ -165,7 +165,7 @@ describe("what goes wrong stays small", () => {
     data.control({ of: "lighthouse", code: { status: 50000, at: "task" } });
     const { siteId, runId } = await started();
     expect(await go(runId)).toBe("partial");
-    const { content, citation } = (await contentNow(siteId))!;
+    const { content, citation } = (await contentNow(siteId, joined))!;
     expect(content.pages.every(({ lighthouse }) => lighthouse === null)).toBe(true);
     expect(citation.checks.find(({ code }) => code === "speed")!.state).toBe("unknown");
     expect((await stepsOf(runId)).judge_content).toBe("done");
@@ -175,7 +175,7 @@ describe("what goes wrong stays small", () => {
     data.control({ of: "summary", result: { domain_info: { extended_crawl_status: "forbidden_robots" } } });
     const { siteId, runId } = await started();
     await go(runId);
-    const { content, understanding } = (await contentNow(siteId))!;
+    const { content, understanding } = (await contentNow(siteId, joined))!;
     expect(content.crawl!.facts.status).toBe("forbidden_robots");
     for (const code of ["broken_links", "orphan_pages", "titles_repeated"]) expect(understanding.checks.find((one) => one.code === code)!.state).toBe("unknown");
     expect(await db.$count(providerCall, and(eq(providerCall.siteId, siteId), eq(providerCall.endpoint, "crawl_pages")))).toBe(0);
@@ -198,7 +198,7 @@ describe("the word of a person", () => {
     const { siteId, runId } = await started();
     await go(runId);
     const by = await newMember();
-    const pageNow = async () => (await contentNow(siteId))!.content.pages.find(({ address }) => address === "/oferta/projekt")!.card!;
+    const pageNow = async () => (await contentNow(siteId, joined))!.content.pages.find(({ address }) => address === "/oferta/projekt")!.card!;
     const before = await pageNow();
     expect(await correctCard(siteId, by, { cardId: before.id, criterion: "differentiator", points: 2 })).toBe(true);
     expect((await pageNow()).card.points).toBe(before.card.points + 2);

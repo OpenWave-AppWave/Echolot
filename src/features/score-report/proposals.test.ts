@@ -69,28 +69,29 @@ it("[Q.6] [D.4] what is noted, goes to another feature or needs access never bec
 // What the answers show
 
 let next = 0;
-type Given = Partial<Pick<AnswerNow, "basket" | "basis" | "platform">> & { standing?: AnswerNow["outcome"]["standing"]; urls?: string[]; found?: boolean; said?: { verdict: "stale" | "invented" | "correct" | "collision"; value?: string; known?: string; priceOf?: "firm" | "market" }[] };
+type Given = Partial<Pick<AnswerNow, "basket" | "basis" | "platform" | "questionId">> & { standing?: AnswerNow["outcome"]["standing"]; urls?: string[]; found?: boolean; said?: { verdict: "stale" | "invented" | "correct" | "collision"; value?: string; known?: string; priceOf?: "firm" | "market" }[] };
 const answer = ({ standing = "ours", urls = [], found: isFound = false, said = [], ...more }: Given = {}) => ({
-  id: `answer ${next++}`, basket: "buying", basis: "searched", platform: "chatgpt", answeredAt: AT, ...more,
+  // Each one of another question and another platform than the one before.
+  id: `answer ${next}`, questionId: `question ${next}`, basket: "buying", basis: "searched", platform: next++ % 2 ? "chatgpt" : "gemini", answeredAt: AT, ...more,
   outcome: { standing, cited: urls.some((url) => url.includes("example.com")), found: isFound },
   sources: urls.map((url) => ({ url, host: new URL(url).host, cited: true })),
   statements: said.map(({ verdict, value = "200 zł", known, priceOf }) => ({ verdict, value, priceOf: priceOf ?? null, known: known ? { subject: null, value: known } : null })),
 }) as unknown as AnswerNow;
 const times = (count: number, given: Given) => Array.from({ length: count }, () => answer(given));
 const us = { own: [{ host: "example.com", basePath: "" }] } as Report["us"];
-const TYPES = new Map<string, SourceType>([["mapa.example.pl", "listing"], ["cennik.example.pl", "price_page"], ["ranking.example.pl", "ranking"], ["katalog.example.pl", "directory"]]);
+const TYPES = new Map<string, SourceType | null>([["mapa.example.pl", "listing"], ["cennik.example.pl", "price_page"], ["ranking.example.pl", "ranking"], ["dziwny.example.pl", null], ["katalog.example.pl", "directory"]]);
 const shown = (answers: AnswerNow[], botsKeptOut: boolean | null = false) => Object.fromEntries(symptomsOf({ us, answers }, TYPES, botsKeptOut).map((one) => [one.code, one])) as Record<(typeof SYMPTOM_CODES)[number], Symptom>;
 const taskOf = (symptom: Symptom) => proposalsOf({ findings: [], symptoms: [symptom], topics: [] }, SITE)[0];
 
 describe("[F9.re] the eight signs in the answers", () => {
   it("old facts: index the pages again", () => {
-    const { facts_old } = shown([answer({ basket: "brand", said: [{ verdict: "stale", value: "150 zł", known: "200 zł" }] }), answer({ said: [{ verdict: "correct" }] }), answer()]);
-    expect(facts_old).toMatchObject({ state: "present", hits: 1, of: 2, stage: 1, details: { wrong: ["150 zł / 200 zł"] } });
-    expect(taskOf(facts_old)).toMatchObject({ matter: "reindex", place: "", stage: 1, phase: "F8", reasons: [{ details: { hits: 1, of: 2 } }] });
+    const { facts_old } = shown([...times(2, { basket: "brand", said: [{ verdict: "stale", value: "150 zł", known: "200 zł" }] }), answer({ said: [{ verdict: "correct" }] }), answer()]);
+    expect(facts_old).toMatchObject({ state: "present", hits: 2, of: 3, stage: 1, details: { wrong: ["150 zł / 200 zł"] } });
+    expect(taskOf(facts_old)).toMatchObject({ matter: "reindex", place: "", stage: 1, phase: "F8", reasons: [{ details: { hits: 2, of: 3 } }] });
   });
   it("invented facts: outside the website, so at no stage; a price of the market is not ours", () => {
-    const { facts_invented } = shown([answer({ said: [{ verdict: "invented" }] }), answer({ said: [{ verdict: "invented", priceOf: "market" }] })]);
-    expect(facts_invented).toMatchObject({ state: "present", hits: 1, of: 2, stage: null });
+    const { facts_invented } = shown([...times(2, { said: [{ verdict: "invented" }] }), answer({ said: [{ verdict: "invented", priceOf: "market" }] })]);
+    expect(facts_invented).toMatchObject({ state: "present", hits: 2, of: 3, stage: null });
     expect(taskOf(facts_invented)).toMatchObject({ matter: "facts_outside", stage: null, area: "off_site" });
   });
   it.each([["absent_listings", "https://mapa.example.pl/1", "listing_fields"], ["absent_prices", "https://cennik.example.pl/1", "price_page"], ["absent_rankings", "https://katalog.example.pl/1", "cited_sources"]] as const)("%s: the firm is absent and the answers rest on such pages", (code, url, matter) => {
@@ -98,10 +99,29 @@ describe("[F9.re] the eight signs in the answers", () => {
     expect(symptom).toMatchObject({ state: "present", hits: 3, of: 8, stage: 2, details: { hosts: [new URL(url).host] } });
     expect(taskOf(symptom)).toMatchObject({ matter, stage: 2 });
     // The firm stands in most answers; or two answers, which is no habit.
-    expect(shown([...times(3, { standing: "absent", urls: [url] }), ...times(4, {})])[code].state).toBe("absent");
+    expect(shown([...times(3, { standing: "absent", urls: [url] }), ...times(4, {})])[code]).toMatchObject({ state: "absent", hits: 3, of: 7 });
     expect(shown([...times(2, { standing: "absent", urls: [url] }), ...times(2, { standing: "absent" })])[code].state).toBe("absent");
+    expect(shown(times(5, {}))[code]).toMatchObject({ state: "absent", of: 5 });
   });
   it("a source of no known kind leaves the three open", () => expect(shown(times(4, { standing: "absent", urls: ["https://nowy.example.pl/"] })).absent_prices.state).toBe("unknown"));
+  it("a source somebody looked at and could not name leaves nothing open, and neither does the website itself", () => {
+    for (const url of ["https://dziwny.example.pl/", "https://www.example.com/oferta"]) expect(shown(times(4, { standing: "absent", urls: [url] })).absent_prices.state, url).toBe("absent");
+  });
+  it("too few answers say nothing: not that a sign is there, and not that it is gone", () => {
+    const none = shown([answer({ basis: "memory" }), answer({ basket: "informational", standing: "absent" })]);
+    expect(Object.values(none).filter(({ of: among }) => !among).map(({ state }) => state)).toEqual(Array(7).fill("unknown"));
+    const few = shown([answer({ standing: "absent", urls: ["https://ranking.example.pl/1"] }), answer({ urls: ["https://example.com/oferta"] })], true);
+    expect((["absent_listings", "absent_prices", "absent_rankings", "only_home_cited", "bots_absent"] as const).map((code) => few[code].state)).toEqual(Array(5).fill("unknown"));
+  });
+  it.each<[keyof ReturnType<typeof shown>, Given]>([
+    ["facts_old", { said: [{ verdict: "stale" }] }], ["facts_invented", { said: [{ verdict: "invented" }] }], ["firm_confused", { standing: "collision" }],
+    ["absent_listings", { standing: "absent", urls: ["https://mapa.example.pl/1"] }], ["absent_prices", { standing: "absent", urls: ["https://cennik.example.pl/1"] }], ["absent_rankings", { standing: "absent", urls: ["https://ranking.example.pl/1"] }],
+    ["only_home_cited", { urls: ["https://example.com/"] }], ["bots_absent", { standing: "absent" }],
+  ])("%s: one question asked again, or one platform, is not a sign yet", (code, given) => {
+    expect(shown(times(4, given), true)[code].state).toBe("present");
+    expect(shown(times(4, { ...given, questionId: "the same" }), true)[code].state).toBe("unknown");
+    expect(shown(times(4, { ...given, platform: "gemini" }), true)[code].state).toBe("unknown");
+  });
   it("only the home page is cited: stronger pages of the offer", () => {
     expect(shown(times(3, { urls: ["https://www.example.com/?utm_source=chatgpt.com"] })).only_home_cited).toMatchObject({ state: "present", hits: 3, of: 3, stage: 4 });
     expect(shown([...times(3, { urls: ["https://example.com/"] }), answer({ urls: ["https://example.com/oferta"] })]).only_home_cited).toMatchObject({ state: "absent", hits: 3, of: 4 });
@@ -113,14 +133,15 @@ describe("[F9.re] the eight signs in the answers", () => {
     expect([shown(answers, false), shown(answers, null), shown([...answers, answer({ found: true })], true)].map(({ bots_absent }) => bots_absent.state)).toEqual(["absent", "unknown", "absent"]);
   });
   it("the firm is taken for another one", () => {
-    const { firm_confused } = shown([answer({ standing: "collision" }), answer(), answer({ standing: "absent" })]);
-    expect(firm_confused).toMatchObject({ state: "present", hits: 1, of: 2, stage: 2 });
+    const { firm_confused } = shown([...times(2, { standing: "collision" }), answer(), answer({ standing: "absent" })]);
+    expect(firm_confused).toMatchObject({ state: "present", hits: 2, of: 3, stage: 2 });
     expect(taskOf(firm_confused).matter).toBe("name_confused");
   });
   it("counts no answer from memory, and says absent only when every answer was read", () => {
     expect(Object.values(shown([answer({ basis: "memory", said: [{ verdict: "stale" }] })])).every(({ state, of: among }) => state === "unknown" && among === 0)).toBe(true);
-    expect(shown([answer(), answer({ standing: "unread" })]).facts_old.state).toBe("unknown");
-    expect(shown([answer()]).facts_old.state).toBe("absent");
+    const right = { said: [{ verdict: "correct" as const }] };
+    expect(shown([answer(right), answer({ standing: "unread" })]).facts_old.state).toBe("unknown");
+    expect(shown([answer(right)]).facts_old.state).toBe("absent");
     expect(symptomsOf({ us, answers: [] }, TYPES, false).map(({ code }) => code)).toEqual([...SYMPTOM_CODES]);
   });
 });
@@ -133,7 +154,7 @@ it("[T.3] a question that no page answers is a task of its topic", () => {
 // The life of a task
 
 const stored = ({ matter, place, reasons }: Proposal, more: Partial<StoredTask> = {}): StoredTask => ({ id: "task-1", matter, place, reasons, state: "open", doneAt: null, ...more });
-const now = (more: Partial<Now> = {}): Now => ({ checks: [], pagesRead: new Set(), topics: new Map(), symptoms: [], isRegisterRead: false, proposals: [], host: "example.com", ...more });
+const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, proposals: [], ...more });
 
 describe("[D.5] a task between two runs", () => {
   it("a dismissed price stays dismissed when its service becomes known, and its row takes the service", () => {
@@ -153,14 +174,14 @@ describe("[D.5] a task between two runs", () => {
   });
   it("leaves only when its check was good or a note, and stays with its old date when nobody looked", () => {
     const [task] = of(found("no_https"));
-    const fate = (state?: "good" | "note" | "unknown" | "wrong") => fateOf(stored(task), null, now({ checks: state ? [{ code: "no_https", state, routes: [] }] : [] }));
+    const fate = (state?: "good" | "note" | "unknown" | "wrong") => fateOf(stored(task), null, now({ checks: state ? [{ code: "no_https", state }] : [] }));
     expect([fate("good"), fate("note"), fate("unknown"), fate("wrong"), fate()]).toEqual(["gone", "gone", "kept", "kept", "kept"]);
     expect(fateOf(stored(task), task, now())).toBe("seen");
   });
-  it("a page is free of a flaw that others still have only when this page was read", () => {
+  it("a page task stays while its check is wrong on another page: nobody said that this one was judged", () => {
     const [task] = of(found("noindex", { routes: ["/oferta"] }));
-    const fate = (pagesRead: string[], routes: string[]) => fateOf(stored(task), null, now({ pagesRead: new Set(pagesRead), checks: [{ code: "noindex", state: "wrong", routes }] }));
-    expect([fate(["/oferta"], ["/cennik"]), fate([], ["/cennik"]), fate(["/oferta"], ["/oferta"])]).toEqual(["gone", "kept", "kept"]);
+    const fate = (state: "wrong" | "maybe" | "good" | "note") => fateOf(stored(task), null, now({ checks: [{ code: "noindex", state }] }));
+    expect([fate("wrong"), fate("maybe"), fate("good"), fate("note")]).toEqual(["kept", "kept", "gone", "gone"]);
   });
   it("leaves when the whole website has taken it in", () => {
     const [page] = of(found("noindex", { routes: ["/oferta"] }));
@@ -175,12 +196,12 @@ describe("[D.5] a task between two runs", () => {
   it("a question leaves when a page answers it, a sign in the answers when all were read without it", () => {
     const [topic] = proposalsOf({ findings: [], symptoms: [], topics: [{ id: "t", question: "Ile?", state: "no", missing: null, demand: null, vacant: null, at: AT }] }, SITE);
     expect((["yes", "partly", null] as const).map((state) => fateOf(stored(topic), null, now({ topics: new Map([["t", state]]) })))).toEqual(["gone", "kept", "kept"]);
-    const symptom = shown([answer({ said: [{ verdict: "stale" }] })]).facts_old;
+    const symptom = shown(times(2, { said: [{ verdict: "stale" }] })).facts_old;
     expect((["absent", "unknown"] as const).map((state) => fateOf(stored(taskOf(symptom)), null, now({ symptoms: [{ ...symptom, state }] })))).toEqual(["gone", "kept"]);
   });
   it("leaves only when each of its reasons is gone", () => {
     const [task] = of(inData, inRegister);
-    const checks = [{ code: "price_in_data", state: "good" as const, routes: [] }];
+    const checks = [{ code: "price_in_data", state: "good" as const }];
     expect([fateOf(stored(task), null, now({ checks })), fateOf(stored(task), null, now({ checks, isRegisterRead: true }))]).toEqual(["kept", "gone"]);
   });
 });

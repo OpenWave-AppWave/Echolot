@@ -1,9 +1,10 @@
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
-import { figure, reportOf, vacancies } from "@/features/answers/server";
-import { judgedRun } from "@/features/site-audit/server";
+import { figure, reportOf, vacancies, wrongIn } from "@/features/answers/server";
+import { type Check, judgedRun } from "@/features/site-audit/server";
+import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
-import { finding, firm, page, question, questionSet, run, runScore, site, siteProbe, sourceDomain, task, taskDecision } from "@/platform/db/schema";
+import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision } from "@/platform/db/schema";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
 import { fateOf, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
 import { RULES_VERSION, stagesOf } from "./rubric";
@@ -15,37 +16,44 @@ import { bottleneckOf, scoreOf } from "./score";
 export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
 
 async function derive(siteId: string, runId: string, { registerOf }: Deps) {
-  const [[about], [own], [before]] = await Promise.all([
+  const [[about], [own]] = await Promise.all([
     db.select().from(site).where(eq(site.id, siteId)),
     db.select().from(run).where(eq(run.id, runId)),
-    db.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1),
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [{ judged, content }, report, register, pages, firms, found, probes, sets] = await Promise.all([
-    judgedRun(siteId, runId, businessType),
+  const [report, register, pages, firms, stored, asked, [set], questions] = await Promise.all([
     reportOf(siteId, runId),
     registerOf(siteId),
     db.select({ id: page.id, address: page.address }).from(page).where(eq(page.siteId, siteId)),
     db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host))),
     db.select().from(finding).where(and(eq(finding.runId, runId), eq(finding.receiver, "task"))),
-    db.select({ address: siteProbe.address }).from(siteProbe).where(and(eq(siteProbe.runId, runId), inArray(siteProbe.kind, ["page", "content"]), eq(siteProbe.statusCode, 200))),
-    db.select().from(questionSet).where(and(eq(questionSet.siteId, siteId), isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1),
+    db.select({ platform: runPlatform.platform }).from(runPlatform).where(and(eq(runPlatform.runId, runId), eq(runPlatform.state, "ready"))),
+    own.questionSetId ? db.select().from(questionSet).where(eq(questionSet.id, own.questionSetId)) : [],
+    own.questionSetId ? db.select().from(question).where(eq(question.questionSetId, own.questionSetId)) : [],
   ]);
   const answers = report?.answers ?? [];
-  const hosts = [...new Set(answers.flatMap(({ sources }) => sources.flatMap(({ host }) => host ?? [])))];
+  // Members may have corrected a statement or the register since the run held them against the pages.
+  const { judged, content } = await judgedRun(siteId, runId, businessType, { said: wrongIn(answers), disagreements: register.isBuilt ? register.findings.length : null });
+  const hosts = [...new Set(answers.flatMap(({ sources }) => sources.flatMap(({ cited, host, url }) => (cited && !isOwn(url, report!.us.own) ? [host] : []))))];
   const typed = hosts.length ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, hosts)) : [];
-  const types = new Map([...typed.flatMap(({ host, type }) => (type ? [[host, type] as const] : [])), ...firms.map(({ host }) => [host!, "competitor"] as const)]);
-  const questions = sets[0] ? await db.select().from(question).where(eq(question.questionSetId, sets[0].id)) : [];
+  // Without a kind it was looked at all the same, and nobody can tell.
+  const types = new Map([...typed.map(({ host, type }) => [host, type] as const), ...firms.map(({ host }) => [host!, "competitor"] as const)]);
 
   const stages = stagesOf(judged);
-  const checks = [judged.index, judged.candidate, judged.access, judged.understanding, judged.citation].flatMap((one): Now["checks"] => one?.checks ?? []);
+  const checks = [judged.index, judged.candidate, judged.access, judged.understanding, judged.citation].flatMap((one): Check<string>[] => one?.checks ?? []);
   const refused = ["robots_blocks_bot", "bot_refused"].map((code) => judged.access?.checks.find((one) => one.code === code)?.state);
   const symptoms = report ? symptomsOf(report, types, refused.includes("wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
   const vacant = new Map(vacancies(answers).map(({ questionId, hits, of }) => [questionId, { hits, of }]));
   const topics: UnansweredTopic[] = (content?.topics ?? []).map((one) => {
-    const asked = questions.find(({ topicId }) => topicId === one.id);
-    return { id: one.id, question: one.question, state: one.state, missing: one.missing, demand: asked?.demand?.median ?? null, vacant: (asked && vacant.get(asked.id)) || null, at: own.createdAt };
+    const its = questions.find(({ topicId }) => topicId === one.id);
+    return { id: one.id, question: one.question, state: one.state, missing: one.missing, demand: its?.demand?.median ?? null, vacant: (its && vacant.get(its.id)) || null, at: own.createdAt };
+  });
+  // A finding was written when the run was judged. A correction since then may have taken it away, or a part of it.
+  const found = stored.flatMap((one) => {
+    const now = checks.find(({ code }) => code === one.code);
+    if (now && now.state !== "wrong" && now.state !== "maybe") return [];
+    return now && one.code === "answer_from_page" ? [{ ...one, details: { ...now.details, routes: now.routes }, evidence: now.state === "maybe" ? ("hypothesis" as const) : one.evidence }] : [one];
   });
   const proposals = proposalsOf({ findings: [...found, ...register.findings], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
@@ -55,27 +63,26 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     ...(!firms.length && { share_of_voice: "no_competitors" }),
     ...(!answers.some(({ verdicts }) => verdicts.length) && { facts_correct: "no_statements" }),
     ...(!answers.some(({ titles }) => titles.length) && { titles_fresh: "nothing_cited" }),
+    ...(!asked.some(({ platform }) => platform.endsWith("_memory")) && { models_remember: "not_supported" }),
     ...(questions.length && !questions.some(({ basket }) => basket === "brand") && { brand_presence: "no_such_questions", models_remember: "no_such_questions" }),
   };
   const read = answers.filter(({ outcome }) => outcome.standing !== "unread");
   const gate = gateOf({
     stages,
-    metrics: Object.fromEntries(GATE_METRICS.map((name) => [name, { of: figure(name, answers, "searched").of, at: answeredAt, parameters, excuse: excuses[name] ?? null }])) as GateInput["metrics"],
+    metrics: Object.fromEntries(GATE_METRICS.map((name) => [name, { of: figure(name, answers, name === "models_remember" ? "memory" : "searched").of, at: answeredAt, parameters, excuse: excuses[name] ?? null }])) as GateInput["metrics"],
     answers: { valid: answers.length, read: read.length },
     sources: report ? { all: hosts.length, untyped: hosts.filter((host) => !types.has(host)).length } : null,
     tasks: proposals,
     notChecked: checks.filter(({ state }) => state === "unknown" || state === "access").map(({ code }) => code),
     claims: [...found, ...register.findings],
-    questions: sets[0] ? { approvedAt: sets[0].approvedAt, count: questions.length } : null,
+    questions: set ? { approvedAt: set.approvedAt, count: questions.length } : null,
   });
   const bottleneck = bottleneckOf(stages);
   return {
     about,
-    own,
-    before,
-    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: sets[0]?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size } },
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size } },
     proposals,
-    now: { checks, pagesRead: new Set(probes.map(({ address }) => address)), topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, proposals, host: about.host },
+    now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, proposals },
   };
 }
 
@@ -83,12 +90,14 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
 export async function scoring(siteId: string, runId: string, deps: Deps): Promise<((tx: Tx) => Promise<void>) | null> {
   const derived = await derive(siteId, runId, deps);
   if (!derived) return null;
-  const { about, before, result, proposals, now } = derived;
+  const { about, result, proposals, now } = derived;
   return async (tx) => {
     // Two steps of one site never weave their tasks together.
     await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("update");
+    // Read under the lock: another step may have scored this run while this one counted.
+    const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));
-    if (!same) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result }).onConflictDoNothing();
+    if (!same) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
     const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "trial"))).orderBy(desc(run.createdAt)).limit(1);
     if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, now);
   };

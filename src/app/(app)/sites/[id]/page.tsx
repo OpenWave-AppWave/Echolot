@@ -1,4 +1,5 @@
 import { DomainType } from "@/features/answers";
+import { wrongStatements } from "@/features/answers/server";
 import { AccessStage, ContentStages, judgeAgainAction, OutsideStages } from "@/features/site-audit";
 import { SiteResult } from "@/features/score-report";
 import { openDisagreements, SiteOverview } from "@/features/sites";
@@ -14,6 +15,6 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
   return <SiteOverview id={id} task={task} result={<SiteResult id={id} />} evidence={<>
     <OutsideStages id={id} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />
     <AccessStage id={id} disagreements={disagreements} search={search} />
-    <ContentStages id={id} search={search} />
+    <ContentStages id={id} joined={{ wrongStatements, openDisagreements }} search={search} />
   </>} />;
 }

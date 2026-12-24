@@ -7,14 +7,15 @@ import { sitePage } from "./site-parts";
 
 const STEP = { site: "addSite.stepConfirm", questions: "addSite.stepQuestions", audit: "addSite.stepAudit" } as const;
 
-/** The first thing to do now. Another feature knows the tasks, so the page hands it in. */
-export type TaskStep = { title: string; href: string; number: number; of: number } | null;
+/** The first thing to do now, or `nothing` once a measurement was scored and left none. Another feature knows the tasks, so the page hands it in. */
+export type TaskStep = { title: string; href: string; number: number; of: number } | "nothing" | null;
 
 /** Where a site is on its way, and the one button that goes on. `quiet`: on a page with an action of its own the button is a link. */
 export function NextStep({ site, t, task = null, quiet = false }: { site: SiteFlow["site"]; t: Words["t"]; task?: TaskStep; quiet?: boolean }) {
   const { key, number, of } = nextStep(site);
+  if (key === "audit" && task === "nothing") return <p className="max-w-2xl text-sm" data-testid="next-step">{t("addSite.stepNothing")}</p>;
   // What was measured already gives work to do; until then the way of the site goes on.
-  const isTask = key === "audit" && task !== null;
+  const isTask = key === "audit" && task !== null && task !== "nothing";
   const said = isTask ? t("addSite.stepTask", { number: task.number, of: task.of, title: task.title }) : t(STEP[key], { number, of });
   if (quiet && key !== "site")
     return (

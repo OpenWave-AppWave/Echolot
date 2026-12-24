@@ -203,7 +203,9 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   and the score exists only when every stage has points. A missing reading is never counted as zero.
 - The words follow the points at both ends: 0 points reads "gap", also when the cause is broken structured data.
 - The bottleneck is the lowest stage counted from the top. While a lower stage could still be hidden in what was not
-  read, none is named.
+  read, none is named. A stage that only somebody with access can check whole is not called a flaw: the sentence says
+  what is missing and why.
+- What the answers show becomes a task only when at least two different questions and two platforms show it.
 - A task is one matter on one place, and it stays the same task across measurements. "Do now" shows at most three.
   Cheap changes stand last. While the first or third stage has no points at all, work on the fourth and fifth waits.
 - "Done, check it" reads one page again and answers for that page only. It never changes a score: the next measurement

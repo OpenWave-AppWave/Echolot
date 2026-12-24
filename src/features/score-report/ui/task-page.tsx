@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { CopyField } from "@/components/copy-field";
 import { EmptyState } from "@/components/empty-state";
@@ -30,8 +31,8 @@ export async function taskTitle(siteId: string, taskId: string) {
 
 const STATE = { open: "neutral", accepted: "info", done: "success", dismissed: "neutral" } as const;
 
-/** One task as a guide: why, what, where, check. */
-export async function TaskPage({ siteId, taskId }: { siteId: string; taskId: string }) {
+/** One task as a guide: why, what, where, check. `nextStep`: what to go on with once nothing is left to do here. */
+export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; taskId: string; nextStep: ReactNode }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.back")}</Link>;
@@ -67,6 +68,7 @@ export async function TaskPage({ siteId, taskId }: { siteId: string; taskId: str
           {isOpen && <DismissTask {...act} />}
           {!isOpen && !task.goneAt && <DecideButton {...act} what="reopened" />}
         </div>
+        {!isOpen && nextStep}
       </header>
 
       <Panel variant="plain" title={t("tasks.why")}>

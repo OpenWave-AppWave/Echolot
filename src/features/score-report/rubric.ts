@@ -9,7 +9,7 @@ export type Stage = (typeof STAGES)[number];
 export type Points = 0 | 1 | 2 | 3;
 /** What was seen of one condition. `raw`: the stored answer it stands on. */
 export type Seen = Pick<Check<string>, "code" | "state" | "details" | "routes" | "rawId">;
-/** `decided`: what gave the points. `missing`: what keeps the stage from its third point. `unread`: why there are no points. */
+/** `decided`: what gave the points. `missing`: what keeps the stage from its third point. `unread`: why there are no points, or what only somebody with access can see. */
 export type StagePoints = { stage: Stage; verdict: StageVerdict; points: Points | null; decided: Seen[]; missing: string[]; unread: string[] };
 
 /** Of the chosen phrases, so many in the first ten are a part of them and not a single one. */
@@ -31,10 +31,12 @@ function reader({ checks, verdict, first }: JudgedStage<string>) {
   return { stateOf, wrong, good: when(["good"]), fine: when(["good", "note"]), when, /** What keeps the word of the stage below "works". */ named: verdict === "partial" && first ? [{ code: first, holds: false }] : [] };
 }
 
-/** Without these there is no whole content for a bot: one that fails leaves one point. */
-const CONTENT = ["page_status", "robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js"];
+/** Without these there is no whole content for a bot, or it is a serious flaw: one that fails leaves one point. */
+const CONTENT = ["page_status", "robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex", "snippet_blocked", "page_empty", "same_everywhere", "content_needs_js", "no_https"];
+/** What makes a gap of stage 3 by itself, so that one nobody read may be one. */
+const EMPTY = ["page_empty", "noindex", "bot_refused"];
 /** The rest of the list that the third point of stage 3 needs. */
-const SMALL = ["title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing"];
+const SMALL = ["title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "resources_blocked", "soft_404", "two_addresses"];
 /** Noted or known only from inside: they never change the points. */
 const APART = ["real_bot_access", "cloudflare_training", "google_extended", "llms", "markdown"];
 
@@ -57,12 +59,14 @@ const RUBRIC: { [Key in keyof Omit<JudgedRun, "businessType">]-?: (judged: NonNu
     const isPart = (count: number) => count >= PART.phrases && count * PART.of >= chosen;
     const part = { code: "phrases_low", holds: isPart(ten) ? true : isPart(ten + mayTen) ? null : false };
     const known = { code: "business_type", holds: type ? true : null };
-    if (type !== "local_service") return { two: [[part]], three: [known, good("phrases_low"), ...named, ...wrong(({ strength }) => strength === "strong")] };
+    // Seen in one place it is not nowhere; seen in none it may be, until each was read.
+    const zero = judged.nowhere.some(({ holds }) => holds === false) ? [] : judged.nowhere.filter(({ holds }) => holds === null);
+    if (type !== "local_service") return { zero, two: [[part]], three: [known, good("phrases_low"), ...named, ...wrong(({ strength }) => strength === "strong")] };
     // Without a listing there are no reviews to wait for.
     const reviews = { ...good("reviews_below_median"), ...(stateOf("listing_missing") === "wrong" && { holds: false }) };
     const { reviews: ours, median } = judged.checks.find(({ code }) => code === "reviews_below_median")?.details ?? {};
     const above = { ...reviews, holds: reviews.holds && Number(ours) > Number(median) };
-    return { two: [[part], [reviews]], three: [good("phrases_low"), when(["good"], ["unknown", "maybe", "note"])("listing_missing"), above, when(["good", "note"], ["unknown", "maybe"])("listing_twice"), ...named, ...wrong(({ strength }) => strength === "strong")] };
+    return { zero, two: [[part], [reviews]], three: [good("phrases_low"), when(["good"], ["unknown", "maybe", "note"])("listing_missing"), above, when(["good", "note"], ["unknown", "maybe"])("listing_twice"), ...named, ...wrong(({ strength }) => strength === "strong")] };
   },
   // 0 bots get nothing · 1 a serious flaw, a blocked bot, one title for all pages · 2 small flaws · 3 the whole list
   access(judged) {
@@ -70,7 +74,8 @@ const RUBRIC: { [Key in keyof Omit<JudgedRun, "businessType">]-?: (judged: NonNu
     const flaws = wrong(({ code }) => !APART.includes(code));
     const serious = [...CONTENT.map(good), ...wrong(({ code, strength }) => strength === "strong" && !APART.includes(code)), ...named];
     // Unknown here means only that a page has no structured data, which the next stage judges.
-    return { two: [serious], three: [...serious, ...SMALL.map(good), { code: "data_by_script", holds: stateOf("data_by_script") !== "maybe" }, ...flaws] };
+    const zero = EMPTY.map((code): Condition => ({ code, holds: stateOf(code) === "unknown" ? null : false }));
+    return { zero, two: [serious], three: [...serious, ...SMALL.map(good), { code: "data_by_script", holds: stateOf("data_by_script") !== "maybe" }, ...flaws] };
   },
   // 0 no structure, broken data · 1 headings only · 2 the card from 60 %, valid data · 3 the card from 85 %, data that agree, no barrier
   understanding(judged) {
@@ -112,7 +117,9 @@ function stageOf(stage: Stage, judged: JudgedStage<string> | null, row: Row | nu
   const isRead = verdict !== null && (verdict !== "needs_access" || stage === 1);
   const points = isRead && worst === best ? worst : null;
   const all = [...zero.map((one) => ({ ...one, holds: one.holds === null ? null : !one.holds })), ...row.two.flat(), ...row.three];
-  const missing = codesOf(all, false).slice(0, SHOWN);
+  // What only somebody inside can see is no flaw.
+  const [shut, wrong] = [true, false].map((isShut) => codesOf(all, false).filter((code) => checks.some((one) => one.code === code && one.state === "access") === isShut));
+  const missing = wrong.slice(0, SHOWN);
   const open = codesOf(all, null);
   // The word may wait for something that gives no points.
   const waiting = verdict === "needs_access" && first ? [first] : open.length ? open : checks.filter(({ state, strength }) => (state === "unknown" || state === "maybe") && strength !== "cheap").map(({ code }) => code);
@@ -127,7 +134,7 @@ function stageOf(stage: Stage, judged: JudgedStage<string> | null, row: Row | nu
     verdict: points === 0 ? "gap" : points === 3 ? "works" : verdict,
     decided: [...new Map(why.map((one) => [one.code, one])).values()].flatMap(seenOf),
     missing: points === 3 ? [] : missing,
-    unread: points === null ? waiting : [],
+    unread: points === null ? waiting : shut,
   };
 }
 

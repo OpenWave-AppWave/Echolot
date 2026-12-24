@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CANDIDATE_CODES, INDEX_CODES, OUTSIDE_SETTLED_BY } from "../codes";
 import type { BusinessType } from "@/platform/db/schema";
 import en from "../../../../messages/en.json";
-import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, phraseCounts, placesOn, rangeOf, reviewsOf } from "./checks";
+import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, nowhereOf, phraseCounts, placesOn, rangeOf, reviewsOf } from "./checks";
 import { judgedOf } from "../judged";
 import type { Category, Listing, Outside, Part, Result, Results } from "./material";
 import type { HostType } from "./page-kind";
@@ -289,6 +289,14 @@ it("every check of both stages always answers, and each code, detail, tool and w
 it("[W8a] counts the phrases in the first ten and those that may still be there", () => {
   const all = phrases([own(3), own(8), results(offers()), results(offers(), { maps: null }), null]);
   expect(phraseCounts(placesOn(good({ phrases: all })))).toEqual({ chosen: 5, read: 4, ten: 2, hit: 1, mayHit: 2, mayTen: 2 });
+});
+it("[W8a] says of each place whether the firm is missing there, or that nobody read it", () => {
+  const holds = (more: Partial<Outside>) => { const m = good(more); return Object.fromEntries(nowhereOf(m, candidateChecks(m)).map((one) => [one.code, one.holds])); };
+  expect(holds({})).toEqual({ phrases_low: false, labs_visibility: true, listing_missing: false });
+  const nowhere = { phrases: phrases(times(8, results(offers()))), brand: part(results([])), own: listings(), named: listings() };
+  expect(holds(nowhere)).toEqual({ phrases_low: true, labs_visibility: true, listing_missing: true });
+  expect(holds({ ...nowhere, ranked: null, own: null, phrases: phrases([...times(8, results(offers())), null]) })).toEqual({ phrases_low: null, labs_visibility: null, listing_missing: null });
+  expect(holds({ ...nowhere, businessType: "personal_brand", brand: null })).toEqual({ phrases_low: true, labs_visibility: true, name_collision: null });
 });
 it("judges a run with the kind of firm it is given, and leaves out the stages it stored nothing for", () => {
   const judged = judgedOf({ material: null, outside: good({ category: null }), content: null }, "local_service");

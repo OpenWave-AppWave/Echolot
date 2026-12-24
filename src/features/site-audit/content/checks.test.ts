@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cardOf, type CheckedCard } from "./card";
 import { citationChecks, citationVerdict, featuresOf, lowestCard, offerShows, understandingChecks, understandingVerdict } from "./checks";
+import { heldNow } from "./held";
 import { type CitedPage, type Content, type ContentPage, countedFrom } from "./material";
 import { type About, readingOf } from "./page-reading";
 import { READ_CRITERIA, READ_ELEMENTS } from "./prompt";
@@ -180,6 +181,15 @@ describe("stage 5", () => {
     expect(stage5(site({ topics: [topic(null)] })).of("questions_unanswered").state).toBe("unknown");
   });
   it("[F7.5] shows speed with the number of measurements and never as a flaw", () => expect(stage5(site()).of("speed")).toMatchObject({ state: "note", details: { times: 1 } }));
+  it("[R.14] judges the run anew with what members corrected in the answers and in the register", () => {
+    const wrong = { type: "price", quote: "150 zł", value: "150 zł", subject: "Naprawa ekspresów", known: "200 zł", answers: 2 };
+    const held = { ...site().answers!, wrong: 1, sought: [wrong], onSite: [{ ...wrong, page: "/oferta", rawId: "raw", sentence: "Naprawa 150 zł.", named: true }], disagreements: 2 };
+    const now = (said: (typeof wrong)[], disagreements = 0) => stage4(site({ answers: heldNow(held, { said: { valid: 4, read: 4, wrong: said }, disagreements }) }));
+    expect(now([wrong], 2).of("answer_from_page").state).toBe("wrong");
+    expect([now([]).of("answer_from_page").state, now([]).of("facts_disagree").state]).toEqual(["good", "good"]);
+    // One that was found wrong only now was looked for on no page.
+    expect(now([{ ...wrong, value: "90 zł" }]).of("answer_from_page").state).toBe("unknown");
+  });
   it("own pages nobody cites are partial, not a flaw", () => expect(stage5(site({ firms: cited, answers: { ...site().answers!, ownCited: 0 } }))).toMatchObject({ verdict: "partial", first: "own_cited" }));
 });
 

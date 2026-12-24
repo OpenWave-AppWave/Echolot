@@ -8,7 +8,7 @@ import { GATE_REASONS } from "./gate";
 import { checkOf, MATTERS, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 import { type StagePoints, stagesOf } from "./rubric";
 import { codeName, foundName, guideOf, markdownOf, placeName, type T, type Words } from "./ui/guide-text";
-import { bottleneckText } from "./ui/site-result";
+import { bottleneckText, stepOf } from "./ui/site-result";
 
 const failed = (error: Error) => {
   throw error;
@@ -102,13 +102,24 @@ describe("[R.11] the sentence about what stops the website", () => {
     expect(say(2, null, 1, 1, 1)).toBe("It is not known yet what stops the website. Without points: Among the candidates.");
     expect(bottleneckText([1, 2, 3, 4, 5].map((one) => stage(one as 1, one === 3 ? 2 : 3, one === 3 ? { verdict: "works" } : {})), BOTH[0].t, BOTH[0].format)).toMatch(/^Nothing stops the website\. The weakest is stage 3/);
   });
+  it("of a stage that needs access says what could not be checked and why, and calls it no flaw", () => {
+    const bing = stage(1, 2, { verdict: "needs_access", missing: [], unread: ["bing_current"] });
+    const [en, pl] = BOTH.map(({ t, format }) => [bottleneckText([bing, ...([2, 3, 4, 5] as const).map((one) => stage(one, 2))], t, format), stepOf(bing, false, t, format).reason]);
+    expect(en).toEqual([expect.stringMatching(/^Nothing wrong was seen at stage 1, .* 2 of 3 points, .* “The website in Bing”\. .*Only Bing Webmaster Tools show this/), "It cannot be checked without access: The website in Bing."]);
+    expect(pl[1]).toBe("Bez dostępu nie da się sprawdzić: Strona w Bing.");
+    expect(en[0]).not.toMatch(/holds the website back|Start with/);
+  });
+  it("[E.1] a stage is won at three points and at no fewer", () => {
+    const reasons = ([3, 2, 1, 0] as const).map((points) => stepOf(stage(3, points), false, BOTH[0].t, BOTH[0].format).reason);
+    expect(reasons).toEqual(["Won.", ...Array(3).fill("Not in order yet: Titles of the pages.")]);
+  });
 });
 
 it("everything that can keep a stage from its points has a name", () => {
   // Nothing was read, so every condition is open.
   const nothing = { verdict: "partial", first: null, checks: [] };
   const unseen = { holds: null, address: null, quote: null };
-  const stages = stagesOf({ businessType: "local_service", index: nothing, candidate: { ...nothing, phrases: { chosen: 4, ten: 0, mayTen: 4 } }, access: nothing, understanding: { ...nothing, card: null }, citation: { ...nothing, offer: { price: unseen, process: unseen } } } as unknown as Parameters<typeof stagesOf>[0]);
+  const stages = stagesOf({ businessType: "local_service", index: nothing, candidate: { ...nothing, phrases: { chosen: 4, ten: 0, mayTen: 4 }, nowhere: [{ code: "labs_visibility", holds: null }, { code: "name_collision", holds: null }] }, access: nothing, understanding: { ...nothing, card: null }, citation: { ...nothing, offer: { price: unseen, process: unseen } } } as unknown as Parameters<typeof stagesOf>[0]);
   for (const { t } of BOTH) for (const { stage, unread } of stages) {
     expect(unread.length, `${stage}`).toBeGreaterThan(0);
     for (const code of [...unread, "business_type"]) expect(codeName(code, t), code).toMatch(/\S/);

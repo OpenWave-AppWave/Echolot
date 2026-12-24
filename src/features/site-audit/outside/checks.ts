@@ -256,6 +256,19 @@ function listingChecks(m: Outside, places: Place[], isLocal: boolean, say: Say<C
   }
 }
 
+/** Each place where a firm that is nowhere is missing. All hold: it is nowhere. Null: this one was not read. */
+export function nowhereOf(m: Outside, checks: Check<CandidateCode>[]): { code: CandidateCode; holds: boolean | null }[] {
+  const places = placesOn(m);
+  const listing = checks.find(({ code }) => code === "listing_missing")!.state;
+  const byName = ownIn(m, m.brand)?.rank ?? null;
+  return [
+    { code: "phrases_low", holds: places.some(({ rank, onMap }) => rank !== null || onMap) ? false : places.length && places.every(({ got, onMap }) => got && onMap === false) ? true : null },
+    { code: "labs_visibility", holds: m.ranked?.facts ? !m.ranked.facts.phrases.length : null },
+    ...(m.businessType === "local_service" ? [{ code: "listing_missing" as const, holds: listing === "wrong" ? true : listing === "good" || listing === "note" ? false : null }] : []),
+    ...(m.businessType === "personal_brand" ? [{ code: "name_collision" as const, holds: m.brand?.facts?.organic ? byName === null || byName > 10 : null }] : []),
+  ];
+}
+
 /** By the kind of firm: who sells where people live is chosen from the map, who sells to the whole country from the results. */
 export function candidateVerdict(m: Outside, checks: Check<CandidateCode>[]): { verdict: StageVerdict; first: CandidateCode | null } {
   const none = { verdict: null, first: null };
@@ -266,9 +279,7 @@ export function candidateVerdict(m: Outside, checks: Check<CandidateCode>[]): { 
   if (!type || read.length < FEWEST_PHRASES) return none;
   const isLocal = type === "local_service";
   const isPersonal = type === "personal_brand";
-  const byName = ownIn(m, m.brand)?.rank ?? null;
-  const isNowhere = read.length === places.length && read.every(({ rank, onMap }) => rank === null && onMap === false) && !!m.ranked?.facts && !m.ranked.facts.phrases.length;
-  if (isNowhere && (isLocal ? stateOf("listing_missing") === "wrong" : !isPersonal || (!!m.brand?.facts?.organic && (byName === null || byName > 10)))) return { verdict: "gap", first: isLocal ? "listing_missing" : "phrases_low" };
+  if (nowhereOf(m, checks).every(({ holds }) => holds)) return { verdict: "gap", first: isLocal ? "listing_missing" : "phrases_low" };
   if (isLocal && ["unknown", "maybe", "note"].includes(stateOf("listing_missing"))) return none;
   const wrong = [...checks].sort((a, b) => Number(b.strength === "strong") - Number(a.strength === "strong")).find(({ code, state, strength }) => state === "wrong" && (strength === "strong" || code === "phrases_low"));
   if (wrong) return { verdict: "partial", first: wrong.code };
