@@ -1,13 +1,13 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { type ReactNode, Suspense } from "react";
+import { Fragment, type ReactNode, Suspense } from "react";
 import { Facts } from "@/components/facts";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { StatusLine } from "@/components/status-line";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { usd } from "@/lib/metrics";
+import { money, usd } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import * as dataforseo from "@/platform/providers/dataforseo";
 import type { Trouble } from "@/platform/providers/errors";
@@ -22,6 +22,11 @@ import { ResumeToolButton } from "./row-button";
 const KEYS_PAGE: Record<Tool, string> = { dataforseo: "https://app.dataforseo.com/api-access", openrouter: "https://openrouter.ai/settings/keys" };
 /** The provider refuses what is saved, so only another login or key helps. */
 const REFUSED: Record<Tool, string> = { dataforseo: "credentials_refused", openrouter: "key_refused" };
+/** Pauses that end with a change in the form, and those that end at the provider or in either place. */
+const IN_FORM = ["key_refused", "model_changed", "no_private_provider", "access_refused"];
+const ADVISED = ["key_limit", "guardrail_budget", "workspace_budget", "no_credits", "access_refused", "no_private_provider", "model_changed"] as const;
+const dataforseoNeeds = ({ from, paused }: dataforseo.Connection) => from === null || paused?.code === REFUSED.dataforseo;
+const openrouterNeeds = ({ from, reading, paused }: openrouter.Connection) => from === null || reading === null || IN_FORM.includes(paused?.code ?? "");
 
 /** The tools of the instance with their state and cost. Everybody sees it; only an admin changes anything. */
 export async function ToolsSettings({ admin }: { admin: boolean }) {
@@ -37,15 +42,14 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
 
 /** The first screen of a new instance: the same rows, and a way past them. */
 export async function ConnectTools() {
-  const [t, ...states] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection())]);
-  const refused = states.some(({ from, paused }) => from && Object.values(REFUSED).includes(paused?.code ?? ""));
+  const [t, data, model] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection())]);
   return (
     <>
       <Dataforseo admin />
       <Openrouter admin />
-      {states.some(({ from }) => from) ? (
-        // The next step is the tool that is still missing or refused; without one it is the app.
-        <Link href="/" className={buttonVariants({ variant: refused || states.some(({ from }) => !from) ? "secondary" : "default", className: "justify-self-start" })}>
+      {data.from || model.from ? (
+        // The next step is the tool that still needs something; without one it is the app.
+        <Link href="/" className={buttonVariants({ variant: dataforseoNeeds(data) || openrouterNeeds(model) ? "secondary" : "default", className: "justify-self-start" })}>
           {t("goOn")}
         </Link>
       ) : (
@@ -69,14 +73,18 @@ async function ToolPanel({ tool, children }: { tool: Tool; children: ReactNode }
   );
 }
 
+const keysLink = (tool: Tool) =>
+  function KeysLink(chunks: ReactNode) {
+    return (
+      <a href={KEYS_PAGE[tool]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+        {chunks}
+      </a>
+    );
+  };
+
 async function Where({ tool }: { tool: Tool }) {
   const t = await getTranslations("tools");
-  const link = (chunks: ReactNode) => (
-    <a href={KEYS_PAGE[tool]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-      {chunks}
-    </a>
-  );
-  return <p className="text-sm text-text-secondary">{t.rich(`${tool}.where`, { link })}</p>;
+  return <p className="text-sm text-text-secondary">{t.rich(`${tool}.where`, { link: keysLink(tool) })}</p>;
 }
 
 async function AdminOnly() {
@@ -91,7 +99,7 @@ type StatusProps = {
   check: Check;
   admin: boolean;
   /** Nothing left to spend, in words. */
-  empty?: string | false;
+  empty?: ReactNode;
   /** What else stops it, and what is only good to know. */
   wrong?: ReactNode[];
   notes?: ReactNode[];
@@ -149,7 +157,7 @@ async function Dataforseo({ admin }: { admin: boolean }) {
       {state.from !== "server" && admin && (
         <>
           {!state.stored && <Where tool="dataforseo" />}
-          <DataforseoLogin saved={state.stored !== null} attention={state.from === null || state.paused?.code === REFUSED.dataforseo} />
+          <DataforseoLogin saved={state.stored !== null} attention={dataforseoNeeds(state)} />
         </>
       )}
       {!admin && !state.from && <AdminOnly />}
@@ -178,18 +186,28 @@ async function DataforseoState({ state, check, admin }: { state: dataforseo.Conn
 }
 
 async function Openrouter({ admin }: { admin: boolean }) {
-  const [t, state] = await Promise.all([getTranslations("tools"), withoutQueryValues(openrouter.connection())]);
+  const [state, format] = await Promise.all([withoutQueryValues(openrouter.connection()), getFormatter()]);
+  const amount = (value: number) => format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  // Not awaited: the form is there before the list is.
+  const list = admin ? openrouter.listModels() : null;
+  const options = list?.then((models) => models && models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${amount(priceIn)} / ${format.number(priceOut, usd)}` })));
   return (
     <ToolPanel tool="openrouter">
       <Suspense fallback={<OpenrouterState state={state} check="asking" models={null} admin={false} />}>
         <OpenrouterNow state={state} admin={admin} />
       </Suspense>
-      {admin && (
+      {options && (
         <>
-          {!state.from && !state.stored?.key && <Where tool="openrouter" />}
-          <Suspense fallback={<p className="text-sm text-text-secondary">{t("openrouter.readingList")}</p>}>
-            <OpenrouterChoice state={state} />
-          </Suspense>
+          {(!state.from || state.paused?.code === REFUSED.openrouter) && <Where tool="openrouter" />}
+          <OpenrouterConnection
+            saved={state.from === "server" ? state.reading !== null : state.stored?.key === true}
+            removable={state.stored?.key === true}
+            attention={openrouterNeeds(state)}
+            from={state.from}
+            reading={state.reading?.id ?? openrouter.DEFAULT_MODEL}
+            writing={state.writing?.id ?? null}
+            options={options}
+          />
         </>
       )}
       {!admin && !state.from && <AdminOnly />}
@@ -209,7 +227,12 @@ async function OpenrouterState({ state, check, models, admin }: { state: openrou
   const empty = answer !== null && answer.left !== null && answer.left <= 0;
   const chosen = [reading, writing].filter((model) => model !== null);
   const listed = (id: string) => models?.find((model) => model.id === id);
-  const price = (amount: number) => format.number(amount, usd);
+  const price = (amount: number) => money(format, amount);
+  const name = (model: openrouter.Model) => listed(model.id)?.name ?? model.id;
+  const paused = ADVISED.find((code) => code === state.paused?.code);
+  const link = keysLink("openrouter");
+  // What to do is for those who can do it.
+  const advice = (code: (typeof ADVISED)[number]) => admin && <Fragment key="advice"> {t.rich(`tools.openrouter.advice.${code}`, { link })}</Fragment>;
   const about = (model: openrouter.Model) => {
     const found = listed(model.id);
     return found ? t("tools.openrouter.modelPrice", { name: found.name, in: price(found.priceIn), out: price(found.priceOut) }) : model.id;
@@ -222,12 +245,12 @@ async function OpenrouterState({ state, check, models, admin }: { state: openrou
         state={{ ...state, stored: state.from || state.stored?.key ? state.stored : null }}
         check={check}
         admin={admin}
-        empty={(empty || state.paused?.code === "key_limit") && t("tools.openrouter.empty")}
-        wrong={[!reading && t("tools.openrouter.noModel"), ...chosen.map((model) => models && !listed(model.id) && t("tools.openrouter.modelGone", { model: model.id }))]}
+        empty={paused ? advice(paused) : empty && <>{t("tools.openrouter.empty")}{advice("key_limit")}</>}
+        wrong={[!reading && t("tools.openrouter.noModel"), ...chosen.map((model) => models && !listed(model.id) && <>{t("tools.openrouter.modelGone", { model: model.id })}{admin && ` ${t("tools.openrouter.chooseAnother")}`}</>)]}
         notes={[
           ...chosen.map((model) => {
             const expires = (listed(model.id) ?? model).expires;
-            return expires && t("tools.openrouter.modelLeaves", { model: model.id, date: format.dateTime(new Date(expires), { dateStyle: "long", timeZone: "UTC" }) });
+            return expires && t("tools.openrouter.modelLeaves", { model: name(model), date: format.dateTime(new Date(expires), { dateStyle: "long", timeZone: "UTC" }) });
           }),
           check !== "asking" && state.from && !models && t("tools.openrouter.listUnreadable"),
         ]}
@@ -244,8 +267,16 @@ async function OpenrouterState({ state, check, models, admin }: { state: openrou
           )}
           <Figure
             label={t("metrics.key_limit_left.name")}
-            value={answer && (answer.left === null ? t("tools.openrouter.noLimit") : format.number(answer.left, { ...usd, maximumFractionDigits: 2 }))}
-            note={answer ? t(answer.left === null ? "tools.openrouter.setLimit" : "metrics.key_limit_left.what") : t("tools.openrouter.limitUnknown")}
+            value={answer && (answer.left === null ? t("tools.openrouter.noLimit") : money(format, answer.left))}
+            note={
+              answer ? (
+                <>
+                  {t("tools.asOf", { when: format.dateTime(new Date(), { dateStyle: "medium", timeStyle: "short" }) })}. {answer.left !== null ? t("metrics.key_limit_left.what") : admin ? t.rich("tools.openrouter.setLimit", { link }) : t("tools.openrouter.mayAll")}
+                </>
+              ) : (
+                t(check === "asking" ? "tools.checking" : "tools.openrouter.limitUnknown")
+              )
+            }
             tone={empty ? "bad" : "neutral"}
           />
         </>
@@ -254,28 +285,10 @@ async function OpenrouterState({ state, check, models, admin }: { state: openrou
   );
 }
 
-async function OpenrouterChoice({ state }: { state: openrouter.Connection }) {
-  const [format, models] = await Promise.all([getFormatter(), openrouter.listModels()]);
-  const price = (amount: number) => format.number(amount, usd);
-  // Nothing is proposed that is not on the list; without the list the usual one stays to be tried.
-  const proposed = models?.some(({ id }) => id === openrouter.DEFAULT_MODEL) === false ? null : openrouter.DEFAULT_MODEL;
-  return (
-    <OpenrouterConnection
-      saved={state.from === "server" ? state.reading !== null : state.stored?.key === true}
-      removable={state.stored?.key === true}
-      attention={state.from === null || state.reading === null || ["key_refused", "model_changed"].includes(state.paused?.code ?? "")}
-      from={state.from}
-      reading={state.reading?.id ?? proposed}
-      writing={state.writing?.id ?? null}
-      options={models && models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${price(priceIn)} / ${price(priceOut)}` }))}
-    />
-  );
-}
-
 async function ToolCosts({ tool, costs: read }: { tool: Tool; costs: typeof dataforseo.monthCosts }) {
   const [t, format, costs] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(read())]);
   const title = t("tools.costs", { name: t(`tools.${tool}.name`) });
-  const amount = (cost: string | null) => (cost === null ? t("tools.noData") : format.number(Number(cost), usd));
+  const amount = (cost: string | null) => (cost === null ? t("tools.noData") : money(format, Number(cost)));
   const calls = costs.sites.reduce((sum, site) => sum + site.calls, 0);
   const since = t("tools.since", { date: format.dateTime(costs.since, { dateStyle: "long", timeZone: "Europe/Warsaw" }) });
   return (

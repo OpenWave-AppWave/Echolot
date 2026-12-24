@@ -17,3 +17,9 @@ export const JOBS = {
 } as const satisfies Record<string, { model: "reading" | "writing"; input: number; maxTokens: number }>;
 
 export type Job = Exclude<keyof typeof JOBS, "check">;
+
+/** An answer that did not fit is asked for once more with this many times the room. */
+export const MORE_ROOM = 2;
+/** What a model must be able to write and to hold, so that no job finds later that the chosen one is too small. */
+export const LONGEST_ANSWER = Math.max(...Object.values(JOBS).map(({ maxTokens }) => maxTokens)) * MORE_ROOM;
+export const LONGEST_QUESTION = 128_000;

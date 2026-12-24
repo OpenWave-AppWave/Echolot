@@ -136,7 +136,7 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
   if (pending) return;
   const blamed = failed && (failed.reason.provider ?? definition.provider);
   if (blamed) await noteProviderError(blamed, failed!.reason.code);
-  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code);
+  await endStep(claimed, step, failed ? "failed" : "done", failed?.reason.code, definition.provider ?? null);
 }
 
 const endStep = (claimed: Claimed, step: Step, status: "done" | "waiting" | "failed", errorCode: string | null = null, provider = step.provider) =>

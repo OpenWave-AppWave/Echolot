@@ -1,4 +1,4 @@
-import { JOBS } from "./jobs";
+import { JOBS, MORE_ROOM } from "./jobs";
 
 /** A model as it was on the list when an admin saved it. `canonical` is the dated name it may answer under. */
 export type Model = { id: string; canonical: string; reasoning: boolean; expires: string | null };
@@ -19,7 +19,7 @@ export const buildRequest = ({ job, model, schema, instructions, input, mark, mo
   response_format: { type: "json_schema", json_schema: { name: job, strict: true, schema } },
   provider: { zdr: true, data_collection: "deny", require_parameters: true },
   plugins: PLUGINS,
-  max_tokens: JOBS[job].maxTokens * (moreRoom ? 2 : 1),
+  max_tokens: JOBS[job].maxTokens * (moreRoom ? MORE_ROOM : 1),
   ...(model.reasoning && { reasoning: { effort: "low" } }),
   stream: false,
 });

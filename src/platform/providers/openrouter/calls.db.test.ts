@@ -22,8 +22,8 @@ vi.mock("node:timers/promises", () => ({
 const fake: FakeModels = await startFakeModels();
 vi.stubEnv("OPENROUTER_TEST_URL", fake.url);
 const models = (reading: object | null, writing: object | null = null) => {
-  const value = JSON.stringify({ sealed: null, reading, writing });
-  return db.insert(appSetting).values({ name: PROVIDER, value }).onConflictDoUpdate({ target: appSetting.name, set: { value } });
+  const values = { value: JSON.stringify({ sealed: null, reading, writing }), updatedAt: new Date(0) };
+  return db.insert(appSetting).values({ name: PROVIDER, ...values }).onConflictDoUpdate({ target: appSetting.name, set: values });
 };
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -149,6 +149,7 @@ const TABLE: [string, Reply[], string, string[], string | null][] = [
   ["429 that will never pass", [{ status: 429, headers: { "x-should-retry": "false" } }], "unit rate_refused", ["released rate_refused"], null],
   ["502 always", Array<Reply>(5).fill({ status: 502 }), "unit provider_error", Array<string>(3).fill("failed provider_error"), null],
   ["408", [{ status: 408 }], "unit outcome_unknown", ["unknown outcome_unknown"], null],
+  ["504", [{ status: 504 }], "unit outcome_unknown", ["unknown outcome_unknown"], null],
   ["524", [{ status: 524 }], "unit outcome_unknown", ["unknown outcome_unknown"], null],
   ["a broken connection", [{ breaks: "after" }], "unit outcome_unknown", ["unknown outcome_unknown"], null],
   ["400", [{ status: 400 }], "unit request_refused", ["released request_refused"], null],
@@ -161,6 +162,8 @@ const TABLE: [string, Reply[], string, string[], string | null][] = [
   ["refused once", [{ refusal: "No." }], "answered", ["failed model_refused", "done"], null],
   ["refused, then a wrong shape", [{ refusal: "No." }, { content: "no json" }], "unit wrong_shape", ["failed model_refused", "failed wrong_shape"], null],
   ["another shape twice", [{ content: { name: "x" } }, { content: { name: "x".repeat(41), local: true } }], "unit wrong_shape", ["failed wrong_shape", "failed wrong_shape"], null],
+  ["no text with all the room used up", [{ empty: true, tokensOut: 16_000 }], "answered", ["failed answer_cut", "done"], null],
+  ["no text twice", [{ empty: true }, { empty: true }], "unit wrong_shape", ["failed wrong_shape", "failed wrong_shape"], null],
   ["content_filter", [{ finish: "content_filter" }], "unit content_blocked", ["failed content_blocked"], null],
   ["not JSON", [{ raw: "<html>" }], "unit not_understood", ["failed not_understood"], null],
   ["over 5 MB", [{ raw: 6 }], "unit too_large", ["failed too_large"], null],
@@ -175,7 +178,13 @@ describe("[L.1] the table of failures", () => {
     expect(calls.map(({ state, code }) => [state, code].filter(Boolean).join(" "))).toEqual(stored);
     expect(fake.asked).toHaveLength(stored.length);
     expect(await pausedBy()).toBe(paused);
-    for (const call of calls) if (call.state === "released") expect(call.cost).toBe("0");
+    for (const [i, call] of calls.entries()) {
+      if (call.state === "released") expect(call.cost).toBe("0");
+      // What a verdict on an answer stands on is kept; the body of an error is not.
+      const reply = replies[i];
+      const answered = !reply || !(reply.status || reply.error || reply.breaks || reply.raw !== undefined || reply.finish === "error");
+      expect(call.rawResponseId !== null, `${i}`).toBe(answered);
+    }
     // The same unit, taken up again: what ended stays ended and nothing more is paid.
     if (end.startsWith("unit")) expect(await fault(ask(question, by))).toBe(end);
     expect(fake.asked).toHaveLength(stored.length);
@@ -204,6 +213,10 @@ describe("[L.1] the table of failures", () => {
     expect(await fault(ask(question, first))).toBe("later too_many");
     expect(await fault(ask(question, second))).toBe("later too_many");
     expect(fake.asked).toHaveLength(1);
+    // A key or model saved since then was told nothing of the kind.
+    await db.update(appSetting).set({ updatedAt: new Date() }).where(eq(appSetting.name, PROVIDER));
+    expect(await fault(ask(question, second))).toBe("answered");
+    await db.update(appSetting).set({ updatedAt: new Date(0) }).where(eq(appSetting.name, PROVIDER));
     vi.setSystemTime(Date.now() + 601_000);
     expect(await fault(ask(question, first))).toBe("answered");
   });
@@ -299,4 +312,8 @@ it("the question on saving is asked once, belongs to no site and pauses nothing"
   expect(await checkModel("invented-wrong", MODEL)).toEqual({ ok: false, code: "key_refused" });
   expect(await pausedBy()).toBeNull();
   expect(fake.asked).toHaveLength(3);
+  // A model that is only being tried holds nobody who asks the saved one.
+  fake.control({ replies: [{ status: 429, headers: { "retry-after": "600" } }] });
+  expect(await checkModel(FAKE_KEY, SMALL)).toEqual({ ok: false, code: "too_many" });
+  expect((await ask(question, await asker())).result.name).toBe("invented");
 });

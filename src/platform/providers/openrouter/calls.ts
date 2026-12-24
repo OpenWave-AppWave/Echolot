@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { modelCall, providerError, rawResponse, site } from "@/platform/db/schema";
+import { appSetting, modelCall, providerError, rawResponse, site } from "@/platform/db/schema";
 import { costsOf, runCostOf } from "@/platform/providers/costs";
 import { pausedProviders, stopProvider } from "@/platform/providers/errors";
 import { TransportError } from "@/platform/providers/http";
@@ -23,7 +23,7 @@ import { judge, parseResult, type Verdict } from "./verdict";
  */
 export type Question<T> = { job: Job; promptVersion: number; schema: z.ZodType<T>; instructions: string; input: string };
 /** Who asks. A step names itself and its unit, so that after a restart it gets the answer it paid for. */
-export type Asker = { siteId: string | null; runStepId?: string; unit?: string; signal?: AbortSignal };
+export type Asker = { siteId: string | null; signal?: AbortSignal } & ({ runStepId: string; unit: string } | { runStepId?: undefined; unit?: undefined });
 /** `result` is what the model proposed, in the demanded shape. Its text is as little to be trusted as the page it read. */
 export type Reading<T> = { callId: string; rawResponseId: string | null; result: T; model: string; modelReturned: string; promptVersion: number; answeredAt: Date; reused: boolean };
 type Call = typeof modelCall.$inferSelect;
@@ -35,7 +35,9 @@ const TRIES = 3;
 /** The longest wait for one question, all repetitions together. Longer ones give the worker back. */
 const PATIENCE_MS = 60_000;
 /** A provider that asks for more is asked again after this. */
-const LONGEST_RETRY_MS = 60 * 60_000;
+const LONGEST_RETRY_MS = 24 * 60 * 60_000;
+/** Somebody waits at the form for the tiny question. */
+const CHECK_MS = 45_000;
 const NO_GOOD = ["wrong_shape", "model_refused"];
 /** Refusals that say nothing about the question: it is asked again once their cause is gone. */
 const NOT_COUNTED = ["credits_in_flight", "key_refused", "key_limit", "guardrail_budget", "workspace_budget", "no_credits", "access_refused", "no_private_provider", "model_changed"];
@@ -81,7 +83,7 @@ export async function ask<T>(question: Question<T>, asker: Asker): Promise<Readi
   const input = question.input.replaceAll("\0", "").toWellFormed();
   if (input.length > JOBS[job].input) throw troubled("unit", "input_too_long");
   const askKey = createHash("sha256").update(JSON.stringify([job, promptVersion, instructions, input, shape])).digest("base64url");
-  const unit = asker.runStepId && asker.unit !== undefined ? { runStepId: asker.runStepId, unit: asker.unit } : null;
+  const unit = asker.runStepId !== undefined ? { runStepId: asker.runStepId, unit: asker.unit } : null;
   let calls = unit ? await callsOf(unit) : [];
   let patience = PATIENCE_MS;
   for (;;) {
@@ -101,7 +103,8 @@ export async function ask<T>(question: Question<T>, asker: Asker): Promise<Readi
     if (!reserved) throw troubled("later", "in_queue");
     const { call, verdict, result } = await sendCall(reserved, { key, model, shape, instructions, input, moreRoom: next.moreRoom, schema });
     if (call.askKey === null) throw troubled("final", "site_gone");
-    if (result) return { ...about(call), result: result.result, reused: false };
+    // Only what is stored as an answer is given: another process may have ended the request meanwhile.
+    if (result && call.state === "done") return { ...about(call), result: result.result, reused: false };
     if (verdict.next === "pause") {
       const now = await openDoor(job);
       // Otherwise the refusal is about a key or a model that somebody has replaced meanwhile.
@@ -118,7 +121,7 @@ const about = (call: Call) => ({ callId: call.id, rawResponseId: call.rawRespons
 async function stored<T>(call: Call, schema: z.ZodType<T>): Promise<Reading<T>> {
   const json = await readRaw(call.rawResponseId, 50 * 1024 * 1024);
   if (!json) throw troubled("unit", "raw_answer_gone");
-  const { answer } = judge({ httpStatus: 200, headers: {}, json }, { id: call.modelAsked, canonical: call.modelReturned!, reasoning: false, expires: null });
+  const { answer } = judge({ httpStatus: 200, headers: {}, json }, { id: call.modelAsked, canonical: call.modelReturned! }, Infinity);
   const result = parseResult(answer?.content ?? null, schema);
   if (!result) throw troubled("unit", "wrong_shape");
   return { ...about(call), result: result.result, reused: true };
@@ -126,7 +129,9 @@ async function stored<T>(call: Call, schema: z.ZodType<T>): Promise<Reading<T>> 
 
 /** Until when the provider asked everybody to wait. */
 async function heldUntil() {
-  const [row] = await db.select({ at: modelCall.retryAt, code: modelCall.code }).from(modelCall).where(gt(modelCall.retryAt, new Date())).orderBy(desc(modelCall.retryAt)).limit(1);
+  // What an earlier key or model was told says nothing about the ones saved since.
+  const saved = sql`coalesce((select ${appSetting.updatedAt} from ${appSetting} where ${appSetting.name} = ${PROVIDER}), '-infinity')`;
+  const [row] = await db.select({ at: modelCall.retryAt, code: modelCall.code }).from(modelCall).where(and(gt(modelCall.retryAt, new Date()), gt(modelCall.createdAt, saved))).orderBy(desc(modelCall.retryAt)).limit(1);
   return row && { at: row.at!, code: row.code! };
 }
 
@@ -152,12 +157,13 @@ async function sendCall<T>(reserved: Call, { key, model, shape, instructions, in
   let raw: { packed: Buffer; bytes: number } | undefined;
   let result: { result: T } | null = null;
   let statusCode: number | null = null;
+  const isCheck = reserved.job === "check";
+  const request = buildRequest({ job: reserved.job as Job, model, schema: shape, instructions, input, mark: reserved.id, moreRoom });
   try {
-    const received = await postQuestion(key, buildRequest({ job: reserved.job as Job, model, schema: shape, instructions, input, mark: reserved.id, moreRoom }));
+    const received = await postQuestion(key, request, isCheck ? CHECK_MS : undefined);
     statusCode = received.httpStatus;
-    verdict = judge(received, model);
-    // The body of an error is no answer and may quote the question.
-    if (verdict.answer && (verdict.answer.content !== null || verdict.code === "model_refused")) raw = received;
+    verdict = judge(received, model, request.max_tokens);
+    if (verdict.evidence) raw = received;
     if (verdict.state === "done") {
       result = parseResult(verdict.answer!.content, schema);
       if (!result) verdict = { ...verdict, state: "failed", code: "wrong_shape", next: "again" };
@@ -167,7 +173,8 @@ async function sendCall<T>(reserved: Call, { key, model, shape, instructions, in
     verdict = !error.sent ? { state: "released", code: "not_sent", next: "wait" } : error.code === "no_answer" ? { state: "unknown", code: "outcome_unknown", next: "end" } : { state: "failed", code: error.code, next: "end" };
   }
   // Without a time from the provider: longer after every try, with a random part, so that not everybody comes back at once.
-  const waitMs = verdict.next === "wait" ? Math.min(Math.max(verdict.retryAfterMs ?? 1000 * 2 ** Math.min(reserved.attempt, 5) * (0.5 + Math.random()), 1000), LONGEST_RETRY_MS) : null;
+  // What a key or a model that is only being tried is told holds nobody else.
+  const waitMs = verdict.next === "wait" && !isCheck ? Math.min(Math.max(verdict.retryAfterMs ?? 1000 * 2 ** Math.min(reserved.attempt, 5) * (0.5 + Math.random()), 1000), LONGEST_RETRY_MS) : null;
   const call = await settle(reserved.id, { state: verdict.state, code: verdict.code, statusCode, retryAt: waitMs === null ? null : new Date(Date.now() + waitMs), durationMs: Date.now() - startedAt }, verdict, raw);
   return { call, verdict, result };
 }

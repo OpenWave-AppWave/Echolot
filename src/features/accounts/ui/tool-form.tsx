@@ -93,7 +93,7 @@ export function ToolForm({ tool, secret = true, save, done, cancel, children }: 
       </div>
       <FormMessage error={error?.own ? undefined : error?.text} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" pending={pending}>
+        <Button type="submit" pending={pending} pendingLabel={t("tools.saving")}>
           {t("tools.save")}
         </Button>
         {cancel(pending)}

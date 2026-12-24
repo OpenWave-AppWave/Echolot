@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getList } from "./http";
+import { LONGEST_ANSWER, LONGEST_QUESTION } from "./jobs";
 import type { Model } from "./request";
 
 /** Prices in US dollars per million tokens. */
@@ -9,30 +10,39 @@ export type ListedModel = Model & { name: string; priceIn: number; priceOut: num
 export const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
 const NEEDED = ["structured_outputs", "response_format", "max_tokens"];
 const FRESH_MS = 60 * 60_000;
+/** After a failed reading nobody asks again for this long, however often a page is opened. */
+const REST_MS = 60_000;
 
 const list = <T extends z.ZodType>(item: T) => z.object({ data: z.array(z.unknown()).transform((rows) => rows.flatMap((row) => item.safeParse(row).data ?? [])) });
 const price = z.coerce.number().nonnegative();
 const MODELS = list(z.object({ id: z.string().max(200), canonical_slug: z.string().max(200), name: z.string().max(200), expiration_date: z.string().nullish() }));
-const ENDPOINTS = list(z.object({ model_id: z.string(), supported_parameters: z.array(z.string()), pricing: z.object({ prompt: price, completion: price }) }));
+const ENDPOINTS = list(z.object({ model_id: z.string(), supported_parameters: z.array(z.string()), max_completion_tokens: z.number().nullish(), context_length: z.number().nullish(), pricing: z.object({ prompt: price, completion: price }) }));
 
 /** Kept in the memory of the process: it is no evidence, and a failed reading is not kept. */
 let last: { at: number; models: ListedModel[] } | null = null;
-export const forgetModels = () => void (last = null);
+let failedAt = 0;
+export const forgetModels = () => void ([last, failedAt] = [null, 0]);
 
 /** One reading at a time, however many pages ask. */
 let asking: Promise<ListedModel[] | null> | null = null;
 
-/** Models that answer in a strict schema at a provider that keeps nothing. Null when the lists cannot be read now. */
-export async function listModels(): Promise<ListedModel[] | null> {
-  if (last && Date.now() - last.at < FRESH_MS) return last.models;
-  return (asking ??= readModels().finally(() => (asking = null)));
+/**
+ * Models that answer in a strict schema at a provider that keeps nothing, with room for every job. Null when the lists
+ * cannot be read now. `now`: read again, for a decision that must not stand on an hour-old list.
+ */
+export async function listModels({ now = false } = {}): Promise<ListedModel[] | null> {
+  if (last && !now && Date.now() - last.at < FRESH_MS) return last.models;
+  if (!now && Date.now() - failedAt < REST_MS) return null;
+  const read = await (asking ??= readModels().finally(() => (asking = null)));
+  failedAt = read ? 0 : Date.now();
+  return read ?? (now ? (last?.models ?? null) : null);
 }
 
 async function readModels(): Promise<ListedModel[] | null> {
   try {
     const [all, private_] = await Promise.all([getList("models?supported_parameters=structured_outputs"), getList("endpoints/zdr")]);
     if (all.httpStatus !== 200 || private_.httpStatus !== 200) return null;
-    const usable = Map.groupBy(ENDPOINTS.parse(private_.json).data.filter(({ supported_parameters: known }) => NEEDED.every((one) => known.includes(one))), ({ model_id }) => model_id);
+    const usable = Map.groupBy(ENDPOINTS.parse(private_.json).data.filter((at) => NEEDED.every((one) => at.supported_parameters.includes(one)) && (at.max_completion_tokens ?? Infinity) >= LONGEST_ANSWER && (at.context_length ?? Infinity) >= LONGEST_QUESTION), ({ model_id }) => model_id);
     const models = MODELS.parse(all.json).data.flatMap((model) => {
       const at = usable.get(model.id);
       // Variants, "newest of" names and routers would let another model answer.

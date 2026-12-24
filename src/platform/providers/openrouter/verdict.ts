@@ -5,9 +5,10 @@ import type { Model } from "./request";
 
 /**
  * What a response means. `next`: `give` it on; `pause` everything until a person acts; `wait` and ask again; `again` once
- * more, for a cut answer with more room; `end` this question only.
+ * more, for a cut answer with more room; `end` this question only. `evidence`: the body is an answer, good or not, and is
+ * kept. An error is none and may quote the question.
  */
-export type Verdict = { state: ModelCallState; code: string | null; next: "give" | "pause" | "wait" | "again" | "end"; retryAfterMs?: number | null; answer?: Answered };
+export type Verdict = { state: ModelCallState; code: string | null; next: "give" | "pause" | "wait" | "again" | "end"; retryAfterMs?: number | null; answer?: Answered; evidence?: boolean };
 export type Answered = { content: string | null; id: string | null; model: string | null; provider: string | null; tokensIn: number | null; tokensOut: number | null; tokensReasoning: number | null; cost: number | null };
 
 const text = z.string().max(300).nullish().catch(null);
@@ -67,11 +68,12 @@ function retryAfter(header: string | undefined, now: number): number | null {
   return Number.isFinite(ms) && ms >= 0 ? ms : null;
 }
 
-export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus" | "headers" | "json">, asked: Model, now = Date.now()): Verdict {
+/** `room`: how many tokens the answer was allowed. */
+export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus" | "headers" | "json">, asked: Pick<Model, "id" | "canonical">, room: number, now = Date.now()): Verdict {
   const reply = REPLY.safeParse(json).data;
   const success = httpStatus >= 200 && httpStatus < 300;
   if (!success) return ofError(httpStatus, reply?.error?.metadata, headers, now);
-  if (!reply) return { state: "failed", code: "not_understood", next: "end" };
+  if (!reply) return { state: "failed", code: "not_understood", next: "end", evidence: json !== null };
   const [choice] = reply.choices ?? [];
   const { usage } = reply;
   const answer: Answered = {
@@ -84,7 +86,7 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
     tokensReasoning: usage?.completion_tokens_details?.reasoning_tokens ?? null,
     cost: usage?.cost ?? null,
   };
-  const failed = (code: string, next: Verdict["next"]): Verdict => ({ state: "failed", code, next, answer });
+  const failed = (code: string, next: Verdict["next"]): Verdict => ({ state: "failed", code, next, answer, evidence: true });
   const error = reply.error ?? choice?.error;
   if (error || choice?.finish_reason === "error") {
     const inside = ofError(error?.code ?? 0, error?.metadata, headers, now);
@@ -93,10 +95,11 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
   }
   if (!choice) return failed("not_understood", "end");
   if (answer.model !== asked.id && answer.model !== asked.canonical) return failed("model_changed", "pause");
-  if (choice.finish_reason === "length") return failed("answer_cut", "again");
+  // A model that spent all its room on reasoning may say that it simply stopped.
+  if (choice.finish_reason === "length" || (!answer.content && !choice.message?.refusal && (answer.tokensOut ?? 0) >= room)) return failed("answer_cut", "again");
   if (choice.message?.refusal) return failed("model_refused", "again");
   if (choice.finish_reason === "content_filter") return failed("content_blocked", "end");
-  return { state: "done", code: null, next: "give", answer };
+  return { state: "done", code: null, next: "give", answer, evidence: true };
 }
 
 /** The text as the demanded result, or null when it is not one. */

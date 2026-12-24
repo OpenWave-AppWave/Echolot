@@ -20,3 +20,5 @@ export const METRICS = {
 
 /** An amount as its provider charges it: a single call may cost a fraction of a cent. */
 export const usd = { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;
+/** An amount in words. What is too small for four digits is not shown as nothing. */
+export const money = (format: { number: (value: number, options: typeof usd) => string }, amount: number) => (amount > 0 && amount < 0.0001 ? `< ${format.number(0.0001, usd)}` : format.number(amount, usd));

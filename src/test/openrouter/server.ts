@@ -18,9 +18,12 @@ export type Reply = {
   error?: { code: number; metadata?: Record<string, unknown> };
   /** The text of the answer; an object is written as JSON. */
   content?: unknown;
+  /** No text at all. */
+  empty?: boolean;
   finish?: string;
   refusal?: string;
   model?: string;
+  tokensOut?: number;
   /** Null: the answer does not say what it cost. */
   cost?: number | null;
   /** The connection breaks after the request was taken, or it never answers. */
@@ -59,13 +62,14 @@ const COST = 0.00123;
 const all = ["max_tokens", "structured_outputs", "response_format"];
 function lists(canonical = MODEL.canonical) {
   const model = (id: string, name: string, more: object = {}) => ({ id, canonical_slug: id, name, expiration_date: null, supported_parameters: all, ...more });
-  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all) => ({ model_id, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
+  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all, max_completion_tokens: number | null = 64_000) => ({ model_id, max_completion_tokens, context_length: 200_000, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
   return {
     models: [
       model(MODEL.id, "Anthropic: Claude Sonnet 5.6", { canonical_slug: canonical }),
       model(SMALL.id, "Example: Reader Small"),
       model("example/reader-leaving", "Example: Reader Leaving", { expiration_date: "2027-01-31" }),
       model("example/keeps-data", "Example: Keeps Data"),
+      model("example/short-answers", "Example: Short Answers"),
       model("example/loose-shape", "Example: Loose Shape"),
       model("example/reader-small:free", "Example: Reader Small (free)"),
       model("openrouter/auto", "Auto Router"),
@@ -76,6 +80,7 @@ function lists(canonical = MODEL.canonical) {
       endpoint(MODEL.id, "0.000001", "0.00005", ["max_tokens", "reasoning"]),
       endpoint(SMALL.id, "0.0000001", "0.0000004"),
       endpoint("example/reader-leaving", "0.0000003", "0.0000012"),
+      endpoint("example/short-answers", "0.0000001", "0.0000001", all, 8000),
       endpoint("example/loose-shape", "0.0000001", "0.0000001", ["max_tokens", "response_format"]),
       endpoint("example/reader-small:free", "0", "0"),
       endpoint("openrouter/auto", "0", "0"),
@@ -124,10 +129,10 @@ export function fakeModels() {
     const about = {
       id: `gen-${randomUUID()}`,
       model: reply.model ?? (question.model === MODEL.id ? (behaviour.canonical ?? MODEL.canonical) : question.model),
-      usage: { prompt_tokens: 210, completion_tokens: 95, completion_tokens_details: { reasoning_tokens: 40 }, ...(reply.cost !== null && { cost: reply.cost ?? COST }) },
+      usage: { prompt_tokens: 210, completion_tokens: reply.tokensOut ?? 95, completion_tokens_details: { reasoning_tokens: 40 }, ...(reply.cost !== null && { cost: reply.cost ?? COST }) },
     };
     if (reply.error) return json({ ...about, error: { ...reply.error, message: "invented message" } }, 200, reply.headers);
-    const content = reply.refusal ? null : reply.content === undefined ? JSON.stringify(sample(question.response_format.json_schema.schema)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
+    const content = reply.refusal || reply.empty ? null : reply.content === undefined ? JSON.stringify(sample(question.response_format.json_schema.schema)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
     return json({ ...about, choices: [{ finish_reason: reply.finish ?? "stop", message: { role: "assistant", content, refusal: reply.refusal ?? null } }] });
   }
   return { handle, control, asked: () => asked, paths: () => paths };

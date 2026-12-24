@@ -54,12 +54,15 @@ export async function resumeDataforseo(by: SignedIn, seen: string): Promise<Resu
   return adminChange(by, { password: null }, (step) => resume(step, seen));
 }
 
+/** The other reasons are about the key or the account, whichever model was asked. */
+const ABOUT_MODEL = ["no_private_provider", "model_changed", "wrong_shape", "model_refused", "answer_cut", "request_refused", "content_blocked"];
+
 /**
  * `key` left out: the one in use stays, and so no password is asked. The free check of the key comes first, then one tiny
  * paid question to each model; only what passed is stored. `writing` null: the same model as for reading.
  */
 export async function saveOpenrouter(input: { key?: string; reading: string; writing: string | null }, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
-  const [now, listed] = await Promise.all([current(), listModels()]);
+  const [now, listed] = await Promise.all([current(), listModels({ now: true })]);
   const key = input.key ?? now.key;
   if (!key) return refused("not_connected");
   // While the list cannot be read, the models that are saved already may stay.
@@ -69,12 +72,12 @@ export async function saveOpenrouter(input: { key?: string; reading: string; wri
   };
   const reading = find(input.reading);
   const writing = input.writing === null || input.writing === input.reading ? null : find(input.writing);
-  if (!reading || writing === undefined) return refused(listed ? "model_unavailable" : "models_unreadable");
+  if (!reading || writing === undefined) return listed ? refused("model_unavailable", reading ? input.writing! : input.reading) : refused("models_unreadable");
   const checked = await checkKey(key, 15_000);
   if (!checked.ok) return refused(checked.code);
   for (const model of writing ? [reading, writing] : [reading]) {
     const tried = await checkModel(key, model);
-    if (!tried.ok) return refused(tried.code, model.id);
+    if (!tried.ok) return refused(tried.code, ABOUT_MODEL.includes(tried.code) ? model.id : undefined);
   }
   return adminChange(by, { password: input.key ? ownPassword : null }, async (step) => {
     await saveConnection(step, { key: input.key, reading, writing });
@@ -97,7 +100,7 @@ export async function resumeOpenrouter(by: SignedIn, seen: string): Promise<Resu
   const { key, reading, writing } = await current();
   if (!key) return refused("not_connected");
   if (!reading) return refused("model_not_chosen");
-  const [checked, listed] = await Promise.all([checkKey(key, 15_000), listModels()]);
+  const [checked, listed] = await Promise.all([checkKey(key, 15_000), listModels({ now: true })]);
   if (!checked.ok) return refused(checked.code);
   if (checked.left !== null && checked.left <= 0) return refused("key_limit");
   for (const model of [reading, writing]) {

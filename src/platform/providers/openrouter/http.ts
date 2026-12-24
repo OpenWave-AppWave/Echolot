@@ -14,7 +14,7 @@ export const ANSWER_MS = 150_000;
 
 const address = (path: string) => new URL(`/api/v1/${path}`, modelOrigin());
 
-export const postQuestion = (key: string, body: unknown) => exchange(address("chat/completions"), { method: "POST", authorization: `Bearer ${key}`, body, timeoutMs: ANSWER_MS, limits: ANSWER });
+export const postQuestion = (key: string, body: unknown, timeoutMs = ANSWER_MS) => exchange(address("chat/completions"), { method: "POST", authorization: `Bearer ${key}`, body, timeoutMs, limits: ANSWER });
 /** Free. */
 export const getKey = (key: string, timeoutMs: number) => exchange(address("key"), { authorization: `Bearer ${key}`, timeoutMs, limits: ANSWER });
 /** Free, and public, so the key stays here. */

@@ -1,6 +1,6 @@
 import { Panel } from "@/components/panel";
 import { type TimelineEntryProps, TimelineList } from "@/components/timeline-list";
-import { usd } from "@/lib/metrics";
+import { money } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import * as dataforseo from "@/platform/providers/dataforseo";
 import * as openrouter from "@/platform/providers/openrouter";
@@ -26,7 +26,7 @@ export async function BackgroundStrip({ id }: { id: string }) {
       {items.length ? <TimelineList label={t("runs.background")} items={items} /> : <p className="text-sm text-text-secondary">{t("runs.quiet")}</p>}
       {costs.map(({ tool, cost }) => cost && (
         <p key={tool} className="mt-3 text-xs text-muted-foreground">
-          {[t("runs.cost", { name: t(`tools.${tool}.name`), run: t(`runs.kinds.${last!.runKind}`), when: siteTime(cost.at, words), cost: cost.total === null ? t("tools.noData") : words.format.number(Number(cost.total), usd) }), !cost.complete && t("tools.incomplete")].filter(Boolean).join(" ")}
+          {[t("runs.cost", { name: t(`tools.${tool}.name`), run: t(`runs.kinds.${last!.runKind}`), when: siteTime(cost.at, words), cost: cost.total === null ? t("tools.noData") : money(words.format, Number(cost.total)) }), !cost.complete && t("tools.incomplete")].filter(Boolean).join(" ")}
         </p>
       ))}
     </Panel>

@@ -158,7 +158,7 @@ it("[K.1] a refused key or model, a member and a wrong own password store nothin
   const by = await signedIn(admin);
   expect(await saveOpenrouter(choice, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "not_connected" });
   expect(await saveOpenrouter({ key: "invented-wrong", ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "key_refused" });
-  expect(await saveOpenrouter({ key: FAKE_KEY, reading: "example/keeps-data", writing: null }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "model_unavailable" });
+  expect(await saveOpenrouter({ key: FAKE_KEY, reading: "example/keeps-data", writing: null }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "model_unavailable", model: "example/keeps-data" });
   // Nothing was paid so far.
   expect(models.asked).toEqual([]);
   models.control({ replies: [{ status: 503 }] });
@@ -203,10 +203,26 @@ it("[S.3] resuming the model checks the key, its limit and the name of the model
   expect(await resumed("key_limit")).toMatchObject({ detail: "key_limit" });
   models.control({ keyStatus: 401 });
   expect(await resumed("key_limit")).toMatchObject({ detail: "key_refused" });
+  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  expect(await resumed("key_limit")).toMatchObject({ detail: "model_changed", model: MODEL.id });
   models.control({});
   expect(await resumed("no_credits")).toEqual({ ok: false, error: "pause_changed" });
   expect((await openrouter.connection()).paused).toMatchObject({ code: "key_limit" });
   must(await resumed("key_limit"));
   expect((await openrouter.connection()).paused).toBeNull();
   expect(models.asked).toEqual([]);
+});
+
+it("[L.1] a model that another one answers for is not resumed but saved again, and then works under its new name", async () => {
+  const admin = await person("admin");
+  must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
+  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  await db.insert(providerError).values({ provider: "openrouter", code: "model_changed", pausedAt: new Date() });
+  expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_changed" });
+  must(await saveOpenrouter(choice, await signedIn(admin), ""));
+  expect(await openrouter.connection()).toMatchObject({ reading: { canonical: "anthropic/claude-sonnet-5.6-20270101" }, paused: null });
+  // One that left the list has to be replaced.
+  await db.update(appSetting).set({ value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) }).where(eq(appSetting.name, "openrouter"));
+  vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+  expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_unavailable", model: "example/left" });
 });

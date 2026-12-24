@@ -193,6 +193,10 @@ describe("errors", () => {
     expect((await pausedProviders()).map(({ provider, code }) => [provider, code])).toEqual([["model", "key_refused"]]);
     expect(await stepsOf(first.runId)).toMatchObject([{ status: "waiting", errorCode: "key_refused" }, { status: "done" }]);
     expect(await status(first.runId)).toBe("waiting");
+    // Once it goes on, the step is its own provider's again.
+    await db.delete(providerError);
+    await execute(first.runId, [step("read", ["a"], undefined, { provider: "answers" }), step("ask", ["a"], undefined, { provider: "answers" })]);
+    expect((await db.select({ provider: runStep.provider }).from(runStep).where(eq(runStep.runId, first.runId))).map(({ provider }) => provider)).toEqual(["answers", "answers"]);
     // A unit that fails is noted at the one that failed, also when the step names no provider.
     await execute(second.runId, [step("read", ["a"], async () => { throw new StepError("unit", "wrong_shape", "model"); })]);
     expect((await db.select().from(providerError)).map(({ provider }) => provider)).toEqual(["model"]);

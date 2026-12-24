@@ -153,7 +153,7 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await expect(model(page).getByRole("button", { name: "Change: OpenRouter" })).toBeFocused();
   await expect(model(page).getByText("Works.", { exact: true })).toBeVisible();
   await expect(model(page).getByText("$12.50")).toBeVisible();
-  await expect(model(page).getByText("Anthropic: Claude Sonnet 5.6. For a million tokens: $2.00 reading, $10.00 writing.")).toBeVisible();
+  await expect(model(page).getByText("Anthropic: Claude Sonnet 5.6. Per million tokens, up to $2.00 for reading and $10.00 for writing.")).toBeVisible();
   expect(await page.content()).not.toContain(KEY);
   await expect(page.getByRole("link", { name: "Go to the app" })).toBeVisible();
 
@@ -162,10 +162,10 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await model(page).getByLabel("Model for writing").click();
   await page.getByPlaceholder("Search models").fill("small");
   await expect(page.getByRole("option")).toHaveCount(1);
-  await expect(page.getByRole("option")).toContainText("$0.10 / $0.40");
+  await expect(page.getByRole("option")).toContainText("0.10 / $0.40");
   await page.keyboard.press("Enter");
   await model(page).getByRole("button", { name: "Check and save" }).click();
-  await expect(model(page).getByText(/^Example: Reader Small\. For a million tokens/)).toBeVisible();
+  await expect(model(page).getByText(/^Example: Reader Small\. Per million tokens/)).toBeVisible();
 
   await page.goto("/settings/tools");
   // Three tiny questions so far: one on the first saving, two on the second. A page view pays nothing.
@@ -186,7 +186,7 @@ test("[S.3] a used-up limit of the key: the page says what to do, and resuming a
   await controlModels({ left: 0 });
   sql("insert into provider_error (provider, code, at, paused_at) values ('openrouter', 'key_limit', now(), now())");
   await page.goto("/settings/tools");
-  await expect(model(page).getByText("The limit of the key is used up. Raise it at OpenRouter.")).toBeVisible();
+  await expect(model(page).getByText("Raise the limit of the key at OpenRouter.")).toBeVisible();
   await model(page).getByRole("button", { name: "Resume work: OpenRouter" }).click();
   await expect(toast(page, "Not resumed: the spending limit of the key is used up.")).toBeVisible();
   await controlModels({ left: null });
@@ -247,6 +247,26 @@ for (const locale of ["en-GB", "pl-PL"])
       await page.locator("#openrouter-own").press("Enter");
       await expect(page.locator("#openrouter-key")).toHaveCount(0);
       await look("works");
+      // Everything the model can say at once: no limit, one model that leaves, one that is gone.
+      await controlModels({ left: null });
+      const chosen = (reading: string | null, writing: string | null) => sql(`update app_setting set value = jsonb_set(jsonb_set(value::jsonb, '{reading}', '${reading ? JSON.stringify({ id: reading, canonical: reading, reasoning: false, expires: null }) : "null"}'), '{writing}', '${writing ? JSON.stringify({ id: writing, canonical: writing, reasoning: false, expires: null }) : "null"}')::text where name = 'openrouter'`);
+      chosen("example/reader-leaving", "example/keeps-data");
+      await look("leaving");
+      chosen(null, null);
+      await controlModels({ left: 0 });
+      await look("no-model");
+      const row = page.getByRole("region", { name: "OpenRouter", exact: true });
+      await row.getByRole("button", { name: /^(Change|Zmień): / }).click();
+      await row.locator("#openrouter-writing").click();
+      await expect(page.getByRole("option").nth(1)).toBeVisible();
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await wcagViolations(page), `open list at ${width} px`).toEqual([]);
+        await page.screenshot({ path: `e2e/results/tools/${locale}-${colorScheme}-${width}-open-list.png` });
+      }
+      await page.keyboard.press("Escape");
+      chosen("anthropic/claude-sonnet-5.6", null);
+      await controlModels({});
       const site = createSite(`e2e-no-cost-${randomBytes(4).toString("hex")}.example`);
       try {
         sql(`insert into provider_call (endpoint, mode, site_id, ask_key, shared, parameters, state, settled_at) values ('google_results', 'live', '${site}', 'u', false, '{}', 'unknown', now());
