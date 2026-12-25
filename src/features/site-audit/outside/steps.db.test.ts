@@ -118,7 +118,7 @@ it("[W4c] [F8.4] a connected Bing is not bought again, and an old copy there is 
   const [{ id: before }] = await db.insert(run).values({ siteId, kind: "drift", status: "done" }).returning();
   await db.insert(bingSource).values({ siteId, siteUrl: "https://kowalski.example/", sealedKey: "sealed", confirmedAt: ago(20) });
   await db.insert(bingPage).values({ siteId, pageId: offer.id, day: ago(1).toISOString().slice(0, 10), readAt: ago(1), discovered: ago(90), lastCrawl: ago(10), status: 200, rawResponseId });
-  await db.insert(siteProbe).values({ siteId, runId: before, pageId: offer.id, kind: "page", address: offer.address, statusCode: 200, facts: { page: { title: "Cennik 2019", amounts: [] } }, at: ago(9) });
+  await db.insert(siteProbe).values({ siteId, runId: before, pageId: offer.id, kind: "page", address: offer.address, statusCode: 200, facts: { page: { title: "Cennik 2019", amounts: [] } }, at: ago(8) });
   // The run itself sees that the title is another one now.
   await go(runId);
   expect([...(await rowsOf(runId)).keys()]).not.toContain("google bing");
