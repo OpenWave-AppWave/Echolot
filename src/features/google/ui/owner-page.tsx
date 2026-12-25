@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
@@ -6,21 +6,21 @@ import { AuthLayout } from "@/components/auth-layout";
 import { FormMessage } from "@/components/form-message";
 import { ToastProvider } from "@/components/toast";
 import { Badge } from "@/components/ui/badge";
+import { connectedByLink, findLink } from "@/platform/auth/connect-link";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { site } from "@/platform/db/schema";
+import { bingSource, site, siteSource } from "@/platform/db/schema";
 import { allow, clientIp } from "@/platform/net/rate-limit";
 import { googleConnection } from "@/platform/providers/google";
 import { brand } from "@/platform/shell/brand";
 import { stateOf } from "../access";
-import { connectedByLink, findLink } from "../owner-link";
 import { CheckButton, ChooseForm, FinishButton, GoogleWatch, SignInButton } from "./google-controls";
 import { AddressSteps, choosableOf, seesNothing } from "./google-parts";
 
 /**
- * The page of a connect link, for a person without an account: the address of the website, its two Google sources and the
- * ways to connect them. Drawing it changes nothing and asks Google nothing, as programs that preview links open it too.
+ * The page of a connect link, for a person without an account: the address of the website, its two Google sources, Bing
+ * and the ways to connect them. Drawing it changes nothing and asks Google nothing, as programs that preview links open it too.
  */
-export async function OwnerPage({ token, outcome }: { token: string; /** How a sign-in at Google ended, when it did not end well. */ outcome?: "denied" | "failed" }) {
+export async function OwnerPage({ token, bing, outcome }: { token: string; /** The part of Bing; `isNext`: Google has nothing left to connect. */ bing: (isNext: boolean) => ReactNode; /** How a sign-in at Google ended, when it did not end well. */ outcome?: "denied" | "failed" }) {
   const [t, format, headerList] = await Promise.all([getTranslations(), getFormatter(), headers()]);
   const link = allow(`link-open:${clientIp(headerList)}`, 200, 15 * 60_000) ? await withoutQueryValues(findLink(token)) : ({ state: "limited" } as const);
   // The same frame when the link has ended, so that the focus and the toast of the last step stay.
@@ -35,9 +35,10 @@ export async function OwnerPage({ token, outcome }: { token: string; /** How a s
   );
   if (link.state !== "open") return framed(t(`ownerLink.closed.${link.state}.title`), t(`ownerLink.closed.${link.state}.body`));
 
-  const [connection, all, [about]] = await Promise.all([
+  const [connection, all, [inBing], [about]] = await Promise.all([
     withoutQueryValues(googleConnection()),
     withoutQueryValues(stateOf(link.siteId)),
+    withoutQueryValues(db.select({ confirmedBy: bingSource.confirmedBy, confirmedAt: bingSource.confirmedAt }).from(bingSource).innerJoin(siteSource, and(eq(siteSource.siteId, bingSource.siteId), eq(siteSource.kind, "bing"), eq(siteSource.state, "connected"))).where(eq(bingSource.siteId, link.siteId))),
     withoutQueryValues(db.select({ host: site.host, basePath: site.basePath }).from(site).where(eq(site.id, link.siteId))),
   ]);
   // A sign-in of the team that waits for its choice, with what that account sees, is not for this page.
@@ -47,6 +48,8 @@ export async function OwnerPage({ token, outcome }: { token: string; /** How a s
   const nameOf = (kind: "gsc" | "ga4") => t(`runs.sources.${kind}`);
   const open = sources.filter(({ state }) => state !== "connected");
   const waiting = open.filter(({ row }) => !row?.property);
+  /** What the person may have no access to, and so finish without. */
+  const left = [...open.map(({ kind }) => nameOf(kind)), ...(inBing ? [] : [t("runs.sources.bing")])];
   const isFound = ({ row }: (typeof sources)[number]) => !!row?.facts.seen?.length;
   // What is found needs no address any more, only a confirmation.
   const byAddress = account ? open.filter((one) => !one.row?.grantId && !isFound(one)) : [];
@@ -105,9 +108,10 @@ export async function OwnerPage({ token, outcome }: { token: string; /** How a s
         </section>
       )}
       {!byAddress.length && !hasClient && open.some((one) => !isFound(one)) && <p className="text-sm">{t("ownerLink.noWay")}</p>}
-      {open.length === 1 && sources.some(({ row }) => !!row && connectedByLink(row, link.createdAt)) && (
+      {bing(!open.length)}
+      {left.length > 0 && [...sources.flatMap(({ state, row }) => (row && state === "connected" ? [row] : [])), ...(inBing ? [inBing] : [])].some((one) => connectedByLink(one, link.createdAt)) && (
         <section className="grid justify-items-start gap-2">
-          <p className="text-sm text-text-secondary">{t("ownerLink.finishHelp", { source: nameOf(open[0].kind) })}</p>
+          <p className="text-sm text-text-secondary">{t("ownerLink.finishHelp", { source: format.list(left, { type: "disjunction" }) })}</p>
           <FinishButton token={token} variant="secondary" label={t("ownerLink.finish")} />
         </section>
       )}

@@ -22,6 +22,8 @@ export const REGISTER_CODES = ["price_differs", "price_to_check", "data_price_di
 export const SYMPTOM_CODES = ["facts_old", "facts_invented", "absent_listings", "absent_prices", "absent_rankings", "only_home_cited", "bots_absent", "firm_confused"] as const;
 export type SymptomCode = (typeof SYMPTOM_CODES)[number];
 export const TOPIC_CODE = "question_unanswered";
+/** What Bing says of one page, read every day where Bing is connected. */
+export const BING_CODES = ["bing_page_unknown", "bing_page_refused"] as const;
 
 type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | CitationCode;
 /**
@@ -33,7 +35,7 @@ export const NO_TASK = [
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
-type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE;
+type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number];
 
 const TABLE: Record<TaskCode, Matter> = {
   // Stage 1
@@ -42,6 +44,8 @@ const TABLE: Record<TaskCode, Matter> = {
   cited_title_old: does("reindex", "page", 2, "s", "us", "technical", "F8", "next_measurement"),
   cited_gone: does("dead_address", "page", 2, "s", "developer", "technical", "F5", "page"),
   cited_unlisted: does("sitemap", "site", 2, "s", "developer", "technical", "F5", "sitemap"),
+  bing_page_unknown: does("bing_page", "page", 2, "s", "us", "technical", "F8", "next_measurement"),
+  bing_page_refused: does("bing_page", "page", 2, "s", "developer", "technical", "F8", "next_measurement"),
   // Stage 2
   phrases_low: does("phrases", "site", 3, "l", "us", "content", "F4", "next_measurement"),
   page_type_mismatch: does("page_type", "site", 2, "l", "us", "content", "F4", "next_measurement"),

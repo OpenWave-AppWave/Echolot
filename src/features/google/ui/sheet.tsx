@@ -6,7 +6,7 @@ import { enquiryMonths } from "../enquiries";
 import type { TrafficFigure } from "../metrics";
 import { analyticsTraffic, type Pair, type SearchTraffic, searchTraffic, sourceOf } from "../traffic";
 import { dayText, type Words } from "./figures";
-import { Rows } from "./rows";
+import { Rows } from "@/platform/shell/rows";
 
 export type About = { id: string; host: string; basePath: string; displayUrl: string; timeZone: string };
 

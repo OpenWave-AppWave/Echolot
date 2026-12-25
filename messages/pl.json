@@ -34,7 +34,8 @@
       "questions": "zbieranie pytań",
       "analysis": "czytanie odpowiedzi",
       "google": "dane z Google",
-      "positions": "pozycje w Google"
+      "positions": "pozycje w Google",
+      "bing": "dane z Bing"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -86,6 +87,7 @@
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
       "read_index": "Sprawdzanie stron w indeksie Google",
+      "read_bing": "Czytamy Bing",
       "read_positions": "Odczyt pozycji fraz w Google",
       "read_maps": "Odczyt pozycji fraz w Mapach Google",
       "join_topics": "Łączenie fraz z pytaniami",
@@ -208,7 +210,9 @@
       "no_place": "firma nie obsługuje klientów w jednym mieście, więc Map nie sprawdzamy",
       "no_listing": "nie znaleźliśmy wizytówki firmy",
       "already_read": "dziś już o te frazy pytaliśmy",
-      "unsure_listing": "nie wiemy, czy wizytówka z naszym telefonem albo z adresem w domenie strony jest nasza"
+      "unsure_listing": "nie wiemy, czy wizytówka z naszym telefonem albo z adresem w domenie strony jest nasza",
+      "bing_key_refused": "Bing odrzucił klucz",
+      "bing_no_access": "ten klucz nie może czytać tej strony w Bing"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -890,7 +894,11 @@
     "too_many_phrases": "Można śledzić najwyżej 200 fraz. Odznacz część z nich.",
     "no_phrases_chosen": "Wybierz co najmniej jedną frazę.",
     "phrase_is_core": "Tej frazy nie można wyłączyć: należy do listy, na której stoi punkt zero.",
-    "no_topic_chosen": "Najpierw wybierz pytanie."
+    "no_topic_chosen": "Najpierw wybierz pytanie.",
+    "bing_key_refused": "Bing nie przyjmuje tego klucza. Skopiuj go jeszcze raz: Ustawienia, Dostęp do interfejsu API.",
+    "bing_site_missing": "Tej strony nie ma na koncie Bing, z którego jest klucz. Dodaj ją w Bing Webmaster Tools, na przykład przez import z Google Search Console, i spróbuj ponownie.",
+    "bing_site_unverified": "Strona jest w Bing, ale nie jest jeszcze zweryfikowana. Zweryfikuj ją w Bing Webmaster Tools i spróbuj ponownie.",
+    "bing_failed": "Bing nie odpowiada. Spróbuj jeszcze raz."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1165,7 +1173,27 @@
     },
     "pages_indexed": {
       "name": "Badane podstrony w indeksie Google",
-      "what": "Badane podstrony, które ostatnia inspekcja adresu znalazła w indeksie."
+      "what": "Badane podstrony, które ostatnia inspekcja adresu znalazła w indeksie Google. Bing pomijamy: nie mówi tego o podstronie."
+    },
+    "bing_impressions": {
+      "name": "Wyświetlenia w Bing",
+      "what": "Ile razy Bing pokazał stronę na najczęstsze zapytania w czterech pełnych tygodniach. Prawdziwa liczba jest co najmniej taka."
+    },
+    "bing_clicks": {
+      "name": "Kliknięcia z Bing",
+      "what": "Kliknięcia z Bing dla najczęstszych zapytań w czterech pełnych tygodniach. Prawdziwa liczba jest co najmniej taka."
+    },
+    "bing_price_impressions": {
+      "name": "Wyświetlenia w Bing na zapytania o cenę",
+      "what": "To samo, ale tylko dla zapytań o cenę. Prawdziwa liczba jest co najmniej taka."
+    },
+    "bing_crawled": {
+      "name": "Podstrony odwiedzone przez Bing",
+      "what": "Podstrony, które robot Bing pobrał w ciągu 28 dni, według jego własnej liczby."
+    },
+    "bing_known": {
+      "name": "Podstrony, które liczy Bing",
+      "what": "Ile podstron tej strony Bing ma według siebie w indeksie. To jedna liczba i nie mówi nic o pojedynczej podstronie."
     },
     "sessions": {
       "name": "Wszystkie sesje",
@@ -2160,7 +2188,8 @@
       "checked": "Sprawdzone pytania",
       "bank": "Pytania w banku",
       "times": "Pomiary każdej podstrony",
-      "ahead": "Co ma tylko ta strona"
+      "ahead": "Co ma tylko ta strona",
+      "answered": "Kod odpowiedzi"
     },
     "yes": "jest",
     "no": "nie ma",
@@ -2976,7 +3005,9 @@
     "code": {
       "price_shown": "Cena na stronie oferty",
       "process_shown": "Przebieg usługi na stronie oferty",
-      "business_type": "Rodzaj działalności w profilu"
+      "business_type": "Rodzaj działalności w profilu",
+      "bing_page_unknown": "Bing nie zna adresu",
+      "bing_page_refused": "Bing dostał błąd od podstrony"
     },
     "gap": "Ten pomiar jest niepełny. Brakuje: {list}.",
     "gate": {
@@ -3042,7 +3073,8 @@
     "measured": "{tool}, {when}",
     "tool": {
       "page_text": "Tekst podstrony, DataForSEO",
-      "answers": "Odpowiedzi asystentów"
+      "answers": "Odpowiedzi asystentów",
+      "bing_url_info": "Bing Webmaster Tools"
     },
     "symptom": {
       "facts_old": "Asystenci podają nieaktualne fakty",
@@ -3149,6 +3181,12 @@
         "where": "Otwórz podstronę i sprawdź, czy pokazuje to, co jest prawdą dzisiaj.\nW Google Search Console wklej jej adres w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission.",
         "where_nextjs": "Odśwież tę trasę (revalidate), żeby serwer wysyłał dzisiejszą wersję, a potem wyczyść pamięć podręczną CDN.\nW Google Search Console wklej adres podstrony w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission.",
         "where_wordpress": "Wyczyść pamięć podręczną wtyczki, a potem CDN.\nW Google Search Console wklej adres podstrony w pole na górze i wybierz „Poproś o zaindeksowanie”.\nW Bing Webmaster Tools zgłoś ten sam adres w części URL Submission."
+      },
+      "bing_page": {
+        "title": "Otwórz podstronę dla Bing",
+        "why": "Część asystentów szuka przez Bing. Podstrony, której Bing nie zna albo nie mógł otworzyć, nie da się tam znaleźć.",
+        "what": "Upewnij się, że podstrona się otwiera, a potem zgłoś jej adres w Bing. Echolot codziennie pyta Bing o tę podstronę.",
+        "where": "Otwórz podstronę i sprawdź, czy odpowiada bez błędu.\nUpewnij się, że jej adres jest w mapie strony.\nW Bing Webmaster Tools wklej adres w części Inspekcja adresów URL i zobacz, co mówi Bing.\nZgłoś tam ten sam adres w części Przesyłanie adresów URL."
       },
       "dead_address": {
         "title": "Napraw adres, który się nie otwiera",
@@ -3564,6 +3602,7 @@
       "database": "szacunek z bazy DataForSEO",
       "stages": "pięć etapów",
       "search_console": "Google Search Console tej witryny",
+      "bing": "Bing Webmaster Tools tej strony",
       "analytics": "Google Analytics tej witryny",
       "customers": "odpowiedzi klientów wpisane przez członka zespołu"
     },
@@ -3965,6 +4004,90 @@
     "notRead": "Danych jeszcze nie odczytano.",
     "byOwner": "Połączone przez link dla właściciela strony ({property}). Sprawdź, czy to właściwa usługa."
   },
+  "bing": {
+    "title": "Bing Webmaster Tools",
+    "about": "Opcjonalnie, tylko odczyt. Część asystentów szuka przez Bing.",
+    "unknown": "Bing nie jest połączony: nie wiadomo, na jakie zapytania pokazuje stronę ani czy zna jej podstrony.",
+    "stopped": "Powód: {reason}. Echolot nic teraz nie czyta z Bing. Wklej nowy klucz.",
+    "dataUntil": "Odczytano. Ostatni tydzień z danymi zaczyna się {when}.",
+    "notRead": "Połączono. Danych jeszcze nie odczytano.",
+    "byOwner": "Połączono przez link dla właściciela strony.",
+    "site": "Strona w Bing",
+    "mismatch": "Strona odpowiada pod innym adresem (z www albo bez, http albo https), więc Bing nie podaje nic o jej podstronach. Dodaj w Bing właściwy adres i połącz ponownie.",
+    "quota": "Ile adresów można jeszcze zgłosić",
+    "quotaLeft": "Dzisiaj: {day, number}, w tym miesiącu: {month, number}. Tak podał Bing {when}.",
+    "askAdmin": "Klucz może wkleić tylko administrator. Poproś go albo wyślij właścicielowi strony link, który utworzysz niżej.",
+    "steps": "W <link>Bing Webmaster Tools</link> otwórz Ustawienia, Dostęp do interfejsu API i skopiuj klucz. Klucz otwiera wszystkie strony tego konta, a Echolot czyta tylko tę jedną.",
+    "import": "Strony nie ma jeszcze w Bing? Import z Google Search Console zajmuje tam minutę.",
+    "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko do odczytu danych tej strony.",
+    "key": "Klucz API z Bing",
+    "keyHelp": "Najpierw sprawdzamy go w Bing, potem zapisujemy zaszyfrowany. Nigdy więcej go nie pokażemy.",
+    "check": "Sprawdź i połącz",
+    "checking": "Sprawdzamy…",
+    "connect": "Połącz",
+    "connectedToast": "Bing jest połączony",
+    "pasteFirst": "Najpierw wklej klucz.",
+    "chooseFirst": "Wybierz adres z listy.",
+    "notChecked": "Nie udało się sprawdzić klucza w Bing: {reason}. Spróbuj ponownie.",
+    "otherAddress": "Bing ma tę stronę pod adresem, którego Echolot nie może sam wybrać. Bing liczy każdy adres osobno. Najlepiej dodaj w Bing adres, pod którym strona odpowiada.",
+    "which": "Adres w Bing",
+    "choose": "Wybierz adres",
+    "disconnect": "Odłącz",
+    "disconnectTitle": "Odłączyć Bing?",
+    "disconnectBody": "Echolot usunie klucz. Zebrane dane zostaną.",
+    "disconnected": "Bing został odłączony",
+    "noData": "brak danych",
+    "atLeast": "co najmniej {count, number}",
+    "noneInTop": "brak w najczęstszych zapytaniach",
+    "weeksOf": "Bing podał dane za {count, number} z {of, number} tygodni.",
+    "before": "4 tygodnie wcześniej: {value}.",
+    "fresh": "Tygodnie od {from} do tego, który zaczyna się {when}: to ostatni pełny tydzień z Bing. Bing liczy tygodniami, więc tych liczb nie dodajemy do liczb z Google.",
+    "noWeek": "Bing nie podał jeszcze żadnego pełnego tygodnia.",
+    "lost": "Echolot stracił dostęp do Bing.",
+    "keptUntil": "Ostatni odczytany tydzień zaczyna się {when}.",
+    "toConnect": "Połącz Bing",
+    "fix": "Sprawdź połączenie",
+    "impressions": "Wyświetlenia",
+    "clicks": "Kliknięcia",
+    "query": "Zapytanie",
+    "pageColumn": "Podstrona",
+    "figures": {
+      "bing_impressions": "Wyświetlenia w Bing",
+      "bing_clicks": "Kliknięcia z Bing",
+      "bing_price_impressions": "Zapytania o cenę",
+      "bing_crawled": "Odwiedzone przez Bing",
+      "bing_known": "Podstrony, które liczy Bing"
+    },
+    "topOnly": "Bing podaje tylko najczęstsze zapytania i podstrony każdego tygodnia. Dlatego każda suma to „co najmniej”, a zapytanie spoza listy ma brak danych, nie zero.",
+    "byWeek": "Wyświetlenia w Bing, tydzień po tygodniu",
+    "weekLabel": "Każdy słupek to tydzień, podpisany swoim pierwszym dniem. Suma to co najmniej tyle.",
+    "missing": "{count, plural, one {# tydzień pomiędzy nimi nie ma danych z Bing, więc go nie rysujemy.} few {# tygodnie pomiędzy nimi nie mają danych z Bing, więc ich nie rysujemy.} many {# tygodni pomiędzy nimi nie ma danych z Bing, więc ich nie rysujemy.} other {# tygodnia pomiędzy nimi nie ma danych z Bing, więc ich nie rysujemy.}}",
+    "queries": "Najczęstsze zapytania w Bing, 4 tygodnie",
+    "pages": "Najczęstsze podstrony w Bing, 4 tygodnie",
+    "noRows": "Bing nie podał żadnych wierszy za te tygodnie.",
+    "crawlErrors": "Błędy po drodze: {value}.",
+    "period": "{from} – {to}.",
+    "knownOn": "Jedna liczba dla całej strony, podana na dzień {when}. Bing nie mówi, które to podstrony.",
+    "weekFrom": "tydzień od {when}",
+    "page": {
+      "title": "Badane podstrony w Bing",
+      "about": "Czy Bing zna adres i kiedy na nim był. Tego, czy pokazuje podstronę, Bing nie mówi.",
+      "none": "Nie ma jeszcze badanej podstrony do sprawdzenia.",
+      "unknown": "Bing nie zna adresu.",
+      "unvisited": "Bing zna adres i jeszcze go nie odwiedził.",
+      "visited": "Bing był tu {when}, odpowiedź {code}.",
+      "read": "Odczyt: {when}.",
+      "connect": "Potrzebne Bing Webmaster Tools."
+    },
+    "sitemaps": "Map strony zgłoszonych w Bing nie czytamy: zobacz je w Bing Webmaster Tools, w części Mapy witryn.",
+    "sheet": {
+      "rows": "Z czego to policzono",
+      "value": "Liczba",
+      "day": "Dzień",
+      "week": "Tydzień",
+      "of": "Bing Webmaster Tools, strona {site}."
+    }
+  },
   "traffic": {
     "unit": {
       "impressions": "{count, plural, one {# wyświetlenie} few {# wyświetlenia} many {# wyświetleń} other {# wyświetlenia}}",
@@ -4106,9 +4229,9 @@
     }
   },
   "ownerLink": {
-    "pageTitle": "Połącz dane Google",
-    "title": "Połącz dane Google strony {address}",
-    "about": "Osoba, od której masz ten link, prosi o dostęp tylko do odczytu. W Google nic nie zmieniamy, a dostęp możesz tam w każdej chwili odebrać.",
+    "pageTitle": "Połącz dane Google i Bing",
+    "title": "Połącz dane strony {address}",
+    "about": "Osoba, od której masz ten link, prosi o dostęp tylko do odczytu. W Google i w Bing nic nie zmieniamy, a dostęp możesz tam w każdej chwili odebrać.",
     "until": "Link działa do {when}.",
     "connected": "Tu nie trzeba już nic robić.",
     "waits": "Jeszcze nie znaleziono.",
@@ -4143,7 +4266,7 @@
     },
     "panel": {
       "title": "Link dla właściciela strony",
-      "about": "Dla osoby, która ma dostęp do Google, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni.",
+      "about": "Dla osoby, która ma dostęp do Google albo Bing, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni.",
       "make": "Utwórz link",
       "once": "Skopiuj go teraz: pokazujemy go tylko raz. Wyślij go samodzielnie, aplikacja niczego nie wysyła.",
       "open": "Link działa do {when}. Utworzony przez: {name}.",

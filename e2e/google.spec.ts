@@ -91,8 +91,9 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await read(id);
   await page.reload();
   await expect(gsc(page)).toContainText(/Data until [A-Z]/);
+  // Bing is the third once the hourly look has given the site its row: optional, and not connected here.
   await page.goto(`/sites/${id}/data`);
-  await expect(page.getByText("Sources ready: 2 of 2")).toBeVisible();
+  await expect(page.getByText(/^Sources ready: 2 of [23]$/)).toBeVisible();
 
   await page.goto(`/sites/${id}/connect`);
   await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
@@ -359,7 +360,7 @@ test("@screen:owner [K.3] the owner of a website, without an account, adds the a
   await expect(owner.getByRole("heading", { level: 1 })).toHaveText("This link was withdrawn");
   expect(await owner.content()).not.toContain(host);
   await owner.goto(link);
-  await expect(owner.getByRole("heading", { level: 1 })).toHaveText(`Connect the Google data of ${host}`);
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText(`Connect the data of ${host}`);
   await expect(owner.getByLabel("Address to add in Search Console")).toHaveValue(ADDRESS);
   expect(await owner.content()).not.toContain(id);
   await expect(owner.getByTestId("owner-gsc")).toContainText("Last checked:");
@@ -374,6 +375,10 @@ test("@screen:owner [K.3] the owner of a website, without an account, adds the a
   await expect(owner.getByLabel("Address to add in Search Console")).toHaveCount(0);
   await owner.getByRole("button", { name: "Connect", exact: true }).focus();
   await owner.keyboard.press("Enter");
+  // Bing is left, and whoever does not have it finishes without.
+  await expect(owner.getByTestId("owner-ga4")).toContainText("Connected");
+  await expect(owner.getByText("No access to Bing? Finish without it.")).toBeVisible();
+  await owner.getByRole("button", { name: "Finish" }).click();
   await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
   await expect(owner.locator("#main")).toBeFocused();
   await owner.reload();
@@ -385,7 +390,7 @@ test("@screen:owner [K.3] the owner of a website, without an account, adds the a
   await page.reload();
   await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
   await expect(ga4(page)).toContainText("Connected");
-  await expect(ownerLink(page)).toHaveCount(0);
+  await expect(ownerLink(page)).toContainText("The last link was used on");
 });
 
 test("@screen:owner [K.3] the owner signs in with Google, tries another account and finishes with one source", async ({ page, browser }) => {

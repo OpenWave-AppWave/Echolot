@@ -12,4 +12,5 @@ process.env.GOOGLE_TEST_URL = "http://127.0.0.1:9";
 delete process.env.GOOGLE_SERVICE_ACCOUNT;
 delete process.env.GOOGLE_OAUTH_CLIENT_ID;
 delete process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+process.env.BING_TEST_URL = "http://127.0.0.1:9";
 process.env.ENCRYPTION_KEYS = `t1:${Buffer.from("database-tests-only-32-bytes-key").toString("base64")}`;

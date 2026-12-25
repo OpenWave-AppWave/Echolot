@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, bingCrawl, bingPage, bingRow, bingSource, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -58,6 +58,10 @@ async function fullSite(host: string) {
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
   const [grant] = await db.insert(googleGrant).values({ siteId, email: "owner@example.com", sealedToken: "sealed-token-of-the-test" }).returning();
+  await db.insert(bingSource).values({ siteId, siteUrl: `https://${host}/`, sealedKey: "sealed-key-of-the-test", confirmedAt: new Date() });
+  await db.insert(bingRow).values({ siteId, grain: "query", day: "2026-12-14", key: "naprawa", clicks: 1, impressions: 9 });
+  await db.insert(bingCrawl).values({ siteId, day: "2026-12-14", crawled: 3 });
+  await db.insert(bingPage).values({ siteId, pageId: address.id, day: "2026-12-14", readAt: new Date() });
   await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, dataProperty: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
   await db.insert(searchRow).values({ siteId, day: "2026-12-20", scope: "all", grain: "total", keys: [], clicks: 1, impressions: 2 });
@@ -125,7 +129,7 @@ it("the download holds every record of the site and none of another", async () =
   const text = await read(siteId);
   // What an access saw and could be chosen is not the site's data.
   expect(text).not.toContain("seen.example");
-  for (const secret of ["hash-of-the-test", "sealed-token-of-the-test"]) expect(text).not.toContain(secret);
+  for (const secret of ["hash-of-the-test", "sealed-token-of-the-test", "sealed-key-of-the-test"]) expect(text).not.toContain(secret);
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);

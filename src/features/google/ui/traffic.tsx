@@ -18,7 +18,7 @@ import type { TrafficFigure } from "../metrics";
 import { type AnalyticsTraffic, analyticsTraffic, type SearchTraffic, searchTraffic, sourceOf, type SourceView } from "../traffic";
 import { lastTest } from "../visit-test";
 import { Count, dayText, figureHref, FIGURES, type Words, words } from "./figures";
-import { Rows } from "./rows";
+import { Rows } from "@/platform/shell/rows";
 import { type About, Sheet } from "./sheet";
 import { EnquiryForm, TestButtons } from "./traffic-controls";
 

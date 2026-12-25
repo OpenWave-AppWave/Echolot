@@ -16,12 +16,12 @@ const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string
   { id: "google", source: "dataforseo", steps: ["read_market", "read_suggestions", "read_demand", "read_questions", "read_google", "read_position", "read_listing", "read_firms", "read_positions", "read_maps"], feeds: ["index", "choice"] },
   { id: "assistants", steps: ["test_ask", ...ASKS, "read_mentions"], feeds: ["choice", "citation"] },
   { id: "gsc", source: "gsc", steps: ["read_search", "read_index"], feeds: ["index"] },
-  { id: "bing", source: "bing", steps: [], feeds: ["index"] },
+  { id: "bing", source: "bing", steps: ["read_bing"], feeds: ["index"] },
   { id: "ga4", source: "ga4", steps: ["read_analytics"], feeds: ["effect"] },
   { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
 ];
 const WORK: { id: string; steps: string[] }[] = [
-  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions", "probe_site", "render_pages", "look_site", "read_google", "read_position", "snapshot_firms", "read_firms", "read_listing", "visit_cited", "read_content", "measure_pages", "take_pictures", "crawl_site", "read_search", "read_analytics", "read_index", "read_positions", "read_maps"] },
+  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions", "probe_site", "render_pages", "look_site", "read_google", "read_position", "snapshot_firms", "read_firms", "read_listing", "visit_cited", "read_content", "measure_pages", "take_pictures", "crawl_site", "read_search", "read_analytics", "read_index", "read_bing", "read_positions", "read_maps"] },
   { id: "check", steps: ["judge_access", "judge_outside", "judge_content", "judge_positions", "score_run"] },
   { id: "compare", steps: ["build_register", "propose_set", "read_answers", "type_sources", "type_hosts", "propose_cards", "find_answers", "join_topics"] },
   { id: "count", steps: ["test_count"] },
@@ -40,7 +40,7 @@ export function mapRows(rows: FlowRow[]): FlowMapRows {
   };
   const steps = rows.filter((row) => row.kind === "step");
   // Runs come newest first: what an older one left behind says nothing once a newer one did the same work.
-  // A reading of Google passes over a source that is not connected: that says nothing was done, so it is no row.
+  // A reading of Google or Bing passes over a source that is not connected: that says nothing was done, so it is no row.
   const stepsWith = (keys: string[]) => steps.filter(({ key, code }) => keys.includes(key) && !(code === "not_connected" && key.startsWith("read_"))).filter(({ key, runId, ended }, _, found) => !ended || runId === found.find((one) => one.key === key)!.runId);
   const sources = SOURCES.flatMap(({ id, source, steps: keys, feeds }) =>
     place<Step | Source>(id, [...rows.filter((row) => row.kind === "source").filter((row) => row.source === source), ...stepsWith(keys)]).map((placed) => ({ ...placed, feeds })),

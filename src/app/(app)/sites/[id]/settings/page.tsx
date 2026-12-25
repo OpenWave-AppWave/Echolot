@@ -1,3 +1,4 @@
+import { BingCard } from "@/features/bing";
 import { GoogleCard, OwnerLink, PanelSettings } from "@/features/google";
 import { SiteSettings } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
@@ -9,6 +10,7 @@ export default async function SiteSettingsPage({ params }: { params: Promise<{ i
   const data = (
     <>
       <GoogleCard siteId={id} admin={user.role === "admin"} />
+      <BingCard siteId={id} admin={user.role === "admin"} />
       <OwnerLink siteId={id} />
       <PanelSettings siteId={id} />
     </>

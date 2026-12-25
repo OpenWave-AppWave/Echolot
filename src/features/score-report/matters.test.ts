@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { AUDIT_CODES, CANDIDATE_CODES, CITATION_CODES, INDEX_CODES, UNDERSTANDING_CODES } from "@/features/site-audit/server";
-import { MATTERS, NO_TASK, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
+import { BING_CODES, MATTERS, NO_TASK, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 
 const CODES: string[] = [...INDEX_CODES, ...CANDIDATE_CODES, ...AUDIT_CODES, ...UNDERSTANDING_CODES, ...CITATION_CODES];
 
 it("[D.4] every check either gives a task or is named as one that never does", () => {
   for (const code of CODES) expect(Number(code in MATTERS) + Number((NO_TASK as readonly string[]).includes(code)), code).toBe(1);
-  for (const code of Object.keys(MATTERS)) expect([...CODES, ...REGISTER_CODES, ...SYMPTOM_CODES, TOPIC_CODE], code).toContain(code);
+  for (const code of Object.keys(MATTERS)) expect([...CODES, ...BING_CODES, ...REGISTER_CODES, ...SYMPTOM_CODES, TOPIC_CODE], code).toContain(code);
 });
 it("[W8b] every matter says who does it, how much it takes and gives, and how it is checked", () => {
   for (const [code, one] of Object.entries(MATTERS)) {

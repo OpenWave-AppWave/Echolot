@@ -156,7 +156,7 @@ it("[T.3] a question that no page answers is a task of its topic", () => {
 // The life of a task
 
 const stored = ({ matter, place, reasons }: Proposal, more: Partial<StoredTask> = {}): StoredTask => ({ id: "task-1", matter, place, reasons, state: "open", doneAt: null, ...more });
-const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, proposals: [], ...more });
+const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, bing: new Map(), proposals: [], ...more });
 
 describe("[D.5] a task between two runs", () => {
   it("a dismissed price stays dismissed when its service becomes known, and its row takes the service", () => {

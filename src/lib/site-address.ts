@@ -21,3 +21,19 @@ export function siteAddress(typed: string): SiteAddress | null {
   if (!/^(?:[a-z\d_-]+\.)+(?!\d+(?::|$))[a-z\d-]{2,}(?::\d+)?$/.test(host)) return null;
   return { host, basePath: url.pathname.replace(/\/+$/, "") };
 }
+
+const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+
+/**
+ * Whether an address prefix registered at a search engine holds the site, and how well: the smaller `rank` the better; null
+ * when it does not. A prefix holds one protocol and host only, so a www or http variant is offered with `matches` false and
+ * never proposed. `displayUrl`: where the website really answers.
+ */
+export function prefixFit(prefix: string, { host, basePath, displayUrl }: SiteAddress & { displayUrl: string }): { rank: number; matches: boolean } | null {
+  const url = URL.parse(prefix);
+  // A prefix narrower than the site would hide a part of it.
+  if (!url || !/^https?:$/.test(url.protocol) || bare(url.hostname) !== bare(host) || !`${basePath}/`.startsWith(url.pathname)) return null;
+  const home = new URL(displayUrl);
+  const matches = url.protocol === home.protocol && url.host === home.host;
+  return { rank: (matches ? 1000 : url.protocol === "https:" ? 2000 : 3000) - url.pathname.length, matches };
+}

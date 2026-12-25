@@ -3,10 +3,12 @@ import { isDeepStrictEqual } from "node:util";
 import { figure, reportOf, vacancies, wrongIn } from "@/features/answers/server";
 import { type Check, judgedRun } from "@/features/site-audit/server";
 import { isOwn } from "@/lib/own-address";
+import { type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
 import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision } from "@/platform/db/schema";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
-import { fateOf, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import type { BING_CODES } from "./matters";
+import { fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
 import { RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
 
@@ -15,6 +17,10 @@ import { bottleneckOf, scoreOf } from "./score";
 /** The register of facts belongs to the feature of the sites, which this one may not import: the worker passes it in. */
 export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
 
+/** A page Bing does not know, or was refused, as a finding: the answer of Bing is its proof. */
+const ofBing = ({ address, code, status, readAt, rawResponseId }: BingPage & { code: (typeof BING_CODES)[number] | null }): Finding[] =>
+  code ? [{ code, stage: 1, strength: "medium", receiver: "task", details: { routes: [address], ...(code === "bing_page_refused" && { answered: status }) }, evidence: "confirmed", tool: "bing_url_info", measuredAt: readAt, rawResponseId, confirmedBy: null }] : [];
+
 async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const [[about], [own]] = await Promise.all([
     db.select().from(site).where(eq(site.id, siteId)),
@@ -22,7 +28,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [report, register, pages, firms, stored, asked, [set], questions] = await Promise.all([
+  const [report, register, pages, firms, stored, asked, [set], questions, bing] = await Promise.all([
     // Every later result is compared with point zero, so a later reading does not move it.
     reportOf(siteId, runId, own.kind === "point_zero"),
     registerOf(siteId),
@@ -32,6 +38,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     db.select({ platform: runPlatform.platform }).from(runPlatform).where(and(eq(runPlatform.runId, runId), eq(runPlatform.state, "ready"))),
     own.questionSetId ? db.select().from(questionSet).where(eq(questionSet.id, own.questionSetId)) : [],
     own.questionSetId ? db.select().from(question).where(eq(question.questionSetId, own.questionSetId)) : [],
+    bingPagesOf(siteId),
   ]);
   const answers = report?.answers ?? [];
   // Members may have corrected a statement or the register since the run held them against the pages.
@@ -56,7 +63,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     if (now && now.state !== "wrong" && now.state !== "maybe") return [];
     return now && one.code === "answer_from_page" ? [{ ...one, details: { ...now.details, routes: now.routes }, evidence: now.state === "maybe" ? ("hypothesis" as const) : one.evidence }] : [one];
   });
-  const proposals = proposalsOf({ findings: [...found, ...register.findings], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
+  const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: ({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null }] : []));
+  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing)], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
   const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;
@@ -85,7 +93,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     isZero: own.kind === "point_zero",
     result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0 } },
     proposals,
-    now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, proposals },
+    now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
 }
 

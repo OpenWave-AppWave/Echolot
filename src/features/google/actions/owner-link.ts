@@ -1,18 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
+import { createLink, finishLink, revokeLink } from "@/platform/auth/connect-link";
 import { requireMember, signedIn } from "@/platform/auth/session";
+import { withLink } from "@/platform/auth/with-link";
 import { withoutQueryValues } from "@/platform/db/client";
 import { GOOGLE_KINDS } from "@/platform/db/schema";
-import { allow, clientIp } from "@/platform/net/rate-limit";
+import { allow } from "@/platform/net/rate-limit";
 import { checkSite, chooseProperty } from "../access";
 import { LINK_CONSENT_COOKIE, LINK_CONSENT_SECONDS, startLinkConsent } from "../oauth";
-import { createLink, findLink, finishLink, type OpenLink, revokeLink } from "../owner-link";
 
-const WINDOW = 15 * 60_000;
 const gone = { ok: false, error: "site_gone" } as const;
 const tooMany = { ok: false, error: "rate_limited" } as const;
 const choices = z.array(z.object({ kind: z.enum(GOOGLE_KINDS), property: z.string().min(1).max(2048) })).min(1).max(2);
@@ -35,19 +35,6 @@ export async function revokeLinkAction(siteId: string): Promise<Result> {
   await withoutQueryValues(revokeLink(siteId));
   revalidatePath(`/sites/${siteId}`, "layout");
   return { ok: true };
-}
-
-/**
- * For whoever holds an open link: the token is all they have, so each step asks about it. Tries are counted per
- * visitor before the token is looked at, and per link, as every step may ask Google. The page is drawn again whatever
- * happened, so a link that ended says so.
- */
-async function withLink<T extends object>(token: string, work: (link: OpenLink) => Promise<Result<T>>): Promise<Result<T>> {
-  if (!allow(`link-use:${clientIp(await headers())}`, 60, WINDOW)) return tooMany;
-  const link = await withoutQueryValues(findLink(token));
-  const result = link.state !== "open" ? ({ ok: false, error: "link_closed" } as const) : !allow(`link-calls:${link.id}`, 60, WINDOW) ? tooMany : await withoutQueryValues(work(link));
-  revalidatePath("/connect/[token]", "page");
-  return result;
 }
 
 /** Public: looks at Google for whoever holds an open link. */

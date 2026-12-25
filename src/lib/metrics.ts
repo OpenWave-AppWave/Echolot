@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "analytics" | "customers"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "bing" | "analytics" | "customers"; rhythm: "call" | "day" | "week" | "month" | "reading" | "cycle" | "change"; minimum?: number };
 export const METRICS = {
   // The traffic of the site's own pages in 28 days, read from the owner's Search Console and Analytics.
   google_impressions: { unit: "count", source: "search_console", rhythm: "day" },
@@ -11,8 +11,15 @@ export const METRICS = {
   google_ai_impressions: { unit: "count", source: "search_console", rhythm: "day" },
   price_impressions: { unit: "count", source: "search_console", rhythm: "day" },
   brand_impressions: { unit: "count", source: "search_console", rhythm: "day" },
-  /** Studied pages that the last inspection found in the index. */
+  /** Studied pages that the last inspection of Google found in its index. Bing is left out: it does not say this of a page. */
   pages_indexed: { unit: "count", source: "search_console", rhythm: "day" },
+  // Four whole weeks of Bing Webmaster Tools, at least: only the top queries of a week are given. Never added to Google.
+  bing_impressions: { unit: "count", source: "bing", rhythm: "week" },
+  bing_clicks: { unit: "count", source: "bing", rhythm: "week" },
+  bing_price_impressions: { unit: "count", source: "bing", rhythm: "week" },
+  /** Visits of its robot in 28 days, and how many pages Bing counts in its index: a figure of the whole website, not of a page. */
+  bing_crawled: { unit: "count", source: "bing", rhythm: "day" },
+  bing_known: { unit: "count", source: "bing", rhythm: "day" },
   sessions: { unit: "count", source: "analytics", rhythm: "day" },
   ai_sessions: { unit: "count", source: "analytics", rhythm: "day" },
   direct_sessions: { unit: "count", source: "analytics", rhythm: "day" },

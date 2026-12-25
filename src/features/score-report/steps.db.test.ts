@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { finding, run, runScore, site, task, taskDecision } from "@/platform/db/schema";
+import { bingPage, finding, page, run, runScore, site, task, taskDecision } from "@/platform/db/schema";
 import { markCorrected } from "@/platform/db/corrected";
 import { newSite } from "@/test/sites";
 import { freshen, rescore, scoreStep } from "./steps";
@@ -68,5 +68,31 @@ describe("[F1.G] the score of a run and its tasks", () => {
     expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
     await rescore(siteId, deps);
     expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
+  });
+
+  it("[F9.5] a page Bing does not know or could not open is one task, which leaves once Bing has it, and never moves the score", async () => {
+    const { siteId, runId } = await measured();
+    await rescore(siteId, deps);
+    const before = await scores(runId);
+    const [offer, contact, silent] = await db.insert(page).values(["/oferta", "/kontakt", "/cennik"].map((address) => ({ siteId, address, studied: true }))).returning();
+    const [at, proof] = [new Date(), crypto.randomUUID()];
+    const say = async (pageId: string, day: string, said: Partial<typeof bingPage.$inferInsert>) => void (await db.insert(bingPage).values({ siteId, pageId, day, readAt: at, ...said }));
+    await say(offer.id, "2026-12-20", {});
+    await say(contact.id, "2026-12-20", { discovered: at, lastCrawl: at, status: 404 });
+    const inBing = async () => (await tasks(siteId)).filter(({ matter }) => matter === "bing_page").sort((a, b) => a.place.localeCompare(b.place));
+    const read = async () => {
+      const store = await scoreStep([], deps).run("score", { siteId, runId: (await db.insert(run).values({ siteId, kind: "bing", status: "done" }).returning())[0].id, runStepId: proof, parameters: {}, signal: new AbortController().signal });
+      await db.transaction(async (tx) => void (await store!(tx)));
+    };
+    await read();
+    expect(await inBing()).toMatchObject([
+      { place: "/kontakt", pageId: contact.id, stage: 1, goneAt: null, reasons: [{ code: "bing_page_refused", details: { answered: 404 }, tool: "bing_url_info" }] },
+      { place: "/oferta", pageId: offer.id, reasons: [{ code: "bing_page_unknown" }] },
+    ]);
+    expect(silent.id).toBeTruthy();
+    await say(offer.id, "2026-12-21", { discovered: at });
+    await read();
+    expect((await inBing()).map(({ place, goneAt }) => [place, goneAt === null])).toEqual([["/kontakt", true], ["/oferta", false]]);
+    expect(await scores(runId)).toEqual(before);
   });
 });

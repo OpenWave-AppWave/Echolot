@@ -1,7 +1,7 @@
 import type { RunKind, RunStatus, SourceKind, StepStatus } from "@/platform/db/schema";
 
 /** Runs that go on by themselves, often: they are not what happens to a site, so the overview does not follow them. */
-export const ROUTINE: readonly RunKind[] = ["drift", "google", "positions"];
+export const ROUTINE: readonly RunKind[] = ["drift", "google", "bing", "positions"];
 
 /** The worker reports every 30 s; silent for longer than this, background work stands still. */
 export const SILENT_AFTER_MS = 2 * 60_000;

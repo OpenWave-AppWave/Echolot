@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { BING_FIGURES, BingTraffic } from "@/features/bing";
 import { Traffic, TRAFFIC_FIGURES } from "@/features/google";
 import { requireMember } from "@/platform/auth/session";
 
-const ASKED = z.object({ figure: z.enum(TRAFFIC_FIGURES).optional().catch(undefined), to: z.iso.date().optional().catch(undefined) });
+const ASKED = z.object({ figure: z.enum(TRAFFIC_FIGURES).optional().catch(undefined), bing: z.enum(BING_FIGURES).optional().catch(undefined), to: z.iso.date().optional().catch(undefined) });
 
 export default async function SiteTrafficPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  return <Traffic siteId={id} {...ASKED.parse(await searchParams)} />;
+  const search = await searchParams;
+  const { bing, ...google } = ASKED.parse({ ...search, bing: search.figure });
+  return (
+    <div className="grid grid-cols-1 min-w-0 gap-10">
+      <Traffic siteId={id} {...google} />
+      <BingTraffic siteId={id} figure={bing} />
+    </div>
+  );
 }

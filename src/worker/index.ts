@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
+import { planBing } from "@/features/bing/server";
 import { hourlyGoogle } from "@/features/google/server";
 import { planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
@@ -54,6 +55,11 @@ const POSITIONS = "positions";
 await boss.createQueue(POSITIONS);
 await boss.work(POSITIONS, async () => withoutQueryValues(planPositions()));
 await boss.schedule(POSITIONS, "5 * * * *");
+// The same for Bing, where it is connected.
+const BING = "bing";
+await boss.createQueue(BING);
+await boss.work(BING, async () => withoutQueryValues(planBing()));
+await boss.schedule(BING, "9 * * * *");
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).

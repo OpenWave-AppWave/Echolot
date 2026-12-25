@@ -6,13 +6,13 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { connectLink, googleGrant, googleSource, session, siteSource } from "@/platform/db/schema";
+import { bingSource, connectLink, googleGrant, googleSource, session, siteSource } from "@/platform/db/schema";
 import { ACCOUNTS, FAKE_CLIENT, startFakeGoogle, STUDIO } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
 import { checkSite, chooseProperty, disconnect, signedInAccount, skip, watchGoogle } from "./access";
 import { checkByLinkAction, chooseByLinkAction, createLinkAction, finishByLinkAction, revokeLinkAction, signInByLinkAction } from "./actions/owner-link";
 import { finishLinkConsent, LINK_CONSENT_COOKIE, startConsent } from "./oauth";
-import { findLink } from "./owner-link";
+import { findLink } from "@/platform/auth/connect-link";
 import { OwnerPage } from "./ui/owner-page";
 
 const web = vi.hoisted(() => ({ ip: "", member: null as { user: { id: string }; session: { id: string } } | null, cookies: new Map<string, string>() }));
@@ -81,9 +81,14 @@ const rows = async (siteId: string) => ({
 const links = (siteId: string) => db.select().from(connectLink).where(eq(connectLink.siteId, siteId)).orderBy(connectLink.createdAt);
 const gsc = (host: string) => [{ kind: "gsc", property: `sc-domain:${host}` }];
 async function html(token: string) {
-  const stream = await renderToReadableStream(createElement(NextIntlClientProvider, words as unknown as Parameters<typeof NextIntlClientProvider>[0], await OwnerPage({ token })));
+  const stream = await renderToReadableStream(createElement(NextIntlClientProvider, words as unknown as Parameters<typeof NextIntlClientProvider>[0], await OwnerPage({ token, bing: () => null })));
   await stream.allReady;
   return new Response(stream).text();
+}
+/** Bing is connected already: Google is all that is left to do. */
+async function withBing(siteId: string) {
+  await db.insert(bingSource).values({ siteId, siteUrl: "https://www.kowalski.example/", sealedKey: "sealed", confirmedAt: new Date(), confirmedBy: await newMember() });
+  await db.insert(siteSource).values({ siteId, kind: "bing", state: "connected" });
 }
 /** Goes to the fake consent screen, picks an account and comes back, as a browser without a session. */
 async function signIn(token: string, account: string) {
@@ -145,7 +150,7 @@ it("[K.3] a closed link asks Google nothing", async () => {
   expect(fake.asked.length).toBe(asked);
 });
 
-it("[K.3] the owner adds the address and connects both; the link is used up by that, not by opening it", async () => {
+it("[K.3] the owner adds the address and connects both; with Bing connected too the link is used up by that, not by opening it", async () => {
   const { id, host, access } = await site();
   // The team went on without the data meanwhile: its step does not come back before something is connected.
   await skip(id);
@@ -180,6 +185,10 @@ it("[K.3] the owner adds the address and connects both; the link is used up by t
   const { sources, states } = await rows(id);
   expect(states).toEqual({ gsc: "connected", ga4: "connected" });
   expect(sources).toMatchObject([{ property: "properties/111", confirmedBy: null }, { property: `sc-domain:${host}`, confirmedBy: null }]);
+  // Bing is still open for whoever has it; without it the person finishes.
+  expect((await findLink(token)).state).toBe("open");
+  await withBing(id);
+  expect(await checkByLinkAction(token)).toEqual({ ok: true });
   expect(await findLink(token)).toEqual({ state: "used" });
 });
 
@@ -230,6 +239,7 @@ it("[K.3] a sign-in of the team is neither shown to the owner nor used by them",
 it("[K.3] the owner signs in without a session; only what is the site's is kept of the account", async () => {
   vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", undefined);
   const { id, host, access } = await site();
+  await withBing(id);
   const { token } = await linkTo(id);
   fake.control({ accounts: { ...ACCOUNTS, "owner@example.com": { sites: [...access.sites, ...STUDIO.sites], properties: [...access.properties, ...STUDIO.properties] } } });
   const none = await signIn(token, "private@example.com");

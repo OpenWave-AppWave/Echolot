@@ -3,8 +3,9 @@ import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
+import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
-import { analyticsRow, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, bingCrawl, bingPage, bingRow, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -58,6 +59,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
     ["pageInspections", pageInspection, eq(pageInspection.siteId, id)],
     ["enquiryCounts", enquiryCount, eq(enquiryCount.siteId, id)],
+    ["bingRows", bingRow, eq(bingRow.siteId, id)],
+    ["bingCrawl", bingCrawl, eq(bingCrawl.siteId, id)],
+    ["bingPages", bingPage, eq(bingPage.siteId, id)],
     ["panelConfirmations", panelConfirmation, eq(panelConfirmation.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
@@ -75,6 +79,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   yield `,"googleSources":${JSON.stringify(sources)}`;
   yield `,"connectionTests":${JSON.stringify(held("ga4") ? await all(connectionTest, eq(connectionTest.siteId, id)) : [])}`;
   yield `,"googleAccounts":${JSON.stringify(await db.select(grant).from(googleGrant).where(eq(googleGrant.siteId, id)))}`;
+  const bing = await bingSourceOf(id);
+  yield `,"bingSources":${JSON.stringify(bing ? [bing] : [])}`;
   const link = { id: connectLink.id, siteId: connectLink.siteId, createdBy: connectLink.createdBy, createdAt: connectLink.createdAt, expiresAt: connectLink.expiresAt, usedAt: connectLink.usedAt, revokedAt: connectLink.revokedAt };
   yield `,"connectLinks":${JSON.stringify(await db.select(link).from(connectLink).where(eq(connectLink.siteId, id)))}`;
   // Months of search rows are too many to hold at once: one day at a time.
@@ -98,8 +104,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   }
   yield '],"rawAnswers":[';
   // One at a time: a single one may take many megabytes.
-  // Of Google only the answers of the property that is chosen now (or was until it was disconnected): others are not the site's.
-  const current = new Map(sources.map(({ kind, property, dataProperty }) => [kind, property ?? dataProperty]));
+  // Of Google and Bing only the answers of the property that is chosen now (or was until it was disconnected): others are not the site's.
+  const current = new Map<string, string | null | undefined>([...sources.map(({ kind, property, dataProperty }) => [kind, property ?? dataProperty] as const), ["bing", bing?.siteUrl]]);
   const kept = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt, about: rawResponse.about }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
   const answers = kept.filter(({ about }) => !about || current.get(about.source) === about.property);
   let first = true;
