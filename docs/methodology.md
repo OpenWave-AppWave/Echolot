@@ -267,6 +267,48 @@ The report says only what each maker documents about its own product (checked on
 
 What holds for an API or a plan for companies is not taken as true of the consumer app.
 
+## Data from Google
+
+A property may be wider than the website, such as a whole domain. Every report is asked for the pages of the site only:
+its host, with and without "www.", and its path where it has one. A figure covers 28 days; until the stored data has all
+of them, the screen says how many there are instead. One report keeps at most 50,000 rows a month, and a cut is said.
+
+Search Console and Google Analytics are read through their APIs, read only: up to 16 months at the first reading, then
+every morning. A figure is shown with its unit, the 28 days before it and the day the data reach. Where Google gave
+nothing, the screen says "no data"; a day without data is not drawn. Raw answers are kept.
+
+**Search Console** counts days in Pacific time; the newest day read is final data. Impressions in AI Overviews and AI Mode
+are part of all impressions and are read from 18 May 2026, when Google began to report them. A day Google has data for
+and no AI row is "no impressions". Google leaves rare and private queries out of the query reports, so sums by query are
+lower than the totals. A query is about price when it has a word such as "cena", "cennik", "koszt", "price" or "cost"; it
+is about the firm when it holds the firm's name or one of its other spellings.
+
+Impressions are counted per page, because the report is filtered by page: two pages of the site in one result are two.
+Rare queries are withheld, so none found means that Google reported none.
+
+**Analytics** counts days in the property's time zone and is read up to two days back. A session is from an AI assistant
+when its source matches this expression:
+
+```text
+.*(chatgpt\.com|chat\.openai\.com|perplexity|gemini\.google\.com|claude\.ai|copilot\.microsoft\.com|chat\.deepseek\.com|grok\.com|you\.com|phind\.com).*
+```
+
+The count is a lower bound: a visitor who declines cookies is not counted, and an assistant's app may not say where a
+visit came from. An enquiry is one of the property's key events in a visit from a search engine (medium "organic") or an
+AI assistant. A property without key events has no enquiry figure.
+
+**Index.** The studied pages are inspected once a day. Only a verdict of Google that says a page is not held marks it,
+with a link to Search Console where indexing can be requested; no verdict is "not checked". An inspection older than
+seven days raises no alert. Logs of the server are not connected, so visits of bots are not read.
+
+**The test visit** is a person's own visit from an answer of ChatGPT. The first session from ChatGPT after the test
+started is taken for it, though it may be another person's. It is looked for during 48 hours and, once found, taken out
+of every count. **Two figures of enquiries** stand side by side and are never added: what Analytics counted in
+a month and how many customers told the firm that an assistant named it.
+
+**Before and after.** The report of point zero shows the 28 days before its measurement, held against the 28 days before
+those. Each source counts its own days. It was read apart from the run and changes no score.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { GoogleKind } from "@/platform/db/schema";
 import { reasonText } from "@/platform/providers/reasons";
-import { focusContent, settle } from "@/lib/settle";
+import { focusContent, focusIfLost, settle } from "@/lib/settle";
 import { Confirm } from "@/platform/shell/confirm";
 import { changeGoogleAction, checkGoogleAction, chooseGoogleAction, signInGoogleAction } from "../actions/connect";
 
@@ -57,7 +57,7 @@ function Act({ run, label, working, done, question, name, variant, size = "sm" }
   // The button, or the question with it, may go away with what it did; one that stays keeps the focus.
   useEffect(
     () => () => {
-      if (pressed.current) setTimeout(() => document.activeElement === document.body && focusContent());
+      if (pressed.current) focusIfLost();
     },
     [],
   );

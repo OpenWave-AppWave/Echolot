@@ -1,3 +1,4 @@
+import { isHeld } from "@/platform/db/google-schema";
 import { and, eq, gt, inArray, notInArray } from "drizzle-orm";
 import type { Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
@@ -5,6 +6,7 @@ import { type GoogleCandidate, type GoogleFacts, type GoogleKind, GOOGLE_KINDS, 
 import { GoogleError, listProperties, listSites, oauthClient, readProperty, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
 import { type Address, gscFit, measures } from "./match";
+import { planRead } from "./plan";
 
 /** The dates of Search Console are Pacific, whatever the site's zone is. */
 const GSC_ZONE = "America/Los_Angeles";
@@ -31,7 +33,7 @@ const codeOf = (error: unknown) => {
   throw error;
 };
 
-async function tokenOf(siteId: string, grantId: string | null) {
+export async function tokenOf(siteId: string, grantId: string | null) {
   if (!grantId) {
     const account = await serviceAccount();
     if (!account) throw new GoogleError("not_connected");
@@ -89,6 +91,7 @@ async function siteOf(siteId: string) {
   return found ?? null;
 }
 
+
 export async function stateOf(siteId: string) {
   const [sources, states, grants] = await Promise.all([
     db.select().from(googleSource).where(eq(googleSource.siteId, siteId)),
@@ -116,6 +119,8 @@ async function write(siteId: string, kind: GoogleKind, change: (row: typeof goog
     const [status] = await tx.select().from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, kind)));
     const next = change(row, status?.state ?? "not_connected");
     if (!next) return false;
+    // What can be read now is read now: a source that was not connected, or lost its access, has a gap.
+    if (next.state === "connected" && status?.state !== "connected") await planRead(tx, siteId, new Date());
     if (next.source) await tx.update(googleSource).set(next.source).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind)));
     const values = { state: next.state ?? status?.state ?? "not_connected", lastErrorCode: next.code === undefined ? (status?.lastErrorCode ?? null) : next.code };
     await tx.insert(siteSource).values({ siteId, kind, ...values }).onConflictDoUpdate({ target: [siteSource.siteId, siteSource.kind], set: values });
@@ -310,3 +315,5 @@ export async function signedInAccount(siteId: string, account: { email: string; 
   }
   await pruneGrants(siteId);
 }
+
+export { isHeld };

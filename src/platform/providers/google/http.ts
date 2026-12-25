@@ -9,6 +9,8 @@ const HOSTS = {
   consent: "https://accounts.google.com",
   webmasters: "https://www.googleapis.com",
   admin: "https://analyticsadmin.googleapis.com",
+  analytics: "https://analyticsdata.googleapis.com",
+  inspection: "https://searchconsole.googleapis.com",
 };
 /** What a service account signs its request for, whichever address answers in a test. */
 export const TOKEN_AUDIENCE = `${HOSTS.token}/token`;
@@ -17,6 +19,7 @@ export const SCOPES = { gsc: "https://www.googleapis.com/auth/webmasters.readonl
 const MB = 1024 * 1024;
 const LIMITS: Limits = { received: 5 * MB, unpacked: 20 * MB };
 const TIMEOUT = 15_000;
+const REPORT_TIMEOUT = 60_000;
 
 const address = (host: keyof typeof HOSTS, path: string) => {
   const test = testGoogleUrl();
@@ -40,7 +43,7 @@ async function ask(url: URL, options: Partial<Parameters<typeof exchange>[1]>) {
   try {
     return await exchange(url, { timeoutMs: TIMEOUT, limits: LIMITS, ...options });
   } catch (error) {
-    if (error instanceof TransportError) throw new GoogleError(error.code === "not_sent" ? "not_sent" : "no_answer");
+    if (error instanceof TransportError) throw new GoogleError(error.code === "not_sent" || error.code === "too_large" ? error.code : "no_answer");
     throw error;
   }
 }
@@ -57,10 +60,11 @@ export async function postToken(form: Record<string, string>): Promise<unknown> 
   throw new GoogleError(unwell(httpStatus) ?? "not_understood");
 }
 
-/** A free read with an access token. */
-export async function get(host: "webmasters" | "admin", path: string, token: string): Promise<unknown> {
-  const { httpStatus, json } = await ask(address(host, path), { authorization: `Bearer ${token}` });
-  if (httpStatus === 200) return json;
+/** What Google answered, parsed, and whole and packed as it is kept. */
+export type Answer = { json: unknown; raw: { packed: Buffer; bytes: number } };
+
+function answered({ httpStatus, json, packed, bytes }: Awaited<ReturnType<typeof ask>>): Answer {
+  if (httpStatus === 200) return { json, raw: { packed, bytes } };
   const text = JSON.stringify(json ?? "");
   // Google says 403 for three different things: the API is off in the project, too many questions, no access.
   if (httpStatus === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used/.test(text)) throw new GoogleError("google_api_off");
@@ -68,3 +72,9 @@ export async function get(host: "webmasters" | "admin", path: string, token: str
   if (httpStatus === 401 || httpStatus === 403) throw new GoogleError("google_no_access");
   throw new GoogleError(unwell(httpStatus) ?? "not_understood");
 }
+
+/** A free read with an access token. */
+export const get = async (host: "webmasters" | "admin", path: string, token: string) => answered(await ask(address(host, path), { authorization: `Bearer ${token}` }));
+
+/** A report: a read that Google takes its question for as a body. Only the three reports of `query`'s callers. */
+export const query = async (host: "webmasters" | "analytics" | "inspection", path: string, token: string, body: object) => answered(await ask(address(host, path), { method: "POST", authorization: `Bearer ${token}`, body, timeoutMs: REPORT_TIMEOUT }));

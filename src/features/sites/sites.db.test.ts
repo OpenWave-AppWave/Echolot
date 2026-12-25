@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -56,12 +56,19 @@ async function fullSite(host: string) {
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
   const [grant] = await db.insert(googleGrant).values({ siteId, email: "owner@example.com", sealedToken: "sealed-token-of-the-test" }).returning();
-  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
+  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, dataProperty: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
+  await db.insert(searchRow).values({ siteId, day: "2026-12-20", scope: "all", grain: "total", keys: [], clicks: 1, impressions: 2 });
+  await db.insert(analyticsRow).values({ siteId, day: "2026-12-20", report: "all", sessions: 1 });
+  await db.insert(pageInspection).values({ siteId, pageId: address.id, day: "2026-12-20", verdict: "PASS" });
+  await db.insert(connectionTest).values({ siteId, status: "pending" });
+  await db.insert(enquiryCount).values({ siteId, month: "2026-11-01", count: 1 });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
   const [raw] = await db.insert(rawResponse).values({ siteId, body: gzipSync(`{"of":"${host}"}`), bytes: 20 }).returning();
+  // Of Google: an answer of the chosen property is the site's, one of a property chosen before is not.
+  await db.insert(rawResponse).values([`sc-domain:${host}`, "sc-domain:previous.example"].map((property) => ({ siteId, body: gzipSync(`{"rows":"of ${property}"}`), bytes: 20, about: { source: "gsc" as const, property, report: "all:total" } })));
   await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "k", shared: true, parameters: {}, state: "done", cost: "0.0012", rawResponseId: raw.id, readAt: new Date(), settledAt: new Date() });
   await db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", modelReturned: "example/m", siteId, askKey: "k", state: "done", cost: "0.001", rawResponseId: raw.id, settledAt: new Date() });
   const [reading] = await db.insert(pageReading).values({ siteId, runId: started.runId, pageId: address.id, address: "/", how: "html", at: new Date(), rawResponseId: raw.id }).returning();
@@ -119,10 +126,14 @@ it("the download holds every record of the site and none of another", async () =
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);
   const lists = Object.entries(file).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1]));
   expect(lists).toHaveLength(Object.keys(counts).length);
-  expect(lists.map(([, list]) => list.length).sort()).toEqual(Object.values(counts).sort());
+  // One raw answer is of a property chosen before, and stays out.
+  expect(lists.map(([, list]) => list.length).sort()).toEqual(Object.values({ ...counts, raw_response: counts.raw_response - 1 }).sort());
   expect(text).not.toContain(other.siteId);
-  expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }]);
+  expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }, { body: '{"rows":"of sc-domain:export.example"}', about: { property: "sc-domain:export.example" } }]);
   expect(await read(randomUUID())).toBe("");
+  // Stored rows of a property chosen before, which no reading has started over yet, stay out as well.
+  await db.update(googleSource).set({ property: "sc-domain:another.example" }).where(eq(googleSource.siteId, siteId));
+  expect(JSON.parse(await read(siteId))).toMatchObject({ searchRows: [] });
 });
 
 it("an admin who types the address removes the site with everything, its jobs too; nobody else and nothing less does", async () => {

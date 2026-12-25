@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
+import { TRAFFIC_FIGURES } from "@/features/google/metrics";
 import { METRICS } from "@/lib/metrics";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
@@ -38,6 +39,13 @@ it("[M.1] every figure of the answers is registered with its unit, source and rh
   expect(figures.length).toBeGreaterThan(8);
   for (const name of [...figures, "domain_answers", "domain_named", "own_found", "answers_noise", "database_mentions", "question_ours", "others_cited", "page_cited", "page_found", "page_in_google"]) expect(METRICS).toHaveProperty(name);
   for (const metric of Object.values(METRICS)) expect(metric).toMatchObject({ unit: expect.any(String), source: expect.any(String), rhythm: expect.any(String) });
+});
+
+it("[M.1] every figure of the traffic tab is registered", () => {
+  for (const name of TRAFFIC_FIGURES) expect(METRICS).toHaveProperty(name);
+  const screens = ["traffic", "before"].map((file) => readFileSync(`src/features/google/ui/${file}.tsx`, "utf8")).join("");
+  // Every figure that is drawn says which one it is, so that it can be asked what it means.
+  expect(screens.match(/<Count /g)!.length).toBe(screens.match(/<Count metric="/g)!.length);
 });
 
 it("[M.3] every unit and source a figure can have is said in words", () => {

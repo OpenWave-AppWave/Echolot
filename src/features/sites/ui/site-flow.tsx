@@ -29,7 +29,7 @@ export async function SiteFlow({ id }: { id: string }) {
     const steps = rows.filter((row) => row.kind === "step").filter(({ state, code }) => state !== "done" || !code);
     return steps.length > 1 && steps.every((step) => step.total !== null) ? t("runs.map.count", { done: steps.reduce((sum, { done }) => sum + done, 0), total: steps.reduce((sum, step) => sum + step.total!, 0) }) : null;
   };
-  const count = (row: FlowRow) => (row.kind === "step" && row.total !== null ? t("runs.map.count", { done: row.done, total: row.total }) : row.kind === "source" && row.at ? t("runs.map.dataUntil", { when: siteTime(row.at, words) }) : t(`runs.states.${row.state}`));
+  const count = (row: FlowRow) => (row.kind === "step" && row.total !== null ? t("runs.map.count", { done: row.done, total: row.total }) : row.kind === "source" && row.at ? t(row.source === "gsc" || row.source === "ga4" ? "runs.map.readAt" : "runs.map.dataUntil", { when: siteTime(row.at, words) }) : t(`runs.states.${row.state}`));
   /** Connected, and nothing has come from it: not ready, whatever its access says. */
   const isEmpty = (row: FlowRow) => row.kind === "source" && row.state === "done" && !row.at;
   const sources: View["sources"]["rows"] = map.sources.map(({ id: source, row, all, feeds }) => {

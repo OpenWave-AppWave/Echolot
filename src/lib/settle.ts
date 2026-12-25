@@ -14,3 +14,8 @@ export const settle =
 
 /** When what had the focus is gone, the keyboard goes on from the page's content, not from its very start. */
 export const focusContent = () => document.getElementById("main")?.focus({ preventScroll: true });
+
+/** The same for a step that may take its own button away: one that stays keeps the focus. */
+export const focusIfLost = () => {
+  setTimeout(() => document.activeElement === document.body && focusContent());
+};

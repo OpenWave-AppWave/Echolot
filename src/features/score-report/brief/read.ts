@@ -6,7 +6,7 @@ import { site } from "@/platform/db/schema";
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { notCheckedOf } from "../not-checked";
-import { connectedSources, plannedTasks, pointZeroOf, scoredRun } from "../read";
+import { connectedSources, plannedTasks, pointZeroOf, readSources, scoredRun } from "../read";
 import { briefOf, type Words } from "./brief";
 import type { BriefData, BriefDeps } from "./data";
 
@@ -14,7 +14,7 @@ import type { BriefData, BriefDeps } from "./data";
 export async function briefData(siteId: string, runId: string, { openDisagreements, ...sites }: BriefDeps, today = new Date()): Promise<BriefData | null> {
   const zero = await pointZeroOf(siteId, runId);
   if (!zero || (zero.status !== "done" && zero.status !== "partial")) return null;
-  const [[about], register, disagreements, tasks, scored, analysis, connected] = await Promise.all([
+  const [[about], register, disagreements, tasks, scored, analysis, connected, read] = await Promise.all([
     db.select().from(site).where(and(eq(site.id, siteId))),
     registerFor(siteId, sites),
     openDisagreements(siteId),
@@ -22,6 +22,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     scoredRun(siteId, runId),
     analysisOf(siteId, runId),
     connectedSources(siteId),
+    readSources(siteId, zero.at),
   ]);
   if (!about) return null;
   const [{ judged }, done] = await Promise.all([judgedRun(siteId, runId, scored?.businessType ?? about.businessType), doneOf(siteId, zero, disagreements === null ? null : register, today)]);
@@ -40,7 +41,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     scored,
     access: judged.access?.checks ?? null,
     competitors: (analysis?.report.us.rivals ?? []).filter(({ id }) => cited.has(id)).map(({ name, host: at }) => ({ name, host: at })),
-    gaps: { ...notCheckedOf({ scored, platforms: analysis?.measured.platforms ?? [], answers, connected }), isAsked: !!analysis },
+    gaps: { ...notCheckedOf({ scored, platforms: analysis?.measured.platforms ?? [], answers, connected, read }), isAsked: !!analysis },
     done,
   };
 }

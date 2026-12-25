@@ -53,8 +53,9 @@ it("[K.1] nothing outside its door calls Google or reaches past the door, and th
   expect(inside.filter(({ text }) => /https:\/\/[\w.]*(googleapis|accounts\.google)/.test(text.replaceAll("https://www.googleapis.com/auth/", ""))).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
   const all = inside.map(({ text }) => text).join("\n");
   expect([...all.matchAll(/googleapis\.com\/auth\/([\w.]+)/g)].map(([, scope]) => scope).sort()).toEqual(["analytics.readonly", "webmasters.readonly"]);
-  // The one POST is for a token.
-  expect(all.match(/method: "(?:POST|PUT|PATCH|DELETE)"/g)).toEqual(['method: "POST"']);
+  // One POST is for a token, the other for the three reports that only read.
+  expect(all.match(/method: "(?:POST|PUT|PATCH|DELETE)"/g)).toEqual(['method: "POST"', 'method: "POST"']);
+  expect([...all.matchAll(/await query\("\w+", [`"]([^`"]+)[`"]/g)].map(([, path]) => path.replace(/.*\}/, "")).sort()).toEqual(["/searchAnalytics/query", "/v1/urlInspection/index:inspect", ":runReport"]);
 });
 
 it("only the doors use what talks to a provider's host", () => {
