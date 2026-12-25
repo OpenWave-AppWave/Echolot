@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.12.0...v0.13.0) (2026-12-25)
+
+
+### Features
+
+* **search:** compare positions with point zero, and show what stands above ([#39](https://github.com/OpenWave-AppWave/Echolot/issues/39)) ([73c73f0](https://github.com/OpenWave-AppWave/Echolot/commit/73c73f0fdf9d979eee522a815a3a37fa61c230eb))
+
 ## [0.12.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.11.0...v0.12.0) (2026-12-25)
 
 
