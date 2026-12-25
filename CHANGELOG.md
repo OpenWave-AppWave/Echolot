@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.13.0...v0.14.0) (2026-12-25)
+
+
+### Features
+
+* **search:** read where the firm stands in Google Maps ([#41](https://github.com/OpenWave-AppWave/Echolot/issues/41)) ([0ab96dd](https://github.com/OpenWave-AppWave/Echolot/commit/0ab96dd1135a93813bb51f9afded0f8105f4fbfb))
+
 ## [0.13.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.12.0...v0.13.0) (2026-12-25)
 
 
