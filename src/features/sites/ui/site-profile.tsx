@@ -58,7 +58,7 @@ export function ReadingPanel({ profile, words: { t, format } }: { profile: Profi
     reading.scripted.length > 0 && t("reading.scripted", { pages: format.list(reading.scripted.map(({ address }) => address)) }),
     !problem && reading.unread.length > 0 && t("reading.unread", { read: reading.read, all: reading.all, pages: format.list(reading.unread.map(({ address, problem: why }) => (why ? `${address} (${reasonText(t, why)})` : address))) }),
     listing?.found.length === 0 && !profile.before("listing") && t("reading.noListing", { host: site.host }),
-    from && t("reading.sharedName", { name: brand.query, others: format.list(brand.others.slice(0, 3).map(({ host }) => host)) }),
+    from && t("reading.sharedName", { name: brand.query, others: format.list([...new Set(brand.others.map(({ host }) => host))].slice(0, 3)) }),
     (proposals.profile?.otherCities.length ?? 0) > 0 && t("reading.cities", { cities: format.list(proposals.profile!.otherCities) }),
     proposals.profile && !proposals.profile.city && !site.confirmedAt && t("reading.noCity"),
     ...failed.map(({ key, errorCode }) => t("runs.because", { what: t.has(`runs.steps.${key}`) ? t(`runs.steps.${key}` as "runs.steps.read_home", { platform: "" }) : key, reason: reasonText(t, errorCode) })),
@@ -68,7 +68,7 @@ export function ReadingPanel({ profile, words: { t, format } }: { profile: Profi
     { key: "words", value: home?.plain?.words != null && home.js?.words != null && t("reading.homeWords", { plain: home.plain.words, js: home.js.words }) },
     { key: "register", value: facts > 0 && t("reading.registerCount", { facts, contradictions }) },
     { key: "age", value: age && (age.created ? format.dateTime(new Date(age.created), { dateStyle: "long", timeZone: "UTC" }) : t("reading.ageUnknown")) },
-    { key: "technologies", wide: true, value: technologies && (format.list(technologies.groups.flatMap(({ names }) => names).slice(0, 12)) || t("reading.noTechnologies")) },
+    { key: "technologies", wide: true, value: technologies && (format.list([...new Set(technologies.groups.flatMap(({ names }) => names))].slice(0, 12)) || t("reading.noTechnologies")) },
     { key: "listing", wide: true, value: listing && listing.found.length > 0 && format.list(listing.found.slice(0, 5).map(({ title, city, rating, votes }) => [title, city, rating !== null && (votes === null ? t("reading.ratingOnly", { rating }) : t("reading.rating", { rating, votes }))].filter(Boolean).join(", "))) },
   ].flatMap(({ value, key, wide }) => {
     if (typeof value !== "string") return [];

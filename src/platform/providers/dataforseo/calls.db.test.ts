@@ -5,7 +5,7 @@ import { firm, providerCall, providerError, rawResponse, run, runStep, site } fr
 import { StepError } from "@/platform/runs/steps";
 import { FAKE_LOGIN, type Fake, startFake } from "@/test/dataforseo/server";
 import { newSite } from "@/test/sites";
-import { askNow, type Asker, storedAnswer } from "./calls";
+import { askNow, type Asker, prepare, reserve, storedAnswer } from "./calls";
 import { monthCosts, runCost } from "./costs";
 import type { Question } from "./endpoints";
 
@@ -288,4 +288,13 @@ it("the month's total is the sum of what the provider charged, to the last digit
   await db.delete(site).where(eq(site.id, a.siteId));
   expect((await monthCosts()).total).toBe(costs.total);
   expect(await db.$count(providerCall, and(eq(providerCall.siteId, a.siteId)))).toBe(0);
+});
+
+it("[R.4] an order still waiting in the queue is not waited for when the same is asked at once", async () => {
+  const by = await asker();
+  const ordered = await reserve(await prepare(daily, by), by, "queue");
+  if (ordered === "busy") throw new Error("busy");
+  await db.update(providerCall).set({ state: "ordered" }).where(eq(providerCall.id, ordered.call.id));
+  expect(await fault(askNow(daily, by))).toBe("later in_queue");
+  expect(fake.sent).toHaveLength(0);
 });

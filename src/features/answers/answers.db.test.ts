@@ -48,7 +48,7 @@ const stepsOf = async (runId: string) => Object.fromEntries((await db.select().f
 const answersOf = (runId: string, platform?: Platform) => db.select({ ...getTableColumns(answer) }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).where(and(eq(answer.runId, runId), platform && eq(answer.platform, platform))).orderBy(asc(answer.platform), asc(answer.repetition), asc(question.position), asc(answer.attempt));
 
 it("[W5b] [W5a] [R.4] a run stores every answer with its place, language, date, model and call, and running it again adds and pays nothing", async () => {
-  const { runId } = await measured();
+  const { runId, siteId } = await measured();
   expect(await work(runId)).toBe("done");
   expect(await stepsOf(runId)).toEqual({ prepare_answers: "done 9/9", ...Object.fromEntries(PLATFORMS.map((platform) => [platform, platform.endsWith("_memory") ? "done 1/1" : "done 5/5"])) });
   const answers = await answersOf(runId);
@@ -62,6 +62,8 @@ it("[W5b] [W5a] [R.4] a run stores every answer with its place, language, date, 
   expect((await answersOf(runId, "claude_memory"))[0]).toMatchObject({ origin: "model", basis: "memory", country: null, locationCode: null });
   const sources = await db.select().from(answerSource).where(eq(answerSource.answerId, first.id));
   expect(sources).toEqual([{ answerId: first.id, position: 1, url: "https://poradnik.example/serwis", host: "poradnik.example", title: "Jak wybrać serwis", cited: true }]);
+  // Claude is not ordered in the queue: that held the whole measurement back.
+  expect(new Set((await db.select().from(providerCall).where(and(eq(providerCall.siteId, siteId), eq(providerCall.endpoint, "claude_model")))).map(({ mode }) => mode))).toEqual(new Set(["live"]));
   // The newest model of each line, asked for by its name; Perplexity knows no switch for the search.
   const sent = (endpoint: string) => fake.tasks.filter((task) => task.endpoint === endpoint).map(({ data }) => data);
   expect(new Set(sent("ai_optimization/claude/llm_responses").map(({ model_name }) => model_name))).toEqual(new Set(["claude-sonnet-5-6"]));

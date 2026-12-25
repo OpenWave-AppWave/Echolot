@@ -19,7 +19,8 @@ export const ASKING: Record<Platform, Asking> = {
   gemini: { origin: "app", how: "queue", question: (text, plan, n) => ({ endpoint: "gemini_answer", params: { keyword: text, ...place(plan) }, ...fresh(n) }), read: readApp },
   claude: {
     origin: "model",
-    how: "queue",
+    // Its queue may take three days, and the first answers hold back all the others.
+    how: "live",
     question: (text, plan, n) => ({ endpoint: "claude_model", params: { ...prompt(text, plan), web_search: true, force_web_search: true, web_search_country_iso_code: plan.country!, ...(plan.city && { web_search_city: plan.city }) }, ...fresh(n) }),
     read: readModel,
   },

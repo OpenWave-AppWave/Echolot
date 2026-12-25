@@ -1924,7 +1924,7 @@
     "emptyTitle": "Nie ma jeszcze czego czytać",
     "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, w ilu odpowiedziach jest Twoja firma, kto jest polecany zamiast niej i które fakty się nie zgadzają.",
     "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
-    "notReadAll": "Odpowiedzi są zebrane, ale nikt ich jeszcze nie przeczytał.",
+    "notReadAll": "Żadnej odpowiedzi jeszcze nie przeczytaliśmy.",
     "readOf": "Przeczytano {done} z {total} odpowiedzi.",
     "readFailed": "Nie udało się przeczytać: {count}. Powód: {reasons}.",
     "readMissing": "Nieprzeczytane: {count}.",
