@@ -329,7 +329,8 @@ code. Whether it shows the page, Bing does not say, so neither does Echolot, and
 Bing out. An empty answer or an error is "no data". A page that Bing does not know, or that answered it with an error, becomes
 one task once there is an audit zero; the task leaves when a later reading finds the page in order.
 
-**The whole website.** The visits of Bing's robot are summed for 28 days. The number of pages Bing counts in its index is one
+**The whole website.** The fetches by Bing's robot are summed for 28 days: one page fetched twice counts twice, and the screen
+says how many of the 28 days have data. The number of pages Bing counts in its index is one
 figure for the whole website with its day, as Bing gives it. The titles Bing holds and the sitemaps submitted there are not
 read.
 

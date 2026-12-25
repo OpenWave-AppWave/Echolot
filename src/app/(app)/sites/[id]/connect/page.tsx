@@ -21,7 +21,7 @@ export default async function ConnectDataPage({ params, searchParams }: { params
     <div className="grid w-full max-w-work min-w-0 gap-6">
       <GoogleCard siteId={id} admin={user.role === "admin"} step={{ said: key === "data" ? t("stepData", { number, of }) : null, next, approved }} outcome={google === "denied" || google === "failed" ? google : undefined} />
       <BingCard siteId={id} admin={user.role === "admin"} />
-      <OwnerLink siteId={id} />
+      <OwnerLink siteId={id} admin={user.role === "admin"} />
       {/* Not while the step is the next one: it has one thing to do. */}
       {key !== "data" && <PanelSettings siteId={id} />}
     </div>

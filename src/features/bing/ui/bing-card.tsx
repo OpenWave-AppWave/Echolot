@@ -31,12 +31,12 @@ function KeySteps({ t }: { t: T }) {
 
 /** Bing Webmaster Tools of one site: optional, so it never holds back the next step of a new site. */
 export async function BingCard({ siteId, admin }: { siteId: string; admin: boolean }) {
-  const [t, format, { source, state, code, matches }] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(bingOf(siteId))]);
+  const [t, format, { source, readAt, state, code, matches }] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(bingOf(siteId))]);
   const isConnected = state === "connected";
   const day = (value: string) => format.dateTime(new Date(`${value}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
   const said = isConnected
-    ? source?.dataUntil ? t("bing.dataUntil", { when: day(source.dataUntil) }) : t("bing.notRead")
-    : state === "needs_attention" ? `${t("bing.stopped", { reason: reasonText(t, code) })}${source?.dataUntil ? ` ${t("google.kept")}` : ""}` : `${t("bing.unknown")}${source?.dataUntil ? ` ${t("google.kept")}` : ""}`;
+    ? source?.dataUntil ? t("bing.dataUntil", { when: day(source.dataUntil) }) : readAt ? t("bing.noQueries", { when: format.dateTime(readAt, { dateStyle: "medium", timeStyle: "short" }) }) : t("bing.notRead")
+    : state === "needs_attention" ? `${t("bing.stopped", { reason: reasonText(t, code) })}${source?.dataUntil ? ` ${t("google.kept")}` : ""}` : source?.dataUntil ? `${t("bing.gone")} ${t("google.kept")}` : t("bing.unknown");
   return (
     <Panel title={t("bing.title")} description={t("bing.about")} data-testid="bing-card">
       <div className="grid gap-5">

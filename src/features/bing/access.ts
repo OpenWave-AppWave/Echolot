@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { prefixFit } from "@/lib/site-address";
 import { adminChange, type Result, type SignedIn } from "@/platform/auth/access";
-import { linkHolds, revokeLink } from "@/platform/auth/connect-link";
+import { carriesBing, linkHolds, revokeLink } from "@/platform/auth/connect-link";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
 import { bingCrawl, bingRow, bingSource, site, siteSource } from "@/platform/db/schema";
@@ -49,7 +49,8 @@ async function store(tx: Tx, siteId: string, siteUrl: string, key: string, confi
     await tx.update(bingSource).set({ dataUntil: null, quotaDay: null, quotaMonth: null, quotaReadAt: null }).where(eq(bingSource.siteId, siteId));
   }
   await tx.update(bingSource).set({ siteUrl, sealedKey: encryptSecret(key, binding(siteId)), confirmedAt: new Date(), confirmedBy, retryAt: null }).where(eq(bingSource.siteId, siteId));
-  const values = { state: "connected", lastErrorCode: null } as const;
+  // A reading of another address says nothing about this one.
+  const values = { state: "connected", lastErrorCode: null, ...(held.siteUrl !== siteUrl && { lastSuccessAt: null }) } as const;
   await tx.insert(siteSource).values({ siteId, kind: "bing", ...values }).onConflictDoUpdate({ target: [siteSource.siteId, siteSource.kind], set: values });
   await planRun(tx, siteId, "bing", new Date());
 }
@@ -71,7 +72,12 @@ export async function connectBing(siteId: string, key: string, chosen: string | 
       return { ok: true };
     });
   return db.transaction(async (tx) => {
-    if (!(await linkHolds(tx, by.link, siteId)) || (await stateIn(tx, siteId)) === "connected") return { ok: false, error: "link_closed" };
+    if (!(await linkHolds(tx, by.link, siteId)) || !(await carriesBing(by.link, tx))) return { ok: false, error: "link_closed" };
+    // Locked before it is read, so that an admin connecting at the same moment is not overwritten.
+    const [held] = await tx.select({ siteUrl: bingSource.siteUrl }).from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
+    if ((await stateIn(tx, siteId)) === "connected") return { ok: false, error: "link_closed" };
+    // Another address would erase the weeks already read: only an admin decides that.
+    if (held && held.siteUrl !== found.siteUrl) return { ok: false, error: "bing_other_address" };
     await store(tx, siteId, found.siteUrl, key, null);
     return { ok: true };
   });
@@ -99,5 +105,5 @@ export async function bingOf(siteId: string) {
     db.select().from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))),
     db.select({ host: site.host, basePath: site.basePath, displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)),
   ]);
-  return { source, state: status?.state ?? ("not_connected" as const), code: status?.lastErrorCode ?? null, /** The connected address is the one the website answers at. */ matches: !source || !address || !!prefixFit(source.siteUrl, address)?.matches };
+  return { source, readAt: status?.lastSuccessAt ?? null, state: status?.state ?? ("not_connected" as const), code: status?.lastErrorCode ?? null, /** The connected address is the one the website answers at. */ matches: !source || !address || !!prefixFit(source.siteUrl, address)?.matches };
 }

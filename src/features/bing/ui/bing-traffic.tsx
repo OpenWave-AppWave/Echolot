@@ -41,7 +41,7 @@ export function pageWords(one: BingPage, { t, at }: Pick<Words, "t" | "at">): st
 export async function BingTraffic({ siteId, figure }: { siteId: string; figure?: BingFigure }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [w, { source, state }, data, visits, pages] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId))]);
+  const [w, { source, state, readAt }, data, visits, pages] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId))]);
   const { t, format, day } = w;
   const back = `/sites/${siteId}/traffic`;
   const connect = <Link href={`/sites/${siteId}/connect`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
@@ -52,15 +52,15 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
   const weekly = (metric: BingFigure, pair: Pair) => shown(metric, t(`figures.${metric}`), pair.now && w.sum(pair.now), `${w.weeks(pair.now)} ${t("before", { value: w.sum(pair.before) })}${w.weeks(pair.before)}`.trim());
   const table = (label: string, first: string, rows: Top[]) => (
     <Rows label={label} empty={t("noRows")} head={[first, t("impressions"), t("clicks")]}
-      rows={rows.map((row) => ({ key: row.key, cells: [row.key, <>{format.number(row.impressions)}<span className="block text-xs whitespace-normal text-muted-foreground">{t("before", { value: row.before === null ? t("noData") : format.number(row.before) })}</span></>, format.number(row.clicks)] }))} />
+      rows={rows.map((row) => ({ key: row.key, cells: [row.key, <>{format.number(row.impressions)}<span className="block text-xs whitespace-normal text-muted-foreground @3xl/main:whitespace-nowrap">{t("before", { value: row.before === null ? t("noData") : format.number(row.before) })}</span></>, format.number(row.clicks)] }))} />
   );
   return (
     <Panel variant="plain" title={t("title")} data-testid="traffic-bing">
       <div className="grid grid-cols-1 min-w-0 gap-6">
         {state === "connected" ? (
-          <p className="max-w-2xl text-sm text-text-secondary">{data ? t("fresh", { when: day(data.last), from: day(data.from) }) : t(source?.dataUntil ? "noWeek" : "notRead")}</p>
+          <p className="max-w-2xl text-sm text-text-secondary">{data ? t("fresh", { when: day(data.last), from: day(data.from) }) : source?.dataUntil ? t("noWeek") : readAt ? t("noQueries", { when: w.at(readAt) }) : t("notRead")}</p>
         ) : (
-          <p className={`text-sm ${state === "needs_attention" ? "text-destructive" : "text-text-secondary"}`}>{t(state === "needs_attention" ? "lost" : "unknown")}{data && ` ${t("keptUntil", { when: day(data.last) })}`} {connect}</p>
+          <p className={`text-sm ${state === "needs_attention" ? "text-destructive" : "text-text-secondary"}`}>{t(state === "needs_attention" ? "lost" : data ? "gone" : "unknown")}{data && ` ${t("keptUntil", { when: day(data.last) })}`} {connect}</p>
         )}
         {data && (
           <>
@@ -70,18 +70,21 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
               {weekly("bing_price_impressions", data.price)}
             </FigureRow>
             <p className="max-w-2xl text-xs text-muted-foreground">{t("topOnly")}</p>
-            <div className="grid grid-cols-1 min-w-0 gap-2">
-              <h3 className="text-sm font-medium">{t("byWeek")}</h3>
-              <DayBars label={`${t("byWeek")}, ${day(data.weeks[0]?.day ?? data.last)} – ${day(data.last)}`} points={data.weeks.map((one) => ({ label: day(one.day), value: one.impressions }))} average={false} />
-              <p className="text-xs text-muted-foreground">{t("weekLabel")}{data.missing > 0 && ` ${t("missing", { count: data.missing })}`}</p>
-            </div>
+            {/* Bing may give pages and no query: a chart of nothing would read as zero. */}
+            {data.weeks.length > 0 && (
+              <div className="grid grid-cols-1 min-w-0 gap-2">
+                <h3 className="text-sm font-medium">{t("byWeek")}</h3>
+                <DayBars label={`${t("byWeek")}, ${day(data.weeks[0].day)} – ${day(data.last)}`} points={data.weeks.map((one) => ({ label: day(one.day), value: one.impressions }))} average={false} />
+                <p className="text-xs text-muted-foreground">{t("weekLabel")}{data.missing > 0 && ` ${t("missing", { count: data.missing })}`}</p>
+              </div>
+            )}
             {table(t("queries"), t("query"), data.queries)}
             {table(t("pages"), t("pageColumn"), data.pages)}
           </>
         )}
         {visits && (
-          <FigureRow className="grid-cols-1 @md/main:grid-cols-2">
-            {shown("bing_crawled", t("figures.bing_crawled"), format.number(visits.crawled), `${t("crawlErrors", { value: visits.errors === null ? t("noData") : format.number(visits.errors) })} ${t("period", { from: day(visits.from), to: day(visits.last) })}`)}
+          <FigureRow className="grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-3">
+            {shown("bing_crawled", t("figures.bing_crawled"), format.number(visits.crawled), `${t("crawlErrors", { value: visits.errors === null ? t("noData") : format.number(visits.errors) })} ${t("period", { from: day(visits.from), to: day(visits.last), days: visits.days.length })}`)}
             {shown("bing_known", t("figures.bing_known"), visits.known && format.number(visits.known.known!), visits.known ? t("knownOn", { when: day(visits.known.day) }) : "")}
           </FigureRow>
         )}
@@ -116,7 +119,7 @@ function Sheet({ figure, data, visits, siteUrl, back, w }: { figure: BingFigure;
   const isVisits = figure === "bing_crawled" || figure === "bing_known";
   const pair = data && { bing_impressions: data.impressions, bing_clicks: data.clicks, bing_price_impressions: data.price, bing_crawled: null, bing_known: null }[figure];
   const value = isVisits ? (figure === "bing_crawled" ? visits?.crawled : visits?.known?.known) : undefined;
-  const list = (first: string, rows: { key: string; value: number | null }[]): ReactNode => <Rows label={t("sheet.rows")} empty={t("noRows")} head={[first, t("sheet.value")]} rows={rows.map((one) => ({ key: one.key, cells: [one.key, one.value === null ? t("noData") : format.number(one.value)] }))} />;
+  const list = (first: string, rows: { key: string; value: number | null }[]): ReactNode => <Rows isTitled={false} label={t("sheet.rows")} empty={t("noRows")} head={[first, t("sheet.value")]} rows={rows.map((one) => ({ key: one.key, cells: [one.key, one.value === null ? t("noData") : format.number(one.value)] }))} />;
   const until = isVisits ? visits?.last : data?.last;
   return (
     <FigureSheet

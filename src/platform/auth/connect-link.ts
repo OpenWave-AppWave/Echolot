@@ -77,6 +77,12 @@ export async function linkHolds(tx: Tx, linkId: string, siteId: string) {
   return !!found && stateOfLink(found, new Date()) === "open";
 }
 
+/** A Bing key is an admin's to give: only a link that an admin made carries it to the owner. */
+export async function carriesBing(linkId: string, tx: Tx | typeof db = db) {
+  const [found] = await tx.select({ role: user.role }).from(connectLink).innerJoin(user, eq(user.id, connectLink.createdBy)).where(eq(connectLink.id, linkId));
+  return found?.role === "admin";
+}
+
 /** Uses the link up once Google's two sources and Bing are connected, or when the person says that the one they connected is all (`enough`). */
 export async function finishLink({ id, siteId }: Pick<OpenLink, "id" | "siteId">, enough = false): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -85,7 +91,7 @@ export async function finishLink({ id, siteId }: Pick<OpenLink, "id" | "siteId">
     const connected = await tx.select({ confirmedBy: googleSource.confirmedBy, confirmedAt: googleSource.confirmedAt }).from(googleSource).innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind))).where(and(eq(googleSource.siteId, siteId), inArray(googleSource.kind, [...GOOGLE_KINDS]), eq(siteSource.state, "connected"), isNotNull(googleSource.property)));
     connected.push(...(await tx.select({ confirmedBy: bingSource.confirmedBy, confirmedAt: bingSource.confirmedAt }).from(bingSource).innerJoin(siteSource, and(eq(siteSource.siteId, bingSource.siteId), eq(siteSource.kind, "bing"))).where(and(eq(bingSource.siteId, siteId), eq(siteSource.state, "connected"), isNotNull(bingSource.confirmedAt)))));
     const theirs = connected.some((source) => connectedByLink(source, link.createdAt));
-    if (enough ? !theirs : connected.length < GOOGLE_KINDS.length + 1) return false;
+    if (enough ? !theirs : connected.length < GOOGLE_KINDS.length + ((await carriesBing(id, tx)) ? 1 : 0)) return false;
     await tx.update(connectLink).set({ usedAt: new Date() }).where(eq(connectLink.id, id));
     await endSignIns(tx, siteId);
     return true;

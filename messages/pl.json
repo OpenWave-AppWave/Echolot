@@ -87,7 +87,7 @@
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
       "read_index": "Sprawdzanie stron w indeksie Google",
-      "read_bing": "Czytamy Bing",
+      "read_bing": "Odczyt z Bing",
       "read_positions": "Odczyt pozycji fraz w Google",
       "read_maps": "Odczyt pozycji fraz w Mapach Google",
       "join_topics": "Łączenie fraz z pytaniami",
@@ -898,7 +898,8 @@
     "bing_key_refused": "Bing nie przyjmuje tego klucza. Skopiuj go jeszcze raz: Ustawienia, Dostęp do interfejsu API.",
     "bing_site_missing": "Tej strony nie ma na koncie Bing, z którego jest klucz. Dodaj ją w Bing Webmaster Tools, na przykład przez import z Google Search Console, i spróbuj ponownie.",
     "bing_site_unverified": "Strona jest w Bing, ale nie jest jeszcze zweryfikowana. Zweryfikuj ją w Bing Webmaster Tools i spróbuj ponownie.",
-    "bing_failed": "Bing nie odpowiada. Spróbuj jeszcze raz."
+    "bing_failed": "Bing nie odpowiada. Spróbuj jeszcze raz.",
+    "bing_other_address": "Echolot ma już dane z Bing dla innego adresu tej strony. Zmienić go może tylko administrator Echolot. Napisz do osoby, od której masz link."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1185,11 +1186,11 @@
     },
     "bing_price_impressions": {
       "name": "Wyświetlenia w Bing na zapytania o cenę",
-      "what": "To samo, ale tylko dla zapytań o cenę. Prawdziwa liczba jest co najmniej taka."
+      "what": "Ile razy Bing pokazał stronę na te z najczęstszych zapytań, które dotyczą ceny, w czterech pełnych tygodniach. Prawdziwa liczba jest co najmniej taka."
     },
     "bing_crawled": {
-      "name": "Podstrony odwiedzone przez Bing",
-      "what": "Podstrony, które robot Bing pobrał w ciągu 28 dni, według jego własnej liczby."
+      "name": "Pobrania przez robota Bing",
+      "what": "Ile razy robot Bing pobrał podstrony w ciągu 28 dni. Jedna podstrona może liczyć się wiele razy. Liczbę podaje Bing."
     },
     "bing_known": {
       "name": "Podstrony, które liczy Bing",
@@ -4008,6 +4009,7 @@
     "title": "Bing Webmaster Tools",
     "about": "Opcjonalnie, tylko odczyt. Część asystentów szuka przez Bing.",
     "unknown": "Bing nie jest połączony: nie wiadomo, na jakie zapytania pokazuje stronę ani czy zna jej podstrony.",
+    "gone": "Bing nie jest połączony, więc nowych danych nie czytamy.",
     "stopped": "Powód: {reason}. Echolot nic teraz nie czyta z Bing. Wklej nowy klucz.",
     "dataUntil": "Odczytano. Ostatni tydzień z danymi zaczyna się {when}.",
     "notRead": "Połączono. Danych jeszcze nie odczytano.",
@@ -4016,7 +4018,7 @@
     "mismatch": "Strona odpowiada pod innym adresem (z www albo bez, http albo https), więc Bing nie podaje nic o jej podstronach. Dodaj w Bing właściwy adres i połącz ponownie.",
     "quota": "Ile adresów można jeszcze zgłosić",
     "quotaLeft": "Dzisiaj: {day, number}, w tym miesiącu: {month, number}. Tak podał Bing {when}.",
-    "askAdmin": "Klucz może wkleić tylko administrator. Poproś go albo wyślij właścicielowi strony link, który utworzysz niżej.",
+    "askAdmin": "Klucz może wkleić tylko administrator. Poproś go o to albo o link dla właściciela strony.",
     "steps": "W <link>Bing Webmaster Tools</link> otwórz Ustawienia, Dostęp do interfejsu API i skopiuj klucz. Klucz otwiera wszystkie strony tego konta, a Echolot czyta tylko tę jedną.",
     "import": "Strony nie ma jeszcze w Bing? Import z Google Search Console zajmuje tam minutę.",
     "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko do odczytu danych tej strony.",
@@ -4041,7 +4043,7 @@
     "noneInTop": "brak w najczęstszych zapytaniach",
     "weeksOf": "Bing podał dane za {count, number} z {of, number} tygodni.",
     "before": "4 tygodnie wcześniej: {value}.",
-    "fresh": "Tygodnie od {from} do tego, który zaczyna się {when}: to ostatni pełny tydzień z Bing. Bing liczy tygodniami, więc tych liczb nie dodajemy do liczb z Google.",
+    "fresh": "Ostatnie 4 tygodnie: pierwszy zaczyna się {from}, czwarty {when}. Bing liczy tygodniami, więc tych liczb nie dodajemy do liczb z Google.",
     "noWeek": "Bing nie podał jeszcze żadnego pełnego tygodnia.",
     "lost": "Echolot stracił dostęp do Bing.",
     "keptUntil": "Ostatni odczytany tydzień zaczyna się {when}.",
@@ -4054,19 +4056,19 @@
     "figures": {
       "bing_impressions": "Wyświetlenia w Bing",
       "bing_clicks": "Kliknięcia z Bing",
-      "bing_price_impressions": "Zapytania o cenę",
-      "bing_crawled": "Odwiedzone przez Bing",
+      "bing_price_impressions": "Wyświetlenia na zapytania o cenę",
+      "bing_crawled": "Pobrania przez robota Bing",
       "bing_known": "Podstrony, które liczy Bing"
     },
-    "topOnly": "Bing podaje tylko najczęstsze zapytania i podstrony każdego tygodnia. Dlatego każda suma to „co najmniej”, a zapytanie spoza listy ma brak danych, nie zero.",
+    "topOnly": "Bing podaje tylko najczęstsze zapytania i podstrony każdego tygodnia. Dlatego każda suma to „co najmniej”, a przy zapytaniu spoza listy nie ma danych, co nie znaczy zero.",
     "byWeek": "Wyświetlenia w Bing, tydzień po tygodniu",
     "weekLabel": "Każdy słupek to tydzień, podpisany swoim pierwszym dniem. Suma to co najmniej tyle.",
-    "missing": "{count, plural, one {# tydzień pomiędzy nimi nie ma danych z Bing, więc go nie rysujemy.} few {# tygodnie pomiędzy nimi nie mają danych z Bing, więc ich nie rysujemy.} many {# tygodni pomiędzy nimi nie ma danych z Bing, więc ich nie rysujemy.} other {# tygodnia pomiędzy nimi nie ma danych z Bing, więc ich nie rysujemy.}}",
+    "missing": "Tygodnie bez danych z Bing, których nie rysujemy: {count, number}.",
     "queries": "Najczęstsze zapytania w Bing, 4 tygodnie",
     "pages": "Najczęstsze podstrony w Bing, 4 tygodnie",
     "noRows": "Bing nie podał żadnych wierszy za te tygodnie.",
-    "crawlErrors": "Błędy po drodze: {value}.",
-    "period": "{from} – {to}.",
+    "crawlErrors": "Błędy przy pobraniach: {value}.",
+    "period": "{from} – {to}, dane z {days} z 28 dni.",
     "knownOn": "Jedna liczba dla całej strony, podana na dzień {when}. Bing nie mówi, które to podstrony.",
     "weekFrom": "tydzień od {when}",
     "page": {
@@ -4085,8 +4087,9 @@
       "value": "Liczba",
       "day": "Dzień",
       "week": "Tydzień",
-      "of": "Bing Webmaster Tools, strona {site}."
-    }
+      "of": "Bing Webmaster Tools, strona {site}"
+    },
+    "noQueries": "Odczytano {when}. Bing nie podał jeszcze żadnych zapytań."
   },
   "traffic": {
     "unit": {
@@ -4266,7 +4269,7 @@
     },
     "panel": {
       "title": "Link dla właściciela strony",
-      "about": "Dla osoby, która ma dostęp do Google albo Bing, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni.",
+      "about": "Dla osoby, która ma dostęp do Google albo Bing, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni. Bing można połączyć tylko przez link zrobiony przez administratora.",
       "make": "Utwórz link",
       "once": "Skopiuj go teraz: pokazujemy go tylko raz. Wyślij go samodzielnie, aplikacja niczego nie wysyła.",
       "open": "Link działa do {when}. Utworzony przez: {name}.",

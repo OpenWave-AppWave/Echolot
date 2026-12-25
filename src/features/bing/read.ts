@@ -8,7 +8,7 @@ import { type StepContext, type StepDefinition, StepError } from "@/platform/run
 import { keyOf, type Source } from "./access";
 
 // The daily reading of Bing Webmaster Tools. Everything is asked for anew: Bing completes its weeks late, and the same rows
-// written twice are one. The sitemaps submitted in Bing are not read: no documented method was found for them.
+// written twice are one. The sitemaps submitted in Bing (GetFeeds) are not read yet.
 
 /** The studied pages are 3 to 8. */
 const MOST_PAGES = 20;

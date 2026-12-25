@@ -11,6 +11,7 @@ import { executeRun } from "@/platform/runs/execute-run";
 import { encryptSecret } from "@/platform/secrets/secrets";
 import { type Behaviour, netDate, startFakeBing } from "@/test/bing/server";
 import { newMember, newSite } from "@/test/sites";
+import { bingOf } from "./access";
 import { planBing } from "./plan";
 import { BING_STEPS } from "./read";
 import { bingTraffic, bingVisits } from "./view";
@@ -154,4 +155,12 @@ it("[F9.5] one reading a day is planned for the morning where the site is, only 
   await db.insert(run).values({ siteId: id, kind: "bing", status: "done", createdAt: night });
   await planBing(localInstant("2026-12-25", "12:00", "Europe/Warsaw"));
   expect(await plan(id)).toEqual(localInstant("2026-12-26", "07:30", "Europe/Warsaw"));
+});
+
+it("[F9.5] Bing with no queries and no pages is a reading that happened, and the card says so", async () => {
+  const { id } = await connected({ answers: { GetQueryStats: [], GetPageStats: [] } });
+  expect((await read(id)).status).toBe("done");
+  expect((await db.select().from(bingSource).where(eq(bingSource.siteId, id)))[0].dataUntil).toBeNull();
+  expect(await bingOf(id)).toMatchObject({ state: "connected", readAt: expect.any(Date) });
+  expect(await bingTraffic(id, NOW)).toBeNull();
 });

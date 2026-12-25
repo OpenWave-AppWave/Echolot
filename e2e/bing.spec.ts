@@ -128,6 +128,8 @@ for (const locale of ["en-GB", "pl-PL"])
       };
       const traffic = `/sites/${id}/traffic`;
       await look("card-empty", `/sites/${id}/connect`);
+      await page.getByTestId("owner-link").getByRole("button", { name: isPolish ? "Utwórz link" : "Make a link" }).click();
+      await look("owner", new URL(await page.getByTestId("owner-link").getByRole("textbox").inputValue()).pathname);
       await look("traffic-empty", traffic);
       await control({ keys: { [KEY]: [own(host)] }, unknown: ["/nowa"], unvisited: ["/oferta"], broken: ["/stara"], silent: ["/cennik"] });
       await page.goto(`/sites/${id}/connect`);
@@ -147,4 +149,6 @@ for (const locale of ["en-GB", "pl-PL"])
       sql(`update site_source set state = 'needs_attention', last_error_code = 'bing_key_refused' where site_id = '${id}' and kind = 'bing'`);
       await look("card-attention", `/sites/${id}/connect`);
       await look("traffic-attention", traffic);
+      sql(`update site_source set state = 'not_connected', last_error_code = null where site_id = '${id}' and kind = 'bing'`);
+      await look("traffic-gone", traffic);
     });

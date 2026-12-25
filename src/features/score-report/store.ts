@@ -17,6 +17,7 @@ import { bottleneckOf, scoreOf } from "./score";
 /** The register of facts belongs to the feature of the sites, which this one may not import: the worker passes it in. */
 export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
 
+const BING_HOLDS_MS = 14 * 86_400_000;
 /** A page Bing does not know, or was refused, as a finding: the answer of Bing is its proof. */
 const ofBing = ({ address, code, status, readAt, rawResponseId }: BingPage & { code: (typeof BING_CODES)[number] | null }): Finding[] =>
   code ? [{ code, stage: 1, strength: "medium", receiver: "task", details: { routes: [address], ...(code === "bing_page_refused" && { answered: status }) }, evidence: "confirmed", tool: "bing_url_info", measuredAt: readAt, rawResponseId, confirmedBy: null }] : [];
@@ -63,7 +64,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     if (now && now.state !== "wrong" && now.state !== "maybe") return [];
     return now && one.code === "answer_from_page" ? [{ ...one, details: { ...now.details, routes: now.routes }, evidence: now.state === "maybe" ? ("hypothesis" as const) : one.evidence }] : [one];
   });
-  const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: ({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null }] : []));
+  // A word of Bing that nobody has renewed, after a disconnect or a lost key, keeps no task open.
+  const inBing = bing.flatMap((one) => (one.readAt && Date.now() - one.readAt.getTime() < BING_HOLDS_MS ? [{ ...one, code: ({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null }] : []));
   const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing)], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);

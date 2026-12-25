@@ -178,3 +178,16 @@ it("[F1.2] Bing as the last source uses the link up; disconnecting what came thr
   expect(await connectBingByLinkAction(last, { key: KEY })).toEqual({ ok: true });
   expect(await findLink(last)).toEqual({ state: "used" });
 });
+
+it("[F1.2] a link never moves Bing to another address, and only an admin's link carries it", async () => {
+  const by = await signIn();
+  const { id, host } = await site(exact);
+  await db.insert(bingSource).values({ siteId: id, siteUrl: `http://${host}/` });
+  const made = await createLink(by, id);
+  if (!made.ok) throw new Error(made.error);
+  web.member = null;
+  expect(await connectBingByLinkAction(made.token, { key: KEY })).toEqual({ ok: false, error: "bing_other_address" });
+  expect((await kept(id)).source).toMatchObject({ siteUrl: `http://${host}/`, sealedKey: null });
+  await db.update(user).set({ role: "member" }).where(eq(user.id, by.id));
+  expect(await connectBingByLinkAction(made.token, { key: KEY })).toEqual(CLOSED);
+});

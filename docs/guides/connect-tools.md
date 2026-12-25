@@ -71,7 +71,7 @@ Echolot finds the property by itself. Check that it is the right one and press "
 
 **Somebody else has them.** Press "Make a link" under "Link for the owner of the website" and send the link to that person.
 
-- It opens one page with the same steps, and a field for the key from Bing. They need no account in Echolot and see nothing else of it, only the address of the
+- It opens one page with the same steps. If an admin made the link, it also has a field for the key from Bing. They need no account in Echolot and see nothing else of it, only the address of the
   website and the address to add.
 - It works for 7 days and once: until Search Console, Analytics and Bing are all connected, or until they press "Finish" after
   at least one.

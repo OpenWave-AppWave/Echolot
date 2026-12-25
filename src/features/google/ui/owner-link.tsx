@@ -9,10 +9,11 @@ import { stateOf } from "../access";
 import { OwnerLinkButtons } from "./owner-link-buttons";
 
 /** The link a member sends to whoever has the Google and Bing accounts of the website. Nothing when there is nothing left to connect with it. */
-export async function OwnerLink({ siteId }: { siteId: string }) {
+export async function OwnerLink({ siteId, admin }: { siteId: string; admin: boolean }) {
   const [t, format, connection, sources, last, [bing]] = await Promise.all([getTranslations("ownerLink.panel"), getFormatter(), withoutQueryValues(googleConnection()), withoutQueryValues(stateOf(siteId)), withoutQueryValues(lastLink(siteId)), withoutQueryValues(db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))))]);
   const isOpen = last?.state === "open";
-  const canConnect = bing?.state !== "connected" || ((connection.account.name !== null || connection.client.from !== null) && sources.some(({ state }) => state !== "connected"));
+  /** Only an admin's link carries Bing. */
+  const canConnect = (admin && bing?.state !== "connected") || ((connection.account.name !== null || connection.client.from !== null) && sources.some(({ state }) => state !== "connected"));
   if (!isOpen && !canConnect) return null;
   const day = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
   return (

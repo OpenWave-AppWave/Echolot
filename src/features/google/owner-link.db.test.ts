@@ -6,7 +6,7 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { bingSource, connectLink, googleGrant, googleSource, session, siteSource } from "@/platform/db/schema";
+import { bingSource, connectLink, googleGrant, googleSource, session, siteSource, user } from "@/platform/db/schema";
 import { ACCOUNTS, FAKE_CLIENT, startFakeGoogle, STUDIO } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
 import { checkSite, chooseProperty, disconnect, signedInAccount, skip, watchGoogle } from "./access";
@@ -61,9 +61,11 @@ async function site() {
 }
 /** Somebody of the team makes a link; from then on nobody is signed in. */
 async function linkTo(siteId: string) {
-  const [user, sessionId] = [{ id: await newMember() }, randomUUID()];
-  await db.insert(session).values({ id: sessionId, token: randomUUID(), userId: user.id, expiresAt: new Date(Date.now() + 3_600_000), updatedAt: new Date() });
-  web.member = { user, session: { id: sessionId } };
+  const [by_, sessionId] = [{ id: await newMember(), role: "admin" as const }, randomUUID()];
+  // Only an admin's link carries Bing.
+  await db.update(user).set({ role: "admin" }).where(eq(user.id, by_.id));
+  await db.insert(session).values({ id: sessionId, token: randomUUID(), userId: by_.id, expiresAt: new Date(Date.now() + 3_600_000), updatedAt: new Date() });
+  web.member = { user: by_, session: { id: sessionId } };
   const made = await createLinkAction(siteId);
   if (!made.ok) throw new Error(made.error);
   const by = web.member;

@@ -11,7 +11,7 @@ export default async function SiteSettingsPage({ params }: { params: Promise<{ i
     <>
       <GoogleCard siteId={id} admin={user.role === "admin"} />
       <BingCard siteId={id} admin={user.role === "admin"} />
-      <OwnerLink siteId={id} />
+      <OwnerLink siteId={id} admin={user.role === "admin"} />
       <PanelSettings siteId={id} />
     </>
   );
