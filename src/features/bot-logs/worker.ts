@@ -16,7 +16,7 @@ export async function readLists(now = new Date()): Promise<boolean> {
     const before = known.get(name);
     if (before && now.getTime() - before.triedAt.getTime() < pause(before) * HOUR) continue;
     try {
-      const values = { ...(await readList(name)), readAt: now, triedAt: now, error: null };
+      const values = { ranges: await readList(name), readAt: now, triedAt: now, error: null };
       await db.insert(botAddressList).values({ name, ...values }).onConflictDoUpdate({ target: botAddressList.name, set: values });
       came = true;
     } catch (error) {

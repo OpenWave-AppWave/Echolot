@@ -54,6 +54,7 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await submit.press("Enter");
   await expect(outcomes(page)).toHaveCount(2);
   await expect(outcomes(page).nth(0)).toContainText("Lines in the file: 6, of them bots: 5. Bot visits added: 5.");
+  await expect(outcomes(page).nth(0)).toContainText("Lines in which this log names no website: 6. All of them were counted as e2e-logs-");
   await expect(outcomes(page).nth(1)).toContainText("Lines in the file: 12, of them bots: 10. Bot visits added: 5. The same ones were there before: 5.");
   expect(sent.join()).toContain("GPTBot");
   expect(sent.join()).not.toMatch(/203\.0\.113|sekret|tajne|Macintosh/);
@@ -70,10 +71,13 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await expect(bots(page)).toBeInViewport();
   await expect(bots(page).getByRole("group", { name: "Pages opened because somebody asked an assistant" })).toContainText("at least 2");
   await expect(bots(page).getByRole("group", { name: "Visits under a false name of a bot" })).toContainText("at least 1");
-  await expect(bots(page).getByRole("group", { name: "Pages that answered bots with an error" })).toContainText("All fetched pages: 5.");
+  await expect(bots(page).getByRole("group", { name: "Pages that answered bots with an error" })).toContainText("All requests for pages: 5.");
   await bots(page).getByRole("link", { name: /: Pages that answered bots with an error/ }).press("Enter");
   await expect(page.getByTestId("figure-rows")).toContainText("/stara");
   await expect(page.getByTestId("figure-rows")).toContainText("404");
+  await page.goto(`/sites/${id}/traffic`);
+  await bots(page).getByRole("link", { name: /: Requests for robots\.txt/ }).press("Enter");
+  await expect(page.getByTestId("figure-rows")).toContainText("/robots.txt");
 });
 
 test("[F1.2] a file that is no log is refused with its first lines, and nothing is sent", async ({ page }) => {
@@ -93,6 +97,17 @@ test("[F1.2] a file that is no log is refused with its first lines, and nothing 
   await expect(card(page).getByRole("link", { name: "See which bots" })).toHaveCount(0);
   await expect(card(page).getByRole("checkbox")).toBeChecked();
   expect(sql(`select count(*) from log_day where site_id = '${id}'`)).toBe("0");
+});
+
+test("[W2.6] visits from the address of a proxy are not confirmed, and are not called false", async ({ page }) => {
+  await signIn(page, createMember("logsproxy"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/connect`);
+  await card(page).getByLabel("Log files").setInputFiles(file("access.log", [line(1, 1, GPT, "/", { ip: "172.18.0.2" }), line(1, 2, GPT, "/", { ip: "198.51.100.7" })].join("\n")));
+  await card(page).getByRole("checkbox").check();
+  await card(page).getByRole("button", { name: "Read the logs" }).click();
+  await expect(outcomes(page)).toContainText("Not confirmed: 2. The log may hold the address of a proxy");
+  await expect(outcomes(page)).not.toContainText("false name");
 });
 
 test("[F1.2] a session that ended is said on the page, and the files stay chosen", async ({ page, context }) => {

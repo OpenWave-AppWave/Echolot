@@ -1313,19 +1313,19 @@
     },
     "bot_live_visits": {
       "name": "Podstrony otwarte, bo ktoś pytał asystenta",
-      "what": "Ile razy w ostatnich 7 dniach z logów asystent otworzył podstronę, bo ktoś go właśnie o coś zapytał. Liczymy tylko wizyty z adresów, które podaje właściciel bota. Prawdziwa liczba jest co najmniej taka."
+      "what": "Ile razy w ostatnich 7 dniach z logów asystent otworzył podstronę, bo ktoś go właśnie o coś zapytał. Liczymy tylko wizyty z adresów, które podaje właściciel bota, i tylko takie, w których bot dostał podstronę (odpowiedź 2xx albo 304). Prawdziwa liczba jest co najmniej taka."
     },
     "bot_search_visits": {
       "name": "Podstrony pobrane do wyszukiwarek",
-      "what": "Ile razy w ostatnich 7 dniach z logów boty wyszukiwarek, z których korzystają asystenci, pobrały podstronę. Tylko potwierdzone adresy."
+      "what": "Ile razy w ostatnich 7 dniach z logów boty wyszukiwarek, z których korzystają asystenci, pobrały podstronę (odpowiedź 2xx albo 304). Tylko potwierdzone adresy."
     },
     "bot_training_visits": {
       "name": "Podstrony pobrane do trenowania modeli",
-      "what": "Ile razy w ostatnich 7 dniach z logów podstronę pobrały boty zbierające teksty do trenowania modeli. Tylko potwierdzone adresy."
+      "what": "Ile razy w ostatnich 7 dniach z logów boty zbierające teksty do trenowania modeli pobrały podstronę (odpowiedź 2xx albo 304). Tylko potwierdzone adresy."
     },
     "bot_errors": {
       "name": "Podstrony, które odpowiedziały botom błędem",
-      "what": "Ile z pobrań podstron przez potwierdzone boty skończyło się odpowiedzią 400 lub wyższą: odmową, brakiem podstrony albo awarią."
+      "what": "Ile razy potwierdzony bot poprosił o podstronę i dostał odpowiedź 400 lub wyższą: odmowę, brak podstrony albo awarię. Bez odpowiedzi 499, bo wtedy to bot się rozłączył."
     },
     "bot_unconfirmed": {
       "name": "Wizyty, których nie da się potwierdzić",
@@ -1334,6 +1334,38 @@
     "bot_spoofed": {
       "name": "Wizyty podszywające się pod boty",
       "what": "Wizyty pod nazwą bota z adresu, którego jego właściciel nie podaje. To zwykle obce programy. Nie wchodzą do innych liczb."
+    },
+    "bot_redirects": {
+      "name": "Podstrony, które odesłały boty pod inny adres",
+      "what": "Ile razy potwierdzony bot poprosił o podstronę i dostał przekierowanie (odpowiedź 3xx poza 304). Jeśli poszedł pod nowy adres, ta druga wizyta liczy się osobno."
+    },
+    "bot_hung_up": {
+      "name": "Boty, które rozłączyły się przed odpowiedzią",
+      "what": "Ile razy potwierdzony bot poprosił o podstronę i nie poczekał na odpowiedź. nginx zapisuje to jako 499. To nie jest błąd strony, ale może znaczyć, że odpowiada ona zbyt wolno."
+    },
+    "bot_pages": {
+      "name": "Podstrony otwarte przez boty",
+      "what": "Ile razy w 28 dniach z logów potwierdzone boty dostały podstronę (odpowiedź 2xx albo 304). Błędy i przekierowania stoją osobno."
+    },
+    "bot_requests": {
+      "name": "Wszystkie zapytania botów",
+      "what": "Ile razy w 28 dniach z logów potwierdzone boty poprosiły o cokolwiek: podstronę, obraz, skrypt albo robots.txt, bez względu na odpowiedź."
+    },
+    "bot_robots": {
+      "name": "Zapytania o robots.txt",
+      "what": "Ile razy w 28 dniach z logów potwierdzone boty poprosiły o robots.txt, bez względu na odpowiedź. Nie wpływa na ocenę strony."
+    },
+    "bot_llms": {
+      "name": "Zapytania o llms.txt",
+      "what": "Ile razy w 28 dniach z logów potwierdzone boty poprosiły o llms.txt albo llms-full.txt, bez względu na odpowiedź. Nie wpływa na ocenę strony."
+    },
+    "bot_markdown": {
+      "name": "Zapytania o wersje Markdown",
+      "what": "Ile razy w 28 dniach z logów potwierdzone boty poprosiły o adres kończący się na .md albo .mdx, bez względu na odpowiedź. Nie wpływa na ocenę strony."
+    },
+    "bot_cached": {
+      "name": "Odpowiedzi z pamięci podręcznej",
+      "what": "Ile z zapytań potwierdzonych botów w 28 dniach obsłużyła pamięć podręczna. Wiadomo to tylko wtedy, gdy log zapisuje nagłówki odpowiedzi."
     }
   },
   "tools": {
@@ -4454,7 +4486,6 @@
     "addMore": "Dodaj nowsze logi",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
     "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej CDN (na przykład Cloudflare) nie widać w logach serwera.",
-    "cached": "Odpowiedzi, które według logów podała pamięć podręczna: {count, number}.",
     "doubtful": "Żadnej wizyty z tych dni nie udało się potwierdzić. Możliwe, że log zapisuje adres serwera pośredniczącego zamiast adresu bota. Sprawdź, czy serwer zapisuje prawdziwy adres odwiedzającego.",
     "staleLists": "Od ponad tygodnia nie udało się odczytać listy adresów tych botów, więc nowych wizyt nie potwierdzimy: {bots}.",
     "period": "{from} – {to}",
@@ -4462,45 +4493,43 @@
     "atLeast": "co najmniej {count, number}",
     "none": "nie widać w logach",
     "noneShort": "nie widać",
-    "figures": {
-      "bot_live_visits": "Podstrony otwarte, bo ktoś pytał asystenta",
-      "bot_search_visits": "Podstrony pobrane do wyszukiwarek",
-      "bot_training_visits": "Podstrony pobrane do trenowania modeli",
-      "bot_errors": "Podstrony, które odpowiedziały botom błędem",
-      "bot_unconfirmed": "Wizyty, których nie da się potwierdzić",
-      "bot_spoofed": "Wizyty podszywające się pod boty"
-    },
+    "notOpened": "nieotwarta",
     "group": {
       "live": "Otwiera stronę, gdy ktoś pyta asystenta.",
       "search": "Zbiera strony do wyszukiwarki.",
       "training": "Zbiera teksty do trenowania modeli."
     },
     "week": "Liczby powyżej obejmują 7 dni: {period}.",
+    "lastDay": "Ostatni z nich może być niepełny, bo log może się urwać w środku dnia.",
     "missing": "Brak danych z dni, których nie ma w logach: {days}.",
-    "quiet": "Logi są, ale nie widać w nich potwierdzonego bota na żadnej podstronie: {days}.",
+    "quiet": "Logi są, ale żaden potwierdzony bot nie otworzył w tych dniach podstrony: {days}.",
     "daysOf": "Logi obejmują {count, number} z {of, number} dni.",
     "daysShort": "logi obejmują {count, number} z {of, number} dni",
     "before": "7 dni wcześniej: {value}.",
-    "ofPages": "Wszystkich pobranych podstron: {count, number}.",
+    "ofPages": "Wszystkich zapytań o podstrony: {count, number}.",
     "byDay": {
       "live": "Podstrony otwarte na pytanie do asystenta, dzień po dniu",
       "search": "Podstrony pobrane przez boty wyszukiwarek, dzień po dniu",
       "training": "Podstrony pobrane przez boty trenujące modele, dzień po dniu"
     },
     "chartDays": "Wykresy pokazują tylko dni, w których była taka wizyta.",
-    "routes": "Podstrony pobierane najczęściej, {days, number} dni",
-    "noRoutes": "W logach z tych dni żaden potwierdzony bot nie pobrał podstrony.",
+    "routes": "Podstrony, o które boty proszą najczęściej, {days, number} dni",
+    "noRoutes": "W logach z tych dni żaden potwierdzony bot nie poprosił o podstronę.",
     "bots": "Boty, {days, number} dni",
     "noBots": "W logach z tych dni nie ma linii żadnego bota z listy.",
     "column": {
       "page": "Podstrona",
       "bot": "Bot",
-      "verified": "Potwierdzone"
+      "verified": "Potwierdzone",
+      "opened": "Otwarcia",
+      "what": "Czego dotyczy",
+      "requests": "Zapytania"
     },
     "lastVisit": "Ostatnio {when}.",
     "shown": "Widoczne: {count, number} z {of, number}.",
-    "botsNote": "Tabela botów liczy wszystkie pobrania, także obrazów i skryptów. Potwierdzona wizyta przyszła z adresu, który podaje właściciel bota. Nie każdy właściciel publikuje takie adresy.",
-    "files": "Pobrania w tym samym czasie: robots.txt – {robots}, llms.txt – {llms}, wersje Markdown – {markdown}. Nie wpływają na ocenę strony.",
+    "botsNote": "Tabela botów liczy wszystkie zapytania, także o obrazy i skrypty oraz te zakończone błędem. Potwierdzona wizyta przyszła z adresu, który podaje właściciel bota. Nie każdy właściciel publikuje takie adresy.",
+    "other": "Inne zapytania botów, {days, number} dni",
+    "otherNote": "Te liczby nie wpływają na ocenę strony.",
     "lists": "Listy adresów odczytano {when}.",
     "sheet": {
       "of": "Logi serwera, {period}.",
@@ -4542,7 +4571,7 @@
     "upload": {
       "files": "Pliki logów",
       "filesHelp": "Wybierz pliki albo upuść je tutaj, także spakowane .gz. Plik czyta ta przeglądarka, a do Echolota trafiają tylko linie botów. Linie ludzi zostają na Twoim komputerze.",
-      "own": "Te logi pochodzą ze strony {site}. Linie z nazwą innej strony pominiemy.",
+      "own": "Te logi pochodzą ze strony {site}. Jeśli log nie podaje nazw stron, zaliczymy do niej wszystkie jego linie.",
       "submit": "Wczytaj logi",
       "reading": "Czytamy…",
       "readingFile": "Czytamy {name}",
@@ -4560,14 +4589,17 @@
       "toTraffic": "Zobacz, które boty odwiedzają stronę",
       "noBots": "Nie ma tu żadnego bota z naszej listy. Jeśli plik obejmuje tylko kilka dni, dodaj też starsze.",
       "verdicts": "Potwierdzone: {verified, number}, bez potwierdzenia: {unverified, number}, podszywające się: {spoofed, number}.",
+      "unconfirmed": "Bez potwierdzenia: {count, number}. Log może zapisywać adres serwera pośredniczącego zamiast adresu bota. Sprawdź, czy serwer zapisuje prawdziwy adres odwiedzającego.",
+      "hostless": "Ten log nie podaje nazwy strony w liniach: {count, number}. Wszystkie zaliczyliśmy do {site}.",
       "partly": "Wcześniej zdążyliśmy dodać: {count, number}.",
       "sample": "Pierwsze linie tego pliku:",
       "skipped": {
         "elsewhere": "Pominięte linie innej strony: {count, number}.",
         "future": "Pominięte linie z datą z przyszłości: {count, number}. Sprawdź zegar serwera.",
         "old": "Pominięte linie starsze niż 24 miesiące: {count, number}.",
+        "nameless": "Linie bez nazwy przeglądarki (User-Agent): {count, number}. Nie widać w nich botów, więc nie liczymy z nich dni.",
         "unreadable": "Nieczytelne linie: {count, number}.",
-        "limited": "Pominięte ponad dzienny limit niepotwierdzonych wizyt: {count, number}."
+        "limited": "Pominięte ponad dzienny limit wizyt: {count, number}."
       },
       "problems": {
         "unknown": "Nie znamy tego formatu, więc nic nie dodaliśmy. Potrzebny jest log dostępu (access log), a nie log błędów, w formacie combined albo JSON z Caddy lub Traefika.",
@@ -4589,7 +4621,9 @@
       "training": "do trenowania: {count, number}",
       "errors": "z błędem: {count, number}",
       "unverified": "bez potwierdzenia: {count, number}",
-      "spoofed": "podszywa się: {count, number}"
+      "spoofed": "podszywa się: {count, number}",
+      "redirects": "przekierowania: {count, number}",
+      "hungUp": "bot się rozłączył: {count, number}"
     }
   },
   "ownerLink": {

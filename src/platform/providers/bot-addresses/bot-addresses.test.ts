@@ -13,8 +13,8 @@ beforeEach(() => {
 });
 afterAll(() => fake.close());
 
-it("[W2.6] a list gives its networks and its own date, which is in UTC", async () => {
-  expect(await readList("gptbot")).toEqual({ ranges: ["192.0.2.0/24", "2001:db8:b07::/48"], publishedAt: new Date("2026-12-01T02:00:07.123Z") });
+it("[W2.6] a list gives its networks", async () => {
+  expect(await readList("gptbot")).toEqual(["192.0.2.0/24", "2001:db8:b07::/48"]);
   expect(fake.asked).toEqual(["gptbot"]);
 });
 

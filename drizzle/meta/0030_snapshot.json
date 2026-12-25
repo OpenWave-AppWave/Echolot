@@ -1,5 +1,5 @@
 {
-  "id": "80e448fb-5a10-44e5-a966-46b66ddba3ef",
+  "id": "c27fc182-d4ff-40c9-b37e-b2f1be9dd368",
   "prevId": "e6c40cf5-2f26-41d5-875b-76f14c0ee87c",
   "version": "7",
   "dialect": "postgresql",
@@ -9500,12 +9500,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "published_at": {
-          "name": "published_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "read_at": {
           "name": "read_at",
           "type": "timestamp with time zone",
@@ -9630,6 +9624,13 @@
           "type": "inet",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_forwarded": {
+          "name": "is_forwarded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "source": {
           "name": "source",

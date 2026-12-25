@@ -1313,19 +1313,19 @@
     },
     "bot_live_visits": {
       "name": "Pages opened because somebody asked an assistant",
-      "what": "How many times in the last 7 days of the logs an assistant opened a page because somebody had just asked it something. Only visits from addresses that the bot's owner publishes count. The real number is at least this."
+      "what": "How many times in the last 7 days of the logs an assistant opened a page because somebody had just asked it something. Only visits from addresses that the bot's owner publishes count, and only those in which the bot got the page (answer 2xx or 304). The real number is at least this."
     },
     "bot_search_visits": {
       "name": "Pages fetched for search engines",
-      "what": "How many times in the last 7 days of the logs a page was fetched by bots of the search engines that assistants use. Confirmed addresses only."
+      "what": "How many times in the last 7 days of the logs bots of the search engines that assistants use fetched a page (answer 2xx or 304). Confirmed addresses only."
     },
     "bot_training_visits": {
       "name": "Pages fetched to train models",
-      "what": "How many times in the last 7 days of the logs a page was fetched by bots that collect texts to train models. Confirmed addresses only."
+      "what": "How many times in the last 7 days of the logs bots that collect texts to train models fetched a page (answer 2xx or 304). Confirmed addresses only."
     },
     "bot_errors": {
       "name": "Pages that answered bots with an error",
-      "what": "How many fetches of pages by confirmed bots ended with an answer of 400 or above: a refusal, a missing page or a failure."
+      "what": "How many times a confirmed bot asked for a page and got an answer of 400 or above: a refusal, a missing page or a failure. Without 499, where the bot itself hung up."
     },
     "bot_unconfirmed": {
       "name": "Visits that cannot be confirmed",
@@ -1334,6 +1334,38 @@
     "bot_spoofed": {
       "name": "Visits under a false name of a bot",
       "what": "Visits under the name of a bot from an address that its owner does not publish. Usually programs of strangers. They are in no other figure."
+    },
+    "bot_redirects": {
+      "name": "Pages that sent bots to another address",
+      "what": "How many times a confirmed bot asked for a page and got a redirect (answer 3xx other than 304). If it went to the new address, that second visit counts apart."
+    },
+    "bot_hung_up": {
+      "name": "Bots that hung up before an answer",
+      "what": "How many times a confirmed bot asked for a page and did not wait for the answer. nginx writes it as 499. It is no error of the website, but may mean that it answers too slowly."
+    },
+    "bot_pages": {
+      "name": "Pages opened by bots",
+      "what": "How many times in 28 days of the logs confirmed bots got a page (answer 2xx or 304). Errors and redirects stand apart."
+    },
+    "bot_requests": {
+      "name": "All requests of bots",
+      "what": "How many times in 28 days of the logs confirmed bots asked for anything: a page, a picture, a script or robots.txt, whatever the answer."
+    },
+    "bot_robots": {
+      "name": "Requests for robots.txt",
+      "what": "How many times in 28 days of the logs confirmed bots asked for robots.txt, whatever the answer. It does not change the score."
+    },
+    "bot_llms": {
+      "name": "Requests for llms.txt",
+      "what": "How many times in 28 days of the logs confirmed bots asked for llms.txt or llms-full.txt, whatever the answer. It does not change the score."
+    },
+    "bot_markdown": {
+      "name": "Requests for Markdown versions",
+      "what": "How many times in 28 days of the logs confirmed bots asked for an address that ends with .md or .mdx, whatever the answer. It does not change the score."
+    },
+    "bot_cached": {
+      "name": "Answers from a cache",
+      "what": "How many requests of confirmed bots in 28 days were answered from a cache. It is known only when the log holds the headers of the answer."
     }
   },
   "tools": {
@@ -4454,7 +4486,6 @@
     "addMore": "Add newer logs",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
     "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
-    "cached": "Answers that came from a cache, as the logs say: {count, number}.",
     "doubtful": "No visit of these days could be confirmed. The log may hold the address of a proxy instead of the bot's. Check that the server writes the real address of the visitor.",
     "staleLists": "The lists of addresses of these bots could not be read for over a week, so new visits cannot be confirmed: {bots}.",
     "period": "{from} – {to}",
@@ -4462,45 +4493,43 @@
     "atLeast": "at least {count, number}",
     "none": "not seen in the logs",
     "noneShort": "not seen",
-    "figures": {
-      "bot_live_visits": "Pages opened because somebody asked an assistant",
-      "bot_search_visits": "Pages fetched for search engines",
-      "bot_training_visits": "Pages fetched to train models",
-      "bot_errors": "Pages that answered bots with an error",
-      "bot_unconfirmed": "Visits that cannot be confirmed",
-      "bot_spoofed": "Visits under a false name of a bot"
-    },
+    "notOpened": "not opened",
     "group": {
       "live": "Opens the website when somebody asks an assistant.",
       "search": "Collects pages for a search engine.",
       "training": "Collects texts to train models."
     },
     "week": "The figures above cover 7 days: {period}.",
+    "lastDay": "The last of them may be incomplete, because a log can end in the middle of a day.",
     "missing": "No data for days that are not in the logs: {days}.",
-    "quiet": "The logs are there, but show no confirmed bot on any page: {days}.",
+    "quiet": "The logs are there, but no confirmed bot opened a page on these days: {days}.",
     "daysOf": "Logs for {count, number} of {of, number} days.",
     "daysShort": "logs for {count, number} of {of, number} days",
     "before": "7 days before: {value}.",
-    "ofPages": "All fetched pages: {count, number}.",
+    "ofPages": "All requests for pages: {count, number}.",
     "byDay": {
       "live": "Pages opened on a question to an assistant, day by day",
       "search": "Pages fetched by bots of search engines, day by day",
       "training": "Pages fetched by bots that train models, day by day"
     },
     "chartDays": "The charts show only days with such a visit.",
-    "routes": "Pages fetched most often, {days, number} days",
-    "noRoutes": "In the logs of these days no confirmed bot fetched a page.",
+    "routes": "Pages that bots ask for most often, {days, number} days",
+    "noRoutes": "In the logs of these days no confirmed bot asked for a page.",
     "bots": "Bots, {days, number} days",
     "noBots": "The logs of these days hold no line of a bot from the list.",
     "column": {
       "page": "Page",
       "bot": "Bot",
-      "verified": "Confirmed"
+      "verified": "Confirmed",
+      "opened": "Opened",
+      "what": "What it is about",
+      "requests": "Requests"
     },
     "lastVisit": "Last on {when}.",
     "shown": "Shown: {count, number} of {of, number}.",
-    "botsNote": "The table of bots counts every fetch, also of pictures and scripts. A confirmed visit came from an address that the bot's owner publishes. Not every owner publishes them.",
-    "files": "Fetches in the same time: robots.txt – {robots}, llms.txt – {llms}, Markdown versions – {markdown}. They do not change the score.",
+    "botsNote": "The table of bots counts every request, also for pictures and scripts and those that ended with an error. A confirmed visit came from an address that the bot's owner publishes. Not every owner publishes them.",
+    "other": "Other requests of bots, {days, number} days",
+    "otherNote": "These numbers do not change the score.",
     "lists": "The lists of addresses were read on {when}.",
     "sheet": {
       "of": "Logs of the server, {period}.",
@@ -4542,7 +4571,7 @@
     "upload": {
       "files": "Log files",
       "filesHelp": "Choose files or drop them here, also packed as .gz. This browser reads the file and sends only the lines of bots to Echolot. Lines of people stay on your computer.",
-      "own": "These logs are of the website {site}. Lines that name another website are left out.",
+      "own": "These logs are of the website {site}. If a log does not name websites, all its lines count as this one's.",
       "submit": "Read the logs",
       "reading": "Reading…",
       "readingFile": "Reading {name}",
@@ -4560,14 +4589,17 @@
       "toTraffic": "See which bots visit the website",
       "noBots": "There is no bot from our list in it. If the file covers only a few days, add older ones too.",
       "verdicts": "Confirmed: {verified, number}, not confirmed: {unverified, number}, under a false name: {spoofed, number}.",
+      "unconfirmed": "Not confirmed: {count, number}. The log may hold the address of a proxy instead of the bot's. Check that the server writes the real address of the visitor.",
+      "hostless": "Lines in which this log names no website: {count, number}. All of them were counted as {site}.",
       "partly": "Before that we added: {count, number}.",
       "sample": "The first lines of this file:",
       "skipped": {
         "elsewhere": "Lines of another website, left out: {count, number}.",
         "future": "Lines with a date in the future, left out: {count, number}. Check the clock of the server.",
         "old": "Lines older than 24 months, left out: {count, number}.",
+        "nameless": "Lines without the name of the browser (User-Agent): {count, number}. Bots cannot be seen in them, so they make no day count as covered.",
         "unreadable": "Lines that cannot be read: {count, number}.",
-        "limited": "Left out over the daily limit of visits that nobody can confirm: {count, number}."
+        "limited": "Left out over the daily limit of visits: {count, number}."
       },
       "problems": {
         "unknown": "This format is not known, so nothing was added. Give an access log, not an error log, in the combined format or the JSON of Caddy or Traefik.",
@@ -4589,7 +4621,9 @@
       "training": "for training: {count, number}",
       "errors": "with an error: {count, number}",
       "unverified": "not confirmed: {count, number}",
-      "spoofed": "under a false name: {count, number}"
+      "spoofed": "under a false name: {count, number}",
+      "redirects": "redirects: {count, number}",
+      "hungUp": "the bot hung up: {count, number}"
     }
   },
   "ownerLink": {

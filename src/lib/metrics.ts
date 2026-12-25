@@ -32,10 +32,19 @@ export const METRICS = {
   bot_live_visits: { unit: "count", source: "logs", rhythm: "import" },
   bot_search_visits: { unit: "count", source: "logs", rhythm: "import" },
   bot_training_visits: { unit: "count", source: "logs", rhythm: "import" },
-  /** Of the fetches of pages by confirmed bots: those answered with 400 or above. */
+  /** Of the requests of confirmed bots for pages: those answered with 400 or above, those sent to another address, and those the bot left before an answer. */
   bot_errors: { unit: "count", source: "logs", rhythm: "import" },
+  bot_redirects: { unit: "count", source: "logs", rhythm: "import" },
+  bot_hung_up: { unit: "count", source: "logs", rhythm: "import" },
   bot_unconfirmed: { unit: "count", source: "logs", rhythm: "import" },
   bot_spoofed: { unit: "count", source: "logs", rhythm: "import" },
+  /** Of 28 days of the logs: pages that confirmed bots opened, all their requests, those for files meant for robots, and those answered from a cache. */
+  bot_pages: { unit: "count", source: "logs", rhythm: "import" },
+  bot_requests: { unit: "count", source: "logs", rhythm: "import" },
+  bot_robots: { unit: "count", source: "logs", rhythm: "import" },
+  bot_llms: { unit: "count", source: "logs", rhythm: "import" },
+  bot_markdown: { unit: "count", source: "logs", rhythm: "import" },
+  bot_cached: { unit: "count", source: "logs", rhythm: "import" },
   sessions: { unit: "count", source: "analytics", rhythm: "day" },
   ai_sessions: { unit: "count", source: "analytics", rhythm: "day" },
   direct_sessions: { unit: "count", source: "analytics", rhythm: "day" },

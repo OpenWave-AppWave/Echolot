@@ -139,7 +139,9 @@ export function UploadForm({ siteId, own, site, timeZone }: { siteId: string; ow
             ) : (
               <>
                 <span>{t("read", { read: one.counts.read, bots: one.counts.bots })} {one.counts.bots > 0 ? list([t("stored", { added: one.sums.added }), one.sums.known > 0 && t("known", { count: one.sums.known })]) : t("noBots")}</span>
-                {one.sums.added > 0 && <span className="text-text-secondary">{t("verdicts", { verified: one.sums.verified, unverified: one.sums.unverified, spoofed: one.sums.spoofed })}</span>}
+                {one.counts.hostless > 0 && <span className="text-text-secondary">{t("hostless", { count: one.counts.hostless, site })}</span>}
+                {one.sums.added > 0 && !one.sums.verified && <span className="text-warning">{t("unconfirmed", { count: one.sums.added })}</span>}
+                {one.sums.verified > 0 && <span className="text-text-secondary">{t("verdicts", { verified: one.sums.verified, unverified: one.sums.unverified, spoofed: one.sums.spoofed })}</span>}
                 <span className="text-text-secondary empty:hidden">{list([...SKIPS.map((key) => one.counts[key] > 0 && t(`skipped.${key}`, { count: one.counts[key] })), one.sums.limited > 0 && t("skipped.limited", { count: one.sums.limited })])}</span>
               </>
             )}

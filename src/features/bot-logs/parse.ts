@@ -21,12 +21,15 @@ export type Line = {
   agent: string | null;
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const given = (text: unknown) => (typeof text === "string" && text !== "" && text !== "-" ? text : null);
-const statusOf = (value: unknown) => (Number.isInteger(Number(value)) && Number(value) >= 100 && Number(value) <= 599 ? Number(value) : null);
-const bytesOf = (value: unknown) => (value !== null && value !== "" && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null);
+// JSON may hold an object here, which Number() cannot always read.
+const numberOf = (value: unknown) => (typeof value === "number" || (typeof value === "string" && value !== "") ? Number(value) : NaN);
+const statusOf = (value: unknown) => (Number.isInteger(numberOf(value)) && numberOf(value) >= 100 && numberOf(value) <= 599 ? numberOf(value) : null);
+const bytesOf = (value: unknown) => (Number.isSafeInteger(numberOf(value)) && numberOf(value) >= 0 ? numberOf(value) : null);
 const seconds = (ms: number) => (Number.isFinite(ms) ? Math.floor(ms / 1000) * 1000 : null);
-const looksLikeAddress = (text: string) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(text) || /^[\da-f.]*:[\da-f.]*:[\da-f.:]*$/i.test(text);
+/** The browser has no node:net, but its own reader of addresses knows IPv6. */
+export const isIp = (text: string) => /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?!$)|$)){4}$/.test(text) || (/^[\da-f.]*:[\da-f.:]*$/i.test(text) && URL.canParse(`http://[${text}]`));
 
 const TIME = /\[(\d\d)\/([A-Z][a-z]{2})\/(\d{4}):(\d\d):(\d\d):(\d\d) ([+-])(\d\d)(\d\d)\] /y;
 const QUOTED = String.raw`"((?:[^"\\]|\\.)*)"`;
@@ -46,7 +49,7 @@ function combined(text: string): Line | null {
   const at = seconds(Date.UTC(Number(year), MONTHS.indexOf(month), Number(day), Number(hour), Number(minute), Number(second)) - (sign === "-" ? -1 : 1) * (Number(ahead) * 60 + Number(aheadMinutes)) * 60_000);
   if (at === null || !MONTHS.includes(month)) return null;
   const [first, next] = text.slice(0, from).split(" ", 2);
-  const hasHost = !looksLikeAddress(first) && looksLikeAddress(next ?? "");
+  const hasHost = !isIp(first) && isIp(next ?? "");
   const ip = hasHost ? next : first;
   const [method = "", target = ""] = unescaped(rest[1]).split(" ", 2);
   return { at, host: hasHost ? given(first) : null, ip: given(ip), forwarded: given(rest[6]), method, target, status: statusOf(rest[2]), bytes: rest[3] === "-" ? null : bytesOf(rest[3]), fromCache: null, agent: rest[5] === undefined ? null : given(unescaped(rest[5])) };
@@ -54,6 +57,9 @@ function combined(text: string): Line | null {
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The address of the connection, and what a proxy passed on: servers put a forwarded address, which a visitor can write, in the place of the visitor's. */
+const cameFrom = (connection: string | null, visitor: string | null, header: string | null) => ({ ip: connection ?? visitor, forwarded: header ?? (connection === null || visitor === connection ? null : visitor) });
 
 /** What the headers of an answer say about a cache on its way. Null: they say nothing. */
 export function cacheOf(header: (name: string) => string | null): boolean | null {
@@ -76,20 +82,20 @@ function json(text: string, isOuter: boolean): Line | null {
     const { request, ts } = entry;
     const header = (from: unknown) => (name: string) => {
       const value = isObject(from) ? from[name] : null;
-      return given(Array.isArray(value) ? value.join(", ") : value);
+      return given(Array.isArray(value) ? value.filter((one) => typeof one === "string").join(", ") : value);
     };
     const at = typeof ts === "number" ? seconds(ts * 1000) : typeof ts === "string" && /^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:?\d\d)$/.test(ts) ? seconds(Date.parse(ts)) : null;
     if (at === null || typeof request.uri !== "string" || typeof request.method !== "string") return null;
     const asked = header(request.headers);
-    return { at, host: given(request.host), ip: given(request.client_ip) ?? given(request.remote_ip), forwarded: asked("X-Forwarded-For"), method: request.method, target: request.uri, status: statusOf(entry.status), bytes: bytesOf(entry.size ?? null), fromCache: cacheOf(header(entry.resp_headers)), agent: asked("User-Agent") };
+    return { at, host: given(request.host), ...cameFrom(given(request.remote_ip), given(request.client_ip), asked("X-Forwarded-For")), method: request.method, target: request.uri, status: statusOf(entry.status), bytes: bytesOf(entry.size), fromCache: cacheOf(header(entry.resp_headers)), agent: asked("User-Agent") };
   }
   if (typeof entry.RequestPath !== "string" || typeof entry.RequestMethod !== "string") return null;
-  const at = seconds(Date.parse(String(entry.StartUTC ?? entry.time)));
-  if (at === null) return null;
   const said = (name: string) => given(entry[name]);
+  const at = seconds(Date.parse(said("StartUTC") ?? said("time") ?? ""));
+  if (at === null) return null;
   return {
-    at, host: said("RequestHost"), ip: said("ClientHost"), forwarded: said("request_X-Forwarded-For"), method: entry.RequestMethod, target: entry.RequestPath,
-    status: statusOf(entry.DownstreamStatus), bytes: bytesOf(entry.DownstreamContentSize ?? null), fromCache: cacheOf((name) => said(`downstream_${name}`) ?? said(`origin_${name}`)), agent: said("request_User-Agent"),
+    at, host: said("RequestHost"), ...cameFrom(said("ClientAddr")?.replace(/:\d+$/, "").replace(/^\[|\]$/g, "") ?? null, said("ClientHost"), said("request_X-Forwarded-For")), method: entry.RequestMethod, target: entry.RequestPath,
+    status: statusOf(entry.DownstreamStatus), bytes: bytesOf(entry.DownstreamContentSize), fromCache: cacheOf((name) => said(`downstream_${name}`) ?? said(`origin_${name}`)), agent: said("request_User-Agent"),
   };
 }
 

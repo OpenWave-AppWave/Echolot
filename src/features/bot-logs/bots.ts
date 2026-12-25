@@ -32,7 +32,8 @@ export const BOTS: readonly Bot[] = [
 ];
 export const tokensOf = (group: BotClass) => BOTS.filter((bot) => bot.group === group).map(({ token }) => token);
 
-// With the slash after it, so that the address in the same text ("openai.com/gptbot") is not a second bot.
-const NAMED = new RegExp(`(?<![\\w-])(${BOTS.map(({ token }) => token).join("|")})/`);
+// With the slash after it, so that the address in the same text ("openai.com/gptbot") is not a second bot. Two write their names
+// in another way: "compatible; Bytespider; spider-feedback@bytedance.com" and "DuckDuckBot-Https/1.1".
+const NAMED = new RegExp(`(?<![\\w-])(${BOTS.map(({ token }) => token).join("|")})(?:/|(?<=Bytespider);|(?<=DuckDuckBot)-Https/)`);
 /** The bot a user agent says it is, or null: a person, or a program that is not counted. */
 export const botOf = (agent: string) => NAMED.exec(agent)?.[1] ?? null;

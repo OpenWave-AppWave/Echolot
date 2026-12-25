@@ -20,7 +20,8 @@ export class FileProblem extends Error {
     super(code);
   }
 }
-export type Counts = { read: number; bots: number } & Record<(typeof SKIPS)[number], number>;
+/** `hostless`: lines that name no website, taken for this one's. */
+export type Counts = { read: number; bots: number; hostless: number } & Record<(typeof SKIPS)[number], number>;
 
 /** The lines of a stream in groups. One longer than any real line comes as null and is never held whole. */
 async function* linesOf(stream: ReadableStream<Uint8Array>): AsyncGenerator<(string | null)[]> {
@@ -66,7 +67,7 @@ async function open(file: Blob, onRead: (bytes: number) => void): Promise<Readab
  * `onRead` is told the bytes of each piece as it is read.
  */
 export async function readLog(file: Blob, { own, zone, now = new Date(), send, onRead = () => {} }: { own: Own; zone: string; now?: Date; send: (part: Part) => Promise<void>; onRead?: (bytes: number) => void }): Promise<Counts> {
-  const counts: Counts = { read: 0, bots: 0, elsewhere: 0, future: 0, old: 0, unreadable: 0 };
+  const counts: Counts = { read: 0, bots: 0, hostless: 0, nameless: 0, elsewhere: 0, future: 0, old: 0, unreadable: 0 };
   const sample: string[] = [];
   let [known, hasAgent, until] = [0, false, 0];
   let part: Part = { days: [], until: "", lines: [] };
@@ -94,7 +95,9 @@ export async function readLog(file: Blob, { own, zone, now = new Date(), send, o
       if (!days.has(day)) part.days.push(day);
       days.add(day);
     }
-    if ("skip" in found) return found.skip === "person" ? undefined : void counts[found.skip]++;
+    if ("skip" in found && found.skip !== "person") return void counts[found.skip]++;
+    if (line.host === null) counts.hostless++;
+    if ("skip" in found) return;
     counts.bots++;
     const text = writeLine(found.hit satisfies Hit);
     part.lines.push(text);

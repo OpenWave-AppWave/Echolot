@@ -35,8 +35,10 @@ export const botHit = pgTable(
     /** The answer came from a cache, as its headers say. Null: the log does not hold them. */
     fromCache: boolean("from_cache"),
     userAgent: text("user_agent").notNull(),
-    /** Of the bot, kept so that the verdict can be reached again. */
+    /** Of the bot, kept so that the verdict can be reached again. Null after 30 days when nobody confirmed it. */
     ip: inet("ip"),
+    /** A proxy passed the address on; the connection came from another one. */
+    isForwarded: boolean("is_forwarded").default(false).notNull(),
     source: text("source", { enum: HIT_SOURCES }).notNull(),
     verdict: text("verdict", { enum: VERDICTS }).notNull(),
     /** When the list of addresses that the verdict rests on was read. */
@@ -66,8 +68,6 @@ export const botAddressList = pgTable(
     name: text("name").primaryKey(),
     /** Null: it was never read. */
     ranges: text("ranges").array(),
-    /** The date in the list itself. */
-    publishedAt: instant("published_at"),
     readAt: instant("read_at"),
     triedAt: instant("tried_at").notNull(),
     /** Why the last try failed; the ranges of the one before stay. */

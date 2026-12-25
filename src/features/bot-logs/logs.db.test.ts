@@ -37,8 +37,8 @@ const today = new Date().toISOString().slice(0, 10);
 const yesterday = addDays(today, -1);
 const noon = (day: string, second = 0) => new Date(Date.parse(`${day}T12:00:00Z`) + second * 1000);
 const site = () => newSite(`logi-${randomBytes(4).toString("hex")}.example`, { timeZone: "UTC", confirmedAt: new Date() });
-const own = (visit: Visit) => writeLine(parseLine(nginx(visit))!);
-const give = (siteId: string, visits: Visit[], days = [...new Set(visits.map(({ at }) => at.toISOString().slice(0, 10)))], more: { now?: Date; most?: number } = {}) => storeLines(siteId, { lines: visits.map(own), days, until: visits.at(-1)?.at ?? noon(yesterday) }, "upload", more.now, more.most);
+const own = (visit: Visit & { behind?: string }) => writeLine(parseLine(nginx(visit, visit.behind && ` "${visit.behind}"`))!);
+const give = (siteId: string, visits: Parameters<typeof own>[0][], days = [...new Set(visits.map(({ at }) => at.toISOString().slice(0, 10)))], more: { now?: Date; most?: { inDoubt: number; confirmed: number } } = {}) => storeLines(siteId, { lines: visits.map(own), days, until: visits.at(-1)?.at ?? noon(yesterday) }, "upload", more.now, more.most);
 const hits = (siteId: string) => db.select().from(botHit).where(eq(botHit.siteId, siteId)).orderBy(botHit.at, botHit.ip);
 
 it("[F1.2] keeps the lines of bots with their verdict, and nothing of a person", async () => {
@@ -72,11 +72,22 @@ it("[W2.6] a false and a real visit in one second stay two", async () => {
   expect(await give(id, [{ at: noon(yesterday) }, { at: noon(yesterday), ip: FALSE_IP }])).toMatchObject({ added: 2, verified: 1, spoofed: 1 });
 });
 
-it("[W2.6] visits nobody confirmed are limited for a day, counting those already there, and confirmed ones are not", async () => {
+it("[W2.6] visits nobody confirmed are limited for a day, counting those already there, and confirmed ones have a limit of their own", async () => {
   const { id } = await site();
+  const most = { inDoubt: 4, confirmed: 2 };
   const crowd = (from: number) => Array.from({ length: 3 }, (_, i) => ({ at: noon(yesterday, from + i), ip: FALSE_IP }));
-  expect(await give(id, crowd(0), undefined, { most: 4 })).toMatchObject({ added: 3, limited: 0 });
-  expect(await give(id, [...crowd(10), { at: noon(yesterday, 20) }, { at: noon(addDays(yesterday, -1)), ip: FALSE_IP }], undefined, { most: 4 })).toMatchObject({ added: 3, limited: 2, verified: 1 });
+  expect(await give(id, crowd(0), undefined, { most })).toMatchObject({ added: 3, limited: 0 });
+  expect(await give(id, [...crowd(10), { at: noon(yesterday, 20) }, { at: noon(addDays(yesterday, -1)), ip: FALSE_IP }], undefined, { most })).toMatchObject({ added: 3, limited: 2, verified: 1 });
+  expect(await give(id, [30, 31, 32].map((second) => ({ at: noon(yesterday, second) })), undefined, { most })).toMatchObject({ added: 1, limited: 2, verified: 1 });
+});
+
+it("[W2.6] an address that only a proxy passed on confirms a bot, but falls under the limit of the doubtful", async () => {
+  const { id } = await site();
+  const passed = (from: number) => [0, 1, 2].map((i) => ({ at: noon(yesterday, from + i), ip: "172.18.0.2", behind: "192.0.2.10" }));
+  const most = { inDoubt: 4, confirmed: 2 };
+  expect(await give(id, passed(0), undefined, { most })).toMatchObject({ added: 3, verified: 3, limited: 0 });
+  expect(await give(id, [...passed(10), { at: noon(yesterday, 20) }], undefined, { most })).toMatchObject({ added: 2, verified: 2, limited: 2 });
+  expect((await hits(id)).map(({ ip, isForwarded }) => [ip, isForwarded])).toEqual([...Array(4).fill(["192.0.2.10", true]), ["192.0.2.10", false]]);
 });
 
 it("[W2.6] nothing is taken before there is any list, and nothing for a site that is gone", async () => {
@@ -108,13 +119,13 @@ it("[W2.6] the lists are read once a day, a failed one again after an hour, and 
   expect(await readLists(later(26.5))).toBe(true);
 });
 
-it("[W2.6] a new list changes the verdict of a recent visit", async () => {
+it("[W2.6] a new list confirms a visit of any age, and calls none older than 30 days false", async () => {
   const { id } = await site();
-  await give(id, [{ at: noon(yesterday), ip: FALSE_IP }, { at: noon(yesterday, 1), agent: "x Bytespider/1.0", ip: FALSE_IP }, { at: noon(addDays(today, -40)), ip: FALSE_IP }]);
+  await give(id, [{ at: noon(yesterday), ip: FALSE_IP }, { at: noon(yesterday, 1), agent: "x Bytespider/1.0", ip: FALSE_IP }, { at: noon(addDays(today, -40)), ip: FALSE_IP }, { at: noon(addDays(today, -41)), ip: "203.0.113.7" }, { at: noon(yesterday, 2), ip: "203.0.113.7" }]);
   fake.control({ ranges: ["198.51.100.0/24"] });
   await readLists(new Date(Date.now() + DAY + 1000));
   await judgeAgain();
-  expect((await hits(id)).map(({ bot, verdict }) => [bot, verdict])).toEqual([["GPTBot", "unverified"], ["GPTBot", "verified"], ["Bytespider", "unverified"]]);
+  expect((await hits(id)).map(({ bot, verdict }) => [bot, verdict])).toEqual([["GPTBot", "unverified"], ["GPTBot", "verified"], ["GPTBot", "verified"], ["Bytespider", "unverified"], ["GPTBot", "spoofed"]]);
 });
 
 it("[W2.6] an address outside the old list of Bing is confirmed by its name, asked once a day and 50 at a time", async () => {
@@ -127,8 +138,42 @@ it("[W2.6] an address outside the old list of Bing is confirmed by its name, ask
   await askNames(new Date(), ask);
   expect(ask).toHaveBeenCalledTimes(60);
   expect((await hits(id)).filter(({ verdict }) => verdict === "verified").map(({ ip }) => ip).sort()).toEqual(["1", "11", "21", "31", "41", "51"].map((end) => `198.51.100.${end}`));
-  await askNames(new Date(Date.now() + DAY + 1000), ask);
-  expect(ask).toHaveBeenCalledTimes(104 + 6);
+  const later = (days: number) => new Date(Date.now() + days * DAY + 10_000);
+  await askNames(later(1), ask);
+  await askNames(later(1), ask);
+  expect(ask).toHaveBeenCalledTimes(60 + 54);
+  // They have waited a day, then two.
+  await askNames(later(2.5), ask);
+  await askNames(later(2.5), ask);
+  expect(ask).toHaveBeenCalledTimes(60 + 54 * 2);
+  await askNames(later(4), ask);
+  expect(ask).toHaveBeenCalledTimes(60 + 54 * 2);
+});
+
+it("[W2.6] each site has its turn when names are asked for, and an address never asked comes before the others", async () => {
+  const [{ id: large }, { id: small }] = [await site(), await site()];
+  const bing = (net: string, from: number, count: number) => Array.from({ length: count }, (_, i) => ({ at: noon(yesterday, from + i), ip: `${net}.${from + i}`, agent: "x bingbot/2.0" }));
+  await give(large, bing("198.51.100", 1, 120));
+  await give(small, bing("203.0.113", 1, 2));
+  const ask = vi.fn(async (ip: string) => !ip);
+  const asked = () => ask.mock.calls.splice(0).map(([ip]) => ip);
+  await askNames(new Date(), ask);
+  expect(asked()).toEqual(expect.arrayContaining(["203.0.113.1", "203.0.113.2"]));
+  await give(small, bing("203.0.113", 3, 1));
+  await askNames(new Date(Date.now() + 2 * DAY), ask);
+  const next = asked();
+  expect(next).toHaveLength(50);
+  expect(next).toContain("203.0.113.3");
+  expect(next).not.toContain("203.0.113.1");
+});
+
+it("[W2.6] the address of a visit that nobody confirmed is kept for 30 days, and the visit stays", async () => {
+  const { id } = await site();
+  await give(id, [{ at: noon(addDays(today, -40)) }, { at: noon(addDays(today, -40), 1), ip: FALSE_IP }, { at: noon(yesterday), ip: FALSE_IP }]);
+  await dropOldHits();
+  expect((await hits(id)).map(({ ip }) => ip)).toEqual(["192.0.2.10", null, FALSE_IP]);
+  // The same file again finds it by its hash.
+  expect(await give(id, [{ at: noon(addDays(today, -40), 1), ip: FALSE_IP }])).toMatchObject({ added: 0, known: 1 });
 });
 
 it("[F1.2] every confirmed site has a row of the logs, and visits are dropped after 24 months", async () => {
@@ -149,25 +194,28 @@ it("[F9.3] the figures cover the last seven days of the logs, name the days with
     id,
     [
       { at: noon(last), agent: CHATGPT, path: "/cennik/" }, { at: noon(last, 1), agent: GOOGLE, path: "/cennik" }, { at: noon(last, 2), agent: GOOGLE, path: "/stara", status: 404 }, { at: noon(last, 3), agent: GOOGLE, path: "/logo.png" },
+      { at: noon(last, 7), agent: GOOGLE, path: "/cennik", status: 304 }, { at: noon(last, 8), agent: GOOGLE, path: "/cennik", status: 301 }, { at: noon(last, 9), agent: GOOGLE, path: "/cennik", status: 499 },
       { at: noon(last, 4), path: "/robots.txt" }, { at: noon(last, 5), path: "/cennik.md" }, { at: noon(last, 6), ip: FALSE_IP, path: "/cennik" }, { at: noon(addDays(last, -8)), agent: CHATGPT },
     ],
     [last, addDays(last, -1), addDays(last, -8)],
   );
   const data = (await botVisits(id, "bot_search_visits"))!;
-  const sums = (part: typeof data.week) => ["bot_live_visits", "bot_search_visits", "bot_training_visits", "bot_errors", "bot_unconfirmed", "bot_spoofed", "pages"].map((name) => part.sum(name as "pages"));
-  expect(sums(data.week)).toEqual([1, 2, 0, 1, 0, 1, 3]);
-  expect(sums(data.before)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+  const sums = (part: typeof data.week) => ["bot_live_visits", "bot_search_visits", "bot_training_visits", "bot_errors", "bot_redirects", "bot_hung_up", "bot_unconfirmed", "bot_spoofed", "asked"].map((name) => part.sum(name as "asked"));
+  expect(sums(data.week)).toEqual([1, 2, 0, 1, 1, 1, 0, 1, 6]);
+  expect(sums(data.before)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 1]);
   expect([data.week.days, data.before.days]).toEqual([2, 1]);
   expect(data.missing).toEqual([{ from: addDays(last, -7), to: addDays(last, -2) }]);
   expect(data.quiet).toEqual([{ from: addDays(last, -1), to: addDays(last, -1) }]);
   expect(data.charts.map(({ days }) => days.length)).toEqual([2, 1, 0]);
-  expect(data.routes.map(({ path, all }) => [path, all])).toEqual([["/", 1], ["/cennik", 1], ["/cennik/", 1], ["/stara", 1]]);
-  expect(data.files).toEqual({ robots: 1, llms: 0, markdown: 1, cached: 0 });
-  expect(data.rows.map(({ path }) => path)).toEqual(["/stara", "/cennik"]);
-  expect(data.bots.map(({ bot, verified, spoofed }) => [bot, verified, spoofed])).toEqual([["Googlebot", 3, 0], ["ChatGPT-User", 2, 0], ["GPTBot", 2, 1]]);
+  expect(data.charts[1].days).toEqual([{ day: last, value: 2 }]);
+  expect(data.routes.map(({ path, opened, errors, redirects, hungUp }) => [path, opened, errors, redirects, hungUp])).toEqual([["/cennik", 2, 0, 1, 1], ["/", 1, 0, 0, 0], ["/cennik/", 1, 0, 0, 0], ["/stara", 0, 1, 0, 0]]);
+  expect((["bot_pages", "bot_requests", "bot_robots", "bot_llms", "bot_markdown", "bot_cached"] as const).map((name) => data.month.sum(name))).toEqual([4, 10, 1, 0, 1, 0]);
+  expect(data.rows.map(({ path, status }) => [path, status])).toEqual([["/cennik", 304], ["/cennik", 200]]);
+  expect((await botVisits(id, "bot_pages"))!.rows).toHaveLength(4);
+  expect(data.bots.map(({ bot, verified, spoofed }) => [bot, verified, spoofed])).toEqual([["Googlebot", 6, 0], ["ChatGPT-User", 2, 0], ["GPTBot", 2, 1]]);
   expect(data).toMatchObject({ isDoubtful: false, lists: { stale: [] } });
-  expect((await pageVisits(id, "/cennik"))!.bots).toMatchObject([{ bot: "ChatGPT-User", count: 1, status: 200 }, { bot: "Googlebot", count: 1 }]);
-  expect((await pageVisits(id, "/"))!.bots).toMatchObject([{ bot: "ChatGPT-User", count: 1 }]);
+  expect((await pageVisits(id, "/cennik"))!.bots).toMatchObject([{ bot: "Googlebot", opened: 2, errors: 0, redirects: 1, hungUp: 1, status: 499 }, { bot: "ChatGPT-User", opened: 1, status: 200 }]);
+  expect((await pageVisits(id, "/"))!.bots).toMatchObject([{ bot: "ChatGPT-User", opened: 1 }]);
 });
 
 it("[F9.3] a log in which nobody was confirmed says so, and a week with a changed clock keeps its days", async () => {

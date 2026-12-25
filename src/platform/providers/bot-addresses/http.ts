@@ -33,14 +33,13 @@ const network = (least: number, most: number) =>
     return more === undefined && isAddress(address) && address.includes(":") === (most === 128) && /^\d{1,3}$/.test(prefix ?? "") && Number(prefix) >= least && Number(prefix) <= most;
   });
 const answer = z.object({
-  creationTime: z.string().max(40).optional(),
   prefixes: z.array(z.union([z.object({ ipv4Prefix: network(8, 32) }), z.object({ ipv6Prefix: network(24, 128) })])).min(1).max(10_000),
 });
 
 export class BotAddressError extends Error {}
 
 /** The networks of one list. A list that is not understood whole is refused, so that a real bot is not taken for a false one. */
-export async function readList(name: ListName): Promise<{ ranges: string[]; publishedAt: Date | null }> {
+export async function readList(name: ListName): Promise<string[]> {
   const test = testBotAddressesUrl();
   const got = await exchange(new URL(test ? `${test}/bot-addresses/${name}` : LISTS[name]), { timeoutMs: 20_000, limits: { received: MB, unpacked: 2 * MB } }).catch((error: unknown) => {
     throw error instanceof TransportError ? new BotAddressError(error.code) : error;
@@ -48,10 +47,7 @@ export async function readList(name: ListName): Promise<{ ranges: string[]; publ
   if (got.httpStatus !== 200) throw new BotAddressError(got.httpStatus >= 500 ? "provider_error" : "not_understood");
   const read = answer.safeParse(got.json);
   if (!read.success) throw new BotAddressError("not_understood");
-  // Some write the time without its zone, which is UTC.
-  const said = read.data.creationTime?.replace(/(\.\d{3})\d*/, "$1").replace(/(T[\d:.]+)$/, "$1Z");
-  const at = new Date(said ?? "");
-  return { ranges: read.data.prefixes.map((one) => ("ipv4Prefix" in one ? one.ipv4Prefix : one.ipv6Prefix)), publishedAt: Number.isNaN(at.getTime()) ? null : at };
+  return read.data.prefixes.map((one) => ("ipv4Prefix" in one ? one.ipv4Prefix : one.ipv6Prefix));
 }
 
 /**

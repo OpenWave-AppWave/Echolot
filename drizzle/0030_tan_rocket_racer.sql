@@ -1,7 +1,6 @@
 CREATE TABLE "bot_address_list" (
 	"name" text PRIMARY KEY NOT NULL,
 	"ranges" text[],
-	"published_at" timestamp with time zone,
 	"read_at" timestamp with time zone,
 	"tried_at" timestamp with time zone NOT NULL,
 	"error" text,
@@ -24,6 +23,7 @@ CREATE TABLE "bot_hit" (
 	"from_cache" boolean,
 	"user_agent" text NOT NULL,
 	"ip" "inet",
+	"is_forwarded" boolean DEFAULT false NOT NULL,
 	"source" text NOT NULL,
 	"verdict" text NOT NULL,
 	"list_at" timestamp with time zone,

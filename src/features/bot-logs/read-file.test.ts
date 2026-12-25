@@ -16,9 +16,9 @@ async function read(content: string | Buffer, more: Partial<Parameters<typeof re
 }
 
 describe("[F1.2] a log read in the browser", () => {
-  it.each([["nginx", nginx], ["Apache", apache], ["Caddy", caddy], ["Traefik", traefik]])("%s gives the same counts, and no line of a person leaves", async (_, write) => {
+  it.each([["nginx", nginx, 5], ["Apache", apache, 0], ["Caddy", caddy, 0], ["Traefik", traefik, 0]])("%s gives the same counts, and no line of a person leaves", async (_, write, hostless) => {
     const { counts, lines, days, parts } = await read(VISITS.map((visit) => write(visit)).join("\n"));
-    expect(counts).toEqual({ read: 5, bots: 3, elsewhere: 0, future: 0, old: 0, unreadable: 0 });
+    expect(counts).toEqual({ read: 5, bots: 3, hostless, nameless: 0, elsewhere: 0, future: 0, old: 0, unreadable: 0 });
     // The evening of a person is a day the log covers, in the zone of the site.
     expect(days).toEqual(["2026-12-18", "2026-12-19", "2026-12-20"]);
     expect(parts[0].until).toBe("2026-12-20T09:00:00.000Z");
@@ -33,6 +33,17 @@ describe("[F1.2] a log read in the browser", () => {
     const { counts, lines } = await read([caddy(VISITS[0]), caddy({ ...VISITS[2], host: "example.pl" })].join("\n"));
     expect(counts).toMatchObject({ bots: 1, elsewhere: 1 });
     expect(lines).toHaveLength(1);
+  });
+  it("a line that does not say who asked covers no day, and is counted", async () => {
+    const { counts, days, parts } = await read([nginx(VISITS[0]), '198.51.100.7 - - [19/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 512'].join("\n"));
+    expect(counts).toMatchObject({ read: 2, bots: 1, nameless: 1, hostless: 1 });
+    expect(days).toEqual(["2026-12-18"]);
+    expect(parts[0].until).toBe("2026-12-18T10:00:00.000Z");
+  });
+  it("a cookie in the place of the forwarded addresses stays on the computer", async () => {
+    const { lines } = await read(nginx(VISITS[0], ' "session=secret, 192.0.2.10, 999.1.1.1, 2001:db8::1"'));
+    expect(lines.map((line) => line.split("\t").slice(3, 5))).toEqual([["192.0.2.10", "192.0.2.10, 2001:db8::1"]]);
+    expect((await read(nginx({ ...VISITS[0], ip: "bot.example.com" }, ' "id=1"'))).lines[0].split("\t").slice(3, 5)).toEqual(["-", "-"]);
   });
   it("sends a large log in parts that the server takes", async () => {
     const many = Array.from({ length: 12_000 }, (_, i) => nginx({ at: new Date(VISITS[0].at.getTime() + i * 1000), path: `/${"ż".repeat(i % 60)}` })).join("\n");

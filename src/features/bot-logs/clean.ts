@@ -6,7 +6,20 @@ import type { HitKind } from "@/platform/db/schema";
 const LONGEST_PATH = 1000;
 const LONGEST_AGENT = 512;
 
-/** Without the query (only `utm_source` stays), e-mail addresses and long codes, which may open something. Null: not an address of a page. */
+const isMixed = (word: string) => word.length >= 20 && /\d/.test(word) && /[a-z]/i.test(word);
+/** Masks what may open something or name a person: an e-mail address, a long hex code, a UUID, a JWT, or a part that is no words but signs. */
+function cleanPart(part: string): string {
+  // Also encoded twice: %2540.
+  if (/[^@]@[^@]*\.[a-z]{2}/i.test(part.replace(/%(?:25)*40/g, "@"))) return "[email]";
+  const known = part.replace(/[\da-f]{32,}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi, "[code]").replace(/(?<![\w-])eyJ[\w-]+\.[\w.-]+/g, "[code]");
+  const end = /\.[a-z][a-z\d]{1,4}$/i.exec(known)?.[0] ?? "";
+  // A letter outside ASCII is encoded, and stands between words like the signs that join them.
+  const words = known.slice(0, known.length - end.length).replace(/(?:%[\dA-F]{2})+|[_.+,~]/g, "-");
+  const isCode = words.split("-").some(isMixed) || (isMixed(words) && /[a-z\d][A-Z]/.test(words));
+  return isCode ? `[code]${end}` : known;
+}
+
+/** Without the query (only `utm_source` stays), what follows ";" (a session), e-mail addresses and codes. Null: not an address of a page. */
 export function cleanPath(target: string): string | null {
   const path = target.replace(/^https?:\/\/[^/?#]*/i, "") || "/";
   if (!path.startsWith("/")) return null;
@@ -16,8 +29,9 @@ export function cleanPath(target: string): string | null {
   const source = url.searchParams.get("utm_source");
   const clean = url.pathname
     .replace(/%[\da-f]{2}/gi, (byte) => byte.toUpperCase())
+    .split(/;|%3B/)[0]
     .split("/")
-    .map((part) => (/[^@]@[^@]*\.[a-z]{2}/i.test(part.replaceAll("%40", "@")) ? "[email]" : part.replace(/[\da-f]{32,}/gi, "[code]")))
+    .map(cleanPart)
     .join("/")
     .slice(0, LONGEST_PATH);
   return source && /^[\w.-]{1,64}$/.test(source) ? `${clean}?utm_source=${source}` : clean;
@@ -26,7 +40,6 @@ export function cleanPath(target: string): string | null {
 export const cleanAgent = (agent: string) =>
   agent
     .replace(/[\p{Cc}\p{Cf}]/gu, " ")
-    .toWellFormed()
     .slice(0, LONGEST_AGENT)
     .toWellFormed();
 

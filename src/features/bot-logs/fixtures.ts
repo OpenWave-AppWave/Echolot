@@ -1,13 +1,14 @@
 // The same visits as each server writes them. Addresses are from the networks kept for documentation; 192.0.2.0/24 is the
 // one that the fake lists give to every bot.
 
+import { MONTHS } from "./parse";
+
 export const GPT = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot";
 export const CHATGPT = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot";
 export const GOOGLE = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 export const PERSON = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
 export type Visit = { at: Date; ip?: string; agent?: string; path?: string; status?: number; host?: string; method?: string };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const two = (value: number) => String(value).padStart(2, "0");
 const full = (visit: Visit) => ({ ip: "192.0.2.10", agent: GPT, path: "/", status: 200, host: "www.example.com", method: "GET", ...visit });
 
