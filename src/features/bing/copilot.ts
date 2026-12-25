@@ -1,6 +1,6 @@
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { csvRows } from "@/lib/csv";
 import { addDays, dayIn } from "@/lib/days";
 import { isOwn, type Own, ownOf } from "@/lib/own-address";
@@ -14,6 +14,8 @@ import { COPILOT_REPORTS, copilotImport, type CopilotReport, copilotRow, rawResp
 /** Under the limit of a server action. */
 export const MOST_BYTES = 900_000;
 const LONGEST_KEY = 2000;
+/** More lines than a real report has. */
+export const MOST_ROWS = 10_000;
 export const PERIOD_DAYS = 28;
 export const REMIND_DAYS = 14;
 const SHOWN = 10;
@@ -51,7 +53,7 @@ function daysOf(texts: string[]): (string | null)[] | null {
     const [year, month, day] = iso ? iso.slice(1) : other![2] === "." || first ? [other![4], other![3], other![1]] : [other![4], other![1], other![3]];
     const found = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
     const at = new Date(`${found}T12:00:00Z`);
-    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(found) ? found : null;
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(found) && found >= "2020-01-01" ? found : null;
   });
 }
 
@@ -65,6 +67,7 @@ export function readCopilot(text: string, { own, today }: { own: Own; today: str
   const known = KNOWN_HEADERS.find(({ columns }) => new Set(names).size === names.length && new Set(names).symmetricDifference(new Set(Object.keys(columns).map(same))).size === 0);
   if (!known) return { ok: false, error: "copilot_headers", detail: head.cells.join(", ").slice(0, 300) };
   if (!lines.length) return { ok: false, error: "copilot_empty" };
+  if (lines.length > MOST_ROWS) return { ok: false, error: "copilot_too_large" };
   const at = Object.fromEntries(Object.entries(known.columns).map(([name, column]) => [column, names.indexOf(same(name))])) as Partial<Record<Column, number>>;
   const cell = (cells: string[], column: Column) => (at[column] === undefined ? "" : (cells[at[column]] ?? ""));
   const isDaily = known.report === "daily";
@@ -135,7 +138,7 @@ export async function importCopilot(siteId: string, bytes: Uint8Array, period: {
 
 /** The newest file of each report. The older ones are kept and never added to it. */
 async function filesOf(siteId: string, report: CopilotReport) {
-  return db.select({ ...getTableColumns(copilotImport), name: user.name }).from(copilotImport).innerJoin(user, eq(user.id, copilotImport.by)).where(and(eq(copilotImport.siteId, siteId), eq(copilotImport.report, report))).orderBy(desc(copilotImport.at)).limit(2);
+  return db.select({ ...getTableColumns(copilotImport), name: user.name }).from(copilotImport).innerJoin(user, eq(user.id, copilotImport.by)).where(and(eq(copilotImport.siteId, siteId), eq(copilotImport.report, report))).orderBy(desc(copilotImport.toDay), desc(copilotImport.at)).limit(2);
 }
 
 /** What the traffic tab shows of the files. */
@@ -159,7 +162,7 @@ export async function copilotOf(siteId: string, now = new Date()) {
   if (last) for (let day = days[0].day > from! ? days[0].day : from!; day < last; day = addDays(day, 1)) if (!has.has(day)) missing.push(day);
   const snapshot = async ([newest, previous]: Awaited<ReturnType<typeof filesOf>>) => {
     if (!newest) return null;
-    const rows = await db.select({ key: sql<string>`${copilotRow.key}`, citations: copilotRow.citations, share: copilotRow.share }).from(copilotRow).where(eq(copilotRow.importId, newest.id)).orderBy(desc(copilotRow.citations), asc(copilotRow.key));
+    const rows = await db.select({ key: sql<string>`${copilotRow.key}`, citations: copilotRow.citations, share: copilotRow.share }).from(copilotRow).where(and(eq(copilotRow.importId, newest.id), gt(copilotRow.citations, 0))).orderBy(desc(copilotRow.citations), asc(copilotRow.key));
     const top = rows.slice(0, SHOWN);
     const old = previous && new Map((await db.select({ key: copilotRow.key, citations: copilotRow.citations }).from(copilotRow).where(eq(copilotRow.importId, previous.id))).map((one) => [one.key, one.citations]));
     return { from: newest.fromDay, to: newest.toDay, at: newest.at, count: rows.length, previous: previous ? { from: previous.fromDay, to: previous.toDay, count: old!.size } : null, top: top.map((one) => ({ ...one, before: old?.get(one.key) ?? null })) };

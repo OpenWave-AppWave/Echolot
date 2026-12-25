@@ -24,7 +24,7 @@ export function CopilotForm({ siteId, site, today }: { siteId: string; site: str
   const form = useRef<HTMLFormElement>(null);
   const [asks, setAsks] = useState<CopilotReport>();
   const [days, setDays] = useState({ from: "", to: "" });
-  const [error, setError] = useState<{ code: string; text: string }>();
+  const [error, setError] = useState<{ code: string; text: string; /** The first time a period is asked for is no mistake. */ isQuestion?: boolean }>();
   const [isOver, setIsOver] = useState(false);
   const [pending, startTransition] = useTransition();
   useEffect(() => {
@@ -41,9 +41,8 @@ export function CopilotForm({ siteId, site, today }: { siteId: string; site: str
       if (!result.ok) {
         const wanted = "asks" in result ? result.asks : undefined;
         if (wanted) setAsks(wanted);
-        // The first time it is a question and no mistake.
-        const isQuestion = wanted && !asks;
-        return setError({ code: result.error, text: isQuestion ? t("copilot.asks", { report: t(`copilot.report.${wanted}`) }) : t(`errors.${result.error}`, { detail: ("detail" in result && result.detail) || "" }) });
+        const isQuestion = !!wanted && !asks;
+        return setError({ code: result.error, isQuestion, text: isQuestion ? t("copilot.asks", { report: t(`copilot.report.${wanted}`) }) : t(`errors.${result.error}`, { detail: ("detail" in result && result.detail) || "" }) });
       }
       form.current?.reset();
       setAsks(undefined);
@@ -86,7 +85,7 @@ export function CopilotForm({ siteId, site, today }: { siteId: string; site: str
       {asks && (
         <div className="grid gap-4 @md/main:grid-cols-2">
           {(["from", "to"] as const).map((name) => (
-            <DateField key={name} id={`copilot-${name}`} name={name} label={t(`copilot.${name}`)} max={today} required value={days[name]} onValueChange={(value) => setDays((all) => ({ ...all, [name]: value }))} invalid={wrong === "copilot-from"} describedBy={wrong === "copilot-from" ? "copilot-error" : undefined} />
+            <DateField key={name} id={`copilot-${name}`} name={name} label={t(`copilot.${name}`)} max={today} required value={days[name]} onValueChange={(value) => setDays((all) => ({ ...all, [name]: value }))} invalid={wrong === "copilot-from" && !error?.isQuestion} describedBy={wrong === "copilot-from" ? "copilot-error" : undefined} />
           ))}
         </div>
       )}
@@ -94,7 +93,7 @@ export function CopilotForm({ siteId, site, today }: { siteId: string; site: str
         <Checkbox id="copilot-own" name="own" className="mt-0.5" aria-invalid={wrong === "copilot-own" || undefined} aria-describedby={wrong === "copilot-own" ? "copilot-error" : undefined} />
         <span className="min-w-0 [overflow-wrap:anywhere]">{t("copilot.own", { site })}</span>
       </label>
-      <div id="copilot-error" className="contents"><FormMessage error={wrong === FILE ? undefined : error?.text} /></div>
+      <div id="copilot-error" className="contents"><FormMessage error={wrong === FILE || error?.isQuestion ? undefined : error?.text} success={error?.isQuestion ? error.text : undefined} /></div>
       <div>
         <Button type="submit" variant="secondary" pending={pending} pendingLabel={t("copilot.importing")}>{t("copilot.import")}</Button>
       </div>

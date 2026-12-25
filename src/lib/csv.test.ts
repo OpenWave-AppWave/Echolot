@@ -14,3 +14,8 @@ it("keeps separators, line ends and doubled marks that stand in quotation marks,
   expect(cells('5" screen,1')).toEqual([['5" screen', "1"]]);
 });
 it("gives nothing of a file that ends inside quotation marks", () => expect(csvRows('a,b\n"1,2')).toBeNull());
+it("takes a long cell full of quotation marks in no time", () => {
+  const started = Date.now();
+  csvRows(`${" ".repeat(450_000)}a${'"'.repeat(450_000)}`);
+  expect(Date.now() - started).toBeLessThan(2000);
+});

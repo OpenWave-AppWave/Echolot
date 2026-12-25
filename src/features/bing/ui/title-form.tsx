@@ -39,7 +39,7 @@ export function TitleForm({ siteId, pageId, url }: { siteId: string; pageId: str
         submit();
       }}
     >
-      <Field id={id} label={t("bing.titles.field")} autoComplete="off" maxLength={1000} value={said} error={error} onChange={(event) => setSaid(event.target.value)} />
+      <Field id={id} label={t("bing.titles.field")} aria-label={`${t("bing.titles.field")}: ${url}`} autoComplete="off" maxLength={1000} value={said} error={error} onChange={(event) => setSaid(event.target.value)} />
       <div>
         <Button type="submit" variant="secondary" size="sm" pending={pending}>{t("bing.titles.compare")}<span className="sr-only">: {url}</span></Button>
       </div>

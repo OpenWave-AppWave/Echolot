@@ -154,3 +154,23 @@ it("[F9.5] a file in UTF-16 is read, and one that is no text is refused", async 
   expect(await importCopilot(id, new Uint8Array([0x50, 0x4b, 3, 4, 0xff, 0xfe]), null, by, NOW)).toEqual({ ok: false, error: "copilot_not_csv" });
   expect(await importCopilot(id, new Uint8Array(900_001), null, by, NOW)).toEqual({ ok: false, error: "copilot_too_large" });
 });
+
+it("[W4c] [F8.G] a title the page had before never passes for today's, though it differs only after a dash or is cut", async () => {
+  const site = await website();
+  const [old, now] = ["Naprawa ekspresów w Krakowie", "Naprawa ekspresów w Krakowie - cennik 2026"];
+  await site.changes(ago(8), old, now);
+  for (const said of [old, "Naprawa ekspresów w Krakowie ..."]) {
+    await db.delete(bingTitle).where(eq(bingTitle.siteId, site.id));
+    await site.copied(ago(1), said, now);
+    expect((await site.copy())!.state).not.toBe("current");
+  }
+});
+
+it("[W4c] a visit on the day of the change proves nothing, as Bing may give the day and no time", async () => {
+  const site = await website();
+  await site.reads(ago(20), OLD);
+  await site.reads(ago(8), NEW);
+  await site.changes(ago(8));
+  await site.crawled(ago(8.2));
+  expect((await site.copy())!.state).toBe("untold");
+});

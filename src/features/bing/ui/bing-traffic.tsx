@@ -103,7 +103,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
             {!pages.length ? (
               <p className="text-text-secondary">{t("page.none")}</p>
             ) : (
-              <ul className="grid grid-cols-1 gap-3">
+              <ul className="grid grid-cols-1 gap-5">
                 {pages.map((one) => {
                   const copy = copies?.find(({ pageId }) => pageId === one.pageId);
                   const url = new URL(one.address, about.displayUrl).href;
@@ -112,7 +112,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
                     <li key={one.pageId} className="grid gap-0.5 [overflow-wrap:anywhere]">
                       {url}
                       <span className={`text-xs ${["unknown", "refused"].includes(bingState(one) ?? "") ? "text-destructive" : "text-muted-foreground"}`}>{pageWords(one, w)}</span>
-                      {copy && (isOffer || copy.state === "old") && <span className={`text-xs ${copy.state === "old" ? "text-destructive" : "text-muted-foreground"}`}>{titleWords(copy, w)}</span>}
+                      {copy && (isOffer || copy.state === "old") && <span aria-live="polite" className={`text-xs ${copy.state === "old" ? "text-destructive" : "text-muted-foreground"}`}>{titleWords(copy, w)}</span>}
                       {copy && isOffer && state === "connected" && copy.state !== "current" && <TitleForm siteId={siteId} pageId={one.pageId} url={url} />}
                     </li>
                   );

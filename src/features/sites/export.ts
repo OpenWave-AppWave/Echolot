@@ -64,7 +64,6 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["bingPages", bingPage, eq(bingPage.siteId, id)],
     ["bingTitles", bingTitle, eq(bingTitle.siteId, id)],
     ["copilotImports", copilotImport, eq(copilotImport.siteId, id)],
-    ["copilotRows", copilotRow, eq(copilotRow.siteId, id)],
     ["bingSitemaps", bingFeed, eq(bingFeed.siteId, id)],
     ["indexNow", indexNow, eq(indexNow.siteId, id)],
     ["sitemapAddresses", sitemapAddress, eq(sitemapAddress.siteId, id)],
@@ -102,6 +101,16 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     }
     yield "]";
   }
+  // Files of queries and pages are kept whole, each of them: one file at a time.
+  yield ',"copilotRows":[';
+  let none = true;
+  for (const { id: importId } of await db.select({ id: copilotImport.id }).from(copilotImport).where(eq(copilotImport.siteId, id)).orderBy(asc(copilotImport.at))) {
+    const rows = await db.select().from(copilotRow).where(eq(copilotRow.importId, importId));
+    if (!rows.length) continue;
+    yield (none ? "" : ",") + JSON.stringify(rows).slice(1, -1);
+    none = false;
+  }
+  yield "]";
   yield ',"events":[';
   for (let last = 0, first = true; ; first = false) {
     const events = await db.select().from(runEvent).where(and(eq(runEvent.siteId, id), gt(runEvent.id, last))).orderBy(asc(runEvent.id)).limit(EVENTS_AT_ONCE);

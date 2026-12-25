@@ -31,7 +31,7 @@ const form = z.object({ file: z.instanceof(File), own: z.literal("on"), from: z.
 
 export async function importCopilotAction(siteId: string, data: FormData): Promise<Imported> {
   const { user } = await requireMember();
-  if (!may(user.id)) return tooMany;
+  if (!may(user.id) || !allow(`bing-import:${user.id}`, 20, 15 * 60_000)) return tooMany;
   if (!id.safeParse(siteId).success) return gone;
   if (data.get("own") !== "on") return { ok: false, error: "copilot_own" };
   const parsed = form.safeParse(Object.fromEntries(data));

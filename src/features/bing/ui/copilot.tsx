@@ -46,8 +46,8 @@ export async function Copilot({ siteId, figure }: { siteId: string; figure?: Cop
       <div className="grid grid-cols-1 min-w-0 gap-6">
         <ul className="grid max-w-2xl gap-1 text-sm" data-testid="copilot-files">
           {reports.map(({ report, last, isLate }) => (
-            <li key={report} className={isLate ? "text-destructive" : "text-text-secondary"}>
-              {t(`report.${report}`)}: {!last ? t("never") : `${t("imported", { when: at(last.at), name: last.name, from: day(last.fromDay), to: day(last.toDay) })}${report === "daily" ? ` ${t("changes", { added: last.added, changed: last.changed })}` : ""}${isLate ? ` ${t("late")}` : ""}`}
+            <li key={report} className="text-text-secondary">
+              {t(`report.${report}`)}: {!last ? t("never") : `${t("imported", { when: at(last.at), name: last.name, from: day(last.fromDay), to: day(last.toDay) })}${report === "daily" ? ` ${t("changes", { added: last.added, changed: last.changed })}` : ""}`}{isLate && <span className="text-warning"> {t("late")}</span>}
             </li>
           ))}
         </ul>
@@ -81,6 +81,7 @@ export async function Copilot({ siteId, figure }: { siteId: string; figure?: Cop
       {figure === "copilot_cited_pages" && (
         <FigureSheet metric={figure} back={back} measured={pages && at(pages.at)} value={pages && format.number(pages.count)} of={pages ? period(pages) : t("noData")} reference={pages?.previous ? `${format.number(pages.previous.count)}, ${period(pages.previous)}` : undefined}>
           <Rows isTitled={false} label={t("top.pages")} empty={t("noRows")} head={[t("column.pages"), t("citations")]} rows={(pages?.top ?? []).map((one) => ({ key: one.key, cells: [one.key, format.number(one.citations)] }))} />
+          {pages && <p className="text-xs text-muted-foreground">{t("shown", { count: pages.top.length, of: pages.count })}</p>}
         </FigureSheet>
       )}
     </Panel>

@@ -8,10 +8,12 @@ export function csvRows(file: string): CsvRow[] | null {
   const [separator] = [",", ";", "\t"].sort((a, b) => head.split(b).length - head.split(a).length);
   const rows: CsvRow[] = [];
   let [cells, cell, quoted, line, from]: [string[], string, boolean, number, number] = [[], "", false, 1, 1];
+  // Whether the cell already holds more than blanks: trimming it at every mark would take for ever on a long one.
+  let hasText = false;
   const end = () => {
     cells.push(cell);
     if (cells.some((one) => one.trim())) rows.push({ line: from, cells: cells.map((one) => one.trim()) });
-    [cells, cell] = [[], ""];
+    [cells, cell, hasText] = [[], "", false];
   };
   for (let i = 0; i < text.length; i++) {
     const sign = text[i];
@@ -20,14 +22,17 @@ export function csvRows(file: string): CsvRow[] | null {
       if (sign !== '"') cell += sign;
       else if (text[i + 1] === '"') cell += text[++i];
       else quoted = false;
-    } else if (sign === '"' && !cell.trim()) [quoted, cell] = [true, ""];
+    } else if (sign === '"' && !hasText) [quoted, cell, hasText] = [true, "", true];
     else if (sign === separator) {
       cells.push(cell);
-      cell = "";
+      [cell, hasText] = ["", false];
     } else if (sign === "\n") {
       end();
       from = line;
-    } else cell += sign;
+    } else {
+      cell += sign;
+      hasText ||= sign.trim() !== "";
+    }
   }
   if (quoted) return null;
   end();

@@ -56,6 +56,9 @@ export const sentencesOf = (text: string): string[] =>
 
 export const wordCount = (text: string) => text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 
+/** Two writings of one title: case, spaces and marks aside. */
+export const isSameTitle = (a: string, b: string) => folded(a) === folded(b);
+
 /** Whether a title said elsewhere is the one the page has today: it may be cut, or have or lack the name of the website after a dash. */
 export function isTodays(cited: string, today: string) {
   const [said, now] = [folded(cited), folded(today)];

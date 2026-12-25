@@ -99,7 +99,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Bing read through a data provider is noted and concludes nothing. It is not bought where Bing Webmaster Tools are connected.
 - Until Bing Webmaster Tools are connected, this stage is never said to work. Once they are, a copy in Bing is held as follows:
   - Its API gives no title, so only a person can say that Bing is current: somebody copies the title from Bing for each offer and
-    pricing page. It is compared with the title of the page read within the last 24 hours. It counts for 90 days, until the
+    pricing page. It is compared with the title of the page read within the last 24 hours. It counts for 90 days, or until the
     title of the page changes, and what counts for a measurement is what was known when it ended.
   - A copy is old when the person copied a title the page had before, or when Bing last came before a reading that still showed
     the earlier title. A visit after a change proves nothing about the title. Neither does one between the last reading with

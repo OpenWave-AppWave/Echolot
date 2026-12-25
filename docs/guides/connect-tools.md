@@ -104,7 +104,7 @@ compares them:
 2. Copy the title that Bing shows.
 3. In Echolot open the traffic tab of the site, paste it under that page in the part "Bing" and press "Compare with the page".
 
-Do it before a measurement. A title counts for 90 days, until the title of the page changes.
+Do it before a measurement. A title counts for 90 days, or until the title of the page changes.
 
 ### Citations in Copilot, optional
 

@@ -299,6 +299,7 @@ test("@screen:traffic [F8.4] [F8.G] a member copies the title from Bing for an o
   const field = pages.getByLabel("Title that Bing shows");
   // The home page sells nothing by itself.
   await expect(field).toHaveCount(1);
+  await expect(field).toHaveAccessibleName(`Title that Bing shows: https://${host}/oferta`);
   await expect(pages).toContainText("nobody knows which one Bing holds");
   await field.press("Enter");
   await expect(field).toHaveAccessibleDescription(/Paste the title/);
@@ -350,9 +351,11 @@ test("@screen:traffic [F9.5] the files of Copilot citations: refused, imported, 
   await panel.getByRole("checkbox").check();
   await file.setInputFiles(csv("pages.csv", `Page,Citations\nhttps://${host}/oferta,12\n`));
   await submit.press("Enter");
-  await expect(panel.getByText("does not say which days it is of")).toBeVisible();
+  await expect(panel.getByText("does not say which days it covers")).toBeVisible();
   await expect(panel.getByRole("checkbox")).toBeChecked();
-  await expect(panel.getByLabel("First day")).toBeVisible();
+  // A question, not a mistake.
+  await expect(panel.getByLabel("First day")).toBeFocused();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
 });
 
 for (const locale of ["en-GB", "pl-PL"])

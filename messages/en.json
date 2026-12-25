@@ -918,17 +918,17 @@
     "indexnow_once_a_day": "All pages can be submitted once in 24 hours.",
     "bing_mismatch": "Bing has the website under another address than the one it answers at. Add the right address in Bing and connect again.",
     "bing_page_gone": "This page is no longer one of the studied offer pages. Reload the page.",
-    "bing_page_not_read": "Echolot has no good reading of this page from the last 24 hours, so there is nothing to compare with. Opening the site reads it again: reload and try in a few minutes.",
+    "bing_page_not_read": "Echolot has no good reading of this page from the last 24 hours, so there is nothing to compare with. Opening the site starts a new reading, so reload and try again in a few minutes.",
     "bing_page_no_title": "The page itself has no title, so there is nothing to compare with.",
     "bing_title_empty": "Paste the title that Bing shows.",
-    "copilot_own": "First make sure that the file is of this website, and tick the box.",
+    "copilot_own": "First make sure that the file is about this website, and tick the box.",
     "copilot_no_file": "Choose a file first.",
-    "copilot_too_large": "The file is larger than 900 KB. Export a shorter period.",
+    "copilot_too_large": "The file is larger than 900 KB or has more than 10,000 rows. Export a shorter period.",
     "copilot_not_csv": "This is not a CSV file that can be read. Export it from Bing again.",
-    "copilot_empty": "The file holds no rows.",
+    "copilot_empty": "The file holds no data. Choose a period with citations in Bing and export it again.",
     "copilot_headers": "Echolot does not know these columns: {detail}. Nothing was imported. Set Bing Webmaster Tools to English and export the file again.",
-    "copilot_row": "Line {detail} cannot be read or contradicts another one. Nothing was imported.",
-    "copilot_elsewhere": "Line {detail} names a page of another website. Nothing was imported.",
+    "copilot_row": "Line {detail} cannot be read or contradicts another one. Nothing was imported. Export the file from Bing again.",
+    "copilot_elsewhere": "Line {detail} names a page of another website. Nothing was imported. Choose the right website in Bing and export the file again.",
     "copilot_dates": "The dates can be read in two ways: day first or month first. Nothing was imported. Export a period with a day after the 12th.",
     "copilot_period": "Give the first and the last day of the period. The last one may not be later than today."
   },
@@ -2138,7 +2138,7 @@
       "logs": "The logs of the server are needed.",
       "cloudflare": "Access to the Cloudflare panel is needed.",
       "bing": "Bing Webmaster Tools are needed.",
-      "bing_title": "The Bing API gives no title. A person has to copy it from Bing for each offer page, on the tab with the traffic, before the measurement.",
+      "bing_title": "The Bing API gives no title. Before the measurement a person has to copy it from Bing for each offer and pricing page and paste it on the tab “Traffic and bots”.",
       "backlinks": "The links module of the DataForSEO account is needed."
     },
     "changesTitle": "Changes on the website",
@@ -2466,7 +2466,7 @@
       },
       "bing_current": {
         "name": "The website in Bing",
-        "what": "Some assistants use Bing. Only Bing Webmaster Tools show this, and their API gives no titles. So this stage is said to work only once they are connected and a person has compared the title of each offer page there."
+        "what": "Some assistants use Bing. Only Bing Webmaster Tools show this, and their API gives no titles. So this stage is said to work only once they are connected and a person has compared the title of each offer and pricing page."
       },
       "bing_seen": {
         "name": "Reading from Bing",
@@ -2725,7 +2725,7 @@
       "lead": {
         "works": "Google and Bing show today’s titles.",
         "partial": "Search engines hold the website, but not everything agrees. Start with: “{first}”.",
-        "unseen": "Nothing wrong was seen, but one thing is not checked yet: “{first}”.",
+        "unseen": "Nothing wrong was seen, but not everything is checked yet: “{first}”.",
         "gap": "Google did not show this website, neither by its address nor by the name of the firm.",
         "needs_access": "Google shows today’s website. Some assistants use Bing, though, and only Bing Webmaster Tools show what it holds."
       },
@@ -3047,7 +3047,7 @@
     },
     "start": "Start with: “{first}”.",
     "access": "Nothing wrong was seen at stage {stage}, “{name}”. It has {points} of 3 points, because one thing cannot be checked without access: “{first}”.",
-    "unseen": "Nothing wrong was seen at stage {stage}, “{name}”. It has {points} of 3 points, because one thing is not checked yet: “{first}”.",
+    "unseen": "Nothing wrong was seen at stage {stage}, “{name}”. It has {points} of 3 points, because not everything is checked yet: “{first}”.",
     "holds": "Until this changes, work on stages 4 and 5 brings nothing.",
     "weakest": "Nothing stops the website. The weakest is stage {stage}, “{name}”: {points} of 3 points.",
     "none": "Nothing stops the website: all five stages are won.",
@@ -3960,8 +3960,8 @@
         "indexing_unknown": "The titles in Google could not be told.",
         "bing_access": "IndexNow and Bing can only be seen with access.",
         "bing_old": "Bing holds an old copy of a page. Whether IndexNow works is not judged here.",
-        "bing_ok": "Bing showed today’s titles of all offer pages. Whether IndexNow works is not judged here.",
-        "bing_unknown": "The Bing API gives no title, and not every offer page was compared by hand. Whether IndexNow works is not judged here.",
+        "bing_ok": "Bing showed today’s titles of all offer and pricing pages. Whether IndexNow works is not judged here.",
+        "bing_unknown": "The Bing API gives no title, and nobody has confirmed by hand that it is today’s for every offer and pricing page. Whether IndexNow works is not judged here.",
         "listing_read": "The listing was looked at from outside. Only its owner can show the review process.",
         "listing_missing": "No listing was found. Only its owner can say whether there is one and show the review process.",
         "listing_map": "A listing was seen on the Google map, but its details were not read. Only its owner can show the category, services and review process.",
@@ -3982,7 +3982,7 @@
     "byHandTitle": "Confirmed by hand",
     "byHand": "confirmed by hand on {when}, the app does not check it",
     "bing": {
-      "untold": "The Bing API gives no title, and nobody has copied today’s titles of every offer page from its panel.",
+      "untold": "The Bing API gives no title, and nobody has confirmed in its panel that Bing shows today’s title of every offer and pricing page.",
       "later": "Bing was connected after this measurement. It is a new source for the next one, so a difference at stage 1 may come from it."
     }
   },
@@ -4146,7 +4146,7 @@
       "connect": "Bing Webmaster Tools are needed."
     },
     "titles": {
-      "about": "The Bing API gives no title. In Bing Webmaster Tools paste the address of each offer and pricing page in URL Inspection and copy the title you see there. It counts for 90 days, until the title of the page changes.",
+      "about": "The Bing API gives no title. In Bing Webmaster Tools paste the address of each offer and pricing page in URL Inspection and copy the title you see there. It counts for 90 days, or until the title of the page changes.",
       "field": "Title that Bing shows",
       "compare": "Compare with the page",
       "kept": "The title is saved",
@@ -4177,24 +4177,24 @@
   },
   "copilot": {
     "title": "Copilot citations",
-    "about": "Bing Webmaster Tools count how often Copilot and the AI answers of Bing cite the website, but no API gives it. In <link>Bing Webmaster Tools</link> open AI Performance, export the three tables (days, grounding queries, pages) and bring each file here.",
+    "about": "Bing Webmaster Tools count how often Copilot and the AI answers of Bing cite the website, but no API gives it. In <link>Bing Webmaster Tools</link> open AI Performance, set the language to English, export the three tables (days, grounding queries, pages) and add each file here. Echolot does not read files in other languages yet.",
     "importTitle": "Import from Bing",
     "file": "Exported file (CSV)",
     "fileHelp": "Choose the file or drop it here. At most 900 KB.",
-    "own": "This file is of the website {site}.",
+    "own": "This file is about the website {site}.",
     "from": "First day",
     "to": "Last day",
     "import": "Import",
     "importing": "Reading the file…",
-    "asks": "The file “{report}” does not say which days it is of. Give the period that was chosen in Bing, then import again.",
+    "asks": "The file “{report}” does not say which days it covers. Give the period that was chosen in Bing, then import again.",
     "report": {
       "daily": "Citations by day",
       "queries": "Grounding queries",
       "pages": "Cited pages"
     },
     "never": "not imported yet",
-    "imported": "imported on {when} by {name}, {from} – {to}.",
-    "changes": "Days added: {added, number}, days with other numbers than before: {changed, number}.",
+    "imported": "imported on {when} by {name}. Period: {from} – {to}.",
+    "changes": "Days added: {added, number}, days whose numbers changed: {changed, number}.",
     "late": "That was more than 14 days ago. Import a new file.",
     "done": "Imported: {report}, rows: {rows, number}",
     "doneDaily": "Imported. Days added: {added, number}, changed: {changed, number}",
@@ -4219,9 +4219,9 @@
     },
     "citations": "Citations",
     "share": "Share of citations",
-    "fileBefore": "File before: {value}.",
+    "fileBefore": "Previous file: {value}.",
     "shown": "Shown {count, number} of {of, number}.",
-    "previous": "The file before is of another import and is not added: {period}",
+    "previous": "The previous file, which is not added, covers {period}",
     "noRows": "The file holds no rows.",
     "day": "Day",
     "pagesOfDay": "Cited pages"

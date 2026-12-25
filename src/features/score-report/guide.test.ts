@@ -112,7 +112,7 @@ describe("[R.11] the sentence about what stops the website", () => {
   it("[W4c] of a stage where nobody has looked yet says so, and asks for no access", () => {
     const bing = stage(1, 2, { verdict: "partial", missing: [], unread: ["bing_current"] });
     const [en, pl] = BOTH.map(({ t, format }) => [bottleneckText([bing, ...([2, 3, 4, 5] as const).map((one) => stage(one, 2))], t, format), stepOf(bing, false, t, format).reason]);
-    expect(en).toEqual([expect.stringMatching(/^Nothing wrong was seen at stage 1, .* one thing is not checked yet: “The website in Bing”\. .*their API gives no titles/), "Not read: The website in Bing."]);
+    expect(en).toEqual([expect.stringMatching(/^Nothing wrong was seen at stage 1, .* not everything is checked yet: “The website in Bing”\. .*their API gives no titles/), "Not read: The website in Bing."]);
     expect(pl[1]).toBe("Nie przeczytano: Strona w Bing.");
     expect(en[0]).not.toMatch(/holds the website back|Start with|without access/);
   });

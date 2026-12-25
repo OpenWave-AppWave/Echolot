@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, lt, lte, max, or, sql } from "drizzle-orm";
-import { isTodays } from "@/lib/text";
+import { isSameTitle, isTodays } from "@/lib/text";
 import { db } from "./client";
 import { bingFeed, bingPage, bingSource, bingTitle, page, siteChange, siteProbe, user } from "./schema";
 
@@ -37,6 +37,9 @@ export async function bingSourceOf(siteId: string) {
 /** The sitemaps submitted in Bing. An empty list is an answer only once `feedsReadAt` of the source says it was read. */
 export const bingFeedsOf = (siteId: string) => db.select().from(bingFeed).where(eq(bingFeed.siteId, siteId)).orderBy(bingFeed.url);
 
+/** The last moment of the day of a visit: 24 hours on, as the offset of that day is not kept. */
+const endOfDay = (at: Date) => new Date(at.getTime() + 86_400_000);
+
 /** `other`: neither today's title nor one the page had before. `untold`: nobody knows, because the API of Bing gives no title. */
 export type CopyState = "current" | "old" | "other" | "untold";
 
@@ -62,17 +65,22 @@ export async function bingCopies(siteId: string, until: Date) {
     const known = (state: CopyState, said: string | null = null, today: string | null = null, reading: { rawResponseId: string | null; readAt: Date } | null = null) => ({ ...one, state, said, today, /** The answer of Bing that proves it. */ reading, copied: copied ?? null });
     if (copied && copied.at > ago(TITLE_HOLDS_MS) && !its.some(({ at }) => at > copied.at)) {
       const { said, today } = copied;
-      if (isTodays(said, today)) return known("current", said, today);
+      // The page's own history decides first: a loose match must not let a title it had before pass for today's.
+      const before = its.flatMap((one) => one.before ?? []).filter((one) => !isSameTitle(one, today));
+      const was = before.some((one) => isSameTitle(said, one));
+      if (isSameTitle(said, today) || (!was && isTodays(said, today) && !before.some((one) => isTodays(said, one)))) return known("current", said, today);
       // After another visit nobody knows what Bing shows.
-      if (!lastCrawl || lastCrawl <= copied.at) return known(its.some(({ before }) => before && isTodays(said, before)) ? "old" : "other", said, today);
+      if (!lastCrawl || endOfDay(lastCrawl) <= copied.at) return known(was || before.some((one) => isTodays(said, one)) ? "old" : "other", said, today);
     }
     // What Bing got with an error is no copy.
     if (!reading || !lastCrawl || (reading.status !== null && reading.status >= 400)) return known("untold");
-    const [next, last] = [its.find(({ at }) => at > lastCrawl), its.at(-1)];
+    // Bing may give the day of a visit and no time, so the visit counts as late as that day goes.
+    const crawledBy = endOfDay(lastCrawl);
+    const [next, last] = [its.find(({ at }) => at > crawledBy), its.at(-1)];
     if (!next?.before || !last?.after || isTodays(next.before, last.after)) return known("untold");
     // A look that found the page as it was keeps no facts. Between it and the next one the title changed at an unknown moment.
     const [{ at }] = await db.select({ at: max(siteProbe.at) }).from(siteProbe).where(and(eq(siteProbe.pageId, one.pageId), eq(siteProbe.kind, "page"), eq(siteProbe.agent, "browser"), lt(siteProbe.at, next.at), or(sql`${siteProbe.facts}->>'page' is not null`, and(eq(siteProbe.facts, {}), isNull(siteProbe.problem)))));
-    return at && lastCrawl < at ? known("old", next.before, last.after, { rawResponseId: reading.rawResponseId, readAt: reading.readAt }) : known("untold");
+    return at && crawledBy < at ? known("old", next.before, last.after, { rawResponseId: reading.rawResponseId, readAt: reading.readAt }) : known("untold");
   }));
 }
 export type BingCopies = NonNullable<Awaited<ReturnType<typeof bingCopies>>>;
