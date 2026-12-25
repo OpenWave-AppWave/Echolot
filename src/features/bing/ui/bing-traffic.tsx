@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { DayBars } from "@/components/day-bars";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
-import { type BingPage, bingFeedsOf, bingPagesOf, bingState } from "@/platform/db/bing-pages";
+import { type BingCopies, bingCopies, type BingPage, bingFeedsOf, bingPagesOf, bingState, OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
@@ -13,6 +13,7 @@ import { Rows } from "@/platform/shell/rows";
 import { bingOf } from "../access";
 import type { BingFigure } from "../metrics";
 import { type BingTraffic as Data, bingTraffic, bingVisits, type Pair, PERIOD_WEEKS, type Sum, type Top } from "../view";
+import { TitleForm } from "./title-form";
 
 const link = "underline underline-offset-4";
 
@@ -37,11 +38,18 @@ export function pageWords(one: BingPage, { t, at }: Pick<Words, "t" | "at">): st
   return `${said} ${t("page.read", { when: at(one.readAt!) })}`;
 }
 
+/** What is known of the title Bing holds: only a person, or a visit from before the change, can say it. */
+function titleWords({ state, said, reading, copied }: BingCopies[number], { t, at }: Words): string {
+  if (state === "untold") return copied ? t("titles.lapsed", { when: at(copied.at) }) : t("titles.untold");
+  if (reading) return t("titles.crawledBefore", { said: said! });
+  return `${t(`titles.${state}`, { said: said! })} ${t("titles.copied", { name: copied!.by, when: at(copied!.at) })}`;
+}
+
 /** The part of Bing on the traffic tab. Its weeks stand apart from the days of Google and are never added to them. */
 export async function BingTraffic({ siteId, figure }: { siteId: string; figure?: BingFigure }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [w, { source, state, readAt }, data, visits, pages, feeds] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId))]);
+  const [w, { source, state, readAt }, data, visits, pages, feeds, copies] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId)), withoutQueryValues(bingCopies(siteId, new Date()))]);
   const { t, format, day } = w;
   const back = `/sites/${siteId}/traffic`;
   const connect = <Link href={`/sites/${siteId}/connect`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
@@ -91,17 +99,24 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
         {(state === "connected" || hasPages) && (
           <section className="grid grid-cols-1 gap-3 text-sm" data-testid="bing-pages">
             <h3 className="font-medium">{t("page.title")}</h3>
-            <p className="max-w-2xl text-text-secondary">{t("page.about")}</p>
+            <p className="max-w-2xl text-text-secondary">{t("page.about")}{state === "connected" && ` ${t("titles.about")}`}</p>
             {!pages.length ? (
               <p className="text-text-secondary">{t("page.none")}</p>
             ) : (
               <ul className="grid grid-cols-1 gap-3">
-                {pages.map((one) => (
-                  <li key={one.pageId} className="grid gap-0.5 [overflow-wrap:anywhere]">
-                    {new URL(one.address, about.displayUrl).href}
-                    <span className={`text-xs ${["unknown", "refused"].includes(bingState(one) ?? "") ? "text-destructive" : "text-muted-foreground"}`}>{pageWords(one, w)}</span>
-                  </li>
-                ))}
+                {pages.map((one) => {
+                  const copy = copies?.find(({ pageId }) => pageId === one.pageId);
+                  const url = new URL(one.address, about.displayUrl).href;
+                  const isOffer = (OFFER_KINDS as readonly (string | null | undefined)[]).includes(copy?.kind);
+                  return (
+                    <li key={one.pageId} className="grid gap-0.5 [overflow-wrap:anywhere]">
+                      {url}
+                      <span className={`text-xs ${["unknown", "refused"].includes(bingState(one) ?? "") ? "text-destructive" : "text-muted-foreground"}`}>{pageWords(one, w)}</span>
+                      {copy && (isOffer || copy.state === "old") && <span className={`text-xs ${copy.state === "old" ? "text-destructive" : "text-muted-foreground"}`}>{titleWords(copy, w)}</span>}
+                      {copy && isOffer && state === "connected" && copy.state !== "current" && <TitleForm siteId={siteId} pageId={one.pageId} url={url} />}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

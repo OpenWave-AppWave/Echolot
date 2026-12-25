@@ -86,7 +86,7 @@ export function NotChecked({ checks, address, always, missing, testId, t }: { ch
         {checks.filter(({ state }) => state === "unknown" || state === "access").map((one) => (
           <li key={one.code}>
             <Link id={`read-${one.code}`} href={address({ check: one.code })} scroll={false} className="underline underline-offset-4">{t(`audit.checks.${one.code}.name`)}</Link>
-            {one.state === "access" && <span className="text-text-secondary">. {missing(one)}</span>}
+            {(one.state === "access" || one.code === "bing_current") && <span className="text-text-secondary">. {missing(one)}</span>}
           </li>
         ))}
         {always.map((text) => <li key={text}>{text}</li>)}

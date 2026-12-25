@@ -916,7 +916,21 @@
     "indexnow_stopped": "IndexNow jest zatrzymany. Najpierw sprawdź plik.",
     "indexnow_pause": "IndexNow poprosił o przerwę. Spróbuj później.",
     "indexnow_once_a_day": "Wszystkie podstrony można zgłosić raz na 24 godziny.",
-    "bing_mismatch": "Bing ma tę stronę pod innym adresem niż ten, pod którym odpowiada. Dodaj w Bing właściwy adres i połącz ponownie."
+    "bing_mismatch": "Bing ma tę stronę pod innym adresem niż ten, pod którym odpowiada. Dodaj w Bing właściwy adres i połącz ponownie.",
+    "bing_page_gone": "Tej podstrony nie ma już wśród badanych podstron z ofertą. Odśwież stronę.",
+    "bing_page_not_read": "Echolot nie ma udanego odczytu tej podstrony z ostatnich 24 godzin, więc nie ma z czym porównać. Otwarcie strony w Echolocie czyta ją ponownie: odśwież i spróbuj za kilka minut.",
+    "bing_page_no_title": "Sama podstrona nie ma tytułu, więc nie ma z czym porównać.",
+    "bing_title_empty": "Wklej tytuł, który pokazuje Bing.",
+    "copilot_own": "Najpierw upewnij się, że plik dotyczy tej strony, i zaznacz pole.",
+    "copilot_no_file": "Najpierw wybierz plik.",
+    "copilot_too_large": "Plik ma ponad 900 KB. Wyeksportuj krótszy okres.",
+    "copilot_not_csv": "Tego pliku nie da się odczytać jako CSV. Wyeksportuj go z Bing jeszcze raz.",
+    "copilot_empty": "W pliku nie ma wierszy.",
+    "copilot_headers": "Echolot nie zna tych kolumn: {detail}. Nic nie zaimportowano. Przełącz Bing Webmaster Tools na angielski i wyeksportuj plik ponownie.",
+    "copilot_row": "Wiersza {detail} nie da się odczytać albo przeczy innemu. Nic nie zaimportowano.",
+    "copilot_elsewhere": "Wiersz {detail} dotyczy podstrony innej strony WWW. Nic nie zaimportowano.",
+    "copilot_dates": "Te daty można odczytać na dwa sposoby: najpierw dzień albo najpierw miesiąc. Nic nie zaimportowano. Wyeksportuj okres, w którym jest dzień po dwunastym.",
+    "copilot_period": "Podaj pierwszy i ostatni dzień okresu. Ostatni nie może być późniejszy niż dzisiaj."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1204,6 +1218,14 @@
     "bing_price_impressions": {
       "name": "Wyświetlenia w Bing na zapytania o cenę",
       "what": "Ile razy Bing pokazał stronę na te z najczęstszych zapytań, które dotyczą ceny, w czterech pełnych tygodniach. Prawdziwa liczba jest co najmniej taka."
+    },
+    "copilot_citations": {
+      "name": "Cytowania w Copilocie i Bing",
+      "what": "Ile razy Copilot i odpowiedzi AI w Bing zacytowały stronę w ostatnich 28 dniach, które są w zaimportowanych plikach. Liczy Bing, a plik dodaje osoba z zespołu."
+    },
+    "copilot_cited_pages": {
+      "name": "Podstrony cytowane w Copilocie i Bing",
+      "what": "Ile podstron wymienia najnowszy zaimportowany plik z cytowanymi podstronami. Dotyczy okresu podanego przy imporcie."
     },
     "bing_crawled": {
       "name": "Pobrania przez robota Bing",
@@ -2116,6 +2138,7 @@
       "logs": "Potrzebne logi serwera.",
       "cloudflare": "Potrzebny dostęp do panelu Cloudflare.",
       "bing": "Potrzebne Bing Webmaster Tools.",
+      "bing_title": "API Bing nie podaje tytułu. Przed pomiarem trzeba go skopiować z Bing dla każdej podstrony z ofertą, na karcie z ruchem.",
       "backlinks": "Potrzebny moduł linków na koncie DataForSEO."
     },
     "changesTitle": "Zmiany na stronie",
@@ -2140,7 +2163,8 @@
       "google_maps": "Sprawdzenie w Mapach Google po nazwie i adresie.",
       "whole_sitemap": "Przejrzenie wszystkich podstron: może taka już jest.",
       "owner_says": "Odpowiedź właściciela.",
-      "looking": "Otwarcie tego miejsca i sprawdzenie na własne oczy."
+      "looking": "Otwarcie tego miejsca i sprawdzenie na własne oczy.",
+      "bing_panel": "Inspekcja adresów URL w Bing Webmaster Tools."
     },
     "seen": "Co widać",
     "details": {
@@ -2231,6 +2255,7 @@
       "page_visit": "Czytnik DataForSEO z innego miejsca",
       "google_results": "Wyniki Google, DataForSEO",
       "bing_results": "Wyniki Bing, DataForSEO",
+      "bing_url_info": "Bing Webmaster Tools",
       "site_rank": "Baza pozycji DataForSEO",
       "phrase_gap": "Baza pozycji DataForSEO",
       "links_domains": "Baza linków DataForSEO",
@@ -2441,7 +2466,7 @@
       },
       "bing_current": {
         "name": "Strona w Bing",
-        "what": "Część asystentów korzysta z Binga. Wiarygodnie pokaże to dopiero Bing Webmaster Tools, dlatego bez niego ten etap nie dostanie oceny „Działa”."
+        "what": "Część asystentów korzysta z Binga. Pokazuje to tylko Bing Webmaster Tools, a jego API nie podaje tytułów. Dlatego ten etap dostanie ocenę „Działa” dopiero po połączeniu i po porównaniu tam tytułu każdej podstrony z ofertą."
       },
       "bing_seen": {
         "name": "Odczyt z Bing",
@@ -2700,6 +2725,7 @@
       "lead": {
         "works": "Google i Bing pokazują dzisiejsze tytuły.",
         "partial": "Wyszukiwarki znają stronę, ale nie wszystko się zgadza. Zacznij od: „{first}”.",
+        "unseen": "Nie widać błędu, ale jednej rzeczy jeszcze nie sprawdzono: „{first}”.",
         "gap": "Google nie pokazał tej strony ani po adresie, ani po nazwie firmy.",
         "needs_access": "Google pokazuje dzisiejszą stronę. Część asystentów korzysta jednak z Binga, a jego stan widać dopiero w Bing Webmaster Tools."
       },
@@ -3021,6 +3047,7 @@
     },
     "start": "Zacznij od: „{first}”.",
     "access": "Na etapie {stage}, „{name}”, nie widać błędu. Ma {points} z 3 punktów, bo jednej rzeczy nie da się sprawdzić bez dostępu: „{first}”.",
+    "unseen": "Na etapie {stage}, „{name}”, nie widać błędu. Ma {points} z 3 punktów, bo jednej rzeczy jeszcze nie sprawdzono: „{first}”.",
     "holds": "Dopóki to się nie zmieni, praca nad etapami 4 i 5 nic nie da.",
     "weakest": "Nic nie zatrzymuje strony. Najsłabszy jest etap {stage}, „{name}”: {points} z 3 punktów.",
     "none": "Nic nie zatrzymuje strony: wszystkie pięć etapów jest zaliczonych.",
@@ -3927,10 +3954,14 @@
         "language": "Aplikacja nie uruchamia lintera językowego na stronie.",
         "lighthouse": "Najniższy zmierzony wynik dostępności: {points, number}. Żeby stwierdzić spadek wydajności, potrzebny jest wynik sprzed zmian.",
         "lighthouse_none": "Ten pomiar nie zapisał żadnego wyniku Lighthouse.",
-        "indexing_missing": "Google nie pokazał tej strony. IndexNow i Binga widać tylko z dostępem.",
-        "indexing_old": "Google pokazuje nieaktualny tytuł. IndexNow i Binga widać tylko z dostępem.",
-        "indexing_ok": "Tytuły w Google są aktualne. IndexNow i Binga widać tylko z dostępem.",
-        "indexing_unknown": "IndexNow i Binga widać tylko z dostępem, a tytułów w Google nie dało się ocenić.",
+        "indexing_missing": "Google nie pokazał tej strony.",
+        "indexing_old": "Google pokazuje nieaktualny tytuł.",
+        "indexing_ok": "Tytuły w Google są aktualne.",
+        "indexing_unknown": "Tytułów w Google nie dało się ocenić.",
+        "bing_access": "IndexNow i Binga widać tylko z dostępem.",
+        "bing_old": "Bing ma starą kopię podstrony. Tego, czy działa IndexNow, tu nie oceniamy.",
+        "bing_ok": "Bing pokazywał dzisiejsze tytuły wszystkich podstron z ofertą. Tego, czy działa IndexNow, tu nie oceniamy.",
+        "bing_unknown": "API Bing nie podaje tytułu, a nie każdą podstronę z ofertą porównano ręcznie. Tego, czy działa IndexNow, tu nie oceniamy.",
         "listing_read": "Wizytówkę obejrzeliśmy z zewnątrz. Proces zbierania opinii może pokazać tylko właściciel.",
         "listing_missing": "Nie znaleźliśmy wizytówki. Czy istnieje i jak zbierane są opinie, może powiedzieć tylko właściciel.",
         "listing_map": "Wizytówkę widać na mapie Google, ale jej danych nie odczytaliśmy. Kategorię, usługi i zbieranie opinii może pokazać tylko właściciel.",
@@ -3949,7 +3980,11 @@
     "panelsTitle": "Ustawienia, których nikt nie potwierdził",
     "panelShould": "Tak powinno być: {what}",
     "byHandTitle": "Potwierdzone ręcznie",
-    "byHand": "potwierdzone ręcznie {when}, aplikacja tego nie sprawdza"
+    "byHand": "potwierdzone ręcznie {when}, aplikacja tego nie sprawdza",
+    "bing": {
+      "untold": "API Bing nie podaje tytułu, a nikt nie skopiował z panelu dzisiejszych tytułów wszystkich podstron z ofertą.",
+      "later": "Bing połączono po tym pomiarze. Dla następnego będzie to nowe źródło, więc różnica na etapie 1 może wynikać z niego."
+    }
   },
   "google": {
     "title": "Google: Search Console i Analytics",
@@ -4110,6 +4145,19 @@
       "read": "Odczyt: {when}.",
       "connect": "Potrzebne Bing Webmaster Tools."
     },
+    "titles": {
+      "about": "API Bing nie podaje tytułu. W Bing Webmaster Tools wklej adres każdej podstrony z ofertą i cennikiem w części Inspekcja adresów URL i skopiuj tytuł, który tam widzisz. Liczy się przez 90 dni, o ile tytuł podstrony się nie zmieni.",
+      "field": "Tytuł, który pokazuje Bing",
+      "compare": "Porównaj z podstroną",
+      "kept": "Tytuł zapisany",
+      "current": "Bing pokazuje dzisiejszy tytuł.",
+      "old": "Bing pokazuje starszy tytuł: „{said}”.",
+      "other": "Bing pokazuje inny tytuł: „{said}”. Mógł go ułożyć sam albo ma starszą kopię.",
+      "untold": "API Bing nie podaje tytułu, więc nie wiadomo, który zna Bing.",
+      "lapsed": "Tytuł skopiowany {when} już się nie liczy. Sprawdź ponownie.",
+      "crawledBefore": "Bing był tu ostatnio, gdy podstrona miała jeszcze starszy tytuł: „{said}”. Dzisiejszego nie widział.",
+      "copied": "Kto skopiował: {name}, {when}."
+    },
     "sitemaps": {
       "title": "Mapy strony zgłoszone w Bing",
       "about": "Lista i określenia pochodzą z Bing. Odczyt: {when}.",
@@ -4126,6 +4174,57 @@
       "of": "Bing Webmaster Tools, strona {site}"
     },
     "noQueries": "Odczytano {when}. Bing nie podał jeszcze żadnych zapytań."
+  },
+  "copilot": {
+    "title": "Cytowania w Copilocie",
+    "about": "Bing Webmaster Tools liczy, jak często Copilot i odpowiedzi AI w Bing cytują stronę, ale nie udostępnia tego przez API. W <link>Bing Webmaster Tools</link> otwórz AI Performance, wyeksportuj trzy tabele (dni, zapytania, podstrony) i dodaj tu każdy plik.",
+    "importTitle": "Import z Bing",
+    "file": "Wyeksportowany plik (CSV)",
+    "fileHelp": "Wybierz plik albo upuść go tutaj. Najwyżej 900 KB.",
+    "own": "Ten plik dotyczy strony {site}.",
+    "from": "Pierwszy dzień",
+    "to": "Ostatni dzień",
+    "import": "Importuj",
+    "importing": "Czytamy plik…",
+    "asks": "Plik „{report}” nie mówi, których dni dotyczy. Podaj okres wybrany w Bing i zaimportuj ponownie.",
+    "report": {
+      "daily": "Cytowania dzień po dniu",
+      "queries": "Zapytania z cytowaniami",
+      "pages": "Cytowane podstrony"
+    },
+    "never": "jeszcze bez importu",
+    "imported": "import {when}, {name}, {from} – {to}.",
+    "changes": "Nowe dni: {added, number}, dni z inną liczbą niż wcześniej: {changed, number}.",
+    "late": "Minęło ponad 14 dni. Zaimportuj nowy plik.",
+    "done": "Zaimportowano: {report}, wiersze: {rows, number}",
+    "doneDaily": "Zaimportowano. Nowe dni: {added, number}, zmienione: {changed, number}",
+    "figures": {
+      "copilot_citations": "Cytowania w Copilocie i Bing",
+      "copilot_cited_pages": "Cytowane podstrony"
+    },
+    "period": "{from} – {to}.",
+    "daysOf": "dane z {count, number} z {of, number} dni",
+    "before": "28 dni wcześniej: {value}.",
+    "noData": "brak danych",
+    "byDay": "Cytowania dzień po dniu",
+    "freshness": "Import: {when}.",
+    "missing": "Dni, których nie ma w plikach i których nie rysujemy: {days}.",
+    "top": {
+      "queries": "Zapytania z największą liczbą cytowań",
+      "pages": "Podstrony z największą liczbą cytowań"
+    },
+    "column": {
+      "queries": "Zapytanie",
+      "pages": "Podstrona"
+    },
+    "citations": "Cytowania",
+    "share": "Udział w cytowaniach",
+    "fileBefore": "Poprzedni plik: {value}.",
+    "shown": "Widoczne: {count, number} z {of, number}.",
+    "previous": "Poprzedni plik pochodzi z innego importu i nie jest dodawany: {period}",
+    "noRows": "W pliku nie ma wierszy.",
+    "day": "Dzień",
+    "pagesOfDay": "Cytowane podstrony"
   },
   "submissions": {
     "title": "Zgłaszanie zmian wyszukiwarkom",

@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "bing" | "analytics" | "customers"; rhythm: "call" | "day" | "week" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "bing" | "analytics" | "customers"; rhythm: "call" | "day" | "week" | "month" | "reading" | "cycle" | "change" | "import"; minimum?: number };
 export const METRICS = {
   // The traffic of the site's own pages in 28 days, read from the owner's Search Console and Analytics.
   google_impressions: { unit: "count", source: "search_console", rhythm: "day" },
@@ -17,6 +17,9 @@ export const METRICS = {
   bing_impressions: { unit: "count", source: "bing", rhythm: "week" },
   bing_clicks: { unit: "count", source: "bing", rhythm: "week" },
   bing_price_impressions: { unit: "count", source: "bing", rhythm: "week" },
+  /** From the files of the AI Performance report: citations in the last 28 days given, and pages in the newest file of pages. */
+  copilot_citations: { unit: "count", source: "bing", rhythm: "import" },
+  copilot_cited_pages: { unit: "count", source: "bing", rhythm: "import" },
   /** Visits of its robot in 28 days, and how many pages Bing counts in its index: a figure of the whole website, not of a page. */
   bing_crawled: { unit: "count", source: "bing", rhythm: "day" },
   bing_known: { unit: "count", source: "bing", rhythm: "day" },

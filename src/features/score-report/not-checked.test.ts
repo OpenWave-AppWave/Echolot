@@ -7,7 +7,7 @@ const stages = (...points: (0 | 1 | 2 | 3 | null)[]): StagePoints[] => points.ma
 const ready = { state: "ready", reason: null };
 
 it("[R.10] what was not checked is never empty: the accesses are asked for also when every check was read", () => {
-  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES, unread: [], apart: [], panels: PANEL_SETTINGS, byHand: [] });
+  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], bing: null, accesses: ACCESSES, unread: [], apart: [], panels: PANEL_SETTINGS, byHand: [] });
   expect(ACCESSES).toHaveLength(8);
 });
 
@@ -55,4 +55,13 @@ it("a source Echolot has read is neither asked for nor listed as not looked at, 
 it("[P.4] a setting of a panel is listed as not checked until a person confirms it", () => {
   const { panels } = notCheckedOf({ scored: null, platforms: [], answers: [], confirmed: [{ setting: "gsc_ai", at: new Date() }, { setting: "listings", at: new Date() }] });
   expect(panels).toEqual(["cloudflare", "ga4", "wikidata"]);
+});
+
+it("[W4c] a connected Bing is not asked for; the check says that its API gives no title, or that it is a new source since the run", () => {
+  const of = (bing?: boolean, checks = ["bing_current"], connected: "bing"[] = ["bing"]) => notCheckedOf({ scored: { stages: stages(2, 2, 2, 2, 2), notChecked: checks, bing }, platforms: [], answers: [], connected });
+  expect(of(true)).toMatchObject({ bing: "untold", unread: [], checks: ["bing_current"] });
+  expect(of(true).accesses).not.toContain("bing_webmaster_tools");
+  expect(of(false).bing).toBe("later");
+  expect(of(true, []).bing).toBeNull();
+  expect(of(false, ["bing_current"], [])).toMatchObject({ bing: null, accesses: expect.arrayContaining(["bing_webmaster_tools"]) });
 });

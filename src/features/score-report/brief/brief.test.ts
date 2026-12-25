@@ -57,7 +57,7 @@ function fixture(more: Partial<BriefData> = {}): BriefData {
     ],
     competitors: [{ name: "Rywal", host: "rywal.example" }],
     gaps: { ...notCheckedOf({ scored: { stages: STAGES, notChecked: ["real_bot_access"] }, platforms: [], answers: [] }), isAsked: true },
-    done: doneListOf({ zero: { at, status: "done" }, today, register: { confirmed: 2, unconfirmed: 2, disagreements: 0 }, probe: null, titles: "unknown", listing: "unread", accessibility: null }),
+    done: doneListOf({ zero: { at, status: "done" }, today, register: { confirmed: 2, unconfirmed: 2, disagreements: 0 }, probe: null, titles: "unknown", bing: "access", listing: "unread", accessibility: null }),
     ...more,
   };
 }

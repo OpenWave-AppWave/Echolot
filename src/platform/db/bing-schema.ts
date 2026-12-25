@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
 import { rawResponse } from "./provider-schema";
 import { page, site } from "./site-schema";
@@ -88,6 +88,21 @@ export const bingPage = pgTable(
   (table) => [primaryKey({ columns: [table.pageId, table.day] }), index("bing_page_site_idx").on(table.siteId, table.day)],
 );
 
+/** The title Bing shows for a page, as a person copied it from its panel: the API gives none. Never changed, so that a run is judged by what was known when it ended. */
+export const bingTitle = pgTable(
+  "bing_title",
+  {
+    pageId: uuid("page_id").notNull().references(() => page.id, { onDelete: "cascade" }),
+    siteId: siteId(),
+    at: instant("at").notNull(),
+    by: text("by").notNull().references(() => user.id),
+    said: text("said").notNull(),
+    /** The title of the page itself, as it was read that day. */
+    today: text("today").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.pageId, table.at] }), index("bing_title_site_idx").on(table.siteId, table.at)],
+);
+
 /** A sitemap submitted in Bing, as the last reading gave it. */
 export const bingFeed = pgTable(
   "bing_feed",
@@ -163,5 +178,50 @@ export const changeSubmission = pgTable(
     index("change_submission_site_idx").on(table.siteId, table.channel, table.sentAt),
     check("change_submission_channel_check", sql`${table.channel} in (${oneOf(CHANNELS)})`),
     check("change_submission_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
+  ],
+);
+
+/** The three files of the AI Performance report: citations by day, the queries behind them, and the pages cited. */
+export const COPILOT_REPORTS = ["daily", "queries", "pages"] as const;
+export type CopilotReport = (typeof COPILOT_REPORTS)[number];
+
+/** One file that a member exported from the report. Only the file of days says which days it is of; of the others a member did. */
+export const copilotImport = pgTable(
+  "copilot_import",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    siteId: siteId(),
+    report: text("report", { enum: COPILOT_REPORTS }).notNull(),
+    fromDay: date("from_day").notNull(),
+    toDay: date("to_day").notNull(),
+    /** Rows that were not there before, and days whose numbers another file had given differently. */
+    added: integer("added").notNull(),
+    changed: integer("changed").notNull(),
+    at: instant("at").notNull(),
+    by: text("by").notNull().references(() => user.id),
+    rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
+  },
+  (table) => [index("copilot_import_site_idx").on(table.siteId, table.report, table.at), check("copilot_import_report_check", sql`${table.report} in (${oneOf(COPILOT_REPORTS)})`), check("copilot_import_days_check", sql`${table.fromDay} <= ${table.toDay}`)],
+);
+
+/** A day has one row, of the newest file that holds it. A query or a page has one in every file: two files are never added. */
+export const copilotRow = pgTable(
+  "copilot_row",
+  {
+    importId: uuid("import_id").notNull().references(() => copilotImport.id, { onDelete: "cascade" }),
+    siteId: siteId(),
+    day: date("day"),
+    /** The query or the page. Null for a day. */
+    key: text("key"),
+    citations: integer("citations").notNull(),
+    /** Pages cited on the day. Null: the file did not say. */
+    pages: integer("pages"),
+    /** Percent of all citations for the query. Null: the file did not say. */
+    share: doublePrecision("share"),
+  },
+  (table) => [
+    uniqueIndex("copilot_row_day_once").on(table.siteId, table.day).where(sql`day is not null`),
+    uniqueIndex("copilot_row_key_once").on(table.importId, sql`md5(${table.key})`).where(sql`key is not null`),
+    check("copilot_row_kind_check", sql`num_nonnulls(${table.day}, ${table.key}) = 1`),
   ],
 );

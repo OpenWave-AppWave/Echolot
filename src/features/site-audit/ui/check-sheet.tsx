@@ -21,7 +21,7 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
         <Badge variant={markOf(check)}>{t(nothing ? "notApplicable" : `state.${state}`)}</Badge>
         {(state === "good" || state === "unknown") && !(state === "good" && COUNTED.includes(code)) && <p className="text-sm font-medium">{t(state === "good" ? "passed" : "open")}</p>}
         <p className="text-sm">{nothing ? t(`checks.${nothing}.none`) : t(`checks.${code}.what`)}</p>
-        {state === "access" && <p className="text-sm">{missing}</p>}
+        {(state === "access" || (code === "bing_current" && state === "unknown")) && <p className="text-sm">{missing}</p>}
       </div>
       {seen.length > 0 && (
         <Part title={t("seen")}>

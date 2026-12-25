@@ -3,7 +3,7 @@ import type { Check, JudgedRun, JudgedStage, OnOffer, StageVerdict } from "@/fea
 // How many of three points a stage has. The table below is the only place that says it, and no language model takes part.
 
 /** Raised with every change of what gives points, a word, a weight or a bottleneck: older results keep theirs. */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 export const STAGES = [1, 2, 3, 4, 5] as const;
 export type Stage = (typeof STAGES)[number];
 export type Points = 0 | 1 | 2 | 3;
@@ -50,7 +50,9 @@ const RUBRIC: { [Key in keyof Omit<JudgedRun, "businessType">]-?: (judged: NonNu
     const current = [missing, good("google_title_old")];
     // A title that Google wrote from the page itself proves neither that its copy is old nor that it is today's.
     if (judged.checks.some(({ code, state }) => code === "google_title_old" && state === "note")) current[1].holds = null;
-    return { zero: [{ ...missing, holds: missing.holds === null ? null : !missing.holds }], two: [current], three: [...current, good("bing_current"), fine("cited_title_old"), good("cited_gone")] };
+    // What is current in Google has its two points. What nobody could see elsewhere only keeps the third away.
+    const elsewhere = [good("bing_current"), fine("cited_title_old"), good("cited_gone")].map((one) => (current.every(({ holds }) => holds) ? { ...one, holds: one.holds ?? false } : one));
+    return { zero: [{ ...missing, holds: missing.holds === null ? null : !missing.holds }], two: [current], three: [...current, ...elsewhere] };
   },
   // 0 nowhere · 1 single phrases, few reviews · 2 a part of the phrases in the first ten, or reviews at the median · 3 first five, and reviews above it
   candidate(judged, type) {
@@ -117,8 +119,12 @@ function stageOf(stage: Stage, judged: JudgedStage<string> | null, row: Row | nu
   const isRead = verdict !== null && (verdict !== "needs_access" || stage === 1);
   const points = isRead && worst === best ? worst : null;
   const all = [...zero.map((one) => ({ ...one, holds: one.holds === null ? null : !one.holds })), ...row.two.flat(), ...row.three];
-  // What only somebody inside can see is no flaw.
-  const [shut, wrong] = [true, false].map((isShut) => codesOf(all, false).filter((code) => checks.some((one) => one.code === code && one.state === "access") === isShut));
+  // What only somebody inside can see is no flaw, and neither is what nobody saw at stage 1.
+  const failed = Map.groupBy(codesOf(all, false), (code) => {
+    const state = checks.find((one) => one.code === code)?.state;
+    return state === "access" || (stage === 1 && state === "unknown") ? state : "wrong";
+  });
+  const [shut, wrong] = [failed.get("access") ?? failed.get("unknown") ?? [], failed.get("wrong") ?? []];
   const missing = wrong.slice(0, SHOWN);
   const open = codesOf(all, null);
   // The word may wait for something that gives no points.

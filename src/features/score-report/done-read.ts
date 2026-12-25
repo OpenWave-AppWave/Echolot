@@ -14,7 +14,7 @@ export async function doneOf(siteId: string, zero: { id: string; at: Date; statu
   const confirmed = register?.facts.filter((one) => one.confirmedAt).length ?? 0;
   const open = register && disputesOf(register);
   const stateOf = (stage: typeof judged.index | typeof judged.candidate, code: string) => stage?.checks.find((one) => one.code === code)?.state ?? "unknown";
-  const [inGoogle, title] = (["google_missing", "google_title_old"] as const).map((code) => stateOf(judged.index, code));
+  const [inGoogle, title, bing] = (["google_missing", "google_title_old", "bing_current"] as const).map((code) => stateOf(judged.index, code));
   const listing = stateOf(judged.candidate, "listing_missing");
   const measured = (content?.pages ?? []).flatMap(({ lighthouse }) => lighthouse?.accessibility ?? []);
   return doneListOf({
@@ -23,6 +23,7 @@ export async function doneOf(siteId: string, zero: { id: string; at: Date; statu
     register: register && open && { confirmed, unconfirmed: register.facts.length - confirmed, disagreements: open.disputes.length + open.gone.length },
     probe,
     titles: inGoogle === "wrong" ? "missing" : title === "wrong" ? "wrong" : inGoogle === "good" && title === "good" ? "good" : "unknown",
+    bing: bing as "good" | "wrong" | "access" | "unknown",
     listing: ({ good: "read", wrong: "missing", note: "map", maybe: "uncertain" } as const)[listing as "good" | "wrong" | "note" | "maybe"] ?? "unread",
     accessibility: measured.length ? Math.min(...measured) : null,
   });

@@ -5,7 +5,7 @@ import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-or
 import type { PgTable } from "drizzle-orm/pg-core";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
-import { analyticsRow, bingCrawl, bingFeed, bingPage, bingRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, bingCrawl, bingFeed, bingPage, bingRow, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -62,6 +62,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["bingRows", bingRow, eq(bingRow.siteId, id)],
     ["bingCrawl", bingCrawl, eq(bingCrawl.siteId, id)],
     ["bingPages", bingPage, eq(bingPage.siteId, id)],
+    ["bingTitles", bingTitle, eq(bingTitle.siteId, id)],
+    ["copilotImports", copilotImport, eq(copilotImport.siteId, id)],
+    ["copilotRows", copilotRow, eq(copilotRow.siteId, id)],
     ["bingSitemaps", bingFeed, eq(bingFeed.siteId, id)],
     ["indexNow", indexNow, eq(indexNow.siteId, id)],
     ["sitemapAddresses", sitemapAddress, eq(sitemapAddress.siteId, id)],
@@ -111,7 +114,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   // Of Google and Bing only the answers of the property that is chosen now (or was until it was disconnected): others are not the site's.
   const current = new Map<string, string | null | undefined>([...sources.map(({ kind, property, dataProperty }) => [kind, property ?? dataProperty] as const), ["bing", bing?.siteUrl]]);
   const kept = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt, about: rawResponse.about }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
-  const answers = kept.filter(({ about }) => !about || about.source === "indexnow" || current.get(about.source) === about.property);
+  const answers = kept.filter(({ about }) => !about || about.source === "indexnow" || about.source === "copilot" || current.get(about.source) === about.property);
   let first = true;
   for (const answer of answers) {
     const [raw] = await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, answer.id));

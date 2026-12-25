@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, fact, finding, firm, modelCall, page, providerCall, providerError, question, questionSet, rawResponse, run, runStep, site, siteProbe, sourceDomain, websiteTurn } from "@/platform/db/schema";
+import { answer, answerSource, bingPage, bingSource, fact, finding, firm, modelCall, page, providerCall, providerError, question, questionSet, rawResponse, run, runStep, site, siteProbe, sourceDomain, websiteTurn } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import type { StepDefinition } from "@/platform/runs/steps";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
@@ -109,6 +109,22 @@ describe("[W4d] an account without the part about links", () => {
     expect((await stepsOf(runId)).read_position).not.toBe("done");
   }, 60_000);
 });
+
+it("[W4c] [F8.4] a connected Bing is not bought again, and an old copy there is a confirmed finding with Bing's own answer", async () => {
+  const { siteId, runId } = await started("kowalski.example", { rivals: [] });
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+  const [offer] = await db.select().from(page).where(and(eq(page.siteId, siteId), eq(page.kind, "offer")));
+  const [{ id: rawResponseId }] = await db.insert(rawResponse).values({ siteId, body: Buffer.from(""), bytes: 0, about: { source: "bing", property: "https://kowalski.example/", report: "GetUrlInfo" } }).returning();
+  const [{ id: before }] = await db.insert(run).values({ siteId, kind: "drift", status: "done" }).returning();
+  await db.insert(bingSource).values({ siteId, siteUrl: "https://kowalski.example/", sealedKey: "sealed", confirmedAt: ago(20) });
+  await db.insert(bingPage).values({ siteId, pageId: offer.id, day: ago(1).toISOString().slice(0, 10), readAt: ago(1), discovered: ago(90), lastCrawl: ago(10), status: 200, rawResponseId });
+  await db.insert(siteProbe).values({ siteId, runId: before, pageId: offer.id, kind: "page", address: offer.address, statusCode: 200, facts: { page: { title: "Cennik 2019", amounts: [] } }, at: ago(9) });
+  // The run itself sees that the title is another one now.
+  await go(runId);
+  expect([...(await rowsOf(runId)).keys()]).not.toContain("google bing");
+  const found = await db.select().from(finding).where(and(eq(finding.runId, runId), eq(finding.code, "bing_current")));
+  expect(found).toMatchObject([{ stage: 1, evidence: "confirmed", receiver: "task", rawResponseId }]);
+}, 60_000);
 
 describe("[W4c] [O.8] the pages assistants and Google lead to", () => {
   it("visits each once, keeps its answer, and names those the sitemap lacks and the titles that are old", async () => {

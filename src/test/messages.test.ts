@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
+import { BING_FIGURES, COPILOT_FIGURES } from "@/features/bing/metrics";
 import { TRAFFIC_FIGURES } from "@/features/google/metrics";
 import { MAPS_FIGURES, POSITION_FIGURES } from "@/features/search/metrics";
 import { METRICS } from "@/lib/metrics";
@@ -51,6 +52,10 @@ it("[M.1] every figure of the traffic tab is registered", () => {
 
 it("[M.1] what waits to be submitted, the quota and the size of a sitemap in Bing are registered", () => {
   for (const name of ["addresses_waiting", "bing_submission_quota", "bing_sitemap_addresses"]) expect(METRICS).toHaveProperty(name);
+});
+
+it("[M.1] every figure of Bing and of the files of its report is registered", () => {
+  for (const name of [...BING_FIGURES, ...COPILOT_FIGURES]) expect(METRICS).toHaveProperty(name);
 });
 
 it("[M.1] every figure of the Google tab is registered, and every reason of a gap is said in words", () => {

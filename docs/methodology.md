@@ -96,8 +96,15 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   word that stands nowhere on the page any more. A title that Google made of words from the page is no flaw.
   Where a script fills in the page, or the page was first read after the title was, there is no verdict on it.
 - Every own page that assistants cite is opened once, up to 100. One that is gone (404 or 410) is a finding.
-- Bing read through a data provider is noted and concludes nothing. Until Bing Webmaster Tools are connected, this stage is
-  never said to work.
+- Bing read through a data provider is noted and concludes nothing. It is not bought where Bing Webmaster Tools are connected.
+- Until Bing Webmaster Tools are connected, this stage is never said to work. Once they are, a copy in Bing is held as follows:
+  - Its API gives no title, so only a person can say that Bing is current: somebody copies the title from Bing for each offer and
+    pricing page. It is compared with the title of the page read within the last 24 hours. It counts for 90 days, until the
+    title of the page changes, and what counts for a measurement is what was known when it ended.
+  - A copy is old when the person copied a title the page had before, or when Bing last came before a reading that still showed
+    the earlier title. A visit after a change proves nothing about the title. Neither does one between the last reading with
+    the old title and the first with the new one, because the moment of the change is not known.
+  - A copied title that is neither today's nor an earlier one is no finding: Bing may write its own.
 
 ## Whether the firm is a candidate
 
@@ -207,6 +214,9 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   weighs 30 and the fourth 10.
 - A check that could not be read is taken at its worst and at its best. A stage has points only when both give the same,
   and the score exists only when every stage has points. A missing reading is never counted as zero.
+- At the first stage a website that is current in Google has its two points. What nobody could see in Bing, or in answers that
+  do not cite the website, keeps only the third point away and is called "not checked", not a flaw. This is version 2 of the
+  rules; a score keeps the version it was counted with.
 - The words follow the points at both ends: 0 points reads "gap", also when the cause is broken structured data.
 - The bottleneck is the lowest stage counted from the top. While a lower stage could still be hidden in what was not
   read, none is named. A stage that only somebody with access can check whole is not called a flaw: the sentence says
@@ -334,6 +344,26 @@ or after 14 days without a new reading: then nobody knows any more, which is not
 says how many of the 28 days have data. The number of pages Bing counts in its index is one
 figure for the whole website with its day, as Bing gives it. The sitemaps submitted in Bing are listed with Bing's own word for
 the state of each. The titles Bing holds are not read: its API does not give them.
+A person can copy them, see "Whether search engines hold the website".
+
+**Citations in Copilot.** Bing counts how often Copilot and its AI answers cite the website, but gives it through no API. A
+member exports the files of AI Performance and imports them on the traffic tab. A file is taken only when its columns are known:
+
+| File | Columns |
+|---|---|
+| Days | Date, Citations, and Cited Pages if it is there |
+| Queries | Grounding Query, Citations, and Citation Share if it is there |
+| Pages | Page, Citations |
+
+Bing does not document these columns, so the list is an assumption until a real export confirms it. A file with other columns, also
+one from Bing in Polish, is refused with their names. So is a whole file with one line that cannot be read, dates that
+can be read in two ways, or a page of another website. A share without the percent sign is "no data".
+
+- A day has one row, of the newest file that holds it. The import says how many days it added and how many it changed.
+- The files of queries and pages do not say which days they are of, so the member gives the period. Two such files overlap in
+  a way nobody can count, so they are never added: the newest is shown, with the value of the one before.
+- The figure is the sum of the last 28 days up to the newest day given, with the number of days that have data. A day that is
+  missing between two files is named and not drawn. After 14 days without a new file the screen asks for one.
 
 ## Telling search engines about changes
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rangeOf } from "@/lib/ranges";
 import { CANDIDATE_CODES, INDEX_CODES, OUTSIDE_SETTLED_BY } from "../codes";
+import type { BingCopies, CopyState } from "@/platform/db/bing-pages";
 import type { BusinessType } from "@/platform/db/schema";
 import en from "../../../../messages/en.json";
 import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, nowhereOf, phraseCounts, placesOn, reviewsOf } from "./checks";
@@ -32,7 +33,7 @@ const good = (more: Partial<Outside> = {}): Outside => ({
   us: { own: [{ host: "wzor.example", basePath: "" }], names: ["Wzór"], phones: ["123456789"], addresses: ["ul. Długa 5, Kraków"], city: "Kraków", brand: "Wzór", country: "PL", language: "pl", rivals: [], site: {} as Outside["us"]["site"] },
   businessType: "local_service",
   phrases: phrases(times(8, own(3))),
-  brand: part(results([hit(1, "https://wzor.example/", "Wzór")])), brandService: part(results([hit(1, "https://wzor.example/", "Wzór")])), site: part(results([hit(1, "https://wzor.example/", "Wzór")], { total: 7 })), bing: part({ organic: [] }),
+  brand: part(results([hit(1, "https://wzor.example/", "Wzór")])), brandService: part(results([hit(1, "https://wzor.example/", "Wzór")])), site: part(results([hit(1, "https://wzor.example/", "Wzór")], { total: 7 })), bing: part({ organic: [] }), inBing: null,
   titles: part({ said: [said("current")], named: 1 }), cited: cited(), visits: [], pages: [site()],
   own: listings(listing()), named: listings(listing()), category: around([10, 20, 30, 40, 50]),
   rank: part({}), ranked: part({ phrases: [] }), strongest: null, traffic: null, gaps: [], summary: null, clean: null, gained: null, lost: null, anchors: null, ranks: null, spam: null, places: null, mentions: null, trend: null, films: [], firms: [], types: new Map(), strangers: new Set(), ...more,
@@ -49,6 +50,26 @@ describe("[W4c] [W4.G] stage 1", () => {
     const seen = good({ bing: part({ organic: [hit(1, "https://wzor.example/")] }) });
     expect(index(seen).bing_seen).toMatchObject({ state: "note", details: { inBing: 1 } });
     expect(first(seen)).toEqual(first(good()));
+  });
+  const copy = (state: CopyState, more: Partial<BingCopies[number]> = {}): BingCopies[number] => ({ pageId: "1", address: "/oferta", kind: "offer", state, said: "Tytuł", today: "Wzór", reading: null, copied: null, ...more });
+  // Nobody cites a page here, so one is made up.
+  const connected = (...inBing: BingCopies) => good({ bing: null, inBing, titles: part({ said: [said("current"), said("current", "chatgpt")], named: 2 }), cited: cited({ cited: 1, named: [{ url: "https://wzor.example/x", by: ["chatgpt"], answers: 1 }] }), visits: [{ url: "https://wzor.example/x", status: 200, moved: false, isStudied: false, rawId: "x" }] });
+  it("[W4c] [F8.G] [F8.4] works only when Bing shows today's title for every offer page", () => {
+    expect(first(connected(copy("current"), copy("current", { address: "/cennik", kind: "pricing" }), copy("untold", { address: "/", kind: "home" })))).toEqual({ verdict: "works", first: null });
+    for (const m of [connected(copy("current"), copy("untold", { address: "/cennik", kind: "pricing" })), connected(copy("other")), connected(), connected(copy("current", { address: "/", kind: "home" }))]) {
+      expect(index(m).bing_current.state).toBe("unknown");
+      expect(first(m)).toEqual({ verdict: "partial", first: "bing_current" });
+    }
+    // Without citations there is no third point, and still nothing wrong.
+    expect(first({ ...connected(copy("current")), cited: cited(), titles: part({ said: [said("current")], named: 1 }) })).toEqual({ verdict: "partial", first: "cited_title_old" });
+  });
+  it("[W4c] [F8.4] an old copy in Bing is a flaw, with the answer of Bing behind it when that proves it", () => {
+    const old = connected(copy("old", { reading: { rawResponseId: "bing-raw", readAt: at } }), copy("current", { address: "/cennik", kind: "pricing" }));
+    expect(index(old).bing_current).toMatchObject({ state: "wrong", rawId: "bing-raw", routes: ["/oferta"], details: { titles: ["„Tytuł” → „Wzór”"] } });
+    expect(first(old)).toEqual({ verdict: "partial", first: "bing_current" });
+    expect(index(connected(copy("old"))).bing_current.rawId).toBeNull();
+    // The bought reading is left out once Bing itself is asked.
+    expect(index(old)).not.toHaveProperty("bing_seen");
   });
   it("is a gap only when all three questions were answered and none shows the website", () => {
     const none = part(results([hit(1, "https://inny.example/")]));
