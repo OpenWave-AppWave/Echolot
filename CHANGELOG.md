@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.18.1...v0.19.0) (2026-12-25)
+
+
+### Features
+
+* **logs:** let an app send the visits of bots by itself ([#57](https://github.com/OpenWave-AppWave/Echolot/issues/57)) ([9042de9](https://github.com/OpenWave-AppWave/Echolot/commit/9042de9000802536e8e553b8c65bc432747f957a))
+
 ## [0.18.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.18.0...v0.18.1) (2026-12-25)
 
 
