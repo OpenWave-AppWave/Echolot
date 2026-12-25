@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.18.0...v0.18.1) (2026-12-25)
+
+
+### Bug fixes
+
+* **answers:** do not call a term or an address out of date for a number we did not write ([#54](https://github.com/OpenWave-AppWave/Echolot/issues/54)) ([75524c3](https://github.com/OpenWave-AppWave/Echolot/commit/75524c3b20ef254bee8765fe7668e99ce062fb81))
+* **answers:** read amounts said in thousands and millions ([#52](https://github.com/OpenWave-AppWave/Echolot/issues/52)) ([4f076e0](https://github.com/OpenWave-AppWave/Echolot/commit/4f076e050e3cf90ed29bec182c63c18f56fae932))
+* **audit:** store the lists of a finished crawl ([#55](https://github.com/OpenWave-AppWave/Echolot/issues/55)) ([3e5fa7a](https://github.com/OpenWave-AppWave/Echolot/commit/3e5fa7a851847a3056ceb8c3ebdfacb1f92bc67e))
+
 ## [0.18.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.17.0...v0.18.0) (2026-12-25)
 
 
