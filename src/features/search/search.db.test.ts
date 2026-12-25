@@ -185,6 +185,8 @@ describe("[G.2] every phrase is read once a day", () => {
     data.control(showing(7));
     await go(await started(other.id));
     expect(await readings(other.id)).toMatchObject([{ rank: null, problem: "cut_short", depth: 7 }, { problem: "cut_short" }]);
+    // Each was asked for once more before it became a gap.
+    expect(await calls(other.id)).toBe(4);
   });
 
   it("an answer that failed is asked for once more; twice, it is a gap, and another run of the day does not pay again", async () => {

@@ -327,7 +327,8 @@ too, and its page is kept. A firm that is only in the box with the map has no pl
 is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) with the day it was read. An average
 position is never counted.
 
-**A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places, or all the results there are.
+**A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places. When Google has fewer results than that and all of them were
+read, the screen says how many places were looked through.
 Google often gives fewer on its two pages: when both were read and the second held results, the screen says how far the
 website was looked for ("not in the first 14 places") and no more. An answer that failed, was cut short or came from another
 place is asked for once more in the same run, and is then a gap with its reason. A result that did not come before the day

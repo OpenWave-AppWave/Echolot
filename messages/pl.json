@@ -202,7 +202,7 @@
       "partial": "odpowiedź była niepełna",
       "not_in_time": "wynik nie przyszedł przed końcem dnia",
       "no_phrases": "nie ma fraz do śledzenia",
-      "already_read": "dzisiejsze pozycje są już odczytane"
+      "already_read": "dziś już o te frazy pytaliśmy"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",

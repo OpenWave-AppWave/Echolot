@@ -202,7 +202,7 @@
       "partial": "the answer was not complete",
       "not_in_time": "the result did not come before the day ended",
       "no_phrases": "there are no phrases to follow",
-      "already_read": "today's positions are already read"
+      "already_read": "today's phrases were already asked for"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
