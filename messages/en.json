@@ -868,7 +868,7 @@
     "google_failed": "Google did not answer. Try again.",
     "google_no_client": "The OAuth client is not there any more. Reload the page.",
     "google_test_unconnected": "Connect the Google Analytics property first.",
-    "google_enquiry_number": "Type a whole number, or leave the field empty."
+    "google_enquiry_number": "Type a whole number, at most 1,000,000, or leave the field empty."
   },
   "notFound": {
     "title": "There is no such page",
@@ -3856,6 +3856,7 @@
     "empty": "No data from Google yet",
     "emptyHelp": "Connect Search Console and Google Analytics of this site, and what Google knows about its traffic appears here.",
     "connect": "Connect the sources",
+    "fix": "Check the connection",
     "lost": "Echolot has lost access and has read nothing.",
     "lostWith": "Echolot has lost access. The data read before reaches {when}.",
     "goneWith": "Not connected now. The data read before reaches {when} and stays.",
@@ -3877,9 +3878,7 @@
       "impressions": "Impressions",
       "clicks": "Clicks",
       "sessions": "Sessions",
-      "sessionsBefore": "Sessions, 28 days before",
-      "enquiries": "Enquiries",
-      "enquiriesBefore": "Enquiries, 28 days before"
+      "enquiries": "Enquiries"
     },
     "search": {
       "title": "Google Search",
@@ -3927,16 +3926,17 @@
       "otherStream": "This property has no data stream for {address}. Check that these figures are of the right website.",
       "channel": "A channel for AI in your own reports",
       "channelWhy": "Echolot counts sessions from AI itself. To see them in Analytics too, add a channel there; this is advice, and Echolot does not check it.",
+      "expression": "Regular expression for the sources of AI",
       "channelSteps": {
         "one": "In Admin, Data display, Channel groups, copy the default channel group.",
-        "two": "Add the channel “AI” with a source that matches: chatgpt\\.com|chat\\.openai\\.com|perplexity|gemini\\.google\\.com|claude\\.ai|copilot\\.microsoft\\.com|chat\\.deepseek\\.com|grok\\.com|you\\.com|phind\\.com",
+        "two": "Add the channel “AI” with a source that matches this regular expression:",
         "three": "Move it above “AI Assistant” and “Referral”, because the first rule that matches wins, and save."
       }
     },
     "test": {
       "title": "A test visit",
       "about": "One visit of your own proves that the connection works. It is never counted as a customer.",
-      "how": "Press Start, then ask ChatGPT about {address} and open the link to the website from its answer. Allow cookies on the website.",
+      "how": "Press “Start the test”, then ask ChatGPT about {address} and open the link to the website from its answer. Allow cookies on the website.",
       "start": "Start the test",
       "again": "Start a new test",
       "skip": "Skip the test",
@@ -3961,7 +3961,7 @@
       "saved": "Saved"
     },
     "beforeZero": {
-      "title": "Before: Google in the 28 days before this measurement",
+      "title": "Google in the 28 days before this measurement",
       "about": "From {from} to {to}, held against the 28 days before them. Read from Search Console and Google Analytics, not by this run.",
       "lateSearch": "Search Console data reaches {until}; these figures appear once it reaches {end}.",
       "lateAnalytics": "Google Analytics data reaches {until}; these figures appear once it reaches {end}."

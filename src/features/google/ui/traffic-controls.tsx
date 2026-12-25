@@ -1,19 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Field } from "@/components/field";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { focusContent, settle } from "@/lib/settle";
+import { focusIfLost, settle } from "@/lib/settle";
 import { saveEnquiriesAction, visitTestAction } from "../actions/traffic";
 
 export function TestButtons({ siteId, buttons }: { siteId: string; buttons: { what: "start" | "skip" | "check"; label: string; primary?: boolean }[] }) {
   const t = useTranslations();
   const toast = useToast();
+  const [pressed, setPressed] = useState<string>();
   const [pending, startTransition] = useTransition();
+  // Runs when the step has ended, also when it took these buttons with it.
+  useEffect(() => (pending ? focusIfLost : undefined), [pending]);
   return (
     <div className="flex flex-wrap gap-2">
       {buttons.map(({ what, label, primary }) => (
@@ -21,17 +24,16 @@ export function TestButtons({ siteId, buttons }: { siteId: string; buttons: { wh
           key={what}
           type="button"
           variant={primary ? "default" : "secondary"}
-          disabled={pending}
-          onClick={() =>
+          pending={pending && pressed === what}
+          disabled={pending && pressed !== what}
+          onClick={() => {
+            setPressed(what);
             startTransition(async () => {
               const result = await settle(visitTestAction)(siteId, what);
               if (!result.ok) toast({ title: t(`errors.${result.error}`), variant: "error" });
-              else {
-                if (what === "check") toast({ title: t("traffic.test.checked") });
-                else focusContent();
-              }
-            })
-          }
+              else if (what === "check") toast({ title: t("traffic.test.checked") });
+            });
+          }}
         >
           {label}
         </Button>
@@ -45,8 +47,12 @@ export function EnquiryForm({ siteId, months, typed }: { siteId: string; months:
   const toast = useToast();
   const [month, setMonth] = useState(months[0].value);
   const [number, setNumber] = useState(typed[months[0].value]?.toString() ?? "");
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ text: string }>();
   const [pending, startTransition] = useTransition();
+  // Its error stands under the field and is read when the field is entered.
+  useEffect(() => {
+    if (error) document.getElementById("enquiry-count")?.focus();
+  }, [error]);
   return (
     <form
       method="post"
@@ -56,7 +62,7 @@ export function EnquiryForm({ siteId, months, typed }: { siteId: string; months:
         event.preventDefault();
         startTransition(async () => {
           const result = await settle(saveEnquiriesAction)(siteId, month, number);
-          setError(result.ok ? undefined : t(`errors.${result.error}`));
+          setError(result.ok ? undefined : { text: t(`errors.${result.error}`) });
           if (result.ok) toast({ title: t("traffic.enquiries.saved") });
         });
       }}
@@ -74,7 +80,7 @@ export function EnquiryForm({ siteId, months, typed }: { siteId: string; months:
           }}
         />
       </div>
-      <Field id="enquiry-count" label={t("traffic.enquiries.number")} help={t("traffic.enquiries.help")} inputMode="numeric" autoComplete="off" maxLength={7} value={number} onChange={(event) => setNumber(event.target.value)} error={error} />
+      <Field id="enquiry-count" label={t("traffic.enquiries.number")} help={t("traffic.enquiries.help")} inputMode="numeric" autoComplete="off" maxLength={7} value={number} onChange={(event) => setNumber(event.target.value)} error={error?.text} />
       <div>
         <Button type="submit" variant="secondary" pending={pending}>
           {t("traffic.enquiries.save")}

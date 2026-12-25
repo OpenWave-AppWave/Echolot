@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CopyField } from "@/components/copy-field";
 import { DayBars } from "@/components/day-bars";
 import { EmptyState } from "@/components/empty-state";
 import { FigureRow } from "@/components/figure";
@@ -12,10 +13,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { inspectionsOf } from "@/platform/db/inspections";
 import { site } from "@/platform/db/schema";
+import { AI_SOURCES } from "../analytics";
 import { enquiryMonths, monthsToType } from "../enquiries";
 import { type AnalyticsTraffic, analyticsTraffic, type SearchTraffic, searchTraffic, sourceOf, type SourceView } from "../traffic";
 import { lastTest } from "../visit-test";
-import { Count, dayText, type Words, words } from "./figures";
+import { Count, dayText, FIGURES, type Words, words } from "./figures";
 import { EnquiryForm, TestButtons } from "./traffic-controls";
 
 const link = "underline underline-offset-4";
@@ -59,7 +61,7 @@ function State({ siteId, kind, source, words: w }: { siteId: string; kind: "gsc"
   const until = source.until ? dayText(source.until, w) : null;
   const connect = (
     <Link href={`/sites/${siteId}/connect`} className={link}>
-      {t("connect")}
+      {t(source.state === "needs_attention" ? "fix" : "connect")}
     </Link>
   );
   if (source.state === "needs_attention") return <p className="text-sm text-destructive" data-testid="traffic-state">{until ? t("lostWith", { when: until }) : t("lost")} {connect}</p>;
@@ -82,7 +84,7 @@ function Rows({ label, head, rows, empty }: { label: string; head: string[]; row
           <TableHeader>
             <TableRow>
               {head.map((one, i) => (
-                <TableHead key={one} scope="col" className={i ? "text-right whitespace-normal" : "w-full"}>
+                <TableHead key={one} scope="col" className={i ? "py-2 text-right whitespace-normal @3xl/main:min-w-40" : "w-full"}>
                   {one}
                 </TableHead>
               ))}
@@ -92,7 +94,7 @@ function Rows({ label, head, rows, empty }: { label: string; head: string[]; row
             {rows.map(({ key, cells: [first, ...rest] }) => (
               <TableRow key={key}>
                 {/* Text of a visitor or of a website: shown as text, broken where it has to be. */}
-                <TableHead scope="row" className="h-auto min-w-32 py-2 align-top font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]">
+                <TableHead scope="row" className="h-auto min-w-32 py-2 align-top text-sm font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]">
                   {first}
                 </TableHead>
                 {rest.map((cell, i) => (
@@ -106,6 +108,16 @@ function Rows({ label, head, rows, empty }: { label: string; head: string[]; row
         </Table>
       )}
     </section>
+  );
+}
+
+/** A count with the days before under it: a column of their own does not fit a phone, where the words wrap. */
+function held(now: number, before: number | null, { t, format }: Words) {
+  return (
+    <>
+      {format.number(now)}
+      <span className="block text-xs whitespace-normal text-muted-foreground @3xl/main:whitespace-nowrap">{t("before", { value: before === null ? t("noData") : format.number(before) })}</span>
+    </>
   );
 }
 
@@ -125,12 +137,10 @@ function Days({ label, days, from, to, words: w }: { label: string; days: { day:
 function Search({ siteId, source, data, words: w }: { siteId: string; source: SourceView; data: SearchTraffic | null; words: Words }) {
   const { t, format } = w;
   const figure = data && { words: w, until: source.until! };
-  const counted = (value: number | null) => (value === null ? t("noData") : format.number(value));
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
   const table = (label: string, first: string, rows: SearchTraffic["queries"]) => (
     <Rows label={`${label}, ${period}`} empty={t("noRows")} head={[first, t("column.impressions"), t("column.clicks")]}
-      // The days before stand under the figure: a column of their own does not fit a phone.
-      rows={rows.map((row) => ({ key: row.key, cells: [row.key, <>{format.number(row.impressions)}<span className="block text-xs text-muted-foreground">{t("before", { value: counted(row.before) })}</span></>, format.number(row.clicks)] }))} />
+      rows={rows.map((row) => ({ key: row.key, cells: [row.key, held(row.impressions, row.before, w), format.number(row.clicks)] }))} />
   );
   return (
     <Panel variant="plain" title={t("search.title")} data-testid="traffic-search">
@@ -138,12 +148,12 @@ function Search({ siteId, source, data, words: w }: { siteId: string; source: So
         <State siteId={siteId} kind="gsc" source={source} words={w} />
         {data && figure && (
           <>
-            <FigureRow className="@3xl/main:grid-cols-3">
+            <FigureRow className={FIGURES}>
               <Count label={t("search.impressions")} unit="impressions" pair={data.impressions} {...figure} />
               <Count label={t("search.clicks")} unit="clicks" pair={data.clicks} {...figure} />
               <Count label={t("search.ai")} unit="impressions" pair={data.ai} none={t("search.noAi")} lead={data.ai.now && data.impressions.now ? t("search.partOf", { count: data.impressions.now }) : undefined} {...figure} />
-              <Count label={t("search.price")} unit="impressions" pair={data.price.impressions} none={t("search.noneNamed")} lead={data.price.clicks.now === null ? undefined : t("unit.clicks", { count: data.price.clicks.now }) + "."} {...figure} />
-              <Count label={t("search.brand")} unit="impressions" pair={data.brand.impressions} none={t("search.noneNamed")} lead={data.brand.clicks.now === null ? undefined : t("unit.clicks", { count: data.brand.clicks.now }) + "."} {...figure} />
+              <Count label={t("search.price")} unit="impressions" pair={data.price.impressions} none={t("search.noneNamed")} lead={!data.price.impressions.now || data.price.clicks.now === null ? undefined : t("unit.clicks", { count: data.price.clicks.now }) + "."} {...figure} />
+              <Count label={t("search.brand")} unit="impressions" pair={data.brand.impressions} none={t("search.noneNamed")} lead={!data.brand.impressions.now || data.brand.clicks.now === null ? undefined : t("unit.clicks", { count: data.brand.clicks.now }) + "."} {...figure} />
             </FigureRow>
             <Days label={t("search.daily")} days={data.days} from={data.from} to={data.to} words={w} />
             {table(t("search.queries"), t("column.query"), data.queries)}
@@ -180,7 +190,7 @@ async function Index({ about, source, words: w }: { about: About; source: Source
                 <Badge variant={one.verdict === null ? "neutral" : one.verdict === "PASS" ? "success" : "danger"}>{t(one.verdict === null ? "index.unknown" : one.verdict === "PASS" ? "index.in" : "index.out")}</Badge>
                 {one.day && <span className="text-xs text-muted-foreground">{t("index.checked", { when: dayText(one.day, w), crawl: one.lastCrawl ? format.dateTime(one.lastCrawl, { dateStyle: "medium", timeZone: about.timeZone }) : t("noData") })}</span>}
                 {one.verdict !== null && one.verdict !== "PASS" && source.property && (
-                  <a href={inspect(one.address)} target="_blank" rel="noreferrer" className={`${link} text-xs`}>
+                  <a href={inspect(one.address)} target="_blank" rel="noreferrer" aria-label={`${t("index.request")}: ${address(one.address)}`} className={`${link} text-xs`}>
                     {t("index.request")}
                   </a>
                 )}
@@ -215,7 +225,7 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
   const figure = data && { words: w, until: source.until! };
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
   const table = (label: string, first: string, unit: "sessions" | "enquiries", rows: AnalyticsTraffic["sources"]) => (
-    <Rows label={`${label}, ${period}`} empty={t("noRows")} head={[first, t(`column.${unit}`), t(`column.${unit}Before`)]} rows={rows.map((row) => ({ key: row.key, cells: [row.key, format.number(row.now), row.before === null ? t("noData") : format.number(row.before)] }))} />
+    <Rows label={`${label}, ${period}`} empty={t("noRows")} head={[first, t(`column.${unit}`)]} rows={rows.map((row) => ({ key: row.key, cells: [row.key, held(row.now, row.before, w)] }))} />
   );
   const keyEvents = source.sync.keyEvents;
   return (
@@ -225,7 +235,7 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
         {source.matches === false && <p className="text-sm text-destructive [overflow-wrap:anywhere]">{t("analytics.otherStream", { address: about.host + about.basePath })}</p>}
         {data && figure && (
           <>
-            <FigureRow className="@3xl/main:grid-cols-3">
+            <FigureRow className={FIGURES}>
               <Count label={t("analytics.ai")} unit="sessions" pair={data.ai} lead={data.sessions.now === null ? undefined : t("analytics.partOf", { count: data.sessions.now })} {...figure} />
               <Count label={t("analytics.all")} unit="sessions" pair={data.sessions} {...figure} />
               <Count label={t("analytics.direct")} unit="sessions" pair={data.direct} {...figure} />
@@ -252,7 +262,11 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
             <p className="text-text-secondary">{t("analytics.channelWhy")}</p>
             <ol className="grid grid-cols-1 list-decimal gap-1 pl-5 [overflow-wrap:anywhere] marker:text-muted-foreground">
               {(["one", "two", "three"] as const).map((step) => (
-                <li key={step}>{t(`analytics.channelSteps.${step}`)}</li>
+                <li key={step}>
+                  {t(`analytics.channelSteps.${step}`)}
+                  {/* The app's own expression, so that both count the same. */}
+                  {step === "two" && <div className="my-2"><CopyField value={AI_SOURCES} label={t("analytics.expression")} /></div>}
+                </li>
               ))}
             </ol>
           </section>

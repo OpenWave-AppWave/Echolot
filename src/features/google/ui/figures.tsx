@@ -9,6 +9,9 @@ export const words = async (): Promise<Words> => ({ t: await getTranslations("tr
 /** "2026-12-20" as a date, the same in every zone: it is a day already. */
 export const dayText = (day: string, { format }: Words, year = true) => format.dateTime(new Date(`${day}T12:00:00Z`), { day: "numeric", month: "short", ...(year && { year: "numeric" }), timeZone: "UTC" });
 
+/** One in a row on a phone: a large number with its unit does not wrap and would run into the next one. */
+export const FIGURES = "grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-3";
+
 export type Unit = "impressions" | "clicks" | "sessions" | "enquiries";
 
 /** One count with its unit, the days before and the day the data reach. Nothing to show says why; it is never a zero. */

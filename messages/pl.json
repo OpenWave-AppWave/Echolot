@@ -868,7 +868,7 @@
     "google_failed": "Google nie odpowiada. Spróbuj jeszcze raz.",
     "google_no_client": "Klienta OAuth już nie ma. Odśwież stronę.",
     "google_test_unconnected": "Najpierw połącz usługę Google Analytics.",
-    "google_enquiry_number": "Wpisz liczbę całkowitą albo zostaw pole puste."
+    "google_enquiry_number": "Wpisz liczbę całkowitą, najwyżej 1 000 000, albo zostaw pole puste."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -3856,6 +3856,7 @@
     "empty": "Nie ma jeszcze danych z Google",
     "emptyHelp": "Połącz Search Console i Google Analytics tej strony, a zobaczysz tu, co Google wie o jej ruchu.",
     "connect": "Połącz źródła",
+    "fix": "Sprawdź połączenie",
     "lost": "Echolot stracił dostęp i niczego nie odczytał.",
     "lostWith": "Echolot stracił dostęp. Odczytane wcześniej dane sięgają {when}.",
     "goneWith": "Źródło nie jest teraz połączone. Odczytane wcześniej dane sięgają {when} i zostają.",
@@ -3863,8 +3864,8 @@
       "gsc": "Search Console nie jest połączone: nie wiadomo, czego ludzie szukają, gdy Google pokazuje stronę.",
       "ga4": "Google Analytics nie jest połączone: nie wiadomo, ile wejść pochodzi od asystentów AI."
     },
-    "freshPacific": "Dane do {when} w czasie pacyficznym, tak liczy dni Search Console. Liczby obejmują 28 dni kończących się tą datą.",
-    "freshZone": "Dane do {when} w strefie czasowej usługi {zone}. Liczby obejmują 28 dni kończących się tą datą.",
+    "freshPacific": "Dane do {when} czasu pacyficznego, bo tak liczy dni Search Console. Liczby obejmują 28 dni kończących się tą datą.",
+    "freshZone": "Dane do {when} w strefie czasowej usługi: {zone}. Liczby obejmują 28 dni kończących się tą datą.",
     "nothing": "Odczytano, a Google nie podało żadnych danych dla tej usługi.",
     "notRead": "Połączone. Danych jeszcze nie odczytano.",
     "noRows": "Google nie podało wierszy z tych dni.",
@@ -3877,9 +3878,7 @@
       "impressions": "Wyświetlenia",
       "clicks": "Kliknięcia",
       "sessions": "Sesje",
-      "sessionsBefore": "Sesje, poprzednie 28 dni",
-      "enquiries": "Zapytania",
-      "enquiriesBefore": "Zapytania, poprzednie 28 dni"
+      "enquiries": "Zapytania"
     },
     "search": {
       "title": "Wyszukiwarka Google",
@@ -3894,7 +3893,7 @@
       "daily": "Wyświetlenia dziennie",
       "queries": "Najczęstsze zapytania",
       "pages": "Najczęściej wyświetlane strony",
-      "anonymised": "Google pomija w raportach zapytania rzadkie i prywatne, dlatego ich suma jest niższa od łącznej."
+      "anonymised": "Google pomija w raportach zapytania rzadkie i prywatne, dlatego suma z zapytań jest niższa od łącznej liczby."
     },
     "index": {
       "title": "Strony w indeksie Google",
@@ -3915,27 +3914,28 @@
       "partOf": "Z {count, plural, one {# sesji} other {# sesji}} łącznie.",
       "all": "Wszystkie sesje",
       "direct": "Wejścia bezpośrednie",
-      "enquiries": "Zapytania z wyszukiwarek i AI",
+      "enquiries": "Zapytania od klientów (z wyszukiwarek i AI)",
       "lowerBound": "Sesji od AI jest co najmniej tyle: kto odrzuca pliki cookie, nie jest liczony.",
       "testOut": "{count, plural, one {# sesję testu połączenia odjęto od liczb.} few {# sesje testów połączenia odjęto od liczb.} many {# sesji testów połączenia odjęto od liczb.} other {# sesji testów połączenia odjęto od liczb.}}",
       "daily": "Sesje od AI dziennie",
       "sources": "Sesje od AI według źródła",
       "pages": "Sesje od AI według strony wejścia",
-      "events": "Zapytania z wyszukiwarek i AI według zdarzenia",
-      "definition": "Zapytanie to jedno z kluczowych zdarzeń usługi: {events}.",
-      "noKeyEvents": "Usługa nie ma żadnego kluczowego zdarzenia, więc nie da się policzyć zapytań. W Analytics, w Administracji, w sekcji Zdarzenia oznacz jako kluczowe: wysłanie formularza (generate_lead), kliknięcie numeru telefonu i kliknięcie adresu e-mail.",
+      "events": "Zapytania od klientów według zdarzenia",
+      "definition": "Zapytaniem od klienta jest kluczowe zdarzenie usługi: {events}.",
+      "noKeyEvents": "Usługa nie ma żadnego kluczowego zdarzenia, więc nie da się policzyć zapytań od klientów. W Analytics, w Administracji, w sekcji Zdarzenia oznacz jako kluczowe: wysłanie formularza (generate_lead), kliknięcie numeru telefonu i kliknięcie adresu e-mail.",
       "otherStream": "Ta usługa nie ma strumienia danych dla {address}. Sprawdź, czy te liczby dotyczą właściwej strony.",
       "channel": "Kanał AI w Twoich raportach",
       "channelWhy": "Echolot sam liczy sesje od AI. Żeby widzieć je także w Analytics, dodaj tam kanał. To tylko rada, Echolot tego nie sprawdza.",
+      "expression": "Wyrażenie regularne dla źródeł AI",
       "channelSteps": {
         "one": "W Administracji, w sekcji Wyświetlanie danych, w grupach kanałów skopiuj domyślną grupę.",
-        "two": "Dodaj kanał „AI” ze źródłem pasującym do wyrażenia: chatgpt\\.com|chat\\.openai\\.com|perplexity|gemini\\.google\\.com|claude\\.ai|copilot\\.microsoft\\.com|chat\\.deepseek\\.com|grok\\.com|you\\.com|phind\\.com",
+        "two": "Dodaj kanał „AI” ze źródłem pasującym do tego wyrażenia regularnego:",
         "three": "Przesuń go nad „AI Assistant” i „Referral”, bo wygrywa pierwsza pasująca reguła, i zapisz."
       }
     },
     "test": {
       "title": "Wejście testowe",
-      "about": "Jedno Twoje wejście dowodzi, że połączenie działa. Nigdy nie jest liczone jako klient.",
+      "about": "Jedno Twoje wejście pokaże, czy połączenie działa. Nie liczymy go jako klienta.",
       "how": "Naciśnij „Rozpocznij test”, zapytaj ChatGPT o {address} i otwórz link do strony z jego odpowiedzi. Zaakceptuj na stronie pliki cookie.",
       "start": "Rozpocznij test",
       "again": "Rozpocznij nowy test",
@@ -3943,13 +3943,13 @@
       "check": "Sprawdź teraz",
       "checked": "Sprawdzono w Analytics",
       "pending": "Test rozpoczęty {when}. Zapytaj ChatGPT o {address} i otwórz link z odpowiedzi. Analytics może pokazać wejście dopiero po 48 godzinach; Echolot sprawdza co godzinę.",
-      "arrived": "Wejście dotarło: sesja ze źródła {source} na stronie {page}, zauważona {when}. Jest odjęta od liczb.",
+      "arrived": "Wejście dotarło: sesja ze źródła {source} na stronie {page}, zauważona {when}. Nie wliczamy jej do liczb.",
       "missing": "W ciągu 48 godzin od {when} w Analytics nie pojawiła się sesja od asystenta AI.",
       "why": "Tak bywa: pliki cookie zostały odrzucone, w odpowiedzi nie było linku albo nie został otwarty, aplikacja asystenta nie przekazała źródła wejścia lub na tej stronie brakuje kodu Analytics.",
       "skipped": "Test pominięto. Możesz go zrobić w dowolnej chwili."
     },
     "enquiries": {
-      "title": "Zapytania: dwie liczby",
+      "title": "Zapytania od klientów: dwie liczby",
       "about": "Co policzyło Analytics i co odpowiedzieli klienci na pytanie „Skąd o nas wiesz?”. Tych liczb się nie dodaje: jedna osoba może być w obu.",
       "table": "Według miesięcy",
       "month": "Miesiąc",
@@ -3961,8 +3961,8 @@
       "saved": "Zapisano"
     },
     "beforeZero": {
-      "title": "Przed pomiarem: Google w ciągu 28 dni przed nim",
-      "about": "Od {from} do {to}, w porównaniu z 28 dniami wcześniej. Dane z Search Console i Google Analytics, nie z tego przebiegu.",
+      "title": "Google w 28 dniach przed pomiarem",
+      "about": "Od {from} do {to}, w porównaniu z 28 dniami wcześniej. Dane z Search Console i Google Analytics, nie z tego pomiaru.",
       "lateSearch": "Dane Search Console sięgają {until}; liczby pojawią się, gdy dojdą do {end}.",
       "lateAnalytics": "Dane Google Analytics sięgają {until}; liczby pojawią się, gdy dojdą do {end}."
     }

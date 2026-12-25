@@ -3,7 +3,7 @@ import { Panel } from "@/components/panel";
 import { withoutQueryValues } from "@/platform/db/client";
 import { addDays, dayIn } from "../days";
 import { analyticsTraffic, searchTraffic, sourceOf, windowOf } from "../traffic";
-import { Count, dayText, words } from "./figures";
+import { Count, dayText, FIGURES, words } from "./figures";
 
 /** The 28 days before point zero was measured, from what Google keeps: the "before" every later change is held against. */
 export async function BeforePointZero({ siteId, at }: { siteId: string; at: Date }) {
@@ -22,7 +22,7 @@ export async function BeforePointZero({ siteId, at }: { siteId: string; at: Date
     <Panel variant="plain" title={t("beforeZero.title")} description={t("beforeZero.about", { from: dayText(window.from, w), to: dayText(window.to, w) })} data-testid="report-before">
       <div className="grid grid-cols-1 min-w-0 gap-4">
         {read.map((one, i) => one && !one.complete && <p key={i} className="text-sm">{t(i ? "beforeZero.lateAnalytics" : "beforeZero.lateSearch", { until: dayText(one.source.until!, w), end: dayText(one.end, w) })}</p>)}
-        <FigureRow className="@3xl/main:grid-cols-3">
+        <FigureRow className={FIGURES}>
           {search && (
             <>
               <Count label={t("search.impressions")} unit="impressions" pair={search.impressions} {...figure(read[0])} />
