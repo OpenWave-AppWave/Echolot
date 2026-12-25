@@ -1,5 +1,5 @@
 {
-  "id": "b9072b01-b283-4625-9719-ec93006ddc54",
+  "id": "db6c855e-b310-4ab3-bcc7-1e61fc93aa68",
   "prevId": "ac04b8fd-c835-44ad-bbff-548458b766cf",
   "version": "7",
   "dialect": "postgresql",
@@ -8133,6 +8133,12 @@
         },
         "call_id": {
           "name": "call_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "run_id": {
+          "name": "run_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false

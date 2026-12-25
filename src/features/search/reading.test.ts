@@ -7,8 +7,8 @@ const OWN = [{ host: "example.pl", basePath: "" }];
 const at = (rank: number, url: string) => ({ type: "organic", rank_group: rank, rank_absolute: rank + 3, url, domain: new URL(url).hostname, title: "Wynik" });
 const others = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => at(from + i, `https://inny-${from + i}.example/`));
 const pack = (url: string | null) => ({ type: "local_pack", rank_group: 1, rank_absolute: 1, title: "Firma", url, domain: url && new URL(url).hostname });
-const answer = (items: unknown[], { state = "done", total = 12_300 }: { state?: string; total?: number } = {}) =>
-  ({ callId: "c", state, reused: false, readAt: new Date(), parameters: {}, result: [{ se_results_count: total, item_types: [...new Set(items.map((one) => (one as { type: string }).type))], items }] }) as unknown as Answer<"google_results">;
+const answer = (items: unknown[], { state = "done", total = 12_300, pages }: { state?: string; total?: number; pages?: number } = {}) =>
+  ({ callId: "c", state, reused: false, readAt: new Date(), parameters: {}, result: [{ se_results_count: total, pages_count: pages, item_types: [...new Set(items.map((one) => (one as { type: string }).type))], items }] }) as unknown as Answer<"google_results">;
 const read = (...args: Parameters<typeof answer>) => readPosition(answer(...args), OWN);
 
 describe("[G.2] a position is read from an answer that proves it", () => {
@@ -29,6 +29,10 @@ describe("[G.2] a position is read from an answer that proves it", () => {
     expect(read(others(1, 6), { total: 6 })).toMatchObject({ rank: null, problem: null, depth: 6 });
     expect(read(others(1, 6), { total: 0 })).toMatchObject({ problem: "cut_short" });
     expect(read([])).toMatchObject({ problem: "cut_short", depth: 0 });
+    // Both pages were read and the second held something: how far they reached is kept.
+    expect(read(others(1, 14), { pages: 2 })).toMatchObject({ rank: null, problem: null, depth: 14 });
+    expect(read(others(1, 9), { pages: 1 })).toMatchObject({ problem: "cut_short" });
+    for (const short of [others(1, 5), []]) expect(read(short, { pages: 2 })).toMatchObject({ problem: "cut_short" });
     expect(read([], { state: "empty" })).toMatchObject({ problem: "empty", depth: null });
   });
 

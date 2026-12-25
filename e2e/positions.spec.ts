@@ -39,6 +39,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await chooser.getByRole("button", { name: "To advice: młynek do kawy" }).focus();
   await page.keyboard.press("Enter");
   await expect(chooser.getByTestId("phrases-advice").getByRole("checkbox")).toHaveCount(2);
+  await expect(chooser.getByTestId("phrases-offer").getByRole("button").and(page.locator(":focus"))).toHaveCount(1);
   await expect(chooser.getByTestId("chosen")).toContainText("Chosen: 4.");
   await chooser.getByRole("button", { name: "Follow the chosen phrases" }).focus();
   await page.keyboard.press("Enter");
@@ -65,6 +66,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(row(page, "serwis ekspresów")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Phrase to add" })).toBeFocused();
   await page.getByRole("button", { name: "Stop following: serwis ekspresów" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop following" }).click();
   await expect(row(page, "serwis ekspresów")).toHaveCount(0);

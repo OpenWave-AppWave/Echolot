@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { ownOf } from "@/lib/own-address";
@@ -21,8 +21,12 @@ async function workOf({ siteId, runId }: StepContext) {
     .select({ id: followedPhrase.id, text: phrase.text, language: phrase.language, location: followedPhrase.locationCode })
     .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).innerJoin(run, eq(run.id, runId))
     .where(and(eq(followedPhrase.siteId, siteId), lte(followedPhrase.addedAt, run.createdAt), or(isNull(followedPhrase.endedAt), gt(followedPhrase.endedAt, run.createdAt))));
-  if (!phrases.length) throw new StepError("skip", "no_phrases");
   const day = dayIn(found.startedAt, found.zone);
+  // What an earlier run of the day asked for is not asked again: a gap had its second try then. This run's own rows stay, so a restart finds the same list.
+  const asked = await db.select({ id: positionReading.followedId }).from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, "google"), eq(positionReading.day, day), or(isNull(positionReading.runId), ne(positionReading.runId, runId))));
+  if (!phrases.length) throw new StepError("skip", "no_phrases");
+  const left = phrases.filter(({ id }) => !asked.some((one) => one.id === id));
+  if (!left.length) throw new StepError("skip", "already_read");
   // Another part of the app may have read the same page today with more in it. Asked in its words, its answer serves here too.
   const read = await db
     .select({ parameters: providerCall.parameters })
@@ -31,7 +35,7 @@ async function workOf({ siteId, runId }: StepContext) {
     .orderBy(providerCall.settledAt, providerCall.id);
   const placeOf = (params: Record<string, unknown> | null) => JSON.stringify([params?.keyword, params?.location_code, params?.language_code, params?.device]);
   const lent = new Map(read.map(({ parameters }) => [placeOf(parameters), parameters as Asked["params"]]));
-  const questions = Object.fromEntries(phrases.map(({ id, text, language, location }): [string, Asked] => {
+  const questions = Object.fromEntries(left.map(({ id, text, language, location }): [string, Asked] => {
     const params = paramsOf(text, language, location);
     return [id, { endpoint: "google_results", params: lent.get(placeOf(params)) ?? params, rhythm: "daily" }];
   }));
@@ -55,7 +59,7 @@ async function got(ask: () => Promise<Answer<"google_results">>, { own, day, isO
   try {
     const answer = await ask();
     const reading = answer.readAt && dayOf(answer.readAt) > day ? late : readPosition(answer, own);
-    return { reading, callId: answer.callId, again: reading.problem === "partial" || reading.problem === "not_understood" };
+    return { reading, callId: answer.callId, again: ["partial", "not_understood", "cut_short", "empty"].includes(reading.problem ?? "") };
   } catch (error) {
     if (error instanceof StepError && error.kind === "later" && isOver()) return { reading: late, callId: null, again: false };
     if (!(error instanceof StepError) || error.kind !== "unit") throw error;
@@ -70,9 +74,9 @@ const asking = queueStep<Asked>({
     const now = await work(context);
     const once = await got(first, now);
     const { reading, callId } = once.again && !now.isOver() ? await got(again, now) : once;
-    const row = { followedId, surface: "google" as const, day: now.day, siteId: context.siteId, ...reading, callId };
-    // A second run of the day fills a gap and never touches what was read.
-    return async (tx) => void (await tx.insert(positionReading).values(row).onConflictDoUpdate({ target: [positionReading.followedId, positionReading.surface, positionReading.day], set: { ...reading, callId }, setWhere: sql`${positionReading.problem} is not null` }));
+    const row = { followedId, surface: "google" as const, day: now.day, siteId: context.siteId, ...reading, callId, runId: context.runId };
+    // One reading a day: what stands is never replaced.
+    return async (tx) => void (await tx.insert(positionReading).values(row).onConflictDoNothing());
   },
 });
 

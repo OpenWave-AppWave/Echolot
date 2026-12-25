@@ -201,7 +201,8 @@
       "cut_short": "odpowiedź urwała się przed 20. miejscem",
       "partial": "odpowiedź była niepełna",
       "not_in_time": "wynik nie przyszedł przed końcem dnia",
-      "no_phrases": "nie ma fraz do śledzenia"
+      "no_phrases": "nie ma fraz do śledzenia",
+      "already_read": "dzisiejsze pozycje są już odczytane"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -1185,7 +1186,7 @@
     },
     "phrase_position": {
       "name": "Miejsce w Google",
-      "what": "Najwyższe miejsce strony wśród zwykłych wyników Google na telefonie, dla jednej frazy i miejsca, z ostatniego odczytu. Czytamy 20 miejsc. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
+      "what": "Najwyższe miejsce strony wśród zwykłych wyników Google na telefonie, dla jednej frazy i lokalizacji, z ostatniego odczytu. Czytamy do 20 miejsc; gdy Google daje ich mniej, mówimy, ile przeczytaliśmy. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
     }
   },
   "tools": {
@@ -4150,14 +4151,15 @@
     "empty": "Nie śledzisz jeszcze żadnej frazy",
     "emptyHelp": "Zaproponujemy frazy z usług i miasta, zebranych pytań, Search Console i bazy DataForSEO. Zatwierdzasz listę, a pierwszy odczyt zaczyna się od razu.",
     "propose": "Zaproponuj frazy",
+    "proposing": "Szukamy fraz…",
     "readToday": "Odczytane dzisiaj: {count, number} z {all, number}.",
-    "single": "Przedział pochodzi z jednego odczytu, a miejsca wahają się z dnia na dzień. Wniosek o zmianie wymaga {days, number} dni z odczytem.",
+    "single": "Przedział pochodzi z jednego odczytu, a miejsca wahają się z dnia na dzień. Wartość frazy da {days, number} dni z odczytem; o zmianie powiemy dopiero, gdy utrzyma się przez kolejne {days, number} dni.",
     "phrase": "Fraza",
     "place": "Miejsce w Google",
-    "stop": "Nie śledź",
+    "stop": "Przestań śledzić",
     "core": "lista punktu zero",
     "country": "cały kraj",
-    "inPack": "Firma jest też w wynikach z mapą.",
+    "inPack": "Firma jest w wynikach z mapą.",
     "notYet": "Jeszcze nieodczytane.",
     "collected": "Zbieramy: {count, number} z {of, number} dni.",
     "gap": "{when}: brak odczytu, {reason}.",
@@ -4190,12 +4192,13 @@
     },
     "choose": {
       "title": "Wybierz frazy do śledzenia",
-      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście.",
+      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jeden płatny odczyt dziennie.",
       "later": "Fraza dodana teraz zaczyna własną historię od pierwszego odczytu.",
       "partial": "Baza DataForSEO nie odpowiedziała, więc na liście brakuje fraz z tego źródła. Możesz wybrać z pozostałych albo spróbować później.",
       "more": "Poza listą, mniej ważne: {count, number}.",
       "none": "Nie ma więcej fraz do wyboru",
       "noneHelp": "Zbierz pytania albo połącz Search Console, a potem poszukaj fraz jeszcze raz.",
+      "back": "Wróć do pozycji",
       "noneHere": "Nic tu nie ma.",
       "count": "Wybrane: {count, number}. Możesz dodać najwyżej {left, number}.",
       "yes": "Śledź wybrane frazy",
@@ -4212,6 +4215,7 @@
     "sheet": {
       "of": "śledzone frazy: {count, number}",
       "place": "{rank, number}. miejsce"
-    }
+    },
+    "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach"
   }
 }

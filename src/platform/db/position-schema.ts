@@ -67,6 +67,8 @@ export const positionReading = pgTable(
     /** How far down the results were read. Null: there was nothing to count. */
     depth: smallint("depth"),
     callId: uuid("call_id").references(() => providerCall.id, { onDelete: "set null" }),
+    /** The run that read it: a later run of the same day does not ask for this phrase again. */
+    runId: uuid("run_id"),
   },
   (table) => [
     primaryKey({ columns: [table.followedId, table.surface, table.day] }),

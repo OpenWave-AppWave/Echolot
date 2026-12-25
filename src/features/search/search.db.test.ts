@@ -1,4 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
+import { PgBoss } from "pg-boss";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
@@ -6,6 +7,7 @@ import { db } from "@/platform/db/client";
 import { followedPhrase, googleSource, phrase, positionReading, providerCall, providerError, run, runPlan, runStep, searchRow, site } from "@/platform/db/schema";
 import { askNow, collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
+import { startRun } from "@/platform/runs/start-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newMember, newSite } from "@/test/sites";
 import { follow, stopFollowing } from "./follow";
@@ -185,17 +187,16 @@ describe("[G.2] every phrase is read once a day", () => {
     expect(await readings(other.id)).toMatchObject([{ rank: null, problem: "cut_short", depth: 7 }, { problem: "cut_short" }]);
   });
 
-  it("an answer that failed is asked for once more; twice, it is a gap, and the next run of the day fills it", async () => {
+  it("an answer that failed is asked for once more; twice, it is a gap, and another run of the day does not pay again", async () => {
     const firm = await following(["przegląd"]);
     data.control({ result: { items: [{ type: "organic" }], items_count: 1 } });
     expect(await go(await started(firm.id), 3)).toMatchObject({ status: "done" });
     expect(await readings(firm.id)).toMatchObject([{ rank: null, problem: "not_understood" }]);
     expect(await calls(firm.id)).toBe(2);
     data.control(showing(20, 3));
-    // Today's answer that could not be used is handed out again first, and a new one is asked for after it.
-    await go(await started(firm.id), 3);
-    expect(await readings(firm.id)).toMatchObject([{ rank: 3, problem: null }]);
-    expect(await calls(firm.id)).toBe(3);
+    expect(await go(await started(firm.id), 3)).toMatchObject({ status: "done" });
+    expect(await readings(firm.id)).toMatchObject([{ rank: null, problem: "not_understood" }]);
+    expect(await calls(firm.id)).toBe(2);
   });
 
   it("an answer from another country is a gap, never a place", async () => {
@@ -309,4 +310,18 @@ it("the database refuses a reading that says two things, and a phrase followed t
   await db.insert(positionReading).values([{ ...row, rank: 1, url: "https://example.pl/" }, { ...row, surface: "maps", problem: "partial" }]);
   await db.delete(site).where(eq(site.id, firm.id));
   expect([await db.$count(followedPhrase), await db.$count(positionReading)]).toEqual([0, 0]);
+});
+
+it("[E.3] audit zero does not wait for positions: with phrases followed and nothing read it starts", async () => {
+  const boss = new PgBoss(process.env.DATABASE_URL!);
+  boss.on("error", () => {});
+  await boss.start();
+  await boss.createQueue("run-point-zero");
+  try {
+    const firm = await following(["przegląd"]);
+    expect(await startRun(boss, { siteId: firm.id, kind: "point_zero" })).toMatchObject({ ok: true });
+    expect(await readings(firm.id)).toEqual([]);
+  } finally {
+    await boss.stop({ graceful: false });
+  }
 });

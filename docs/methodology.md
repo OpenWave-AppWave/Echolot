@@ -328,8 +328,10 @@ is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not 
 position is never counted.
 
 **A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places, or all the results there are.
-An answer that failed, was cut short or came from another place is asked for once more, and is then a gap with its reason. A
-result that did not come before the day ended is a gap as well.
+Google often gives fewer on its two pages: when both were read and the second held results, the screen says how far the
+website was looked for ("not in the first 14 places") and no more. An answer that failed, was cut short or came from another
+place is asked for once more in the same run, and is then a gap with its reason. A result that did not come before the day
+ended is a gap as well. Another run of the same day does not ask for that phrase again.
 
 A position changes no point of the score. One reading proves no change: places move from day to day, so the screen counts
 the days that were read, up to seven.

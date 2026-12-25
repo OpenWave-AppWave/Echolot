@@ -10,12 +10,13 @@ const TOTAL = z.looseObject({ se_results_count: z.number() });
 /** A depth of 20 is two pages of results, and a page may hold fewer than ten that are not ads or boxes. */
 const PAGES = z.looseObject({ pages_count: z.number() });
 const BOTH_PAGES = 2;
+const FIRST_PAGE = 10;
 const LONGEST = 2000;
 const gap = (problem: string, depth: number | null = null): Reading => ({ rank: null, url: null, inPack: null, problem, depth });
 
 /**
- * Where the website stands in Google results. "In none of the 20 places" is said only of an answer that shows 20 places, both
- * pages that hold them, or all there are: anything shorter is a gap, with how far it was read.
+ * Where the website stands in Google results. Absence is stored only for an answer that shows 20 places, both pages that hold
+ * them, or all there are: anything shorter is a gap. `depth` is how far the absence is known.
  */
 export function readPosition(answer: Answer<"google_results">, own: Own): Reading {
   if (answer.state === "empty") return gap("empty");
@@ -30,6 +31,7 @@ export function readPosition(answer: Answer<"google_results">, own: Own): Readin
   if (answer.state === "partial") return gap("partial", depth);
   const total = TOTAL.safeParse(answer.result[0]).data?.se_results_count ?? 0;
   const pages = PAGES.safeParse(answer.result[0]).data?.pages_count ?? 0;
-  if (depth < PLACES_READ && pages < BOTH_PAGES && !(total > 0 && total <= rows.length)) return gap("cut_short", depth);
+  // Two fetched pages count only when the second held something; how far they reached is kept, and said instead of "outside 20".
+  if (depth < PLACES_READ && !(pages >= BOTH_PAGES && depth > FIRST_PAGE) && !(total > 0 && total <= rows.length)) return gap("cut_short", depth);
   return { rank: null, url: null, inPack, problem: null, depth };
 }

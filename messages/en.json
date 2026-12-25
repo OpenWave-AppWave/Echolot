@@ -201,7 +201,8 @@
       "cut_short": "the answer ended before place 20",
       "partial": "the answer was not complete",
       "not_in_time": "the result did not come before the day ended",
-      "no_phrases": "there are no phrases to follow"
+      "no_phrases": "there are no phrases to follow",
+      "already_read": "today's positions are already read"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -1185,7 +1186,7 @@
     },
     "phrase_position": {
       "name": "Place in Google",
-      "what": "The best place of the website among the ordinary Google results on a phone, for one phrase and one location, at the last reading. 20 places are read. The range is shown, and an average position is never counted."
+      "what": "The best place of the website among the ordinary Google results on a phone, for one phrase and one location, at the last reading. Up to 20 places are read; where Google gives fewer, the number read is said. The range is shown, and an average position is never counted."
     }
   },
   "tools": {
@@ -4150,14 +4151,15 @@
     "empty": "No phrase is followed yet",
     "emptyHelp": "We propose phrases from the services and the city, the collected questions, Search Console and the DataForSEO database. You approve the list and the first reading starts at once.",
     "propose": "Propose phrases",
+    "proposing": "Looking for phrases…",
     "readToday": "Read today: {count, number} of {all, number}.",
-    "single": "A range comes from one reading, and places move from day to day. It takes {days, number} days with a reading to speak of a change.",
+    "single": "A range comes from one reading, and places move from day to day. {days, number} days with a reading give a phrase its value; a change is spoken of only once it holds for {days, number} more days.",
     "phrase": "Phrase",
     "place": "Place in Google",
     "stop": "Stop following",
     "core": "point zero list",
     "country": "whole country",
-    "inPack": "The firm is also in the results with the map.",
+    "inPack": "The firm is in the results with the map.",
     "notYet": "Not read yet.",
     "collected": "Collecting: {count, number} of {of, number} days.",
     "gap": "{when}: no reading, {reason}.",
@@ -4190,12 +4192,13 @@
     },
     "choose": {
       "title": "Choose the phrases to follow",
-      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out.",
+      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid reading a day.",
       "later": "A phrase added now starts its own history with its first reading.",
       "partial": "The DataForSEO database did not answer, so phrases from that source are missing here. You can choose from the others or try again later.",
       "more": "Not listed, less important: {count, number}.",
       "none": "There are no more phrases to choose from",
       "noneHelp": "Collect questions or connect Search Console, then look for phrases again.",
+      "back": "Back to positions",
       "noneHere": "Nothing here.",
       "count": "Chosen: {count, number}. You can add at most {left, number}.",
       "yes": "Follow the chosen phrases",
@@ -4212,6 +4215,7 @@
     "sheet": {
       "of": "followed phrases: {count, number}",
       "place": "place {rank, number}"
-    }
+    },
+    "notInFirst": "not in the first {depth, number} places"
   }
 }

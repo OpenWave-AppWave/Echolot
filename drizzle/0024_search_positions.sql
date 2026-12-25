@@ -26,6 +26,7 @@ CREATE TABLE "position_reading" (
 	"problem" text,
 	"depth" smallint,
 	"call_id" uuid,
+	"run_id" uuid,
 	CONSTRAINT "position_reading_followed_id_surface_day_pk" PRIMARY KEY("followed_id","surface","day"),
 	CONSTRAINT "position_reading_surface_check" CHECK ("position_reading"."surface" in ('google', 'maps')),
 	CONSTRAINT "position_reading_rank_check" CHECK ("position_reading"."rank" between 1 and 20),

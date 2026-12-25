@@ -1,10 +1,13 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { Panel } from "@/components/panel";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { rangeOf } from "@/lib/ranges";
 import { withoutQueryValues } from "@/platform/db/client";
+import { PLACES_READ } from "@/platform/db/schema";
 import { reasonText } from "@/platform/providers/reasons";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import type { PositionFigure } from "../metrics";
@@ -29,13 +32,17 @@ export async function Positions({ siteId, figure, choose }: { siteId: string; fi
         <div className="grid grid-cols-1 min-w-0 gap-4">
           <FormMessage error={choose === "partial" ? t("positions.choose.partial") : null} />
           {known.more > 0 && <p className="text-sm text-text-secondary">{t("positions.choose.more", { count: known.more })}</p>}
-          {known.list.length ? <Chooser siteId={siteId} followed={phrases.length} list={known.list.map((one) => ({ id: one.id, text: one.text, purpose: one.purpose, about: about(one) }))} /> : <EmptyState title={t("positions.choose.none")} description={t("positions.choose.noneHelp")} />}
+          {known.list.length ? <Chooser siteId={siteId} followed={phrases.length} list={known.list.map((one) => ({ id: one.id, text: one.text, purpose: one.purpose, about: about(one) }))} /> : <EmptyState headingLevel={3} title={t("positions.choose.none")} description={t("positions.choose.noneHelp")} action={<Link href={`/sites/${siteId}/google`} className={buttonVariants({ variant: "secondary" })}>{t("positions.choose.back")}</Link>} />}
         </div>
       </Panel>
     );
   const read = phrases.filter(({ last }) => last?.day === today).length;
   const href = (metric: PositionFigure) => `/sites/${siteId}/google?figure=${metric}`;
-  const range = (one: Followed) => (one.last ? t(`audit.range.${rangeOf(one.last.rank)}`) : t("audit.noData"));
+  /** Where fewer than 20 places were given, the absence is known only that far. */
+  const range = ({ last }: Followed) => {
+    if (!last) return t("audit.noData");
+    return last.rank === null && last.depth! < PLACES_READ ? t("positions.notInFirst", { depth: last.depth! }) : t(`audit.range.${rangeOf(last.rank)}`);
+  };
   const gapOf = ({ gap }: Followed) => gap && t(gap.depth === null ? "positions.gap" : "positions.gapDepth", { when: day(gap.day), reason: reasonText(t, gap.problem!), depth: gap.depth ?? 0 });
   return (
     <Panel variant="plain" title={t("positions.title")} description={t("positions.about")} data-testid="positions">
@@ -63,7 +70,7 @@ export async function Positions({ siteId, figure, choose }: { siteId: string; fi
                     {one.text}
                     <span className="block text-xs text-muted-foreground">{[t(`positions.purposes.${one.purpose}`), about(one), one.city ?? t("positions.country")].join(" · ")}</span>
                     {/* Under the phrase: a column of its own does not fit a phone. */}
-                    {one.isFixed ? <span className="block pt-1 text-xs text-muted-foreground">{t("positions.core")}</span> : <span className="-ml-2.5 block pt-1"><StopButton siteId={siteId} id={one.id} text={one.text} /></span>}
+                    {one.isFixed ? <span className="block pt-1 text-xs text-muted-foreground">{t("positions.core")}</span> : <span className="-ml-3 block pt-1"><StopButton siteId={siteId} id={one.id} text={one.text} /></span>}
                   </TableHead>
                   <TableCell className="py-2 align-top whitespace-normal">
                     {range(one)}
@@ -72,7 +79,7 @@ export async function Positions({ siteId, figure, choose }: { siteId: string; fi
                       {one.last?.url && <span className="[overflow-wrap:anywhere]">{one.last.url}</span>}
                       {one.last?.inPack && <span>{t("positions.inPack")}</span>}
                       {one.gap ? <span>{gapOf(one)}</span> : !one.last && <span>{t("positions.notYet")}</span>}
-                      <span>{t("positions.collected", { count: one.days, of: DAYS_NEEDED })}</span>
+                      {one.days < DAYS_NEEDED && <span>{t("positions.collected", { count: one.days, of: DAYS_NEEDED })}</span>}
                     </span>
                   </TableCell>
                 </TableRow>

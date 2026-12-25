@@ -1,10 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { useToast } from "@/components/toast";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { focusContent, focusIfLost, settle } from "@/lib/settle";
@@ -26,6 +27,7 @@ export function ProposeButton({ siteId, primary }: { siteId: string; primary?: b
       type="button"
       variant={primary ? "default" : "secondary"}
       pending={pending}
+      pendingLabel={t("positions.proposing")}
       onClick={() =>
         startTransition(async () => {
           const result = await settle(proposeAction)(siteId);
@@ -88,6 +90,7 @@ export function Chooser({ siteId, followed, list }: { siteId: string; followed: 
                         if (event.target.checked) next.add(id);
                         else next.delete(id);
                         setChosen(next);
+                        setError(undefined);
                       }}
                     />
                     <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -99,7 +102,10 @@ export function Chooser({ siteId, followed, list }: { siteId: string; followed: 
                     type="button"
                     variant="ghost"
                     aria-label={`${t(`positions.moveTo.${other}`)}: ${text}`}
-                    onClick={() => {
+                    onClick={(event) => {
+                      // The row goes to the other list; the keyboard goes on with the one beside it.
+                      const li = event.currentTarget.closest("li");
+                      (li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector("button")?.focus();
                       setPurposes(new Map(purposes).set(id, other));
                       focusIfLost();
                     }}
@@ -116,8 +122,8 @@ export function Chooser({ siteId, followed, list }: { siteId: string; followed: 
         <p className="text-sm" aria-live="polite" data-testid="chosen">{t("positions.choose.count", { count: chosen.size, left })}</p>
         <p role="alert" className="text-sm text-destructive empty:hidden">{error ?? (chosen.size > left ? t("errors.too_many_phrases") : "")}</p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" pending={pending} disabled={!chosen.size || chosen.size > left}>{t("positions.choose.yes")}</Button>
-          <Button type="button" variant="secondary" disabled={pending} onClick={() => { router.push(back); focusContent(); }}>{t("common.cancel")}</Button>
+          <Button type="submit" pending={pending}>{t("positions.choose.yes")}</Button>
+          <Link href={back} onClick={focusContent} className={buttonVariants({ variant: "secondary" })}>{t("common.cancel")}</Link>
         </div>
       </div>
     </form>
@@ -133,7 +139,7 @@ export function AddPhrase({ siteId, list }: { siteId: string; list: Choice[] }) 
   const chosen = list.find(({ id }) => id === value);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Combobox className="w-full max-w-sm min-w-0" aria-label={t("positions.add.label")} placeholder={t("positions.add.pick")} value={chosen ? value : ""} onValueChange={setValue} options={list.map(({ id, text }) => ({ value: id, label: text }))} />
+      <Combobox id="phrase-to-add" className="w-full max-w-sm min-w-0" aria-label={t("positions.add.label")} placeholder={t("positions.add.pick")} value={chosen ? value : ""} onValueChange={setValue} options={list.map(({ id, text }) => ({ value: id, label: text }))} />
       <Button
         type="button"
         pending={pending}
@@ -143,6 +149,8 @@ export function AddPhrase({ siteId, list }: { siteId: string; list: Choice[] }) 
             const result = await settle(followAction)(siteId, [{ id: chosen!.id, purpose: chosen!.purpose }]);
             if (!result.ok) return toast({ title: t(`errors.${result.error}`), variant: "error" });
             setValue("");
+            // The button waits for the next choice now, and could not keep the focus.
+            document.getElementById("phrase-to-add")?.focus();
             toast({ title: t("positions.add.done", { phrase: chosen!.text }) });
           })
         }
