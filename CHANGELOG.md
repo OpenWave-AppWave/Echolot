@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.17.0...v0.18.0) (2026-12-25)
+
+
+### Features
+
+* **logs:** read bot visits from uploaded access logs ([#49](https://github.com/OpenWave-AppWave/Echolot/issues/49)) ([3fc5390](https://github.com/OpenWave-AppWave/Echolot/commit/3fc53907a346a3f3b32cdbec4410e4be27306285))
+
+
+### Bug fixes
+
+* read empty listings, ask Claude live and tidy the first measurement's screens ([#51](https://github.com/OpenWave-AppWave/Echolot/issues/51)) ([0dda19b](https://github.com/OpenWave-AppWave/Echolot/commit/0dda19b239125ea86302a6ac7a4a961bd9ca3922))
+
 ## [0.17.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.16.0...v0.17.0) (2026-12-25)
 
 
