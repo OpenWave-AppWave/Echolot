@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageCard, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -25,6 +25,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["facts", fact, eq(fact.siteId, id)],
     ["firms", firm, eq(firm.siteId, id)],
     ["sources", siteSource, eq(siteSource.siteId, id)],
+    ["googleSources", googleSource, eq(googleSource.siteId, id)],
     ["topics", topic, eq(topic.siteId, id)],
     ["phrases", phrase, eq(phrase.siteId, id)],
     ["questionSets", questionSet, eq(questionSet.siteId, id)],
@@ -56,6 +57,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
   for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
+  // The sealed token is a secret and leaves the database for nobody.
+  const grant = { id: googleGrant.id, siteId: googleGrant.siteId, email: googleGrant.email, createdAt: googleGrant.createdAt };
+  yield `,"googleAccounts":${JSON.stringify(await db.select(grant).from(googleGrant).where(eq(googleGrant.siteId, id)))}`;
   yield ',"events":[';
   for (let last = 0, first = true; ; first = false) {
     const events = await db.select().from(runEvent).where(and(eq(runEvent.siteId, id), gt(runEvent.id, last))).orderBy(asc(runEvent.id)).limit(EVENTS_AT_ONCE);

@@ -9,6 +9,7 @@ export function rowAction(row: FlowRow, { t, siteId, admin }: { t: Awaited<Retur
   if (row.state !== "attention") return null;
   const paused = row.kind === "step" && row.paused;
   if (row.kind === "worker" || paused) return admin ? <Link href={paused ? "/settings/tools" : "/settings/instance"} className={buttonVariants({ size: "sm", variant: "secondary" })}>{t(paused ? "runs.seeTools" : "runs.seeInstance")}</Link> : <span>{t("runs.tellAdmin")}</span>;
-  // shortcut: a source has no button here; the feature that connects it brings the button with it.
+  if (row.kind === "source" && (row.source === "gsc" || row.source === "ga4")) return <Link href={`/sites/${siteId}/connect`} className={buttonVariants({ size: "sm", variant: "secondary" })}>{t("runs.seeSource")}</Link>;
+  // shortcut: other sources have no button here; the feature that connects one brings it.
   return (row.kind === "run" || row.kind === "step") && row.again ? <RunAgain siteId={siteId} runId={row.runId} /> : null;
 }

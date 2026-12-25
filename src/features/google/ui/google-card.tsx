@@ -1,0 +1,202 @@
+import { eq } from "drizzle-orm";
+import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { CopyField } from "@/components/copy-field";
+import { Facts } from "@/components/facts";
+import { FormMessage } from "@/components/form-message";
+import { Panel } from "@/components/panel";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { db, withoutQueryValues } from "@/platform/db/client";
+import { site } from "@/platform/db/schema";
+import { googleConnection } from "@/platform/providers/google";
+import { reasonText } from "@/platform/providers/reasons";
+import { stateOf } from "../access";
+import { skipGoogleAction } from "../actions/connect";
+import { ChangeButton, CheckButton, ChooseForm, GoogleWatch, SignInButton } from "./google-controls";
+
+const BADGE = { connected: "success", not_connected: "neutral", needs_attention: "danger", skipped: "neutral" } as const;
+const PANELS = { ga4: "https://analytics.google.com/analytics/web/", gsc: "https://search.google.com/search-console/users" };
+
+type Shown = {
+  siteId: string;
+  admin: boolean;
+  /** The step of a new site: with the way on, and past what is not connected. */
+  step?: { said: string | null };
+  /** How a sign-in at Google ended, when it did not end well. */
+  outcome?: "denied" | "failed";
+};
+
+/** Search Console and Analytics of one site: what each source is, and the one step that goes on. */
+export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
+  const [t, connection, sources, [address]] = await Promise.all([
+    getTranslations(),
+    withoutQueryValues(googleConnection()),
+    withoutQueryValues(stateOf(siteId)),
+    withoutQueryValues(db.select({ host: site.host, basePath: site.basePath }).from(site).where(eq(site.id, siteId))),
+  ]);
+  if (!address) return null;
+  const account = connection.account.name;
+  const hasClient = connection.client.from !== null;
+  const hasWay = account !== null || hasClient;
+  const nameOf = (kind: "gsc" | "ga4") => t(`runs.sources.${kind}`);
+
+  const open = sources.filter(({ state }) => state === "not_connected" || state === "needs_attention");
+  const waiting = sources.filter(({ state }) => state === "not_connected");
+  const connected = sources.filter(({ state }) => state === "connected");
+  const settled = sources.every(({ state }) => state !== "not_connected");
+  const choosable = waiting.map(({ kind, row }) => {
+    const seen = row?.facts.seen ?? [];
+    return {
+      kind,
+      name: nameOf(kind),
+      options: seen.map(({ property, name, matches }) => ({ value: property, label: kind === "ga4" ? `${name} (${property.replace("properties/", "")})` : property, hint: matches ? undefined : t("google.otherAddress") })),
+      proposed: seen.find(({ matches }) => matches)?.property ?? "",
+    };
+  });
+  const hasChoices = choosable.some(({ options }) => options.length);
+  /** Signed in, looked, and nothing of the site is there. */
+  const sees = waiting.filter(({ row, email }) => email && row?.facts.grant && row.facts.checkedAt && !row.facts.code && !row.facts.seen?.some(({ matches }) => matches));
+  // Exactly one button of the card is the next step.
+  const primary = settled && step ? "next" : hasChoices ? "choose" : sees.length ? "other" : waiting.length && account ? "check" : waiting.length && hasClient ? "signIn" : step ? "skip" : null;
+  const variant = (of: string) => (primary === of ? "default" : "secondary");
+
+  const about = ({ kind, row, state, code, email }: (typeof sources)[number]) => {
+    if (state === "connected") return t("google.reads", { property: row!.name ?? row!.property!, account: email ?? account ?? "" });
+    if (state === "needs_attention") return t(`google.stopped.${kind}`, { reason: reasonText(t, code) });
+    if (state === "skipped") return t(`google.unknown.${kind}`);
+    return row?.facts.code ? t("google.lookFailed", { reason: reasonText(t, row.facts.code) }) : t(hasWay ? "google.waits" : "google.noKey");
+  };
+  const action = ({ kind, row, state }: (typeof sources)[number]) => {
+    const name = nameOf(kind);
+    if (state === "connected") return <ChangeButton siteId={siteId} kind={kind} change="disconnect" label={t("google.disconnect")} name={name} />;
+    if (state === "skipped") return <ChangeButton siteId={siteId} kind={kind} change="unskip" label={t("google.add")} name={name} />;
+    if (state === "not_connected") return <ChangeButton siteId={siteId} kind={kind} change="skip" label={t("google.skip")} name={name} />;
+    return row?.grantId ? <SignInButton siteId={siteId} variant="secondary" label={t("google.reconnect")} name={name} /> : <CheckButton siteId={siteId} variant="secondary" label={t("google.checkAgain")} name={name} />;
+  };
+
+  return (
+    <Panel title={t("google.title")} description={t("google.about")} data-testid="google-card">
+      <div className="grid gap-5">
+        {step?.said && <p className="text-sm">{step.said}</p>}
+        <FormMessage error={outcome && t(`google.signIn.${outcome}`)} />
+        {hasWay && <GoogleWatch siteId={siteId} waits={waiting.length > 0 && account !== null} first={sources.every(({ row }) => !row)} />}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("google.source")}</TableHead>
+              <TableHead className="w-full">{t("google.state")}</TableHead>
+              <TableHead>
+                <span className="sr-only">{t("google.action")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sources.map((one) => (
+              <TableRow key={one.kind} data-testid={`google-${one.kind}`}>
+                <TableCell className="align-top font-medium whitespace-normal">{nameOf(one.kind)}</TableCell>
+                <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
+                  <div className="grid justify-items-start gap-1">
+                    <Badge variant={BADGE[one.state]}>{t(`google.states.${one.state}`)}</Badge>
+                    <span className="text-text-secondary">{about(one)}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-right align-top">{action(one)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        {connected.length > 0 && (
+          <Facts
+            items={connected.map(({ kind, row }) => ({
+              key: kind,
+              label: t("google.property", { source: nameOf(kind) }),
+              value: (
+                <>
+                  {row!.property}
+                  {kind === "ga4" && row!.timeZone && <span className="block text-text-secondary">{t("google.timeZone", { zone: row!.timeZone })}</span>}
+                  {row!.facts.matches === false && <span className="block text-destructive">{t("google.mismatch", { address: address.host + address.basePath })}</span>}
+                </>
+              ),
+            }))}
+          />
+        )}
+
+        {sees.length > 0 && (
+          <div className="grid justify-items-start gap-2">
+            <p className="text-sm [overflow-wrap:anywhere]">{t("google.seesNothing", { account: sees[0].email!, sources: sees.map(({ kind }) => nameOf(kind)).join(", ") })}</p>
+            <SignInButton siteId={siteId} variant={variant("other")} label={t("google.otherAccount")} />
+          </div>
+        )}
+        {waiting.length > 0 && (hasChoices || (hasWay && waiting.some(({ kind }) => kind === "ga4"))) && <ChooseForm siteId={siteId} sources={choosable} numbered={waiting.some(({ kind }) => kind === "ga4")} />}
+
+        {open.length > 0 && account && (
+          <div className="grid gap-4">
+            <h3 className="text-sm font-medium">{t("google.byAddress")}</h3>
+            <ol className="grid list-decimal gap-4 pl-5 text-sm marker:text-muted-foreground">
+              {[...open].sort((a) => (a.kind === "ga4" ? -1 : 1)).map(({ kind }) => (
+                <li key={kind}>
+                  <div className="grid gap-2">
+                    <p>
+                      {t.rich(`google.steps.${kind}`, {
+                        link: (chunks) => (
+                          <a href={PANELS[kind]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                            {chunks}
+                          </a>
+                        ),
+                      })}
+                    </p>
+                    <CopyField value={account} label={t("google.addressFor", { source: nameOf(kind) })} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>
+            {waiting.length > 0 && (
+              <div>
+                <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
+              </div>
+            )}
+          </div>
+        )}
+        {waiting.length > 0 && hasClient && !sees.length && (
+          <div className="grid justify-items-start gap-2">
+            {account && <h3 className="text-sm font-medium">{t("google.otherMethod")}</h3>}
+            <p className="text-sm text-text-secondary">{t("google.byButton")}</p>
+            <SignInButton siteId={siteId} variant={variant("signIn")} label={t("google.signIn.button")} />
+          </div>
+        )}
+        {open.length > 0 && !hasWay && (
+          <p className="text-sm">
+            {t(admin ? "google.addKey" : "google.askAdmin")}{" "}
+            {admin && (
+              <Link href="/settings/tools" className="underline underline-offset-4">
+                {t("google.toTools")}
+              </Link>
+            )}
+          </p>
+        )}
+
+        {step &&
+          (settled ? (
+            <div>
+              <Link href={`/sites/${siteId}/questions`} className={buttonVariants()}>
+                {t("addSite.questions")}
+              </Link>
+            </div>
+          ) : (
+            <form action={skipGoogleAction.bind(null, siteId)} className="grid justify-items-start gap-2">
+              <p className="max-w-2xl text-sm text-text-secondary">
+                {waiting.map(({ kind }) => t(`google.unknown.${kind}`)).join(" ")} {t("google.later")}
+              </p>
+              <Button type="submit" variant={variant("skip")}>
+                {t("google.skipOn")}
+              </Button>
+            </form>
+          ))}
+      </div>
+    </Panel>
+  );
+}

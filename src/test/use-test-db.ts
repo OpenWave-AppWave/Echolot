@@ -8,4 +8,8 @@ process.env.BETTER_AUTH_URL = "http://localhost:3004";
 process.env.DATAFORSEO_TEST_URL = "http://127.0.0.1:9";
 delete process.env.DATAFORSEO_LOGIN;
 delete process.env.DATAFORSEO_PASSWORD;
+process.env.GOOGLE_TEST_URL = "http://127.0.0.1:9";
+delete process.env.GOOGLE_SERVICE_ACCOUNT;
+delete process.env.GOOGLE_OAUTH_CLIENT_ID;
+delete process.env.GOOGLE_OAUTH_CLIENT_SECRET;
 process.env.ENCRYPTION_KEYS = `t1:${Buffer.from("database-tests-only-32-bytes-key").toString("base64")}`;

@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
@@ -6,12 +7,15 @@ import { connection, monthCosts, removeLogin, resume } from "@/platform/provider
 import * as openrouter from "@/platform/providers/openrouter";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
+import { FAKE_CLIENT, startFakeGoogle } from "@/test/google/server";
 import { newSite } from "@/test/sites";
+import { googleConnection, removeOauthClient, removeServiceAccount } from "@/platform/providers/google";
 import { must, person, signedIn, step } from "./fixtures";
-import { askOpenrouter, askTool, resumeDataforseo, resumeOpenrouter, saveDataforseo, saveOpenrouter, skipTools, toolsWait } from "./tools";
+import { askOpenrouter, askTool, resumeDataforseo, resumeOpenrouter, saveDataforseo, saveGoogleClient, saveGoogleKey, saveOpenrouter, skipTools, toolsWait } from "./tools";
 
 const fake = await startFake();
 const models = await startFakeModels();
+const google = await startFakeGoogle();
 beforeEach(async () => {
   vi.stubEnv("DATAFORSEO_TEST_URL", fake.url);
   vi.stubEnv("DATAFORSEO_LOGIN", undefined);
@@ -20,12 +24,15 @@ beforeEach(async () => {
   vi.stubEnv("OPENROUTER_API_KEY", undefined);
   fake.control({ reset: true });
   models.control({ reset: true });
+  vi.stubEnv("GOOGLE_TEST_URL", google.url);
+  google.control({ reset: true });
   await db.delete(providerError);
   await db.delete(appSetting);
 });
 afterAll(async () => {
   await fake.close();
   await models.close();
+  await google.close();
   await db.$client.end();
 });
 
@@ -225,4 +232,41 @@ it("[L.1] a model that another one answers for is not resumed but saved again, a
   await db.update(appSetting).set({ value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) }).where(eq(appSetting.name, "openrouter"));
   vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
   expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_unavailable", model: "example/left" });
+});
+
+it("[K.1] the Google key and client are checked for free, stored sealed, and only the address is told", async () => {
+  const [admin, member] = [await person("admin"), await person("member", "member")];
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  const file = JSON.stringify({ type: "service_account", client_email: "echolot@example.iam.gserviceaccount.com", private_key: privateKey });
+  expect(await saveGoogleKey("{}", await signedIn(admin), admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "key_file_invalid" });
+  google.control({ keyGone: true });
+  expect(await saveGoogleKey(file, await signedIn(admin), admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "google_key_refused" });
+  google.control({ keyGone: false });
+  expect(await saveGoogleKey(file, await signedIn(member), member.password)).toEqual({ ok: false, error: "unauthorized" });
+  expect(await saveGoogleClient({ ...FAKE_CLIENT, secret: "invented-wrong" }, await signedIn(admin), admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "google_client_refused" });
+  expect(await db.$count(appSetting)).toBe(0);
+
+  expect(await toolsWait()).toBe(true);
+  must(await saveGoogleKey(file, await signedIn(admin), admin.password));
+  must(await saveGoogleClient(FAKE_CLIENT, await signedIn(admin), admin.password));
+  expect(await toolsWait()).toBe(false);
+  const state = await googleConnection();
+  expect(state).toMatchObject({ account: { from: "settings", name: "echolot@example.iam.gserviceaccount.com" }, client: { from: "settings", name: FAKE_CLIENT.id } });
+  const everything = JSON.stringify([state, await db.select().from(appSetting), await db.select().from(accountEvent)]);
+  for (const secret of [privateKey.slice(40, 80), FAKE_CLIENT.secret]) expect(everything).not.toContain(secret);
+
+  // A key on the server wins.
+  vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", file.replace("echolot@", "server@"));
+  expect((await googleConnection()).account).toMatchObject({ from: "server", name: "server@example.iam.gserviceaccount.com" });
+  vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", undefined);
+  must(await step(admin, removeServiceAccount));
+  must(await step(admin, removeOauthClient));
+  expect(await googleConnection()).toMatchObject({ account: { from: null, stored: null }, client: { from: null, stored: null } });
+});
+
+it("[K.2] without a Google key only Google is off", async () => {
+  expect(await googleConnection()).toMatchObject({ account: { from: null, name: null }, client: { from: null } });
+  const admin = await person("admin");
+  must(await saveDataforseo(FAKE_LOGIN, await signedIn(admin), admin.password));
+  expect((await connection()).from).toBe("settings");
 });

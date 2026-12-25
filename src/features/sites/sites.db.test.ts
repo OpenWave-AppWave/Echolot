@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -55,6 +55,8 @@ async function fullSite(host: string) {
   await db.insert(siteLookalike).values({ siteId, kind: "words", value: "Other", by });
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
+  const [grant] = await db.insert(googleGrant).values({ siteId, email: "owner@example.com", sealedToken: "sealed-token-of-the-test" }).returning();
+  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, confirmedAt: new Date() });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });

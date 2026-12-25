@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Fragment, type ReactNode, Suspense } from "react";
+import { CopyField } from "@/components/copy-field";
 import { Facts } from "@/components/facts";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
@@ -11,17 +12,19 @@ import { money, usd } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import * as dataforseo from "@/platform/providers/dataforseo";
 import type { Trouble } from "@/platform/providers/errors";
+import { callbackAddress, googleConnection, type Way } from "@/platform/providers/google";
 import * as openrouter from "@/platform/providers/openrouter";
 import { reasonText } from "@/platform/providers/reasons";
-import { skipToolsAction, type Tool } from "../actions/tools";
+import { skipToolsAction, type MeteredTool, type Tool } from "../actions/tools";
 import { askOpenrouter, askTool } from "../tools";
 import { DataforseoLogin } from "./dataforseo-form";
+import { GoogleClient, GoogleKey } from "./google-form";
 import { OpenrouterConnection } from "./openrouter-form";
 import { ResumeToolButton } from "./row-button";
 
-const KEYS_PAGE: Record<Tool, string> = { dataforseo: "https://app.dataforseo.com/api-access", openrouter: "https://openrouter.ai/settings/keys" };
+const KEYS_PAGE = { dataforseo: "https://app.dataforseo.com/api-access", openrouter: "https://openrouter.ai/settings/keys", google: "https://console.cloud.google.com/iam-admin/serviceaccounts" };
 /** The provider refuses what is saved, so only another login or key helps. */
-const REFUSED: Record<Tool, string> = { dataforseo: "credentials_refused", openrouter: "key_refused" };
+const REFUSED: Record<MeteredTool, string> = { dataforseo: "credentials_refused", openrouter: "key_refused" };
 /** Pauses that end with a change in the form, and those that end at the provider or in either place. */
 const IN_FORM = ["key_refused", "model_changed", "no_private_provider", "access_refused"];
 const ADVISED = ["key_limit", "guardrail_budget", "workspace_budget", "no_credits", "access_refused", "no_private_provider", "model_changed"] as const;
@@ -34,6 +37,7 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
     <>
       <Dataforseo admin={admin} />
       <Openrouter admin={admin} />
+      <Google admin={admin} />
       <ToolCosts tool="dataforseo" costs={dataforseo.monthCosts} />
       <ToolCosts tool="openrouter" costs={openrouter.monthCosts} />
     </>
@@ -42,12 +46,13 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
 
 /** The first screen of a new instance: the same rows, and a way past them. */
 export async function ConnectTools() {
-  const [t, data, model] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection())]);
+  const [t, data, model, google] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection()), withoutQueryValues(googleConnection())]);
   return (
     <>
       <Dataforseo admin />
       <Openrouter admin />
-      {data.from || model.from ? (
+      <Google admin />
+      {data.from || model.from || google.account.from || google.client.from ? (
         // The next step is the tool that still needs something; without one it is the app.
         <Link href="/" className={buttonVariants({ variant: dataforseoNeeds(data) || openrouterNeeds(model) ? "secondary" : "default", className: "justify-self-start" })}>
           {t("goOn")}
@@ -73,7 +78,7 @@ async function ToolPanel({ tool, children }: { tool: Tool; children: ReactNode }
   );
 }
 
-const keysLink = (tool: Tool) =>
+const keysLink = (tool: keyof typeof KEYS_PAGE) =>
   function KeysLink(chunks: ReactNode) {
     return (
       <a href={KEYS_PAGE[tool]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
@@ -82,7 +87,7 @@ const keysLink = (tool: Tool) =>
     );
   };
 
-async function Where({ tool }: { tool: Tool }) {
+async function Where({ tool }: { tool: keyof typeof KEYS_PAGE }) {
   const t = await getTranslations("tools");
   return <p className="text-sm text-text-secondary">{t.rich(`${tool}.where`, { link: keysLink(tool) })}</p>;
 }
@@ -94,7 +99,7 @@ async function AdminOnly() {
 /** What the provider said a moment ago: still being asked, not asked, or its answer. */
 type Check = "asking" | "not_asked" | { ok: true } | { ok: false; code: string };
 type StatusProps = {
-  tool: Tool;
+  tool: MeteredTool;
   state: Trouble & { from: "server" | "settings" | null; stored: { at: Date; by: string | null } | null };
   check: Check;
   admin: boolean;
@@ -143,6 +148,61 @@ async function ToolStatus({ tool, state, check, admin, empty, wrong = [], notes 
     <div className="pl-4">
       <StatusLine tone={stopped || (refused && !silent) ? "error" : answered?.ok ? "ok" : "stale"} items={items} />
     </div>
+  );
+}
+
+/** What a Google way is, in words: the two have no balance and nothing is asked of Google when the page opens. */
+async function GoogleStatus({ tool, way, admin }: { tool: "google" | "google_oauth"; way: Way; admin: boolean }) {
+  const [t, format] = await Promise.all([getTranslations("tools"), getFormatter()]);
+  const date = way.stored && format.dateTime(way.stored.at, { dateStyle: "medium", timeStyle: "short" });
+  const items = way.from
+    ? [way.from === "server" ? t(`${tool}.fromServer`) : way.stored?.by ? t("savedBy", { name: way.stored.by, date: date! }) : t("savedAt", { date: date! })]
+    : way.stored
+      ? [t(`${tool}.unreadable`), admin && t("typeAgain")]
+      : [t(`${tool}.missing`)];
+  return (
+    <div className="pl-4">
+      <StatusLine tone={way.from ? "ok" : way.stored ? "error" : "stale"} items={items} />
+    </div>
+  );
+}
+
+/** One row for both ways: the address of a service account, and under it the client for the button. */
+async function Google({ admin }: { admin: boolean }) {
+  const [t, { account, client }] = await Promise.all([getTranslations("tools"), withoutQueryValues(googleConnection())]);
+  return (
+    <ToolPanel tool="google">
+      <GoogleStatus tool="google" way={account} admin={admin} />
+      {account.name && (
+        <div className="grid gap-1.5">
+          <p className="text-sm font-medium">{t("google.address")}</p>
+          <CopyField value={account.name} label={t("google.address")} />
+        </div>
+      )}
+      {account.from !== "server" && admin && (
+        <>
+          {!account.stored && <Where tool="google" />}
+          <GoogleKey saved={account.stored !== null} attention={account.from === null} />
+        </>
+      )}
+      <div className="grid gap-4">
+        <div className="grid gap-1">
+          <h3 className="text-sm font-medium">{t("google_oauth.name")}</h3>
+          <p className="text-sm text-text-secondary">{t("google_oauth.purpose")}</p>
+        </div>
+        <GoogleStatus tool="google_oauth" way={client} admin={admin} />
+        {client.from !== "server" && admin && (
+          <>
+            <div className="grid gap-1.5">
+              <p className="text-sm">{t("google_oauth.redirect")}</p>
+              <CopyField value={callbackAddress()} label={t("google_oauth.redirect")} />
+            </div>
+            <GoogleClient saved={client.stored !== null} attention={client.stored !== null && client.from === null} />
+          </>
+        )}
+      </div>
+      {!admin && !account.from && <AdminOnly />}
+    </ToolPanel>
   );
 }
 
@@ -285,7 +345,7 @@ async function OpenrouterState({ state, check, models, admin }: { state: openrou
   );
 }
 
-async function ToolCosts({ tool, costs: read }: { tool: Tool; costs: typeof dataforseo.monthCosts }) {
+async function ToolCosts({ tool, costs: read }: { tool: MeteredTool; costs: typeof dataforseo.monthCosts }) {
   const [t, format, costs] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(read())]);
   const title = t("tools.costs", { name: t(`tools.${tool}.name`) });
   const amount = (cost: string | null) => (cost === null ? t("tools.noData") : money(format, Number(cost)));

@@ -8,8 +8,9 @@ import { requireAdmin, signedIn } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { allow } from "@/platform/net/rate-limit";
 import { removeLogin } from "@/platform/providers/dataforseo";
+import { removeOauthClient, removeServiceAccount } from "@/platform/providers/google";
 import { removeKey } from "@/platform/providers/openrouter";
-import { resumeDataforseo, resumeOpenrouter, saveDataforseo, saveOpenrouter, skipTools } from "../tools";
+import { resumeDataforseo, resumeOpenrouter, saveDataforseo, saveGoogleClient, saveGoogleKey, saveOpenrouter, skipTools } from "../tools";
 import { ownPassword } from "./input";
 
 // Both pages that show the tools, and every site that waits for one.
@@ -44,10 +45,33 @@ export async function saveOpenrouterAction(input: { key: string; reading: string
   return result;
 }
 
-const removes = { dataforseo: removeLogin, openrouter: removeKey };
+export async function saveGoogleKeyAction(file: string, password: string) {
+  const session = await requireAdmin();
+  if (!mayCheck(session.user.id)) return { ok: false, error: "rate_limited" } as const;
+  const parsed = z.string().max(20_000).safeParse(file);
+  if (!parsed.success) return { ok: false, error: "tool_refused", detail: "key_file_invalid" } as const;
+  const result = await withoutQueryValues(saveGoogleKey(parsed.data, signedIn(session), ownPassword.parse(password)));
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function saveGoogleClientAction(input: { id: string; secret: string }, password: string) {
+  const session = await requireAdmin();
+  if (!mayCheck(session.user.id)) return { ok: false, error: "rate_limited" } as const;
+  const parsed = z.object({ id: keyInput.min(1), secret: keyInput.min(1) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "tool_refused", detail: "google_client_refused" } as const;
+  const result = await withoutQueryValues(saveGoogleClient(parsed.data, signedIn(session), ownPassword.parse(password)));
+  if (result.ok) refresh();
+  return result;
+}
+
+const removes = { dataforseo: removeLogin, openrouter: removeKey, google: removeServiceAccount, google_oauth: removeOauthClient };
 const resumes = { dataforseo: resumeDataforseo, openrouter: resumeOpenrouter };
 export type Tool = keyof typeof removes;
-const toolInput = z.enum(["dataforseo", "openrouter"]);
+/** The tools that are paid for: they can stand still, and be let go on. */
+export type MeteredTool = keyof typeof resumes;
+const toolInput = z.enum(["dataforseo", "openrouter", "google", "google_oauth"]);
+const metered = z.enum(["dataforseo", "openrouter"]);
 
 export async function removeToolAction(tool: Tool, password: string): Promise<Result> {
   const session = await requireAdmin();
@@ -57,12 +81,12 @@ export async function removeToolAction(tool: Tool, password: string): Promise<Re
 }
 
 /** `seen`: the reason the person was shown; another one that came meanwhile is not cleared. */
-export async function resumeToolAction(tool: Tool, seen: string) {
+export async function resumeToolAction(tool: MeteredTool, seen: string) {
   const session = await requireAdmin();
   if (!mayCheck(session.user.id)) return { ok: false, error: "rate_limited" } as const;
   const code = z.string().max(40).safeParse(seen);
   if (!code.success) return { ok: false, error: "pause_changed" } as const;
-  const result = await withoutQueryValues(resumes[toolInput.parse(tool)](signedIn(session), code.data));
+  const result = await withoutQueryValues(resumes[metered.parse(tool)](signedIn(session), code.data));
   refresh();
   return result;
 }

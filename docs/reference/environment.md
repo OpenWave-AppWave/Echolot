@@ -8,11 +8,14 @@
 | `ENCRYPTION_KEYS` | yes | Encrypts stored passwords and keys. `<id>:<base64 of 32 bytes>`, several separated by commas |
 | `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | no | API login and password of DataForSEO, set together, for the web app and the worker. They win over those saved in Settings, Tools |
 | `OPENROUTER_API_KEY` | no | API key of OpenRouter, for the web app and the worker. It wins over the one saved in Settings, Tools, where the models are chosen |
+| `GOOGLE_SERVICE_ACCOUNT` | no | The JSON key file of a Google service account, on one line, for the web app and the worker. It wins over the one saved in Settings, Tools |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | no | An OAuth client of your own for the button “Connect with Google”, set together. Its authorised redirect URI is `<BETTER_AUTH_URL>/api/google/callback`. They win over the client saved in Settings, Tools |
 | `POSTGRES_PASSWORD` | local only | Password of the database that `compose.dev.yaml` starts |
 | `INSECURE_MAIL_TEST_HOSTS` | tests only | Mail servers that may have a private address and a self-signed certificate. The app refuses to start with it anywhere but on `localhost` |
 | `ALLOW_TEST_RUNS` | tests only | `1` allows a run made of fake steps. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `DATAFORSEO_TEST_URL` | tests only | Address of the fake DataForSEO. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `OPENROUTER_TEST_URL` | tests only | The same for the fake OpenRouter |
+| `GOOGLE_TEST_URL` | tests only | Address of the fake Google. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine, and never with real Google credentials |
 | `WEBSITES_TEST_URL` | tests only | Address of a server that answers for every website whose name ends with `.example` |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |
 

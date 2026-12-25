@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test, toast } from "./fixtures";
-import { add, anew, connected, ended, FAKE, forget } from "./invented";
+import { FAKE, add, anew, connected, ended, forget, skipData } from "./invented";
 
 const HOST = "ogrody.example";
 const control = (body: object) => fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify(body) });
@@ -16,7 +16,7 @@ async function added(page: Page) {
   await connected(page);
   await add(page, HOST);
   await page.getByRole("button", { name: "Save the profile" }).click();
-  await page.getByRole("link", { name: "Next: questions" }).click();
+  await skipData(page);
   await page.getByRole("button", { name: "Collect questions" }).click();
   await expect(page.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Only approve" }).click();

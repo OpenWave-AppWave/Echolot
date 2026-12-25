@@ -33,3 +33,10 @@ it("[R.10] names every assistant that was not asked, with the reason, and the an
     { platform: "claude", kind: "not_reached" },
   ]);
 });
+
+it("a connected source is no longer asked for, a skipped or a broken one is", () => {
+  const { accesses } = notCheckedOf({ scored: null, platforms: [], answers: [], connected: ["gsc"] });
+  expect(accesses).not.toContain("search_console");
+  expect(accesses).toContain("ga4");
+  expect(accesses).toHaveLength(ACCESSES.length - 1);
+});

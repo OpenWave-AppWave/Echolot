@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { choose, createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { add, anew, connected, forget } from "./invented";
+import { add, anew, connected, forget, skipData } from "./invented";
 
 const notes = (page: Page) => page.getByTestId("reading-notes");
 const brand = (page: Page) => page.getByLabel("Brand", { exact: true });
@@ -38,7 +38,10 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await page.keyboard.type("Serwis Kowalski Kraków");
   await page.keyboard.press("Enter");
   await expect(toast(page, "The profile is saved")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Next: questions" })).toBeVisible();
+  // Step 2 opens first, can be skipped, and the way goes on to step 3.
+  await expect(page.getByRole("link", { name: "Next: connect data" })).toBeVisible();
+  await expect(page.getByText("Step 2 of 4: connect the site's data from Google, or skip it.")).toBeVisible();
+  await skipData(page);
   await expect(page.getByText("Step 3 of 4: put together the questions your customers ask.")).toBeVisible();
   // The same address again opens the site.
   await page.goto("/sites/new");
@@ -119,7 +122,7 @@ test("without the tools the profile can be filled in by hand, and what comes lat
   await page.getByPlaceholder("Search").fill("Polish");
   await page.getByRole("option", { name: "Polish" }).click();
   await page.getByRole("button", { name: "Save the profile" }).click();
-  await expect(page.getByRole("link", { name: "Next: questions" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next: connect data" })).toBeVisible();
   expect(sql("select brand, country, language from site where host = 'kowalski.example'")).toBe("Typed by hand|PL|pl");
 });
 
