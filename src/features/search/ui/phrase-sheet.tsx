@@ -22,7 +22,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
   const { t, format, day, baseline } = w;
   const [results, topics] = await Promise.all([withoutQueryValues(resultsOf(siteId, one)), withoutQueryValues(topicsOf(siteId))]);
   const { above = null, pack = "unknown", overview = null } = results ?? {};
-    const page = (url: string) => <Link href={pageHref(url)} scroll={false} className={link}>{url}</Link>;
+  const page = (url: string) => <Link href={pageHref(url)} scroll={false} className={link}>{url}</Link>;
   const lastDay = one.last && day(one.last.day);
   return (
     <AddressSheet key={one.id} id={`phrase-${one.id}`} list="positions-list" name={one.text} title={one.text} about={[t(`positions.purposes.${one.purpose}`), one.city ?? t("positions.country"), t("positions.phone")].join(" · ")} back={back}>

@@ -55,9 +55,13 @@ export async function resultsOf(siteId: string, { id, last }: Pick<Followed, "id
   };
 }
 
-/** The firms above ours on the map of the last reading of a phrase, or the first ten. Null: its answer is not kept any more. */
+/** The firms above ours on the map of the last reading of a phrase, or the first ten, and the name of the listing counted as ours. Null: its answer is not kept any more. */
 export async function aboveOnMap({ last }: Pick<Followed, "last">) {
   const answer = await stored<"google_maps">(last?.callId ?? null);
-  const firms = answer && firmsOn(answer);
-  return firms?.filter(({ rank_group: rank }) => rank < (last!.rank ?? FIRST_TEN + 1)).map(({ rank_group: rank, title, url }) => ({ rank, title: title || null, url })) ?? null;
+  if (!answer) return null;
+  const { firms } = firmsOn(answer);
+  return {
+    above: firms.filter(({ rank_group: rank }) => rank < (last!.rank ?? FIRST_TEN + 1)).map(({ rank_group: rank, title, url }) => ({ rank, title: title || null, url })),
+    ours: (last!.url && firms.find(({ url }) => url === last!.url)?.title) || null,
+  };
 }

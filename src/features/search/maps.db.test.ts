@@ -73,7 +73,7 @@ describe("[G.5] Maps are read once a day for a firm that serves a place", () => 
     expect((await positionsOf(id, "maps"))!.phrases).toMatchObject([{ id: row.id, last: { rank: 2 }, collected: 1, value: null }]);
     expect((await positionsOf(id))!.phrases.find((one) => one.id === row.id)!.last!.url).toBe("https://kowalski.example/");
     const [last] = (await positionsOf(id, "maps"))!.phrases;
-    expect(await aboveOnMap(last)).toEqual([{ rank: 1, title: "Serwis Rywal", url: "https://www.google.com/maps?cid=1000000000000000101" }]);
+    expect(await aboveOnMap(last)).toEqual({ above: [{ rank: 1, title: "Serwis Rywal", url: "https://www.google.com/maps?cid=1000000000000000101" }], ours: expect.any(String) });
 
     // Another run of the day pays for nothing, and the listing is looked for once a week.
     expect(await readToday(id)).toMatchObject({ status: "done", code: "already_read" });
@@ -88,6 +88,15 @@ describe("[G.5] Maps are read once a day for a firm that serves a place", () => 
     expect(await readToday(id)).toMatchObject({ status: "done" });
     expect(await onMap(id)).toMatchObject([{ rank: null, url: null, problem: "wrong_place" }]);
     expect(await asked(id, "google_maps")).toHaveLength(2);
+  });
+
+  it("a map that ends early is a gap that is not paid for twice", async () => {
+    const id = await newFirm();
+    await follows(id, "naprawa ekspresu");
+    data.control({ result: { items: [{ type: "maps_search", rank_group: 1, rank_absolute: 1, title: "Inna firma", cid: "901" }], items_count: 1, se_results_count: 0, item_types: ["maps_search"] }, of: "google/maps" });
+    expect(await readToday(id)).toMatchObject({ status: "done" });
+    expect(await onMap(id)).toMatchObject([{ rank: null, problem: "cut_short", depth: 1 }]);
+    expect(await asked(id, "google_maps")).toHaveLength(1);
   });
 
   it("without a listing of its website it is known by its phone and address together; without them nothing is read, and that is said", async () => {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isOwn, type Own, pageOf } from "@/lib/own-address";
 import { PLACES_READ, type positionReading } from "@/platform/db/schema";
 import { type Answer, readSerp } from "@/platform/providers/dataforseo";
-import { isOurListing, type Known, LISTING, listingUrl } from "./listing";
+import { isOurListing, type Known, LISTING, listingUrl, mayBeOurs } from "./listing";
 
 type Row = typeof positionReading.$inferSelect;
 export type Reading = Pick<Row, "rank" | "url" | "otherUrls" | "inPack" | "problem" | "depth">;
@@ -44,24 +44,35 @@ function absent(answer: Answer<"google_results" | "google_maps">, read: number, 
 }
 
 const ON_MAP = LISTING.extend({ type: z.literal("maps_search"), rank_group: z.int().min(1) });
-/** The firms of a map in their order, without advertisements. Null: one of them cannot be read, and it may be the one looked for. */
+/**
+ * The firms of a map in their order, without advertisements. `unread`: the best place of one that cannot be read and may be
+ * the one looked for; infinite when all can.
+ */
 export function firmsOn(answer: Answer<"google_maps">) {
-  const items = answer.state === "empty" ? [] : ((answer.result[0] as { items?: { type?: unknown }[] | null } | undefined)?.items ?? []);
-  const rows = items.filter((one) => one?.type === "maps_search").map((one) => ON_MAP.safeParse(one).data);
-  const firms = rows.flatMap((one) => {
+  const items = answer.state === "empty" ? [] : ((answer.result[0] as { items?: { type?: unknown; rank_group?: unknown }[] | null } | undefined)?.items ?? []);
+  let unread = Infinity;
+  const firms = items.filter((one) => one?.type === "maps_search").flatMap((item) => {
+    const one = ON_MAP.safeParse(item).data;
     const url = one && listingUrl(one);
-    return url ? [{ ...one, url: kept(url), listing: one }] : [];
+    if (url) return [{ ...one, url: kept(url), listing: one }];
+    unread = Math.min(unread, Number.isInteger(item.rank_group) ? (item.rank_group as number) : 0);
+    return [];
   });
-  return firms.length < rows.length ? null : firms.sort((a, b) => a.rank_group - b.rank_group);
+  return { firms: firms.sort((a, b) => a.rank_group - b.rank_group), unread };
 }
 
-/** Where the firm's listing stands in Google Maps; `url` opens the listing. The same proof of absence as in the results. */
+/**
+ * Where the firm's listing stands in Google Maps; `url` opens the listing. A map that was read whole past its tenth firm says
+ * how far the firm is not; a shorter one proves it only when Google had no more.
+ */
 export function readOnMap(answer: Answer<"google_maps">, known: Known): Reading {
   if (answer.state === "empty") return gap("empty");
-  const firms = firmsOn(answer);
-  if (!firms) return gap("not_understood");
+  const { firms, unread } = firmsOn(answer);
   const depth = firms.at(-1)?.rank_group ?? 0;
   const [first, ...others] = firms.filter(({ listing }) => isOurListing(listing, known));
-  if (first && first.rank_group <= PLACES_READ) return { rank: first.rank_group, url: first.url, otherUrls: others.map(({ url }) => url), inPack: null, problem: null, depth };
-  return absent(answer, firms.length, depth, null);
+  const best = first?.rank_group ?? Infinity;
+  if (unread <= PLACES_READ && unread < best) return gap("not_understood");
+  if (best <= PLACES_READ) return { rank: first.rank_group, url: first.url, otherUrls: others.map(({ url }) => url), inPack: null, problem: null, depth };
+  if (firms.some(({ listing, rank_group: rank }) => rank <= PLACES_READ && mayBeOurs(listing, known))) return gap("unsure_listing", depth);
+  return absent(answer, firms.length, depth, null, answer.state === "done" && depth > FIRST_PAGE);
 }

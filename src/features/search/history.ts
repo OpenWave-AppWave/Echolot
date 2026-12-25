@@ -9,6 +9,9 @@ import { PLACES_READ, type positionReading, type SURFACES } from "@/platform/db/
 /** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
 export const DAYS_NEEDED = 7;
 export const WITHIN_DAYS = 14;
+/** On how many of the last two weeks a map that ended early did not hold the firm. Those days are in no median, so they are said. */
+export const shortMaps = (days: { day: string; surface: string; problem: string | null }[], today: string) =>
+  days.filter((one) => one.surface === "maps" && one.problem === "cut_short" && one.day <= today && one.day > addDays(today, -WITHIN_DAYS)).length;
 /** Fewer days are no reference. */
 const FEWEST_BEFORE = 3;
 export const FIRST_TEN = 10;

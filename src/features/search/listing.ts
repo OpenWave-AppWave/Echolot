@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { isMatch, leadsToUs, sameAddress, samePhone } from "@/lib/contacts";
-import { type Own, ownOf } from "@/lib/own-address";
+import { isOwn, type Own, ownOf } from "@/lib/own-address";
 import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
 import { fact, type site } from "@/platform/db/schema";
@@ -18,11 +18,16 @@ export type Known = { ids: ReadonlySet<string>; own: Own; phones: string[]; addr
 
 const hostOf = ({ domain, url }: Listed) => siteAddress(domain || url || "")?.host ?? null;
 const idsOf = ({ cid, place_id: placeId }: Listed) => [cid, placeId].flatMap((id) => id || []);
+const addressOf = (one: Listed) => one.address_info?.address ?? one.address ?? null;
+const hasOurPhone = (one: Listed, { phones }: Known) => phones.some((phone) => isMatch(samePhone(phone, one.phone ?? null)));
 /** By its identifier, by the firm's website, or by its phone and address together. */
-export const isOurListing = (one: Listed, { ids, own, phones, addresses }: Known) =>
-  idsOf(one).some((id) => ids.has(id)) ||
-  leadsToUs(hostOf(one), own) === true ||
-  (phones.some((phone) => isMatch(samePhone(phone, one.phone ?? null))) && addresses.some((address) => isMatch(sameAddress(address, one.address_info?.address ?? one.address ?? null))));
+export const isOurListing = (one: Listed, known: Known) =>
+  idsOf(one).some((id) => known.ids.has(id)) ||
+  (!!one.url && isOwn(one.url, known.own)) ||
+  leadsToUs(hostOf(one), known.own) === true ||
+  (hasOurPhone(one, known) && known.addresses.some((address) => isMatch(sameAddress(address, addressOf(one)))));
+/** Not surely ours and not surely another's: it has our phone, or only names a host of which the firm has a part. */
+export const mayBeOurs = (one: Listed, known: Known) => hasOurPhone(one, known) || (leadsToUs(hostOf(one), known.own) === null && !siteAddress(one.url ?? "")?.basePath);
 
 /** Where a listing opens. Null: it has no identifier. */
 export const listingUrl = ({ cid, place_id: placeId }: Listed) => (/^\d{1,25}$/.test(cid ?? "") ? `https://www.google.com/maps?cid=${cid}` : placeId ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}` : null);

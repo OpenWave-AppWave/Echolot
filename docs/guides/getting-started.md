@@ -69,7 +69,7 @@ Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases 
 inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
 zone. Each phrase is one paid question to DataForSEO a day. For a firm with customers in one city ("local
 services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question each a
-day, and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
+day (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
 A place appears after seven days with a reading. A phrase opens who is above, which page Google shows and the days behind

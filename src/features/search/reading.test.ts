@@ -70,16 +70,22 @@ describe("[G.5] a place in Maps is read only of a listing that is known to be ou
     const known = { ...KNOWN, ids: new Set<string>() };
     expect(map(pins(24, { 2: { url: "http://www.example.pl/kontakt" } }), undefined, known)).toMatchObject({ rank: 2 });
     expect(map(pins(24, { 5: { phone: "123 456 789", address: "ul. Długa 5, 31-147 Kraków" } }), undefined, known)).toMatchObject({ rank: 5 });
-    expect(map(pins(24, { 5: { phone: "123 456 789", address: "Krótka 1, Kraków" }, 6: { address: "Długa 5, Kraków" } }), undefined, known)).toMatchObject({ rank: null, problem: null });
+    expect(map(pins(24, { 6: { address: "Długa 5, Kraków" } }), undefined, known)).toMatchObject({ rank: null, problem: null });
     // A website in a folder of a shared host says nothing about the other folders.
-    expect(map(pins(24, { 2: { domain: "example.pl" } }), undefined, { ...known, own: [{ host: "example.pl", basePath: "/firma" }] })).toMatchObject({ rank: null });
+    const folder = { ...known, own: [{ host: "example.pl", basePath: "/firma" }] };
+    expect(map(pins(24, { 2: { domain: "example.pl", url: "https://example.pl/firma" } }), undefined, folder)).toMatchObject({ rank: 2 });
+    expect(map(pins(24, { 2: { domain: "example.pl", url: "https://example.pl/inna" } }), undefined, folder)).toMatchObject({ rank: null, problem: null });
+    // Our phone without an address, or only the shared host: it may be ours, so neither a place nor an absence is said.
+    for (const [ours, firm] of [[{ phone: "123 456 789" }, known], [{ domain: "example.pl" }, folder]] as const) expect(map(pins(24, { 2: ours }), undefined, firm)).toMatchObject({ rank: null, problem: "unsure_listing" });
   });
 
   it("outside 20 is said only when 20 places were read; the 21st is outside", () => {
     expect(map(pins(24))).toMatchObject({ rank: null, problem: null, depth: 24 });
     expect(map(pins(24, { 21: { cid: "77" } }))).toMatchObject({ rank: null, url: null, problem: null });
-    expect(map(pins(12))).toMatchObject({ rank: null, problem: "cut_short", depth: 12 });
-    expect(map(pins(12), { total: 12 })).toMatchObject({ rank: null, problem: null, depth: 12 });
+    // A small city: a whole map of 14 firms says that we are not among 14, so bad days count like good ones.
+    expect(map(pins(14))).toMatchObject({ rank: null, problem: null, depth: 14 });
+    expect(map(pins(8))).toMatchObject({ rank: null, problem: "cut_short", depth: 8 });
+    expect(map(pins(8), { total: 8 })).toMatchObject({ rank: null, problem: null, depth: 8 });
     expect(map(pins(12, { 12: { cid: "77" } }), { state: "partial" })).toMatchObject({ rank: 12, problem: null });
     expect(map(pins(24), { state: "partial" })).toMatchObject({ rank: null, problem: "partial" });
     expect(map([], { state: "empty" })).toMatchObject({ problem: "empty", depth: null });
@@ -87,6 +93,8 @@ describe("[G.5] a place in Maps is read only of a listing that is known to be ou
 
   it("a firm that cannot be told apart may be ours: a gap", () => {
     for (const odd of [{ cid: null, place_id: null }, { rank_group: "3" }]) expect(map(pins(24, { 3: odd }))).toMatchObject({ rank: null, problem: "not_understood" });
-    expect(firmsOn(answer(pins(3, { 2: { cid: "7/../x", place_id: "a&b" } })) as unknown as Answer<"google_maps">)![1].url).toBe("https://www.google.com/maps/place/?q=place_id:a%26b");
+    // One that stands below us, or beyond 20, changes nothing of what is known.
+    expect(map(pins(30, { 2: { cid: "77" }, 25: { cid: null, place_id: null } }))).toMatchObject({ rank: 2, problem: null });
+    expect(firmsOn(answer(pins(3, { 2: { cid: "7/../x", place_id: "a&b" } })) as unknown as Answer<"google_maps">).firms[1].url).toBe("https://www.google.com/maps/place/?q=place_id:a%26b");
   });
 });

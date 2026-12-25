@@ -207,7 +207,8 @@
       "no_phrases": "there are no phrases to follow",
       "no_place": "the firm does not serve customers in one city, so Maps are not checked",
       "no_listing": "the listing of the firm was not found",
-      "already_read": "today's phrases were already asked for"
+      "already_read": "today's phrases were already asked for",
+      "unsure_listing": "we cannot tell whether a listing with our phone or our website's domain is ours"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -4401,12 +4402,14 @@
       "about": "Once a day we check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer. Maps show different firms depending on where the customer stands.",
       "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
       "place": "Place in Maps",
-      "noListing": "Maps are not checked: we found no listing with the address of this website, and the facts about the firm do not have both a phone and an address. Add the website to the listing in Google Business Profile or complete the facts. We look for the listing once a week.",
+      "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts works at once. You can also add the website to the listing in Google Business Profile; we search the database once a week.",
       "listing": "Our listing in the results",
       "open": "Open in Google Maps",
       "left": "Phrases that left the first ten in Maps",
       "course": "Share of phrases in the first three of Maps, per cent",
-      "before": "Phrases in Google Maps: what they are compared with"
+      "before": "Phrases in Google Maps: what they are compared with",
+      "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
+      "shortDays": "Days of the last {of, number} on which the map was short and did not hold the firm: {count, number}."
     }
   },
   "rate": {

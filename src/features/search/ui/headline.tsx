@@ -87,11 +87,12 @@ export async function MapsFigure({ siteId }: { siteId: string }) {
 /** The headline of Maps, and why nothing is read. Nothing is being collected while no listing is known. */
 export function MapsHeadline({ siteId, now, isUnlisted, words: w }: { siteId: string; now: Positions; isUnlisted: boolean; words: Words }) {
   const { t } = w;
-  if (isUnlisted && !now.phrases.some(({ last }) => last)) return <div data-testid="no-listing"><Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={t("positions.maps.noListing")} /></div>;
+  const why = <>{t("positions.maps.noListing")} <Link href={`/sites/${siteId}/settings/facts`} className={link}>{t("tasks.toFacts")}</Link></>;
+  if (isUnlisted && !now.phrases.some(({ last }) => last)) return <div data-testid="no-listing"><Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={why} /></div>;
   return (
     <div className="grid gap-4">
       <Headline siteId={siteId} now={now} surface="maps" words={w} />
-      {isUnlisted && <p className="max-w-2xl text-sm" data-testid="no-listing">{t("positions.maps.noListing")}</p>}
+      {isUnlisted && <p className="max-w-2xl text-sm" data-testid="no-listing">{why}</p>}
     </div>
   );
 }

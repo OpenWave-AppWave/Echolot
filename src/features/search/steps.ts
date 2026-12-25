@@ -90,7 +90,8 @@ function dailyReading<Q extends Asked | Pinned>(key: string, surface: (typeof SU
   const held = new WeakMap<StepContext, Promise<Work<Q>>>();
   /** The same for every unit of one look at the run. */
   const work = (context: StepContext) => {
-    if (!held.has(context)) held.set(context, workOf(context));
+    // A failure is forgotten, so that the next try of the run asks again.
+    if (!held.has(context)) held.set(context, workOf(context).catch((error: unknown) => (held.delete(context), Promise.reject(error))));
     return held.get(context)!;
   };
   const asking = queueStep<Q>({
@@ -99,7 +100,9 @@ function dailyReading<Q extends Asked | Pinned>(key: string, surface: (typeof SU
     async store(followedId, first, context, again) {
       const now = await work(context);
       const once = await got(first, now);
-      const { reading, callId } = once.again && !now.isOver() ? await got(again, now) : once;
+      // A map that ends early, or has no firm, is the same the second time: it is not paid for again.
+      const isSame = surface === "maps" && ["cut_short", "empty"].includes(once.reading.problem ?? "");
+      const { reading, callId } = once.again && !isSame && !now.isOver() ? await got(again, now) : once;
       const row = { followedId, surface, day: now.day, siteId: context.siteId, ...reading, callId, runId: context.runId };
       // One reading a day: what stands is never replaced.
       return async (tx) => void (await tx.insert(positionReading).values(row).onConflictDoNothing());

@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { withoutQueryValues } from "@/platform/db/client";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
-import { DAYS_NEEDED } from "../history";
+import { DAYS_NEEDED, shortMaps, WITHIN_DAYS } from "../history";
 import type { MapsFigure } from "../metrics";
 import { aboveOnMap } from "../results";
 import { type Followed, hasNoListing, type Positions, positionsOf } from "../view";
@@ -48,12 +48,13 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
                     <span className="block text-xs text-muted-foreground">{one.city}</span>
                   </TableHead>
                   <TableCell className="py-2 align-top whitespace-normal">
-                    {one.last || one.gap ? valueText(one, w) : t("positions.notYet")}
+                    {valueOrNot(one, w)}
                     <span className="grid justify-items-start gap-0.5 text-xs text-muted-foreground">
                       <Change phrase={one} words={w} />
                       {one.baseline && <span>{w.baseline(one.baseline)}</span>}
                       {one.last && <span>{lastText(one, w)}</span>}
                       {one.gap && <span>{gapText(one, w)}</span>}
+                      {shortNote(one, now.today, w) && <span>{shortNote(one, now.today, w)}</span>}
                     </span>
                   </TableCell>
                 </TableRow>
@@ -68,6 +69,12 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
   );
 }
 
+/** A phrase that was never asked for is not "collecting": without a listing nothing is. */
+const valueOrNot = (one: Followed, w: Words) => (one.last || one.gap ? valueText(one, w) : w.t("positions.notYet"));
+const shortNote = ({ days }: Followed, today: string, { t }: Words) => {
+  const count = shortMaps(days, today);
+  return count ? t("positions.maps.shortDays", { count, of: WITHIN_DAYS }) : null;
+};
 const readToday = ({ phrases, today }: Positions, { t }: Words) => t("positions.readToday", { count: phrases.filter(({ last }) => last?.day === today).length, all: phrases.length });
 
 /** One figure of Maps with every phrase it was counted from. */
@@ -77,7 +84,7 @@ function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; n
   const isHeadline = metric === "maps_first_three";
   const rows = isHeadline ? phrases.filter(({ core }) => core) : phrases;
   const newest = phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1);
-  const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? t("positions.notYet")), lastText(one, w)] : [valueText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w) ?? t("positions.notYet")]).filter(Boolean);
+  const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? t("positions.notYet")), lastText(one, w)] : [valueOrNot(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
   return (
     <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={(isHeadline && leftOut(now, w).join(" ")) || undefined} measured={newest ? day(newest) : null}
       reference={isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "maps_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
@@ -107,19 +114,21 @@ function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; n
 /** One phrase in Maps: where the listing stands and since when, which firms are above it, and the days it rests on. */
 async function MapsSheet({ today, phrase: one, back, words: w }: { today: string; phrase: Followed; back: string; words: Words }) {
   const { t, day, baseline } = w;
-  const above = await withoutQueryValues(aboveOnMap(one));
+  const found = await withoutQueryValues(aboveOnMap(one));
+  const above = found?.above;
   const onMap = (url: string, name: string) => <a href={url} target="_blank" rel="noopener noreferrer nofollow" className={link}>{name}<span className="sr-only"> ({t("register.newTab")})</span></a>;
   return (
     <AddressSheet key={one.id} id={`maps-${one.id}`} list="maps-list" name={one.text} title={one.text} about={[t("positions.maps.title"), one.city, t("positions.phone")].join(" · ")} back={back}>
       <Facts
         items={[
-          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueText(one, w)}<span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
+          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueOrNot(one, w)}<span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
           { key: "baseline", label: t("figure.reference"), value: one.baseline ? <>{baseline(one.baseline)}<span className="block text-xs text-muted-foreground">{day(one.baseline.from)} – {day(one.baseline.to)}</span></> : t("positions.reference.none"), wide: true },
-          { key: "listing", label: t("positions.maps.listing"), value: one.last?.url ? onMap(one.last.url, t("positions.maps.open")) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
+          { key: "listing", label: t("positions.maps.listing"), value: one.last?.url ? onMap(one.last.url, found?.ours ?? t("positions.maps.open")) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
         ]}
       />
       <p className="text-sm text-text-secondary">{t("positions.maps.depends")}</p>
       {one.gap && <p className="text-sm">{gapText(one, w)}</p>}
+      {shortNote(one, today, w) && <p className="text-sm">{shortNote(one, today, w)}</p>}
       <section className="grid gap-2 text-sm" data-testid="maps-above">
         <h3 className="font-medium">{t(one.last?.rank ? "positions.sheet.above" : "positions.sheet.firstTen")}</h3>
         {one.last && <p className="text-xs text-muted-foreground">{t("positions.sheet.asOf", { when: day(one.last.day) })}</p>}

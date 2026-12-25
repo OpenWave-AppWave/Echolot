@@ -145,10 +145,10 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
 
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "positions", status: "done" }).returning();
   await db.insert(runStep).values({ runId, position: 1, key: "read_maps", status: "done", errorCode: "no_listing", finishedAt: new Date() });
-  expect(await words(await MapsFigure({ siteId: id }))).toContain("we found no listing with the address of this website");
+  expect(await words(await MapsFigure({ siteId: id }))).toContain("has no listing with the address of this website");
   // With nothing read before, it is not said to be collecting.
   await db.delete(positionReading).where(eq(positionReading.surface, "maps"));
   const nothing = await words(await MapsFigure({ siteId: id }));
-  expect(nothing).toContain("we found no listing");
+  expect(nothing).toContain("has no listing");
   expect(nothing).not.toContain("Collecting");
 });

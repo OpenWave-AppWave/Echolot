@@ -378,15 +378,17 @@ day, on a phone, seen from the point that DataForSEO keeps as the middle of the 
 customer in another district may see another order. Advertisements are not counted.
 
 The listing is the firm's own when its identifier (`cid` or `place_id`) belongs to a listing with the address of the website,
-when it leads to that website, or when it has the phone and the address from the facts about the firm. One of the last two is not
-enough, and a name alone never is. The listings are looked for once a week. When there is no such listing and the phone or the
+when it leads to that website, or when it has the phone and the address from the facts about the firm. Phone or address alone is
+not enough, and a name alone never is. A listing among the first 20 that has the firm's phone without its address, or only names
+a domain of which the website is one folder, may or may not be the firm's: the day is then a gap, never "not on the map". The listings are looked for once a week. When there is no such listing and the phone or the
 address is not known, nothing is read and the screen says so: "not on the map" would be a guess. A firm without a city has no Maps
 anywhere, and its other figures lose nothing.
 
 Ranges, gaps, the median of seven days, point zero and a lasting change are the same as in the results. The headline of Maps
 counts the first three, because that is how many firms Google shows above its results. A phrase that was not read in Maps before
-point zero is held against its own first readings there. "21+ or not found" needs 20 firms that were read: in a small city the map
-may end earlier, and a firm that is not on it is then a gap with the number of places read.
+point zero is held against its own first readings there. A map that was read whole past its tenth firm says how far the firm is
+not ("not in the first 14 places"). A shorter one is a gap, unless the answer says that there are no more, and the screen counts
+such days of the last 14 beside the phrase. A map that ended early or has no firm is not asked for a second time.
 
 A position changes no point of the score.
 

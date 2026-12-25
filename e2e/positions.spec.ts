@@ -203,7 +203,8 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByTestId("maps-above").getByRole("link")).toHaveText([/^Serwis Rywal/]);
-  await expect(sheet.getByRole("link", { name: /^Open in Google Maps/ })).toHaveAttribute("href", "https://www.google.com/maps?cid=1000000000000000001");
+  // The link to the counted listing carries its name, so that a member can see it is theirs.
+  await expect(sheet.locator('a[href="https://www.google.com/maps?cid=1000000000000000001"]')).toHaveText(/\S/);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(found.getByRole("link")).toBeFocused();
@@ -247,8 +248,8 @@ test("every state reads well in both languages and themes, on a phone and a larg
       f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by) select id, '${unlisted}', 'offer', 'Kraków', 9000002, true, true, (select id from "user" limit 1) from p),
       r as (insert into run (site_id, kind, status) values ('${unlisted}', 'positions', 'done') returning id)
     insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
-  Object.assign(states, { maps: `/sites/${local}/google`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google` });
-  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing" };
+  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google` });
+  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale: locale === "en" ? "en-GB" : "pl-PL", colorScheme });

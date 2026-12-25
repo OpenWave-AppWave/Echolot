@@ -207,7 +207,8 @@
       "no_phrases": "nie ma fraz do śledzenia",
       "no_place": "firma nie obsługuje klientów w jednym mieście, więc Map nie sprawdzamy",
       "no_listing": "nie znaleźliśmy wizytówki firmy",
-      "already_read": "dziś już o te frazy pytaliśmy"
+      "already_read": "dziś już o te frazy pytaliśmy",
+      "unsure_listing": "nie wiemy, czy wizytówka z naszym telefonem albo z adresem w domenie strony jest nasza"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -4398,15 +4399,17 @@
     "collectingReference": "Zbieramy odczyty do porównania.",
     "maps": {
       "title": "Mapy Google",
-      "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty. Mapy pokazują co innego zależnie od tego, gdzie stoi klient.",
+      "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
       "depends": "To widok ze środka miasta. Klient w innej dzielnicy może zobaczyć inną kolejność.",
       "place": "Miejsce w Mapach",
-      "noListing": "Nie sprawdzamy Map: nie znaleźliśmy wizytówki z adresem tej strony, a w faktach o firmie nie ma jednocześnie telefonu i adresu. Dodaj adres strony do wizytówki w Profilu Firmy w Google albo uzupełnij fakty. Wizytówki szukamy raz w tygodniu.",
+      "noListing": "Nie sprawdzamy Map: w bazie DataForSEO nie ma wizytówki z adresem tej strony, a w faktach o firmie brakuje telefonu lub adresu. Najszybciej pomoże uzupełnienie telefonu i adresu w faktach. Możesz też dodać adres strony do wizytówki w Profilu Firmy w Google; bazy szukamy raz w tygodniu.",
       "listing": "Nasza wizytówka w wynikach",
       "open": "Otwórz w Mapach Google",
       "left": "Frazy, które wypadły z pierwszej dziesiątki w Mapach",
       "course": "Udział fraz w pierwszej trójce Map, w procentach",
-      "before": "Frazy w Mapach Google: punkt odniesienia"
+      "before": "Frazy w Mapach Google: punkt odniesienia",
+      "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
+      "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
     }
   },
   "rate": {

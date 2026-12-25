@@ -23,8 +23,10 @@ export default async function SiteGooglePage({ params, searchParams }: { params:
   const { maps, mapsFigure, ...asked } = ASKED.parse({ ...search, mapsFigure: search.figure });
   return (
     <>
-      <Positions siteId={id} {...asked} />
-      {!asked.choose && <Maps siteId={id} figure={mapsFigure} phrase={maps} />}
+      <div className="grid grid-cols-1 min-w-0 gap-10">
+        <Positions siteId={id} {...asked} />
+        {!asked.choose && <Maps siteId={id} figure={mapsFigure} phrase={maps} />}
+      </div>
       <SitePage id={id} search={search} here={`/sites/${id}/google`} />
     </>
   );
