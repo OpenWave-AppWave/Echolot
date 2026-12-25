@@ -1,7 +1,7 @@
 # Add the logs of the website's server
 
 The access log of the server is the only proof that a bot really fetched a page. This guide says where to find the log and how to
-give it to Echolot. It is optional.
+give it to Echolot. It is optional. An app in Next.js or Node.js can also [report bots by itself](#3-or-let-the-app-report-bots-by-itself).
 
 You need the **access log**, not the error log, and it has to hold the name of the browser (User-Agent). Old files are worth
 adding too: they show the time before you changed anything.
@@ -94,6 +94,42 @@ repeats a part of an older one.
 
 The result is on the traffic tab, under "Bots on the website", and in the sheet of each page.
 
+## 3. Or let the app report bots by itself
+
+For a website written in Next.js, or running on a Node.js server of its own. It also works on hosting that gives no logs. An admin
+does this once:
+
+1. On the page with the connections find "Without files: the app reports bots by itself" and press "Make a token". Copy the token:
+   it is shown once.
+2. Save it in the app as the environment variable `ECHOLOT_LOG_TOKEN`.
+3. Choose where the website runs and copy the code.
+   - **Next.js 16:** save it as `proxy.ts` next to the `app` folder. If you have a `proxy.ts`, keep it and call
+     `reportVisit(request, event)` first in it; its `matcher` decides which visits are seen. In Next.js 15 and older the file is
+     `middleware.ts` and the function `middleware`.
+   - **Another Node.js app:** save it as `echolot-logs.mjs` and call `reportBots(server)` with the server of `node:http`. In Express
+     it is what `app.listen()` gives back, in Fastify `fastify.server`.
+4. Deploy the app. "Last signal" on the card changes from "no data" to a time: at once for Node.js, with the next visit for Next.js.
+
+The code sends only visits of bots from the list; visits of people never leave the app. It does not hold back a page, and when
+Echolot does not answer the website works on. What could not be sent waits in memory, at most 5,000 visits, and is lost when the app
+stops. When Echolot adds a bot to its list, copy the code again.
+
+What to know about these numbers:
+
+- They are "at least": a page that a CDN serves from its cache never reaches the app.
+- `proxy.ts` runs before the answer, so the status is not known. Those visits count among the requests, not among the opened pages.
+  The code for Node.js knows the status.
+- The app has to get the real address of the visitor in `X-Forwarded-For`, which Traefik, Caddy and most hostings set by themselves. In
+  nginx add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` and `proxy_set_header Host $host;`. Without them no bot
+  can be confirmed.
+- Behind Cloudflare set `BEHIND_CLOUDFLARE` to `true` in the code, so that `CF-Connecting-IP` is read too. Leave it `false`
+  otherwise: any visitor can write that header.
+- In a `proxy.ts` you had already, keep requests with a body out of its matcher, as the code does: Next.js holds such a body in
+  memory and cuts it at 10 MB.
+- Do not also give files with the logs of the same days: the app and the server write a visit differently, so it could count twice.
+
+"Withdraw the token" on the card ends it. To send lines from somewhere else, see [the address that takes logs](../reference/ingest.md).
+
 ## When something does not work
 
 | What you see | What to do |
@@ -107,4 +143,6 @@ The result is on the traffic tab, under "Bots on the website", and in the sheet 
 | Many lines "of another website" | The log is shared by several websites and names them. Only lines of this one are taken |
 | Lines in which the "log names no website" | They were counted as this website's. If the server has several, see "Several websites on one server" |
 | "Lines with a date in the future" | The clock of the server is wrong |
+| "Last signal" stays at "no data" | The app does not see the variable `ECHOLOT_LOG_TOKEN`, was not deployed, cannot reach Echolot, or has an old token |
+| There is a signal, but "Last line of a bot" stays at "no data" | No bot came yet, or the app gets another host than the website's: see `Host` in point 3 |
 | "Echolot is busy" | On a new instance the worker first reads the lists of bot addresses. Try again in a few minutes |

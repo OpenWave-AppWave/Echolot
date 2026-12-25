@@ -38,7 +38,7 @@ const yesterday = addDays(today, -1);
 const noon = (day: string, second = 0) => new Date(Date.parse(`${day}T12:00:00Z`) + second * 1000);
 const site = () => newSite(`logi-${randomBytes(4).toString("hex")}.example`, { timeZone: "UTC", confirmedAt: new Date() });
 const own = (visit: Visit & { behind?: string }) => writeLine(parseLine(nginx(visit, visit.behind && ` "${visit.behind}"`))!);
-const give = (siteId: string, visits: Parameters<typeof own>[0][], days = [...new Set(visits.map(({ at }) => at.toISOString().slice(0, 10)))], more: { now?: Date; most?: { inDoubt: number; confirmed: number } } = {}) => storeLines(siteId, { lines: visits.map(own), days, until: visits.at(-1)?.at ?? noon(yesterday) }, "upload", more.now, more.most);
+const give = (siteId: string, visits: Parameters<typeof own>[0][], days = [...new Set(visits.map(({ at }) => at.toISOString().slice(0, 10)))], more: { now?: Date; most?: { inDoubt: number; passedOn: number; confirmed: number } } = {}) => storeLines(siteId, { lines: visits.map(own), days, until: visits.at(-1)?.at ?? noon(yesterday) }, "upload", more.now, more.most);
 const hits = (siteId: string) => db.select().from(botHit).where(eq(botHit.siteId, siteId)).orderBy(botHit.at, botHit.ip);
 
 it("[F1.2] keeps the lines of bots with their verdict, and nothing of a person", async () => {
@@ -74,20 +74,23 @@ it("[W2.6] a false and a real visit in one second stay two", async () => {
 
 it("[W2.6] visits nobody confirmed are limited for a day, counting those already there, and confirmed ones have a limit of their own", async () => {
   const { id } = await site();
-  const most = { inDoubt: 4, confirmed: 2 };
+  const most = { inDoubt: 4, passedOn: 4, confirmed: 2 };
   const crowd = (from: number) => Array.from({ length: 3 }, (_, i) => ({ at: noon(yesterday, from + i), ip: FALSE_IP }));
   expect(await give(id, crowd(0), undefined, { most })).toMatchObject({ added: 3, limited: 0 });
   expect(await give(id, [...crowd(10), { at: noon(yesterday, 20) }, { at: noon(addDays(yesterday, -1)), ip: FALSE_IP }], undefined, { most })).toMatchObject({ added: 3, limited: 2, verified: 1 });
   expect(await give(id, [30, 31, 32].map((second) => ({ at: noon(yesterday, second) })), undefined, { most })).toMatchObject({ added: 1, limited: 2, verified: 1 });
 });
 
-it("[W2.6] an address that only a proxy passed on confirms a bot, but falls under the limit of the doubtful", async () => {
+it("[W2.6] an address that only a proxy passed on confirms a bot, but falls under a limit of its own that false names cannot fill", async () => {
   const { id } = await site();
   const passed = (from: number) => [0, 1, 2].map((i) => ({ at: noon(yesterday, from + i), ip: "172.18.0.2", behind: "192.0.2.10" }));
-  const most = { inDoubt: 4, confirmed: 2 };
+  const most = { inDoubt: 4, passedOn: 4, confirmed: 2 };
+  const falseNames = Array.from({ length: 6 }, (_, i) => ({ at: noon(addDays(yesterday, -1), i), ip: FALSE_IP }));
+  expect(await give(id, falseNames, undefined, { most })).toMatchObject({ added: 4, limited: 2 });
+  expect(await give(id, passed(0).map((one) => ({ ...one, at: new Date(one.at.getTime() - 86_400_000) })), undefined, { most })).toMatchObject({ added: 3, limited: 0 });
   expect(await give(id, passed(0), undefined, { most })).toMatchObject({ added: 3, verified: 3, limited: 0 });
   expect(await give(id, [...passed(10), { at: noon(yesterday, 20) }], undefined, { most })).toMatchObject({ added: 2, verified: 2, limited: 2 });
-  expect((await hits(id)).map(({ ip, isForwarded }) => [ip, isForwarded])).toEqual([...Array(4).fill(["192.0.2.10", true]), ["192.0.2.10", false]]);
+  expect((await hits(id)).filter(({ at }) => at >= noon(yesterday)).map(({ ip, isForwarded }) => [ip, isForwarded])).toEqual([...Array(4).fill(["192.0.2.10", true]), ["192.0.2.10", false]]);
 });
 
 it("[W2.6] nothing is taken before there is any list, and nothing for a site that is gone", async () => {

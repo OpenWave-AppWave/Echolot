@@ -1,14 +1,18 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNotNull, lt, ne, sql } from "drizzle-orm";
+import { dayIn } from "@/lib/days";
 import { ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
-import { botHit, type HitSource, logDay, site, siteSource } from "@/platform/db/schema";
+import { botHit, type HitSource, logAlive, logDay, site, siteSource } from "@/platform/db/schema";
 import { parseLine } from "./parse";
 import { type Hit, oldest, sift, type Skip } from "./sift";
 import { addressLists, judge, RECENT_MS, visitorOf } from "./verify";
 
-/** Visits of one site and day. `inDoubt`: nobody confirmed them, or only an address that was passed on did, which a scraper can write. */
-const MOST = { inDoubt: 20_000, confirmed: 200_000 };
+/**
+ * Visits of one site and day. `inDoubt`: nobody confirmed them. `passedOn`: only an address that was passed on did, which a
+ * scraper may write; apart, so that false names cannot push these out.
+ */
+const MOST = { inDoubt: 20_000, passedOn: 20_000, confirmed: 200_000 };
 const ROWS_AT_ONCE = 1000;
 
 /**
@@ -20,8 +24,8 @@ const hashOf = (siteId: string, { at, method, target, status, agent }: Hit, ip: 
 /** `known`: were there already. `limited`: over what a day may hold. */
 export type Stored = { added: number; known: number; limited: number; verified: number; unverified: number; spoofed: number } & Partial<Record<Skip, number>>;
 
-/** Stores the lines of bots among these and drops the rest. `days`: those the log covers, also when no bot came. Null: the site is gone. "no_lists": nobody could tell a real bot yet. */
-export async function storeLines(siteId: string, { lines, days, until }: { lines: string[]; days: string[]; until: Date }, source: HitSource, now = new Date(), most = MOST): Promise<Stored | null | "no_lists"> {
+/** Stores the lines of bots among these and drops the rest. `days`: those the log covers, also when no bot came; without them, those of the lines. Null: the site is gone. "no_lists": nobody could tell a real bot yet. */
+export async function storeLines(siteId: string, { lines, ...given }: { lines: string[]; days?: string[]; until?: Date }, source: HitSource, now = new Date(), most = MOST): Promise<Stored | null | "no_lists"> {
   const [about] = await db.select().from(site).where(eq(site.id, siteId));
   if (!about) return null;
   const lists = await addressLists();
@@ -29,16 +33,24 @@ export async function storeLines(siteId: string, { lines, days, until }: { lines
   const [own, skipped] = [ownOf(about), {} as Partial<Record<Skip, number>>];
   const rows = new Map<string, typeof botHit.$inferInsert>();
   let bots = 0;
+  // Asking for the day of every line is slow, and no zone changes its day inside a quarter of an hour.
+  const quarters = new Set<number>();
+  let newest = 0;
   for (const text of lines) {
     const line = parseLine(text);
-    const found = line ? sift(line, own, now) : { skip: "unreadable" as const };
+    const found = line ? sift(line, own, now) : { covers: false, skip: "unreadable" as const };
+    if (line && found.covers) {
+      quarters.add(Math.floor(line.at / 900_000));
+      newest = Math.max(newest, line.at);
+    }
     if ("skip" in found) {
       skipped[found.skip] = (skipped[found.skip] ?? 0) + 1;
       continue;
     }
     bots++;
     const { hit } = found;
-    const [at, ip] = [new Date(hit.at), visitorOf(hit)];
+    // An app under Next.js sees no connection, only what the proxy in front of it passed on.
+    const [at, ip] = [new Date(hit.at), visitorOf(source === "app" && !hit.ip ? { ...hit, ip: "127.0.0.1" } : hit)];
     const hash = hashOf(siteId, hit, ip);
     // A server behind a proxy that is not on our list names another visitor than the connection: it cannot be told which one
     // came, so the name is never called false.
@@ -46,6 +58,8 @@ export async function storeLines(siteId: string, { lines, days, until }: { lines
     const said = judge({ bot: hit.bot, ip, at }, lists, now);
     rows.set(hash, { siteId, hash, at, receivedAt: now, host: hit.host, bot: hit.bot, kind: hit.kind, method: hit.method, path: hit.target, status: hit.status, bytes: hit.bytes, fromCache: hit.fromCache, userAgent: hit.agent, ip, isForwarded: isOtherNamed || visitorOf({ ...hit, forwarded: null }) !== ip, source, ...said, verdict: isOtherNamed && said.verdict === "spoofed" ? "unverified" : said.verdict });
   }
+  const days = given.days ?? [...quarters].map((quarter) => dayIn(new Date(quarter * 900_000), about.timeZone));
+  const until = given.until ?? new Date(newest);
   return db.transaction(async (tx) => {
     // Two files at once must not pass the limit together.
     const [still] = await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("no key update");
@@ -56,11 +70,11 @@ export async function storeLines(siteId: string, { lines, days, until }: { lines
     const touched = [...new Set([...rows.values()].map(({ at }) => dayOf(at)))];
     const utcDay = sql<string>`to_char(${botHit.at} at time zone 'UTC', 'YYYY-MM-DD')`;
     const ranges = touched.map((day) => sql`(${botHit.at} >= ${`${day}T00:00:00Z`}::timestamptz and ${botHit.at} < ${`${day}T00:00:00Z`}::timestamptz + interval '1 day')`);
-    const limit = sql<keyof typeof MOST>`case when ${botHit.verdict} <> 'verified' or ${botHit.isForwarded} then 'inDoubt' else 'confirmed' end`;
+    const limit = sql<keyof typeof MOST>`case when ${botHit.verdict} <> 'verified' then 'inDoubt' when ${botHit.isForwarded} then 'passedOn' else 'confirmed' end`;
     const held = ranges.length ? await tx.select({ day: utcDay, limit, count: sql<number>`count(*)::int` }).from(botHit).where(and(eq(botHit.siteId, siteId), sql`(${sql.join(ranges, sql` or `)})`)).groupBy(utcDay, limit) : [];
     const counted = new Map(held.map((one) => [`${one.day} ${one.limit}`, one.count]));
     const added = [...rows.values()].filter(({ verdict, isForwarded, at }) => {
-      const limit = verdict !== "verified" || isForwarded ? "inDoubt" : "confirmed";
+      const limit = verdict !== "verified" ? "inDoubt" : isForwarded ? "passedOn" : "confirmed";
       const key = `${dayOf(at)} ${limit}`;
       const count = (counted.get(key) ?? 0) + 1;
       counted.set(key, count);
@@ -88,6 +102,7 @@ export async function dropOldHits(now = new Date(), atOnce = 10_000) {
     if ((rowCount ?? 0) < atOnce) break;
   }
   const before = oldest(now);
+  await db.delete(logAlive).where(lt(logAlive.hour, before));
   await db.delete(logDay).where(lt(logDay.day, before.toISOString().slice(0, 10)));
   for (;;) {
     const old = db.select({ row: sql`ctid` }).from(botHit).where(lt(botHit.at, before)).limit(atOnce);

@@ -61,6 +61,27 @@ export const botHit = pgTable(
 /** A day of the site's time zone that a log holds any line of. Without one there is no data, which is not the same as no visit. */
 export const logDay = pgTable("log_day", { siteId: siteId(), day: date("day").notNull(), receivedAt: instant("received_at").notNull() }, (table) => [primaryKey({ columns: [table.siteId, table.day] })]);
 
+/** What may send lines by itself, with a token. */
+export const LIVE_SOURCES = ["server", "app"] as const satisfies HitSource[];
+export type LiveSource = (typeof LIVE_SOURCES)[number];
+/** The one sender of a site. It is there as long as its token works; only the SHA-256 of the token is stored. */
+export const logSource = pgTable(
+  "log_source",
+  {
+    siteId: siteId().primaryKey(),
+    kind: text("kind", { enum: LIVE_SOURCES }).notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** The last time this token was used, with lines or without. Null: never. */
+    heartbeatAt: instant("heartbeat_at"),
+    /** The last time a line of a bot came with it. */
+    lineAt: instant("line_at"),
+  },
+  (table) => [check("log_source_kind_check", sql`${table.kind} in (${oneOf(LIVE_SOURCES)})`)],
+);
+
+/** The hours in which the sender gave a sign of life: an hour without one is not an hour without bots. */
+export const logAlive = pgTable("log_alive", { siteId: siteId(), hour: instant("hour").notNull() }, (table) => [primaryKey({ columns: [table.siteId, table.hour] })]);
+
 /** The addresses that the owner of a bot publishes, as they were read last. */
 export const botAddressList = pgTable(
   "bot_address_list",
