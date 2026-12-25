@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.14.0...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* **bing:** connect Bing Webmaster Tools and read it every day ([#43](https://github.com/OpenWave-AppWave/Echolot/issues/43)) ([7ad911a](https://github.com/OpenWave-AppWave/Echolot/commit/7ad911a3c92426545af0930d55707d7e45af277c))
+
 ## [0.14.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.13.0...v0.14.0) (2026-12-25)
 
 
