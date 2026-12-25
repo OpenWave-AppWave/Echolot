@@ -46,7 +46,11 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
     // The same amount for another service is not a right answer.
     if (type === "price" && row.subject && !tells(quote, row, register)) return [{ ...about, factId: row.id, verdict: null, unchecked: "other_service" }];
     const known = new Set(numbersIn(`${row.value} ${row.subject ?? ""}`));
-    return [{ ...about, factId: row.id, verdict: proposed === "correct" && !numbersIn(value).every((one) => known.has(one)) ? "stale" : proposed, unchecked: null }];
+    const numbers = numbersIn(value);
+    // Every number of a price has to be ours. Elsewhere an answer adds numbers of its own, such as a postcode beside a street
+    // or a second time beside the first: only when none is ours, and we have one, does it say something else.
+    const isOther = type === "price" ? !numbers.every((one) => known.has(one)) : numbers.length > 0 && known.size > 0 && !numbers.some((one) => known.has(one));
+    return [{ ...about, factId: row.id, verdict: proposed === "correct" && isOther ? "stale" : proposed, unchecked: null }];
   });
   const { treatment, quote } = read.our_firm;
   // Without words of the answer that show it, what stays is what is certain: some statement about the firm, or nothing.
