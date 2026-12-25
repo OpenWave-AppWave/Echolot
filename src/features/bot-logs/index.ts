@@ -1,5 +1,6 @@
 export { BOT_FIGURES } from "./metrics";
 export { MOST_LINES } from "./read-file";
+export { receiveLogs } from "./receive";
 export { storeLines } from "./store";
 export { BotTraffic } from "./ui/bot-traffic";
 export { LogsCard } from "./ui/logs-card";

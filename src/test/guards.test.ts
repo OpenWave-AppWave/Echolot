@@ -30,8 +30,8 @@ it("every page inside the frame checks the member itself: a layout does not run 
 });
 
 const source = read("src/**/*.{ts,tsx,cjs}").filter(({ file }) => !/\.test\.ts$|^src\/test\//.test(file));
-/** `live.tsx` and `send.ts` ask the app itself; `targets.ts` only checks an address. */
-const NETWORK = ["src/features/bot-logs/send.ts", "src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/net/read-website.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/http.ts", "src/platform/providers/mail/connection.ts"];
+/** `live.tsx` and `send.ts` ask the app itself; `targets.ts` only checks an address; `snippets.ts` holds code for the measured website, which runs there. */
+const NETWORK = ["src/features/bot-logs/send.ts", "src/features/bot-logs/snippets.ts", "src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/net/read-website.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/http.ts", "src/platform/providers/mail/connection.ts"];
 
 it.each([
   ["[R.4]", "dataforseo", "api.dataforseo.com"],

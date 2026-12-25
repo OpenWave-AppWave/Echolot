@@ -5,7 +5,7 @@ import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-or
 import type { PgTable } from "drizzle-orm/pg-core";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
-import { analyticsRow, botHit, logDay, bingCrawl, bingFeed, bingPage, bingRow, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -69,6 +69,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["sitemapAddresses", sitemapAddress, eq(sitemapAddress.siteId, id)],
     ["submissions", changeSubmission, eq(changeSubmission.siteId, id)],
     ["logDays", logDay, eq(logDay.siteId, id)],
+    ["logAlive", logAlive, eq(logAlive.siteId, id)],
     ["panelConfirmations", panelConfirmation, eq(panelConfirmation.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
@@ -90,6 +91,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   yield `,"bingSources":${JSON.stringify(bing ? [bing] : [])}`;
   const link = { id: connectLink.id, siteId: connectLink.siteId, createdBy: connectLink.createdBy, createdAt: connectLink.createdAt, expiresAt: connectLink.expiresAt, usedAt: connectLink.usedAt, revokedAt: connectLink.revokedAt };
   yield `,"connectLinks":${JSON.stringify(await db.select(link).from(connectLink).where(eq(connectLink.siteId, id)))}`;
+  const sender = { siteId: logSource.siteId, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt };
+  yield `,"logSources":${JSON.stringify(await db.select(sender).from(logSource).where(eq(logSource.siteId, id)))}`;
   // Months of search rows are too many to hold at once: one day at a time.
   for (const [name, table, kind] of [["searchRows", searchRow, "gsc"], ["analyticsRows", analyticsRow, "ga4"]] as const) {
     const days = held(kind) ? await db.selectDistinct({ day: table.day }).from(table).where(eq(table.siteId, id)).orderBy(asc(table.day)) : [];

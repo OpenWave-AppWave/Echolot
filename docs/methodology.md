@@ -395,6 +395,8 @@ taken: the screen says that, and the address is sent again. The answer to every 
 
 An answer under the borrowed name of a bot proves nothing; a log of the website's server does. A member gives the log as a file.
 The browser reads it and sends only lines of bots; the server checks them again. A line of a person is never sent or stored.
+An app of the website can also report bots by itself, with a token that an admin made; its lines go through the same rules. The card
+shows when its last signal and its last line of a bot came, or "no data".
 
 **Which lines.** Those whose user agent names one of the bots below, followed by a slash. Two bots also write their names in another
 way, and it counts: `Bytespider;` and `DuckDuckBot-Https/`. The time is stored in UTC and the address without its query, except
@@ -428,13 +430,14 @@ become confirmed, never a false name. Names of addresses for Bing are asked for 
 in its turn; one that did not confirm is asked again after a day and then ever more rarely.
 
 Only confirmed visits count in the figures of pages; the other two stand apart. For a site and a day at most 200,000 confirmed visits
-are kept, and at most 20,000 that are in doubt. A confirmed visit whose address was only passed on by a proxy falls under the second
-limit: with a badly set proxy a stranger could write that address.
+are kept, at most 20,000 that are not confirmed, and at most 20,000 confirmed ones whose address was only passed on by a proxy: with a
+badly set proxy a stranger could write that address. The last kind includes every visit that an app in Next.js reports, because it sees
+only what a proxy passed on. False names cannot fill the place of the others.
 
 **What is counted.** The last 7 days that the logs reach, next to the 7 days before, each with the number of days the logs hold. The
 last day may be incomplete, and the screen says so. A page is anything but scripts, pictures, sitemaps and other files. A page counts
 as opened when the answer was 2xx or 304. Redirects (other 3xx) and errors (400 or above) stand apart, and so does 499, with which
-nginx marks a visitor who hung up before the answer. A request without a known answer counts only among all requests. The lists of
+nginx marks a visitor who hung up before the answer. A request without a known answer, as an app in Next.js reports it, counts only among all requests, and the screen says how many there are. The lists of
 pages and bots, and requests for robots.txt, llms.txt and Markdown versions, cover 28 days; the last three count whatever the answer
 was and change no score.
 

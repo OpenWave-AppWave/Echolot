@@ -31,6 +31,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
           <div className="grid max-w-2xl gap-2 text-sm text-text-secondary">
             <p>{t("fresh", { when: day(data.logs.to), given: at(data.logs.receivedAt) })} {connect}</p>
             <p>{t("lowerBound")}</p>
+            {data.month.sum("unanswered") > 0 && <p>{t("unanswered", { count: data.month.sum("unanswered") })}</p>}
             {data.isDoubtful && <p className="text-warning">{t("doubtful")}</p>}
             {data.lists.stale.length > 0 && <p className="text-warning">{t("staleLists", { bots: format.list(data.lists.stale) })}</p>}
           </div>
@@ -51,7 +52,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
           <Rows
             label={t("routes", { days: PERIOD_DAYS })} empty={t("noRoutes")}
             head={[t("column.page"), t("column.opened")]}
-            rows={data.routes.map((one) => ({ key: one.path, cells: [<>{one.path}{parts({ live: one.live, search: one.search, training: one.training, errors: one.errors, redirects: one.redirects, hungUp: one.hungUp })}</>, one.opened ? format.number(one.opened) : t("notOpened")] }))}
+            rows={data.routes.map((one) => ({ key: one.path, cells: [<>{one.path}{parts({ live: one.live, search: one.search, training: one.training, errors: one.errors, redirects: one.redirects, hungUp: one.hungUp, unanswered: one.unanswered })}</>, one.opened ? format.number(one.opened) : t(one.unanswered ? "noData" : "notOpened")] }))}
           />
           {data.routesOf > data.routes.length && <p className="text-xs text-muted-foreground">{t("shown", { count: data.routes.length, of: data.routesOf })}</p>}
           <p className="text-xs">{open("bot_pages")}</p>

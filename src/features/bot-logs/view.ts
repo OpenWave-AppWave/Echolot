@@ -1,8 +1,8 @@
-import { and, between, count, desc, eq, gte, inArray, lt, lte, max, min, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, between, count, desc, eq, gte, inArray, isNull, lt, lte, max, min, ne, or, type SQL, sql } from "drizzle-orm";
 import { addDays } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
-import { botAddressList, botHit, logDay, site } from "@/platform/db/schema";
+import { botAddressList, botHit, logDay, logSource, site } from "@/platform/db/schema";
 import { LIST_NAMES } from "@/platform/providers/bot-addresses";
 import { BOTS, type BotClass, CLASSES, tokensOf } from "./bots";
 import { cleanPath } from "./clean";
@@ -28,7 +28,7 @@ const isHungUp = eq(botHit.status, HUNG_UP);
 const isError = and(gte(botHit.status, 400), ne(botHit.status, HUNG_UP))!;
 const counted = (what: SQL) => sql<number>`count(*) filter (where ${what})::int`;
 /** What became of the requests that opened nothing. */
-const REFUSED = { errors: counted(isError), redirects: counted(isRedirect), hungUp: counted(isHungUp) };
+const REFUSED = { errors: counted(isError), redirects: counted(isRedirect), hungUp: counted(isHungUp), unanswered: counted(isNull(botHit.status)) };
 const inClass = (group: BotClass) => inArray(botHit.bot, tokensOf(group));
 
 /** Runs of days that follow one another. */
@@ -50,6 +50,9 @@ export async function logsOf(siteId: string) {
   ]);
   return days.from && days.to ? { from: days.from, to: days.to, count: days.count, receivedAt: days.receivedAt!, last: last ?? null } : null;
 }
+
+/** What sends lines of this site by itself, without its token. Null: nothing may. */
+export const liveSource = async (siteId: string) => (await db.select({ heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt }).from(logSource).where(eq(logSource.siteId, siteId)))[0] ?? null;
 
 /** Lists that nobody could read for a week or ever: their bots cannot be confirmed now. */
 async function listsOf(now: Date) {
@@ -91,7 +94,7 @@ export async function botVisits(siteId: string, figure?: BotFigure, now = new Da
   const day = sql<string>`to_char(${botHit.at} at time zone ${sql.raw(`'${timeZone.replace(/[^\w/+-]/g, "")}'`)}, 'YYYY-MM-DD')`;
   const [covered, perDay, bots, routes, rows, lists] = await Promise.all([
     db.select({ day: logDay.day }).from(logDay).where(and(eq(logDay.siteId, siteId), gte(logDay.day, first), lte(logDay.day, logs.to))).orderBy(logDay.day),
-    db.select({ day, ...(Object.fromEntries(Object.entries(FIGURE).map(([name, what]) => [name, counted(what)])) as Record<BotFigure, SQL<number>>), asked: counted(isPage) }).from(botHit).where(from(first)).groupBy(day).orderBy(day),
+    db.select({ day, ...(Object.fromEntries(Object.entries(FIGURE).map(([name, what]) => [name, counted(what)])) as Record<BotFigure, SQL<number>>), asked: counted(isPage), unanswered: counted(and(isPage, isNull(botHit.status))!) }).from(botHit).where(from(first)).groupBy(day).orderBy(day),
     db.select({ bot: botHit.bot, verified: counted(verified), unverified: counted(FIGURE.bot_unconfirmed), spoofed: counted(FIGURE.bot_spoofed), last: sql<Date | null>`max(${botHit.at}) filter (where ${verified})`.mapWith(botHit.at) }).from(botHit).where(from(first)).groupBy(botHit.bot).orderBy(desc(counted(verified)), botHit.bot),
     db.select({ path: botHit.path, opened: counted(isOpened), live: counted(FIGURE.bot_live_visits), search: counted(FIGURE.bot_search_visits), training: counted(FIGURE.bot_training_visits), ...REFUSED, of: sql<number>`count(*) over ()::int` }).from(botHit).where(and(from(first), isPage)).groupBy(botHit.path).orderBy(desc(counted(isOpened)), desc(count()), botHit.path).limit(SHOWN),
     figure ? db.select({ hash: botHit.hash, at: botHit.at, bot: botHit.bot, path: botHit.path, status: botHit.status }).from(botHit).where(and(from(isOfWeek(figure) ? week : first), FIGURE[figure])).orderBy(desc(botHit.at), botHit.hash).limit(ROWS) : [],
@@ -101,13 +104,13 @@ export async function botVisits(siteId: string, figure?: BotFigure, now = new Da
   const part = (start: string, of = WEEK_DAYS) => {
     const end = addDays(start, of - 1);
     const inside = (one: string) => one >= start && one <= end;
-    const sum = (name: BotFigure | "asked") => perDay.filter((one) => inside(one.day)).reduce((all, one) => all + one[name], 0);
+    const sum = (name: BotFigure | "asked" | "unanswered") => perDay.filter((one) => inside(one.day)).reduce((all, one) => all + one[name], 0);
     return { from: start, to: end, of, days: [...has].filter(inside).length, sum };
   };
   const start = logs.from > first ? logs.from : first;
   const all: string[] = [];
   for (let one = start; one <= logs.to; one = addDays(one, 1)) all.push(one);
-  const quiet = (one: string) => !perDay.some((row) => row.day === one && row.bot_pages > 0);
+  const quiet = (one: string) => !perDay.some((row) => row.day === one && (row.bot_pages > 0 || row.unanswered > 0));
   return {
     timeZone, logs, from: start, week: part(week), before: part(addDays(week, -WEEK_DAYS)), month: part(first, PERIOD_DAYS),
     charts: CLASSES.map((group) => ({ group, days: perDay.flatMap((one) => (one[`bot_${group}_visits`] > 0 ? [{ day: one.day, value: one[`bot_${group}_visits`] }] : [])) })),

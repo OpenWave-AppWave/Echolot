@@ -5,10 +5,10 @@ import { config, contentSecurityPolicy, proxy } from "./proxy";
 const SESSION = { cookie: "better-auth.session_token=abc.def" };
 const request = (path: string, headers: Record<string, string> = SESSION) => new NextRequest(`http://localhost:3004${path}`, { headers });
 
-it("checks everything but static files and the sign-in API, which limits itself", () => {
+it("checks everything but static files, the sign-in API and the one for logs, which check for themselves", () => {
   const matches = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
-  for (const path of ["/_next/static/x.js", "/icon.svg", "/api/auth/sign-in/email"]) expect(matches(path), path).toBe(false);
-  for (const path of ["/", "/settings/team", "/api/health", "/api/authx", "/icon.svg/x", "/iconxsvg"]) expect(matches(path), path).toBe(true);
+  for (const path of ["/_next/static/x.js", "/icon.svg", "/api/auth/sign-in/email", "/api/ingest/logs"]) expect(matches(path), path).toBe(false);
+  for (const path of ["/", "/settings/team", "/api/health", "/api/authx", "/api/ingest", "/api/ingest/logs/x", "/api/ingest/logsx", "/icon.svg/x", "/iconxsvg"]) expect(matches(path), path).toBe(true);
 });
 
 describe("Content-Security-Policy", () => {

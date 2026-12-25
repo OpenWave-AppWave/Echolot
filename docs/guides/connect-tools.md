@@ -139,7 +139,8 @@ at which it answers, with or without "www." alike.
 
 ### The logs of the server, optional
 
-They show which bots really fetch the website. See [Add the logs of the website's server](server-logs.md).
+They show which bots really fetch the website. You give files, or an app in Next.js or Node.js reports the bots by
+itself. See [Add the logs of the website's server](server-logs.md).
 
 ## 5. Settings to look at by hand
 

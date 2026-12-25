@@ -18,10 +18,10 @@ export async function PageBots({ siteId, address }: { siteId: string; address: s
           {visits.bots.length > 0 && (
             <ul className="grid gap-1">
               {visits.bots.map((one) => {
-                const rest = parts({ errors: one.errors, redirects: one.redirects, hungUp: one.hungUp });
+                const rest = parts({ errors: one.errors, redirects: one.redirects, hungUp: one.hungUp, unanswered: one.unanswered });
                 return (
                   <li key={one.bot}>
-                    {one.bot}: {one.opened ? atLeast(one.opened) : t("notOpened")}. <span className="text-text-secondary">{rest && `${rest}. `}{t("page.last", { when: at(one.last!), status: one.status === null ? t("noData") : String(one.status) })}</span>
+                    {one.bot}: {one.opened ? atLeast(one.opened) : t(one.unanswered ? "noData" : "notOpened")}. <span className="text-text-secondary">{rest && `${rest}. `}{t("page.last", { when: at(one.last!), status: one.status === null ? t("noData") : String(one.status) })}</span>
                   </li>
                 );
               })}

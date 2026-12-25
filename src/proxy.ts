@@ -48,6 +48,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Static files need no check; /api/auth limits its routes and bodies itself (platform/auth/routes.ts).
-  matcher: ["/((?!_next/|api/auth/|icon\\.svg$).*)"],
+  // Static files need no check; /api/auth limits its routes and bodies itself (platform/auth/routes.ts), and /api/ingest/logs
+  // asks for a token of its own.
+  matcher: ["/((?!_next/|api/auth/|api/ingest/logs$|icon\\.svg$).*)"],
 };

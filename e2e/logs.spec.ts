@@ -136,6 +136,44 @@ test("[W2.6] the address that takes logs asks for a member, this origin and a kn
   expect(await post(data, origin, `/api/sites/${crypto.randomUUID()}/logs`)).toBe(404);
 });
 
+test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits without a session, and ends when it is withdrawn", async ({ page, request }) => {
+  await signIn(page, createMember("logstoken", "admin"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/connect`);
+  const live = page.getByTestId("logs-live");
+  const send = async (token: string, data = "") => (await request.post("/api/ingest/logs", { data, headers: { authorization: `Bearer ${token}`, "content-type": "text/plain" } })).status();
+  expect(await send("x")).toBe(401);
+  await live.getByRole("button", { name: "Make a token" }).press("Enter");
+  const field = live.getByRole("textbox", { name: "Token" });
+  await expect(field).toBeFocused();
+  const token = await field.inputValue();
+  await expect(live.getByLabel("File proxy.ts")).toHaveValue(/ECHOLOT_LOG_TOKEN/);
+  await live.getByRole("radio", { name: "Another Node.js app" }).click();
+  await expect(live.getByLabel("File echolot-logs.mjs")).toHaveValue(/reportBots/);
+  await expect(live.getByLabel("File echolot-logs.mjs")).not.toHaveValue(new RegExp(token));
+  await expect(live).toContainText("Last signalno data");
+  expect(await send(token)).toBe(204);
+  await page.reload();
+  await expect(live).not.toContainText("Last signalno data");
+  await expect(live).toContainText("Last line of a botno data");
+  await expect(field).toHaveCount(0);
+  expect(await send(token, line(1, 1, GPT))).toBe(204);
+  await page.reload();
+  await expect(live).not.toContainText("no data");
+  await expect(card(page)).toContainText("The last confirmed visit: GPTBot");
+  await live.getByRole("button", { name: "Withdraw the token" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw the token" }).click();
+  await expect(live.getByRole("button", { name: "Make a token" })).toBeVisible();
+  expect(await send(token)).toBe(401);
+});
+
+test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
+  await signIn(page, createMember("logsnotoken", "member"));
+  await page.goto(`/sites/${approved(newHost())}/connect`);
+  await expect(page.getByTestId("logs-live")).toContainText("An admin makes the token");
+  await expect(page.getByTestId("logs-live").getByRole("button")).toHaveCount(0);
+});
+
 test("[F1.2] a log of 200 MB is read without stopping the page", async ({ page }, info) => {
   test.setTimeout(240_000);
   await signIn(page, createMember("logslarge"));
@@ -181,6 +219,9 @@ for (const locale of ["en-GB", "pl-PL"])
       };
       const traffic = `/sites/${id}/traffic`;
       await look("card-empty", `/sites/${id}/connect`);
+      await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz token" : "Make a token" }).click();
+      await expect(page.getByLabel(isPolish ? "Plik proxy.ts" : "File proxy.ts")).toBeVisible();
+      await look("card-token", null);
       await look("traffic-empty", traffic);
       await page.goto(`/sites/${id}/connect`);
       await card(page).locator("#log-files").setInputFiles([file("access.log", LOG.join("\n")), file("zamówienia.csv", "a;b\n1;2")]);
