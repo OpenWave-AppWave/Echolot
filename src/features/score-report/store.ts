@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { figure, reportOf, vacancies, wrongIn } from "@/features/answers/server";
 import { type Check, judgedRun } from "@/features/site-audit/server";
 import { isOwn } from "@/lib/own-address";
-import { type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
+import { BING_HOLDS_MS, type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
 import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision } from "@/platform/db/schema";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
@@ -17,7 +17,6 @@ import { bottleneckOf, scoreOf } from "./score";
 /** The register of facts belongs to the feature of the sites, which this one may not import: the worker passes it in. */
 export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
 
-const BING_HOLDS_MS = 14 * 86_400_000;
 /** A page Bing does not know, or was refused, as a finding: the answer of Bing is its proof. */
 const ofBing = ({ address, code, status, readAt, rawResponseId }: BingPage & { code: (typeof BING_CODES)[number] | null }): Finding[] =>
   code ? [{ code, stage: 1, strength: "medium", receiver: "task", details: { routes: [address], ...(code === "bing_page_refused" && { answered: status }) }, evidence: "confirmed", tool: "bing_url_info", measuredAt: readAt, rawResponseId, confirmedBy: null }] : [];
@@ -93,7 +92,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   return {
     about,
     isZero: own.kind === "point_zero",
-    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0 } },
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access") } },
     proposals,
     now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };

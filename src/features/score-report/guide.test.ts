@@ -109,6 +109,13 @@ describe("[R.11] the sentence about what stops the website", () => {
     expect(pl[1]).toBe("Bez dostępu nie da się sprawdzić: Strona w Bing.");
     expect(en[0]).not.toMatch(/holds the website back|Start with/);
   });
+  it("[W4c] of a stage where nobody has looked yet says so, and asks for no access", () => {
+    const bing = stage(1, 2, { verdict: "partial", missing: [], unread: ["bing_current"] });
+    const [en, pl] = BOTH.map(({ t, format }) => [bottleneckText([bing, ...([2, 3, 4, 5] as const).map((one) => stage(one, 2))], t, format), stepOf(bing, false, t, format).reason]);
+    expect(en).toEqual([expect.stringMatching(/^Nothing wrong was seen at stage 1, .* not everything is checked yet: “The website in Bing”\. .*their API gives no titles/), "Not read: The website in Bing."]);
+    expect(pl[1]).toBe("Nie przeczytano: Strona w Bing.");
+    expect(en[0]).not.toMatch(/holds the website back|Start with|without access/);
+  });
   it("[E.1] a stage is won at three points and at no fewer", () => {
     const reasons = ([3, 2, 1, 0] as const).map((points) => stepOf(stage(3, points), false, BOTH[0].t, BOTH[0].format).reason);
     expect(reasons).toEqual(["Won.", ...Array(3).fill("Not in order yet: Titles of the pages.")]);

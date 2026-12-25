@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
+import { type BingCopies, bingCopies } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
-import { type BusinessType, OUTSIDE_KINDS, page, providerCall, siteLookalike, siteProbe, sourceDomain } from "@/platform/db/schema";
+import { type BusinessType, OUTSIDE_KINDS, page, providerCall, run, siteLookalike, siteProbe, sourceDomain } from "@/platform/db/schema";
 import type { Proof } from "../material";
 import type { PageFacts } from "../page-facts";
 import type { ProbeFacts } from "../probe";
@@ -27,6 +28,8 @@ export type Outside = {
   brandService: Part<Results>;
   site: Part<Results>;
   bing: Part<{ organic: Result[] }>;
+  /** What was known of the copies Bing holds when the run ended. Null: Bing was not connected. */
+  inBing: BingCopies | null;
   titles: Part<Titles>;
   cited: Part<CitedFacts>;
   /** Own pages that were visited, by the address that was asked for. */
@@ -63,6 +66,7 @@ export async function outsideOf(siteId: string, runId: string) {
   const facts = sql<Record<string, unknown>>`case when ${siteProbe.kind} = 'firm_page' then '{}'::jsonb else ${siteProbe.facts} end`;
   const rows = await db.select({ ...getTableColumns(siteProbe), facts }).from(siteProbe).where(and(eq(siteProbe.runId, runId), ne(siteProbe.kind, "firm_file"), inArray(siteProbe.kind, [...OUTSIDE_KINDS, "page"]))).orderBy(asc(siteProbe.at));
   if (rows.every(({ kind }) => kind === "page")) return null;
+  const [ended] = await db.select({ finishedAt: run.finishedAt }).from(run).where(eq(run.id, runId));
   const about = <T>(row: (typeof rows)[number] | undefined): Part<T> => (row ? { facts: row.problem ? null : (row.facts as T), isEmpty: (row.facts as { state?: string }).state === "empty", problem: row.problem, rawId: row.rawResponseId, at: row.at } : null);
   const part = <T>(kind: string, address: string) => about<T>(rows.find((row) => row.kind === kind && row.address === address));
   const each = (kind: string, start: string) => rows.filter((row) => row.kind === kind && row.address.startsWith(start)).map((row) => [row.address.slice(start.length), row] as const);
@@ -72,12 +76,14 @@ export async function outsideOf(siteId: string, runId: string) {
   const placed = rows.flatMap(({ facts }) => ["maps", "panel", "listings"].flatMap((key) => (facts[key] as { host: string | null }[] | null | undefined) ?? [])).flatMap(({ host }) => host ?? []);
   const hosts = [...new Set([...shown.map(({ host }) => host), ...placed])];
   const callIds = [...new Set(rows.flatMap(({ callId }) => callId ?? []))];
-  const [us, types, strangers, pages, calls] = await Promise.all([
+  const [us, types, strangers, pages, calls, inBing] = await Promise.all([
     usOf(siteId),
     hosts.length ? db.select({ host: sourceDomain.host, type: sourceDomain.type, typedBy: sourceDomain.typedBy }).from(sourceDomain).where(inArray(sourceDomain.host, hosts)) : [],
     db.select({ host: siteLookalike.value }).from(siteLookalike).where(and(eq(siteLookalike.siteId, siteId), eq(siteLookalike.kind, "host"))),
     db.select({ id: page.id, kind: page.kind }).from(page).where(eq(page.siteId, siteId)),
     callIds.length ? db.select({ id: providerCall.id, endpoint: providerCall.endpoint, parameters: providerCall.parameters }).from(providerCall).where(inArray(providerCall.id, callIds)) : [],
+    // A run that ended keeps its result, whatever Bing or a person says later.
+    bingCopies(siteId, ended?.finishedAt ?? new Date()),
   ]);
   const visits = rows.filter(({ kind, agent, address }) => agent === "browser" && (kind === "page" || (kind === "cited" && address !== "sitemap" && address !== "titles")));
   const askedOf = (row: (typeof rows)[number]) => (row.facts as Partial<ProbeFacts>).asked ?? row.address;
@@ -88,6 +94,7 @@ export async function outsideOf(siteId: string, runId: string) {
     brand, brandService,
     site: part("google", "site"),
     bing: part("google", "bing"),
+    inBing,
     titles: part("cited", "titles"),
     cited: part("cited", "sitemap"),
     visits: visits.map((row) => ({ url: askedOf(row), status: row.problem ? null : row.statusCode, moved: ((row.facts as Partial<ProbeFacts>).hops ?? []).length > 0, isStudied: row.kind === "page", rawId: row.rawResponseId })),
@@ -126,5 +133,6 @@ export async function outsideOf(siteId: string, runId: string) {
     const call = calls.find(({ id }) => id === row.callId);
     return [[row.rawResponseId, call ? { tool: call.endpoint, measuredAt: row.at, parameters: call.parameters ?? {} } : { tool: "read_website", measuredAt: row.at, parameters: { url: askedOf(row), status: row.statusCode, final: row.finalAddress, agent: row.agent } }]];
   }));
+  for (const { address, reading } of inBing ?? []) if (reading?.rawResponseId) proofs.set(reading.rawResponseId, { tool: "bing_url_info", measuredAt: reading.readAt, parameters: { url: new URL(address, us.site.displayUrl).href } });
   return { outside, proofs };
 }

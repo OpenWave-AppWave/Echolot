@@ -102,9 +102,9 @@ export function bottleneckText(stages: StagePoints[], t: T, format: Format): str
   const found = bottleneckOf(stages);
   if (found.state === "none") return t("score.none");
   if (found.state === "unknown") return t("score.unknown", { stages: format.list(found.unread.map((stage) => t(`score.stage.${stage}`))) });
-  const { stage, points, isWeakest, needsAccess, holdsLater, because } = found;
-  // Why it needs access is said where the check is explained.
-  if (needsAccess && because) return `${t("score.access", { stage, points, name: t(`score.stage.${stage}`), first: codeName(because, t) })} ${t(`audit.checks.${because}.what`)}`;
+  const { stage, points, isWeakest, needsAccess, isUnseen, holdsLater, because } = found;
+  // Why nobody saw it is said where the check is explained.
+  if (isUnseen && because) return `${t(needsAccess ? "score.access" : "score.unseen", { stage, points, name: t(`score.stage.${stage}`), first: codeName(because, t) })} ${t(`audit.checks.${because}.what`)}`;
   return [
     t(isWeakest ? "score.weakest" : "score.stops", { stage, points, name: t(`score.stage.${stage}`) }),
     !isWeakest && t(`score.matters.${stage}`),
@@ -114,7 +114,7 @@ export function bottleneckText(stages: StagePoints[], t: T, format: Format): str
 }
 export const stopOf = (stages: StagePoints[]) => {
   const found = bottleneckOf(stages);
-  return found.state === "known" && !found.isWeakest && !found.needsAccess ? `${found.stage}` : undefined;
+  return found.state === "known" && !found.isWeakest && !found.isUnseen ? `${found.stage}` : undefined;
 };
 
 /** One stage of the profile: its word, its points and what keeps it from more. */
@@ -125,7 +125,8 @@ export function stepOf({ stage, verdict, points, missing, unread }: StagePoints,
     : points === 3 ? t("score.won")
     : verdict === "needs_access" ? t("score.needsAccess", { list: names(unread) })
     : points === null ? (unread.length ? t("score.unread", { list: names(unread.slice(0, 3)) }) : t("score.unreadAll"))
-    : missing.some(Boolean) ? [t("score.open", { list: names(missing) }), unread.length > 0 && t("score.needsAccess", { list: names(unread) })].filter(Boolean).join(" ") : t("score.openPoints");
+    : missing.some(Boolean) ? [t("score.open", { list: names(missing) }), unread.length > 0 && t("score.unread", { list: names(unread) })].filter(Boolean).join(" ")
+    : unread.length ? t("score.unread", { list: names(unread) }) : t("score.openPoints");
   const about = { key: `${stage}`, name: t(`score.stage.${stage}`), reason, href: isLive || verdict === null ? undefined : EVIDENCE[stage] };
   return verdict === null ? { ...about, verdict } : { ...about, verdict: t(`audit.verdict.${verdict}`), tone: TONE[verdict], score: points === null ? undefined : { points, of: 3 } };
 }

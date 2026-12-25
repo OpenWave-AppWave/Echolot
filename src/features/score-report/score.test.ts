@@ -23,7 +23,7 @@ describe("[R.12] the score", () => {
 
 describe("[R.11] the bottleneck", () => {
   it("is the lowest stage, and of two equal ones the higher in the funnel", () => {
-    expect(bottleneckOf(stages(2, 1, 3, 1, 2))).toEqual({ state: "known", stage: 2, points: 1, isWeakest: false, needsAccess: false, holdsLater: false, because: "missing_2" });
+    expect(bottleneckOf(stages(2, 1, 3, 1, 2))).toEqual({ state: "known", stage: 2, points: 1, isWeakest: false, needsAccess: false, isUnseen: false, holdsLater: false, because: "missing_2" });
   });
   it("does not exist when every stage has its three points", () => expect(bottleneckOf(stages(3, 3, 3, 3, 3))).toEqual({ state: "none" }));
   it("is only the weakest when its own word is works", () => {

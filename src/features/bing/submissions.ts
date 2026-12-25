@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gt, inArray, isNotNull, max, min, notExists, notInArray, or, sql } from "drizzle-orm";
+import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
 import { bingSource, changeSubmission, type Channel, indexNow, page, rawResponse, run, runPlan, site, siteChange, sitemapAddress } from "@/platform/db/schema";
 import { BingError, MOST_AT_ONCE as MOST_FOR_BING, submitUrls } from "@/platform/providers/bing";
@@ -35,7 +36,7 @@ async function changedPages(siteId: string, channel: Channel, about: Setup): Pro
   const since = channel === "bing" ? about?.submitSince : about?.enabledAt;
   if (!since) return [];
   // The quota of Bing is small: it goes to the pages that sell.
-  const changed = await db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), channel === "bing" ? inArray(page.kind, ["offer", "pricing"]) : undefined)).groupBy(page.id);
+  const changed = await db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), channel === "bing" ? inArray(page.kind, [...OFFER_KINDS]) : undefined)).groupBy(page.id);
   const found = changed.map(({ pageId, address, covers }) => ({ url: new URL(address, about.displayUrl).href, pageId, covers: covers! })).filter(({ url }) => channel === "bing" || isOnHost(url, about));
   if (!found.length) return [];
   const told = await db.select({ url: changeSubmission.url, covers: max(changeSubmission.covers) }).from(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, channel), eq(changeSubmission.accepted, true), inArray(changeSubmission.url, found.map(({ url }) => url)))).groupBy(changeSubmission.url);

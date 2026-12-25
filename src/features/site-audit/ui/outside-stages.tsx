@@ -44,7 +44,7 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
   const linkOf = pageLink(outside.us.site, address, t);
   const measured = t("audit.measured", { when: format.dateTime(run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }), run: t(`runs.kinds.${run.kind}`) });
   const nameOf = (code: AnyCheck["code"] | null) => (code ? t(`audit.checks.${code}.name`) : "");
-  const missing = ({ code }: AnyCheck) => t(`audit.missing.${OPENED_BY[code as "links"] ?? "backlinks"}`);
+  const missing = ({ code, state }: AnyCheck) => (code === "bing_current" && state === "unknown") ? t("audit.missing.bing_title") : t(`audit.missing.${OPENED_BY[code as "links"] ?? "backlinks"}`);
   const check = [...index.checks, ...candidate.checks].find(({ code }) => code === shown.check);
   const places = placesOn(outside);
   const place = places.find(({ phrase }) => phrase === shown.phrase);
@@ -54,7 +54,7 @@ export async function OutsideStages({ id, search, typeControl }: { id: string; s
       <div className="grid min-w-0 gap-10" data-testid="index-stage">
         <Panel variant="plain" title={t("audit.index.title")} description={measured}>
           <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
-            <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t("audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
+            <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t(index.checks.some(({ code, state }) => code === index.first && state === "unknown") ? "audit.index.lead.unseen" : "audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
           </div>
         </Panel>
         <Checks checks={index.checks} id={id} list="index-checks" stage={t("audit.index.title")} all="index" isAll={shown.all === "index"} address={address} verdict={index.verdict} help={t("audit.outsideHelp")} t={t} />

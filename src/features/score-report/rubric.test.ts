@@ -22,6 +22,15 @@ describe("[W8a] stage 1", () => {
     expect(index("partial", { cited_gone: "wrong" }, "cited_gone")).toMatchObject({ points: 2, missing: ["cited_gone"], unread: ["bing_current"] });
   });
   it("3: current in both, and assistants cite today's pages", () => expect(index("needs_access", { bing_current: "good" })).toMatchObject({ points: 3, verdict: "works", missing: [] }));
+  it("[W4c] 2: nobody has compared the titles in Bing, or no assistant cites the website: no flaw, no third point, and no lost points either", () => {
+    expect(index("partial", { bing_current: "unknown" }, "bing_current")).toMatchObject({ points: 2, verdict: "partial", missing: [], unread: ["bing_current"] });
+    expect(index("partial", { bing_current: "good", cited_title_old: "unknown", cited_gone: "unknown" }, "cited_title_old")).toMatchObject({ points: 2, missing: [], unread: ["cited_title_old", "cited_gone"] });
+    // What only an access would show is named alone.
+    expect(index("needs_access", { cited_gone: "unknown" }, "bing_current")).toMatchObject({ points: 2, unread: ["bing_current"] });
+    expect(index("partial", { bing_current: "wrong" }, "bing_current")).toMatchObject({ points: 2, verdict: "partial", missing: ["bing_current"], unread: [] });
+    expect(index("works", { bing_current: "good" })).toMatchObject({ points: 3, verdict: "works" });
+    expect(index(null, { google_title_old: "unknown", bing_current: "unknown" })).toMatchObject({ points: null, unread: ["google_title_old", "bing_current"] });
+  });
   it("an old or gone page at an assistant takes the third point and not the second", () => {
     for (const code of ["cited_title_old", "cited_gone"]) expect(index("partial", { bing_current: "good", [code]: "wrong" }, code), code).toMatchObject({ points: 2, missing: [code] });
     expect(index("partial", { google_title_old: "wrong", cited_gone: "wrong" }, "google_title_old").points).toBe(1);

@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { isOwn } from "@/lib/own-address";
+import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
@@ -49,7 +50,9 @@ const readGoogle = ({ buyingPhrases }: Joined): StepDefinition => ({
       // Written down at once: after a restart, and when a phrase cannot be read, the choice is still known.
       await db.transaction(keep(context, { kind: "google", address: "chosen" }, null, { phrases }));
     }
-    return ["brand", "brand_service", "site", "bing", ...phrases.map((one) => `phrase ${one}`)];
+    // Bing itself says more, and costs nothing.
+    const isConnected = !!(await bingSourceOf(context.siteId))?.confirmedAt;
+    return ["brand", "brand_service", "site", ...(isConnected ? [] : ["bing"]), ...phrases.map((one) => `phrase ${one}`)];
   },
   async run(unit, context) {
     const { siteId, runStepId, signal } = context;

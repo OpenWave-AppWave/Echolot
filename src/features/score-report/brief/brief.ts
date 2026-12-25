@@ -202,17 +202,17 @@ function phases({ text, locale, data }: Context) {
 const antiPatterns = ({ text }: Context) => [`## 7. ${text.heading.antiPatterns}`, "", ...text.antiPatterns.map((one) => `- ${one}`)];
 
 function notChecked({ text, t, data, day }: Context) {
-  const { isScored, stages, gaps, checks, accesses, unread, apart, panels, byHand, isAsked } = data.gaps;
+  const { isScored, stages, gaps, checks, bing, accesses, unread, apart, panels, byHand, isAsked } = data.gaps;
   const parts: [string, string[]][] = [
     [t("report.unscored"), !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) }))],
     [t("report.gaps"), isAsked ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")]],
-    [t("report.unread"), checks.map((one) => codeName(one, t))],
+    [t("report.unread"), checks.map((one) => `${codeName(one, t)}${one === "bing_current" && bing ? `. ${t(`report.bing.${bing}`)}` : ""}`)],
     [t("report.notRead"), unread.map((key) => t("report.connectedUnread", { name: t(`report.access.${key}.name`) }))],
     [t("report.readApartTitle"), apart.map((key) => t("report.readApart", { name: t(`report.access.${key}.name`) }))],
     [t("report.panelsTitle"), panels.map((key) => `${t(`panels.settings.${key}.name`)}: ${t("report.panelShould", { what: t(`panels.settings.${key}.what`) })}`)],
     [t("report.byHandTitle"), byHand.map(({ setting, at }) => `${t(`panels.settings.${setting}.name`)}: ${t("report.byHand", { when: day(at) })}`)],
     [t("report.accessTitle"), accesses.map((key) => `${t(`report.access.${key}.name`)}: ${t(`report.access.${key}.what`)}`)],
-    [t("report.done.title"), data.done.map((one) => `${t(`report.done.item.${one.item}`)}: **${t(`report.done.state.${one.state}`)}**. ${t(`report.done.note.${one.note}`, one.values)} (${t(`report.done.asOf.${one.asOf}`, { when: day(one.at) })})`)],
+    [t("report.done.title"), data.done.map((one) => `${t(`report.done.item.${one.item}`)}: **${t(`report.done.state.${one.state}`)}**. ${t(`report.done.note.${one.note}`, one.values)}${one.also ? ` ${t(`report.done.note.${one.also}`)}` : ""} (${t(`report.done.asOf.${one.asOf}`, { when: day(one.at) })})`)],
   ];
   return [`## 8. ${text.heading.notChecked}`, "", text.notChecked, "", ...parts.filter(([, rows]) => rows.length).flatMap(([title, rows]) => [`### ${title}`, "", ...rows.map((row) => `- ${row}`), ""])];
 }

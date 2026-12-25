@@ -1,6 +1,7 @@
 import { leadsToUs, type Match, sameAddress, samePhone } from "@/lib/contacts";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { stands } from "@/lib/text";
+import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import type { BusinessType } from "@/platform/db/schema";
 import type { Check, StageVerdict } from "../checks";
 import type { CandidateCode, IndexCode, OutsideCode } from "../codes";
@@ -25,6 +26,16 @@ const collect = <Code extends OutsideCode>(): [Check<Code>[], Say<Code>] => {
 };
 const isOurPage = (m: Outside) => ({ url }: { url: string }) => isOwn(url, m.us.own);
 const ownIn = (m: Outside, got: Part<Results>) => got?.facts?.organic?.find(isOurPage(m)) ?? null;
+
+/** Good only when Bing shows today's title for every page that sells, which a person has to say: its API gives no title. */
+function bingCurrent({ inBing }: Outside, say: Say<IndexCode>) {
+  if (!inBing) return say("bing_current", "access", "strong");
+  const old = inBing.filter(({ state }) => state === "old");
+  const offers = inBing.filter(({ kind }) => (OFFER_KINDS as readonly (string | null)[]).includes(kind));
+  const state = old.length ? "wrong" : offers.length && offers.every((one) => one.state === "current") ? "good" : "unknown";
+  const differ = old.length ? old : inBing.filter((one) => one.state === "other");
+  say("bing_current", state, "strong", { routes: old.map(({ address }) => address), rawId: old.find(({ reading }) => reading?.rawResponseId)?.reading!.rawResponseId ?? null, details: state === "good" || !differ.length ? {} : { titles: differ.slice(0, SHOWN).map(({ said, today }) => `„${said}” → „${today}”`) } });
+}
 
 /** Stage 1. */
 export function indexChecks(m: Outside): Check<IndexCode>[] {
@@ -54,19 +65,23 @@ export function indexChecks(m: Outside): Check<IndexCode>[] {
 
   const count = m.site?.facts?.total ?? null;
   say("index_size", count === null ? "unknown" : "note", "cheap", { rawId: m.site?.rawId, details: count === null ? {} : { inGoogle: count, ...(cited && !cited.partly && { inSitemap: cited.total }) } });
-  say("bing_current", "access", "strong");
+  bingCurrent(m, say);
   const bing = m.bing?.facts;
-  say("bing_seen", bing ? "note" : "unknown", "cheap", { rawId: m.bing?.rawId, details: bing ? { inBing: Number(bing.organic.some(isOurPage(m))) } : {} });
+  // With the word of Bing itself nobody buys the reading of somebody else.
+  if (bing || !m.inBing) say("bing_seen", bing ? "note" : "unknown", "cheap", { rawId: m.bing?.rawId, details: bing ? { inBing: Number(bing.organic.some(isOurPage(m))) } : {} });
   return found;
 }
 
 export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdict; first: IndexCode | null } {
   const stateOf = (code: IndexCode) => checks.find((one) => one.code === code)?.state;
   if (stateOf("google_missing") === "wrong") return { verdict: "gap", first: "google_missing" };
-  const old = (["google_title_old", "cited_title_old", "cited_gone"] as const).find((code) => stateOf(code) === "wrong");
+  const old = (["google_title_old", "cited_title_old", "cited_gone", "bing_current"] as const).find((code) => stateOf(code) === "wrong");
   if (old) return { verdict: "partial", first: old };
   // Google holds today's website only when a title of today was seen there. The other engine stays unknown until it is connected.
-  return stateOf("google_missing") === "good" && stateOf("google_title_old") === "good" ? { verdict: "needs_access", first: "bing_current" } : { verdict: null, first: null };
+  if (stateOf("google_missing") !== "good" || stateOf("google_title_old") !== "good") return { verdict: null, first: null };
+  if (stateOf("bing_current") === "access") return { verdict: "needs_access", first: "bing_current" };
+  const unseen = (["bing_current", "cited_title_old", "cited_gone"] as const).find((code) => stateOf(code) === "unknown");
+  return unseen ? { verdict: "partial", first: unseen } : { verdict: "works", first: null };
 }
 
 /** Whether a place on the map or in the panel is ours, by what the live results tell of it. */

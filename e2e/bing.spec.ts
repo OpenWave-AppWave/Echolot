@@ -276,3 +276,125 @@ for (const locale of ["en-GB", "pl-PL"])
       // Nothing is sent now, so nothing offers to send.
       await expect(page.getByTestId("submit-indexnow").getByRole("button")).toHaveText([/Check the file again|Sprawdź plik ponownie/, /Switch off IndexNow|Wyłącz IndexNow/]);
     });
+
+/** The page as a look of today found it. */
+const readToday = (id: string, address: string, title: string) => sql(`with one as (insert into run (site_id, kind, status, finished_at) values ('${id}', 'drift', 'done', now()) returning id)
+  insert into site_probe (site_id, run_id, page_id, kind, address, agent, status_code, facts, at) select '${id}', one.id, page.id, 'page', page.address, 'browser', 200, jsonb_build_object('page', jsonb_build_object('title', '${title}', 'amounts', '[]'::jsonb)), now() from one, page where page.site_id = '${id}' and page.address = '${address}'`);
+const connectedInBing = (id: string, host: string) => sql(`insert into bing_source (site_id, site_url, sealed_key, confirmed_at) values ('${id}', 'https://${host}/', 'sealed', now() - interval '40 days');
+  insert into site_source (site_id, kind, state) values ('${id}', 'bing', 'connected') on conflict (site_id, kind) do update set state = 'connected';
+  insert into run_plan (site_id, kind, starts_at) values ('${id}', 'bing', now() + interval '1 day') on conflict (site_id, kind) do update set starts_at = excluded.starts_at`);
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const csv = (name: string, text: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+
+test("@screen:traffic [F8.4] [F8.G] a member copies the title from Bing for an offer page, by keyboard", async ({ page }) => {
+  await signIn(page, createMember("bingtitle"));
+  const host = newHost();
+  const id = approved(host);
+  studied(id, ["/", "/oferta"]);
+  connectedInBing(id, host);
+  readToday(id, "/oferta", "Naprawa ekspresów: cennik 2026");
+  await page.goto(`/sites/${id}/traffic`);
+  await page.waitForLoadState("networkidle");
+  const pages = page.getByTestId("bing-pages");
+  const field = pages.getByLabel("Title that Bing shows");
+  // The home page sells nothing by itself.
+  await expect(field).toHaveCount(1);
+  await expect(field).toHaveAccessibleName(`Title that Bing shows: https://${host}/oferta`);
+  await expect(pages).toContainText("nobody knows which one Bing holds");
+  await field.press("Enter");
+  await expect(field).toHaveAccessibleDescription(/Paste the title/);
+  await expect(field).toBeFocused();
+  await field.fill("Serwis kawowy Kraków");
+  await field.press("Enter");
+  await expect(pages).toContainText("Bing shows another title: “Serwis kawowy Kraków”.");
+  await field.fill("Naprawa ekspresów: cennik 2026");
+  await field.press("Enter");
+  await expect(pages).toContainText("Bing shows today’s title.");
+  await expect(field).toHaveCount(0);
+});
+
+test("@screen:traffic [F9.5] the files of Copilot citations: refused, imported, replaced, dropped, and with a period", async ({ page }) => {
+  await signIn(page, createMember("copilot"));
+  const host = newHost();
+  const id = approved(host);
+  await page.goto(`/sites/${id}/traffic`);
+  const panel = page.getByTestId("traffic-copilot");
+  const file = panel.getByLabel("Exported file (CSV)");
+  const submit = panel.getByRole("button", { name: "Import" });
+  await expect(panel.getByTestId("copilot-files")).toContainText("Citations by day: not imported yet");
+  await file.setInputFiles(csv("dni.csv", `Dzień;Cytowania\n${daysAgo(3)};4\n`));
+  await submit.press("Enter");
+  await expect(panel.getByRole("checkbox")).toBeFocused();
+  await expect(panel.getByRole("checkbox")).toHaveAccessibleDescription(/tick the box/);
+  await panel.getByRole("checkbox").press("Space");
+  await submit.press("Enter");
+  await expect(file).toHaveAccessibleDescription(/does not know these columns: Dzień, Cytowania\. Nothing was imported/);
+  await file.setInputFiles(csv("days.csv", `Date,Citations\n${daysAgo(5)},4\n${daysAgo(3)},6\n`));
+  await submit.press("Enter");
+  await expect(toast(page, "Imported. Days added: 2, changed: 0")).toBeVisible();
+  await expect(panel).toContainText("data for 2 of 28 days");
+  await expect(panel).toContainText("Days that the files do not hold");
+
+  // Dropped on the field, a newer file replaces the day it repeats.
+  await panel.getByRole("checkbox").check();
+  const data = await page.evaluateHandle((text) => {
+    const all = new DataTransfer();
+    all.items.add(new File([text], "days.csv", { type: "text/csv" }));
+    return all;
+  }, `Date,Citations\n${daysAgo(3)},9\n${daysAgo(2)},1\n`);
+  await file.dispatchEvent("drop", { dataTransfer: data });
+  await submit.press("Enter");
+  await expect(toast(page, "Imported. Days added: 1, changed: 1")).toBeVisible();
+  await expect(panel.getByRole("link", { name: /Citations in Copilot and Bing/ })).toBeVisible();
+  expect(sql(`select sum(citations) from copilot_row where site_id = '${id}'`)).toBe("14");
+
+  await panel.getByRole("checkbox").check();
+  await file.setInputFiles(csv("pages.csv", `Page,Citations\nhttps://${host}/oferta,12\n`));
+  await submit.press("Enter");
+  await expect(panel.getByText("does not say which days it covers")).toBeVisible();
+  await expect(panel.getByRole("checkbox")).toBeChecked();
+  // A question, not a mistake.
+  await expect(panel.getByLabel("First day")).toBeFocused();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+for (const locale of ["en-GB", "pl-PL"])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`@screen:traffic [F9.5] [F8.4] titles and Copilot citations pass axe and fit (${locale}, ${colorScheme})`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      const isPolish = locale === "pl-PL";
+      const member = createMember("copilotscreens");
+      await signIn(page, member);
+      const host = newHost();
+      const id = approved(host);
+      studied(id, ["/", "/oferta", "/cennik"]);
+      connectedInBing(id, host);
+      const look = async (state: string, query = "") => {
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`/sites/${id}/traffic${query}`);
+          await page.waitForLoadState("networkidle");
+          const at = `${state} at ${width} px`;
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+          expect(await page.locator("[data-slot=table-container]").evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), at).toBe(0);
+          expect(await wcagViolations(page), at).toEqual([]);
+          await page.screenshot({ path: `e2e/results/bing/${locale}-${colorScheme}-${width}-copilot-${state}.png`, fullPage: true });
+        }
+      };
+      await look("empty");
+      const imported = (report: string, from: number, to: number, at: number, rows: string) => sql(`with one as (insert into copilot_import (site_id, report, from_day, to_day, added, changed, at, by) select '${id}', '${report}', '${daysAgo(from)}', '${daysAgo(to)}', 3, 1, now() - interval '${at} days', id from "user" order by created_at desc limit 1 returning id) insert into copilot_row (site_id, import_id, day, key, citations, pages, share) select '${id}', one.id, x.* from one, (${rows}) x`);
+      imported("daily", 40, 16, 15, `select current_date - n, null::text, n * 7, n % 5, null::float8 from generate_series(16, 40) n where n <> 20`);
+      imported("queries", 60, 31, 30, `select null::date, 'naprawa ekspresu ciśnieniowego w bardzo długim zapytaniu ' || n, 900 / n, null::int, 12.5 from generate_series(1, 14) n`);
+      imported("queries", 30, 2, 1, `select null::date, 'naprawa ekspresu ciśnieniowego w bardzo długim zapytaniu ' || n, 1200 / n, null::int, 100.0 / n from generate_series(2, 15) n`);
+      imported("pages", 30, 2, 1, `select null::date, 'https://${host}/oferta/bardzo-dlugi-adres-podstrony-bez-przerw-' || n, 1200 / n, null::int, null::float8 from generate_series(1, 12) n`);
+      sql(`insert into bing_title (page_id, site_id, at, by, said, today) select page.id, '${id}', now(), (select id from "user" order by created_at desc limit 1), 'Zupełnie inny tytuł', 'Oferta' from page where site_id = '${id}' and address = '/oferta'`);
+      await look("full");
+      const panel = page.getByTestId("traffic-copilot");
+      await expect(panel.getByTestId("copilot-files")).toContainText(isPolish ? "Minęło ponad 14 dni. Zaimportuj nowy plik." : "That was more than 14 days ago. Import a new file.");
+      await expect(panel).toContainText(isPolish ? "Widoczne: 10 z 14." : "Shown 10 of 14.");
+      await expect(page.getByTestId("bing-pages")).toContainText(isPolish ? "Bing pokazuje inny tytuł: „Zupełnie inny tytuł”." : "Bing shows another title: “Zupełnie inny tytuł”.");
+      await look("sheet", "?figure=copilot_citations");
+      await expect(page.getByRole("dialog").getByRole("row")).toHaveCount(25);
+      await look("sheet-pages", "?figure=copilot_cited_pages");
+    });

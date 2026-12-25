@@ -31,7 +31,7 @@ type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | Citat
  * unnecessary stands here too: files for assistants, Markdown versions, lengths of titles.
  */
 export const NO_TASK = [
-  "real_bot_access", "cloudflare_training", "google_extended", "llms", "markdown", "index_size", "bing_current", "bing_seen",
+  "real_bot_access", "cloudflare_training", "google_extended", "llms", "markdown", "index_size", "bing_seen",
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
@@ -44,6 +44,7 @@ const TABLE: Record<TaskCode, Matter> = {
   cited_title_old: does("reindex", "page", 2, "s", "us", "technical", "F8", "next_measurement"),
   cited_gone: does("dead_address", "page", 2, "s", "developer", "technical", "F5", "page"),
   cited_unlisted: does("sitemap", "site", 2, "s", "developer", "technical", "F5", "sitemap"),
+  bing_current: does("reindex", "page", 2, "s", "us", "technical", "F8", "next_measurement"),
   bing_page_unknown: does("bing_page", "page", 2, "s", "us", "technical", "F8", "next_measurement"),
   bing_page_refused: does("bing_page", "page", 2, "s", "developer", "technical", "F8", "next_measurement"),
   // Stage 2

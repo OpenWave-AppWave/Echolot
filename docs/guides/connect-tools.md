@@ -97,6 +97,26 @@ When Bing has the website only under another address, for example without "www."
 address apart, so it is better to add there the address at which the website answers. "Disconnect" deletes the key and keeps
 what was read.
 
+**The titles in Bing.** The API of Bing gives no titles, so the first stage of the report has all its points only after somebody
+compares them:
+
+1. In Bing Webmaster Tools open URL Inspection and paste the address of an offer or pricing page.
+2. Copy the title that Bing shows.
+3. In Echolot open the traffic tab of the site, paste it under that page in the part "Bing" and press "Compare with the page".
+
+Do it before a measurement. A title counts for 90 days, or until the title of the page changes.
+
+### Citations in Copilot, optional
+
+This needs no key, only somebody who can open the website in Bing Webmaster Tools, set to English.
+
+1. There open AI Performance, choose the period and export the tables: days, grounding queries, pages.
+2. In Echolot open the traffic tab of the site and find "Copilot citations". Choose a file or drop it on the field, tick that it is
+   of this website and press "Import".
+3. The files of queries and pages do not say which days they are of. Give the period you chose in Bing and press "Import" again.
+
+Repeat it every two weeks. Days that came before are replaced, not counted twice.
+
 ### Telling Bing and IndexNow about changes, optional
 
 On the same page, under "Tell search engines about changes". Both are off until you switch them on. "Accepted" means that the
@@ -144,4 +164,6 @@ in its panel and press "Confirm". The date and your name are kept. The report li
 | "The website is in Bing but not verified yet" | Verify it in Bing Webmaster Tools and try again |
 | IndexNow: "the file does not open under this address" | Open the address yourself. It must show the key alone, without signing in or a redirect |
 | Bing "Needs attention" | The key was changed or removed in Bing. Copy the new one and paste it |
+| "Echolot has no good reading of this page" at a title from Bing | Reload and try again in a few minutes. If it repeats, check that the page opens |
+| "Echolot does not know these columns" | Set Bing Webmaster Tools to English and export again. If it repeats, report the names from the message |
 | Work with a tool is stopped | Settings, Tools says why. Remove the reason and press "Resume" |

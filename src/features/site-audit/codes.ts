@@ -21,7 +21,7 @@ export type CandidateCode = (typeof CANDIDATE_CODES)[number];
 export type OutsideCode = IndexCode | CandidateCode;
 /** Which access would answer what nobody outside can see. */
 export const OPENED_BY: Partial<Record<OutsideCode, "bing" | "backlinks">> = { bing_current: "bing", links: "backlinks" };
-export const OUTSIDE_SETTLED_BY: Partial<Record<OutsideCode, "google_maps" | "owner_says" | "whole_sitemap">> = { listing_missing: "google_maps", listing_twice: "google_maps", name_collision: "owner_says", profiles_unlisted: "owner_says", page_type_mismatch: "whole_sitemap" };
+export const OUTSIDE_SETTLED_BY: Partial<Record<OutsideCode, "google_maps" | "owner_says" | "whole_sitemap" | "bing_panel">> = { bing_current: "bing_panel", listing_missing: "google_maps", listing_twice: "google_maps", name_collision: "owner_says", profiles_unlisted: "owner_says", page_type_mismatch: "whole_sitemap" };
 
 /** Stage 4: whether a page can be understood by a machine and by a person with a screen reader. */
 export const UNDERSTANDING_CODES = [
