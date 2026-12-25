@@ -181,6 +181,8 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   const check = panel.getByRole("button", { name: "Check the file and switch on" });
   await check.press("Enter");
   await expect(panel.getByRole("alert")).toContainText("tick the box");
+  await expect(panel.getByRole("checkbox")).toBeFocused();
+  await expect(panel.getByRole("checkbox")).toHaveAccessibleDescription(/tick the box/);
   await panel.getByRole("checkbox").press("Space");
   await check.press("Enter");
   await expect(panel.getByRole("alert")).toContainText("the file does not open under this address");
@@ -247,6 +249,10 @@ for (const locale of ["en-GB", "pl-PL"])
         insert into change_submission (site_id, channel, url, covers, accepted, code, sent_at) values ('${id}', 'indexnow', 'https://${host}/', now(), true, 'indexnow_key_pending', '2026-12-19 08:00Z'), ('${id}', 'bing', 'https://${host}/cennik', now(), false, 'too_many', '2026-12-21 08:00Z')`);
       await look("on");
       await expect(page.getByTestId("submissions-last")).toContainText(/(?:and|i jeszcze) 1.?199/);
-      sql(`update indexnow set problem = 'indexnow_key_refused', sitemap_at = null where site_id = '${id}'`);
+      sql(`update indexnow set problem = 'indexnow_key_refused', sitemap_at = null where site_id = '${id}';
+        update site_source set state = 'needs_attention', last_error_code = 'bing_key_refused' where site_id = '${id}' and kind = 'bing'`);
       await look("stopped");
+      await expect(page.getByTestId("submit-bing")).toContainText(/Reason: Bing refused the key\.|Powód: Bing odrzucił klucz\./);
+      // Nothing is sent now, so nothing offers to send.
+      await expect(page.getByTestId("submit-indexnow").getByRole("button")).toHaveText([/Check the file again|Sprawdź plik ponownie/, /Switch off IndexNow|Wyłącz IndexNow/]);
     });

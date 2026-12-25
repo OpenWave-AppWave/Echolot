@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { FormMessage } from "@/components/form-message";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -48,11 +48,19 @@ export function IndexNowOn({ siteId }: { siteId: string }) {
   const toast = useToast();
   const [alone, setAlone] = useState(false);
   const [error, setError] = useState<string>();
+  const [isUnticked, setIsUnticked] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
   const submit = () =>
     startTransition(async () => {
       setError(undefined);
+      setIsUnticked(false);
       const result: Answer = await settle(switchOnAction)(siteId, alone);
-      if (!result.ok) return setError(said(result));
+      if (!result.ok) {
+        const lacksTick = result.error === "indexnow_alone";
+        setIsUnticked(lacksTick);
+        if (lacksTick) box.current?.focus();
+        return setError(said(result));
+      }
       toast({ title: t("submissions.done.on") });
     });
   return (
@@ -66,10 +74,10 @@ export function IndexNowOn({ siteId }: { siteId: string }) {
       }}
     >
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
-        <Checkbox className="mt-0.5" checked={alone} onChange={(event) => setAlone(event.target.checked)} />
+        <Checkbox ref={box} className="mt-0.5" aria-invalid={isUnticked || undefined} aria-describedby={isUnticked ? "indexnow-alone-error" : undefined} checked={alone} onChange={(event) => setAlone(event.target.checked)} />
         <span className="min-w-0">{t("submissions.indexnow.alone")}</span>
       </label>
-      <FormMessage error={error} />
+      <div id="indexnow-alone-error" className="empty:hidden"><FormMessage error={error} /></div>
       <div>
         <Button type="submit" variant="secondary" pending={pending} pendingLabel={t("bing.checking")}>{t("submissions.do.on")}</Button>
       </div>

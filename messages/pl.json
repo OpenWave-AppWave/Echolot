@@ -4034,7 +4034,7 @@
     "askAdmin": "Klucz może wkleić tylko administrator. Poproś go o to albo o link dla właściciela strony.",
     "steps": "W <link>Bing Webmaster Tools</link> otwórz Ustawienia, Dostęp do interfejsu API i skopiuj klucz. Klucz otwiera wszystkie strony tego konta, a Echolot czyta tylko tę jedną.",
     "import": "Strony nie ma jeszcze w Bing? Import z Google Search Console zajmuje tam minutę.",
-    "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko dla tej strony: do odczytu jej danych, a jeśli włączy to administrator Echolot, także do zgłaszania Bing jej zmienionych podstron.",
+    "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko dla tej strony: do odczytu jej danych, a jeśli włączy to administrator Echolot, także do zgłaszania w Bing jej zmienionych podstron.",
     "key": "Klucz API z Bing",
     "keyHelp": "Najpierw sprawdzamy go w Bing, potem zapisujemy zaszyfrowany. Nigdy więcej go nie pokażemy.",
     "check": "Sprawdź i połącz",
@@ -4113,7 +4113,7 @@
   },
   "submissions": {
     "title": "Zgłaszanie zmian wyszukiwarkom",
-    "about": "Opcjonalnie. Echolot niczego na stronie nie zmienia: mówi tylko, które adresy się zmieniły.",
+    "about": "Opcjonalnie. Echolot niczego na stronie nie zmienia, przekazuje tylko, które adresy się zmieniły.",
     "on": "Włączone",
     "off": "Wyłączone",
     "waiting": "Zmienione adresy, które czekają na wysłanie: {count, number}.",
@@ -4125,18 +4125,19 @@
     "keyPending": "przyjęte, klucz jest jeszcze sprawdzany",
     "refused": "nieprzyjęte. Powód: {reason}.",
     "bing": {
-      "about": "Gdy zmieni się podstrona z ofertą lub cennikiem, Echolot wysyła jej adres do Bing, w limicie, który ustala Bing. Co się nie zmieści, czeka na kolejny dzień. Używamy klucza połączonego konta.",
+      "about": "Gdy zmieni się podstrona z ofertą lub cennikiem, Echolot wysyła jej adres do Bing, w ramach dziennego i miesięcznego limitu Bing. Co się w nim nie zmieści, czeka na kolejny dzień. Używamy klucza połączonego konta.",
       "connectFirst": "Najpierw połącz Bing Webmaster Tools.",
-      "askAdmin": "Może to przełączyć tylko administrator."
+      "stopped": "Do Bing nic teraz nie wysyłamy. Powód: {reason}. Wysyłanie ruszy samo, gdy administrator wklei nowy klucz.",
+      "askAdmin": "Włączyć i wyłączyć to może tylko administrator."
     },
     "indexnow": {
-      "about": "IndexNow przekazuje zmienione adresy do Bing i innych wyszukiwarek, ale nie do Google. Wymaga pliku z kluczem na stronie, a konta nie potrzebuje.",
+      "about": "IndexNow przekazuje zmienione adresy do Bing i innych wyszukiwarek, ale nie do Google. Nie trzeba zakładać konta, wystarczy plik z kluczem na stronie.",
       "steps": "Umieść plik tekstowy w głównym katalogu strony albo wyślij te trzy wiersze osobie, która ją prowadzi. Dopóki Echolot nie znajdzie pliku, niczego nie wysyła.",
       "name": "Nazwa pliku",
       "content": "Treść pliku",
       "address": "Adres, pod którym ma się otwierać",
       "alone": "Żadna wtyczka, skrypt wdrożenia ani CDN nie zgłasza już zmian tej strony do IndexNow. Dwa źródła zgłaszałyby wszystko podwójnie.",
-      "notFound": "W IndexNow nic się nie zmieniło: {reason}. Popraw to i sprawdź ponownie.",
+      "notFound": "Plik nie przeszedł sprawdzenia: {reason}. Popraw to i sprawdź ponownie.",
       "stopped": "Nic teraz nie wysyłamy. Powód: {reason}. Plik:",
       "checked": "Plik z kluczem był w porządku {when}: {file}",
       "sitemap": "Raz dziennie szukamy nowych adresów w mapie strony. Ostatni odczyt: {when}.",
@@ -4157,7 +4158,7 @@
       "key": "Klucz jest gotowy",
       "on": "IndexNow jest włączony",
       "again": "Plik jest w porządku",
-      "all": "Podstrony z mapy wyślemy w ciągu kilku minut",
+      "all": "Podstrony z mapy wyślemy przy najbliższym zgłoszeniu",
       "off": "IndexNow jest wyłączony"
     }
   },

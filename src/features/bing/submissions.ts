@@ -146,11 +146,11 @@ const SHOWN = 8;
 export async function submissionsOf(siteId: string) {
   const [source, [connection], [setup], waitingBing, waitingIndexNow, last] = await Promise.all([
     bingSourceOf(siteId),
-    db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))),
+    db.select({ state: siteSource.state, code: siteSource.lastErrorCode }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))),
     db.select({ setup: indexNow, displayUrl: site.displayUrl }).from(indexNow).innerJoin(site, eq(site.id, indexNow.siteId)).where(eq(indexNow.siteId, siteId)),
     waitingFor(siteId, "bing"),
     waitingFor(siteId, "indexnow"),
     db.select({ channel: changeSubmission.channel, accepted: changeSubmission.accepted, code: changeSubmission.code, sentAt: changeSubmission.sentAt, url: min(changeSubmission.url), addresses: count() }).from(changeSubmission).where(eq(changeSubmission.siteId, siteId)).groupBy(changeSubmission.channel, changeSubmission.accepted, changeSubmission.code, changeSubmission.sentAt).orderBy(desc(changeSubmission.sentAt)).limit(SHOWN),
   ]);
-  return { source, isConnected: connection?.state === "connected", indexNow: setup ? { ...setup.setup, file: fileOf(setup.displayUrl, setup.setup.key) } : null, waiting: { bing: waitingBing.length, indexnow: waitingIndexNow.length }, last };
+  return { source, connection, indexNow: setup ? { ...setup.setup, file: fileOf(setup.displayUrl, setup.setup.key) } : null, waiting: { bing: waitingBing.length, indexnow: waitingIndexNow.length }, last };
 }

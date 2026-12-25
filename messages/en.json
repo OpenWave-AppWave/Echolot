@@ -4125,9 +4125,10 @@
     "keyPending": "accepted, the key is still being checked",
     "refused": "not accepted. Reason: {reason}.",
     "bing": {
-      "about": "After a change of an offer or pricing page Echolot sends its address to Bing, within the quota that Bing sets. What does not fit waits for the next day. It uses the key of the connected account.",
+      "about": "After a change of an offer or pricing page Echolot sends its address to Bing, within the daily and monthly quota of Bing. What does not fit waits for the next day. It uses the key of the connected account.",
       "connectFirst": "Connect Bing Webmaster Tools first.",
-      "askAdmin": "Only an admin can switch this."
+      "stopped": "Nothing is being sent to Bing. Reason: {reason}. Sending goes on by itself after an admin pastes a new key.",
+      "askAdmin": "Only an admin can switch this on or off."
     },
     "indexnow": {
       "about": "IndexNow passes changed addresses on to Bing and other search engines, but not to Google. It needs a file with a key on the website and no account.",
@@ -4136,7 +4137,7 @@
       "content": "Content of the file",
       "address": "Address at which it has to open",
       "alone": "No plugin, deploy script or CDN sends changes of this website to IndexNow already. Two senders would report everything twice.",
-      "notFound": "IndexNow stays as it was: {reason}. Correct it and check again.",
+      "notFound": "The file did not pass the check: {reason}. Correct it and check again.",
       "stopped": "Nothing is being sent. Reason: {reason}. File:",
       "checked": "The key file was in order on {when}: {file}",
       "sitemap": "New addresses are looked for in the sitemap once a day. Last read on {when}.",
@@ -4157,7 +4158,7 @@
       "key": "The key is ready",
       "on": "IndexNow is on",
       "again": "The file is in order",
-      "all": "The pages of the sitemap will be sent in a few minutes",
+      "all": "The pages of the sitemap go with the next submission",
       "off": "IndexNow is off"
     }
   },
