@@ -395,8 +395,9 @@ taken: the screen says that, and the address is sent again. The answer to every 
 
 An answer under the borrowed name of a bot proves nothing; a log of the website's server does. A member gives the log as a file.
 The browser reads it and sends only lines of bots; the server checks them again. A line of a person is never sent or stored.
-An app of the website can also report bots by itself, with a token that an admin made; its lines go through the same rules. The card
-shows when its last signal and its last line of a bot came, or "no data".
+The server or an app of the website can also report bots by itself, with a token that an admin made; the lines go through the same
+rules, and those of people are dropped before they are sent. The card shows when the last signal and the last line of a bot came, and
+for a server when its log was written last and how much of it waits, or "no data".
 
 **Which lines.** Those whose user agent names one of the bots below, followed by a slash. Two bots also write their names in another
 way, and it counts: `Bytespider;` and `DuckDuckBot-Https/`. The time is stored in UTC and the address without its query, except

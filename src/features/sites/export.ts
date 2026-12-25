@@ -91,7 +91,7 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   yield `,"bingSources":${JSON.stringify(bing ? [bing] : [])}`;
   const link = { id: connectLink.id, siteId: connectLink.siteId, createdBy: connectLink.createdBy, createdAt: connectLink.createdAt, expiresAt: connectLink.expiresAt, usedAt: connectLink.usedAt, revokedAt: connectLink.revokedAt };
   yield `,"connectLinks":${JSON.stringify(await db.select(link).from(connectLink).where(eq(connectLink.siteId, id)))}`;
-  const sender = { siteId: logSource.siteId, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt };
+  const sender = { siteId: logSource.siteId, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt, writtenAt: logSource.writtenAt, backlogBytes: logSource.backlogBytes };
   yield `,"logSources":${JSON.stringify(await db.select(sender).from(logSource).where(eq(logSource.siteId, id)))}`;
   // Months of search rows are too many to hold at once: one day at a time.
   for (const [name, table, kind] of [["searchRows", searchRow, "gsc"], ["analyticsRows", analyticsRow, "ga4"]] as const) {

@@ -1,7 +1,7 @@
 # The address that takes logs
 
 `POST <address of Echolot>/api/ingest/logs` takes lines of an access log from a server or an app, so that nobody has to give files.
-The code that Echolot shows on the card "Server logs" uses it; you can also write a sender of your own.
+The script and the code that Echolot shows on the card "Server logs" use it; you can also write a sender of your own.
 
 ## The token
 
@@ -17,6 +17,7 @@ Keep it in an environment variable or in a file that only the sender can read, n
 |---|---|
 | `Authorization` | `Bearer <token>` |
 | `Content-Type` | `text/plain`. Never `application/x-www-form-urlencoded`, which `curl` sets by itself: such a body is cut off at 16 KB |
+| `X-Log-Age`, `X-Log-Backlog` | Optional, together: how many seconds ago the log was written last, and how many bytes of it wait to be sent. Without a log write `unknown` as the age. The card shows both |
 | Body | Lines, each ended with a line feed, in UTF-8. As they are or packed with gzip, which is known by its first bytes |
 
 An **empty body** is a sign of life: it says that the sender works although no bot came. Send one every few minutes.
@@ -36,6 +37,12 @@ It has a tab between the parts, `-` for what is not known and the time as in `20
 
 **Send only lines of bots.** Echolot drops every other line on arrival and never stores it, but a line of a person should not leave
 the server at all. The list of bots is in [methodology.md](../methodology.md#visits-of-bots-from-the-logs-of-the-server).
+
+## The script for a server
+
+`GET <address of Echolot>/api/ingest/install.sh` gives the script that reads a log on a server. It is plain text, the same for
+everybody and without any token, so it can be read before it is run: see
+[the guide](../guides/server-logs.md#3-or-let-the-server-send-them-by-itself).
 
 ## Answers
 

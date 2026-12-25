@@ -38,7 +38,7 @@ it("refuses signed-out requests except the public pages, and tells the page wher
   expect(proxy(request("/api/anything", {})).status).toBe(401);
   expect(proxy(request("/settings/team?a=1", {})).headers.get("location")).toBe("http://localhost:3004/sign-in?next=%2Fsettings%2Fteam%3Fa%3D1");
   expect(proxy(request("/", {})).headers.get("location")).toBe("http://localhost:3004/sign-in");
-  for (const path of ["/sign-in", "/forgot-password", "/reset-password/abc", "/invite/abc", "/connect/abc", "/api/health", "/api/google/callback"]) expect(proxy(request(path, {})).headers.get("location"), path).toBeNull();
+  for (const path of ["/sign-in", "/forgot-password", "/reset-password/abc", "/invite/abc", "/connect/abc", "/api/health", "/api/ingest/install.sh", "/api/google/callback"]) expect(proxy(request(path, {})).headers.get("location"), path).toBeNull();
   for (const path of ["/new-password", "/invite", "/invite/abc/x", "/connect", "/connect/abc/x", "/sign-in/x"]) expect(proxy(request(path, {})).status, path).toBe(307);
   expect(proxy(request("/settings?x=1", { ...SESSION, "x-pathname": "//evil.example" })).headers.get("x-middleware-request-x-pathname")).toBe("/settings?x=1");
 });

@@ -1,7 +1,9 @@
 # Add the logs of the website's server
 
 The access log of the server is the only proof that a bot really fetched a page. This guide says where to find the log and how to
-give it to Echolot. It is optional. An app in Next.js or Node.js can also [report bots by itself](#3-or-let-the-app-report-bots-by-itself).
+give it to Echolot. It is optional. Your own server can also
+[send new visits of bots by itself](#3-or-let-the-server-send-them-by-itself), and so can
+[an app in Next.js or Node.js](#4-or-let-the-app-report-bots-by-itself).
 
 You need the **access log**, not the error log, and it has to hold the name of the browser (User-Agent). Old files are worth
 adding too: they show the time before you changed anything.
@@ -94,15 +96,69 @@ repeats a part of an older one.
 
 The result is on the traffic tab, under "Bots on the website", and in the sheet of each page.
 
-## 3. Or let the app report bots by itself
+## 3. Or let the server send them by itself
+
+For a server of your own with nginx, Apache, Caddy or Traefik (also in Coolify) that runs systemd and lets you log in as an
+administrator. A script reads the access log every minute and sends the new lines of bots. An admin of Echolot does this once:
+
+1. On the page with the connections find "Without files: the server or the app reports bots by itself", choose "My own server" and
+   press "Make a token". Copy the token: it is shown once.
+2. Log in to the server and run the three commands from the card. The first one downloads the script, the second one shows it and
+   the third one starts it:
+
+   ```
+   curl -fsS -o echolot-logs.sh https://echolot.example.com/api/ingest/install.sh
+   less echolot-logs.sh
+   sudo sh echolot-logs.sh install example.com
+   ```
+3. The script lists the access logs it found. Choose the one with the visits of this website, or type the path of another. When the
+   lines do not name a website, it asks whether the log holds visits of this one only. Say no when it is shared, and put the name in
+   front of each line first, as in "Several websites on one server".
+4. When there are older parts of the log (`access.log.1`, `access.log.2.gz`), it offers to send the visits of bots from them once.
+   Say no when the app of the website already reported visits of that time: they would count twice. Only plain and `.gz` parts
+   are read.
+5. It shows everything it will add and asks. Only then it asks for the token. Paste it there, never into a command.
+
+**What it changes.** It adds the folder `/var/lib/echolot-logs/example.com` and two files in `/etc/systemd/system`, and nothing else.
+It does not touch the web server, its settings or the log. When a log is missing, or does not hold the User-Agent, it says how to
+switch it on and stops. When anything fails on the way, it puts everything back.
+
+**What leaves the server.** Only lines in which a bot from the list gives its name in the User-Agent, whole, over the address of
+your Echolot, and with them how long ago the log was written and how much of it is waiting. Lines of people and, when the log
+names websites, of other websites stay. Before each run the script tries its filter on lines with a known answer; when the
+filter fails, nothing is sent. In a log that names websites, a line without a name stays too. The script reads only the folder in
+which the chosen log really lies: a link that leads elsewhere is not followed.
+
+**When something breaks off.** The script remembers its place in the log. It goes on after a restart, after Echolot was away and after
+the log was rotated, as long as the older part is still next to it. A run reads at most 90 MB, in parts of 3 MB, so a long log takes
+some minutes. Lines of a log that is deleted before the next run are lost.
+
+**Several websites on one server.** Run it once for each, with its own name and token. **When Echolot adds a bot to its list** or you
+have a new token, download the script and run it again: it goes on from the same place.
+
+**To remove it** run the command below, then withdraw the token on the card. It deletes all that was added.
+
+```
+sudo sh /var/lib/echolot-logs/example.com/echolot-logs.sh uninstall example.com
+```
+
+The token is in a file that only root can read. What the script says is in `journalctl -u echolot-logs-example.com.service`.
+
+A log inside a container has to be written to a folder that is mounted from the server; what a container only prints is not read.
+Behind Cloudflare or another proxy the log has to hold the real address: see point 1.
+
+The card shows four facts: the last signal of the script, the last line of a bot, when the log was written last, and how much of it was
+not sent yet. A signal that keeps coming while the log was not written for long means that the web server writes somewhere else.
+
+## 4. Or let the app report bots by itself
 
 For a website written in Next.js, or running on a Node.js server of its own. It also works on hosting that gives no logs. An admin
 does this once:
 
-1. On the page with the connections find "Without files: the app reports bots by itself" and press "Make a token". Copy the token:
-   it is shown once.
+1. On the page with the connections find "Without files: the server or the app reports bots by itself", choose where the
+   website runs and press "Make a token". Copy the token: it is shown once.
 2. Save it in the app as the environment variable `ECHOLOT_LOG_TOKEN`.
-3. Choose where the website runs and copy the code.
+3. Copy the code.
    - **Next.js 16:** save it as `proxy.ts` next to the `app` folder. If you have a `proxy.ts`, keep it and call
      `reportVisit(request, event)` first in it; its `matcher` decides which visits are seen. In Next.js 15 and older the file is
      `middleware.ts` and the function `middleware`.
@@ -144,5 +200,8 @@ What to know about these numbers:
 | Lines in which the "log names no website" | They were counted as this website's. If the server has several, see "Several websites on one server" |
 | "Lines with a date in the future" | The clock of the server is wrong |
 | "Last signal" stays at "no data" | The app does not see the variable `ECHOLOT_LOG_TOKEN`, was not deployed, cannot reach Echolot, or has an old token |
-| There is a signal, but "Last line of a bot" stays at "no data" | No bot came yet, or the app gets another host than the website's: see `Host` in point 3 |
+| There is a signal, but "Last line of a bot" stays at "no data" | No bot came yet, or the app gets another host than the website's: see `Host` in point 4 |
+| The script says "The format of this log is not known" | Choose the access log, not the error log. Other formats than combined and the JSON of Caddy and Traefik are not read |
+| The script says "Echolot does not know this token" | A newer token was made or it was withdrawn. Make a new one and run the script again |
+| "The log was written last" is long ago | The web server writes to another file. Run the script again and choose that one |
 | "Echolot is busy" | On a new instance the worker first reads the lists of bot addresses. Try again in a few minutes |

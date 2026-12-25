@@ -75,6 +75,9 @@ export const logSource = pgTable(
     heartbeatAt: instant("heartbeat_at"),
     /** The last time a line of a bot came with it. */
     lineAt: instant("line_at"),
+    /** What the sender on a server says of the log it reads: when it was written last, and how much of it was not sent yet. Null: it did not say, or the log is gone. */
+    writtenAt: instant("written_at"),
+    backlogBytes: bigint("backlog_bytes", { mode: "number" }),
   },
   (table) => [check("log_source_kind_check", sql`${table.kind} in (${oneOf(LIVE_SOURCES)})`)],
 );

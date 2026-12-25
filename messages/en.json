@@ -4629,18 +4629,18 @@
       "unanswered": "answer not known: {count, number}"
     },
     "live": {
-      "title": "Without files: the app reports bots by itself",
-      "about": "For a website written in Next.js or running on a Node.js server of its own. A short piece of code in the app reports only visits of bots; visits of people are never sent. The numbers are “at least”: the app does not see a page served from the cache of a CDN.",
+      "title": "Without files: the server or the app reports bots by itself",
+      "about": "Only visits of bots are sent; visits of people never are. The numbers are “at least”: neither the server nor the app sees a page served from the cache of a CDN.",
       "heartbeat": "Last signal",
       "line": "Last line of a bot",
-      "forAdmin": "An admin makes the token for this code.",
+      "forAdmin": "An admin makes the token for this.",
       "make": "Make a token",
       "another": "Make a new token",
       "anotherTitle": "Make a new token?",
-      "anotherBody": "The token used until now stops working at once. The app reports bots again only when you give it the new one.",
+      "anotherBody": "The token used until now stops working at once. The server or the app reports bots again only when you give it the new one.",
       "revoke": "Withdraw the token",
       "revokeTitle": "Withdraw the token?",
-      "revokeBody": "The app will report no more visits. What is already collected stays.",
+      "revokeBody": "No more visits will be reported. What is already collected stays. A script on the server has to be removed there: the guide says how.",
       "revoked": "The token was withdrawn",
       "token": "Token",
       "once": "Copy it now: it is shown only once. Save it in the app as the environment variable {name}, not in the code.",
@@ -4651,7 +4651,18 @@
       "nodeCode": "File echolot-logs.mjs",
       "nextHelp": "Save it next to the app folder (in src, if you use it). You have a proxy.ts already? Keep yours and call reportVisit first in it. Next.js does not know the answer of the server at this point, so these visits count only as requests and not as opened pages.",
       "nodeHelp": "Save it in the app and call reportBots(server) once the server is started. The first signal comes at once.",
-      "copyCode": "Copy the code"
+      "copyCode": "Copy the code",
+      "written": "The log was written last",
+      "backlog": "Of the log not sent yet",
+      "server": "My own server",
+      "serverAbout": "For nginx, Apache, Caddy and Traefik, also in Coolify, on a server with systemd that you can log in to. A script reads the access log every minute. Before it changes anything it shows what, and asks.",
+      "readScript": "Read the script",
+      "forServer": "The present token is for the server. Making one for the app ends it.",
+      "forApp": "The present token is for the app. Making one for the server ends it.",
+      "serverCode": "Commands for the server",
+      "serverHelp": "The second one shows the script, so that you can read it first. The third one asks for the token: never put it in a command.",
+      "onceServer": "Copy it now: it is shown only once. The script asks for it. Do not type it into a command.",
+      "copyCommands": "Copy the commands"
     }
   },
   "ownerLink": {

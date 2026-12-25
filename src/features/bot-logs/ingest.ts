@@ -22,7 +22,7 @@ export const makeToken = (siteId: string, kind: LiveSource, by: SignedIn): Promi
     const [found] = await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("no key update");
     if (!found) return { ok: false, error: "site_gone" };
     const { token, tokenHash } = createInviteToken();
-    const values = { kind, tokenHash, heartbeatAt: null, lineAt: null };
+    const values = { kind, tokenHash, heartbeatAt: null, lineAt: null, writtenAt: null, backlogBytes: null };
     await tx.insert(logSource).values({ siteId, ...values }).onConflictDoUpdate({ target: logSource.siteId, set: values });
     return { ok: true, token };
   });
@@ -43,11 +43,14 @@ export async function sourceOf(authorization: string | null): Promise<Sender | n
   return found ?? null;
 }
 
+/** How the log is that the sender reads. */
+export type LogState = { writtenAt: Date | null; backlogBytes: number };
+
 /**
  * Takes one batch: lines, also as gzip, or nothing at all, which only says that the sender works. A batch may come again:
- * a line is stored once. "ended": the token stopped working meanwhile. "unreadable": no line could be read.
+ * a line is stored once. "ended": the token stopped working meanwhile. "unreadable": no line could be read. `log`: only when the sender says it.
  */
-export async function takeBatch({ siteId, kind, tokenHash }: Sender, body: Buffer, now = new Date()): Promise<"taken" | "ended" | "too_large" | "unreadable" | "no_lists"> {
+export async function takeBatch({ siteId, kind, tokenHash }: Sender, body: Buffer, now = new Date(), log?: LogState): Promise<"taken" | "ended" | "too_large" | "unreadable" | "no_lists"> {
   let text = body;
   if (body[0] === 0x1f && body[1] === 0x8b)
     try {
@@ -60,7 +63,7 @@ export async function takeBatch({ siteId, kind, tokenHash }: Sender, body: Buffe
   const lines = parts.flatMap((one) => one.trim() || []);
   if (parts.length > MOST_IN_BATCH + 1 || lines.length > MOST_IN_BATCH) return "too_large";
   const holds = await db.transaction(async (tx) => {
-    const found = await tx.update(logSource).set({ heartbeatAt: now }).where(eq(logSource.tokenHash, tokenHash)).returning({ siteId: logSource.siteId });
+    const found = await tx.update(logSource).set({ heartbeatAt: now, ...log }).where(eq(logSource.tokenHash, tokenHash)).returning({ siteId: logSource.siteId });
     if (found.length) await tx.insert(logAlive).values({ siteId, hour: new Date(Math.floor(now.getTime() / HOUR) * HOUR) }).onConflictDoNothing();
     return found.length > 0;
   });

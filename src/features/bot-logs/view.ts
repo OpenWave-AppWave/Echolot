@@ -52,7 +52,7 @@ export async function logsOf(siteId: string) {
 }
 
 /** What sends lines of this site by itself, without its token. Null: nothing may. */
-export const liveSource = async (siteId: string) => (await db.select({ heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt }).from(logSource).where(eq(logSource.siteId, siteId)))[0] ?? null;
+export const liveSource = async (siteId: string) => (await db.select({ kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt, writtenAt: logSource.writtenAt, backlogBytes: logSource.backlogBytes }).from(logSource).where(eq(logSource.siteId, siteId)))[0] ?? null;
 
 /** Lists that nobody could read for a week or ever: their bots cannot be confirmed now. */
 async function listsOf(now: Date) {
