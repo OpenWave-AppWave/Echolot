@@ -12,7 +12,7 @@ porównywany.
 ## Stan projektu
 
 Wczesny etap prac. Aplikacja czyta stronę, prowadzi rejestr faktów o firmie, układa pytania klientów, zadaje je
-asystentom AI, zachowuje każdą odpowiedź i pokazuje, kto jest polecany i które fakty się nie zgadzają. Sprawdza też, czy boty asystentów mogą przeczytać stronę, czy wyszukiwarki znają jej aktualną wersję, czy firmę widać tam, gdzie szukają klienci, i czy podstrony dają powód, żeby je cytować. Łączy też Search Console i Google Analytics strony, tylko do odczytu, i pozwala wybrać usługi i codziennie czyta ich dane: czego ludzie szukają, które podstrony Google ma w indeksie, ile wejść przychodzi od asystentów AI i ile z nich kończy się zapytaniem. Audyt zero, mierzony raz, kończy się wynikiem od 0 do 100, wskazaniem etapu, który zatrzymuje, najwyżej trzema rzeczami do zrobienia teraz i raportem do wydruku albo zapisania jako PDF. Nie porównuje jeszcze pomiarów w czasie, więc nie ma po co uruchamiać jej na produkcji. Zmiany są na [stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
+asystentom AI, zachowuje każdą odpowiedź i pokazuje, kto jest polecany i które fakty się nie zgadzają. Sprawdza też, czy boty asystentów mogą przeczytać stronę, czy wyszukiwarki znają jej aktualną wersję, czy firmę widać tam, gdzie szukają klienci, i czy podstrony dają powód, żeby je cytować. Łączy też Search Console i Google Analytics strony, tylko do odczytu, i pozwala wybrać usługi albo wysłać właścicielowi strony jednorazowy link, i codziennie czyta ich dane: czego ludzie szukają, które podstrony Google ma w indeksie, ile wejść przychodzi od asystentów AI i ile z nich kończy się zapytaniem. Audyt zero, mierzony raz, kończy się wynikiem od 0 do 100, wskazaniem etapu, który zatrzymuje, najwyżej trzema rzeczami do zrobienia teraz i raportem do wydruku albo zapisania jako PDF. Nie porównuje jeszcze pomiarów w czasie, więc nie ma po co uruchamiać jej na produkcji. Zmiany są na [stronie wydań](https://github.com/OpenWave-AppWave/Echolot/releases). Ten plik opisuje tylko to, co już działa.
 
 ## Uruchomienie lokalne
 
@@ -25,7 +25,7 @@ Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
 4. Otwórz <http://localhost:3004> i zaloguj się. Podłącz DataForSEO i OpenRouter, a potem dodaj stronę: Echolot
    ją przeczyta, zaproponuje profil firmy do poprawienia, pozwoli połączyć dane strony z Google albo to pominąć, oraz wypisze fakty i sprzeczności. Potem zaproponuje od 15 do 20 pytań do zatwierdzenia. Przycisk „Zatwierdź i zacznij audyt zero” mierzy punkt wyjścia.
 
-Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md), polecenia:
+Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md) i [docs/guides/connect-tools.md](docs/guides/connect-tools.md) (po angielsku), polecenia:
 [docs/reference/cli.md](docs/reference/cli.md), zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:
 [AGENTS.md](AGENTS.md) (po angielsku).
 

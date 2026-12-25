@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, invite as invites, session, user } from "@/platform/db/schema";
+import { accountEvent, connectLink, invite as invites, session, user } from "@/platform/db/schema";
+import { newSite } from "@/test/sites";
 import { address, fresh, giveTemporary, invite, must, type Person, person, remove, restore, setRole, signedIn, step } from "./fixtures";
 import { acceptInvite, findOpenInvite, revokeInvite } from "./invites";
 import { changeRole, createMemberAsOperator, deactivateMember, endSession, sessionsOf } from "./members";
@@ -84,12 +86,15 @@ describe("removing and restoring access", () => {
     const [admin, target, helped] = [await person("admin"), await person("target"), await person("helped", "member")];
     const invited = address("invitee");
     must(await invite(target, invited));
+    const { id: siteId } = await newSite(`${randomUUID()}.example`);
+    await db.insert(connectLink).values({ siteId, tokenHash: randomUUID(), createdBy: target.id, expiresAt: new Date(Date.now() + 3_600_000) });
     must(await giveTemporary(target, helped));
     must(await giveTemporary(admin, target));
     await signedIn(target);
     expect(await remove(admin, target)).toEqual({ ok: true });
     expect(await db.$count(session, eq(session.userId, target.id))).toBe(0);
     expect((await db.select().from(invites).where(eq(invites.email, invited)))[0].revokedAt).not.toBeNull();
+    expect((await db.select().from(connectLink).where(eq(connectLink.siteId, siteId)))[0].revokedAt).not.toBeNull();
     const types = async (p: Person) => (await eventsAbout(p)).map((e) => e.type);
     expect(await types(target)).toEqual(expect.arrayContaining(["temporary_password_set", "member_deactivated", "temporary_password_ended"]));
     expect(await types(helped)).toEqual(["temporary_password_set", "temporary_password_ended"]);

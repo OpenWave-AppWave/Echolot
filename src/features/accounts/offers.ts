@@ -1,7 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import type { Tx } from "@/platform/db/client";
-import { account, accountEvent, appSetting, invite, passwordReset, session, user } from "@/platform/db/schema";
+import { account, accountEvent, appSetting, connectLink, invite, passwordReset, session, user } from "@/platform/db/schema";
 import { SYSTEM_SMTP } from "@/platform/providers/mail/system-mail";
 import { createTemporaryPassword } from "@/platform/auth/tokens";
 
@@ -24,6 +24,7 @@ export const endSessionsOf = (tx: Tx, memberId: string) => tx.delete(session).wh
 /** Whoever got into an account could have invited themselves: what the member offered others ends with their password. */
 export async function endOffersOf(tx: Tx, memberId: string, actorId: string) {
   await revokeInvites(tx, actorId, eq(invite.createdById, memberId));
+  await tx.update(connectLink).set({ revokedAt: new Date() }).where(and(eq(connectLink.createdBy, memberId), isNull(connectLink.usedAt), isNull(connectLink.revokedAt)));
   await endTemporaryPasswordsBy(tx, memberId, actorId);
   await distrustMailServerOf(tx, memberId, actorId);
   await noteAccountsOf(tx, memberId, actorId);

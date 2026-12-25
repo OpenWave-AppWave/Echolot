@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -63,6 +63,8 @@ async function fullSite(host: string) {
   await db.insert(pageInspection).values({ siteId, pageId: address.id, day: "2026-12-20", verdict: "PASS" });
   await db.insert(connectionTest).values({ siteId, status: "pending" });
   await db.insert(enquiryCount).values({ siteId, month: "2026-11-01", count: 1 });
+  await db.insert(panelConfirmation).values({ siteId, setting: "gsc_ai", by });
+  await db.insert(connectLink).values({ siteId, tokenHash: `hash-of-the-test-${siteId}`, createdBy: by, expiresAt: new Date() });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
@@ -121,6 +123,7 @@ it("the download holds every record of the site and none of another", async () =
   const text = await read(siteId);
   // What an access saw and could be chosen is not the site's data.
   expect(text).not.toContain("seen.example");
+  for (const secret of ["hash-of-the-test", "sealed-token-of-the-test"]) expect(text).not.toContain(secret);
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { GoogleCard } from "@/features/google";
+import { GoogleCard, OwnerLink, PanelSettings } from "@/features/google";
 import { withoutQueryValues } from "@/platform/db/client";
 import { requireMember } from "@/platform/auth/session";
 import { siteFlows } from "@/platform/runs/flow-data";
@@ -19,6 +19,9 @@ export default async function ConnectDataPage({ params, searchParams }: { params
   return (
     <div className="grid w-full max-w-work min-w-0 gap-6">
       <GoogleCard siteId={id} admin={user.role === "admin"} step={{ said: key === "data" ? t("stepData", { number, of }) : null, next, approved }} outcome={google === "denied" || google === "failed" ? google : undefined} />
+      <OwnerLink siteId={id} />
+      {/* Not while the step is the next one: it has one thing to do. */}
+      {key !== "data" && <PanelSettings siteId={id} />}
     </div>
   );
 }

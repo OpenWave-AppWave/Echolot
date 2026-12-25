@@ -10,6 +10,23 @@ export type GoogleKind = (typeof GOOGLE_KINDS)[number];
 
 const siteId = () => uuid("site_id").notNull().references(() => site.id, { onDelete: "cascade" });
 
+/** Lets a person without an account connect the Google data of one site, once. Only the SHA-256 of the token is stored. */
+export const connectLink = pgTable(
+  "connect_link",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    siteId: siteId(),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: text("created_by").notNull().references(() => user.id),
+    createdAt: instant("created_at").defaultNow().notNull(),
+    expiresAt: instant("expires_at").notNull(),
+    /** The person finished: opening the link does not use it up. */
+    usedAt: instant("used_at"),
+    revokedAt: instant("revoked_at"),
+  },
+  (table) => [uniqueIndex("connect_link_open_idx").on(table.siteId).where(sql`used_at is null and revoked_at is null`)],
+);
+
 /** An account that somebody signed in with. The address way has no row: it reads as the instance's service account. */
 export const googleGrant = pgTable("google_grant", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -17,6 +34,8 @@ export const googleGrant = pgTable("google_grant", {
   email: text("email").notNull(),
   /** The refresh token, sealed for this row. */
   sealedToken: text("sealed_token").notNull(),
+  /** Signed in through the site's connect link: an account of somebody outside the team. */
+  linkId: uuid("link_id").references(() => connectLink.id, { onDelete: "set null" }),
   createdAt: instant("created_at").defaultNow().notNull(),
 });
 
@@ -71,7 +90,7 @@ export const googleSource = pgTable(
     sync: jsonb("sync").$type<GoogleSync>().default({}).notNull(),
     facts: jsonb("facts").$type<GoogleFacts>().default({}).notNull(),
     confirmedAt: instant("confirmed_at"),
-    /** Who pressed Connect: nothing is connected without a person. */
+    /** Who pressed Connect: nothing is connected without a person. Null: somebody with the site's connect link. */
     confirmedBy: text("confirmed_by").references(() => user.id),
   },
   (table) => [
@@ -181,6 +200,22 @@ export const enquiryCount = pgTable(
     at: instant("at").defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.siteId, table.month] }), check("enquiry_count_check", sql`${table.count} >= 0`)],
+);
+
+/** What a website depends on and no API shows: a person looks at it in the panel. */
+export const PANEL_SETTINGS = ["gsc_ai", "cloudflare", "ga4", "listings", "wikidata"] as const;
+export type PanelSetting = (typeof PANEL_SETTINGS)[number];
+
+/** Somebody saw the setting as it should be, on that day. */
+export const panelConfirmation = pgTable(
+  "panel_confirmation",
+  {
+    siteId: siteId(),
+    setting: text("setting", { enum: PANEL_SETTINGS }).notNull(),
+    at: instant("at").defaultNow().notNull(),
+    by: text("by").notNull().references(() => user.id),
+  },
+  (table) => [primaryKey({ columns: [table.siteId, table.setting] }), check("panel_confirmation_setting_check", sql`${table.setting} in (${oneOf(PANEL_SETTINGS)})`)],
 );
 
 /** Whether what is stored belongs to the chosen property, or to the one that was chosen until it was disconnected. */

@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, firm, page, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, siteSource, task, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, firm, page, panelConfirmation, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, siteSource, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { GET } from "@/app/api/sites/[id]/runs/[runId]/brief/route";
 import { nextTask, SiteResult } from "@/features/score-report";
@@ -125,6 +125,19 @@ describe("[W8c] the report of point zero", () => {
     const brief = await (await GET(new Request("http://localhost"), { params: Promise.resolve({ id, runId }) })).text();
     expect(brief).toContain(`### ${words.notRead}\n\n- ${unread}`);
     expect(brief).not.toContain(words.access.search_console.what);
+  });
+
+  it.each(["en", "pl"] as const)("[P.4] in %s lists the settings of panels nobody confirmed, in the report and in the brief", async (locale) => {
+    const { id, runId } = await measured();
+    await db.insert(panelConfirmation).values({ siteId: id, setting: "cloudflare", by: await newMember() });
+    at.locale = locale;
+    const { settings } = (locale === "en" ? en : (pl as unknown as typeof en)).panels;
+    const text = await html(id, runId).then((all) => plain(all.split('data-testid="report-not-checked"')[1].split('data-testid="report-method"')[0]));
+    const brief = await (await GET(new Request("http://localhost"), { params: Promise.resolve({ id, runId }) })).text();
+    for (const said of [text, brief]) {
+      for (const { name } of [settings.gsc_ai, settings.ga4, settings.listings, settings.wikidata]) expect(said).toContain(name);
+      expect(said).not.toContain(settings.cloudflare.name);
+    }
   });
 
   it("gives the evidence of a stage in words, never as a code", async () => {

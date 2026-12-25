@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
 /** Pages a signed-out visitor may open. Everything else needs a session, checked for real by `requireMember`. */
-const PUBLIC_PATHS = [/^\/sign-in$/, /^\/forgot-password$/, /^\/reset-password\/[^/]+$/, /^\/invite\/[^/]+$/, /^\/api\/health$/, /* Checks the member itself and always answers with a page. */ /^\/api\/google\/callback$/];
+const PUBLIC_PATHS = [/^\/sign-in$/, /^\/forgot-password$/, /^\/reset-password\/[^/]+$/, /^\/invite\/[^/]+$/, /^\/connect\/[^/]+$/, /^\/api\/health$/, /* Checks the member or the connect link itself and always answers with a page. */ /^\/api\/google\/callback$/];
 
 /** Scripts run only with this request's nonce (Next.js adds it to its own). React needs eval in development only. */
 export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV === "development", https = process.env.BETTER_AUTH_URL?.startsWith("https:")) {

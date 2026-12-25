@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { CopyField } from "@/components/copy-field";
 import { Facts } from "@/components/facts";
 import { FormMessage } from "@/components/form-message";
 import { Panel } from "@/components/panel";
@@ -15,9 +14,9 @@ import { reasonText } from "@/platform/providers/reasons";
 import { isHeld, stateOf } from "../access";
 import { skipGoogleAction } from "../actions/connect";
 import { ChangeButton, CheckButton, ChooseForm, GoogleWatch, SignInButton } from "./google-controls";
+import { AddressSteps, choosableOf, seesNothing } from "./google-parts";
 
 const BADGE = { connected: "success", not_connected: "neutral", needs_attention: "danger", skipped: "neutral" } as const;
-const PANELS = { ga4: "https://analytics.google.com/analytics/web/", gsc: "https://search.google.com/search-console/users" };
 
 type Shown = {
   siteId: string;
@@ -49,19 +48,10 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
   const byAddress = account ? open.filter(({ row }) => !row?.grantId) : [];
   const connected = sources.filter(({ state }) => state === "connected");
   const settled = sources.every(({ state }) => state !== "not_connected");
-  const choosable = waiting.map(({ kind, row }) => {
-    const seen = row?.facts.seen ?? [];
-    return {
-      kind,
-      name: nameOf(kind),
-      options: seen.map(({ property, name, matches }) => ({ value: property, label: kind === "ga4" ? `${name} (${property.replace("properties/", "")})` : property, hint: matches ? undefined : t("google.otherAddress") })),
-      // Preselected as a proposal; a member still presses Connect.
-      proposed: seen.find(({ matches }) => matches)?.property ?? "",
-    };
-  });
+  const choosable = waiting.map(({ kind, row }) => choosableOf(kind, row?.facts.seen ?? [], t));
   const hasChoices = hasWay && choosable.some(({ options }) => options.length);
   /** Signed in, looked, and nothing of the site is there. */
-  const sees = waiting.filter(({ kind, row, email }) => email && row?.facts.grant && row.facts.checkedAt && !row.facts.code && !row.facts.seen?.some(({ matches }) => matches) && (kind === "ga4" || !row.facts.seen?.length));
+  const sees = waiting.filter(seesNothing);
   // Exactly one button of the card is the next step.
   const primary = settled && step ? "next" : hasChoices && choosable.some(({ proposed }) => proposed) ? "choose" : sees.length ? "other" : hasChoices ? "choose" : waiting.length && account ? "check" : waiting.length && hasClient ? "signIn" : step ? "skip" : null;
   const variant = (of: string) => (primary === of ? "default" : "secondary");
@@ -172,24 +162,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
         {account && byAddress.length > 0 && (
           <div className="grid gap-4">
             <h3 className="text-sm font-medium">{t("google.byAddress")}</h3>
-            <ol className="grid list-decimal gap-4 pl-5 text-sm marker:text-muted-foreground">
-              {[...byAddress].sort((a) => (a.kind === "ga4" ? -1 : 1)).map(({ kind }) => (
-                <li key={kind}>
-                  <div className="grid gap-2">
-                    <p>
-                      {t.rich(`google.steps.${kind}`, {
-                        link: (chunks) => (
-                          <a href={PANELS[kind]} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                            {chunks}
-                          </a>
-                        ),
-                      })}
-                    </p>
-                    <CopyField value={account} label={t("google.addressFor", { source: nameOf(kind) })} />
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <AddressSteps kinds={byAddress.map(({ kind }) => kind)} account={account} t={t} />
             {waiting.length > 0 && (
               <>
                 {watched && <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>}

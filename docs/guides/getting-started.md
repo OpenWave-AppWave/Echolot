@@ -16,7 +16,7 @@ From an empty instance to a colleague who is signed in.
    encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
    that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
    form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
-   the tool wait for it.
+   the tool wait for it. [Connect the tools](connect-tools.md) goes through each of them step by step, Google too.
 5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
    with the reason for each. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
@@ -57,6 +57,7 @@ From an empty instance to a colleague who is signed in.
 | Add sites, change their profile, facts, questions and page points, download a site's data, start a failed run again | yes | yes |
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
+| Make and withdraw a connect link for the owner of a website, confirm settings looked at by hand | yes | yes |
 | See the state and cost of the tools | yes | yes |
 | Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 

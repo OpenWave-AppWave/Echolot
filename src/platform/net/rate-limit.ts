@@ -9,9 +9,9 @@ type Pool = { fresh: Map<string, Window>; held: Map<string, Window>; sweptAt: nu
  * The kinds of keys (the part before the first colon) a stranger can make as many of as they like. Each has a pool of its
  * own, so filling one cannot touch another. 
  */
-export const PUBLIC_KINDS = ["signin-fail", "signin-device", "reset-ip", "reset-email", "reset-use", "invite-use"] as const;
-/** Kinds keyed by a member, or by nothing: they share the pool `other`. A kind missing in both does not compile. */
-type MemberKind = "password-change" | "reset-all" | "invite-mail" | "mail-test" | "key-check" | "google-check" | "google-change" | "export" | "site-add" | "site-read" | "questions-paste" | "answers-correct" | "audit-judge" | "audit-picture" | "task-decide" | "task-check" | "brief";
+export const PUBLIC_KINDS = ["signin-fail", "signin-device", "reset-ip", "reset-email", "reset-use", "invite-use", "link-open", "link-use"] as const;
+/** Kinds keyed by a member, an open connect link, or by nothing: they share the pool `other`. A kind missing in both does not compile. */
+type MemberKind = "password-change" | "reset-all" | "invite-mail" | "mail-test" | "key-check" | "google-check" | "google-change" | "link-calls" | "export" | "site-add" | "site-read" | "questions-paste" | "answers-correct" | "audit-judge" | "audit-picture" | "task-decide" | "task-check" | "brief";
 export type RateKey = `${(typeof PUBLIC_KINDS)[number] | MemberKind}:${string}`;
 /** Windows one pool holds at most. All pools full take about 25 MB (measured in the test). */
 export const MAX_KEYS = 20_000;

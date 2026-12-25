@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { focusIfLost, settle } from "@/lib/settle";
-import { saveEnquiriesAction, visitTestAction } from "../actions/traffic";
+import type { PanelSetting } from "@/platform/db/schema";
+import { confirmPanelAction, saveEnquiriesAction, visitTestAction } from "../actions/traffic";
 
 export function TestButtons({ siteId, buttons }: { siteId: string; buttons: { what: "start" | "skip" | "check"; label: string; primary?: boolean }[] }) {
   const t = useTranslations();
@@ -87,5 +88,30 @@ export function EnquiryForm({ siteId, months, typed }: { siteId: string; months:
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Confirms one setting of a panel, or takes the confirmation back. */
+export function ConfirmPanelButton({ siteId, setting, isConfirmed }: { siteId: string; setting: PanelSetting; isConfirmed: boolean }) {
+  const t = useTranslations();
+  const toast = useToast();
+  const [pending, startTransition] = useTransition();
+  const label = t(isConfirmed ? "panels.undo" : "panels.confirm");
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={isConfirmed ? "ghost" : "secondary"}
+      pending={pending}
+      aria-label={`${label}: ${t(`panels.settings.${setting}.name`)}`}
+      onClick={() =>
+        startTransition(async () => {
+          const result = await settle(confirmPanelAction)(siteId, setting, !isConfirmed);
+          if (!result.ok) toast({ title: t(`errors.${result.error}`), variant: "error" });
+        })
+      }
+    >
+      {label}
+    </Button>
   );
 }
