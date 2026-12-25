@@ -37,9 +37,18 @@ export function wordsOf(text: string): (words: string) => boolean {
 }
 export const stands = (words: string, text: string) => wordsOf(text)(words);
 
+const AMOUNT_WORDS = /(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?:(\s?[-–—]\s?|\sdo\s)(\d{1,3}(?:[.,]\d{1,2})?))?\s?(tys\.|tys(?!\p{L})|tysi(?:ąc|ące|ąca|ęcy)(?!\p{L})|thousand(?!\p{L})|mln(?!\p{L})|milion(?:y|ów|a)?(?!\p{L})|million(?!\p{L}))/giu;
+/** "3–10 tys." is 3000 and 10000: an amount said in words of thousands is the amount. */
+const inFull = (text: string) =>
+  text.replace(AMOUNT_WORDS, (_, first: string, between: string | undefined, second: string | undefined, word: string) => {
+    const times = /^(?:mln|mili)/i.test(word) ? 1_000_000 : 1_000;
+    const full = (one: string) => String(Math.round(Number(one.replace(",", ".")) * times));
+    return second ? `${full(first)}${between}${full(second)}` : full(first);
+  });
+
 /** The numbers of a text in one form: "1 200,50", "1.200,50" and "1200.5" are the same. */
 export function numbersIn(text: string): string[] {
-  return [...evened(text).matchAll(/(?<!\d)\d{1,3}(?:[ .,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g)].map(([found]) => {
+  return [...inFull(evened(text)).matchAll(/(?<!\d)\d{1,3}(?:[ .,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g)].map(([found]) => {
     const [, whole, part = ""] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(found)!;
     const digits = whole.replace(/\D/g, "");
     return `${digits.replace(/^0+(?=\d)/, "")}${part.replace(/0+$/, "") && `.${part.replace(/0+$/, "")}`}`;
