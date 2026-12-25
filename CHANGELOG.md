@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.15.0...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* **bing:** tell Bing and IndexNow about changed pages ([#45](https://github.com/OpenWave-AppWave/Echolot/issues/45)) ([b127fbd](https://github.com/OpenWave-AppWave/Echolot/commit/b127fbdfffaee2c4283620b5f24fc88e7fbc17ad))
+
 ## [0.15.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.14.0...v0.15.0) (2026-12-25)
 
 
