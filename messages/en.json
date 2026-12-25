@@ -34,7 +34,8 @@
       "questions": "collecting questions",
       "analysis": "reading of answers",
       "google": "data from Google",
-      "positions": "positions in Google"
+      "positions": "positions in Google",
+      "bing": "data from Bing"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -86,6 +87,7 @@
       "read_search": "Reading Search Console",
       "read_analytics": "Reading Google Analytics",
       "read_index": "Checking pages in Google’s index",
+      "read_bing": "Reading Bing",
       "read_positions": "Reading positions in Google",
       "read_maps": "Reading positions in Google Maps",
       "join_topics": "Joining phrases with questions",
@@ -208,7 +210,9 @@
       "no_place": "the firm does not serve customers in one city, so Maps are not checked",
       "no_listing": "the listing of the firm was not found",
       "already_read": "today's phrases were already asked for",
-      "unsure_listing": "we cannot tell whether a listing with our phone or our website's domain is ours"
+      "unsure_listing": "we cannot tell whether a listing with our phone or our website's domain is ours",
+      "bing_key_refused": "Bing refused the key",
+      "bing_no_access": "this key may not read the website in Bing"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -890,7 +894,12 @@
     "too_many_phrases": "At most 200 phrases can be followed. Leave some of them out.",
     "no_phrases_chosen": "Choose at least one phrase.",
     "phrase_is_core": "This phrase cannot be stopped: it is on the list that point zero stands on.",
-    "no_topic_chosen": "Choose a question first."
+    "no_topic_chosen": "Choose a question first.",
+    "bing_key_refused": "Bing does not accept this key. Copy it again from Settings, API access.",
+    "bing_site_missing": "This website is not in the Bing account of this key. Add it in Bing Webmaster Tools, for example by importing it from Google Search Console, then try again.",
+    "bing_site_unverified": "The website is in Bing but not verified yet. Verify it in Bing Webmaster Tools, then try again.",
+    "bing_failed": "Bing did not answer. Try again.",
+    "bing_other_address": "Echolot already holds data from Bing for another address of this website. Only an admin of Echolot can change it. Write to the person who sent you the link."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1165,7 +1174,27 @@
     },
     "pages_indexed": {
       "name": "Studied pages in Google’s index",
-      "what": "Studied pages that the last URL inspection found in the index."
+      "what": "Studied pages that the last URL inspection found in Google’s index. Bing is left out: it does not say this of a page."
+    },
+    "bing_impressions": {
+      "name": "Impressions in Bing",
+      "what": "How many times Bing showed the website for the top queries of four whole weeks. The real number is at least this large."
+    },
+    "bing_clicks": {
+      "name": "Clicks from Bing",
+      "what": "Clicks from Bing for the top queries of four whole weeks. The real number is at least this large."
+    },
+    "bing_price_impressions": {
+      "name": "Impressions in Bing for queries about price",
+      "what": "How many times Bing showed the website for those of its top queries that ask about a price, in four whole weeks. The real number is at least this large."
+    },
+    "bing_crawled": {
+      "name": "Fetches by Bing's robot",
+      "what": "How many times the robot of Bing fetched pages in 28 days. One page can count many times. Bing gives the number."
+    },
+    "bing_known": {
+      "name": "Pages Bing counts on the website",
+      "what": "How many pages of the website Bing says it holds in its index. It is one figure and says nothing about a single page."
     },
     "sessions": {
       "name": "All sessions",
@@ -2160,7 +2189,8 @@
       "checked": "Questions checked",
       "bank": "Questions in the bank",
       "times": "Measurements of each page",
-      "ahead": "What only this website has"
+      "ahead": "What only this website has",
+      "answered": "Response code"
     },
     "yes": "yes",
     "no": "no",
@@ -2976,7 +3006,9 @@
     "code": {
       "price_shown": "The price on the page of the offer",
       "process_shown": "How the service goes, on the page of the offer",
-      "business_type": "The kind of business in the profile"
+      "business_type": "The kind of business in the profile",
+      "bing_page_unknown": "Bing does not know the address",
+      "bing_page_refused": "Bing got an error from the page"
     },
     "gap": "This measurement is incomplete. Missing: {list}.",
     "gate": {
@@ -3042,7 +3074,8 @@
     "measured": "{tool}, {when}",
     "tool": {
       "page_text": "Text of the page, DataForSEO",
-      "answers": "Answers of the assistants"
+      "answers": "Answers of the assistants",
+      "bing_url_info": "Bing Webmaster Tools"
     },
     "symptom": {
       "facts_old": "Assistants give old facts",
@@ -3149,6 +3182,12 @@
         "where": "Open the page and check that it shows what is true today.\nIn Google Search Console paste its address into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission.",
         "where_nextjs": "Revalidate the route, so that the server sends today's version, then clear the cache of the CDN.\nIn Google Search Console paste the address of the page into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission.",
         "where_wordpress": "Clear the cache of the cache plugin, then the cache of the CDN.\nIn Google Search Console paste the address of the page into the field at the top and choose Request indexing.\nIn Bing Webmaster Tools submit the same address under URL Submission."
+      },
+      "bing_page": {
+        "title": "Open the page to Bing",
+        "why": "Some assistants search through Bing. A page that Bing does not know, or could not open, cannot be found there.",
+        "what": "Make sure the page opens, then tell Bing about its address. Echolot asks Bing about the page again every day.",
+        "where": "Open the page and check that it answers without an error.\nMake sure the address is in the sitemap.\nIn Bing Webmaster Tools paste the address in URL Inspection and look at what Bing says.\nThere submit the same address under URL Submission."
       },
       "dead_address": {
         "title": "Repair an address that does not open",
@@ -3564,6 +3603,7 @@
       "database": "an estimate from the DataForSEO database",
       "stages": "the five stages",
       "search_console": "Google Search Console of the website",
+      "bing": "Bing Webmaster Tools of the website",
       "analytics": "Google Analytics of the website",
       "customers": "what customers said, typed in by a member"
     },
@@ -3965,6 +4005,92 @@
     "notRead": "Data is not read yet.",
     "byOwner": "Connected through the link for the owner of the website ({property}). Check that it is the right one."
   },
+  "bing": {
+    "title": "Bing Webmaster Tools",
+    "about": "Optional, read only. Some assistants search through Bing.",
+    "unknown": "Bing is not connected: it is not known what Bing shows the website for, or whether it knows its pages.",
+    "gone": "Bing is not connected, so nothing new is read.",
+    "stopped": "Reason: {reason}. Echolot reads nothing from Bing now. Paste a new key.",
+    "dataUntil": "Read. The last week with data starts on {when}.",
+    "notRead": "Connected. No data has been read yet.",
+    "byOwner": "Connected through the link for the owner of the website.",
+    "site": "Website in Bing",
+    "mismatch": "The website answers at another address (with or without www, http or https), so Bing gives nothing for its pages. Add the right address in Bing and connect again.",
+    "quota": "Addresses that can still be submitted",
+    "quotaLeft": "{day, number} today, {month, number} this month. As Bing said on {when}.",
+    "askAdmin": "Only an admin can paste the key. Ask an admin to do it, or to make a link for the owner of the website.",
+    "steps": "In <link>Bing Webmaster Tools</link> open Settings, API access, and copy the API key. It opens every website of that account; Echolot reads only this one.",
+    "import": "Is the website not in Bing yet? Importing it there from Google Search Console takes a minute.",
+    "owner": "If you also have the website in Bing, paste the key of your account. It is stored encrypted and used only to read data of this website.",
+    "key": "API key from Bing",
+    "keyHelp": "Checked in Bing first, then stored encrypted. It is never shown again.",
+    "check": "Check and connect",
+    "checking": "Checking…",
+    "connect": "Connect",
+    "connectedToast": "Bing is connected",
+    "pasteFirst": "Paste the key first.",
+    "chooseFirst": "Choose an address from the list.",
+    "notChecked": "Bing could not check the key: {reason}. Try again.",
+    "otherAddress": "Bing has this website under an address that Echolot cannot choose by itself. Bing counts each address apart. It is best to add in Bing the address at which the website answers.",
+    "which": "Address in Bing",
+    "choose": "Choose an address",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect Bing?",
+    "disconnectBody": "Echolot will delete the key. What was collected stays.",
+    "disconnected": "Bing is disconnected",
+    "noData": "no data",
+    "atLeast": "at least {count, number}",
+    "noneInTop": "none in the top queries",
+    "weeksOf": "Bing gave data for {count, number} of {of, number} weeks.",
+    "before": "4 weeks before: {value}.",
+    "fresh": "The last 4 weeks: the first starts on {from}, the fourth on {when}. Bing counts by week, so these figures are not added to those of Google.",
+    "noWeek": "Bing gave no whole week yet.",
+    "lost": "Echolot has lost access to Bing.",
+    "keptUntil": "The last week read before starts on {when}.",
+    "toConnect": "Connect Bing",
+    "fix": "Check the connection",
+    "impressions": "Impressions",
+    "clicks": "Clicks",
+    "query": "Query",
+    "pageColumn": "Page",
+    "figures": {
+      "bing_impressions": "Impressions in Bing",
+      "bing_clicks": "Clicks from Bing",
+      "bing_price_impressions": "Impressions for queries about price",
+      "bing_crawled": "Fetches by Bing's robot",
+      "bing_known": "Pages Bing counts on the website"
+    },
+    "topOnly": "Bing gives only the top queries and pages of each week. So every sum is “at least”, and a query that is not on a list has no data, not zero.",
+    "byWeek": "Impressions in Bing by week",
+    "weekLabel": "Each bar is a week and is named by its first day. The total is at least this many.",
+    "missing": "Weeks without data from Bing, which are not drawn: {count, number}.",
+    "queries": "Top queries in Bing, 4 weeks",
+    "pages": "Top pages in Bing, 4 weeks",
+    "noRows": "Bing gave no rows for these weeks.",
+    "crawlErrors": "Errors during the fetches: {value}.",
+    "period": "{from} – {to}, data for {days} of 28 days.",
+    "knownOn": "One figure for the whole website, given for {when}. Bing does not say which pages.",
+    "weekFrom": "week from {when}",
+    "page": {
+      "title": "Studied pages in Bing",
+      "about": "Whether Bing knows the address and when it came. Whether it shows the page, Bing does not say.",
+      "none": "There is no studied page to check yet.",
+      "unknown": "Bing does not know the address.",
+      "unvisited": "Bing knows the address and has not visited it.",
+      "visited": "Bing visited it on {when}, answer {code}.",
+      "read": "Read on {when}.",
+      "connect": "Bing Webmaster Tools are needed."
+    },
+    "sitemaps": "The sitemaps submitted in Bing are not read: look at them in Bing Webmaster Tools, under Sitemaps.",
+    "sheet": {
+      "rows": "What it is counted from",
+      "value": "Count",
+      "day": "Day",
+      "week": "Week",
+      "of": "Bing Webmaster Tools, website {site}"
+    },
+    "noQueries": "Read on {when}. Bing gave no queries yet."
+  },
   "traffic": {
     "unit": {
       "impressions": "{count, plural, one {# impression} other {# impressions}}",
@@ -4106,9 +4232,9 @@
     }
   },
   "ownerLink": {
-    "pageTitle": "Connect Google data",
-    "title": "Connect the Google data of {address}",
-    "about": "Whoever sent you this link asks for read-only access. We change nothing in Google, and you can take the access back there at any time.",
+    "pageTitle": "Connect Google and Bing data",
+    "title": "Connect the data of {address}",
+    "about": "Whoever sent you this link asks for read-only access. We change nothing in Google or Bing, and you can take the access back there at any time.",
     "until": "The link works until {when}.",
     "connected": "There is nothing more to do here.",
     "waits": "Not found yet.",
@@ -4143,7 +4269,7 @@
     },
     "panel": {
       "title": "Link for the owner of the website",
-      "about": "For somebody who has access to Google but no account here. The link opens one page, where they connect the data of this site and see nothing else. It can be used once and works for 7 days.",
+      "about": "For somebody who has access to Google or Bing but no account here. The link opens one page, where they connect the data of this site and see nothing else. It can be used once and works for 7 days. Bing can be connected only through a link that an admin made.",
       "make": "Make a link",
       "once": "Copy it now: it is shown only once. Send it yourself, the app sends nothing.",
       "open": "A link works until {when}. Made by {name}.",

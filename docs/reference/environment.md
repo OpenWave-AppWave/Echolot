@@ -15,6 +15,7 @@
 | `ALLOW_TEST_RUNS` | tests only | `1` allows a run made of fake steps. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `DATAFORSEO_TEST_URL` | tests only | Address of the fake DataForSEO. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `OPENROUTER_TEST_URL` | tests only | The same for the fake OpenRouter |
+| `BING_TEST_URL` | tests only | Address of the fake Bing. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `GOOGLE_TEST_URL` | tests only | Address of the fake Google. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine, and never with real Google credentials |
 | `WEBSITES_TEST_URL` | tests only | Address of a server that answers for every website whose name ends with `.example` |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |

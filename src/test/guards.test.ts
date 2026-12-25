@@ -7,7 +7,7 @@ const read = (pattern: string) => globSync(pattern).map((file) => ({ file, text:
 /** Actions open to visitors, each with the reason in its comment ("Public: ..."). */
 const PUBLIC = ["acceptInviteAction", "requestResetAction", "resetPasswordAction", "setLocaleAction"];
 /** Actions for whoever holds a connect link: `withLink` limits the tries and asks about the token. */
-const WITH_LINK = ["checkByLinkAction", "chooseByLinkAction", "finishByLinkAction", "signInByLinkAction"];
+const WITH_LINK = ["checkByLinkAction", "chooseByLinkAction", "connectBingByLinkAction", "finishByLinkAction", "signInByLinkAction"];
 
 it("every server action checks the member first, or is one of the few public ones", () => {
   const actions = read("src/**/*.{ts,tsx}")
@@ -36,6 +36,7 @@ const NETWORK = ["src/features/sites/ui/live.tsx", "src/platform/net/limit-reque
 it.each([
   ["[R.4]", "dataforseo", "api.dataforseo.com"],
   ["[L.1]", "openrouter", "https://openrouter.ai\""],
+  ["[F1.2]", "bing", "ssl.bing.com"],
 ])("%s nothing outside its door calls %s or reaches past the door", (_, name, address) => {
   const DOOR = `src/platform/providers/${name}/`;
   const outside = source.filter(({ file }) => !file.startsWith(DOOR));
@@ -63,7 +64,7 @@ it("[K.1] nothing outside its door calls Google or reaches past the door, and th
 
 it("only the doors use what talks to a provider's host", () => {
   const users = source.filter(({ text }) => /\bexchange\b.*from "@\/platform\/providers\/http"/.test(text)).map(({ file }) => file);
-  expect(users.sort()).toEqual(["src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/openrouter/http.ts"]);
+  expect(users.sort()).toEqual(["src/platform/providers/bing/http.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/openrouter/http.ts"]);
 });
 
 it("[L.1] the question to a model is put together in one place, which stays behind the door", () => {

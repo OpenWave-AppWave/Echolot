@@ -13,6 +13,7 @@ their documentation and have not been walked through on a clean instance yet. A 
 | DataForSEO | Search results, maps and answers of assistants | Nothing is measured |
 | OpenRouter | The language model that reads pages and answers | The firm is not recognised and answers are not read |
 | Google | Search Console and Analytics of your websites | You do not see what people search for or how many come from assistants |
+| Bing, for each website | What people search for in Bing and whether it knows your pages | Nothing else stops; the screens say that Bing is not connected |
 
 DataForSEO and OpenRouter are paid from your own account with them. Each tool can be skipped and connected later in Settings,
 Tools. Echolot checks every key before it saves it encrypted, and asks for your Echolot password.
@@ -70,15 +71,31 @@ Echolot finds the property by itself. Check that it is the right one and press "
 
 **Somebody else has them.** Press "Make a link" under "Link for the owner of the website" and send the link to that person.
 
-- It opens one page with the same steps. They need no account in Echolot and see nothing else of it, only the address of the
+- It opens one page with the same steps. If an admin made the link, it also has a field for the key from Bing. They need no account in Echolot and see nothing else of it, only the address of the
   website and the address to add.
-- It works for 7 days and once: when both sources are connected, or when they press "Finish" after one.
+- It works for 7 days and once: until Search Console, Analytics and Bing are all connected, or until they press "Finish" after
+  at least one.
 - It is shown to you once. A new link ends the one before, and "Withdraw the link" ends it at once. It also ends when the
   member who made it changes their password or loses access.
 - Send it only to the person it is for: whoever has it can connect the data of that website.
 
 You do not have to wait: skip the step and go on. What the owner connects later is read from then on, 16 months back in Search
 Console.
+
+### Bing, optional
+
+Some assistants search through Bing. The key belongs to one website, so it is on the page "Connect data" and in the settings of
+the site, not in Settings, Tools. Only an admin can paste it, or the owner of the website through their link.
+
+1. Is the website in [Bing Webmaster Tools](https://www.bing.com/webmasters/)? If not, importing it there from Google Search
+   Console takes a minute.
+2. There open Settings, API access, and copy the API key. It opens every website of that account, but Echolot reads only yours.
+3. In Echolot paste it under "Bing Webmaster Tools" and press "Check and connect". The key is checked first, then stored
+   encrypted and never shown again.
+
+When Bing has the website only under another address, for example without "www.", you choose it yourself. Bing counts each
+address apart, so it is better to add there the address at which the website answers. "Disconnect" deletes the key and keeps
+what was read.
 
 ## 5. Settings to look at by hand
 
@@ -104,4 +121,7 @@ in its panel and press "Confirm". The date and your name are kept. The report li
 | Google does not find the address | Try again tomorrow. It is a known error of Google with new addresses |
 | "This is a Measurement ID" | You pasted the number that starts with G-. The property number has digits only: Admin, Property details |
 | A source "Needs attention" | The access was taken away. Give it again and press "Check again" |
+| "This website is not in the Bing account of this key" | The key is from another account, or the website is not in Bing yet. Add it there, then try again |
+| "The website is in Bing but not verified yet" | Verify it in Bing Webmaster Tools and try again |
+| Bing "Needs attention" | The key was changed or removed in Bing. Copy the new one and paste it |
 | Work with a tool is stopped | Settings, Tools says why. Remove the reason and press "Resume" |

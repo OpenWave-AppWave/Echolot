@@ -7,8 +7,9 @@ import { analyticsRow, connectionTest, googleSource, searchRow, site as siteTabl
 import { startFakeGoogle } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
 import { addDays, dayIn } from "@/lib/days";
+import { isPriceQuery } from "@/lib/phrases";
 import { enquiryMonths, monthsToType, saveEnquiries } from "./enquiries";
-import { analyticsTraffic, enquiriesIn, isBrandQuery, isPriceQuery, searchTraffic, sourceOf } from "./traffic";
+import { analyticsTraffic, enquiriesIn, isBrandQuery, searchTraffic, sourceOf } from "./traffic";
 import { checkVisits, lastTest, skipVisitTest, startVisitTest } from "./visit-test";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });

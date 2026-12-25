@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export function Rows({ label, head, rows, empty }: { label: string; head: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
+/** `isTitled`: off where the heading above already says what the rows are; the table keeps its name. */
+export function Rows({ label, head, rows, empty, isTitled = true }: { label: string; isTitled?: boolean; head: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
   return (
     <section className="grid grid-cols-1 min-w-0 gap-2">
-      <h3 className="text-sm font-medium">{label}</h3>
+      {isTitled && <h3 className="text-sm font-medium">{label}</h3>}
       {!rows.length ? (
         <p className="text-sm text-text-secondary">{empty}</p>
       ) : (

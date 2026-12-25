@@ -1,4 +1,5 @@
 import { and, asc, between, eq, inArray, min, sql } from "drizzle-orm";
+import { isPriceQuery } from "@/lib/phrases";
 import { evened } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { analyticsRow, connectionTest, type GoogleKind, searchRow, site } from "@/platform/db/schema";
@@ -16,8 +17,6 @@ type Window = { from: string; to: string; prevFrom: string; prevTo: string };
 /** The 28 days that end on `to`, and the 28 before them. */
 export const windowOf = (to: string): Window => ({ from: addDays(to, 1 - WINDOW_DAYS), to, prevFrom: addDays(to, 1 - 2 * WINDOW_DAYS), prevTo: addDays(to, -WINDOW_DAYS) });
 
-const PRICE = /(?<!\p{L})(?:cen(?:a|y|ę|ą|ie|nik\p{L}*)?|koszt\p{L}*|ile kosztuj\p{L}*|price\p{L}*|pricing|cost\p{L}*|how much|preis\p{L}*|kosten)(?!\p{L})/iu;
-export const isPriceQuery = (query: string) => PRICE.test(evened(query));
 export const isBrandQuery = (query: string, names: string[]) => {
   const said = evened(query).toLowerCase();
   return names.some((name) => evened(name).length >= 3 && said.includes(evened(name).toLowerCase()));

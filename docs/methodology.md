@@ -313,6 +313,28 @@ those. Each source counts its own days. It was read apart from the run and chang
 A person confirms each one and the day is kept. The app cannot see whether it changed since, and the report lists every
 setting that nobody confirmed.
 
+## Data from Bing
+
+Bing Webmaster Tools are read every morning through their API, read only, where somebody connected them. Raw answers are kept.
+
+Bing counts by week. A figure covers four whole weeks and says how many of them Bing gave data for; the week that still goes
+on is left out, and a week without data is a gap, not a zero. These figures are never added to those of Google and never drawn
+with them. Bing gives only the top queries and pages of a week, so every sum is "at least", also that of queries about price,
+and a query that is not on a list has no data. The average positions Bing gives are not kept, because they are means of a top
+list.
+
+**Studied pages.** Once a day Bing is asked about each studied page, at most 20 of them. The screen says one of three things
+with the day of the reading: Bing does not know the address, knows it and has not visited it, or visited it on a day and got a
+code. Whether it shows the page, Bing does not say, so neither does Echolot, and the figure of pages in Google's index leaves
+Bing out. An empty answer or an error is "no data". A page that Bing does not know, or that answered it with an error, becomes
+one task once there is an audit zero; the task leaves when a later reading finds the page in order,
+or after 14 days without a new reading: then nobody knows any more, which is not the same as repaired.
+
+**The whole website.** The fetches by Bing's robot are summed for 28 days: one page fetched twice counts twice, and the screen
+says how many of the 28 days have data. The number of pages Bing counts in its index is one
+figure for the whole website with its day, as Bing gives it. The titles Bing holds and the sitemaps submitted there are not
+read.
+
 ## Positions in Google
 
 **Phrases.** Echolot proposes phrases from the services and the city, the phrases collected for the questions, Search

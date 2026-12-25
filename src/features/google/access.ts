@@ -1,12 +1,12 @@
 import { isHeld } from "@/platform/db/google-schema";
 import { and, eq, gt, inArray, notInArray } from "drizzle-orm";
 import type { Result } from "@/platform/auth/access";
+import { endExpiredSignIns, linkHolds, revokeLink } from "@/platform/auth/connect-link";
 import { db } from "@/platform/db/client";
 import { type GoogleCandidate, type GoogleFacts, type GoogleKind, GOOGLE_KINDS, googleGrant, googleSource, site, siteSource } from "@/platform/db/schema";
 import { GoogleError, listProperties, listSites, oauthClient, readProperty, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
 import { type Address, gscFit, measures } from "./match";
-import { endExpiredSignIns, linkHolds, revokeLink } from "./owner-link";
 import { planRead } from "./plan";
 
 /** The dates of Search Console are Pacific, whatever the site's zone is. */

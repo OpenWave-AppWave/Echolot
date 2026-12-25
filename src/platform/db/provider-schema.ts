@@ -5,7 +5,7 @@ import { runStep, site } from "./site-schema";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
-export type RawAbout = { source: "gsc" | "ga4"; property: string; report: string; from?: string; to?: string };
+export type RawAbout = { source: "gsc" | "ga4" | "bing"; property: string; report: string; from?: string; to?: string };
 
 /** What a provider answered, whole and packed with gzip. Never changed (trigger): every result can be computed from it again. */
 export const rawResponse = pgTable(
@@ -15,7 +15,7 @@ export const rawResponse = pgTable(
     /** Null for what belongs to no site, such as a list of locations. */
     siteId: uuid("site_id").references(() => site.id, { onDelete: "cascade" }),
     body: bytea("body").notNull(),
-    /** What was asked, for an answer of Search Console or Analytics: without it the body alone cannot be computed again. */
+    /** What was asked, for an answer of Search Console, Analytics or Bing: without it the body alone cannot be computed again. */
     about: jsonb("about").$type<RawAbout>(),
     /** Its size before packing. */
     bytes: integer("bytes").notNull(),

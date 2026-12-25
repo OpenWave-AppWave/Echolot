@@ -60,3 +60,7 @@ function sameWord(word: string, name: string): boolean {
   const forms = [/[aeiouy]$/.test(name) ? name.slice(0, -1) : name, ...(/[^aeiouy]e[kc]$/.test(name) ? [name.slice(0, -2) + name.at(-1)] : [])];
   return word.length <= name.length + 4 && forms.some((form) => word.startsWith(form));
 }
+
+/** A question about a price, in the languages of the texts above. */
+const PRICE = /(?<!\p{L})(?:cen(?:a|y|ę|ą|ie|nik\p{L}*)?|koszt\p{L}*|ile kosztuj\p{L}*|price\p{L}*|pricing|cost\p{L}*|how much|preis\p{L}*|kosten)(?!\p{L})/iu;
+export const isPriceQuery = (query: string) => PRICE.test(evened(query));

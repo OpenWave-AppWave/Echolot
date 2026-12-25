@@ -2,9 +2,9 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, notExists, or, sql } fr
 import { lockAccess, type Result, roleIfSignedIn, type SignedIn } from "@/platform/auth/access";
 import { createInviteToken, hashInviteToken } from "@/platform/auth/tokens";
 import { db, type Tx } from "@/platform/db/client";
-import { connectLink, GOOGLE_KINDS, googleGrant, googleSource, site, siteSource, user } from "@/platform/db/schema";
+import { bingSource, connectLink, GOOGLE_KINDS, googleGrant, googleSource, site, siteSource, user } from "@/platform/db/schema";
 
-// The link that lets the owner of a website, who has no account here, connect its Google data once.
+// The link that lets the owner of a website, who has no account here, connect its Google and Bing data once.
 
 const LINK_MS = 7 * 86_400_000;
 const isOpen = and(isNull(connectLink.usedAt), isNull(connectLink.revokedAt));
@@ -77,14 +77,21 @@ export async function linkHolds(tx: Tx, linkId: string, siteId: string) {
   return !!found && stateOfLink(found, new Date()) === "open";
 }
 
-/** Uses the link up once both sources are connected, or when the person says that the one they connected is all (`enough`). */
+/** A Bing key is an admin's to give: only a link that an admin made carries it to the owner. */
+export async function carriesBing(linkId: string, tx: Tx | typeof db = db) {
+  const [found] = await tx.select({ role: user.role }).from(connectLink).innerJoin(user, eq(user.id, connectLink.createdBy)).where(eq(connectLink.id, linkId));
+  return found?.role === "admin";
+}
+
+/** Uses the link up once Google's two sources and Bing are connected, or when the person says that the one they connected is all (`enough`). */
 export async function finishLink({ id, siteId }: Pick<OpenLink, "id" | "siteId">, enough = false): Promise<boolean> {
   return db.transaction(async (tx) => {
     if (!(await linkHolds(tx, id, siteId))) return false;
     const [link] = await tx.select({ createdAt: connectLink.createdAt }).from(connectLink).where(eq(connectLink.id, id));
-    const connected = await tx.select({ kind: googleSource.kind, confirmedBy: googleSource.confirmedBy, confirmedAt: googleSource.confirmedAt }).from(googleSource).innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind))).where(and(eq(googleSource.siteId, siteId), inArray(googleSource.kind, [...GOOGLE_KINDS]), eq(siteSource.state, "connected"), isNotNull(googleSource.property)));
+    const connected = await tx.select({ confirmedBy: googleSource.confirmedBy, confirmedAt: googleSource.confirmedAt }).from(googleSource).innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind))).where(and(eq(googleSource.siteId, siteId), inArray(googleSource.kind, [...GOOGLE_KINDS]), eq(siteSource.state, "connected"), isNotNull(googleSource.property)));
+    connected.push(...(await tx.select({ confirmedBy: bingSource.confirmedBy, confirmedAt: bingSource.confirmedAt }).from(bingSource).innerJoin(siteSource, and(eq(siteSource.siteId, bingSource.siteId), eq(siteSource.kind, "bing"))).where(and(eq(bingSource.siteId, siteId), eq(siteSource.state, "connected"), isNotNull(bingSource.confirmedAt)))));
     const theirs = connected.some((source) => connectedByLink(source, link.createdAt));
-    if (enough ? !theirs : connected.length < GOOGLE_KINDS.length) return false;
+    if (enough ? !theirs : connected.length < GOOGLE_KINDS.length + ((await carriesBing(id, tx)) ? 1 : 0)) return false;
     await tx.update(connectLink).set({ usedAt: new Date() }).where(eq(connectLink.id, id));
     await endSignIns(tx, siteId);
     return true;

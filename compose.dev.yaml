@@ -50,6 +50,7 @@ services:
       OPENROUTER_TEST_URL: *fake-provider
       WEBSITES_TEST_URL: *fake-provider
       GOOGLE_TEST_URL: *fake-provider
+      BING_TEST_URL: *fake-provider
       GOOGLE_SERVICE_ACCOUNT: ""
       GOOGLE_OAUTH_CLIENT_ID: ""
       GOOGLE_OAUTH_CLIENT_SECRET: ""
@@ -75,6 +76,7 @@ services:
       OPENROUTER_TEST_URL: *fake-provider
       WEBSITES_TEST_URL: *fake-provider
       GOOGLE_TEST_URL: *fake-provider
+      BING_TEST_URL: *fake-provider
       GOOGLE_SERVICE_ACCOUNT: ""
       GOOGLE_OAUTH_CLIENT_ID: ""
       GOOGLE_OAUTH_CLIENT_SECRET: ""

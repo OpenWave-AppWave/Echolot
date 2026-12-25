@@ -3,7 +3,7 @@ import { z } from "zod";
 import { callbackAddress, consentUrl, exchangeCode, GoogleError, oauthClient, SCOPES } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
 import { signedInAccount } from "./access";
-import { findLink, finishLink } from "./owner-link";
+import { findLink, finishLink } from "@/platform/auth/connect-link";
 
 // The button way: state and PKCE, kept in a sealed cookie for ten minutes. A member's opens for the session that started
 // it. Whoever came with a connect link has no session: their cookie holds the link's token, which is asked about again.

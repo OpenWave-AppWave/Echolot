@@ -4,7 +4,7 @@ import { isOwn, pageOf } from "@/lib/own-address";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
-import { type Matter, MATTERS, NO_TASK, REGISTER_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import { BING_CODES, type Matter, MATTERS, NO_TASK, REGISTER_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
 
 // The one way into the queue. Three kinds of input become proposals: findings, what the answers show, and questions of
 // customers that no page answers. Proposals about one matter in one place are one task with all its reasons.
@@ -233,12 +233,13 @@ export function matched(stored: StoredTask[], proposals: Proposal[], services: s
 }
 
 /** What the newest run knows of the checks behind the tasks. */
-export type Now = { checks: Pick<Check<string>, "code" | "state">[]; topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; proposals: Proposal[] };
+export type Now = { checks: Pick<Check<string>, "code" | "state">[]; topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; /** The pages Bing was asked about, each with what is wrong with it there. */ bing: ReadonlyMap<string, (typeof BING_CODES)[number] | null>; proposals: Proposal[] };
 /** Whether the reason was looked at again and is gone. What nobody looked at stays. */
 function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   if (code === TOPIC_CODE) return now.topics.get(place) === "yes";
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
+  if ((BING_CODES as readonly string[]).includes(code)) return now.bing.has(place) && now.bing.get(place) !== code;
   // A check speaks of every page at once and does not say which of them it could judge, so one page alone is never settled.
   const state = now.checks.find((one) => one.code === code)?.state;
   return state === "good" || state === "note";

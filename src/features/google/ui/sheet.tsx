@@ -6,7 +6,7 @@ import { enquiryMonths } from "../enquiries";
 import type { TrafficFigure } from "../metrics";
 import { analyticsTraffic, type Pair, type SearchTraffic, searchTraffic, sourceOf } from "../traffic";
 import { dayText, type Words } from "./figures";
-import { Rows } from "./rows";
+import { Rows } from "@/platform/shell/rows";
 
 export type About = { id: string; host: string; basePath: string; displayUrl: string; timeZone: string };
 
@@ -16,7 +16,7 @@ export async function Sheet({ metric, to, about, words: w }: { metric: TrafficFi
   const back = `/sites/${about.id}/traffic`;
   const counted = (value: number | null | undefined) => (value === null || value === undefined ? null : format.number(value));
   const table = (first: string, rows: { key: string; value: number }[]) => (
-    <Rows label={t(`sheet.rows`)} empty={t("noRows")} head={[first, t("sheet.value")]} rows={rows.map(({ key, value }) => ({ key, cells: [key, format.number(value)] }))} />
+    <Rows isTitled={false} label={t(`sheet.rows`)} empty={t("noRows")} head={[first, t("sheet.value")]} rows={rows.map(({ key, value }) => ({ key, cells: [key, format.number(value)] }))} />
   );
   const byDay = (rows: { day: string; value: number }[]) => table(t("sheet.day"), rows.map(({ day, value }) => ({ key: dayText(day, w), value })));
   const queries = ({ rows, others, otherValue }: SearchTraffic["named"]["price"]) => table(t("column.query"), others ? [...rows, { key: t("sheet.others", { count: others }), value: otherValue }] : rows);
@@ -34,7 +34,7 @@ export async function Sheet({ metric, to, about, words: w }: { metric: TrafficFi
       value: rows.some(({ day }) => day) ? t("index.count", { count: rows.filter(({ verdict }) => indexState(verdict) === "in").length, all: rows.length }) : null,
       of: t("sheet.studied", { property }),
       measured: rows.flatMap(({ day }) => (day ? [day] : [])).sort().map((day) => dayText(day, w)).at(-1) ?? null,
-      children: <Rows label={t("sheet.rows")} empty={t("index.noPages")} head={[t("column.page"), t("index.title")]} rows={rows.map((one) => ({ key: one.pageId, cells: [new URL(one.address, about.displayUrl).href, t(`index.${indexState(one.verdict)}`)] }))} />,
+      children: <Rows isTitled={false} label={t("sheet.rows")} empty={t("index.noPages")} head={[t("column.page"), t("index.title")]} rows={rows.map((one) => ({ key: one.pageId, cells: [new URL(one.address, about.displayUrl).href, t(`index.${indexState(one.verdict)}`)] }))} />,
     });
   }
   if (metric === "enquiries_named") {

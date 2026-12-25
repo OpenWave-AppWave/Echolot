@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { PageCitations } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
+import { PageInBing } from "@/features/bing";
 import { PageTasks } from "@/features/score-report";
 import { PagePhrases } from "@/features/search";
 import { PageAbout, pageOfSite } from "@/features/site-audit";
@@ -23,6 +24,7 @@ export async function SitePage({ id, search, here }: { id: string; search: Recor
         <PageTasks siteId={id} isPage={page.is} />
         <PageCitations siteId={id} isPage={page.is} />
         <PagePhrases siteId={id} isPage={page.is} />
+        <PageInBing siteId={id} isPage={page.is} />
       </PageAbout>
     </AddressSheet>
   );
