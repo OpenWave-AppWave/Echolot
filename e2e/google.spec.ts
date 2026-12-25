@@ -337,6 +337,7 @@ const ownerLink = (page: Page) => page.getByTestId("owner-link");
 async function linkFrom(page: Page, id: string, words = { make: "Make a link", field: "Link for the owner of the website" }) {
   await page.goto(`/sites/${id}/connect`);
   await ownerLink(page).getByRole("button", { name: words.make }).click();
+  await expect(ownerLink(page).getByRole("textbox", { name: words.field })).toBeFocused();
   return ownerLink(page).getByRole("textbox", { name: words.field }).inputValue();
 }
 
@@ -374,6 +375,7 @@ test("@screen:owner [K.3] the owner of a website, without an account, adds the a
   await owner.getByRole("button", { name: "Connect", exact: true }).focus();
   await owner.keyboard.press("Enter");
   await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
+  await expect(owner.locator("#main")).toBeFocused();
   await owner.reload();
   await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
   // The link opened one page and nothing else.

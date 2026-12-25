@@ -309,7 +309,7 @@ a month and how many customers told the firm that an assistant named it.
 **Before and after.** The report of point zero shows the 28 days before its measurement, held against the 28 days before
 those. Each source counts its own days. It was read apart from the run and changes no score.
 
-**Settings looked at by hand.** Some settings no API shows, such as whether Search Console lets the website into AI answers.
+**Settings looked at by hand.** Some settings the app cannot read, such as whether Search Console lets the website into AI answers.
 A person confirms each one and the day is kept. The app cannot see whether it changed since, and the report lists every
 setting that nobody confirmed.
 

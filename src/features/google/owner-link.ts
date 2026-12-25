@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, notExists } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
 import { lockAccess, type Result, roleIfSignedIn, type SignedIn } from "@/platform/auth/access";
 import { createInviteToken, hashInviteToken } from "@/platform/auth/tokens";
 import { db, type Tx } from "@/platform/db/client";
@@ -21,14 +21,32 @@ export async function createLink(by: SignedIn, siteId: string): Promise<Result<{
     await revoke(tx, siteId);
     const { token, tokenHash } = createInviteToken();
     const expiresAt = new Date(Date.now() + LINK_MS);
-    await tx.insert(connectLink).values({ siteId, tokenHash, createdBy: by.id, expiresAt });
+    // Our clock, not the database's: it is compared with when a source was confirmed.
+    await tx.insert(connectLink).values({ siteId, tokenHash, createdBy: by.id, createdAt: new Date(), expiresAt });
     await tx.update(googleSource).set({ facts: {} }).where(and(eq(googleSource.siteId, siteId), isNull(googleSource.property)));
     await tx.delete(googleGrant).where(and(eq(googleGrant.siteId, siteId), notExists(tx.select().from(googleSource).where(eq(googleSource.grantId, googleGrant.id)))));
     return { ok: true, token, expiresAt };
   });
 }
 
-export const revokeLink = (siteId: string) => db.transaction(async (tx) => (await revoke(tx, siteId)).length > 0);
+export const revokeLink = (siteId: string) =>
+  db.transaction(async (tx) => {
+    await revoke(tx, siteId);
+    await endSignIns(tx, siteId);
+  });
+
+/** A sign-in that waited under a link ends with it: the token of somebody outside the team is not kept for a later choice. */
+async function endSignIns(tx: Tx, siteId: string) {
+  const theirs = tx.select({ id: sql<string>`${googleGrant.id}::text` }).from(googleGrant).where(and(eq(googleGrant.siteId, siteId), isNotNull(googleGrant.linkId)));
+  await tx.update(googleSource).set({ facts: {} }).where(and(eq(googleSource.siteId, siteId), isNull(googleSource.property), inArray(sql`${googleSource.facts}->>'grant'`, theirs)));
+  await tx.delete(googleGrant).where(and(eq(googleGrant.siteId, siteId), isNotNull(googleGrant.linkId), notExists(tx.select().from(googleSource).where(eq(googleSource.grantId, googleGrant.id)))));
+}
+
+/** For the hourly job: nobody presses anything when a link runs out. */
+export async function endExpiredSignIns(at: Date) {
+  const due = await db.selectDistinct({ siteId: googleGrant.siteId }).from(googleGrant).innerJoin(connectLink, eq(connectLink.id, googleGrant.linkId)).where(lte(connectLink.expiresAt, at));
+  for (const { siteId } of due) await db.transaction((tx) => endSignIns(tx, siteId));
+}
 
 /** The newest link of a site, with who made it. */
 export async function lastLink(siteId: string, now = new Date()) {
@@ -36,16 +54,19 @@ export async function lastLink(siteId: string, now = new Date()) {
   return found ? { by: found.by, expiresAt: found.link.expiresAt, usedAt: found.link.usedAt, state: stateOfLink(found.link, now) } : null;
 }
 
+/** Somebody connected this source with a link made at or after `since`. */
+export const connectedByLink = ({ confirmedBy, confirmedAt }: { confirmedBy: string | null; confirmedAt: Date | null }, since: Date) => confirmedBy === null && !!confirmedAt && confirmedAt >= since;
+
 const stateOfLink = ({ usedAt, revokedAt, expiresAt }: typeof connectLink.$inferSelect, now: Date) => (usedAt ? "used" : revokedAt ? "revoked" : expiresAt <= now ? "expired" : "open");
 
-export type OpenLink = { state: "open"; id: string; siteId: string; expiresAt: Date };
+export type OpenLink = { state: "open"; id: string; siteId: string; createdAt: Date; expiresAt: Date };
 /** What a token opens. Of a link that is not open only that is said, and nothing about the site. */
 export async function findLink(token: unknown, now = new Date()): Promise<OpenLink | { state: "used" | "revoked" | "expired" | "unknown" }> {
   if (typeof token !== "string" || !/^[\w-]{43}$/.test(token)) return { state: "unknown" };
   const [found] = await db.select().from(connectLink).where(eq(connectLink.tokenHash, hashInviteToken(token)));
   if (!found) return { state: "unknown" };
   const state = stateOfLink(found, now);
-  return state === "open" ? { state, id: found.id, siteId: found.siteId, expiresAt: found.expiresAt } : { state };
+  return state === "open" ? { state, id: found.id, siteId: found.siteId, createdAt: found.createdAt, expiresAt: found.expiresAt } : { state };
 }
 
 /** Asked in every transaction that writes for the link: Google is slow, and the link may have ended meanwhile. It stays locked, so it cannot end before the write does. */
@@ -54,13 +75,16 @@ export async function linkHolds(tx: Tx, linkId: string, siteId: string) {
   return !!found && stateOfLink(found, new Date()) === "open";
 }
 
-/** Uses the link up once both sources are connected, or when the person says that one is all (`enough`). */
+/** Uses the link up once both sources are connected, or when the person says that the one they connected is all (`enough`). */
 export async function finishLink({ id, siteId }: Pick<OpenLink, "id" | "siteId">, enough = false): Promise<boolean> {
   return db.transaction(async (tx) => {
     if (!(await linkHolds(tx, id, siteId))) return false;
-    const connected = await tx.select({ kind: googleSource.kind }).from(googleSource).innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind))).where(and(eq(googleSource.siteId, siteId), inArray(googleSource.kind, [...GOOGLE_KINDS]), eq(siteSource.state, "connected"), isNotNull(googleSource.property)));
-    if (connected.length < (enough ? 1 : GOOGLE_KINDS.length)) return false;
+    const [link] = await tx.select({ createdAt: connectLink.createdAt }).from(connectLink).where(eq(connectLink.id, id));
+    const connected = await tx.select({ kind: googleSource.kind, confirmedBy: googleSource.confirmedBy, confirmedAt: googleSource.confirmedAt }).from(googleSource).innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind))).where(and(eq(googleSource.siteId, siteId), inArray(googleSource.kind, [...GOOGLE_KINDS]), eq(siteSource.state, "connected"), isNotNull(googleSource.property)));
+    const theirs = connected.some((source) => connectedByLink(source, link.createdAt));
+    if (enough ? !theirs : connected.length < GOOGLE_KINDS.length) return false;
     await tx.update(connectLink).set({ usedAt: new Date() }).where(eq(connectLink.id, id));
+    await endSignIns(tx, siteId);
     return true;
   });
 }

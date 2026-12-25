@@ -88,7 +88,7 @@ in its panel and press "Confirm". The date and your name are kept. The report li
 
 ## 6. The first measurement
 
-1. Open the questions of the site, press "Collect questions", correct them and approve them.
+1. Open the questions of the site, press "Collect questions", correct them and press "Only approve". The other button, "Approve and start audit zero", starts the paid measurement at once.
 2. To try the setup without a final result, run a trial:
 
    ```

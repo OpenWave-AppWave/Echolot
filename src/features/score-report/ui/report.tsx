@@ -97,7 +97,7 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
       {data && <ReportSources data={data} />}
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} data={data} connected={connected} read={read} confirmed={confirmed} t={t}>
+      <NotChecked scored={scored} data={data} connected={connected} read={read} confirmed={confirmed} timeZone={site.timeZone} format={format} t={t}>
         <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
       </NotChecked>
       <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
@@ -208,8 +208,8 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 }
 
 /** Never empty: some things can only be seen by somebody who was let in. */
-function NotChecked({ scored, data, connected, read, confirmed, t, children }: { confirmed: PanelSetting[]; scored: Scored | null; data: Analysis | null; connected: SourceKind[]; read: SourceKind[]; t: T; children: ReactNode }) {
-  const { isScored, stages, gaps, checks, accesses, unread, apart, panels } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected, read, confirmed });
+function NotChecked({ scored, data, connected, read, confirmed, timeZone, format, t, children }: { timeZone: string; format: Format; confirmed: { setting: PanelSetting; at: Date }[]; scored: Scored | null; data: Analysis | null; connected: SourceKind[]; read: SourceKind[]; t: T; children: ReactNode }) {
+  const { isScored, stages, gaps, checks, accesses, unread, apart, panels, byHand } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected, read, confirmed });
   const unseen = [
     { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
     { title: t("report.gaps"), rows: data ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")] },
@@ -229,7 +229,13 @@ function NotChecked({ scored, data, connected, read, confirmed, t, children }: {
         {panels.length > 0 && (
           <section className="grid gap-2 break-inside-avoid">
             <h3 className="font-medium">{t("report.panelsTitle")}</h3>
-            <Facts items={panels.map((key) => ({ key, label: t(`panels.settings.${key}.name`), value: t(`panels.settings.${key}.what`) }))} />
+            <Facts items={panels.map((key) => ({ key, label: t(`panels.settings.${key}.name`), value: t("report.panelShould", { what: t(`panels.settings.${key}.what`) }) }))} />
+          </section>
+        )}
+        {byHand.length > 0 && (
+          <section className="grid gap-2 break-inside-avoid">
+            <h3 className="font-medium">{t("report.byHandTitle")}</h3>
+            <Facts items={byHand.map(({ setting, at }) => ({ key: setting, label: t(`panels.settings.${setting}.name`), value: t("report.byHand", { when: format.dateTime(at, { dateStyle: "long", timeZone }) }) }))} />
           </section>
         )}
         <section className="grid gap-2 break-inside-avoid">

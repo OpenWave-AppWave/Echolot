@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CopyField } from "@/components/copy-field";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -15,30 +15,41 @@ export function OwnerLinkButtons({ siteId, isOpen, canConnect }: { siteId: strin
   /** Only here, and only until the page is left: the server keeps a hash. */
   const [url, setUrl] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const make = () =>
+  const [pressed, setPressed] = useState<"make" | "revoke">();
+  const made = useRef<HTMLDivElement>(null);
+  const shown = isOpen ? url : undefined;
+  // The address is what the person made it for, and its button has just been replaced by one that asks first.
+  useEffect(() => {
+    if (shown) made.current?.querySelector("input")?.focus();
+  }, [shown]);
+  // Runs when the step has ended, also when it took these buttons with it.
+  useEffect(() => (pending ? focusIfLost : undefined), [pending]);
+  const make = () => {
+    setPressed("make");
     startTransition(async () => {
-      const made = await settle(createLinkAction)(siteId);
-      if (made.ok) setUrl(made.url);
-      else toast({ title: t(`errors.${made.error}`), variant: "error" });
-      focusIfLost();
+      const result = await settle(createLinkAction)(siteId);
+      if (result.ok) setUrl(result.url);
+      else toast({ title: t(`errors.${result.error}`), variant: "error" });
     });
-  const revoke = () =>
+  };
+  const revoke = () => {
+    setPressed("revoke");
     startTransition(async () => {
       const result = await settle(revokeLinkAction)(siteId);
       if (result.ok) setUrl(undefined);
       toast(result.ok ? { title: t("ownerLink.panel.revoked") } : { title: t(`errors.${result.error}`), variant: "error" });
-      focusIfLost();
     });
+  };
   const makeButton = (
-    <Button type="button" variant="secondary" pending={pending} onClick={isOpen ? undefined : make}>
+    <Button type="button" variant="secondary" pending={pending && pressed === "make"} disabled={pending && pressed !== "make"} onClick={isOpen ? undefined : make}>
       {t(isOpen ? "ownerLink.panel.another" : "ownerLink.panel.make")}
     </Button>
   );
   return (
     <>
-      {isOpen && url && (
-        <div className="grid max-w-2xl gap-2" role="status">
-          <CopyField value={url} label={t("ownerLink.panel.title")} />
+      {shown && (
+        <div ref={made} className="grid max-w-2xl gap-2" role="status">
+          <CopyField value={shown} label={t("ownerLink.panel.title")} />
           <p className="text-sm text-text-secondary">{t("ownerLink.panel.once")}</p>
         </div>
       )}
@@ -47,7 +58,7 @@ export function OwnerLinkButtons({ siteId, isOpen, canConnect }: { siteId: strin
         {isOpen && (
           <Confirm
             trigger={
-              <Button type="button" variant="ghost" disabled={pending}>
+              <Button type="button" variant="ghost" pending={pending && pressed === "revoke"} disabled={pending && pressed !== "revoke"}>
                 {t("ownerLink.panel.revoke")}
               </Button>
             }

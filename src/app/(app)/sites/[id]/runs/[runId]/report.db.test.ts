@@ -136,7 +136,10 @@ describe("[W8c] the report of point zero", () => {
     const brief = await (await GET(new Request("http://localhost"), { params: Promise.resolve({ id, runId }) })).text();
     for (const said of [text, brief]) {
       for (const { name } of [settings.gsc_ai, settings.ga4, settings.listings, settings.wikidata]) expect(said).toContain(name);
-      expect(said).not.toContain(settings.cloudflare.name);
+      expect(said).toContain(locale === "en" ? "How it should be: " : "Tak powinno być: ");
+      expect(said).toContain(`${settings.cloudflare.name}`);
+      expect(said).toContain(locale === "en" ? "the app does not check it" : "aplikacja tego nie sprawdza");
+      expect(said).not.toContain(settings.cloudflare.what);
     }
   });
 

@@ -146,7 +146,7 @@ export function ChooseForm({ sources, numbered, variant, ...door }: Door & { sou
       setError(undefined);
       const listed = sources.filter((one) => one.options.length && !(one.kind === "ga4" && number.trim())).map((one) => ({ kind: one.kind, property: valueOf(one) })).filter(({ property }) => property);
       const values = [...listed, ...(number.trim() ? [{ kind: "ga4" as const, number: number.trim() }] : [])];
-      if (!values.length) return setError(listing ? { text: t("google.chooseFirst") } : { text: t("google.typeNumber"), number: true });
+      if (!values.length) return setError(listing ? { text: t(numbered ? "google.chooseFirst" : "google.choose") } : { text: t("google.typeNumber"), number: true });
       const result = await (door.token === undefined ? settle(chooseGoogleAction)(door.siteId, values) : settle(chooseByLinkAction)(door.token, values));
       if (result.ok) {
         setNumber("");

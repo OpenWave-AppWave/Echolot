@@ -80,11 +80,11 @@ Besides the gaps below: no review by a person, no QA, and nothing in Bing Places
 
 ### Settings nobody confirmed
 
-- Generative AI in Search Console: Settings, Search generative AI is on “Include”, as it is by default. Excluding takes the website out of AI Overviews, AI Mode and AI in Discover.
-- Bots in Cloudflare: Search, Agent and Training are allowed; whether models may train is decided in robots.txt. There is nothing to set when the website does not use Cloudflare.
-- Channel and key events in Google Analytics: Your own channel for AI stands above AI Assistant and Referral, and a sent form, a click on the phone number and a click on the email address are key events.
-- Bing Places and Apple Business Connect: Both have the same details of the firm as the Google listing.
-- Wikidata and Wikipedia: Corrections to an entry about the firm are proposed on its talk page, and say who you are to the firm. There is nothing to do when there is no entry.
+- Generative AI in Search Console: How it should be: Settings, Search generative AI is on “Include”, as it is by default. Excluding takes the website out of AI Overviews, AI Mode and AI in Discover.
+- Bots in Cloudflare: How it should be: Search, Agent and Training are allowed; whether models may train is decided in robots.txt. There is nothing to set when the website does not use Cloudflare.
+- Channel and key events in Google Analytics: How it should be: Your own channel for AI stands above AI Assistant and Referral, and a sent form, a click on the phone number and a click on the email address are key events.
+- Bing Places and Apple Business Connect: How it should be: Both have the same details of the firm as the Google listing.
+- Wikidata and Wikipedia: How it should be: Corrections to an entry about the firm are proposed on its talk page, with your connection to the firm stated. There is nothing to do when there is no entry.
 
 ### Access to ask for
 
@@ -736,11 +736,11 @@ Poza lukami poniżej: aplikacja nie wykonała ani nie sprawdziła przeglądu prz
 
 ### Ustawienia, których nikt nie potwierdził
 
-- Generatywna AI w Search Console: W Ustawieniach, w części o generatywnej AI w wyszukiwarce, wybrane jest uwzględnianie strony, tak jak domyślnie. Wykluczenie usuwa stronę z AI Overviews, trybu AI i AI w Discover.
-- Boty w Cloudflare: Search, Agent i Training są dozwolone, a o trenowaniu modeli decyduje robots.txt. Gdy strona nie korzysta z Cloudflare, nie ma tu czego ustawiać.
-- Kanał i kluczowe zdarzenia w Google Analytics: Własny kanał dla AI stoi nad kanałami AI Assistant i Referral, a wysłanie formularza, kliknięcie telefonu i kliknięcie adresu e-mail to kluczowe zdarzenia.
-- Bing Places i Apple Business Connect: W obu są te same dane firmy co w wizytówce Google.
-- Wikidata i Wikipedia: Poprawki do wpisu o firmie zgłasza się na jego stronie dyskusji i podaje, co Cię z nią łączy. Gdy wpisu nie ma, nie trzeba nic robić.
+- Generatywna AI w Search Console: Tak powinno być: W Ustawieniach, w części o generatywnej AI w wyszukiwarce, wybrane jest uwzględnianie strony, tak jak domyślnie. Wykluczenie usuwa stronę z AI Overviews, trybu AI i AI w Discover.
+- Boty w Cloudflare: Tak powinno być: Search, Agent i Training są dozwolone, a o trenowaniu modeli decyduje robots.txt. Gdy strona nie korzysta z Cloudflare, nie ma tu czego ustawiać.
+- Kanał i kluczowe zdarzenia w Google Analytics: Tak powinno być: Własny kanał dla AI stoi nad kanałami AI Assistant i Referral, a wysłanie formularza, kliknięcie telefonu i kliknięcie adresu e-mail to kluczowe zdarzenia.
+- Bing Places i Apple Business Connect: Tak powinno być: W obu są te same dane firmy co w wizytówce Google.
+- Wikidata i Wikipedia: Tak powinno być: Poprawki do wpisu o firmie zgłasza się na jego stronie dyskusji i podaje, co Cię z nią łączy. Gdy wpisu nie ma, nie trzeba nic robić.
 
 ### O jaki dostęp poprosić
 

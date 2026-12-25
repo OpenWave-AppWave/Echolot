@@ -41,7 +41,7 @@ export const readSources = async (siteId: string, at: Date) =>
   ).map(({ kind }) => kind);
 
 /** The settings of panels that a person of the team confirmed. */
-export const confirmedPanels = async (siteId: string) => (await db.select({ setting: panelConfirmation.setting }).from(panelConfirmation).where(eq(panelConfirmation.siteId, siteId))).map(({ setting }) => setting);
+export const confirmedPanels = (siteId: string) => db.select({ setting: panelConfirmation.setting, at: panelConfirmation.at }).from(panelConfirmation).where(eq(panelConfirmation.siteId, siteId));
 
 /** The newest score of a site, or of this run alone; null when there is none. A newer version of one run wins over an older one, and a newer run over an older run. */
 export async function scoredRun(siteId: string, runId?: string) {

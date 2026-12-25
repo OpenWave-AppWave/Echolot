@@ -870,7 +870,7 @@
     "google_no_client": "The OAuth client is not there any more. Reload the page.",
     "google_test_unconnected": "Connect the Google Analytics property first.",
     "google_enquiry_number": "Type a whole number, at most 1,000,000, or leave the field empty.",
-    "link_closed": "This link or source changed in the meantime. Reload the page."
+    "link_closed": "This link or source changed in the meantime."
   },
   "notFound": {
     "title": "There is no such page",
@@ -3810,7 +3810,10 @@
     "connectedUnread": "{name}: connected, data not read in this measurement",
     "readApartTitle": "Read separately",
     "readApart": "{name}: the data was read separately and does not affect this score.",
-    "panelsTitle": "Settings nobody confirmed"
+    "panelsTitle": "Settings nobody confirmed",
+    "panelShould": "How it should be: {what}",
+    "byHandTitle": "Confirmed by hand",
+    "byHand": "confirmed by hand on {when}, the app does not check it"
   },
   "google": {
     "title": "Google: Search Console and Analytics",
@@ -3892,7 +3895,8 @@
     "skipBack": "Skip and go back to the site",
     "dataUntil": "Data until {when}.",
     "readNothing": "Read; Google gave no data.",
-    "notRead": "Data is not read yet."
+    "notRead": "Data is not read yet.",
+    "byOwner": "Connected through the link for the owner of the website ({property}). Check that it is the right one."
   },
   "traffic": {
     "unit": {
@@ -4037,17 +4041,17 @@
   "ownerLink": {
     "pageTitle": "Connect Google data",
     "title": "Connect the Google data of {address}",
-    "about": "Whoever sent you this link asks for read-only access. Nothing is changed in Google, and you can take the access back there at any time.",
+    "about": "Whoever sent you this link asks for read-only access. We change nothing in Google, and you can take the access back there at any time.",
     "until": "The link works until {when}.",
     "connected": "There is nothing more to do here.",
     "waits": "Not found yet.",
     "attention": "The access has stopped working. Give it again below.",
     "lacks": "The account that signed in last does not see the property that was connected here. Sign in with another one.",
     "lookFailed": "The last check did not succeed. Try again in a few minutes.",
-    "note": "This page checks every minute while it is open. If Google says it cannot find the address, that is a known error of Google: come back to this link tomorrow. If you have added the address and nothing is found within an hour, write to whoever sent you the link.",
+    "note": "This page checks every minute while it is open. When it is found, press Connect here. If Google says it cannot find the address, that is a known error of Google: come back to this link tomorrow. If you have added the address and nothing is found within an hour, write to whoever sent you the link.",
     "noWay": "Google cannot be connected here at the moment. Write to whoever sent you the link.",
     "finish": "Finish",
-    "finishHelp": "Is one source all you have? Finish, and the link stops working.",
+    "finishHelp": "No access to {source}? Finish without it. The link then stops working.",
     "closed": {
       "used": {
         "title": "Thank you, the data is connected",
@@ -4115,7 +4119,7 @@
       },
       "wikidata": {
         "name": "Wikidata and Wikipedia",
-        "what": "Corrections to an entry about the firm are proposed on its talk page, and say who you are to the firm. There is nothing to do when there is no entry."
+        "what": "Corrections to an entry about the firm are proposed on its talk page, with your connection to the firm stated. There is nothing to do when there is no entry."
       }
     }
   }

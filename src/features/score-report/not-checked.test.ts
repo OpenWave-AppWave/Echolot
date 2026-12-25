@@ -7,7 +7,7 @@ const stages = (...points: (0 | 1 | 2 | 3 | null)[]): StagePoints[] => points.ma
 const ready = { state: "ready", reason: null };
 
 it("[R.10] what was not checked is never empty: the accesses are asked for also when every check was read", () => {
-  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES, unread: [], apart: [], panels: PANEL_SETTINGS });
+  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES, unread: [], apart: [], panels: PANEL_SETTINGS, byHand: [] });
   expect(ACCESSES).toHaveLength(8);
 });
 
@@ -53,6 +53,6 @@ it("a source Echolot has read is neither asked for nor listed as not looked at, 
 });
 
 it("[P.4] a setting of a panel is listed as not checked until a person confirms it", () => {
-  const { panels } = notCheckedOf({ scored: null, platforms: [], answers: [], confirmed: ["gsc_ai", "listings"] });
+  const { panels } = notCheckedOf({ scored: null, platforms: [], answers: [], confirmed: [{ setting: "gsc_ai", at: new Date() }, { setting: "listings", at: new Date() }] });
   expect(panels).toEqual(["cloudflare", "ga4", "wikidata"]);
 });

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
+import type { ReactNode } from "react";
 import { AuthLayout } from "@/components/auth-layout";
 import { FormMessage } from "@/components/form-message";
 import { ToastProvider } from "@/components/toast";
@@ -11,7 +12,7 @@ import { allow, clientIp } from "@/platform/net/rate-limit";
 import { googleConnection } from "@/platform/providers/google";
 import { brand } from "@/platform/shell/brand";
 import { stateOf } from "../access";
-import { findLink } from "../owner-link";
+import { connectedByLink, findLink } from "../owner-link";
 import { CheckButton, ChooseForm, FinishButton, GoogleWatch, SignInButton } from "./google-controls";
 import { AddressSteps, choosableOf, seesNothing } from "./google-parts";
 
@@ -22,7 +23,17 @@ import { AddressSteps, choosableOf, seesNothing } from "./google-parts";
 export async function OwnerPage({ token, outcome }: { token: string; /** How a sign-in at Google ended, when it did not end well. */ outcome?: "denied" | "failed" }) {
   const [t, format, headerList] = await Promise.all([getTranslations(), getFormatter(), headers()]);
   const link = allow(`link-open:${clientIp(headerList)}`, 200, 15 * 60_000) ? await withoutQueryValues(findLink(token)) : ({ state: "limited" } as const);
-  if (link.state !== "open") return <AuthLayout brand={brand} title={t(`ownerLink.closed.${link.state}.title`)} description={t(`ownerLink.closed.${link.state}.body`)} />;
+  // The same frame when the link has ended, so that the focus and the toast of the last step stay.
+  const framed = (title: string, description: string, children?: ReactNode) => (
+    <ToastProvider>
+      <div className="[overflow-wrap:anywhere] [&_main]:outline-none">
+        <AuthLayout brand={brand} title={title} description={description}>
+          {children}
+        </AuthLayout>
+      </div>
+    </ToastProvider>
+  );
+  if (link.state !== "open") return framed(t(`ownerLink.closed.${link.state}.title`), t(`ownerLink.closed.${link.state}.body`));
 
   const [connection, all, [about]] = await Promise.all([
     withoutQueryValues(googleConnection()),
@@ -55,53 +66,51 @@ export async function OwnerPage({ token, outcome }: { token: string; /** How a s
   };
   const badge = ({ row, state }: (typeof sources)[number]) => (state === "connected" ? (["success", "connected"] as const) : row?.property ? (["danger", "needs_attention"] as const) : (["neutral", "not_connected"] as const));
 
-  return (
-    <ToastProvider>
-      <AuthLayout brand={brand} title={t("ownerLink.title", { address: about.host + about.basePath })} description={`${t("ownerLink.about")} ${t("ownerLink.until", { when: format.dateTime(link.expiresAt, { dateStyle: "long" }) })}`}>
-        <div className="grid min-w-0 gap-8 [overflow-wrap:anywhere]" data-testid="owner-page">
-          <FormMessage error={outcome && t(`google.signIn.${outcome}`)} />
-          <GoogleWatch token={token} waits={byAddress.length > 0} first={sources.every(({ row }) => !row?.facts.checkedAt)} />
-          <ul className="grid gap-4 text-sm">
-            {sources.map((one) => {
-              const [tone, word] = badge(one);
-              return (
-                <li key={one.kind} className="grid gap-1" data-testid={`owner-${one.kind}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{nameOf(one.kind)}</span>
-                    <Badge variant={tone}>{t(`google.states.${word}`)}</Badge>
-                  </div>
-                  <p className="text-text-secondary">{textOf(one)}</p>
-                </li>
-              );
-            })}
-          </ul>
-          {waiting.some(isFound) && <ChooseForm token={token} sources={choosable} numbered={false} variant={variant("choose")} />}
-          {account && byAddress.length > 0 && (
-            <section className="grid gap-4">
-              <h2 className="text-sm font-medium">{t("google.byAddress")}</h2>
-              <AddressSteps kinds={byAddress.map(({ kind }) => kind)} account={account} t={t} />
-              <p className="text-sm text-text-secondary">{t("ownerLink.note")}</p>
-              <div>
-                <CheckButton token={token} variant={variant("check")} label={t("google.checkNow")} />
+  return framed(
+    t("ownerLink.title", { address: about.host + about.basePath }),
+    `${t("ownerLink.about")} ${t("ownerLink.until", { when: format.dateTime(link.expiresAt, { dateStyle: "long", timeStyle: "short" }) })}`,
+    <div className="grid min-w-0 gap-8" data-testid="owner-page">
+      <FormMessage error={outcome && t(`google.signIn.${outcome}`)} />
+      <GoogleWatch token={token} waits={byAddress.length > 0} first={sources.every(({ row }) => !row?.facts.checkedAt)} />
+      <ul className="grid gap-4 text-sm">
+        {sources.map((one) => {
+          const [tone, word] = badge(one);
+          return (
+            <li key={one.kind} className="grid gap-1" data-testid={`owner-${one.kind}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{nameOf(one.kind)}</span>
+                <Badge variant={tone}>{t(`google.states.${word}`)}</Badge>
               </div>
-            </section>
-          )}
-          {hasClient && open.length > 0 && (
-            <section className="grid justify-items-start gap-2">
-              {account && <h2 className="text-sm font-medium">{t("google.otherMethod")}</h2>}
-              <p className="text-sm text-text-secondary">{sees.length ? t("google.seesNothing", { account: sees[0].email!, sources: sees.map(({ kind }) => nameOf(kind)).join(", ") }) : t("google.byButton")}</p>
-              <SignInButton token={token} variant={variant("signIn")} label={t(sees.length ? "google.otherAccount" : "google.signIn.button")} />
-            </section>
-          )}
-          {!byAddress.length && !hasClient && open.some((one) => !isFound(one)) && <p className="text-sm">{t("ownerLink.noWay")}</p>}
-          {open.length === 1 && (
-            <section className="grid justify-items-start gap-2">
-              <p className="text-sm text-text-secondary">{t("ownerLink.finishHelp")}</p>
-              <FinishButton token={token} variant="secondary" label={t("ownerLink.finish")} />
-            </section>
-          )}
-        </div>
-      </AuthLayout>
-    </ToastProvider>
+              <p className="text-text-secondary">{textOf(one)}</p>
+            </li>
+          );
+        })}
+      </ul>
+      {waiting.some(isFound) && <ChooseForm token={token} sources={choosable} numbered={false} variant={variant("choose")} />}
+      {account && byAddress.length > 0 && (
+        <section className="grid gap-4">
+          <h2 className="text-sm font-medium">{t("google.byAddress")}</h2>
+          <AddressSteps kinds={byAddress.map(({ kind }) => kind)} account={account} t={t} />
+          <p className="text-sm text-text-secondary">{t("ownerLink.note")}</p>
+          <div>
+            <CheckButton token={token} variant={variant("check")} label={t("google.checkNow")} />
+          </div>
+        </section>
+      )}
+      {hasClient && open.length > 0 && (
+        <section className="grid justify-items-start gap-2">
+          {account && <h2 className="text-sm font-medium">{t("google.otherMethod")}</h2>}
+          <p className="text-sm text-text-secondary">{sees.length ? t("google.seesNothing", { account: sees[0].email!, sources: sees.map(({ kind }) => nameOf(kind)).join(", ") }) : t("google.byButton")}</p>
+          <SignInButton token={token} variant={variant("signIn")} label={t(sees.length ? "google.otherAccount" : "google.signIn.button")} />
+        </section>
+      )}
+      {!byAddress.length && !hasClient && open.some((one) => !isFound(one)) && <p className="text-sm">{t("ownerLink.noWay")}</p>}
+      {open.length === 1 && sources.some(({ row }) => !!row && connectedByLink(row, link.createdAt)) && (
+        <section className="grid justify-items-start gap-2">
+          <p className="text-sm text-text-secondary">{t("ownerLink.finishHelp", { source: nameOf(open[0].kind) })}</p>
+          <FinishButton token={token} variant="secondary" label={t("ownerLink.finish")} />
+        </section>
+      )}
+    </div>,
   );
 }

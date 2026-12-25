@@ -6,7 +6,7 @@ import { type GoogleCandidate, type GoogleFacts, type GoogleKind, GOOGLE_KINDS, 
 import { GoogleError, listProperties, listSites, oauthClient, readProperty, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
 import { type Address, gscFit, measures } from "./match";
-import { linkHolds } from "./owner-link";
+import { endExpiredSignIns, linkHolds, revokeLink } from "./owner-link";
 import { planRead } from "./plan";
 
 /** The dates of Search Console are Pacific, whatever the site's zone is. */
@@ -226,6 +226,7 @@ export async function checkSite(siteId: string, { opened, link }: { opened: bool
 
 /** The hourly job: the sites where access was asked for, lost or has to be checked again. */
 export async function watchGoogle(at = new Date()) {
+  await endExpiredSignIns(at);
   const due = await db.selectDistinct({ siteId: googleSource.siteId }).from(googleSource).where(gt(googleSource.watchUntil, at));
   for (const { siteId } of due) await checkSite(siteId, { opened: false }).catch((error: unknown) => console.error(`google access not checked: ${error instanceof Error ? error.name : "error"}`));
 }
@@ -260,7 +261,9 @@ export async function chooseProperty(siteId: string, kind: GoogleKind, choice: C
     const view = viewOf(siteId, address, grantId);
     try {
       const looked = await lookAt(view, address, kind, property);
-      if (!looked || (link && kind === "ga4" && !looked.candidate.matches)) continue;
+      // Of an account of somebody outside the team only what is the site's can be chosen, whoever chooses.
+      const outsiders = !!link || (grantId !== null && source.linkId !== null);
+      if (!looked || (outsiders && kind === "ga4" && !looked.candidate.matches)) continue;
       const written = await write(siteId, kind, (current) => (link && current.property ? null : { source: connected(looked, grantId, typeof by === "string" ? by : null), state: "connected", code: null }), link);
       if (!written) return { ok: false, error: "link_closed" };
       await pruneGrants(siteId);
@@ -279,7 +282,13 @@ const NOTHING = { grantId: null, property: null, name: null, timeZone: null, con
 
 /** Our token and what was seen are deleted; the person takes the access back in Google, if they want to. */
 export async function disconnect(siteId: string, kind: GoogleKind) {
-  await write(siteId, kind, (row) => (row.property ? { source: { ...NOTHING, facts: { disconnected: true } }, state: "not_connected", code: null } : null));
+  let byLink = false;
+  await write(siteId, kind, (row) => {
+    byLink = !!row.property && row.confirmedBy === null;
+    return row.property ? { source: { ...NOTHING, facts: { disconnected: true } }, state: "not_connected", code: null } : null;
+  });
+  // Whoever chose it still has the link and could choose it again.
+  if (byLink) await revokeLink(siteId);
   await pruneGrants(siteId);
 }
 

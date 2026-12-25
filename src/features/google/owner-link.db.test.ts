@@ -9,7 +9,7 @@ import { db } from "@/platform/db/client";
 import { connectLink, googleGrant, googleSource, session, siteSource } from "@/platform/db/schema";
 import { ACCOUNTS, FAKE_CLIENT, startFakeGoogle, STUDIO } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
-import { checkSite, chooseProperty, signedInAccount, skip } from "./access";
+import { checkSite, chooseProperty, signedInAccount, skip, watchGoogle } from "./access";
 import { checkByLinkAction, chooseByLinkAction, createLinkAction, finishByLinkAction, revokeLinkAction, signInByLinkAction } from "./actions/owner-link";
 import { finishLinkConsent, LINK_CONSENT_COOKIE, startConsent } from "./oauth";
 import { findLink } from "./owner-link";
@@ -281,4 +281,41 @@ it("[K.3] tries are counted for each visitor and for each link", async () => {
   }
   web.ip = "10.1.1.1";
   expect(await checkByLinkAction(token)).toEqual(tooMany);
+});
+
+it("[S.3] of the owner's account a member chooses only what is the site's", async () => {
+  const { id, access } = await site();
+  const other = { ...access.properties[0], id: "999999", uri: "https://other.example" };
+  fake.control({ accounts: { "owner@example.com": { ...access, properties: [...access.properties, other] } } });
+  const { token } = await linkTo(id);
+  const owner = await signIn(token, "owner@example.com");
+  await comeBack(owner.back, owner.cookie);
+  expect(await chooseProperty(id, "ga4", { number: "999999" }, await newMember())).not.toEqual({ ok: true });
+  expect((await rows(id)).sources.map(({ property }) => property)).toEqual([null, null]);
+});
+
+it.each(["withdrawn", "expired"])("[S.3] a sign-in that waited under a %s link is deleted", async (how) => {
+  const { id, access } = await site();
+  fake.control({ accounts: { "owner@example.com": access } });
+  const { token, by } = await linkTo(id);
+  const owner = await signIn(token, "owner@example.com");
+  await comeBack(owner.back, owner.cookie);
+  expect((await rows(id)).grants).toHaveLength(1);
+  if (how === "withdrawn") {
+    web.member = by;
+    await revokeLinkAction(id);
+  } else await watchGoogle(new Date(Date.now() + 8 * 86_400_000));
+  const after = await rows(id);
+  expect(after.grants).toEqual([]);
+  expect(after.sources.map(({ facts }) => facts.grant)).toEqual([undefined, undefined]);
+});
+
+it("[K.3] a source the team connected does not let the owner finish with nothing", async () => {
+  const { id, host, access } = await site();
+  fake.control({ service: access });
+  await checkSite(id, { opened: true });
+  expect(await chooseProperty(id, "gsc", { property: `sc-domain:${host}` }, await newMember())).toEqual({ ok: true });
+  const { token } = await linkTo(id);
+  expect(await finishByLinkAction(token)).toEqual(CLOSED);
+  expect((await findLink(token)).state).toBe("open");
 });

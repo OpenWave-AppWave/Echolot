@@ -70,7 +70,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
     if (state === "connected") {
       // What was read is what is stored: nothing is called read before a reading has stored it.
       const read = isHeld(row) && row!.dataUntil ? t("google.dataUntil", { when: format.dateTime(new Date(`${row!.dataUntil}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(isHeld(row) && row!.sync.history ? "google.readNothing" : "google.notRead");
-      return `${t("google.reads", { property: row!.name || row!.property!, account: email ?? account ?? "" })} ${read}${failedLook(row)}`;
+      return `${t("google.reads", { property: row!.name || row!.property!, account: email ?? account ?? "" })} ${read}${row!.confirmedBy === null ? ` ${t("google.byOwner", { property: row!.property! })}` : ""}${failedLook(row)}`;
     }
     if (state === "needs_attention") {
       if (row?.facts.lacks) return t("google.lacks", { account: row.facts.lacks, property: row.name || row.property! });
