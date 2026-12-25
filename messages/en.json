@@ -4453,7 +4453,7 @@
     "toConnect": "Add logs",
     "addMore": "Add newer logs",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
-    "lowerBound": "Every number is \"at least\": a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
+    "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
     "cached": "Answers that came from a cache, as the logs say: {count, number}.",
     "doubtful": "No visit of these days could be confirmed. The log may hold the address of a proxy instead of the bot's. Check that the server writes the real address of the visitor.",
     "staleLists": "The lists of addresses of these bots could not be read for over a week, so new visits cannot be confirmed: {bots}.",
@@ -4487,6 +4487,7 @@
       "search": "Pages fetched by bots of search engines, day by day",
       "training": "Pages fetched by bots that train models, day by day"
     },
+    "chartDays": "The charts show only days with such a visit.",
     "routes": "Pages fetched most often, {days, number} days",
     "noRoutes": "In the logs of these days no confirmed bot fetched a page.",
     "bots": "Bots, {days, number} days",
@@ -4510,7 +4511,7 @@
     "page": {
       "title": "Bots on this page",
       "connect": "The logs of the server are needed.",
-      "about": "Confirmed fetches in the logs, {period}. The numbers are \"at least\".",
+      "about": "Confirmed fetches in the logs, {period}. The numbers are “at least”.",
       "none": "The logs do not show a confirmed bot fetching this page: {period}.",
       "last": "Last on {when}, answer {status}."
     },
@@ -4523,6 +4524,7 @@
       "last": "The last confirmed visit: {bot}, {when}.",
       "noneConfirmed": "They hold no confirmed visit of a bot.",
       "where": "Where to find the log",
+      "ask": "Not sure where it is? Ask the hosting or the person who looks after the website for the access log in the combined format.",
       "places": {
         "nginx": "nginx",
         "apache": "Apache",
@@ -4532,7 +4534,7 @@
       "paths": {
         "nginx": "/var/log/nginx/access.log and the older access.log.1, access.log.2.gz",
         "apache": "/var/log/apache2/access.log or /var/log/httpd/access_log and the older files next to it",
-        "panel": "cPanel: Metrics, Raw Access. In other panels look for \"logs\" or \"access logs\".",
+        "panel": "cPanel: Metrics, Raw Access. In other panels look for “logs” or “access logs”.",
         "docker": "The access log of the server in front of the app (Traefik or Caddy). In Traefik it has to be switched on first and must keep the User-Agent header."
       },
       "format": "Echolot reads the combined format (nginx, Apache) and the JSON of Caddy and Traefik. The log must hold the name of the browser (User-Agent)."
@@ -4549,8 +4551,14 @@
       "noFile": "Choose a file first.",
       "confirmFirst": "First make sure that the logs are of this website and tick the box.",
       "read": "Lines in the file: {read, number}, of them bots: {bots, number}.",
-      "stored": "Added: {added, number}. The same ones were there before: {known, number}.",
-      "noBots": "There is no bot from our list in it.",
+      "done": "Read",
+      "partlyDone": "Read in part",
+      "notDone": "Not read",
+      "stored": "Bot visits added: {added, number}.",
+      "known": "The same ones were there before: {count, number}.",
+      "next": "The visits are on the “Traffic and bots” tab.",
+      "toTraffic": "See which bots visit the website",
+      "noBots": "There is no bot from our list in it. If the file covers only a few days, add older ones too.",
       "verdicts": "Confirmed: {verified, number}, not confirmed: {unverified, number}, under a false name: {spoofed, number}.",
       "partly": "Before that we added: {count, number}.",
       "sample": "The first lines of this file:",
@@ -4562,11 +4570,12 @@
         "limited": "Left out over the daily limit of visits that nobody can confirm: {count, number}."
       },
       "problems": {
-        "unknown": "This format is not known, so nothing was added. Give an access log in the combined format or the JSON of Caddy or Traefik.",
-        "no_agent": "This log does not hold the name of the browser (User-Agent), so bots cannot be seen in it. Switch the server to the combined format and come back with a new file.",
+        "unknown": "This format is not known, so nothing was added. Give an access log, not an error log, in the combined format or the JSON of Caddy or Traefik.",
+        "no_agent": "This log does not hold the name of the browser (User-Agent), so bots cannot be seen in it. Switch the server to the combined format, or ask the hosting to do it, and come back with a new file.",
         "not_text": "This is neither a text file nor .gz. Choose the access log of the server.",
         "archive": "The browser cannot unpack this archive. Unpack it and add the log files themselves.",
         "broken": "The file could not be read to its end. Download it from the server again.",
+        "no_access": "The browser cannot open this. If it is a folder, choose the files inside it.",
         "empty": "The file is empty. Choose an older one, such as access.log.1.",
         "signed_out": "Your session has ended. Sign in and read the same files again.",
         "busy": "Echolot is busy, or it does not have the lists of bot addresses yet. Try again in a few minutes.",

@@ -14,7 +14,7 @@ const TRIED = 200;
 const TRIED_FOR_AGENT = 20_000;
 const SHOWN = 3;
 
-export type Problem = "unknown" | "no_agent" | "not_text" | "archive" | "broken" | "empty";
+export type Problem = "unknown" | "no_agent" | "not_text" | "archive" | "broken" | "no_access" | "empty";
 export class FileProblem extends Error {
   constructor(readonly code: Problem, readonly sample: string[] = []) {
     super(code);
@@ -43,7 +43,10 @@ async function* linesOf(stream: ReadableStream<Uint8Array>): AsyncGenerator<(str
 
 /** The text of a file, unpacked when it is gzip, by its first bytes and not by its name. */
 async function open(file: Blob, onRead: (bytes: number) => void): Promise<ReadableStream<Uint8Array>> {
-  const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+  const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer().catch(() => {
+    // A dropped folder, or a file that is gone.
+    throw new FileProblem("no_access");
+  }));
   const starts = (...bytes: number[]) => bytes.every((byte, i) => head[i] === byte);
   const counted = file.stream().pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
     transform(chunk, out) {

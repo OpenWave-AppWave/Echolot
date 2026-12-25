@@ -15,9 +15,9 @@ export async function LogsCard({ siteId }: { siteId: string }) {
   if (!about) return null;
   const [{ t, day, at }, logs] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(logsOf(siteId))]);
   return (
-    <Panel title={t("card.title")} description={t("card.about")} data-testid="logs-card">
+    <Panel id="logs" className="scroll-mt-20" title={t("card.title")} description={t("card.about")} data-testid="logs-card">
       <div className="grid gap-5">
-        <div className="grid justify-items-start gap-1 text-sm">
+        <div className="grid max-w-2xl justify-items-start gap-1 text-sm">
           <Badge variant={logs ? "success" : "neutral"}>{t(logs ? "card.given" : "card.notGiven")}</Badge>
           <span className="text-text-secondary">
             {logs ? `${t("card.days", { from: day(logs.from), to: day(logs.to), count: logs.count, when: at(logs.receivedAt) })} ${logs.last ? t("card.last", { bot: logs.last.bot, when: at(logs.last.at) }) : t("card.noneConfirmed")}` : t("unknown")}
@@ -25,7 +25,8 @@ export async function LogsCard({ siteId }: { siteId: string }) {
         </div>
         <section className="grid max-w-2xl gap-3 text-sm">
           <h3 className="font-medium">{t("card.where")}</h3>
-          <Facts items={(["nginx", "apache", "panel", "docker"] as const).map((key) => ({ key, label: t(`card.places.${key}`), value: t(`card.paths.${key}`), wide: true }))} />
+          <p className="text-text-secondary">{t("card.ask")}</p>
+          <Facts items={(["panel", "nginx", "apache", "docker"] as const).map((key) => ({ key, label: t(`card.places.${key}`), value: t(`card.paths.${key}`), wide: true }))} />
           <p className="text-text-secondary">{t("card.format")}</p>
         </section>
         <UploadForm siteId={siteId} own={ownOf(about)} site={`${about.host}${about.basePath}`} timeZone={about.timeZone} />

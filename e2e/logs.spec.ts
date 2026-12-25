@@ -53,8 +53,8 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await own.press("Space");
   await submit.press("Enter");
   await expect(outcomes(page)).toHaveCount(2);
-  await expect(outcomes(page).nth(0)).toContainText("Lines in the file: 6, of them bots: 5. Added: 5.");
-  await expect(outcomes(page).nth(1)).toContainText("Lines in the file: 12, of them bots: 10. Added: 5. The same ones were there before: 5.");
+  await expect(outcomes(page).nth(0)).toContainText("Lines in the file: 6, of them bots: 5. Bot visits added: 5.");
+  await expect(outcomes(page).nth(1)).toContainText("Lines in the file: 12, of them bots: 10. Bot visits added: 5. The same ones were there before: 5.");
   expect(sent.join()).toContain("GPTBot");
   expect(sent.join()).not.toMatch(/203\.0\.113|sekret|tajne|Macintosh/);
   await expect(card(page)).toContainText("Logs added");
@@ -63,10 +63,11 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await own.press("Space");
   await submit.press("Enter");
   await expect(outcomes(page)).toHaveCount(1);
-  await expect(outcomes(page)).toContainText("Added: 0. The same ones were there before: 10.");
+  await expect(outcomes(page)).toContainText("Bot visits added: 0. The same ones were there before: 10.");
   expect(sql(`select count(*) from bot_hit where site_id = '${id}'`)).toBe("10");
 
-  await page.goto(`/sites/${id}/traffic`);
+  await card(page).getByRole("link", { name: "See which bots visit the website" }).press("Enter");
+  await expect(bots(page)).toBeInViewport();
   await expect(bots(page).getByRole("group", { name: "Pages opened because somebody asked an assistant" })).toContainText("at least 2");
   await expect(bots(page).getByRole("group", { name: "Visits under a false name of a bot" })).toContainText("at least 1");
   await expect(bots(page).getByRole("group", { name: "Pages that answered bots with an error" })).toContainText("All fetched pages: 5.");
@@ -87,7 +88,23 @@ test("[F1.2] a file that is no log is refused with its first lines, and nothing 
   await expect(outcomes(page).nth(0).locator("code")).toHaveText(["id;name", "1;x", "2;<b>y</b>"]);
   await expect(outcomes(page).nth(1)).toContainText("does not hold the name of the browser");
   await expect(outcomes(page).nth(2)).toContainText("cannot unpack this archive");
+  await expect(outcomes(page).getByText("Not read", { exact: true })).toHaveCount(3);
+  // Nothing went in: no way on, and the files stay chosen.
+  await expect(card(page).getByRole("link", { name: "See which bots" })).toHaveCount(0);
+  await expect(card(page).getByRole("checkbox")).toBeChecked();
   expect(sql(`select count(*) from log_day where site_id = '${id}'`)).toBe("0");
+});
+
+test("[F1.2] a session that ended is said on the page, and the files stay chosen", async ({ page, context }) => {
+  await signIn(page, createMember("logsout"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/connect`);
+  await card(page).getByLabel("Log files").setInputFiles(file("access.log", LOG.join("\n")));
+  await card(page).getByRole("checkbox").check();
+  await context.clearCookies();
+  await card(page).getByRole("button", { name: "Read the logs" }).click();
+  await expect(outcomes(page)).toContainText("Your session has ended");
+  await expect(card(page).getByRole("checkbox")).toBeChecked();
 });
 
 test("[W2.6] the address that takes logs asks for a member, this origin and a known form", async ({ page, request }) => {
@@ -121,7 +138,7 @@ test("[F1.2] a log of 200 MB is read without stopping the page", async ({ page }
   const began = Date.now();
   await card(page).getByRole("button", { name: "Read the logs" }).click();
   await expect(card(page).getByRole("progressbar")).toBeVisible();
-  await expect(outcomes(page)).toContainText("Lines in the file: 1,050,000, of them bots: 1,050. Added: 1,050.", { timeout: 200_000 });
+  await expect(outcomes(page)).toContainText("Lines in the file: 1,050,000, of them bots: 1,050. Bot visits added: 1,050.", { timeout: 200_000 });
   info.annotations.push({ type: "seconds", description: `${(Date.now() - began) / 1000}` });
   console.log(`200 MB read in ${(Date.now() - began) / 1000} s`);
 });

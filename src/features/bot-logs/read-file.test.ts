@@ -62,6 +62,11 @@ describe("[F1.2] a log read in the browser", () => {
     await expect(read(packed.subarray(0, packed.length - 4000), { send: async (part) => void parts.push(part) })).rejects.toMatchObject({ code: "broken" });
     expect(parts.flatMap(({ lines }) => lines).length).toBeGreaterThan(100);
   });
+
+  it("[F1.2] says that a folder or a file that is gone cannot be opened", async () => {
+    const folder = Object.assign(new Blob(), { slice: () => ({ arrayBuffer: () => Promise.reject(new DOMException("", "NotFoundError")) }) });
+    await expect(readLog(folder, { own: [], zone: "UTC", send: async () => {} })).rejects.toMatchObject({ code: "no_access" });
+  });
 });
 
 it("[F1.2] a part is sent again when nobody answered, waits as long as it is told, and stops when sending again cannot help", async () => {

@@ -18,11 +18,11 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
   const w = await wordsOf(data?.timeZone ?? "UTC");
   const { t, format, day, at, period, atLeast } = w;
   const back = `/sites/${siteId}/traffic`;
-  const connect = <Link href={`/sites/${siteId}/connect`} className="underline underline-offset-4">{t(data ? "addMore" : "toConnect")}</Link>;
+  const connect = <Link href={`/sites/${siteId}/connect#logs`} className="underline underline-offset-4">{t(data ? "addMore" : "toConnect")}</Link>;
   /** The counts that are there, under the name of their row. */
   const parts = (counts: Record<string, number>) => <span className="block text-xs text-muted-foreground empty:hidden">{Object.entries(counts).flatMap(([name, count]) => (count ? t(`part.${name}`, { count }) : [])).join(", ")}</span>;
   return (
-    <Panel variant="plain" title={t("title")} data-testid="traffic-bots">
+    <Panel id="bots" className="scroll-mt-20" variant="plain" title={t("title")} data-testid="traffic-bots">
       {!data ? (
         <p className="text-sm text-text-secondary">{t("unknown")} {connect}</p>
       ) : (
@@ -39,6 +39,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
             ))}
           </FigureRow>
           <p className="max-w-2xl text-xs text-muted-foreground">{t("week", { period: period(data.week) })}{(data.missing.length > 0) && ` ${t("missing", { days: format.list(data.missing.map(period)) })}`}{(data.quiet.length > 0) && ` ${t("quiet", { days: format.list(data.quiet.map(period)) })}`}</p>
+          {data.charts.some(({ days }) => days.length > 0) && <p className="max-w-2xl text-xs text-muted-foreground">{t("chartDays")}</p>}
           {data.charts.map(({ group, days }) => days.length > 0 && (
             <div key={group} className="grid grid-cols-1 min-w-0 gap-2">
               <h3 className="text-sm font-medium">{t(`byDay.${group}`)}</h3>

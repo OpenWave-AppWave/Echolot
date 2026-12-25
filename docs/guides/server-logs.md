@@ -77,6 +77,7 @@ The result is on the traffic tab, under "Bots on the website", and in the sheet 
 |---|---|
 | "This format is not known" | The first three lines of the file are shown. Check that it is an access log and not an error log |
 | "This log does not hold the name of the browser" | The server writes the `common` format, or Traefik leaves the header out. See above |
+| "The browser cannot open this" | A folder was dropped. Open it and choose the files inside |
 | "No visit of these days could be confirmed" | The log holds the address of a proxy. See "Behind Cloudflare" |
 | Many lines "of another website" | The log is shared by several websites. Only lines of this one are taken |
 | "Lines with a date in the future" | The clock of the server is wrong |
