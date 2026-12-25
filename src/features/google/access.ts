@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, notInArray } from "drizzle-orm";
 import type { Result } from "@/platform/auth/access";
-import { db, type Tx } from "@/platform/db/client";
+import { db } from "@/platform/db/client";
 import { type GoogleCandidate, type GoogleFacts, type GoogleKind, GOOGLE_KINDS, googleGrant, googleSource, site, siteSource } from "@/platform/db/schema";
 import { GoogleError, listProperties, listSites, oauthClient, readProperty, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
@@ -109,8 +109,8 @@ type Change = { source?: Partial<typeof googleSource.$inferInsert>; state?: Stat
  * The one writer of a source: the row is locked and read again, so that a person who chose, skipped or disconnected while
  * Google was asked is not overruled. `change` returns null to leave it.
  */
-async function write(siteId: string, kind: GoogleKind, change: (row: typeof googleSource.$inferSelect, state: State) => Change | null, tx?: Tx): Promise<boolean> {
-  const work = async (tx: Tx) => {
+async function write(siteId: string, kind: GoogleKind, change: (row: typeof googleSource.$inferSelect, state: State) => Change | null): Promise<boolean> {
+  return db.transaction(async (tx) => {
     await tx.insert(googleSource).values({ siteId, kind }).onConflictDoNothing();
     const [row] = await tx.select().from(googleSource).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind))).for("update");
     const [status] = await tx.select().from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, kind)));
@@ -120,8 +120,7 @@ async function write(siteId: string, kind: GoogleKind, change: (row: typeof goog
     const values = { state: next.state ?? status?.state ?? "not_connected", lastErrorCode: next.code === undefined ? (status?.lastErrorCode ?? null) : next.code };
     await tx.insert(siteSource).values({ siteId, kind, ...values }).onConflictDoUpdate({ target: [siteSource.siteId, siteSource.kind], set: values });
     return true;
-  };
-  return tx ? work(tx) : db.transaction(work);
+  });
 }
 
 /** Drops the tokens nothing reads with and nothing waits for. */
