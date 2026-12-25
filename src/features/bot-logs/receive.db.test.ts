@@ -54,9 +54,10 @@ async function signIn(role: "admin" | "member" = "admin") {
   return { id, sessionId };
 }
 const site = () => newSite(`logi-${randomBytes(4).toString("hex")}.example`, { timeZone: "UTC", confirmedAt: new Date() });
+const makeAppToken = (siteId: string) => makeTokenAction(siteId, "app");
 async function withToken() {
   const found = await site();
-  const made = await makeTokenAction(found.id);
+  const made = await makeTokenAction(found.id, "app");
   if (!made.ok) throw new Error(made.error);
   return { ...found, token: made.token };
 }
@@ -88,8 +89,8 @@ it("[F1.2] takes lines of bots with the token of the site, as text and as gzip, 
 
 it("[F1.2] marks the visits with what the token is for, and notes the time of the newest one", async () => {
   const { id } = await site();
-  const by = await signIn();
-  const made = await makeToken(id, "server", by);
+  const made = await makeTokenAction(id, "server");
+  expect(await makeTokenAction(id, "upload" as "app")).toEqual({ ok: false, error: "site_gone" });
   expect(await send((made as { token: string }).token, line())).toBe(204);
   expect(await hits(id)).toMatchObject([{ source: "server" }]);
   const [row] = await db.select().from(siteSource).where(eq(siteSource.siteId, id));
@@ -98,9 +99,9 @@ it("[F1.2] marks the visits with what the token is for, and notes the time of th
 
 it("[F9.3] an empty batch is a sign of life and no line, kept once an hour and for 24 months", async () => {
   const { id, token } = await withToken();
-  expect(await liveSource(id)).toEqual({ heartbeatAt: null, lineAt: null });
+  expect(await liveSource(id)).toMatchObject({ heartbeatAt: null, lineAt: null });
   for (const body of ["", "\n", gzipSync("")]) expect(await send(token, body)).toBe(204);
-  expect(await liveSource(id)).toEqual({ heartbeatAt: expect.any(Date), lineAt: null });
+  expect(await liveSource(id)).toMatchObject({ heartbeatAt: expect.any(Date), lineAt: null });
   expect(await logsOf(id)).toBeNull();
   const sender = (await sourceOf(`Bearer ${token}`))!;
   await takeBatch(sender, Buffer.from(""), new Date("2024-01-05T10:59:00Z"));
@@ -112,6 +113,25 @@ it("[F9.3] an empty batch is a sign of life and no line, kept once an hour and f
   expect(await hours()).toEqual(kept.slice(1));
 });
 
+it("[F9.3] keeps what the sender says of its log, only when it says it, and forgets it with the token", async () => {
+  const { id, token } = await withToken();
+  const say = (headers: Record<string, string>) => receiveLogs(new Request("http://localhost:3004/api/ingest/logs", { method: "POST", headers: { authorization: `Bearer ${token}`, ...headers } }));
+  const state = async () => (({ writtenAt, backlogBytes }) => [writtenAt && Math.round((Date.now() - writtenAt.getTime()) / 60_000), backlogBytes])((await liveSource(id))!);
+  expect(await state()).toEqual([null, null]);
+  await say({ "x-log-age": "120", "x-log-backlog": "5000000000" });
+  expect(await state()).toEqual([2, 5_000_000_000]);
+  // A batch says nothing of the log, and rubbish is no word either.
+  for (const headers of [{}, { "x-log-age": "7" }, { "x-log-age": "7", "x-log-backlog": "-1" }] as Record<string, string>[]) expect((await say(headers)).status).toBe(204);
+  expect(await state()).toEqual([2, 5_000_000_000]);
+  // The log is gone.
+  for (const age of ["unknown", "99999999999999"]) {
+    await say({ "x-log-age": age, "x-log-backlog": "0" });
+    expect(await state()).toEqual([null, 0]);
+  }
+  await makeTokenAction(id, "server");
+  expect(await state()).toEqual([null, null]);
+});
+
 it("[W2.6] refuses who has no token, a wrong one, one that was replaced or revoked, and one whose site is gone", async () => {
   const { id, token } = await withToken();
   for (const wrong of [null, "", "x", `${token}x`, randomBytes(32).toString("base64url")]) expect(await send(wrong, line())).toBe(401);
@@ -119,10 +139,10 @@ it("[W2.6] refuses who has no token, a wrong one, one that was replaced or revok
   const sender = (await sourceOf(`Bearer ${token}`))!;
   expect(await send(token)).toBe(204);
 
-  const next = await makeTokenAction(id);
+  const next = await makeTokenAction(id, "app");
   expect(next.ok && next.token).not.toBe(token);
   // Nothing is known of the new one yet.
-  expect(await liveSource(id)).toEqual({ heartbeatAt: null, lineAt: null });
+  expect(await liveSource(id)).toMatchObject({ heartbeatAt: null, lineAt: null });
   expect(await send(token, line())).toBe(401);
   // It was replaced while its batch was on the way.
   expect(await takeBatch(sender, Buffer.from(line()))).toBe("ended");
@@ -145,18 +165,18 @@ it("[W2.6] only an admin makes and withdraws a token, and only its hash is store
   const [stored] = await db.select().from(logSource).where(eq(logSource.siteId, id));
   expect(stored.tokenHash).toMatch(/^[\da-f]{64}$/);
   expect(JSON.stringify(stored)).not.toContain(token);
-  expect(await makeTokenAction(randomUUID())).toEqual({ ok: false, error: "site_gone" });
-  for (const act of [makeTokenAction, revokeTokenAction]) expect(await act("x")).toEqual({ ok: false, error: "site_gone" });
+  expect(await makeTokenAction(randomUUID(), "app")).toEqual({ ok: false, error: "site_gone" });
+  for (const act of [makeAppToken, revokeTokenAction]) expect(await act("x")).toEqual({ ok: false, error: "site_gone" });
   // The role is asked again in the transaction, not only on the way in.
   const by = await signIn("member");
-  for (const act of [makeTokenAction, revokeTokenAction]) await expect(act(id)).rejects.toThrow("not an admin");
+  for (const act of [makeAppToken, revokeTokenAction]) await expect(act(id)).rejects.toThrow("not an admin");
   web.member!.user.role = "admin";
-  for (const act of [makeTokenAction, revokeTokenAction]) expect(await act(id)).toEqual({ ok: false, error: "unauthorized" });
+  for (const act of [makeAppToken, revokeTokenAction]) expect(await act(id)).toEqual({ ok: false, error: "unauthorized" });
   expect(await makeToken(id, "app", by)).toEqual({ ok: false, error: "unauthorized" });
   expect(await send(token)).toBe(204);
   await signIn();
   for (let i = 0; i < 20; i++) await revokeTokenAction(randomUUID());
-  for (const act of [makeTokenAction, revokeTokenAction]) expect(await act(id)).toEqual({ ok: false, error: "rate_limited" });
+  for (const act of [makeAppToken, revokeTokenAction]) expect(await act(id)).toEqual({ ok: false, error: "rate_limited" });
 });
 
 it("[W2.6] holds a batch to its size, packed and unpacked, to its number of lines, and a line to its length", async () => {
@@ -166,7 +186,7 @@ it("[W2.6] holds a batch to its size, packed and unpacked, to its number of line
   expect(await send(token, "x\n".repeat(50_001))).toBe(413);
   // Also of nothing but ends of lines, with a visit behind them.
   expect(await send(token, `${"\n".repeat(60_000)}${line()}`)).toBe(413);
-  expect(await liveSource(id)).toEqual({ heartbeatAt: null, lineAt: null });
+  expect(await liveSource(id)).toMatchObject({ heartbeatAt: null, lineAt: null });
   expect(await send(token, `${line(0, { path: `/${"x".repeat(17_000)}` })}\n${line(1)}`)).toBe(204);
   expect(await hits(id)).toMatchObject([{ path: "/" }]);
   // A full batch goes in, in parts.
@@ -187,7 +207,7 @@ it("[W2.6] asks to come back when there is no list of addresses yet, and notes t
   try {
     const response = await ask(token, line());
     expect([response.status, response.headers.get("retry-after")]).toEqual([503, "10"]);
-    expect(await liveSource(id)).toEqual({ heartbeatAt: expect.any(Date), lineAt: null });
+    expect(await liveSource(id)).toMatchObject({ heartbeatAt: expect.any(Date), lineAt: null });
   } finally {
     await db.insert(botAddressList).values(lists);
   }
@@ -247,7 +267,7 @@ it("[F1.2] the code for a Node.js app sends visits of bots to this address and n
   (await load(nodeSnippet(there.url))).reportBots(app.server);
   // The first sign of life comes before any visit.
   await vi.waitFor(() => expect(there.statuses).toEqual([204]));
-  expect(await liveSource(id)).toEqual({ heartbeatAt: expect.any(Date), lineAt: null });
+  expect(await liveSource(id)).toMatchObject({ heartbeatAt: expect.any(Date), lineAt: null });
 
   const visit = (path: string, agent: string, ip: string, signal?: AbortSignal) => fetch(`${app.url}${path}`, { signal, headers: { "user-agent": agent, "x-forwarded-for": ip, "x-forwarded-host": `www.${host}` } });
   expect(await (await visit("/cennik?klucz=1&utm_source=chatgpt.com", GPT, "192.0.2.10")).text()).toBe("ok");

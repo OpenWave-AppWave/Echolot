@@ -167,6 +167,33 @@ test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits 
   expect(await send(token)).toBe(401);
 });
 
+test("[F1.2] an admin makes a token for a server, gets commands without it, and anybody can read the script", async ({ page, request }) => {
+  await signIn(page, createMember("logsserver", "admin"));
+  const host = newHost();
+  const id = approved(host);
+  await page.goto(`/sites/${id}/connect`);
+  const live = page.getByTestId("logs-live");
+  await live.getByRole("radio", { name: "My own server" }).click();
+  const link = live.getByRole("link", { name: "Read the script" });
+  const script = await request.get((await link.getAttribute("href"))!);
+  expect([script.status(), script.headers()["content-type"]]).toEqual([200, "text/plain; charset=utf-8"]);
+  expect(await script.text()).toMatch(/^#!\/bin\/sh\n[^]*ECHOLOT='http[^']+\/api\/ingest\/logs'\nBOTS='[^']*GPTBot/);
+  await live.getByRole("button", { name: "Make a token" }).press("Enter");
+  const token = await live.getByRole("textbox", { name: "Token" }).inputValue();
+  const commands = live.getByLabel("Commands for the server");
+  await expect(commands).toHaveValue(new RegExp(`install\\.sh\nless echolot-logs\\.sh\nsudo sh echolot-logs\\.sh install ${host}$`));
+  await expect(commands).not.toHaveValue(new RegExp(token));
+  await expect(live).toContainText("The log was written lastno data");
+  expect((await request.post("/api/ingest/logs", { headers: { authorization: `Bearer ${token}`, "content-type": "text/plain", "x-log-age": "60", "x-log-backlog": "2500000" } })).status()).toBe(204);
+  await page.reload();
+  await expect(live).not.toContainText("The log was written lastno data");
+  await expect(live).toContainText("Of the log not sent yet2.5 MB");
+  // The app needs a token of its own.
+  await live.getByRole("radio", { name: "Next.js", exact: true }).click();
+  await expect(live).toContainText("The present token is for the server");
+  await expect(live.getByLabel("File proxy.ts")).toHaveCount(0);
+});
+
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
   await page.goto(`/sites/${approved(newHost())}/connect`);
@@ -222,6 +249,11 @@ for (const locale of ["en-GB", "pl-PL"])
       await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz token" : "Make a token" }).click();
       await expect(page.getByLabel(isPolish ? "Plik proxy.ts" : "File proxy.ts")).toBeVisible();
       await look("card-token", null);
+      await page.getByTestId("logs-live").getByRole("radio", { name: isPolish ? "Własny serwer" : "My own server" }).click();
+      await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz nowy token" : "Make a new token" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: isPolish ? "Utwórz nowy token" : "Make a new token" }).click();
+      await expect(page.getByLabel(isPolish ? "Polecenia na serwer" : "Commands for the server")).toBeVisible();
+      await look("card-server", null);
       await look("traffic-empty", traffic);
       await page.goto(`/sites/${id}/connect`);
       await card(page).locator("#log-files").setInputFiles([file("access.log", LOG.join("\n")), file("zamówienia.csv", "a;b\n1;2")]);

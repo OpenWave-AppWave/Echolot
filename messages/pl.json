@@ -4629,18 +4629,18 @@
       "unanswered": "odpowiedź nieznana: {count, number}"
     },
     "live": {
-      "title": "Bez plików: aplikacja zgłasza boty sama",
-      "about": "Dla strony napisanej w Next.js albo działającej na własnym serwerze Node.js. Krótki kod w aplikacji zgłasza tylko wizyty botów, wizyt ludzi nie wysyła. Liczby to „co najmniej”: podstrony podanej z pamięci podręcznej CDN aplikacja nie widzi.",
+      "title": "Bez plików: serwer albo aplikacja zgłasza boty sama",
+      "about": "Wysyłane są tylko wizyty botów, wizyty ludzi nigdy. Liczby to „co najmniej”: podstrony podanej z pamięci podręcznej CDN nie widzi ani serwer, ani aplikacja.",
       "heartbeat": "Ostatni sygnał",
       "line": "Ostatnia linia bota",
-      "forAdmin": "Token do tego kodu tworzy administrator.",
+      "forAdmin": "Token do tego tworzy administrator.",
       "make": "Utwórz token",
       "another": "Utwórz nowy token",
       "anotherTitle": "Utworzyć nowy token?",
-      "anotherBody": "Dotychczasowy token od razu przestanie działać. Aplikacja będzie zgłaszać boty dopiero, gdy wpiszesz w niej nowy.",
+      "anotherBody": "Dotychczasowy token od razu przestanie działać. Serwer albo aplikacja zacznie znowu zgłaszać boty dopiero, gdy dostanie nowy.",
       "revoke": "Wycofaj token",
       "revokeTitle": "Wycofać token?",
-      "revokeBody": "Aplikacja nie zgłosi już żadnej wizyty. To, co już zebrane, zostaje.",
+      "revokeBody": "Żadna wizyta nie zostanie już zgłoszona. To, co już zebrane, zostaje. Skrypt na serwerze trzeba usunąć tam: przewodnik mówi jak.",
       "revoked": "Token wycofany",
       "token": "Token",
       "once": "Skopiuj go teraz: pokazujemy go tylko raz. Zapisz go w aplikacji jako zmienną środowiskową {name}, nie w kodzie.",
@@ -4651,7 +4651,18 @@
       "nodeCode": "Plik echolot-logs.mjs",
       "nextHelp": "Zapisz go obok folderu app (w src, jeśli go używasz). Masz już proxy.ts? Zostaw swój i wywołaj w nim najpierw reportVisit. Next.js nie zna w tym miejscu odpowiedzi serwera, więc te wizyty liczą się tylko jako zapytania, a nie jako otwarte podstrony.",
       "nodeHelp": "Zapisz go w aplikacji i wywołaj reportBots(server) po uruchomieniu serwera. Pierwszy sygnał przychodzi od razu.",
-      "copyCode": "Kopiuj kod"
+      "copyCode": "Kopiuj kod",
+      "written": "Ostatni zapis w logu",
+      "backlog": "Jeszcze niewysłana część logu",
+      "server": "Własny serwer",
+      "serverAbout": "Dla nginx, Apache, Caddy i Traefika, także w Coolify, na serwerze z systemd, na który możesz się zalogować. Skrypt co minutę czyta log dostępu. Zanim cokolwiek zmieni, pokazuje co i pyta o zgodę.",
+      "readScript": "Przeczytaj skrypt",
+      "forServer": "Obecny token jest dla serwera. Utworzenie tokenu dla aplikacji go zakończy.",
+      "forApp": "Obecny token jest dla aplikacji. Utworzenie tokenu dla serwera go zakończy.",
+      "serverCode": "Polecenia na serwer",
+      "serverHelp": "Drugie pokazuje skrypt, żeby można go było najpierw przeczytać. Trzecie zapyta o token: nigdy nie wpisuj go w poleceniu.",
+      "onceServer": "Skopiuj go teraz: pokazujemy go tylko raz. Skrypt o niego zapyta. Nie wpisuj go w poleceniu.",
+      "copyCommands": "Kopiuj polecenia"
     }
   },
   "ownerLink": {

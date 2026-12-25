@@ -6,17 +6,27 @@ import { ownOf } from "@/lib/own-address";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { nextSnippet, nodeSnippet, TOKEN_NAME } from "../snippets";
+import { INSTALL_PATH } from "../install";
 import { liveSource, logsOf } from "../view";
 import { TokenButtons } from "./token-buttons";
 import { UploadForm } from "./upload-form";
 import { wordsOf } from "./words";
 
 /** The logs of the website's server, given as files or sent by the app of the website. Optional, so it never holds back the next step of a new site. */
+/** In the unit in which it does not round down to nothing: a few lines that are stuck must not read as none. */
+const sizeOf = (bytes: number) => {
+  const [divisor, unit] = bytes >= 1_000_000 ? [1_000_000, "megabyte"] : bytes >= 1000 ? [1000, "kilobyte"] : [1, "byte"];
+  return [bytes / divisor, { style: "unit", unit, maximumFractionDigits: 1 }] as const;
+};
+
 export async function LogsCard({ siteId, admin }: { siteId: string; admin: boolean }) {
   const [about] = await withoutQueryValues(db.select().from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [{ t, day, at }, logs, source] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(logsOf(siteId)), withoutQueryValues(liveSource(siteId))]);
+  const [{ t, day, at, format }, logs, source] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(logsOf(siteId)), withoutQueryValues(liveSource(siteId))]);
   const url = new URL("/api/ingest/logs", process.env.BETTER_AUTH_URL).href;
+  const scriptUrl = new URL(INSTALL_PATH, url).href;
+  const hosts = [...new Set(ownOf(about).map(({ host }) => host.replace(/:\d+$/, "")))];
+  const commands = `curl -fsS -o echolot-logs.sh ${scriptUrl}\nless echolot-logs.sh\nsudo sh echolot-logs.sh install ${hosts.join(" ")}`;
   return (
     <Panel id="logs" className="scroll-mt-20" title={t("card.title")} description={t("card.about")} data-testid="logs-card">
       <div className="grid gap-5">
@@ -41,10 +51,17 @@ export async function LogsCard({ siteId, admin }: { siteId: string; admin: boole
               items={[
                 { key: "heartbeat", label: t("live.heartbeat"), value: source.heartbeatAt ? at(source.heartbeatAt) : t("noData") },
                 { key: "line", label: t("live.line"), value: source.lineAt ? at(source.lineAt) : t("noData") },
+                // Only a sender on a server reads a log and says how it is.
+                ...(source.kind === "server"
+                  ? [
+                      { key: "written", label: t("live.written"), value: source.writtenAt ? at(source.writtenAt) : t("noData") },
+                      { key: "backlog", label: t("live.backlog"), value: source.backlogBytes === null ? t("noData") : format.number(...sizeOf(source.backlogBytes)) },
+                    ]
+                  : []),
               ]}
             />
           )}
-          {admin ? <TokenButtons siteId={siteId} isOn={!!source} tokenName={TOKEN_NAME} snippets={{ next: nextSnippet(url), node: nodeSnippet(url) }} /> : <p className="text-text-secondary">{t("live.forAdmin")}</p>}
+          {admin ? <TokenButtons siteId={siteId} kind={source?.kind ?? null} tokenName={TOKEN_NAME} scriptUrl={scriptUrl} snippets={{ server: commands, next: nextSnippet(url), node: nodeSnippet(url) }} /> : <p className="text-text-secondary">{t("live.forAdmin")}</p>}
         </section>
       </div>
     </Panel>

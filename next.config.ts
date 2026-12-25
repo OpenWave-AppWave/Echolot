@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No page uses next/image: the optimizer would decode images for anybody who asks.
   images: { unoptimized: true },
+  // It is read from the disk while the app runs.
+  outputFileTracingIncludes: { "/api/ingest/install.sh": ["./src/features/bot-logs/install.sh"] },
   async headers() {
     return [
       {

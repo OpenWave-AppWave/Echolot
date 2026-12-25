@@ -1,3 +1,4 @@
+export { installScript } from "./install";
 export { BOT_FIGURES } from "./metrics";
 export { MOST_LINES } from "./read-file";
 export { receiveLogs } from "./receive";
