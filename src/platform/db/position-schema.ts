@@ -60,6 +60,8 @@ export const positionReading = pgTable(
     /** Null without a problem: read, and the website is in none of the 20 places. */
     rank: smallint("rank"),
     url: text("url"),
+    /** Our other pages in the same results. Null: not kept, as before this was read, or a gap. */
+    otherUrls: text("other_urls").array(),
     /** The firm stands among the listings that Google shows with the results. Null: not known. */
     inPack: boolean("in_pack"),
     /** Why there is no reading, as a short name of its text. */

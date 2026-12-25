@@ -1,0 +1,1 @@
+ALTER TABLE "position_reading" ADD COLUMN "other_urls" text[];

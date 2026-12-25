@@ -86,7 +86,9 @@
       "read_search": "Reading Search Console",
       "read_analytics": "Reading Google Analytics",
       "read_index": "Checking pages in Google’s index",
-      "read_positions": "Reading positions in Google"
+      "read_positions": "Reading positions in Google",
+      "join_topics": "Joining phrases with questions",
+      "judge_positions": "Looking for pages that compete for one phrase"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -883,7 +885,8 @@
     "phrases_changed": "The list of phrases has changed in the meantime. Reload the page and choose again.",
     "too_many_phrases": "At most 200 phrases can be followed. Leave some of them out.",
     "no_phrases_chosen": "Choose at least one phrase.",
-    "phrase_is_core": "This phrase cannot be stopped: it is on the list that point zero stands on."
+    "phrase_is_core": "This phrase cannot be stopped: it is on the list that point zero stands on.",
+    "no_topic_chosen": "Choose a question first."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1186,7 +1189,27 @@
     },
     "phrase_position": {
       "name": "Place in Google",
-      "what": "The best place of the website among the ordinary Google results on a phone, for one phrase and one location, at the last reading. Up to 20 places are read; where Google gives fewer, the number read is said. The range is shown, and an average position is never counted."
+      "what": "The median of the seven newest daily readings within two weeks, for one phrase and one location. A reading is the best place of the website among the first 20 ordinary Google results on a phone. It is shown as a range, and an average position is never counted."
+    },
+    "phrases_first_ten": {
+      "name": "Phrases in Google’s first ten",
+      "what": "How many phrases of the point zero list stand in the first ten of Google, by the median of seven daily readings. Only phrases that have both this value and a reference are counted, in both numbers."
+    },
+    "phrases_by_range": {
+      "name": "Phrases by range",
+      "what": "How many phrases of the point zero list stood in each range, by the median of the daily readings in the seven days before it. A phrase with fewer than three such readings has its own first seven readings instead."
+    },
+    "topic_in_google": {
+      "name": "In Google",
+      "what": "The best range among the followed phrases of the question, and how many of them stand in the first ten. The ranges come from the median of seven daily readings."
+    },
+    "phrase_impressions": {
+      "name": "Impressions",
+      "what": "How often Google showed the website for exactly this phrase in 28 days, as Search Console counts it for all locations and devices. It is not computed from the place."
+    },
+    "phrase_clicks": {
+      "name": "Clicks for the phrase",
+      "what": "Clicks from Google for exactly this phrase in 28 days, as Search Console counts them for all locations and devices. They are not computed from the place."
     }
   },
   "tools": {
@@ -3545,7 +3568,8 @@
     "crawled": "addresses visited: {count, number}, links read: {links, number}",
     "askedQuestions": "questions put to the assistants: {count, number} of {all, number}",
     "reviews": "reviews: {count, number}",
-    "texts": "texts on the web in the DataForSEO database"
+    "texts": "texts on the web in the DataForSEO database",
+    "questionsWithPhrases": "questions with a followed phrase: {count, number} of {all, number}"
   },
   "offers": {
     "title": "Which service to put first",
@@ -3575,7 +3599,8 @@
     "notMeasured": "not measured",
     "answers": "{hits, number} of {of, number} answers",
     "demandOf": "Phrase “{phrase}”, the median of {months, number} months, Google Ads, read {when}.",
-    "nobodyCited": "None of the {count, number} answers has another website in its list of sources."
+    "nobodyCited": "None of the {count, number} answers has another website in its list of sources.",
+    "noPhrase": "no phrase is followed"
   },
   "page": {
     "about": "Everything Echolot stored about this page.",
@@ -4153,7 +4178,7 @@
     "propose": "Propose phrases",
     "proposing": "Looking for phrases…",
     "readToday": "Read today: {count, number} of {all, number}.",
-    "single": "A range comes from one reading, and places move from day to day. {days, number} days with a reading give a phrase its value; a change is spoken of only once it holds for {days, number} more days.",
+    "single": "The place is the median of {days, number} days with a reading, so one day changes nothing. A change counts once it has held for {days, number} days with a reading.",
     "phrase": "Phrase",
     "place": "Place in Google",
     "stop": "Stop following",
@@ -4214,8 +4239,152 @@
     },
     "sheet": {
       "of": "followed phrases: {count, number}",
-      "place": "place {rank, number}"
+      "place": "place {rank, number}",
+      "page": "Our page in the results",
+      "pack": "Results with the map",
+      "overview": "AI Overview",
+      "above": "Above us",
+      "firstTen": "The first ten",
+      "asOf": "Results of {when}.",
+      "gone": "The stored results are no longer kept.",
+      "nobody": "Nobody stands above us.",
+      "days": "The last two weeks",
+      "daysAbout": "The place comes from the days that count: the seven newest with a reading.",
+      "day": "Day",
+      "reading": "Reading",
+      "counts": "Counts",
+      "yes": "yes",
+      "no": "no",
+      "unread": "no reading",
+      "failed": "no reading, {reason}",
+      "notFound": "we are not in the results read"
     },
-    "notInFirst": "not in the first {depth, number} places"
+    "notInFirst": "not in the first {depth, number} places",
+    "past10": "11+ or not found",
+    "few": "Too few readings: {count, number} of {of, number} days in two weeks.",
+    "lastRead": "Last reading {when}: {place}",
+    "topicOf": "{hits, number} of {of, number} phrases in the first ten",
+    "moved": "Read from another location than at point zero.",
+    "phone": "on a phone",
+    "reference": {
+      "zero": "Point zero: {place}. Days with a reading: {days, number}.",
+      "first": "First readings: {place}. Days with a reading: {days, number}.",
+      "none": "There is nothing to compare with yet."
+    },
+    "change": {
+      "same": "no lasting change",
+      "up": "higher",
+      "down": "lower",
+      "moving": {
+        "zero": {
+          "up": "higher than at point zero, still moving",
+          "down": "lower than at point zero, still moving"
+        },
+        "first": {
+          "up": "higher than in the first readings, still moving",
+          "down": "lower than in the first readings, still moving"
+        }
+      },
+      "sentence": {
+        "up": "Lasting change to a higher range: from {from} to {to}.",
+        "down": "Lasting change to a lower range: from {from} to {to}."
+      }
+    },
+    "headline": {
+      "zero": "Point zero: {hits, number} of {of, number}.",
+      "first": "First readings: {hits, number} of {of, number}.",
+      "someFirst": "Phrases compared with their own first readings: {count, number}.",
+      "noZero": "Point zero is not measured yet, so there is nothing to compare with.",
+      "lasting": "Lasting changes: {up, number} higher, {down, number} lower.",
+      "noLasting": "No lasting change.",
+      "few": "Not counted, without enough readings: {count, number}.",
+      "moved": "Not counted, read from another location than at point zero: {count, number}.",
+      "later": "Not counted, added after point zero: {count, number}.",
+      "wavering": "Still moving: higher {up, number}, lower {down, number}."
+    },
+    "left": {
+      "title": "Phrases that left the first ten",
+      "mark": "Out of the first ten",
+      "since": "since {when}"
+    },
+    "course": {
+      "title": "Share of phrases in the first ten, per cent",
+      "about": "Each day counts the phrases that had a value on it. At most the last 60 days.",
+      "day": "{share} ({hits, number} of {of, number} phrases)",
+      "gap": "no reading on this day",
+      "few": "too few readings",
+      "zero": "point zero {hits, number}/{of, number}",
+      "first": "first readings {hits, number}/{of, number}",
+      "measured": "Point zero was measured",
+      "changes": "Changes found on the website: {count, number}"
+    },
+    "clicks": {
+      "about": "Impressions and clicks come from Search Console, {from} – {to}, separately from the place.",
+      "rare": "Google leaves out rare queries; they read “no data”.",
+      "short": "There are fewer than 28 days of data, so nothing is counted yet.",
+      "missing": "Impressions and clicks for the phrases need Search Console.",
+      "period": "{from} – {to}"
+    },
+    "filter": {
+      "purpose": "Group",
+      "service": "Service",
+      "all": "All",
+      "nothing": "No phrase matches these filters."
+    },
+    "topic": {
+      "title": "Question of customers",
+      "none": "no question assigned",
+      "of": "question: {topic}",
+      "label": "Question the phrase belongs to",
+      "pick": "Choose a question",
+      "save": "Assign",
+      "saved": "The phrase is assigned to the question.",
+      "empty": "There are no questions yet. Collect them on the Questions tab."
+    },
+    "rivals": {
+      "title": "Two of our pages compete for this phrase",
+      "short": "Two of our pages compete for this phrase.",
+      "returned": "Google switched from one page to the other and back within two weeks. Days with one of them: {count, number}.",
+      "together": "Google showed both pages in the same results within two weeks. Days: {count, number}."
+    },
+    "pack": {
+      "ours": "yes, with the firm",
+      "others": "yes, without the firm",
+      "none": "no",
+      "unknown": "we do not know"
+    },
+    "overview": {
+      "audit": {
+        "shown": "yes, seen by the audit on {when}",
+        "none": "no, checked by the audit on {when}"
+      },
+      "daily": {
+        "shown": "yes, seen in the daily reading on {when}",
+        "none": "we do not know"
+      },
+      "unknown": "we do not know"
+    },
+    "page": {
+      "title": "Followed phrases with this page",
+      "none": "Google shows this page for none of the phrases that were read: {count, number}."
+    },
+    "before": {
+      "title": "Phrases in Google: what they are compared with",
+      "phrases": "Phrases",
+      "days": "Days with a reading",
+      "zero": "The ranges come from the seven days before point zero.",
+      "first": "Phrases with fewer than three readings before point zero, shown by their own first readings: {count, number}.",
+      "missing": "Phrases without a reference yet: {count, number}."
+    },
+    "collectingReference": "Still collecting readings to compare with."
+  },
+  "rate": {
+    "last": "Last measurement, {day}: {value}",
+    "noData": "no data",
+    "one": "There is one result. The line appears after the second.",
+    "day": "Day",
+    "result": "Result",
+    "events": "Events",
+    "keys": "Left and right arrows move between measurements and events, Home and End go to the first and last."
   }
 }

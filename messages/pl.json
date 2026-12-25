@@ -86,7 +86,9 @@
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
       "read_index": "Sprawdzanie stron w indeksie Google",
-      "read_positions": "Odczyt pozycji fraz w Google"
+      "read_positions": "Odczyt pozycji fraz w Google",
+      "join_topics": "Łączenie fraz z pytaniami",
+      "judge_positions": "Szukanie podstron, które walczą o jedną frazę"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -883,7 +885,8 @@
     "phrases_changed": "Lista fraz zmieniła się w międzyczasie. Odśwież stronę i wybierz jeszcze raz.",
     "too_many_phrases": "Można śledzić najwyżej 200 fraz. Odznacz część z nich.",
     "no_phrases_chosen": "Wybierz co najmniej jedną frazę.",
-    "phrase_is_core": "Tej frazy nie można wyłączyć: należy do listy, na której stoi punkt zero."
+    "phrase_is_core": "Tej frazy nie można wyłączyć: należy do listy, na której stoi punkt zero.",
+    "no_topic_chosen": "Najpierw wybierz pytanie."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1186,7 +1189,27 @@
     },
     "phrase_position": {
       "name": "Miejsce w Google",
-      "what": "Najwyższe miejsce strony wśród zwykłych wyników Google na telefonie, dla jednej frazy i lokalizacji, z ostatniego odczytu. Czytamy do 20 miejsc; gdy Google daje ich mniej, mówimy, ile przeczytaliśmy. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
+      "what": "Mediana z siedmiu najnowszych dziennych odczytów z ostatnich dwóch tygodni, dla jednej frazy i lokalizacji. Odczyt to najwyższe miejsce strony wśród 20 pierwszych zwykłych wyników Google na telefonie. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
+    },
+    "phrases_first_ten": {
+      "name": "Frazy w pierwszej dziesiątce Google",
+      "what": "Ile fraz z listy punktu zero jest w pierwszej dziesiątce Google według mediany z siedmiu dziennych odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
+    },
+    "phrases_by_range": {
+      "name": "Frazy według przedziałów",
+      "what": "Ile fraz z listy punktu zero było w każdym przedziale według mediany dziennych odczytów z siedmiu dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
+    },
+    "topic_in_google": {
+      "name": "W Google",
+      "what": "Najlepszy przedział wśród śledzonych fraz tego pytania i to, ile z nich jest w pierwszej dziesiątce. Przedziały pochodzą z mediany siedmiu dziennych odczytów."
+    },
+    "phrase_impressions": {
+      "name": "Wyświetlenia",
+      "what": "Ile razy Google pokazał stronę dokładnie na tę frazę w ciągu 28 dni, według Search Console, ze wszystkich lokalizacji i urządzeń. Nie liczymy tego z miejsca w wynikach."
+    },
+    "phrase_clicks": {
+      "name": "Kliknięcia z frazy",
+      "what": "Kliknięcia z Google dokładnie z tej frazy w ciągu 28 dni, według Search Console, ze wszystkich lokalizacji i urządzeń. Nie liczymy ich z miejsca w wynikach."
     }
   },
   "tools": {
@@ -3545,7 +3568,8 @@
     "crawled": "odwiedzone adresy: {count, number}, przeczytane linki: {links, number}",
     "askedQuestions": "pytania zadane asystentom: {count, number} z {all, number}",
     "reviews": "opinie: {count, number}",
-    "texts": "teksty z sieci w bazie DataForSEO"
+    "texts": "teksty z sieci w bazie DataForSEO",
+    "questionsWithPhrases": "pytania ze śledzoną frazą: {count, number} z {all, number}"
   },
   "offers": {
     "title": "Którą usługę wysunąć na przód",
@@ -3575,7 +3599,8 @@
     "notMeasured": "nie mierzone",
     "answers": "{hits, number} z {of, number} odpowiedzi",
     "demandOf": "Fraza „{phrase}”, mediana z {months, number} mies., Google Ads, odczyt {when}.",
-    "nobodyCited": "Żadna odpowiedź nie ma innej strony na liście źródeł. Sprawdzone odpowiedzi: {count, number}."
+    "nobodyCited": "Żadna odpowiedź nie ma innej strony na liście źródeł. Sprawdzone odpowiedzi: {count, number}.",
+    "noPhrase": "żadnej frazy nie śledzimy"
   },
   "page": {
     "about": "Wszystko, co Echolot zapisał o tej podstronie.",
@@ -4153,7 +4178,7 @@
     "propose": "Zaproponuj frazy",
     "proposing": "Szukamy fraz…",
     "readToday": "Odczytane dzisiaj: {count, number} z {all, number}.",
-    "single": "Przedział pochodzi z jednego odczytu, a miejsca wahają się z dnia na dzień. Wartość frazy da {days, number} dni z odczytem; o zmianie powiemy dopiero, gdy utrzyma się przez kolejne {days, number} dni.",
+    "single": "Miejsce to mediana z {days, number} dni z odczytem, więc jeden dzień niczego nie zmienia. Zmianę uznajemy, gdy utrzyma się przez {days, number} dni z odczytem.",
     "phrase": "Fraza",
     "place": "Miejsce w Google",
     "stop": "Przestań śledzić",
@@ -4214,8 +4239,152 @@
     },
     "sheet": {
       "of": "śledzone frazy: {count, number}",
-      "place": "{rank, number}. miejsce"
+      "place": "{rank, number}. miejsce",
+      "page": "Nasza podstrona w wynikach",
+      "pack": "Wyniki z mapą",
+      "overview": "AI Overview",
+      "above": "Nad nami",
+      "firstTen": "Pierwsza dziesiątka",
+      "asOf": "Wyniki z {when}.",
+      "gone": "Zapisanych wyników już nie przechowujemy.",
+      "nobody": "Nikt nie stoi nad nami.",
+      "days": "Ostatnie dwa tygodnie",
+      "daysAbout": "Miejsce pochodzi z dni, które się liczą: siedmiu najnowszych z odczytem.",
+      "day": "Dzień",
+      "reading": "Odczyt",
+      "counts": "Liczy się",
+      "yes": "tak",
+      "no": "nie",
+      "unread": "brak odczytu",
+      "failed": "brak odczytu, {reason}",
+      "notFound": "nie ma nas w odczytanych wynikach"
     },
-    "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach"
+    "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach",
+    "past10": "11+ albo brak",
+    "few": "Za mało odczytów: {count, number} z {of, number} dni w ciągu dwóch tygodni.",
+    "lastRead": "Ostatni odczyt {when}: {place}",
+    "topicOf": "frazy w pierwszej dziesiątce: {hits, number} z {of, number}",
+    "moved": "Odczyt z innej lokalizacji niż w punkcie zero.",
+    "phone": "na telefonie",
+    "reference": {
+      "zero": "Punkt zero: {place}. Dni z odczytem: {days, number}.",
+      "first": "Pierwsze odczyty: {place}. Dni z odczytem: {days, number}.",
+      "none": "Nie ma jeszcze z czym porównać."
+    },
+    "change": {
+      "same": "bez trwałej zmiany",
+      "up": "wyżej",
+      "down": "niżej",
+      "moving": {
+        "zero": {
+          "up": "wyżej niż w punkcie zero, jeszcze się waha",
+          "down": "niżej niż w punkcie zero, jeszcze się waha"
+        },
+        "first": {
+          "up": "wyżej niż w pierwszych odczytach, jeszcze się waha",
+          "down": "niżej niż w pierwszych odczytach, jeszcze się waha"
+        }
+      },
+      "sentence": {
+        "up": "Trwała zmiana na wyższy przedział: z {from} na {to}.",
+        "down": "Trwała zmiana na niższy przedział: z {from} na {to}."
+      }
+    },
+    "headline": {
+      "zero": "Punkt zero: {hits, number} z {of, number}.",
+      "first": "Pierwsze odczyty: {hits, number} z {of, number}.",
+      "someFirst": "Frazy porównane z własnymi pierwszymi odczytami: {count, number}.",
+      "noZero": "Punktu zero jeszcze nie ma, więc nie ma z czym porównać.",
+      "lasting": "Trwałe zmiany: wyżej {up, number}, niżej {down, number}.",
+      "noLasting": "Bez trwałych zmian.",
+      "few": "Nie wliczamy, za mało odczytów: {count, number}.",
+      "moved": "Nie wliczamy, odczyt z innej lokalizacji niż w punkcie zero: {count, number}.",
+      "later": "Nie wliczamy, dodane po punkcie zero: {count, number}.",
+      "wavering": "Jeszcze się waha: wyżej {up, number}, niżej {down, number}."
+    },
+    "left": {
+      "title": "Frazy, które wypadły z pierwszej dziesiątki",
+      "mark": "Poza pierwszą dziesiątką",
+      "since": "od {when}"
+    },
+    "course": {
+      "title": "Udział fraz w pierwszej dziesiątce, w procentach",
+      "about": "Każdego dnia liczymy frazy, które miały wtedy wartość. Najwyżej 60 ostatnich dni.",
+      "day": "{share} (frazy: {hits, number} z {of, number})",
+      "gap": "brak odczytu tego dnia",
+      "few": "za mało odczytów",
+      "zero": "punkt zero {hits, number}/{of, number}",
+      "first": "pierwsze odczyty {hits, number}/{of, number}",
+      "measured": "Zmierzono punkt zero",
+      "changes": "Zmiany znalezione na stronie: {count, number}"
+    },
+    "clicks": {
+      "about": "Wyświetlenia i kliknięcia pochodzą z Search Console, {from} – {to}, niezależnie od miejsca w wynikach.",
+      "rare": "Google pomija rzadkie zapytania; przy nich jest „brak danych”.",
+      "short": "Danych jest mniej niż z 28 dni, więc jeszcze nic nie liczymy.",
+      "missing": "Wyświetlenia i kliknięcia fraz wymagają Search Console.",
+      "period": "{from} – {to}"
+    },
+    "filter": {
+      "purpose": "Grupa",
+      "service": "Usługa",
+      "all": "Wszystkie",
+      "nothing": "Żadna fraza nie pasuje do tych filtrów."
+    },
+    "topic": {
+      "title": "Pytanie klientów",
+      "none": "bez pytania",
+      "of": "pytanie: {topic}",
+      "label": "Pytanie, do którego należy fraza",
+      "pick": "Wybierz pytanie",
+      "save": "Przypisz",
+      "saved": "Fraza jest przypisana do pytania.",
+      "empty": "Nie ma jeszcze pytań. Zbierz je w zakładce Pytania."
+    },
+    "rivals": {
+      "title": "Dwie nasze podstrony walczą o tę frazę",
+      "short": "Dwie nasze podstrony walczą o tę frazę.",
+      "returned": "W ciągu dwóch tygodni Google przeszedł z jednej podstrony na drugą i wrócił. Dni z jedną z nich: {count, number}.",
+      "together": "W ciągu dwóch tygodni Google pokazywał obie podstrony w tych samych wynikach. Dni: {count, number}."
+    },
+    "pack": {
+      "ours": "są, z firmą",
+      "others": "są, bez firmy",
+      "none": "nie ma",
+      "unknown": "nie wiemy"
+    },
+    "overview": {
+      "audit": {
+        "shown": "jest, audyt widział go {when}",
+        "none": "nie ma, audyt sprawdził {when}"
+      },
+      "daily": {
+        "shown": "jest, widać go w dziennym odczycie z {when}",
+        "none": "nie wiemy"
+      },
+      "unknown": "nie wiemy"
+    },
+    "page": {
+      "title": "Śledzone frazy z tą podstroną",
+      "none": "Google nie pokazuje tej podstrony na żadną z odczytanych fraz ({count, number})."
+    },
+    "before": {
+      "title": "Frazy w Google: punkt odniesienia",
+      "phrases": "Frazy",
+      "days": "Dni z odczytem",
+      "zero": "Przedziały pochodzą z siedmiu dni przed punktem zero.",
+      "first": "Frazy, które przed punktem zero miały mniej niż trzy odczyty, więc pokazujemy ich własne pierwsze odczyty: {count, number}.",
+      "missing": "Frazy jeszcze bez punktu odniesienia: {count, number}."
+    },
+    "collectingReference": "Zbieramy odczyty do porównania."
+  },
+  "rate": {
+    "last": "Ostatni pomiar, {day}: {value}",
+    "noData": "brak danych",
+    "one": "Jest jeden wynik. Linia pojawi się po drugim.",
+    "day": "Dzień",
+    "result": "Wynik",
+    "events": "Zdarzenia",
+    "keys": "Strzałki w lewo i w prawo przechodzą między pomiarami i zdarzeniami, Home i End do pierwszego i ostatniego."
   }
 }

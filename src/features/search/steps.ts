@@ -6,6 +6,7 @@ import { db } from "@/platform/db/client";
 import { followedPhrase, phrase, PLACES_READ, positionReading, providerCall, run, site } from "@/platform/db/schema";
 import { type Answer, type Question, queueStep } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
+import { joinTopics, judgePositions } from "./judge";
 import { type Reading, readPosition } from "./reading";
 
 type Asked = Question<"google_results">;
@@ -49,7 +50,7 @@ const work = (context: StepContext) => {
   return held.get(context)!;
 };
 
-const late: Reading = { rank: null, url: null, inPack: null, problem: "not_in_time", depth: null };
+const late: Reading = { rank: null, url: null, otherUrls: null, inPack: null, problem: "not_in_time", depth: null };
 /** Nobody knows whether the first was taken, so a second one might be paid for the same thing. */
 const ONCE = ["outcome_unknown"];
 type Got = { reading: Reading; callId: string | null; /** It may be better asked once more. */ again: boolean };
@@ -86,4 +87,4 @@ const readPositions: StepDefinition = {
   order: async (units, context) => ((await work(context)).isOver() ? undefined : asking.order!(units, context)),
 };
 
-export const POSITION_STEPS: StepDefinition[] = [readPositions];
+export const POSITION_STEPS: StepDefinition[] = [readPositions, joinTopics, judgePositions];

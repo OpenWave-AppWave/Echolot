@@ -1,34 +1,130 @@
-import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, between, desc, eq, max, min, ne, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
+import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
-import { followedPhrase, phrase, positionReading, run, site } from "@/platform/db/schema";
+import { isHeld } from "@/platform/db/google-schema";
+import { finding, followedPhrase, googleSource, phrase, positionReading, run, searchRow, site, siteChange, topic } from "@/platform/db/schema";
+import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf } from "./history";
 
-/** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
-export const DAYS_NEEDED = 7;
-const WITHIN_DAYS = 14;
+/** The code of the finding about two of our pages for one phrase, and what it keeps. */
+export const RIVAL_CODE = "pages_compete";
+export type RivalDetails = Rivals & { followedId: string; phrase: string; topicId: string | null };
 
-/** The phrases that are followed, with the last reading of each. A day that was not read is said beside it, never as a place. */
-export async function positionsOf(siteId: string, now = new Date()) {
+/** Every phrase that was ever followed with all it was read with, the point zero of the site and the days its pages changed. */
+async function historyOf(siteId: string) {
   const [found] = await db.select({ zone: site.timeZone }).from(site).where(eq(site.id, siteId));
   if (!found) return null;
-  const today = dayIn(now, found.zone);
-  const [phrases, [zero]] = await Promise.all([
+  const [rows, readings, [zero], changes] = await Promise.all([
     db
-      .select({ id: followedPhrase.id, text: phrase.text, origin: phrase.origin, service: phrase.service, purpose: followedPhrase.purpose, city: followedPhrase.city, core: followedPhrase.core })
-      .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId))
-      .where(and(eq(followedPhrase.siteId, siteId), isNull(followedPhrase.endedAt))).orderBy(desc(followedPhrase.purpose), asc(phrase.text)),
-    db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
+      .select({ id: followedPhrase.id, phraseId: followedPhrase.phraseId, text: phrase.text, origin: phrase.origin, service: phrase.service, purpose: followedPhrase.purpose, city: followedPhrase.city, core: followedPhrase.core, addedAt: followedPhrase.addedAt, endedAt: followedPhrase.endedAt, topicId: topic.id, topic: topic.question })
+      .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).leftJoin(topic, eq(topic.id, phrase.topicId))
+      .where(eq(followedPhrase.siteId, siteId)).orderBy(desc(followedPhrase.purpose), asc(phrase.text)),
+    // shortcut: every day of every phrase is read; about 70 000 rows a year for 200 phrases, take the last weeks and the first ones apart then.
+    db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, "google"))).orderBy(asc(positionReading.day)),
+    db.select({ at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
+    db.select({ at: siteChange.at }).from(siteChange).where(eq(siteChange.siteId, siteId)),
   ]);
-  // shortcut: every day of every phrase is read; about 70 000 rows a year for 200 phrases, take the last weeks and the newest place apart then.
-  const rows = phrases.length ? await db.select().from(positionReading).where(and(inArray(positionReading.followedId, phrases.map(({ id }) => id)), eq(positionReading.surface, "google"))).orderBy(desc(positionReading.day)) : [];
-  const of = Map.groupBy(rows, ({ followedId }) => followedId);
+  const of = Map.groupBy(readings, ({ followedId }) => followedId);
+  const changeDays = changes.map(({ at }) => dayIn(at, found.zone)).sort();
+  const zeroDay = zero ? dayIn(zero.at, found.zone) : null;
+  const phrases = rows.map((one) => {
+    const all = of.get(one.id) ?? [];
+    // One that was taken up again starts anew from then.
+    const days = all.filter(({ day }) => day >= dayIn(one.addedAt, found.zone));
+    /** Read in another place than at point zero: held against its own first readings, and not counted with the others. */
+    const isMoved = one.core && !!zero && one.addedAt > zero.at && rows.some(({ id, phraseId, addedAt }) => id !== one.id && phraseId === one.phraseId && addedAt < one.addedAt);
+    const read = days.filter(({ problem }) => !problem);
+    const before = one.core && zeroDay ? beforeZero(all.filter(({ problem }) => !problem), zeroDay) : null;
+    return { ...one, isMoved, days, read, before, first: firstReadings(read, changeDays) };
+  });
+  return { zone: found.zone, zero: zero ? { at: zero.at, day: zeroDay! } : null, changeDays, phrases };
+}
+
+/** The phrases that are followed: the value of each, what it is held against and whether it changed. A day that was not read is said, never as a place. */
+export async function positionsOf(siteId: string, now = new Date()) {
+  const [history, found] = await Promise.all([historyOf(siteId), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE)))]);
+  if (!history) return null;
+  const { zero, changeDays, zone } = history;
+  const today = dayIn(now, zone);
+  const rivals = new Map(found.map(({ details }) => [(details as RivalDetails).followedId, details as RivalDetails]));
+  const phrases = history.phrases.filter(({ endedAt }) => !endedAt).map((one) => {
+    const value = valueOn(one.read, today);
+    // Before point zero there is nothing to hold a phrase against.
+    const baseline: Baseline | null = !zero ? null : one.isMoved ? one.first : (one.before ?? one.first);
+    const medians = mediansOf(one.read);
+    return {
+      ...one,
+      /** Of the list of point zero, which is measured already. */
+      isFixed: one.core && !!zero,
+      last: one.read.at(-1) ?? null,
+      /** The newest day, when it was not read. */
+      gap: one.days.at(-1)?.problem ? one.days.at(-1)! : null,
+      collected: daysBehind(one.read, today).length,
+      value,
+      baseline,
+      verdict: value && baseline ? verdictOf(medians, baseline) : null,
+      leftOn: value && one.purpose === "offer" ? leftFirstTen(medians) : null,
+      rivals: rivals.get(one.id) ?? null,
+    };
+  });
+  const counted = phrases.filter(({ core, isMoved }) => core && !isMoved);
   return {
-    today,
-    phrases: phrases.map(({ core, ...one }) => {
-      const days = of.get(one.id) ?? [];
-      const read = days.filter(({ problem }) => !problem);
-      return { ...one, /** Of the list of point zero, which is measured already. */ isFixed: core && !!zero, last: read[0] ?? null, /** The newest day, when it was not read. */ gap: days[0]?.problem ? days[0] : null, days: Math.min(DAYS_NEEDED, read.filter(({ day }) => day > addDays(today, -WITHIN_DAYS)).length) };
-    }),
+    today, zone, zero, changeDays, phrases,
+    headline: {
+      ...headlineOf(counted, !!zero),
+      all: counted.length,
+      /** How far the collecting is, while there is no value yet. */
+      collected: Math.max(0, ...counted.map(({ collected }) => collected)),
+      moved: phrases.filter(({ isMoved }) => isMoved).length,
+      later: phrases.filter(({ core }) => !core).length,
+    },
+    /** The headline day by day, of the last days a chart can hold. */
+    course: courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today),
   };
 }
-export type Followed = NonNullable<Awaited<ReturnType<typeof positionsOf>>>["phrases"][number];
+const CHART_DAYS = 60;
+export type Positions = NonNullable<Awaited<ReturnType<typeof positionsOf>>>;
+export type Followed = Positions["phrases"][number];
+
+/** The core phrases by range as point zero found them. One whose place changed since counts with the place it was read in then. */
+export async function beforeOf(siteId: string, at: Date) {
+  const history = await historyOf(siteId);
+  const core = history?.phrases.filter(({ core, endedAt, isMoved, before }) => core && (before ? !endedAt || endedAt > at : !endedAt && !isMoved)) ?? [];
+  if (!core.length) return null;
+  const known = core.flatMap(({ before, first }) => before ?? first ?? []);
+  return { ranges: Map.groupBy(known, ({ place }) => place), known: known.length, first: known.filter(({ kind }) => kind === "first").length, all: core.length, collected: Math.max(0, ...core.map(({ read }) => Math.min(DAYS_NEEDED, read.length))) };
+}
+
+export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };
+/** Of each topic: the best range of its phrases and how many of them stand in the first ten. */
+export async function placesByTopic(siteId: string): Promise<{ newest: string | null; topics: Map<string, TopicPlaces> }> {
+  const phrases = (await positionsOf(siteId))?.phrases.filter(({ topicId }) => topicId) ?? [];
+  const topics = new Map([...Map.groupBy(phrases, ({ topicId }) => topicId!)].map(([id, of]) => {
+    const values = of.flatMap(({ value }) => value ?? []);
+    return [id, { best: values.sort(byPlace)[0] ?? null, hits: values.filter(inFirstTen).length, of: values.length, all: of.length, collected: Math.max(...of.map(({ collected }) => collected)) }] as const;
+  }));
+  return { newest: phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1) ?? null, topics };
+}
+
+const CLICK_DAYS = 28;
+/**
+ * Clicks and impressions of each phrase in the last 28 days that Search Console has. Null: it is not connected. `isShort`: it
+ * has fewer days, so nothing is counted. A phrase that is not in the map was not reported: Google leaves out rare ones.
+ */
+export async function clicksOf(siteId: string) {
+  const [source] = await db.select().from(googleSource).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, "gsc")));
+  if (!isHeld(source)) return null;
+  const all = and(eq(searchRow.siteId, siteId), eq(searchRow.scope, "all"));
+  const [{ first, last }] = await db.select({ first: min(searchRow.day), last: max(searchRow.day) }).from(searchRow).where(and(all, eq(searchRow.grain, "total")));
+  if (!first || !last) return null;
+  const from = addDays(last, 1 - CLICK_DAYS);
+  const sums = new Map<string, { clicks: number; impressions: number }>();
+  if (first <= from)
+    for (const row of await db.select({ query: sql<string>`${searchRow.keys}->>0`, clicks: sql<number>`sum(${searchRow.clicks})::int`, impressions: sql<number>`sum(${searchRow.impressions})::int` }).from(searchRow).where(and(all, eq(searchRow.grain, "query"), between(searchRow.day, from, last))).groupBy(sql`1`)) {
+      // Search Console tells apart forms that are one phrase here.
+      const before = sums.get(phraseOf(row.query));
+      sums.set(phraseOf(row.query), { clicks: row.clicks + (before?.clicks ?? 0), impressions: row.impressions + (before?.impressions ?? 0) });
+    }
+  return { from, to: last, isShort: first > from, sums };
+}
+export type Clicks = Awaited<ReturnType<typeof clicksOf>>;

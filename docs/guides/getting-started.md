@@ -70,6 +70,10 @@ inform to "Advice", and approve. The first reading starts at once; later ones st
 zone. Each phrase is one paid question to DataForSEO a day. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
+A place appears after seven days with a reading. A phrase opens who is above, which page Google shows and the days behind
+the place; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
+Google Search Console.
+
 ## Is background work running?
 
 Settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run

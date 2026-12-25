@@ -11,7 +11,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { focusContent, focusIfLost, settle } from "@/lib/settle";
 import { Confirm } from "@/platform/shell/confirm";
 import type { Purpose } from "@/platform/db/schema";
-import { followAction, proposeAction, stopAction } from "../actions/phrases";
+import { attachAction, followAction, proposeAction, stopAction } from "../actions/phrases";
 import { MOST, USUAL } from "../limits";
 
 type Choice = { id: string; text: string; purpose: Purpose; /** Its service and its source, in words. */ about: string };
@@ -181,5 +181,31 @@ export function StopButton({ siteId, id, text }: { siteId: string; id: string; t
         })
       }
     />
+  );
+}
+
+/** Which question of customers the phrase belongs to, as a person says it. */
+export function AttachTopic({ siteId, id, topicId, topics }: { siteId: string; id: string; topicId: string | null; topics: { id: string; question: string }[] }) {
+  const t = useTranslations();
+  const toast = useToast();
+  const [value, setValue] = useState(topicId ?? "");
+  const [pending, startTransition] = useTransition();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Combobox className="w-full max-w-sm min-w-0" aria-label={t("positions.topic.label")} placeholder={t("positions.topic.pick")} value={value} onValueChange={setValue} options={topics.map((one) => ({ value: one.id, label: one.question }))} />
+      <Button
+        type="button"
+        variant="secondary"
+        pending={pending}
+        onClick={() =>
+          startTransition(async () => {
+            const result = value ? await settle(attachAction)(siteId, id, value) : { ok: false as const, error: "no_topic_chosen" };
+            toast(result.ok ? { title: t("positions.topic.saved") } : { title: t(`errors.${result.error}`), variant: "error" });
+          })
+        }
+      >
+        {t("positions.topic.save")}
+      </Button>
+    </div>
   );
 }

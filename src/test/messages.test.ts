@@ -50,7 +50,7 @@ it("[M.1] every figure of the traffic tab is registered", () => {
 });
 
 it("[M.1] every figure of the Google tab is registered, and every reason of a gap is said in words", () => {
-  for (const name of POSITION_FIGURES) expect(METRICS).toHaveProperty(name);
+  for (const name of [...POSITION_FIGURES, "topic_in_google", "phrases_by_range"]) expect(METRICS).toHaveProperty(name);
   for (const code of ["cut_short", "partial", "empty", "not_understood", "not_in_time", "no_phrases", "wrong_place"]) expect(en.runs.reasons).toHaveProperty(code);
 });
 

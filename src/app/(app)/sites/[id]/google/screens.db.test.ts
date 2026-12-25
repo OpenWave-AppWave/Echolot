@@ -1,0 +1,121 @@
+import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
+import { createElement, type ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import en from "../../../../../../messages/en.json";
+import { QuestionMap, SiteResult } from "@/features/score-report";
+import { GoogleFigure, PagePhrases, Positions, PositionsBefore, topicPlaces } from "@/features/search";
+import { addDays, dayIn } from "@/lib/days";
+import { localInstant } from "@/lib/local-time";
+import { db } from "@/platform/db/client";
+import { finding, followedPhrase, googleSource, phrase, positionReading, run, searchRow, site, topic, topicAnswer } from "@/platform/db/schema";
+import { newMember, newSite } from "@/test/sites";
+
+const ZONE = "Europe/Warsaw";
+const about = { locale: "en", messages: en, timeZone: ZONE } as const;
+vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about), getFormatter: async () => createFormatter(about), getLocale: async () => "en" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("not found"); } }));
+// The real one draws into the page of a browser.
+vi.mock("@/platform/shell/address-sheet", () => ({ AddressSheet: ({ title, about: says, children }: { title: ReactNode; about: string; children: ReactNode }) => createElement("dialog", null, " | ", title, " | ", says, " | ", children) }));
+beforeEach(async () => void (await db.delete(site)));
+afterAll(async () => {
+  await db.delete(site);
+  await db.$client.end();
+});
+
+/** The words of a screen, as somebody reads them. */
+async function words(screen: ReactNode) {
+  const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], screen));
+  await stream.allReady;
+  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+}
+const ago = (days: number) => addDays(dayIn(new Date(), ZONE), -days);
+const noon = (days: number) => localInstant(ago(days), "12:00", ZONE);
+const isOffer = (address: string) => new URL(address).pathname === "/oferta";
+
+/** Two phrases read for 22 days with point zero in between: one left the first ten, one shows two pages in turn. */
+async function followed() {
+  const addedBy = await newMember();
+  const { id } = await newSite("kowalski.example", { confirmedAt: new Date(), confirmedBy: addedBy, city: "Kraków", locationCode: 1011367 });
+  const [{ id: topicId }] = await db.insert(topic).values({ siteId: id, question: "Ile kosztuje przegląd?", key: "a", subject: "price", source: "phrase", sourceText: "a" }).returning();
+  const texts = [{ text: "przegląd ekspresu", topicId }, { text: "naprawa młynka", topicId: null }];
+  const phrases = await db.insert(phrase).values(texts.map((one) => ({ ...one, siteId: id, country: "PL", language: "pl", origin: "idea" as const, service: one.topicId && "przegląd" }))).returning();
+  const rows = await db.insert(followedPhrase).values(phrases.map((one) => ({ phraseId: one.id, siteId: id, purpose: "offer" as const, city: "Kraków", locationCode: 1011367, core: true, onMaps: false, addedBy, addedAt: noon(300) }))).returning();
+  const idOf = (text: string) => rows.find((row) => row.phraseId === phrases.find((one) => one.text === text)!.id)!.id;
+  const [left, turns] = [idOf("przegląd ekspresu"), idOf("naprawa młynka")];
+  await db.insert(positionReading).values(Array.from({ length: 22 }, (_, days) => [
+    { followedId: left, siteId: id, surface: "google" as const, day: ago(days), rank: days < 12 ? 15 : 5, url: "https://kowalski.example/", otherUrls: [], depth: 20 },
+    { followedId: turns, siteId: id, surface: "google" as const, day: ago(days), rank: 2, url: `https://kowalski.example/${days === 2 ? "blog" : "oferta"}`, otherUrls: [], depth: 20 },
+  ]).flat());
+  const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "point_zero", status: "done", createdAt: noon(14) }).returning();
+  await db.insert(topicAnswer).values({ runId, topicId, state: "no", missing: "no_fact", model: "example/reader", promptVersion: 1 });
+  const pages = ["https://kowalski.example/oferta", "https://kowalski.example/blog"];
+  await db.insert(finding).values({ siteId: id, runId, stage: 2, strength: "medium", receiver: "input", code: "pages_compete", evidence: "confirmed", tool: "google_results", measuredAt: new Date(), parameters: { keyword: "naprawa młynka" }, rawResponseId: crypto.randomUUID(), details: { followedId: turns, phrase: "naprawa młynka", topicId: null, pages, how: "returned", days: 14 } });
+  return { id, topicId, left, turns };
+}
+
+it("[G.3] the first screen counts the phrases beside point zero and names the one that left the first ten, also without a score", async () => {
+  const { id } = await followed();
+  const text = await words(await SiteResult({ id, search: {}, google: createElement(GoogleFigure, { siteId: id }) }));
+  expect(text).toContain("Phrases in Google’s first ten 1 of 2");
+  expect(text).toContain("Point zero: 2 of 2. Lasting changes: 0 higher, 1 lower.");
+  expect(text).toMatch(/Out of the first ten przegląd ekspresu since /);
+  expect((await words(await GoogleFigure({ siteId: (await newSite("example.pl")).id }))).trim()).toBe("");
+});
+
+it("[G.3] [G.6] the tab says value, change, reference and last reading of each phrase, and what Search Console needs", async () => {
+  const { id } = await followed();
+  const text = await words(await Positions({ siteId: id }));
+  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower.*Point zero: 4–10\. Days with a reading: 7\. Last reading [^:]+: 11–20/);
+  expect(text).toContain("no lasting change");
+  expect(text).toContain("Impressions and clicks for the phrases need Search Console.");
+  expect(text).toContain("50% (1 of 2 phrases)");
+  // The filter for phrases that belong to no question, and a service that nobody has.
+  expect(await words(await Positions({ siteId: id, topic: "none" }))).not.toContain("question: Ile kosztuje przegląd?");
+  expect(await words(await Positions({ siteId: id, service: "nieznana" }))).toContain("question: Ile kosztuje przegląd?");
+
+  await db.insert(googleSource).values({ siteId: id, kind: "gsc", dataProperty: "sc-domain:kowalski.example" });
+  const row = { siteId: id, scope: "all" as const, impressions: 40, clicks: 7, position: 1 };
+  await db.insert(searchRow).values([{ ...row, day: ago(3), grain: "total", keys: [] }, { ...row, day: ago(40), grain: "total", keys: [] }, { ...row, day: ago(4), grain: "query", keys: ["przegląd ekspresu"] }]);
+  const figure = await words(await Positions({ siteId: id, figure: "phrase_clicks" }));
+  const sheet = figure.slice(figure.indexOf(" | "));
+  expect(sheet).toContain(en.metrics.phrase_clicks.what);
+  expect(sheet).toMatch(/przegląd ekspresu 7/);
+  // A query that Google does not name is no zero.
+  expect(sheet).toMatch(/naprawa młynka no data/);
+});
+
+it("[G.4] [D.2] a phrase opens its days, its two pages, what is not known, and the question it belongs to", async () => {
+  const { id, left, turns } = await followed();
+  const text = await words(await Positions({ siteId: id, phrase: turns }));
+  const sheet = text.slice(text.indexOf(" | "));
+  expect(sheet).toContain("Google switched from one page to the other and back within two weeks. Days with one of them: 14.");
+  expect(sheet).toContain("AI Overview we do not know");
+  expect(sheet).toContain("The stored results are no longer kept.");
+  expect(sheet).toContain("no question assigned");
+  expect(sheet.match(/ place 2 yes/g)).toHaveLength(7);
+  expect(sheet.match(/ place 2 no/g)).toHaveLength(7);
+  expect(await words(await Positions({ siteId: id, phrase: left }))).toContain("Ile kosztuje przegląd?");
+});
+
+it("[G.3] the report has the phrases by range, and the sheet of a page those that show it", async () => {
+  const { id } = await followed();
+  const report = await words(await PositionsBefore({ siteId: id, at: noon(14) }));
+  expect(report).toMatch(/1–3 1 of 2 \d.*4–10 1 of 2 \d.*11–20 0 of 2/);
+  const offer = await words(await PagePhrases({ siteId: id, isPage: isOffer }));
+  expect(offer).toMatch(/naprawa młynka : 1–3 .*Two of our pages compete for this phrase\./);
+  expect(offer).not.toContain("przegląd ekspresu");
+  expect(await words(await PagePhrases({ siteId: id, isPage: () => false }))).toContain("none of the phrases that were read: 2.");
+});
+
+it("[D.2] the question map has a column of Google only for questions with a followed phrase", async () => {
+  const { id, topicId } = await followed();
+  const topics = [{ id: topicId, question: "Ile kosztuje przegląd?", subject: "price" as const, demand: null }, { id: crypto.randomUUID(), question: "Kto naprawi?", subject: "other" as const, demand: null }];
+  const google = await topicPlaces(id);
+  const map = await words(await QuestionMap({ id, topics, search: {}, google }));
+  expect(map).toContain("11–20");
+  expect(map).toContain(en.map.noPhrase);
+  const figure = await words(await QuestionMap({ id, topics, search: { figure: "topic_in_google" }, google }));
+  expect(figure.slice(figure.indexOf(" | "))).toContain("questions with a followed phrase: 1 of 2");
+  expect(await words(await QuestionMap({ id, topics, search: {} }))).not.toContain(en.metrics.topic_in_google.name);
+});
