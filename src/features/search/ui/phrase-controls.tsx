@@ -43,7 +43,7 @@ export function ProposeButton({ siteId, primary }: { siteId: string; primary?: b
 }
 
 /** The one screen on which the phrases are approved: what sells and what advises, each with its source. */
-export function Chooser({ siteId, followed, list }: { siteId: string; followed: number; list: Choice[] }) {
+export function Chooser({ siteId, followed, list, paused }: { siteId: string; followed: number; list: Choice[]; paused: boolean }) {
   const t = useTranslations();
   const toast = useToast();
   const router = useRouter();
@@ -57,7 +57,7 @@ export function Chooser({ siteId, followed, list }: { siteId: string; followed: 
     setError(undefined);
     const result = await settle(followAction)(siteId, list.filter(({ id }) => chosen.has(id)).map(({ id }) => ({ id, purpose: purposes.get(id)! })));
     if (!result.ok) return setError(t(`errors.${result.error}`));
-    toast({ title: t("positions.choose.done") });
+    toast({ title: t(paused ? "positions.choose.donePaused" : "positions.choose.done") });
     router.push(back);
     focusContent();
   };

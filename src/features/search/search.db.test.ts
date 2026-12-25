@@ -7,13 +7,24 @@ import { db } from "@/platform/db/client";
 import { followedPhrase, googleSource, phrase, positionReading, providerCall, providerError, run, runPlan, runStep, searchRow, site } from "@/platform/db/schema";
 import { askNow, collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
-import { startRun } from "@/platform/runs/start-run";
+import { siteFlows } from "@/platform/runs/flow-data";
+import { startDuePlans, startRun } from "@/platform/runs/start-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newMember, newSite } from "@/test/sites";
+import { autoReadingsAction } from "./actions/readings";
 import { follow, stopFollowing } from "./follow";
 import { planPositions } from "./plan";
 import { candidates, collect } from "./propose";
 import { POSITION_STEPS } from "./steps";
+import { positionsOf } from "./view";
+
+const admin = vi.hoisted(() => ({ is: true }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/platform/auth/session", () => ({
+  requireAdmin: async () => {
+    if (!admin.is) throw new Error("not an admin");
+  },
+}));
 
 const data = await startFake();
 vi.stubEnv("DATAFORSEO_TEST_URL", data.url);
@@ -327,4 +338,49 @@ it("[E.3] audit zero does not wait for positions: with phrases followed and noth
   } finally {
     await boss.stop({ graceful: false });
   }
+});
+
+it("a paused website starts no paid reading and announces none, and one follows when it is on again", async () => {
+  const { id } = await following(["naprawa ekspresu kraków"]);
+  await db.update(site).set({ autoPausedAt: new Date() }).where(eq(site.id, id));
+  const boss = new PgBoss(process.env.DATABASE_URL!);
+  await boss.start();
+  await boss.createQueue("run-positions");
+  await boss.createQueue("run-bing");
+  try {
+    await db.insert(runPlan).values({ siteId: id, kind: "bing", startsAt: new Date() });
+    const later = new Date(Date.now() + 86_400_000);
+    await startDuePlans(boss, later);
+    // What costs nothing still starts.
+    const kinds = async () => (await db.select({ kind: run.kind }).from(run).where(eq(run.siteId, id))).map(({ kind }) => kind);
+    expect(await kinds()).toEqual(["bing"]);
+    expect(await db.$count(runPlan, eq(runPlan.siteId, id))).toBe(1);
+    const [flow] = await siteFlows([id]);
+    expect(flow.rows.filter((row) => row.kind === "plan")).toEqual([]);
+    const [{ timeZone }] = await db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, id));
+    expect((await positionsOf(id))!.pausedSince).toBe(dayIn(new Date(), timeZone));
+    await db.update(site).set({ autoPausedAt: null }).where(eq(site.id, id));
+    await startDuePlans(boss, later);
+    expect((await kinds()).sort()).toEqual(["bing", "positions"]);
+    expect((await positionsOf(id))!.pausedSince).toBeNull();
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+});
+
+it("only an administrator turns the readings off and on, and the day they were turned off stays", async () => {
+  const { id } = await newFirm();
+  const pausedAt = async () => (await db.select({ at: site.autoPausedAt }).from(site).where(eq(site.id, id)))[0].at;
+  admin.is = false;
+  await expect(autoReadingsAction(id, false)).rejects.toThrow("not an admin");
+  admin.is = true;
+  expect(await pausedAt()).toBeNull();
+  expect(await autoReadingsAction(id, false)).toEqual({ ok: true });
+  const first = await pausedAt();
+  expect(first).not.toBeNull();
+  await autoReadingsAction(id, false);
+  expect(await pausedAt()).toEqual(first);
+  await autoReadingsAction(id, true);
+  expect(await pausedAt()).toBeNull();
+  expect(await autoReadingsAction(crypto.randomUUID(), false)).toEqual({ ok: false, error: "site_gone" });
 });

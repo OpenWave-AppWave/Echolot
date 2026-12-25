@@ -48,7 +48,7 @@ async function historyOf(siteId: string, surface: Surface) {
  * said, never as a place. Null in Maps for a firm that serves no place.
  */
 export async function positionsOf(siteId: string, surface: Surface = "google") {
-  const [history, found] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE)))]);
+  const [history, found, [{ pausedAt } = { pausedAt: null }]] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE))), db.select({ pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId))]);
   if (!history) return null;
   const { zero, changeDays, zone } = history;
   const today = dayIn(new Date(), zone);
@@ -76,6 +76,8 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
   const counted = phrases.filter(({ core, isMoved }) => core && !isMoved);
   return {
     today, zone, zero, changeDays, phrases,
+    /** The day since which nothing is read by itself. */
+    pausedSince: pausedAt && dayIn(pausedAt, zone),
     headline: {
       ...headlineOf(counted, !!zero, HIT[surface]),
       all: counted.length,

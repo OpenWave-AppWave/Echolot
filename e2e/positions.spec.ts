@@ -87,7 +87,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.reload();
   await expect(page.getByTestId("phrases-read")).toContainText("Read today: 2 of 4.");
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("1–3");
-  await expect(row(page, "naprawa ekspresu kraków")).toContainText("Collecting: 1 of 7 days.");
+  await expect(row(page, "naprawa ekspresu kraków")).toContainText("Read on 1 of 7 days.");
   // Three places were read and the website is in none: that is not "not found".
   await expect(row(page, "młynek do kawy")).toContainText("no reading, the answer ended before place 20. Places read: 3.");
   await expect(row(page, "młynek do kawy")).not.toContainText("21+");
@@ -106,6 +106,16 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.getByRole("button", { name: "Stop following: serwis ekspresów" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop following" }).click();
   await expect(row(page, "serwis ekspresów")).toHaveCount(0);
+
+  // The daily reading is turned off in the settings, and the screen of the phrases says so.
+  await page.goto(`/sites/${id}/settings`);
+  const daily = page.getByRole("switch", { name: "Read the followed phrases every day" });
+  await expect(daily).toBeChecked();
+  await daily.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("readings-card")).toContainText("have been off since");
+  await page.goto(`/sites/${id}/google`);
+  await expect(page.getByTestId("positions-headline")).toContainText("Automatic daily readings have been off since");
 
   sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done')`);
   await page.reload();
@@ -139,7 +149,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(page.getByTestId("positions-headline")).toContainText("3 of 4");
-  await expect(row(page, "przegląd ekspresu")).toContainText("Collecting: 3 of 7 days.");
+  await expect(row(page, "przegląd ekspresu")).toContainText("Read on 3 of 7 days.");
   await expect(row(page, "młynek do kawy")).toContainText("35,000");
   await expect(row(page, "dostawa kawy")).toContainText("no data");
   await expect(row(page, "dostawa kawy")).toContainText("no lasting change");
@@ -197,7 +207,7 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await expect(maps.getByRole("rowheader")).toHaveCount(4);
   await expect(page.getByTestId("maps-read")).toContainText("Read today: 4 of 4.");
   const found = maps.getByRole("row").filter({ hasText: "naprawa ekspresu kraków" });
-  await expect(found).toContainText("Collecting: 1 of 7 days.");
+  await expect(found).toContainText("Read on 1 of 7 days.");
   await expect(found).toContainText("1–3");
   await found.getByRole("link", { name: "naprawa ekspresu kraków" }).focus();
   await page.keyboard.press("Enter");
@@ -241,6 +251,7 @@ test("every state reads well in both languages and themes, on a phone and a larg
   Object.assign(states, { history: `/sites/${id}/google`, sheet: `/sites/${id}/google?phrase=${phraseId(id, "serwis")}`, first: `/sites/${id}`, map: `/sites/${id}/questions`, report: `/sites/${id}/runs/${runId}`, page: `/sites/${id}/google?page=/oferta` });
   const { id: local, runId: zero } = followed("ogrody.example");
   onMaps(local);
+  sql(`update site set auto_paused_at = now() where id = '${local}'`);
   // Nothing says which listing is its own.
   const unlisted = approved("skrypt.example");
   sql(`update site set business_type = 'local_service' where id = '${unlisted}';
@@ -248,8 +259,8 @@ test("every state reads well in both languages and themes, on a phone and a larg
       f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by) select id, '${unlisted}', 'offer', 'Kraków', 9000002, true, true, (select id from "user" limit 1) from p),
       r as (insert into run (site_id, kind, status) values ('${unlisted}', 'positions', 'done') returning id)
     insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
-  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google` });
-  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows" };
+  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google`, paused: `/sites/${local}/settings` });
+  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows", paused: "readings-card" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale: locale === "en" ? "en-GB" : "pl-PL", colorScheme });

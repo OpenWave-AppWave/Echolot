@@ -38,7 +38,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
         <div className="grid grid-cols-1 min-w-0 gap-4">
           <FormMessage error={choose === "partial" ? t("positions.choose.partial") : null} />
           {known.more > 0 && <p className="text-sm text-text-secondary">{t("positions.choose.more", { count: known.more })}</p>}
-          {list.length ? <Chooser siteId={siteId} followed={phrases.length} list={list} /> : <EmptyState headingLevel={3} title={t("positions.choose.none")} description={t("positions.choose.noneHelp")} action={<Link href={`/sites/${siteId}/google`} className={buttonVariants({ variant: "secondary" })}>{t("positions.choose.back")}</Link>} />}
+          {list.length ? <Chooser siteId={siteId} followed={phrases.length} list={list} paused={!!now.pausedSince} /> : <EmptyState headingLevel={3} title={t("positions.choose.none")} description={t("positions.choose.noneHelp")} action={<Link href={`/sites/${siteId}/google`} className={buttonVariants({ variant: "secondary" })}>{t("positions.choose.back")}</Link>} />}
         </div>
       </Panel>
     );
@@ -59,7 +59,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
   return (
     <Panel variant="plain" title={<span id="positions-list" tabIndex={-1}>{t("positions.title")}</span>} description={t("positions.about")} data-testid="positions">
       {!phrases.length ? (
-        <EmptyState headingLevel={3} title={t("positions.empty")} description={t("positions.emptyHelp")} action={<ProposeButton siteId={siteId} primary />} />
+        <EmptyState headingLevel={3} title={t("positions.empty")} description={now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.emptyHelp")} action={<ProposeButton siteId={siteId} primary />} />
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-8">
           <div className="max-w-2xl" data-testid="positions-headline"><Headline siteId={siteId} now={now} words={w} /></div>

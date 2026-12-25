@@ -4766,7 +4766,7 @@
     "country": "whole country",
     "inPack": "The firm is in the results with the map.",
     "notYet": "Not read yet.",
-    "collected": "Collecting: {count, number} of {of, number} days.",
+    "collected": "Read on {count, number} of {of, number} days.",
     "gap": "{when}: no reading, {reason}.",
     "gapDepth": "{when}: no reading, {reason}. Places read: {depth, number}.",
     "stopAsk": "Stop following “{phrase}”?",
@@ -4807,7 +4807,8 @@
       "noneHere": "Nothing here.",
       "count": "Chosen: {count, number}. You can add at most {left, number}.",
       "yes": "Follow the chosen phrases",
-      "done": "Saved. The first reading starts in a moment."
+      "done": "Saved. The first reading starts in a moment.",
+      "donePaused": "Saved. Automatic readings are off, so nothing is read yet."
     },
     "add": {
       "title": "Add a phrase",
@@ -4970,6 +4971,14 @@
       "before": "Phrases in Google Maps: what they are compared with",
       "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
       "shortDays": "Days of the last {of, number} on which the map was short and did not hold the firm: {count, number}."
+    },
+    "paused": "Automatic daily readings have been off since {when}. Nothing new is read until an administrator turns them on in the settings of the website.",
+    "readings": {
+      "title": "Daily reading of phrases",
+      "about": "Once a day the app looks up the followed phrases in Google and Maps. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",
+      "label": "Read the followed phrases every day",
+      "on": "On.",
+      "off": "Off."
     }
   },
   "rate": {

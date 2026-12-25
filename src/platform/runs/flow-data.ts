@@ -38,7 +38,8 @@ export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteF
         // The worker stamps a new site with its next report.
         workerSeenAt: one.workerSeenAt ?? worker?.reportedAt ?? null,
         sources: sources.filter(({ siteId }) => siteId === one.id),
-        plans: plans.filter(({ siteId }) => siteId === one.id),
+        // One that is held for a paused site is not announced.
+        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions")),
         runs: runs.filter(({ siteId }) => siteId === one.id).map((found) => ({ ...found, steps: steps.filter(({ runId }) => runId === found.id) })),
       },
       now,

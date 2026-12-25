@@ -51,6 +51,8 @@ export const site = pgTable(
     confirmedBy: text("confirmed_by").references(() => user.id),
     status: text("status", { enum: SITE_STATUSES }).default("setup").notNull(),
     timeZone: text("time_zone").default("Europe/Warsaw").notNull(),
+    /** Since when nothing that costs money starts by itself for this site. Null: it does. */
+    autoPausedAt: instant("auto_paused_at"),
     /** When the worker last reported for this site: its mark pulses while this is fresh. */
     workerSeenAt: instant("worker_seen_at"),
     createdAt: createdAt(),
