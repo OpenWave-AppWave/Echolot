@@ -28,7 +28,8 @@ You need Docker, Node 24 or newer and pnpm 12 (through corepack).
 4. Open <http://localhost:3004> and sign in. Connect DataForSEO and OpenRouter, then add a site: Echolot reads it, proposes
    the profile of the firm for you to correct, lets you connect the site's Google data or skip it, lists its facts and contradictions, and proposes 15 to 20 questions to approve. "Approve and start audit zero" measures the starting point.
 
-Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md) and [docs/guides/connect-tools.md](docs/guides/connect-tools.md). Commands:
+Next steps: [docs/guides/getting-started.md](docs/guides/getting-started.md) and [docs/guides/connect-tools.md](docs/guides/connect-tools.md). Logs of the server:
+[docs/guides/server-logs.md](docs/guides/server-logs.md). Commands:
 [docs/reference/cli.md](docs/reference/cli.md). Variables: [docs/reference/environment.md](docs/reference/environment.md). Commands for development:
 [AGENTS.md](AGENTS.md).
 

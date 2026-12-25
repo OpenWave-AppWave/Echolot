@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
 import { BING_FIGURES, COPILOT_FIGURES } from "@/features/bing/metrics";
+import { BOT_FIGURES } from "@/features/bot-logs/metrics";
 import { TRAFFIC_FIGURES } from "@/features/google/metrics";
 import { MAPS_FIGURES, POSITION_FIGURES } from "@/features/search/metrics";
 import { METRICS } from "@/lib/metrics";
@@ -52,6 +53,12 @@ it("[M.1] every figure of the traffic tab is registered", () => {
 
 it("[M.1] what waits to be submitted, the quota and the size of a sitemap in Bing are registered", () => {
   for (const name of ["addresses_waiting", "bing_submission_quota", "bing_sitemap_addresses"]) expect(METRICS).toHaveProperty(name);
+});
+
+it("[M.1] every figure of the logs is registered, and every reason a file is not read is said in words", () => {
+  for (const name of BOT_FIGURES) expect(METRICS).toHaveProperty(name);
+  const sources = ["read-file", "send"].map((file) => readFileSync(`src/features/bot-logs/${file}.ts`, "utf8")).join("\n");
+  for (const [, type] of sources.matchAll(/(?:type Problem = |readonly code: )((?:"\w+"(?: \| )?)+)/g)) for (const [, code] of type.matchAll(/"(\w+)"/g)) expect(en.botLogs.upload.problems, code).toHaveProperty(code);
 });
 
 it("[M.1] every figure of Bing and of the files of its report is registered", () => {

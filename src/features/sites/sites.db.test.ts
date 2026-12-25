@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, botHit, logDay, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -65,6 +65,8 @@ async function fullSite(host: string) {
   await db.insert(bingTitle).values({ siteId, pageId: address.id, at: new Date(), by, said: "Naprawa", today: "Naprawa" });
   const [file] = await db.insert(copilotImport).values({ siteId, report: "daily", fromDay: "2026-12-14", toDay: "2026-12-14", added: 1, changed: 0, at: new Date(), by }).returning();
   await db.insert(copilotRow).values({ siteId, importId: file.id, day: "2026-12-14", citations: 2 });
+  await db.insert(logDay).values({ siteId, day: "2026-12-14", receivedAt: new Date() });
+  await db.insert(botHit).values({ siteId, hash: "h", at: new Date(), bot: "GPTBot", kind: "page", method: "GET", path: "/", userAgent: "GPTBot/1.4", source: "upload", verdict: "unverified" });
   await db.insert(bingFeed).values({ siteId, url: `https://${host}/sitemap.xml` });
   await db.insert(indexNow).values({ siteId, key: "key-of-the-test" });
   await db.insert(sitemapAddress).values({ siteId, url: `https://${host}/`, seenAt: new Date(), isNew: false });

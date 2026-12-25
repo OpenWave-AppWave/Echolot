@@ -30,14 +30,15 @@ it("every page inside the frame checks the member itself: a layout does not run 
 });
 
 const source = read("src/**/*.{ts,tsx,cjs}").filter(({ file }) => !/\.test\.ts$|^src\/test\//.test(file));
-/** `live.tsx` asks the app itself; `targets.ts` only checks an address. */
-const NETWORK = ["src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/net/read-website.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/http.ts", "src/platform/providers/mail/connection.ts"];
+/** `live.tsx` and `send.ts` ask the app itself; `targets.ts` only checks an address. */
+const NETWORK = ["src/features/bot-logs/send.ts", "src/features/sites/ui/live.tsx", "src/platform/net/limit-requests.cjs", "src/platform/net/net-guard.ts", "src/platform/net/read-website.ts", "src/platform/providers/dataforseo/targets.ts", "src/platform/providers/http.ts", "src/platform/providers/mail/connection.ts"];
 
 it.each([
   ["[R.4]", "dataforseo", "api.dataforseo.com"],
   ["[L.1]", "openrouter", "https://openrouter.ai\""],
   ["[F1.2]", "bing", "ssl.bing.com"],
   ["[F8.3]", "indexnow", "api.indexnow.org"],
+  ["[W2.6]", "bot-addresses", "openai.com/gptbot.json"],
 ])("%s nothing outside its door calls %s or reaches past the door", (_, name, address) => {
   const DOOR = `src/platform/providers/${name}/`;
   const outside = source.filter(({ file }) => !file.startsWith(DOOR));
@@ -65,7 +66,7 @@ it("[K.1] nothing outside its door calls Google or reaches past the door, and th
 
 it("only the doors use what talks to a provider's host", () => {
   const users = source.filter(({ text }) => /\bexchange\b.*from "@\/platform\/providers\/http"/.test(text)).map(({ file }) => file);
-  expect(users.sort()).toEqual(["src/platform/providers/bing/http.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/indexnow/http.ts", "src/platform/providers/openrouter/http.ts"]);
+  expect(users.sort()).toEqual(["src/platform/providers/bing/http.ts", "src/platform/providers/bot-addresses/http.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/indexnow/http.ts", "src/platform/providers/openrouter/http.ts"]);
 });
 
 it("[L.1] the question to a model is put together in one place, which stays behind the door", () => {

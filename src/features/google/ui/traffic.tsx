@@ -52,8 +52,6 @@ export async function Traffic({ siteId, figure, to }: { siteId: string; figure?:
           <Analytics siteId={siteId} source={ga4} data={analytics} about={about} words={w} />
           <ConnectionTest about={about} source={ga4} words={w} />
           <Enquiries siteId={siteId} words={w} />
-          {/* Nothing is read from the server's logs, and a tab with "bots" in its name must not let that be assumed. */}
-          <p className="text-sm text-text-secondary">{t("botLogs")}</p>
         </>
       )}
       {figure && <Sheet metric={figure} to={to} about={about} words={w} />}

@@ -1,0 +1,165 @@
+import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import type { Page } from "@playwright/test";
+import { createMember, expect, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { approved, studied } from "./invented";
+
+// Logs of an invented website. The fake lists of compose.dev.yaml give 192.0.2.0/24 to every bot.
+const forget = () => sql("delete from site where host like 'e2e-logs-%'");
+const card = (page: Page) => page.getByTestId("logs-card");
+const bots = (page: Page) => page.getByTestId("traffic-bots");
+const GPT = "Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)";
+const CHATGPT = "Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)";
+const GOOGLE = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+const PERSON = "Mozilla/5.0 (Macintosh) Chrome/143.0.0.0 Safari/537.36";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY = 86_400_000;
+
+function line(ago: number, second: number, agent: string, path = "/", { ip = "192.0.2.10", status = 200 } = {}) {
+  const noon = new Date(Math.floor(Date.now() / DAY) * DAY - ago * DAY + DAY / 2 + second * 1000);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${ip} - - [${two(noon.getUTCDate())}/${MONTHS[noon.getUTCMonth()]}/${noon.getUTCFullYear()}:12:${two(noon.getUTCMinutes())}:${two(noon.getUTCSeconds())} +0000] "GET ${path} HTTP/2.0" ${status} 512 "-" "${agent}" "-"`;
+}
+const LOG = [
+  line(1, 1, CHATGPT, "/cennik"), line(1, 2, GPT, "/cennik?klucz=tajne"), line(1, 3, GOOGLE, "/oferta"), line(1, 4, GOOGLE, "/stara", { status: 404 }), line(1, 5, PERSON, "/konto/sekret", { ip: "203.0.113.9" }),
+  line(1, 6, GPT, "/", { ip: "198.51.100.7" }), line(1, 7, "Bytespider/1.0"), line(1, 8, GPT, "/robots.txt"), line(1, 9, GPT, "/llms.txt"), line(2, 1, PERSON), line(4, 1, CHATGPT), line(10, 1, GOOGLE),
+];
+const file = (name: string, content: string | Buffer) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(content) });
+const newHost = () => `e2e-logs-${randomBytes(4).toString("hex")}.example`;
+const outcomes = (page: Page) => page.getByTestId("log-outcomes").getByRole("listitem");
+
+// The worker reads the fake lists every five minutes at most; the tests do not wait for it.
+test.beforeAll(() => sql(`insert into bot_address_list (name, ranges, read_at, tried_at) select unnest(array['gptbot', 'chatgpt_user', 'google']), array['192.0.2.0/24'], now(), now() on conflict (name) do update set ranges = excluded.ranges, read_at = now(), tried_at = now(), error = null`));
+test.beforeEach(forget);
+test.afterAll(forget);
+
+test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, only bots leave it, and the same file twice changes nothing", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, createMember("logs", "member"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/traffic`);
+  await expect(bots(page)).toContainText("There are no logs yet");
+  await bots(page).getByRole("link", { name: "Add logs" }).click();
+  const [files, own, submit] = [card(page).getByLabel("Log files"), card(page).getByRole("checkbox"), card(page).getByRole("button", { name: "Read the logs" })];
+  await submit.press("Enter");
+  await expect(files).toBeFocused();
+  await expect(files).toHaveAccessibleDescription(/Choose a file first/);
+  await files.setInputFiles([file("access.log", LOG.slice(0, 6).join("\r\n")), file("access.log.1.gz", gzipSync(LOG.join("\n")))]);
+  await submit.press("Enter");
+  await expect(own).toBeFocused();
+  await expect(own).toHaveAccessibleDescription(/tick the box/);
+  const sent: string[] = [];
+  page.on("request", (request) => request.url().endsWith("/logs") && sent.push(request.postData() ?? ""));
+  await own.press("Space");
+  await submit.press("Enter");
+  await expect(outcomes(page)).toHaveCount(2);
+  await expect(outcomes(page).nth(0)).toContainText("Lines in the file: 6, of them bots: 5. Added: 5.");
+  await expect(outcomes(page).nth(1)).toContainText("Lines in the file: 12, of them bots: 10. Added: 5. The same ones were there before: 5.");
+  expect(sent.join()).toContain("GPTBot");
+  expect(sent.join()).not.toMatch(/203\.0\.113|sekret|tajne|Macintosh/);
+  await expect(card(page)).toContainText("Logs added");
+
+  await files.setInputFiles(file("again.log", LOG.join("\n")));
+  await own.press("Space");
+  await submit.press("Enter");
+  await expect(outcomes(page)).toHaveCount(1);
+  await expect(outcomes(page)).toContainText("Added: 0. The same ones were there before: 10.");
+  expect(sql(`select count(*) from bot_hit where site_id = '${id}'`)).toBe("10");
+
+  await page.goto(`/sites/${id}/traffic`);
+  await expect(bots(page).getByRole("group", { name: "Pages opened because somebody asked an assistant" })).toContainText("at least 2");
+  await expect(bots(page).getByRole("group", { name: "Visits under a false name of a bot" })).toContainText("at least 1");
+  await expect(bots(page).getByRole("group", { name: "Pages that answered bots with an error" })).toContainText("All fetched pages: 5.");
+  await bots(page).getByRole("link", { name: /: Pages that answered bots with an error/ }).press("Enter");
+  await expect(page.getByTestId("figure-rows")).toContainText("/stara");
+  await expect(page.getByTestId("figure-rows")).toContainText("404");
+});
+
+test("[F1.2] a file that is no log is refused with its first lines, and nothing is sent", async ({ page }) => {
+  await signIn(page, createMember("logsbad"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/connect`);
+  await card(page).getByLabel("Log files").setInputFiles([file("orders.csv", "id;name\n1;x\n2;<b>y</b>\n3;z"), file("common.log", '192.0.2.1 - - [01/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 5'), file("logs.zip", "PK\u0003\u0004")]);
+  await card(page).getByRole("checkbox").check();
+  await card(page).getByRole("button", { name: "Read the logs" }).click();
+  await expect(outcomes(page)).toHaveCount(3);
+  await expect(outcomes(page).nth(0)).toContainText("This format is not known");
+  await expect(outcomes(page).nth(0).locator("code")).toHaveText(["id;name", "1;x", "2;<b>y</b>"]);
+  await expect(outcomes(page).nth(1)).toContainText("does not hold the name of the browser");
+  await expect(outcomes(page).nth(2)).toContainText("cannot unpack this archive");
+  expect(sql(`select count(*) from log_day where site_id = '${id}'`)).toBe("0");
+});
+
+test("[W2.6] the address that takes logs asks for a member, this origin and a known form", async ({ page, request }) => {
+  const id = approved(newHost());
+  const [path, data] = [`/api/sites/${id}/logs`, { days: [], until: new Date().toISOString(), lines: [] }];
+  expect((await request.post(path, { data })).status()).toBe(401);
+  await signIn(page, createMember("logsapi"));
+  const origin = new URL(page.url()).origin;
+  const post = async (body: object, from: string, at = path) => (await page.request.post(at, { data: body, headers: { origin: from } })).status();
+  expect(await post(data, "https://example.com")).toBe(403);
+  expect(await post(data, origin)).toBe(200);
+  expect(await post({ ...data, lines: Array(5001).fill("x") }, origin)).toBe(400);
+  expect(await post({ ...data, lines: ["x".repeat(1_100_000)] }, origin)).toBe(413);
+  expect(await post(data, origin, `/api/sites/${crypto.randomUUID()}/logs`)).toBe(404);
+});
+
+test("[F1.2] a log of 200 MB is read without stopping the page", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await signIn(page, createMember("logslarge"));
+  const id = approved(newHost());
+  await page.goto(`/sites/${id}/connect`);
+  // Written in the page: Playwright hands over at most 50 MB.
+  const people = `${Array.from({ length: 999 }, (_, i) => line(3, i % 3000, PERSON, `/${"x".repeat(60)}${i}`)).join("\n")}\n`;
+  await page.evaluate(([people, visit]) => {
+    const parts = Array.from({ length: 1050 }, (_, i) => [people, visit.replace("/cennik", `/cennik/${i}`)]).flat();
+    const all = new DataTransfer();
+    all.items.add(new File(parts, "access.log"));
+    (document.getElementById("log-files") as HTMLInputElement).files = all.files;
+  }, [people, `${line(3, 1, GPT, "/cennik")}\n`] as const);
+  await card(page).getByRole("checkbox").check();
+  const began = Date.now();
+  await card(page).getByRole("button", { name: "Read the logs" }).click();
+  await expect(card(page).getByRole("progressbar")).toBeVisible();
+  await expect(outcomes(page)).toContainText("Lines in the file: 1,050,000, of them bots: 1,050. Added: 1,050.", { timeout: 200_000 });
+  info.annotations.push({ type: "seconds", description: `${(Date.now() - began) / 1000}` });
+  console.log(`200 MB read in ${(Date.now() - began) / 1000} s`);
+});
+
+for (const locale of ["en-GB", "pl-PL"])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`@screen:traffic [F9.3] the bots on every screen pass axe and fit (${locale}, ${colorScheme})`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      const isPolish = locale === "pl-PL";
+      await signIn(page, createMember("logsscreens"));
+      const id = approved(newHost());
+      studied(id, ["/", "/cennik", "/oferta"]);
+      const look = async (state: string, path: string | null) => {
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          if (path) await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          const at = `${state} at ${width} px`;
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+          expect(await page.locator("[data-slot=table-container]").evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), at).toBe(0);
+          expect(await wcagViolations(page), at).toEqual([]);
+          await page.screenshot({ path: `e2e/results/logs/${locale}-${colorScheme}-${width}-${state}.png`, fullPage: true });
+        }
+      };
+      const traffic = `/sites/${id}/traffic`;
+      await look("card-empty", `/sites/${id}/connect`);
+      await look("traffic-empty", traffic);
+      await page.goto(`/sites/${id}/connect`);
+      await card(page).locator("#log-files").setInputFiles([file("access.log", LOG.join("\n")), file("zamówienia.csv", "a;b\n1;2")]);
+      await card(page).getByRole("checkbox").check();
+      await card(page).getByRole("button", { name: isPolish ? "Wczytaj logi" : "Read the logs" }).click();
+      await expect(outcomes(page)).toHaveCount(2);
+      await look("card-read", null);
+      await look("traffic", traffic);
+      await expect(bots(page)).toContainText(isPolish ? "co najmniej 2" : "at least 2");
+      await expect(bots(page)).toContainText(isPolish ? "Brak danych z dni" : "No data for days");
+      await look("sheet", `${traffic}?figure=bot_errors`);
+      await look("page", `/sites/${id}?page=%2Fcennik`);
+      await expect(page.getByTestId("page-bots")).toContainText("ChatGPT-User");
+    });

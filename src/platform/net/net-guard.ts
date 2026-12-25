@@ -31,6 +31,22 @@ export function isBlockedAddress(address: string): boolean {
   return true;
 }
 
+export const isAddress = (text: string) => isIP(text) !== 0;
+
+/** Whether an address lies in one of the networks ("192.0.2.0/24"). */
+export function insideOf(networks: readonly string[]): (address: string) => boolean {
+  const lists = { 4: new BlockList(), 6: new BlockList() };
+  for (const one of networks) {
+    const [network, prefix] = one.split("/");
+    const family = isIP(network);
+    if (family === 4 || family === 6) lists[family].addSubnet(network, Number(prefix), `ipv${family}`);
+  }
+  return (address) => {
+    const family = isIP(address);
+    return (family === 4 || family === 6) && lists[family].check(address, `ipv${family}`);
+  };
+}
+
 /** A DNS host name as members type it (lower case). */
 export const HOSTNAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 

@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "bing" | "analytics" | "customers"; rhythm: "call" | "day" | "week" | "month" | "reading" | "cycle" | "change" | "import"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "bing" | "analytics" | "customers" | "logs"; rhythm: "call" | "day" | "week" | "month" | "reading" | "cycle" | "change" | "import"; minimum?: number };
 export const METRICS = {
   // The traffic of the site's own pages in 28 days, read from the owner's Search Console and Analytics.
   google_impressions: { unit: "count", source: "search_console", rhythm: "day" },
@@ -28,6 +28,14 @@ export const METRICS = {
   bing_submission_quota: { unit: "count", source: "bing", rhythm: "day" },
   /** Changed or new addresses that a search engine has not taken yet. */
   addresses_waiting: { unit: "count", source: "website", rhythm: "change" },
+  /** Of the last seven days that the logs of the website's server reach. A cache in front of it hides visits: each is "at least". */
+  bot_live_visits: { unit: "count", source: "logs", rhythm: "import" },
+  bot_search_visits: { unit: "count", source: "logs", rhythm: "import" },
+  bot_training_visits: { unit: "count", source: "logs", rhythm: "import" },
+  /** Of the fetches of pages by confirmed bots: those answered with 400 or above. */
+  bot_errors: { unit: "count", source: "logs", rhythm: "import" },
+  bot_unconfirmed: { unit: "count", source: "logs", rhythm: "import" },
+  bot_spoofed: { unit: "count", source: "logs", rhythm: "import" },
   sessions: { unit: "count", source: "analytics", rhythm: "day" },
   ai_sessions: { unit: "count", source: "analytics", rhythm: "day" },
   direct_sessions: { unit: "count", source: "analytics", rhythm: "day" },

@@ -52,6 +52,7 @@ services:
       GOOGLE_TEST_URL: *fake-provider
       BING_TEST_URL: *fake-provider
       INDEXNOW_TEST_URL: *fake-provider
+      BOT_ADDRESSES_TEST_URL: *fake-provider
       GOOGLE_SERVICE_ACCOUNT: ""
       GOOGLE_OAUTH_CLIENT_ID: ""
       GOOGLE_OAUTH_CLIENT_SECRET: ""
@@ -79,6 +80,7 @@ services:
       GOOGLE_TEST_URL: *fake-provider
       BING_TEST_URL: *fake-provider
       INDEXNOW_TEST_URL: *fake-provider
+      BOT_ADDRESSES_TEST_URL: *fake-provider
       GOOGLE_SERVICE_ACCOUNT: ""
       GOOGLE_OAUTH_CLIENT_ID: ""
       GOOGLE_OAUTH_CLIENT_SECRET: ""

@@ -1,4 +1,5 @@
 import { auth } from "./auth";
+import { readBody } from "@/platform/net/read-body";
 import { countFairly } from "./sign-in-guard";
 
 const AUTH = "/api/auth";
@@ -6,19 +7,6 @@ const OPEN = new Set(["POST /sign-in/email", "POST /sign-out", "GET /get-session
 const MAX_BODY = 64 * 1024;
 
 type Handler = (request: Request) => Promise<Response>;
-
-/** The body, or null once it passes `max`, whatever length the sender declares. */
-async function readBody(request: Request, max: number) {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  // Leaving the loop early cancels the upload.
-  for await (const chunk of request.body ?? []) {
-    size += chunk.length;
-    if (size > max) return null;
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
 
 /** Unexpected errors: `auth.ts` has the library throw them, as it would print them with every value of a failed query. */
 async function quietly(answer: Promise<Response>): Promise<Response> {

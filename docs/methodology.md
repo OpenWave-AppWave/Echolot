@@ -309,7 +309,7 @@ AI assistant. A property without key events has no enquiry figure.
 
 **Index.** The studied pages are inspected once a day. Only a verdict of Google that says a page is not held marks it,
 with a link to Search Console where indexing can be requested; no verdict is "not checked". An inspection older than
-seven days raises no alert. Logs of the server are not connected, so visits of bots are not read.
+seven days raises no alert. Which bots fetched a page, only the logs of the server say; see below.
 
 **The test visit** is a person's own visit from an answer of ChatGPT. The first session from ChatGPT after the test
 started is taken for it, though it may be another person's. It is looked for during 48 hours and, once found, taken out
@@ -390,6 +390,44 @@ other one is not taken for that. Neither means that a page is in the index.
 After 403, 422 or 400 IndexNow gets nothing more until somebody has the file checked again; after 429 Echolot waits an hour, and
 other failures are tried again after six hours. When a message was sent and no usable answer came, nobody knows whether it was
 taken: the screen says that, and the address is sent again. The answer to every try is kept with its status.
+
+## Visits of bots, from the logs of the server
+
+An answer under the borrowed name of a bot proves nothing; a log of the website's server does. A member gives the log as a file.
+The browser reads it and sends only lines of bots; the server checks them again. A line of a person is never sent or stored.
+
+**Which lines.** Those whose user agent names one of the bots below, followed by a slash. The time is stored in UTC and the address
+without its query, except `utm_source`; e-mail addresses and long codes in it are masked. The address of the bot is stored,
+because it decides whether the visit was real. Lines that name another host than the website's (with or without "www."), a time
+more than a day ahead, or a day older than 24 months are left out and counted on the screen. After 24 months a visit is deleted.
+
+| Group | Bots |
+|---|---|
+| A person asked an assistant right now | ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User, DuckAssistBot |
+| Search engines behind the assistants | Googlebot, bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, Applebot, DuckDuckBot |
+| Training of models | GPTBot, ClaudeBot, CCBot, meta-externalagent, Amazonbot, Bytespider |
+
+**Real or false.** Owners of bots publish the addresses their bots come from. Echolot reads these lists once a day and keeps with
+each verdict the time of the list it rests on.
+
+- *Confirmed:* the address is on the list of the bot's owner. For Bing, whose list is old, also when the name of the address is
+  under `search.msn.com` and leads back to it.
+- *False name:* the address is not on a list read within the last 7 days, and the visit is at most 30 days old. For Bing this is
+  never said.
+- *Not confirmed:* everything else. No list is known for meta-externalagent, Amazonbot and Bytespider; an old visit may come
+  from an address that has left the list since; and a log behind a proxy may hold the proxy's address. An address passed on by a
+  proxy counts only when the connection came from a private address or from Cloudflare, and then the last one that is not a proxy.
+
+Visits of the last 30 days are judged again when new lists come. Only confirmed visits count in the figures of pages; the other two
+stand apart. At most 20,000 visits of a day that are not confirmed are kept for a site.
+
+**What is counted.** The last 7 days that the logs reach, next to the 7 days before, each with the number of days the logs hold. A
+page is anything but scripts, pictures, sitemaps and other files. Fetches of robots.txt, llms.txt and Markdown versions are shown
+and change no score. An error is an answer of 400 or above.
+
+**Every figure is "at least".** A page that a CDN serves from its cache never reaches the server. Two equal requests from one address
+within a second count once: that is also how the same line from two files, or from a file and a server, stays one visit. A day
+without any line is "no data"; a day with lines and no bot is named as such, and neither is a zero.
 
 ## Positions in Google
 
