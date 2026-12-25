@@ -4402,7 +4402,7 @@
       "about": "Once a day we check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer. Maps show different firms depending on where the customer stands.",
       "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
       "place": "Place in Maps",
-      "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts works at once. You can also add the website to the listing in Google Business Profile; we search the database once a week.",
+      "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts counts from the next reading. You can also add the website to the listing in Google Business Profile; we search the database once a week.",
       "listing": "Our listing in the results",
       "open": "Open in Google Maps",
       "left": "Phrases that left the first ten in Maps",
