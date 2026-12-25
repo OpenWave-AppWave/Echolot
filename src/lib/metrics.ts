@@ -115,6 +115,12 @@ export const METRICS = {
   phrases_first_ten: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
   /** The same phrases by range, as point zero found them. */
   phrases_by_range: { unit: "share", source: "google", rhythm: "cycle", minimum: 3 },
+  // The same in Google Maps, for a firm that serves a place, seen from the middle of its city.
+  maps_read: { unit: "share", source: "google", rhythm: "day" },
+  maps_position: { unit: "place", source: "google", rhythm: "day", minimum: 7 },
+  /** Of the phrases of the list of point zero: those with that median among the first three. */
+  maps_first_three: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
+  maps_by_range: { unit: "share", source: "google", rhythm: "cycle", minimum: 3 },
   /** Of the phrases of one topic: the best range, and those in the first ten. */
   topic_in_google: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
   /** Of one phrase in 28 days. They stand beside its place and are never made into one figure with it. */

@@ -1,0 +1,134 @@
+{
+  "cost": 0.0006,
+  "result": [
+    {
+      "keyword": "",
+      "type": "maps",
+      "se_domain": "google.pl",
+      "location_code": 0,
+      "language_code": "",
+      "check_url": "https://google.pl/maps/search/@50.0646501,19.9449799,13z",
+      "datetime": "2026-12-23 08:15:00 +00:00",
+      "spell": null,
+      "refinement_chips": null,
+      "item_types": [
+        "maps_paid_item",
+        "maps_search"
+      ],
+      "se_results_count": 0,
+      "items_count": 4,
+      "items": [
+        {
+          "type": "maps_paid_item",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "domain": "reklama.example",
+          "title": "Serwis od ręki",
+          "url": "https://reklama.example/"
+        },
+        {
+          "type": "maps_search",
+          "rank_group": 1,
+          "rank_absolute": 2,
+          "domain": "rywal.example",
+          "title": "Serwis Rywal",
+          "original_title": null,
+          "url": "https://rywal.example/",
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": null
+          },
+          "snippet": "Krótka 7, 31-147 Kraków",
+          "address": "Krótka 7, 31-147 Kraków",
+          "address_info": {
+            "borough": null,
+            "address": "Krótka 7",
+            "city": "Kraków",
+            "zip": "31-147",
+            "region": null,
+            "country_code": "PL"
+          },
+          "place_id": "invented-place-101",
+          "phone": "+48120000001",
+          "category": "Coffee machine repair",
+          "feature_id": "0x0:0x0",
+          "cid": "1000000000000000101",
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "is_directory_item": false
+        },
+        {
+          "type": "maps_search",
+          "rank_group": 2,
+          "rank_absolute": 3,
+          "domain": "example.com",
+          "title": "Serwis Kowalski",
+          "original_title": null,
+          "url": "https://example.com/",
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": null
+          },
+          "snippet": "Długa 5, 31-147 Kraków",
+          "address": "Długa 5, 31-147 Kraków",
+          "address_info": {
+            "borough": null,
+            "address": "Długa 5",
+            "city": "Kraków",
+            "zip": "31-147",
+            "region": null,
+            "country_code": "PL"
+          },
+          "place_id": "invented-place-1",
+          "phone": "+48123456789",
+          "category": "Coffee machine repair",
+          "feature_id": "0x0:0x0",
+          "cid": "1000000000000000001",
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "is_directory_item": false
+        },
+        {
+          "type": "maps_search",
+          "rank_group": 3,
+          "rank_absolute": 4,
+          "domain": null,
+          "title": "Naprawa u Ewy",
+          "original_title": null,
+          "url": null,
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": null
+          },
+          "snippet": "Polna 3, 31-147 Kraków",
+          "address": "Polna 3, 31-147 Kraków",
+          "address_info": {
+            "borough": null,
+            "address": "Polna 3",
+            "city": "Kraków",
+            "zip": "31-147",
+            "region": null,
+            "country_code": "PL"
+          },
+          "place_id": "invented-place-103",
+          "phone": "+48120000003",
+          "category": "Coffee machine repair",
+          "feature_id": "0x0:0x0",
+          "cid": "1000000000000000103",
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "is_directory_item": false
+        }
+      ]
+    }
+  ]
+}

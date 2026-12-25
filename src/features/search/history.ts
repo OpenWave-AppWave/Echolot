@@ -1,7 +1,7 @@
 import { addDays } from "@/lib/days";
 import { pageOf } from "@/lib/own-address";
 import { type Range, rangeOf } from "@/lib/ranges";
-import { PLACES_READ, type positionReading } from "@/platform/db/schema";
+import { PLACES_READ, type positionReading, type SURFACES } from "@/platform/db/schema";
 
 // What the daily readings say: the value of a phrase, what it is held against, and when a change counts. Computed when it is
 // shown, never stored. Every list of days goes from the oldest to the newest and holds only days that were read.
@@ -9,6 +9,9 @@ import { PLACES_READ, type positionReading } from "@/platform/db/schema";
 /** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
 export const DAYS_NEEDED = 7;
 export const WITHIN_DAYS = 14;
+/** On how many of the last two weeks a map that ended early did not hold the firm. Those days are in no median, so they are said. */
+export const shortMaps = (days: { day: string; surface: string; problem: string | null }[], today: string) =>
+  days.filter((one) => one.surface === "maps" && one.problem === "cut_short" && one.day <= today && one.day > addDays(today, -WITHIN_DAYS)).length;
 /** Fewer days are no reference. */
 const FEWEST_BEFORE = 3;
 export const FIRST_TEN = 10;
@@ -76,6 +79,8 @@ export function firstReadings(read: Read[], changes: string[]): Baseline | null 
 const ORDER: Record<Place, [number, number]> = { "1-3": [0, 0], "4-10": [1, 1], "11-20": [2, 2], past10: [2, 3], beyond: [3, 3] };
 export const byPlace = (a: Place, b: Place) => ORDER[a][0] - ORDER[b][0] || ORDER[a][1] - ORDER[b][1];
 export const inFirstTen = (place: Place | null) => place === "1-3" || place === "4-10";
+/** What the headline counts: phrases in the first ten of the results, and in the first three of Maps, which is all that the results show of it. */
+export const HIT: Record<(typeof SURFACES)[number], (place: Place | null) => boolean> = { google: inFirstTen, maps: (place) => place === "1-3" };
 const sideOf = (now: Place, then: Place) => (ORDER[now][0] > ORDER[then][1] ? "down" : ORDER[now][1] < ORDER[then][0] ? "up" : null);
 
 /** `changed`: seven values in one other range. `moving`: seven on one side of the reference, and not in one range. */
@@ -100,16 +105,16 @@ export function leftFirstTen(medians: Median[]): string | null {
 }
 
 type Counted = { value: Place | null; baseline: Baseline | null; verdict: Verdict | null };
-/** How many phrases stand in the first ten, now and in the reference: only those that have both are counted, in both. */
-export function headlineOf(rows: Counted[], isMeasured: boolean) {
+/** How many phrases stand high enough, now and in the reference: only those that have both are counted, in both. */
+export function headlineOf(rows: Counted[], isMeasured: boolean, isHit = HIT.google) {
   const counted = rows.filter(({ value, baseline }) => value && (baseline || !isMeasured));
   const held = (state: "changed" | "moving", side: "up" | "down") => counted.filter(({ verdict }) => verdict?.state === state && verdict.side === side).length;
   return {
-    hits: counted.filter(({ value }) => inFirstTen(value)).length,
+    hits: counted.filter(({ value }) => isHit(value)).length,
     of: counted.length,
     few: rows.length - counted.length,
     /** `first`: how many of them have their own first readings for it. */
-    before: isMeasured && counted.length ? { hits: counted.filter(({ baseline }) => inFirstTen(baseline!.place)).length, first: counted.filter(({ baseline }) => baseline!.kind === "first").length } : null,
+    before: isMeasured && counted.length ? { hits: counted.filter(({ baseline }) => isHit(baseline!.place)).length, first: counted.filter(({ baseline }) => baseline!.kind === "first").length } : null,
     up: held("changed", "up"),
     down: held("changed", "down"),
     /** On one side of the reference for seven values, and not yet in one range. */
@@ -119,12 +124,12 @@ export function headlineOf(rows: Counted[], isMeasured: boolean) {
 
 export type CourseDay = { day: string; hits: number; of: number; /** Something was read on it. */ isRead: boolean };
 /** The headline of each day, from the first that has one. */
-export function courseOf(rows: Read[][], from: string, to: string): CourseDay[] {
+export function courseOf(rows: Read[][], from: string, to: string, isHit = HIT.google): CourseDay[] {
   const read = new Set(rows.flatMap((days) => days.map(({ day }) => day)));
   const course: CourseDay[] = [];
   for (let day = from; day <= to; day = addDays(day, 1)) {
     const values = rows.map((days) => valueOn(days, day)).filter((place) => place !== null);
-    if (values.length || course.length) course.push({ day, hits: values.filter(inFirstTen).length, of: values.length, isRead: read.has(day) });
+    if (values.length || course.length) course.push({ day, hits: values.filter(isHit).length, of: values.length, isRead: read.has(day) });
   }
   return course;
 }

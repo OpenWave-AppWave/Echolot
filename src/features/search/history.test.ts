@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/days";
-import { beforeZero, byPlace, courseOf, firstReadings, headlineOf, leftFirstTen, mediansOf, placeOf, type Read, rivalsOf, valueOn, verdictOf } from "./history";
+import { beforeZero, byPlace, courseOf, firstReadings, headlineOf, leftFirstTen, mediansOf, placeOf, type Read, rivalsOf, shortMaps, valueOn, verdictOf } from "./history";
 
 const FIRST = "2026-12-01";
 const dec = (day: number) => addDays(FIRST, day - 1);
@@ -180,4 +180,9 @@ describe("[G.4] two of our pages for one phrase", () => {
     expect(seen([Y, X, ...Array.from({ length: 13 }, () => X)])).toBeNull();
     expect(seen([X, Y, ...Array.from({ length: 13 }, () => X)])).toBeNull();
   });
+});
+
+it("[G.5] the days a short map did not hold the firm are counted, of the last two weeks only", () => {
+  const day = (n: number, problem: string | null, surface = "maps") => ({ day: dec(n), surface, problem });
+  expect(shortMaps([day(1, "cut_short"), day(2, "cut_short"), day(9, null), day(10, "partial"), day(12, "cut_short"), day(13, "cut_short", "google"), day(15, "cut_short")], dec(15))).toBe(3);
 });

@@ -37,6 +37,7 @@ type Task = { id: string; tag?: string; endpoint: string; data: Record<string, u
 /** The names of the client's list; a test checks that each has a fixture. */
 const PATHS: Record<string, string> = {
   "serp/google/organic": "google_results",
+  "serp/google/maps": "google_maps",
   "serp/google/locations": "google_places",
   "serp/bing/organic": "bing_results",
   // The longer one first: a path belongs to the first that it starts with.
@@ -208,6 +209,12 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       Object.assign(first, { item_types: (first.item_types as string[]).filter((type) => rest.some((one) => one.type === type)), items_count: rest.length });
     }
     if (named && !named.sharedName) for (const item of items) if (item.domain === "example.com") Object.assign(item, { domain: named.host, url: `https://${named.host}/` }, item.type === "organic" && { title: pagesAt(named.host)[0].title });
+    if (name === "google_maps") {
+      const last = items.at(-1)!;
+      const others = Array.from({ length: 21 }, (_, i) => ({ ...last, rank_group: i + 4, rank_absolute: i + 5, title: `Serwis numer ${i + 4}`, cid: `30${i}`, place_id: `map-${i}`, phone: `+4812000001${i}` }));
+      first.items = [...items, ...others].filter(({ cid }) => cid !== "1000000000000000001" || siteOffering(String(first.keyword))?.listing !== null);
+      first.items_count = (first.items as unknown[]).length;
+    }
     const [, listed] = /^site:(\S+)$/.exec(String(first.keyword)) ?? [];
     if (listed && name === "google_results") {
       const rows = pagesAt(listed).map(({ url, title }, i) => ({ type: "organic", rank_group: i + 1, rank_absolute: i + 1, domain: listed, url, title }));

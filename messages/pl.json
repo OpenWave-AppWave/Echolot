@@ -87,6 +87,7 @@
       "read_analytics": "Odczyt z Google Analytics",
       "read_index": "Sprawdzanie stron w indeksie Google",
       "read_positions": "Odczyt pozycji fraz w Google",
+      "read_maps": "Odczyt pozycji fraz w Mapach Google",
       "join_topics": "Łączenie fraz z pytaniami",
       "judge_positions": "Szukanie podstron, które walczą o jedną frazę"
     },
@@ -204,7 +205,10 @@
       "partial": "odpowiedź była niepełna",
       "not_in_time": "wynik nie przyszedł przed końcem dnia",
       "no_phrases": "nie ma fraz do śledzenia",
-      "already_read": "dziś już o te frazy pytaliśmy"
+      "no_place": "firma nie obsługuje klientów w jednym mieście, więc Map nie sprawdzamy",
+      "no_listing": "nie znaleźliśmy wizytówki firmy",
+      "already_read": "dziś już o te frazy pytaliśmy",
+      "unsure_listing": "nie wiemy, czy wizytówka z naszym telefonem albo z adresem w domenie strony jest nasza"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -1198,6 +1202,22 @@
     "phrases_by_range": {
       "name": "Frazy według przedziałów",
       "what": "Ile fraz z listy punktu zero było w każdym przedziale według mediany dziennych odczytów z siedmiu dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
+    },
+    "maps_read": {
+      "name": "Frazy odczytane dzisiaj w Mapach",
+      "what": "Ile fraz oferty ma dzisiejszy odczyt z Map Google. Fraza bez odczytu to luka, a nie brak firmy na mapie."
+    },
+    "maps_position": {
+      "name": "Miejsce w Mapach Google",
+      "what": "Mediana z siedmiu najnowszych dziennych odczytów z ostatnich dwóch tygodni, dla jednej frazy, ze środka miasta. Odczyt to najwyższe miejsce naszej wizytówki wśród 20 pierwszych firm na telefonie, bez reklam. Wizytówkę poznajemy po identyfikatorze, adresie strony albo telefonie razem z adresem, nigdy po samej nazwie."
+    },
+    "maps_first_three": {
+      "name": "Frazy w pierwszej trójce Map",
+      "what": "Ile fraz z listy punktu zero jest w pierwszej trójce Map Google według mediany z siedmiu dziennych odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
+    },
+    "maps_by_range": {
+      "name": "Frazy w Mapach według przedziałów",
+      "what": "Ile fraz z listy punktu zero było w każdym przedziale Map Google według mediany dziennych odczytów z siedmiu dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
     },
     "topic_in_google": {
       "name": "W Google",
@@ -4217,7 +4237,7 @@
     },
     "choose": {
       "title": "Wybierz frazy do śledzenia",
-      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jeden płatny odczyt dziennie.",
+      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jeden płatny odczyt dziennie, a przy firmie obsługującej miasto najwyżej 20 fraz oferty ma też drugi, w Mapach.",
       "later": "Fraza dodana teraz zaczyna własną historię od pierwszego odczytu.",
       "partial": "Baza DataForSEO nie odpowiedziała, więc na liście brakuje fraz z tego źródła. Możesz wybrać z pozostałych albo spróbować później.",
       "more": "Poza listą, mniej ważne: {count, number}.",
@@ -4376,7 +4396,21 @@
       "first": "Frazy, które przed punktem zero miały mniej niż trzy odczyty, więc pokazujemy ich własne pierwsze odczyty: {count, number}.",
       "missing": "Frazy jeszcze bez punktu odniesienia: {count, number}."
     },
-    "collectingReference": "Zbieramy odczyty do porównania."
+    "collectingReference": "Zbieramy odczyty do porównania.",
+    "maps": {
+      "title": "Mapy Google",
+      "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
+      "depends": "To widok ze środka miasta. Klient w innej dzielnicy może zobaczyć inną kolejność.",
+      "place": "Miejsce w Mapach",
+      "noListing": "Nie sprawdzamy Map: w bazie DataForSEO nie ma wizytówki z adresem tej strony, a w faktach o firmie brakuje telefonu lub adresu. Najszybciej pomoże uzupełnienie telefonu i adresu w faktach. Możesz też dodać adres strony do wizytówki w Profilu Firmy w Google; bazy szukamy raz w tygodniu.",
+      "listing": "Nasza wizytówka w wynikach",
+      "open": "Otwórz w Mapach Google",
+      "left": "Frazy, które wypadły z pierwszej dziesiątki w Mapach",
+      "course": "Udział fraz w pierwszej trójce Map, w procentach",
+      "before": "Frazy w Mapach Google: punkt odniesienia",
+      "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
+      "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
+    }
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

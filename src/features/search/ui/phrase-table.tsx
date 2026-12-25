@@ -12,7 +12,7 @@ import { StopButton } from "./phrase-controls";
 import type { Words } from "./words";
 
 export const about = ({ origin, service }: { origin: Followed["origin"]; service: string | null }, { t }: Words) => [service, t(`positions.origins.${origin}`)].filter(Boolean).join(" · ");
-export const gapText = ({ gap }: Followed, { t, day }: Words) => gap && t(gap.depth === null ? "positions.gap" : "positions.gapDepth", { when: day(gap.day), reason: reasonText(t, gap.problem!), depth: gap.depth ?? 0 });
+export const gapText = ({ gap }: Followed, { t, day }: Words) => gap && t(gap.surface === "maps" && gap.problem === "cut_short" ? "positions.maps.shortGap" : gap.depth === null ? "positions.gap" : "positions.gapDepth", { when: day(gap.day), reason: reasonText(t, gap.problem!), depth: gap.depth ?? 0 });
 /** The value of a phrase, or why it has none. */
 export const valueText = ({ value, read, collected }: Followed, { t, place }: Words) => (value ? place(value) : t(read.length < DAYS_NEEDED ? "positions.collected" : "positions.few", { count: collected, of: DAYS_NEEDED }));
 export const lastText = ({ last }: Followed, { t, day, place, reading }: Words) => last && t("positions.lastRead", { when: day(last.day), place: last.rank === null ? reading(last) : place(rangeOf(last.rank)) });

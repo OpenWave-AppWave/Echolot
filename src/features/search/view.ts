@@ -1,26 +1,29 @@
-import { and, asc, between, desc, eq, max, min, ne, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
 import { isHeld } from "@/platform/db/google-schema";
-import { finding, followedPhrase, googleSource, phrase, positionReading, run, searchRow, site, siteChange, topic } from "@/platform/db/schema";
-import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf } from "./history";
+import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
+import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf } from "./history";
+import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
+
+export type Surface = (typeof SURFACES)[number];
 
 /** The code of the finding about two of our pages for one phrase, and what it keeps. */
 export const RIVAL_CODE = "pages_compete";
 export type RivalDetails = Rivals & { followedId: string; phrase: string; topicId: string | null };
 
 /** Every phrase that was ever followed with all it was read with, the point zero of the site and the days its pages changed. */
-async function historyOf(siteId: string) {
-  const [found] = await db.select({ zone: site.timeZone }).from(site).where(eq(site.id, siteId));
-  if (!found) return null;
+async function historyOf(siteId: string, surface: Surface) {
+  const [found] = await db.select({ zone: site.timeZone, businessType: site.businessType, locationCode: site.locationCode }).from(site).where(eq(site.id, siteId));
+  if (!found || (surface === "maps" && !servesPlace(found))) return null;
   const [rows, readings, [zero], changes] = await Promise.all([
     db
       .select({ id: followedPhrase.id, phraseId: followedPhrase.phraseId, text: phrase.text, origin: phrase.origin, service: phrase.service, purpose: followedPhrase.purpose, city: followedPhrase.city, core: followedPhrase.core, addedAt: followedPhrase.addedAt, endedAt: followedPhrase.endedAt, topicId: topic.id, topic: topic.question })
       .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).leftJoin(topic, eq(topic.id, phrase.topicId))
-      .where(eq(followedPhrase.siteId, siteId)).orderBy(desc(followedPhrase.purpose), asc(phrase.text)),
+      .where(and(eq(followedPhrase.siteId, siteId), surface === "maps" ? ON_MAPS : undefined)).orderBy(desc(followedPhrase.purpose), asc(phrase.text)),
     // shortcut: every day of every phrase is read; about 70 000 rows a year for 200 phrases, take the last weeks and the first ones apart then.
-    db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, "google"))).orderBy(asc(positionReading.day)),
+    db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, surface))).orderBy(asc(positionReading.day)),
     db.select({ at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
     db.select({ at: siteChange.at }).from(siteChange).where(eq(siteChange.siteId, siteId)),
   ]);
@@ -40,12 +43,15 @@ async function historyOf(siteId: string) {
   return { zone: found.zone, zero: zero ? { at: zero.at, day: zeroDay! } : null, changeDays, phrases };
 }
 
-/** The phrases that are followed: the value of each, what it is held against and whether it changed. A day that was not read is said, never as a place. */
-export async function positionsOf(siteId: string, now = new Date()) {
-  const [history, found] = await Promise.all([historyOf(siteId), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE)))]);
+/**
+ * The phrases that are followed: the value of each, what it is held against and whether it changed. A day that was not read is
+ * said, never as a place. Null in Maps for a firm that serves no place.
+ */
+export async function positionsOf(siteId: string, surface: Surface = "google") {
+  const [history, found] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE)))]);
   if (!history) return null;
   const { zero, changeDays, zone } = history;
-  const today = dayIn(now, zone);
+  const today = dayIn(new Date(), zone);
   const rivals = new Map(found.map(({ details }) => [(details as RivalDetails).followedId, details as RivalDetails]));
   const phrases = history.phrases.filter(({ endedAt }) => !endedAt).map((one) => {
     const value = valueOn(one.read, today);
@@ -64,14 +70,14 @@ export async function positionsOf(siteId: string, now = new Date()) {
       baseline,
       verdict: value && baseline ? verdictOf(medians, baseline) : null,
       leftOn: value && one.purpose === "offer" ? leftFirstTen(medians) : null,
-      rivals: rivals.get(one.id) ?? null,
+      rivals: (surface === "google" && rivals.get(one.id)) || null,
     };
   });
   const counted = phrases.filter(({ core, isMoved }) => core && !isMoved);
   return {
     today, zone, zero, changeDays, phrases,
     headline: {
-      ...headlineOf(counted, !!zero),
+      ...headlineOf(counted, !!zero, HIT[surface]),
       all: counted.length,
       /** How far the collecting is, while there is no value yet. */
       collected: Math.max(0, ...counted.map(({ collected }) => collected)),
@@ -79,7 +85,7 @@ export async function positionsOf(siteId: string, now = new Date()) {
       later: phrases.filter(({ core }) => !core).length,
     },
     /** The headline day by day, of the last days a chart can hold. */
-    course: courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today),
+    course: courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today, HIT[surface]),
   };
 }
 const CHART_DAYS = 60;
@@ -87,12 +93,18 @@ export type Positions = NonNullable<Awaited<ReturnType<typeof positionsOf>>>;
 export type Followed = Positions["phrases"][number];
 
 /** The core phrases by range as point zero found them. One whose place changed since counts with the place it was read in then. */
-export async function beforeOf(siteId: string, at: Date) {
-  const history = await historyOf(siteId);
+export async function beforeOf(siteId: string, at: Date, surface: Surface = "google") {
+  const history = await historyOf(siteId, surface);
   const core = history?.phrases.filter(({ core, endedAt, isMoved, before }) => core && (before ? !endedAt || endedAt > at : !endedAt && !isMoved)) ?? [];
   if (!core.length) return null;
   const known = core.flatMap(({ before, first }) => before ?? first ?? []);
   return { ranges: Map.groupBy(known, ({ place }) => place), known: known.length, first: known.filter(({ kind }) => kind === "first").length, all: core.length, collected: Math.max(0, ...core.map(({ read }) => Math.min(DAYS_NEEDED, read.length))) };
+}
+
+/** The last reading of Maps passed over the firm, because nothing told which listing is its own. */
+export async function hasNoListing(siteId: string) {
+  const [last] = await db.select({ code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "positions"), eq(runStep.key, READ_MAPS), isNotNull(runStep.finishedAt), or(isNull(runStep.errorCode), ne(runStep.errorCode, "already_read")))).orderBy(desc(run.createdAt)).limit(1);
+  return last?.code === NO_LISTING;
 }
 
 export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };

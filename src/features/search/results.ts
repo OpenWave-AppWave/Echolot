@@ -5,15 +5,16 @@ import { followedPhrase, phrase, PLACES_READ, providerCall, site } from "@/platf
 import { type Answer, readSerp, storedAnswer } from "@/platform/providers/dataforseo";
 import { StepError } from "@/platform/runs/steps";
 import { FIRST_TEN } from "./history";
+import { firmsOn } from "./reading";
 import type { Followed } from "./view";
 
 type Google = Answer<"google_results">;
 
 /** Null: the answer was dropped with age. */
-export async function stored(callId: string | null): Promise<Google | null> {
+export async function stored<K extends "google_results" | "google_maps" = "google_results">(callId: string | null): Promise<Answer<K> | null> {
   if (!callId) return null;
   try {
-    return (await storedAnswer(callId)) as Google;
+    return (await storedAnswer(callId)) as Answer<K>;
   } catch (error) {
     if (error instanceof StepError) return null;
     throw error;
@@ -51,5 +52,16 @@ export async function resultsOf(siteId: string, { id, last }: Pick<Followed, "id
     above: organic.state === "present" ? organic.items.filter(({ rank_group: rank, url }) => rank < until && rank <= PLACES_READ && !isOwn(url, own) && /^https?:$/.test(URL.parse(url)?.protocol ?? "")).sort((a, b) => a.rank_group - b.rank_group).map(({ rank_group: rank, url }) => ({ rank, url })) : [],
     pack: last!.inPack ? ("ours" as const) : pack.state === "present" ? ("others" as const) : pack.state,
     overview,
+  };
+}
+
+/** The firms above ours on the map of the last reading of a phrase, or the first ten, and the name of the listing counted as ours. Null: its answer is not kept any more. */
+export async function aboveOnMap({ last }: Pick<Followed, "last">) {
+  const answer = await stored<"google_maps">(last?.callId ?? null);
+  if (!answer) return null;
+  const { firms } = firmsOn(answer);
+  return {
+    above: firms.filter(({ rank_group: rank }) => rank < (last!.rank ?? FIRST_TEN + 1)).map(({ rank_group: rank, title, url }) => ({ rank, title: title || null, url })),
+    ours: (last!.url && firms.find(({ url }) => url === last!.url)?.title) || null,
   };
 }

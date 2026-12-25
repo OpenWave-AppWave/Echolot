@@ -1,14 +1,15 @@
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
 import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
 import { QuestionMap, SiteResult } from "@/features/score-report";
-import { GoogleFigure, PagePhrases, Positions, PositionsBefore, topicPlaces } from "@/features/search";
+import { GoogleFigure, Maps, MapsFigure, PagePhrases, Positions, PositionsBefore, topicPlaces } from "@/features/search";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
-import { finding, followedPhrase, googleSource, phrase, positionReading, run, searchRow, site, topic, topicAnswer } from "@/platform/db/schema";
+import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, topic, topicAnswer } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
 
 const ZONE = "Europe/Warsaw";
@@ -118,4 +119,36 @@ it("[D.2] the question map has a column of Google only for questions with a foll
   const figure = await words(await QuestionMap({ id, topics, search: { figure: "topic_in_google" }, google }));
   expect(figure.slice(figure.indexOf(" | "))).toContain("questions with a followed phrase: 1 of 2");
   expect(await words(await QuestionMap({ id, topics, search: {} }))).not.toContain(en.metrics.topic_in_google.name);
+});
+
+it("[G.5] Maps stand beside Google only for a firm of a city: first three, reference, what the view depends on, and why nothing is read", async () => {
+  const { id, left } = await followed();
+  expect((await words(await Maps({ siteId: id }))).trim()).toBe("");
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, id));
+  await db.update(followedPhrase).set({ onMaps: true }).where(eq(followedPhrase.id, left));
+  await db.insert(positionReading).values(Array.from({ length: 22 }, (_, days) => ({ followedId: left, siteId: id, surface: "maps" as const, day: ago(days), rank: days < 12 ? 2 : 5, url: "https://www.google.com/maps?cid=1", otherUrls: [], depth: 40 })));
+  const text = await words(await Maps({ siteId: id }));
+  expect(text).toContain("Maps show different firms depending on where the customer stands.");
+  expect(text).toMatch(/Phrases in the first three of Maps 1 of 1 Point zero: 0 of 1\. Lasting changes: 1 higher, 0 lower\./);
+  expect(text).toMatch(/przegląd ekspresu Kraków 1–3 .*higher.*Point zero: 4–10/);
+  expect(text).not.toContain("naprawa młynka");
+  const sheet = await words(await Maps({ siteId: id, phrase: left }));
+  expect(sheet).toContain("A customer in another district may see another order.");
+  expect(sheet).toContain("The stored results are no longer kept.");
+  const figure = await words(await Maps({ siteId: id, figure: "maps_first_three" }));
+  expect(figure).toContain(en.metrics.maps_first_three.what);
+  expect(await words(await MapsFigure({ siteId: id }))).toContain("1 of 1");
+  const report = await words(await PositionsBefore({ siteId: id, at: noon(14) }));
+  expect(report).toMatch(/Phrases in Google Maps: what they are compared with.*1–3 0 of 1.*4–10 1 of 1/);
+  // The figures of Google stay as they were.
+  expect(await words(await GoogleFigure({ siteId: id }))).toContain("Point zero: 2 of 2.");
+
+  const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "positions", status: "done" }).returning();
+  await db.insert(runStep).values({ runId, position: 1, key: "read_maps", status: "done", errorCode: "no_listing", finishedAt: new Date() });
+  expect(await words(await MapsFigure({ siteId: id }))).toContain("has no listing with the address of this website");
+  // With nothing read before, it is not said to be collecting.
+  await db.delete(positionReading).where(eq(positionReading.surface, "maps"));
+  const nothing = await words(await MapsFigure({ siteId: id }));
+  expect(nothing).toContain("has no listing");
+  expect(nothing).not.toContain("Collecting");
 });
