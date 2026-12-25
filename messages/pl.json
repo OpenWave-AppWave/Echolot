@@ -4181,7 +4181,7 @@
       "all": "Podstrony z mapy wyślemy przy najbliższym zgłoszeniu",
       "off": "IndexNow jest wyłączony"
     },
-    "unknown": "brak odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto, więc wyślemy je ponownie",
+    "unknown": "brak jasnej odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto, więc wyślemy je ponownie",
     "paused": "Wyszukiwarka poprosiła o przerwę. Przed {when} nic nie wyślemy."
   },
   "traffic": {

@@ -4181,7 +4181,7 @@
       "all": "The pages of the sitemap go with the next submission",
       "off": "IndexNow is off"
     },
-    "unknown": "no answer: it is not known whether it was taken, so it will be sent again",
+    "unknown": "no clear answer: it is not known whether it was taken, so it will be sent again",
     "paused": "A pause was asked for. Nothing is sent before {when}."
   },
   "traffic": {

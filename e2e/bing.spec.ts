@@ -254,7 +254,7 @@ for (const locale of ["en-GB", "pl-PL"])
         update bing_source set site_url = 'https://www.${host}/' where site_id = '${id}';
         update change_submission set code = 'no_answer' where site_id = '${id}' and channel = 'bing'`);
       await look("held");
-      await expect(page.getByTestId("submissions-last")).toContainText(/no answer: it is not known whether it was taken|brak odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto/);
+      await expect(page.getByTestId("submissions-last")).toContainText(/no clear answer: it is not known whether it was taken|brak jasnej odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto/);
       await expect(page.getByTestId("submit-bing")).toContainText(/Needs attention|Wymaga uwagi/);
       await expect(page.getByTestId("submit-bing")).toContainText(`https://www.${host}/`);
       await expect(page.getByTestId("submit-indexnow")).toContainText(/A pause was asked for|poprosiła o przerwę/);
