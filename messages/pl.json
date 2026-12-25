@@ -3779,7 +3779,7 @@
     "working": "Sprawdzamy…",
     "disconnect": "Rozłącz",
     "disconnectTitle": "Rozłączyć {source}?",
-    "disconnectBody": "Echolot zapomni wybraną usługę i logowanie do niej.",
+    "disconnectBody": "Echolot zapomni wybraną usługę.",
     "checked": "Sprawdzono w Google",
     "opening": "Otwieramy Google…",
     "add": "Dodaj",

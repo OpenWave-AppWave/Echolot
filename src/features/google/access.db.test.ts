@@ -109,6 +109,7 @@ it("[F1.2] a measurement id is named as such; a number is read by itself; anothe
   expect(await chooseProperty(id, "ga4", { number: " G-ABC123 " }, by)).toEqual({ ok: false, error: "google_measurement_id" });
   expect(await chooseProperty(id, "ga4", { number: "abc" }, by)).toEqual({ ok: false, error: "google_property_number" });
   expect(await chooseProperty(id, "ga4", { number: "999999" }, by)).toEqual({ ok: false, error: "google_property_unseen" });
+  for (const property of ["properties/222?x=", "properties/../accountSummaries"]) expect(await chooseProperty(id, "ga4", { property }, by)).toEqual({ ok: false, error: "google_property_unseen" });
   expect(await chooseProperty(id, "gsc", { property: "sc-domain:studio.example" }, by)).toEqual({ ok: false, error: "google_property_elsewhere" });
   expect(await chooseProperty(id, "gsc", { property: `sc-domain:${host}` }, by)).toEqual({ ok: false, error: "google_property_elsewhere" });
   // A property the cut list does not hold, without a stream of this site: taken by its number, and marked.

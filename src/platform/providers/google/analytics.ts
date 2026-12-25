@@ -28,7 +28,7 @@ export async function listProperties(token: string) {
   return found;
 }
 
-/** The addresses of the websites a property measures. `property` comes from the list above. */
+/** The addresses of the websites a property measures. The caller checks that `property` is `properties/<number>`. */
 export async function webAddresses(token: string, property: string): Promise<string[]> {
   const { dataStreams } = await read(STREAMS, `/v1beta/${property}/dataStreams?pageSize=50`, token);
   return dataStreams.flatMap(({ webStreamData }) => webStreamData?.defaultUri ?? []);

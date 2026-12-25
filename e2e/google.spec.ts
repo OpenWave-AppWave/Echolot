@@ -86,6 +86,9 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await page.goto(`/sites/${id}/data`);
   await expect(page.getByText("Connected, no data yet").first()).toBeVisible();
   await expect(page.getByText("Sources ready: 0 of 2")).toBeVisible();
+  // Also the opened row does not call it done.
+  await page.getByText("Search Console", { exact: true }).first().click();
+  await expect(page.getByText(/^Connected, no data yet: /).first()).toBeVisible();
 
   await page.goto(`/sites/${id}/connect`);
   await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();

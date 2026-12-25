@@ -230,6 +230,8 @@ export async function chooseProperty(siteId: string, kind: GoogleKind, choice: C
     if (kind !== "ga4" || !/^\d{3,20}$/.test(typed)) return { ok: false, error: "google_property_number" };
     property = `properties/${typed}`;
   } else property = choice.property;
+  // It becomes a path of a request to Google, so the browser's word is not taken for its shape.
+  if (kind === "ga4" && !/^properties\/\d{3,20}$/.test(property)) return { ok: false, error: "google_property_unseen" };
 
   const source = (await stateOf(siteId)).find((one) => one.kind === kind)!;
   const ways = [...(source.row?.facts.grant ? [source.row.facts.grant] : []), ...((await serviceAccount()) ? [null] : [])];

@@ -57,7 +57,7 @@ export async function SiteFlow({ id }: { id: string }) {
   const evidence = async (row: { id: string; name: string }, about: string, stepIds: string[], from: FlowRow[]): Promise<[string, Evidence]> => {
     const events = stepIds.length ? await withoutQueryValues(recentEvents(site.id, SHOWN, stepIds)) : [];
     const next = rows.find((plan) => plan.kind === "plan" && from.some((one) => one.kind === "step" && one.runKind === plan.runKind));
-    const facts = [...from.map((one) => one.kind === "step" && one.missed ? flowText(one, words) : t("runs.sentence", { state: t(`runs.states.${one.state}`), what: flowText(one, words) })), ...(next ? [flowText(next, words)] : [])];
+    const facts = [...from.map((one) => one.kind === "step" && one.missed ? flowText(one, words) : t("runs.sentence", { state: isEmpty(one) ? t("runs.map.noData") : t(`runs.states.${one.state}`), what: flowText(one, words) })), ...(next ? [flowText(next, words)] : [])];
     return [row.id, { name: row.name, about, facts, events: events.map((event) => ({ id: `${event.id}`, at: event.at.toISOString(), time: siteTime(event.at, words), marker: eventMark(event), title: eventText(event, words) })) }];
   };
   const under = (ids: string[]) => map.sources.filter(({ id }) => ids.includes(id));

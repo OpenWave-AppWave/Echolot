@@ -3779,7 +3779,7 @@
     "working": "Checking…",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect {source}?",
-    "disconnectBody": "Echolot forgets the chosen property and its sign-in.",
+    "disconnectBody": "Echolot will forget the chosen property.",
     "checked": "Checked in Google",
     "opening": "Opening Google…",
     "add": "Add",
