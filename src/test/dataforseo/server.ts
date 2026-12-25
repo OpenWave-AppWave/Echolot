@@ -315,7 +315,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const task: Task = { id: randomUUID(), tag: sent.tag as string | undefined, endpoint: prefix, data, cost, at: Date.now(), collected: !isOrder };
       tasks.push(task);
       balance -= cost;
-      return isOrder ? { id: task.id, status_code: 20100, cost, data, result: null } : { id: task.id, status_code: 20000, cost, data, result: resultOf(name, sent, now.result) };
+      return isOrder ? { id: task.id, status_code: 20100, cost, data, result: null } : { id: name === "crawl_pages" || name === "crawl_links" ? String(sent.id) : task.id, status_code: 20000, cost, data, result: resultOf(name, sent, now.result) };
     });
     if (now.breaks === "after") return request.socket.destroy();
     if (now.breaks === "silent") return;
