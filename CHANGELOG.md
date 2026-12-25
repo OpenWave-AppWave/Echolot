@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **google:** search history, traffic and the state before point zero ([#33](https://github.com/OpenWave-AppWave/Echolot/issues/33)) ([be4ccf1](https://github.com/OpenWave-AppWave/Echolot/commit/be4ccf10237b72fcc6bbebab33060389c6bae0a5))
+
 ## [0.9.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.8.0...v0.9.0) (2026-12-25)
 
 
