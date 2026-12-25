@@ -13,6 +13,7 @@ their documentation and have not been walked through on a clean instance yet. A 
 | DataForSEO | Search results, maps and answers of assistants | Nothing is measured |
 | OpenRouter | The language model that reads pages and answers | The firm is not recognised and answers are not read |
 | Google | Search Console and Analytics of your websites | You do not see what people search for or how many come from assistants |
+| Server logs, for each website | Which bots of assistants and search engines fetched which page | The screens say that nobody knows |
 | Bing, for each website | What people search for in Bing and whether it knows your pages | Nothing else stops; the screens say that Bing is not connected |
 
 DataForSEO and OpenRouter are paid from your own account with them. Each tool can be skipped and connected later in Settings,
@@ -135,6 +136,10 @@ at which it answers, with or without "www." alike.
    no secret.
 4. Tick the box and press "Check the file and switch on". Leave the file where it is, because it is checked before every sending.
 5. To report the whole website once, press "Submit all pages of the sitemap". It can be done once in 24 hours.
+
+### The logs of the server, optional
+
+They show which bots really fetch the website. See [Add the logs of the website's server](server-logs.md).
 
 ## 5. Settings to look at by hand
 

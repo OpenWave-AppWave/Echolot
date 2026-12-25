@@ -187,6 +187,8 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   await check.press("Enter");
   await expect(panel.getByRole("alert")).toContainText("the file does not open under this address");
   await website({ files: { [`${host}/${key}.txt`]: key } });
+  // The answer is on the screen a moment before the button takes the next press.
+  await expect(check).toBeEnabled();
   await check.press("Enter");
   await expect(toast(page, "IndexNow is on")).toBeVisible();
   await expect(panel).toContainText("The key file was in order on");

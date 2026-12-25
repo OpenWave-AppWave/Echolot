@@ -168,7 +168,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await expect(analytics).toContainText("at least this many");
   await expect(analytics).toContainText("generate_lead");
 
-  await expect(page.getByTestId("traffic")).toContainText("Logs of the server are not connected");
+  await expect(page.getByTestId("traffic-bots")).toContainText("There are no logs yet");
   // A figure says what it means and which days it is made of.
   await page.locator("#read-figure-google_clicks").press("Enter");
   const sheet = page.getByRole("dialog");

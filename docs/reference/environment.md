@@ -17,6 +17,7 @@
 | `OPENROUTER_TEST_URL` | tests only | The same for the fake OpenRouter |
 | `BING_TEST_URL` | tests only | Address of the fake Bing. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |
 | `INDEXNOW_TEST_URL` | tests only | The same for the fake IndexNow |
+| `BOT_ADDRESSES_TEST_URL` | tests only | The same for the fake lists of bot addresses |
 | `GOOGLE_TEST_URL` | tests only | Address of the fake Google. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine, and never with real Google credentials |
 | `WEBSITES_TEST_URL` | tests only | Address of a server that answers for every website whose name ends with `.example` |
 | `COMPOSE_FILE` | local only | `compose.yaml:compose.dev.yaml` adds the local database and ports. Leave it out on a server |

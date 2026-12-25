@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
 import { planBing, planSubmissions } from "@/features/bing/server";
+import { dropOldHits, lookAfterLogs } from "@/features/bot-logs/server";
 import { hourlyGoogle } from "@/features/google/server";
 import { planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
@@ -42,6 +43,7 @@ await boss.work(RETENTION, async () => {
   await withoutQueryValues(foldOldEvents());
   await withoutQueryValues(dropOldAnswers());
   await withoutQueryValues(dropOldTurns());
+  await withoutQueryValues(dropOldHits());
   await withoutQueryValues(correctCosts());
 });
 // A worker that was off at that hour does it when it is back.
@@ -64,6 +66,13 @@ await boss.work(BING, async () => {
   await withoutQueryValues(planSubmissions());
 });
 await boss.schedule(BING, "9 * * * *");
+// The addresses bots come from, once a day, and what is in doubt after an upload.
+const BOT_LOGS = "bot-logs";
+await boss.createQueue(BOT_LOGS);
+await boss.work(BOT_LOGS, async () => withoutQueryValues(lookAfterLogs()));
+await boss.schedule(BOT_LOGS, "*/5 * * * *");
+// A new instance takes no log before it has them.
+await boss.send(BOT_LOGS);
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).

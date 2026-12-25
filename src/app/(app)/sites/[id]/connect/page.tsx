@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { BingCard, Submissions } from "@/features/bing";
+import { LogsCard } from "@/features/bot-logs";
 import { GoogleCard, OwnerLink, PanelSettings } from "@/features/google";
 import { withoutQueryValues } from "@/platform/db/client";
 import { requireMember } from "@/platform/auth/session";
@@ -21,6 +22,7 @@ export default async function ConnectDataPage({ params, searchParams }: { params
     <div className="grid w-full max-w-work min-w-0 gap-6">
       <GoogleCard siteId={id} admin={user.role === "admin"} step={{ said: key === "data" ? t("stepData", { number, of }) : null, next, approved }} outcome={google === "denied" || google === "failed" ? google : undefined} />
       <BingCard siteId={id} admin={user.role === "admin"} />
+      <LogsCard siteId={id} />
       <Submissions siteId={id} admin={user.role === "admin"} />
       <OwnerLink siteId={id} admin={user.role === "admin"} />
       {/* Not while the step is the next one: it has one thing to do. */}
