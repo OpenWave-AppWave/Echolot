@@ -87,7 +87,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.reload();
   await expect(page.getByTestId("phrases-read")).toContainText("Read today: 2 of 4.");
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("1–3");
-  await expect(row(page, "naprawa ekspresu kraków")).toContainText("Read on 1 of 7 days.");
+  await expect(row(page, "naprawa ekspresu kraków")).toContainText("In the last two weeks, read on 1 of the 7 days needed.");
   // Three places were read and the website is in none: that is not "not found".
   await expect(row(page, "młynek do kawy")).toContainText("no reading, the answer ended before place 20. Places read: 3.");
   await expect(row(page, "młynek do kawy")).not.toContainText("21+");
@@ -149,7 +149,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(page.getByTestId("positions-headline")).toContainText("3 of 4");
-  await expect(row(page, "przegląd ekspresu")).toContainText("Read on 3 of 7 days.");
+  await expect(row(page, "przegląd ekspresu")).toContainText("In the last two weeks, read on 3 of the 7 days needed.");
   await expect(row(page, "młynek do kawy")).toContainText("35,000");
   await expect(row(page, "dostawa kawy")).toContainText("no data");
   await expect(row(page, "dostawa kawy")).toContainText("no lasting change");
@@ -207,7 +207,7 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await expect(maps.getByRole("rowheader")).toHaveCount(4);
   await expect(page.getByTestId("maps-read")).toContainText("Read today: 4 of 4.");
   const found = maps.getByRole("row").filter({ hasText: "naprawa ekspresu kraków" });
-  await expect(found).toContainText("Read on 1 of 7 days.");
+  await expect(found).toContainText("In the last two weeks, read on 1 of the 7 days needed.");
   await expect(found).toContainText("1–3");
   await found.getByRole("link", { name: "naprawa ekspresu kraków" }).focus();
   await page.keyboard.press("Enter");

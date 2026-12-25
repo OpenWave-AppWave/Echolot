@@ -32,7 +32,7 @@ export function Headline({ siteId, now, surface = "google", words: w }: { siteId
   const { hits, of, all, before, up, down, wavering, collected } = now.headline;
   const said = [
     now.pausedSince && t("positions.paused", { when: w.day(now.pausedSince) }),
-    of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && (collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : t("positions.collectingReference")),
+    of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && (collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : !now.pausedSince && t("positions.collectingReference")),
     before && (up || down) && t("positions.headline.lasting", { up, down }),
     before && (wavering.up || wavering.down) && t("positions.headline.wavering", wavering),
     before && !(up || down || wavering.up || wavering.down) && t("positions.headline.noLasting"),
@@ -89,7 +89,7 @@ export async function MapsFigure({ siteId }: { siteId: string }) {
 export function MapsHeadline({ siteId, now, isUnlisted, words: w }: { siteId: string; now: Positions; isUnlisted: boolean; words: Words }) {
   const { t } = w;
   const why = <>{t("positions.maps.noListing")} <Link href={`/sites/${siteId}/settings/facts`} className={link}>{t("tasks.toFacts")}</Link></>;
-  if (isUnlisted && !now.phrases.some(({ last }) => last)) return <div data-testid="no-listing"><Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={why} /></div>;
+  if (isUnlisted && !now.phrases.some(({ last }) => last)) return <div data-testid="no-listing"><Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={<>{now.pausedSince && `${t("positions.paused", { when: w.day(now.pausedSince) })} `}{why}</>} /></div>;
   return (
     <div className="grid gap-4">
       <Headline siteId={siteId} now={now} surface="maps" words={w} />

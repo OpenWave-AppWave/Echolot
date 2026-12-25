@@ -57,7 +57,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
     ...(view.topic ? [{ key: "topic", label: t("positions.topic.none"), rest: { ...view, topic: undefined } }] : []),
   ].map(({ key, label, rest }) => ({ key, label, removeLabel: label, removeHref: address(rest) }));
   return (
-    <Panel variant="plain" title={<span id="positions-list" tabIndex={-1}>{t("positions.title")}</span>} description={t("positions.about")} data-testid="positions">
+    <Panel variant="plain" title={<span id="positions-list" tabIndex={-1}>{t("positions.title")}</span>} description={now.pausedSince ? undefined : t("positions.about")} data-testid="positions">
       {!phrases.length ? (
         <EmptyState headingLevel={3} title={t("positions.empty")} description={now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.emptyHelp")} action={<ProposeButton siteId={siteId} primary />} />
       ) : (

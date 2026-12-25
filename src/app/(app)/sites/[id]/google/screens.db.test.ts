@@ -150,5 +150,5 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   await db.delete(positionReading).where(eq(positionReading.surface, "maps"));
   const nothing = await words(await MapsFigure({ siteId: id }));
   expect(nothing).toContain("has no listing");
-  expect(nothing).not.toContain("Read on");
+  expect(nothing).not.toContain("days needed");
 });

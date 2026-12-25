@@ -221,7 +221,8 @@
       "indexnow_key_pending": "IndexNow jeszcze sprawdza klucz",
       "indexnow_key_refused": "IndexNow nie znalazł klucza w pliku",
       "indexnow_urls_refused": "IndexNow twierdzi, że adresy nie należą do tej strony albo nie pasują do klucza",
-      "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia"
+      "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia",
+      "readings_off": "codzienny odczyt jest wyłączony"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -4766,7 +4767,7 @@
     "country": "cały kraj",
     "inPack": "Firma jest w wynikach z mapą.",
     "notYet": "Jeszcze nieodczytane.",
-    "collected": "Odczytane dni: {count, number} z {of, number}.",
+    "collected": "Dni z odczytem w ostatnich dwóch tygodniach: {count, number} z potrzebnych {of, number}.",
     "gap": "{when}: brak odczytu, {reason}.",
     "gapDepth": "{when}: brak odczytu, {reason}. Odczytane miejsca: {depth, number}.",
     "stopAsk": "Przestać śledzić frazę „{phrase}”?",

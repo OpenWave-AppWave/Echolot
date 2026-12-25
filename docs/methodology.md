@@ -461,7 +461,8 @@ is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not 
 position is never counted.
 
 **Turning it off.** An administrator can switch the daily reading off for a website, in its settings. Nothing is then ordered
-or paid for it by itself, and the screens say since when. The days without a reading are gaps like any other. Turned on again,
+or paid for it by itself, and the screens say since when. A reading under way at that moment orders nothing more; what it had
+ordered is still taken. The days without a reading are gaps like any other. Turned on again,
 one reading follows.
 
 **A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places. When Google has fewer results than that and all of them were

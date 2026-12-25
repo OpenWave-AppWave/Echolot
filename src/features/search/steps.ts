@@ -19,11 +19,18 @@ const paramsOf = (keyword: string, language: string, location: number): Asked["p
 /** More places than are shown, for the same price: advertisements may count among them. */
 const ON_MAP = { device: "mobile", depth: 40, search_places: false } as const;
 
+/** Something of this step, or of one phrase of it, is at the provider or back. The look for the listing does not count. */
+const isOrdered = async (runStepId: string, unit?: string) => (await db.$count(providerCall, and(eq(providerCall.runStepId, runStepId), unit ? eq(providerCall.unit, unit) : ne(providerCall.unit, "listing"), ne(providerCall.state, "released")))) > 0;
+
 /** The phrases that a run reads on one surface, and its day. */
-async function toRead({ siteId, runId }: StepContext, surface: (typeof SURFACES)[number]) {
+async function toRead({ siteId, runId, runStepId }: StepContext, surface: (typeof SURFACES)[number]) {
   const [found] = await db.select({ startedAt: run.createdAt, site }).from(run).innerJoin(site, eq(site.id, run.siteId)).where(eq(run.id, runId));
   if (!found) throw new StepError("final", "site_gone");
   const { startedAt, site: firm } = found;
+  // A run started before the readings were switched off orders nothing more; what it has ordered is still taken. One that a
+  // member starts after that is their own wish.
+  const isHeld = !!firm.autoPausedAt && startedAt <= firm.autoPausedAt;
+  if (isHeld && !(await isOrdered(runStepId))) throw new StepError("skip", "readings_off");
   if (surface === "maps" && !servesPlace(firm)) throw new StepError("skip", "no_place");
   // As they were when the run was started: one that is added or ended meanwhile changes nothing in it.
   const phrases = await db
@@ -36,9 +43,9 @@ async function toRead({ siteId, runId }: StepContext, surface: (typeof SURFACES)
   if (!phrases.length) throw new StepError("skip", "no_phrases");
   const left = phrases.filter(({ id }) => !asked.some((one) => one.id === id));
   if (!left.length) throw new StepError("skip", "already_read");
-  return { firm, startedAt, left, day, /** The day of the run is over where the site is. */ isOver: () => dayIn(new Date(), firm.timeZone) > day, dayOf: (at: Date) => dayIn(at, firm.timeZone) };
+  return { firm, startedAt, left, day, isHeld, /** The day of the run is over where the site is. */ isOver: () => dayIn(new Date(), firm.timeZone) > day, dayOf: (at: Date) => dayIn(at, firm.timeZone) };
 }
-type Work<Q extends Question<"google_results" | "google_maps">> = Pick<Awaited<ReturnType<typeof toRead>>, "day" | "isOver" | "dayOf"> & { questions: Record<string, Q>; read: (answer: Answer<Q["endpoint"]>) => Reading };
+type Work<Q extends Question<"google_results" | "google_maps">> = Pick<Awaited<ReturnType<typeof toRead>>, "day" | "isHeld" | "isOver" | "dayOf"> & { questions: Record<string, Q>; read: (answer: Answer<Q["endpoint"]>) => Reading };
 
 async function inResults(context: StepContext): Promise<Work<Asked>> {
   const { firm, startedAt, left, ...about } = await toRead(context, "google");
@@ -59,12 +66,12 @@ async function inResults(context: StepContext): Promise<Work<Asked>> {
 }
 
 async function onMap(context: StepContext): Promise<Work<Pinned>> {
-  const { firm, left, day, isOver, dayOf } = await toRead(context, "maps");
+  const { firm, left, day, isHeld, isOver, dayOf } = await toRead(context, "maps");
   const known = await knownListing(firm, { siteId: firm.id, runStepId: context.runStepId, unit: "listing", signal: context.signal });
   // Without anything to know the firm by, "not on the map" would be a guess.
   if (!known) throw new StepError("skip", NO_LISTING);
   const questions = Object.fromEntries(left.map(({ id, text, language, location }): [string, Pinned] => [id, { endpoint: "google_maps", params: { keyword: text, location_code: location, language_code: language, ...ON_MAP }, rhythm: "daily" }]));
-  return { day, isOver, dayOf, questions, read: (answer) => readOnMap(answer, known) };
+  return { day, isHeld, isOver, dayOf, questions, read: (answer) => readOnMap(answer, known) };
 }
 
 const late: Reading = { rank: null, url: null, otherUrls: null, inPack: null, problem: "not_in_time", depth: null };
@@ -99,16 +106,24 @@ function dailyReading<Q extends Asked | Pinned>(key: string, surface: (typeof SU
     questions: async (context) => (await work(context)).questions,
     async store(followedId, first, context, again) {
       const now = await work(context);
+      // Held and never ordered: there is nothing to take, and no reading is stored for the day.
+      if (now.isHeld && !(await isOrdered(context.runStepId, followedId))) return async () => "unusable";
       const once = await got(first, now);
       // A map that ends early, or has no firm, is the same the second time: it is not paid for again.
       const isSame = surface === "maps" && ["cut_short", "empty"].includes(once.reading.problem ?? "");
-      const { reading, callId } = once.again && !isSame && !now.isOver() ? await got(again, now) : once;
+      const { reading, callId } = once.again && !isSame && !now.isHeld && !now.isOver() ? await got(again, now) : once;
       const row = { followedId, surface, day: now.day, siteId: context.siteId, ...reading, callId, runId: context.runId };
       // One reading a day: what stands is never replaced.
       return async (tx) => void (await tx.insert(positionReading).values(row).onConflictDoNothing());
     },
   });
-  return { ...asking, order: async (units, context) => ((await work(context)).isOver() ? undefined : asking.order!(units, context)) };
+  return {
+    ...asking,
+    order: async (units, context) => {
+      const { isOver, isHeld } = await work(context);
+      return isOver() || isHeld ? undefined : asking.order!(units, context);
+    },
+  };
 }
 
 export const POSITION_STEPS: StepDefinition[] = [dailyReading("read_positions", "google", inResults), dailyReading(READ_MAPS, "maps", onMap), joinTopics, judgePositions];

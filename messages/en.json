@@ -221,7 +221,8 @@
       "indexnow_key_pending": "IndexNow is still checking the key",
       "indexnow_key_refused": "IndexNow did not find the key in the file",
       "indexnow_urls_refused": "IndexNow says that the addresses do not belong to this website or do not match the key",
-      "indexnow_not_valid": "IndexNow did not understand the message"
+      "indexnow_not_valid": "IndexNow did not understand the message",
+      "readings_off": "the daily reading is switched off"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -4766,7 +4767,7 @@
     "country": "whole country",
     "inPack": "The firm is in the results with the map.",
     "notYet": "Not read yet.",
-    "collected": "Read on {count, number} of {of, number} days.",
+    "collected": "In the last two weeks, read on {count, number} of the {of, number} days needed.",
     "gap": "{when}: no reading, {reason}.",
     "gapDepth": "{when}: no reading, {reason}. Places read: {depth, number}.",
     "stopAsk": "Stop following “{phrase}”?",

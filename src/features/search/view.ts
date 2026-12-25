@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, or, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, notInArray, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
@@ -105,7 +105,7 @@ export async function beforeOf(siteId: string, at: Date, surface: Surface = "goo
 
 /** The last reading of Maps passed over the firm, because nothing told which listing is its own. */
 export async function hasNoListing(siteId: string) {
-  const [last] = await db.select({ code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "positions"), eq(runStep.key, READ_MAPS), isNotNull(runStep.finishedAt), or(isNull(runStep.errorCode), ne(runStep.errorCode, "already_read")))).orderBy(desc(run.createdAt)).limit(1);
+  const [last] = await db.select({ code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "positions"), eq(runStep.key, READ_MAPS), isNotNull(runStep.finishedAt), or(isNull(runStep.errorCode), notInArray(runStep.errorCode, ["already_read", "readings_off"])))).orderBy(desc(run.createdAt)).limit(1);
   return last?.code === NO_LISTING;
 }
 

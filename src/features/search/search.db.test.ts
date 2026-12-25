@@ -384,3 +384,29 @@ it("only an administrator turns the readings off and on, and the day they were t
   expect(await pausedAt()).toBeNull();
   expect(await autoReadingsAction(crypto.randomUUID(), false)).toEqual({ ok: false, error: "site_gone" });
 });
+
+it("a reading under way when the readings are turned off orders nothing more, and keeps what was ordered", async () => {
+  const { id } = await following(["naprawa ekspresu kraków"]);
+  const off = () => db.update(site).set({ autoPausedAt: new Date() }).where(eq(site.id, id));
+  // Nothing was ordered yet: the step is passed over.
+  const untouched = await started(id);
+  await off();
+  expect(await go(untouched)).toMatchObject({ step: "done", code: "readings_off" });
+  expect(await calls(id)).toBe(0);
+  expect(await readings(id)).toEqual([]);
+  // Ordered before the switch: the paid answer is stored, and nothing is ordered for the phrase that came too late.
+  await db.update(site).set({ autoPausedAt: null }).where(eq(site.id, id));
+  const under = await started(id);
+  await look(under);
+  const ordered = await calls(id);
+  expect(ordered).toBeGreaterThan(0);
+  await off();
+  await collectOrders();
+  await look(under);
+  expect(await calls(id)).toBe(ordered);
+  expect(await readings(id)).toHaveLength(1);
+  // Started by a member after the switch, it reads as always.
+  await db.delete(positionReading).where(eq(positionReading.siteId, id));
+  await go(await started(id, new Date(Date.now() + 1000)));
+  expect(await readings(id)).toHaveLength(1);
+});
