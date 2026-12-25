@@ -90,6 +90,9 @@ async function siteOf(siteId: string) {
   return found ?? null;
 }
 
+/** Whether what is stored belongs to the chosen property, or to the one that was chosen until it was disconnected. */
+export const isHeld = (row: { property: string | null; dataProperty: string | null } | null | undefined) => !!row && (!row.property || row.property === row.dataProperty);
+
 export async function stateOf(siteId: string) {
   const [sources, states, grants] = await Promise.all([
     db.select().from(googleSource).where(eq(googleSource.siteId, siteId)),

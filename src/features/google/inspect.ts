@@ -1,10 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { googleSource, page, pageInspection, site } from "@/platform/db/schema";
+import { page, pageInspection, site } from "@/platform/db/schema";
 import { inspectUrl, listSitemaps } from "@/platform/providers/google";
 import { type StepDefinition, StepError } from "@/platform/runs/steps";
 import { dayIn } from "./days";
-import { beginRead, clean, keep, refused, stillReads, tokenFor, unitSource } from "./source";
+import { scopeOf } from "./scope";
+import { beginRead, clean, keep, note, refused, stillReads, tokenFor, unitSource } from "./source";
 
 // The sitemaps of the property and what Google's index holds of each studied page. Nothing is asked to be indexed: there is
 // no API for it, the page links to the inspection instead.
@@ -31,14 +32,13 @@ export const READ_INDEX: StepDefinition = {
     const { siteId, property } = source;
     try {
       if (unit === "sitemaps") {
-        const { sitemaps, raw } = await listSitemaps(await tokenFor(source), property);
+        const { sitemaps, raw } = await listSitemaps(await tokenFor(source), property, (await scopeOf(siteId)).hostOf);
         return async (tx) => {
-          if (!(await stillReads(tx, source))) return "unusable";
-          const where = and(eq(googleSource.siteId, siteId), eq(googleSource.kind, "gsc"));
-          const [{ sync }] = await tx.select({ sync: googleSource.sync }).from(googleSource).where(where);
-          const kept = sitemaps.slice(0, 50).map(({ path, errors, warnings, lastDownloaded, isPending }) => ({ path: clean(path), errors, warnings, lastDownloaded: lastDownloaded ?? null, pending: isPending }));
-          await tx.update(googleSource).set({ sync: { ...sync, sitemaps: kept } }).where(where);
-          await keep(tx, siteId, [raw]);
+          const sync = await stillReads(tx, source);
+          if (!sync) return "unusable";
+          const kept = sitemaps.slice(0, 50).map(({ path, errors, warnings, lastDownloaded }) => ({ path: clean(path), errors, warnings, lastDownloaded: lastDownloaded ?? null }));
+          await note(tx, source, { ...sync, sitemaps: kept });
+          await keep(tx, source, "sitemaps", [raw]);
         };
       }
       const [found] = await db.select({ address: page.address, displayUrl: site.displayUrl, timeZone: site.timeZone }).from(page).innerJoin(site, eq(site.id, page.siteId)).where(and(eq(page.id, unit), eq(page.siteId, siteId)));
@@ -52,7 +52,7 @@ export const READ_INDEX: StepDefinition = {
       return async (tx) => {
         if (!(await stillReads(tx, source))) return "unusable";
         await tx.insert(pageInspection).values({ pageId: unit, siteId, day, verdict: clean(verdict), coverage: coverageState && clean(coverageState), lastCrawl: lastCrawlTime ? new Date(lastCrawlTime) : null, canonical: googleCanonical && clean(googleCanonical) }).onConflictDoNothing();
-        await keep(tx, siteId, [raw]);
+        await keep(tx, source, `inspection:${address.href}`, [raw], { from: day, to: day });
       };
     } catch (error) {
       if (error instanceof StepError) throw error;

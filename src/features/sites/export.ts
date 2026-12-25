@@ -86,7 +86,10 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   }
   yield '],"rawAnswers":[';
   // One at a time: a single one may take many megabytes.
-  const answers = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
+  // Of Google only the answers of the property that is chosen now (or was until it was disconnected): others are not the site's.
+  const current = new Map(sources.map(({ kind, property, dataProperty }) => [kind, property ?? dataProperty]));
+  const kept = await db.select({ id: rawResponse.id, createdAt: rawResponse.createdAt, about: rawResponse.about }).from(rawResponse).where(eq(rawResponse.siteId, id)).orderBy(asc(rawResponse.createdAt));
+  const answers = kept.filter(({ about }) => !about || current.get(about.source) === about.property);
   let first = true;
   for (const answer of answers) {
     const [raw] = await db.select({ body: rawResponse.body }).from(rawResponse).where(eq(rawResponse.id, answer.id));

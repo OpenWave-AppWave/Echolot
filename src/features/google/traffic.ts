@@ -1,8 +1,8 @@
-import { and, asc, between, eq, min, sql } from "drizzle-orm";
+import { and, asc, between, eq, inArray, min, sql } from "drizzle-orm";
 import { evened } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { analyticsRow, connectionTest, type GoogleKind, searchRow, site } from "@/platform/db/schema";
-import { stateOf } from "./access";
+import { isHeld, stateOf } from "./access";
 import { isAiSource } from "./analytics";
 import { addDays, addMonths } from "./days";
 import { AI_SINCE } from "./search";
@@ -23,22 +23,32 @@ export const isBrandQuery = (query: string, names: string[]) => {
   return names.some((name) => evened(name).length >= 3 && said.includes(evened(name).toLowerCase()));
 };
 
-/** A source as the page shows it: its state, and until which day its stored data reach. */
+/**
+ * A source as the page shows it: its state, and until which day its stored data reach. What was stored of another property
+ * than the chosen one is not shown, also before the worker has started it over.
+ */
 export async function sourceOf(siteId: string, kind: GoogleKind) {
-  const { row, state, code } = (await stateOf(siteId)).find((one) => one.kind === kind)!;
-  return { state, code, until: row?.dataUntil ?? null, zone: row?.timeZone ?? null, property: row?.property ?? row?.dataProperty ?? null, sync: row?.sync ?? {}, matches: row?.facts.matches };
+  const { row, state } = (await stateOf(siteId)).find((one) => one.kind === kind)!;
+  const held = isHeld(row);
+  return { state, until: held ? (row?.dataUntil ?? null) : null, zone: row?.timeZone ?? null, property: row?.property ?? row?.dataProperty ?? null, sync: held ? (row?.sync ?? {}) : {}, matches: row?.facts.matches };
 }
 export type SourceView = Awaited<ReturnType<typeof sourceOf>>;
 
+/** A figure of 28 days needs 28 days: how many of them there are when the stored days begin inside the window. */
+const collectedOf = (first: string | null, { from, to }: Window) => (first === null || first <= from ? null : Math.max(0, (Date.parse(to) - Date.parse(first)) / 86_400_000 + 1));
+const NOTHING: Pair = { now: null, before: null };
+
 type Grain = typeof searchRow.$inferSelect.grain;
-/** Impressions and clicks of a window by the first key of a grain; an empty map: Google gave no row. */
-async function bySearchKey(siteId: string, grain: Grain, scope: "all" | "ai", from: string, to: string) {
-  const rows = await db
-    .select({ key: sql<string>`coalesce(${searchRow.keys}->>0, '')`, impressions: sql<number>`sum(${searchRow.impressions})::int`, clicks: sql<number>`sum(${searchRow.clicks})::int` })
+/** Impressions and clicks of a window by the first key of a grain, the most shown first; an empty map: Google gave no row. */
+async function bySearchKey(siteId: string, grain: Grain, scope: "all" | "ai", from: string, to: string, { limit, keys }: { limit?: number; keys?: string[] } = {}) {
+  const key = sql<string>`coalesce(${searchRow.keys}->>0, '')`;
+  const query = db
+    .select({ key, impressions: sql<number>`sum(${searchRow.impressions})::int`, clicks: sql<number>`sum(${searchRow.clicks})::int` })
     .from(searchRow)
-    .where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, grain), eq(searchRow.scope, scope), between(searchRow.day, from, to)))
+    .where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, grain), eq(searchRow.scope, scope), between(searchRow.day, from, to), keys && inArray(key, keys)))
     .groupBy(sql`1`)
     .orderBy(sql`2 desc`, sql`1`);
+  const rows = await (limit ? query.limit(limit) : query);
   return new Map(rows.map(({ key, ...sums }) => [key, sums]));
 }
 type Sums = Awaited<ReturnType<typeof bySearchKey>>;
@@ -51,38 +61,47 @@ const top = (now: Sums, before: Sums, covered: boolean) => [...now].slice(0, TOP
 /** Search Console in the 28 days that end on `end`, or on the last day it has data for. Null: there is no day to end on. */
 export async function searchTraffic(siteId: string, end?: string) {
   const source = await sourceOf(siteId, "gsc");
-  const to = end ?? source.until;
+  const to = source.until && (end ?? source.until);
   if (!to) return null;
   const window = windowOf(to);
   const [[{ first }], [about]] = await Promise.all([
     db.select({ first: min(searchRow.day) }).from(searchRow).where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, "total"), eq(searchRow.scope, "all"))),
     db.select({ brand: site.brand, variants: site.brandVariants }).from(site).where(eq(site.id, siteId)),
   ]);
+  const collected = collectedOf(first, window);
   /** The days before are compared with only when the stored days reach back over all of them. */
   const covered = first !== null && first <= window.prevFrom;
-  const [now, before] = await Promise.all(
-    ([[window.from, window.to], [window.prevFrom, window.prevTo]] as const).map(async ([from, until]) => {
-      const [days, ai, queries, pages] = await Promise.all([bySearchKey(siteId, "total", "all", from, until), bySearchKey(siteId, "total", "ai", from, until), bySearchKey(siteId, "query", "all", from, until), bySearchKey(siteId, "page", "all", from, until)]);
-      return { days, ai, queries, pages };
-    }),
-  );
-  const daily = await db.select({ day: searchRow.day, value: searchRow.impressions }).from(searchRow).where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, "total"), eq(searchRow.scope, "all"), between(searchRow.day, window.from, window.to))).orderBy(asc(searchRow.day));
-  const pair = (of: (part: typeof now) => number | null): Pair => ({ now: of(now), before: covered ? of(before) : null });
-  const names = [about?.brand ?? "", ...(about?.variants ?? [])];
+  // shortcut: price and brand queries are picked in code from every distinct query of the window, bounded by CAP rows per report and month.
+  const part = async (from: string, until: string) => {
+    const [days, ai, queries] = await Promise.all([bySearchKey(siteId, "total", "all", from, until), bySearchKey(siteId, "total", "ai", from, until), bySearchKey(siteId, "query", "all", from, until)]);
+    return { days, ai, queries };
+  };
+  const [now, before, pages] = await Promise.all([part(window.from, window.to), part(window.prevFrom, window.prevTo), bySearchKey(siteId, "page", "all", window.from, window.to, { limit: TOP })]);
+  const pagesBefore = await bySearchKey(siteId, "page", "all", window.prevFrom, window.prevTo, { keys: [...pages.keys()] });
+  const daily = await db.select({ day: searchRow.day, scope: searchRow.scope, impressions: searchRow.impressions, clicks: searchRow.clicks }).from(searchRow).where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, "total"), between(searchRow.day, window.from, window.to))).orderBy(asc(searchRow.day));
+  const pair = (of: (one: typeof now) => number | null): Pair => (collected === null ? { now: of(now), before: covered ? of(before) : null } : NOTHING);
+  const names = [about?.brand ?? "", ...(about?.variants ?? [])].filter((name) => evened(name).length >= 3);
+  const isBrand = (query: string) => isBrandQuery(query, names);
   const matching = (keep: (key: string) => boolean) => ({ impressions: pair(({ queries }) => sumOf(queries, "impressions", keep)), clicks: pair(({ queries }) => sumOf(queries, "clicks", keep)) });
+  const named = (keep: (key: string) => boolean) => [...now.queries].filter(([key]) => keep(key)).slice(0, TOP).map(([key, row]) => ({ key, value: row.impressions }));
   /** No row of the AI scope is no impression, once the scope was read and Google has the days. */
-  const ai = (part: typeof now, from: string) => (source.sync.history && from >= AI_SINCE && part.days.size ? (sumOf(part.ai, "impressions") ?? 0) : null);
+  const ai = (one: typeof now, from: string) => (source.sync.history && from >= AI_SINCE && one.days.size ? (sumOf(one.ai, "impressions") ?? 0) : null);
+  const days = daily.filter(({ scope }) => scope === "all");
   return {
-    source,
     ...window,
-    impressions: pair(({ days }) => sumOf(days, "impressions")),
-    clicks: pair(({ days }) => sumOf(days, "clicks")),
-    ai: { now: ai(now, window.from), before: covered ? ai(before, window.prevFrom) : null } satisfies Pair,
+    collected,
+    impressions: pair((one) => sumOf(one.days, "impressions")),
+    clicks: pair((one) => sumOf(one.days, "clicks")),
+    ai: (collected === null ? { now: ai(now, window.from), before: covered ? ai(before, window.prevFrom) : null } : NOTHING) satisfies Pair,
     price: matching(isPriceQuery),
-    brand: matching((query) => isBrandQuery(query, names)),
-    days: daily,
+    /** Null: the firm has no name of three letters or more to look for. */
+    brand: names.length ? matching(isBrand) : null,
+    named: { price: named(isPriceQuery), brand: named(isBrand) },
+    days: days.map(({ day, impressions }) => ({ day, value: impressions })),
+    clicksDaily: days.map(({ day, clicks }) => ({ day, value: clicks })),
+    aiDaily: daily.filter(({ scope }) => scope === "ai").map(({ day, impressions }) => ({ day, value: impressions })),
     queries: top(now.queries, before.queries, covered),
-    pages: top(now.pages, before.pages, covered),
+    pages: top(pages, pagesBefore, covered),
   };
 }
 export type SearchTraffic = NonNullable<Awaited<ReturnType<typeof searchTraffic>>>;
@@ -106,6 +125,7 @@ function withoutTests(rows: Row[], tests: Tested[]) {
 }
 
 const arrivedTests = (siteId: string) => db.select({ day: connectionTest.day, source: connectionTest.source, page: connectionTest.page }).from(connectionTest).where(and(eq(connectionTest.siteId, siteId), eq(connectionTest.status, "arrived")));
+// shortcut: a window is summed in code; its rows are bounded by CAP per report and month.
 const rowsOf = (siteId: string, from: string, to: string) => db.select().from(analyticsRow).where(and(eq(analyticsRow.siteId, siteId), between(analyticsRow.day, from, to))).orderBy(asc(analyticsRow.day));
 const firstDay = async (siteId: string) => (await db.select({ first: min(analyticsRow.day) }).from(analyticsRow).where(and(eq(analyticsRow.siteId, siteId), eq(analyticsRow.report, "all"))))[0].first;
 
@@ -128,26 +148,32 @@ const topOf = (now: Map<string, number>, before: Map<string, number>, covered: b
 /** Analytics in the 28 days that end on `end`, or on the last day it has data for. Null: there is no day to end on. */
 export async function analyticsTraffic(siteId: string, end?: string) {
   const source = await sourceOf(siteId, "ga4");
-  const to = end ?? source.until;
+  const to = source.until && (end ?? source.until);
   if (!to) return null;
   const window = windowOf(to);
   const [now, before, first] = await Promise.all([analyticsWindow(siteId, window.from, window.to), analyticsWindow(siteId, window.prevFrom, window.prevTo), firstDay(siteId)]);
+  const collected = collectedOf(first, window);
   const covered = first !== null && first <= window.prevFrom && before.has;
-  const pair = (of: (part: typeof now) => number | null): Pair => ({ now: of(now), before: covered ? of(before) : null });
+  const pair = (of: (part: typeof now) => number | null): Pair => (collected === null ? { now: of(now), before: covered ? of(before) : null } : NOTHING);
   /** Without a key event in the property there is nothing to count: said, never shown as none. */
   const counts = !!source.sync.keyEvents?.length;
   const enquiries = (part: typeof now) => (part.has && counts ? Math.round(part.rows.filter(isEnquiry).reduce((sum, row) => sum + row.keyEvents, 0)) : null);
   const ai = (part: typeof now) => part.rows.filter((row) => row.report === "ai");
   const events = (part: typeof now) => groupBy(part.rows.filter(isEnquiry), (row) => row.event, (row) => row.keyEvents);
-  const days = now.rows.filter((row) => row.report === "all").map(({ day }) => ({ day, value: ai(now).filter((row) => row.day === day).reduce((sum, row) => sum + row.sessions, 0) }));
+  const stored = now.rows.filter((row) => row.report === "all").map(({ day }) => day);
+  const daily = (rows: Row[], value: (row: Row) => number) => stored.map((day) => ({ day, value: rows.filter((row) => row.day === day).reduce((sum, row) => sum + value(row), 0) }));
+  const of = (report: Row["report"]) => now.rows.filter((row) => row.report === report);
   return {
-    source,
     ...window,
+    collected,
     sessions: pair((part) => part.sessions("all")),
     ai: pair((part) => part.sessions("ai")),
     direct: pair((part) => part.sessions("direct")),
     enquiries: pair(enquiries),
-    days,
+    days: daily(ai(now), (row) => row.sessions),
+    sessionsDaily: daily(of("all"), (row) => row.sessions),
+    directDaily: daily(of("direct"), (row) => row.sessions),
+    enquiriesDaily: counts ? daily(now.rows.filter(isEnquiry), (row) => row.keyEvents) : [],
     sources: topOf(groupBy(ai(now), (row) => row.source, (row) => row.sessions), groupBy(ai(before), (row) => row.source, (row) => row.sessions), covered),
     pages: topOf(groupBy(ai(now), (row) => row.page, (row) => row.sessions), groupBy(ai(before), (row) => row.page, (row) => row.sessions), covered),
     events: topOf(events(now), events(before), covered),

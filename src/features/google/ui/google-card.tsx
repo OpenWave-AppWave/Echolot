@@ -12,7 +12,7 @@ import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { googleConnection } from "@/platform/providers/google";
 import { reasonText } from "@/platform/providers/reasons";
-import { stateOf } from "../access";
+import { isHeld, stateOf } from "../access";
 import { skipGoogleAction } from "../actions/connect";
 import { ChangeButton, CheckButton, ChooseForm, GoogleWatch, SignInButton } from "./google-controls";
 
@@ -79,7 +79,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
   const about = ({ kind, row, state, code, email }: (typeof sources)[number]) => {
     if (state === "connected") {
       // What was read is what is stored: nothing is called read before a reading has stored it.
-      const read = row!.dataUntil ? t("google.dataUntil", { when: format.dateTime(new Date(`${row!.dataUntil}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(row!.sync.history ? "google.readNothing" : "google.notRead");
+      const read = isHeld(row) && row!.dataUntil ? t("google.dataUntil", { when: format.dateTime(new Date(`${row!.dataUntil}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(isHeld(row) && row!.sync.history ? "google.readNothing" : "google.notRead");
       return `${t("google.reads", { property: row!.name || row!.property!, account: email ?? account ?? "" })} ${read}${failedLook(row)}`;
     }
     if (state === "needs_attention") {

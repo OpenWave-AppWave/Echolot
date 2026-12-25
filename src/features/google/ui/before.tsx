@@ -2,8 +2,9 @@ import { FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { withoutQueryValues } from "@/platform/db/client";
 import { addDays, dayIn } from "../days";
+import type { TrafficFigure } from "../metrics";
 import { analyticsTraffic, searchTraffic, sourceOf, windowOf } from "../traffic";
-import { Count, dayText, FIGURES, words } from "./figures";
+import { Count, dayText, figureHref, FIGURES, words } from "./figures";
 
 /** The 28 days before point zero was measured, from what Google keeps: the "before" every later change is held against. */
 export async function BeforePointZero({ siteId, at }: { siteId: string; at: Date }) {
@@ -16,24 +17,25 @@ export async function BeforePointZero({ siteId, at }: { siteId: string; at: Date
   });
   if (!read[0] && !read[1]) return null;
   const [search, analytics] = await Promise.all([read[0]?.complete ? withoutQueryValues(searchTraffic(siteId, read[0].end)) : null, read[1]?.complete ? withoutQueryValues(analyticsTraffic(siteId, read[1].end)) : null]);
-  const window = windowOf((read[0] ?? read[1])!.end);
-  const figure = (one: (typeof read)[number]) => ({ words: w, until: one!.source.until! });
+  const figure = (i: 0 | 1, metric: TrafficFigure) => ({ words: w, until: read[i]!.source.until!, href: figureHref(siteId, metric, read[i]!.end) });
+  /** Each source counts days in its own zone, so each has its own period. */
+  const periods = read.flatMap((one, i) => (one ? [t(i ? "beforeZero.periodAnalytics" : "beforeZero.periodSearch", { from: dayText(windowOf(one.end).from, w), to: dayText(one.end, w) })] : []));
   return (
-    <Panel variant="plain" title={t("beforeZero.title")} description={t("beforeZero.about", { from: dayText(window.from, w), to: dayText(window.to, w) })} data-testid="report-before">
+    <Panel variant="plain" title={t("beforeZero.title")} description={t("beforeZero.about", { periods: periods.join(" ") })} data-testid="report-before">
       <div className="grid grid-cols-1 min-w-0 gap-4">
         {read.map((one, i) => one && !one.complete && <p key={i} className="text-sm">{t(i ? "beforeZero.lateAnalytics" : "beforeZero.lateSearch", { until: dayText(one.source.until!, w), end: dayText(one.end, w) })}</p>)}
         <FigureRow className={FIGURES}>
           {search && (
             <>
-              <Count label={t("search.impressions")} unit="impressions" pair={search.impressions} {...figure(read[0])} />
-              <Count label={t("search.clicks")} unit="clicks" pair={search.clicks} {...figure(read[0])} />
-              <Count label={t("search.ai")} unit="impressions" pair={search.ai} none={t("search.noAi")} {...figure(read[0])} />
+              <Count metric="google_impressions" label={t("search.impressions")} unit="impressions" pair={search.impressions} collected={search.collected} {...figure(0, "google_impressions")} />
+              <Count metric="google_clicks" label={t("search.clicks")} unit="clicks" pair={search.clicks} collected={search.collected} {...figure(0, "google_clicks")} />
+              <Count metric="google_ai_impressions" label={t("search.ai")} unit="impressions" pair={search.ai} collected={search.collected} none={t("search.noAi")} {...figure(0, "google_ai_impressions")} />
             </>
           )}
           {analytics && (
             <>
-              <Count label={t("analytics.ai")} unit="sessions" pair={analytics.ai} {...figure(read[1])} />
-              <Count label={t("analytics.enquiries")} unit="enquiries" pair={analytics.enquiries} {...figure(read[1])} />
+              <Count metric="ai_sessions" label={t("analytics.ai")} unit="sessions" pair={analytics.ai} collected={analytics.collected} {...figure(1, "ai_sessions")} />
+              <Count metric="enquiries" label={t("analytics.enquiries")} unit="enquiries" pair={analytics.enquiries} collected={analytics.collected} {...figure(1, "enquiries")} />
             </>
           )}
         </FigureRow>

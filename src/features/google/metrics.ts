@@ -1,0 +1,3 @@
+/** The figures of the traffic tab and of the report's "before": each has its entry in lib/metrics.ts. */
+export const TRAFFIC_FIGURES = ["google_impressions", "google_clicks", "google_ai_impressions", "price_impressions", "brand_impressions", "ai_sessions", "sessions", "direct_sessions", "enquiries", "enquiries_named", "pages_indexed"] as const;
+export type TrafficFigure = (typeof TRAFFIC_FIGURES)[number];

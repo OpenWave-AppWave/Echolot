@@ -14,7 +14,7 @@ export type Gap = { platform: Platform } & ({ kind: "not_asked"; reason: string 
 /**
  * What a run did not check. `scored`: its stages and the checks that nobody could look at; null when nothing was scored.
  * `connected`: what the site already gives; a skipped source is still asked for. A connected one is no longer asked for, but
- * `unread` says nothing of it was looked at. `read`: the connected ones Echolot has stored data of, which are in neither.
+ * `unread` says nothing of it was looked at. `read`: those whose stored data reach the day before the run; they were read apart from it and change no score, which is said.
  */
 export function notCheckedOf({ scored, platforms, answers, connected = [], read = [] }: { connected?: SourceKind[]; read?: SourceKind[]; scored: { stages: StagePoints[]; notChecked: string[] } | null; platforms: Asked[]; answers: { platform: Platform; outcome: { standing: string } }[] }) {
   const gaps = platforms.flatMap(({ platform, plan, asked, missing }): Gap[] => {
@@ -26,5 +26,6 @@ export function notCheckedOf({ scored, platforms, answers, connected = [], read 
   });
   const stages: Stage[] = scored?.stages.flatMap(({ stage, points }) => (points === null ? [stage] : [])) ?? [];
   const isConnected = (access: (typeof ACCESSES)[number]) => connected.some((kind) => OPENS[kind] === access);
-  return { isScored: !!scored, stages, gaps, checks: scored?.notChecked ?? [], accesses: ACCESSES.filter((access) => !isConnected(access)), unread: ACCESSES.filter((access) => isConnected(access) && !read.some((kind) => OPENS[kind] === access)) };
+  const isRead = (access: (typeof ACCESSES)[number]) => read.some((kind) => OPENS[kind] === access);
+  return { isScored: !!scored, stages, gaps, checks: scored?.notChecked ?? [], accesses: ACCESSES.filter((access) => !isConnected(access)), unread: ACCESSES.filter((access) => isConnected(access) && !isRead(access)), apart: ACCESSES.filter(isRead) };
 }

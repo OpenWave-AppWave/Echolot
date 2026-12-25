@@ -3252,6 +3252,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "about": {
+          "name": "about",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "bytes": {
           "name": "bytes",
           "type": "integer",

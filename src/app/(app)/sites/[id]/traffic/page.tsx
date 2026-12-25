@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Traffic } from "@/features/google";
+import { Traffic, TRAFFIC_FIGURES } from "@/features/google";
 import { requireMember } from "@/platform/auth/session";
 
-export default async function SiteTrafficPage({ params }: { params: Promise<{ id: string }> }) {
+const ASKED = z.object({ figure: z.enum(TRAFFIC_FIGURES).optional().catch(undefined), to: z.iso.date().optional().catch(undefined) });
+
+export default async function SiteTrafficPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  return <Traffic siteId={id} />;
+  return <Traffic siteId={id} {...ASKED.parse(await searchParams)} />;
 }

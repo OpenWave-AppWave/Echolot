@@ -194,7 +194,8 @@
       "google_client_refused": "Google refused the OAuth client",
       "google_api_off": "the Search Console API or the Google Analytics Admin API is not turned on in the Google Cloud project",
       "key_file_invalid": "this is not the JSON key file of a service account",
-      "google_way_removed": "the Google key or client was removed from the app"
+      "google_way_removed": "the Google key or client was removed from the app",
+      "property_changed": "the property was changed while it was being read"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -1120,6 +1121,50 @@
     "page_in_google": {
       "name": "Phrases with this page in Google",
       "what": "Chosen phrases whose Google results, as they were read, show this page. A phrase that could not be read does not count."
+    },
+    "google_impressions": {
+      "name": "Impressions",
+      "what": "How often pages of the website were shown in Google Search in 28 days. Counted per page: two pages of the site in one result are two."
+    },
+    "google_clicks": {
+      "name": "Clicks",
+      "what": "Clicks from Google Search to pages of the website in 28 days."
+    },
+    "google_ai_impressions": {
+      "name": "Impressions in AI Overviews and AI Mode",
+      "what": "The part of the impressions that came from Google’s answers written by AI. Google reports them from 18 May 2026."
+    },
+    "price_impressions": {
+      "name": "Queries about price",
+      "what": "Impressions for queries with a word about price or cost. Google withholds rare queries, so there may be more."
+    },
+    "brand_impressions": {
+      "name": "Queries with the firm’s name",
+      "what": "Impressions for queries that hold the firm’s name or one of its other spellings. Google withholds rare queries, so there may be more."
+    },
+    "pages_indexed": {
+      "name": "Studied pages in Google’s index",
+      "what": "Studied pages that the last URL inspection found in the index."
+    },
+    "sessions": {
+      "name": "All sessions",
+      "what": "Visits in Analytics that began on pages of the website, in 28 days."
+    },
+    "ai_sessions": {
+      "name": "Sessions from AI assistants",
+      "what": "Visits whose source is an AI assistant. A lower bound: a visitor who declines cookies is not counted."
+    },
+    "direct_sessions": {
+      "name": "Direct sessions",
+      "what": "Visits that Analytics puts in the channel Direct: the address was typed or its origin is unknown."
+    },
+    "enquiries": {
+      "name": "Enquiries from search and AI",
+      "what": "Key events of the property in visits from a search engine or an AI assistant."
+    },
+    "enquiries_named": {
+      "name": "Customers who named an AI assistant",
+      "what": "How many customers of a month named an assistant when asked how they heard of the firm."
     }
   },
   "tools": {
@@ -3451,7 +3496,10 @@
       "people": "questions of customers",
       "answers": "stored answers of assistants",
       "database": "an estimate from the DataForSEO database",
-      "stages": "the five stages"
+      "stages": "the five stages",
+      "search_console": "Google Search Console of the website",
+      "analytics": "Google Analytics of the website",
+      "customers": "what customers said, typed in by a member"
     },
     "reference": "Compared with",
     "rows": "What it is counted from",
@@ -3758,7 +3806,9 @@
     },
     "brief": "Agent brief (.md)",
     "notRead": "Connected, not read",
-    "connectedUnread": "{name}: connected, data not read in this measurement"
+    "connectedUnread": "{name}: connected, data not read in this measurement",
+    "readApartTitle": "Read separately",
+    "readApart": "{name}: the data was read separately and does not affect this score."
   },
   "google": {
     "title": "Google: Search Console and Analytics",
@@ -3889,11 +3939,11 @@
       "partOf": "Part of {count, plural, one {# impression} other {# impressions}} in total.",
       "price": "Queries about price",
       "brand": "Queries with the firm’s name",
-      "noneNamed": "no such query",
       "daily": "Impressions per day",
       "queries": "Top queries",
       "pages": "Top pages",
-      "anonymised": "Google leaves rare and private queries out of the query reports, so their sum is lower than the total."
+      "anonymised": "Google leaves rare and private queries out of the query reports, so their sum is lower than the total.",
+      "noneReported": "Google reported none (rare queries are withheld)"
     },
     "index": {
       "title": "Pages in Google’s index",
@@ -3906,7 +3956,8 @@
       "request": "Request indexing in Search Console",
       "sitemaps": "Sitemaps",
       "noSitemap": "No sitemap is submitted in Search Console.",
-      "sitemap": "Errors: {errors}. Warnings: {warnings}. Last read by Google: {when}."
+      "sitemap": "Errors: {errors}. Warnings: {warnings}. Last read by Google: {when}.",
+      "count": "In Google’s index: {count} of {all} studied pages."
     },
     "analytics": {
       "title": "Google Analytics",
@@ -3936,15 +3987,15 @@
     "test": {
       "title": "A test visit",
       "about": "One visit of your own proves that the connection works. It is never counted as a customer.",
-      "how": "Press “Start the test”, then ask ChatGPT about {address} and open the link to the website from its answer. Allow cookies on the website.",
+      "how": "Press “Start the test”, then ask ChatGPT about {address} and open the link to the website from its answer. Allow cookies on the website. Do not send any form there.",
       "start": "Start the test",
       "again": "Start a new test",
       "skip": "Skip the test",
       "check": "Check now",
       "checked": "Checked in Analytics",
-      "pending": "Started {when}. Ask ChatGPT about {address} and open the link from its answer. Analytics can take up to 48 hours to show the visit; Echolot looks every hour.",
-      "arrived": "It arrived: a session from {source} on the page {page}, seen {when}. It is taken out of the figures.",
-      "missing": "No session from an AI assistant appeared in Analytics within 48 hours of {when}.",
+      "pending": "Started {when}. Ask ChatGPT about {address} and open the link from its answer. Do not send any form on the website. Analytics can take up to 48 hours to show the visit; Echolot looks every hour.",
+      "arrived": "A ChatGPT session after the test started has arrived: page {page}, source {source}, seen {when}. It may be another person’s. It is taken out of the figures.",
+      "missing": "No session from ChatGPT appeared in Analytics within 48 hours of {when}.",
       "why": "This can be normal: the cookies were declined, the answer had no link or it was not opened, the assistant’s app did not say where the visit came from, or the Analytics tag is missing on that page.",
       "skipped": "The test was skipped. You can do it at any time."
     },
@@ -3962,9 +4013,22 @@
     },
     "beforeZero": {
       "title": "Google in the 28 days before this measurement",
-      "about": "From {from} to {to}, held against the 28 days before them. Read from Search Console and Google Analytics, not by this run.",
+      "about": "{periods} Each is held against the 28 days before it. Read from Search Console and Google Analytics, not by this run.",
       "lateSearch": "Search Console data reaches {until}; these figures appear once it reaches {end}.",
-      "lateAnalytics": "Google Analytics data reaches {until}; these figures appear once it reaches {end}."
+      "lateAnalytics": "Google Analytics data reaches {until}; these figures appear once it reaches {end}.",
+      "periodSearch": "Search Console: {from} – {to}.",
+      "periodAnalytics": "Google Analytics: {from} – {to}."
+    },
+    "collected": "collected {days} of 28 days",
+    "cut": "Google had more rows than Echolot keeps for some months, so lists and sums made of them are incomplete.",
+    "botLogs": "Logs of the server are not connected: which bots visit the website is not known here.",
+    "sheet": {
+      "rows": "What it is counted from",
+      "value": "Count",
+      "day": "Day",
+      "of": "Search Console or Analytics property {property}, pages of {address} only.",
+      "studied": "The studied pages, inspected in the Search Console property {property}.",
+      "typed": "Numbers typed in by members."
     }
   }
 }

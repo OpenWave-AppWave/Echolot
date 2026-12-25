@@ -74,4 +74,5 @@ CREATE UNIQUE INDEX "analytics_row_once" ON "analytics_row" USING btree ("site_i
 CREATE INDEX "page_inspection_site_idx" ON "page_inspection" USING btree ("site_id","day");--> statement-breakpoint
 CREATE UNIQUE INDEX "search_row_once" ON "search_row" USING btree ("site_id","grain","scope","day",md5("keys"::text));--> statement-breakpoint
 ALTER TABLE "run" ADD CONSTRAINT "run_kind_check" CHECK ("run"."kind" in ('recognition', 'questions', 'trial', 'point_zero', 'cycle', 'monthly', 'drift', 'analysis', 'google', 'test'));--> statement-breakpoint
-ALTER TABLE "run_plan" ADD CONSTRAINT "run_plan_kind_check" CHECK ("run_plan"."kind" in ('recognition', 'questions', 'trial', 'point_zero', 'cycle', 'monthly', 'drift', 'analysis', 'google', 'test'));
+ALTER TABLE "run_plan" ADD CONSTRAINT "run_plan_kind_check" CHECK ("run_plan"."kind" in ('recognition', 'questions', 'trial', 'point_zero', 'cycle', 'monthly', 'drift', 'analysis', 'google', 'test'));--> statement-breakpoint
+ALTER TABLE "raw_response" ADD COLUMN "about" jsonb;

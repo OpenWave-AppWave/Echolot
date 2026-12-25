@@ -3,8 +3,22 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "analytics" | "customers"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
 export const METRICS = {
+  // The traffic of the site's own pages in 28 days, read from the owner's Search Console and Analytics.
+  google_impressions: { unit: "count", source: "search_console", rhythm: "day" },
+  google_clicks: { unit: "count", source: "search_console", rhythm: "day" },
+  google_ai_impressions: { unit: "count", source: "search_console", rhythm: "day" },
+  price_impressions: { unit: "count", source: "search_console", rhythm: "day" },
+  brand_impressions: { unit: "count", source: "search_console", rhythm: "day" },
+  /** Studied pages that the last inspection found in the index. */
+  pages_indexed: { unit: "count", source: "search_console", rhythm: "day" },
+  sessions: { unit: "count", source: "analytics", rhythm: "day" },
+  ai_sessions: { unit: "count", source: "analytics", rhythm: "day" },
+  direct_sessions: { unit: "count", source: "analytics", rhythm: "day" },
+  enquiries: { unit: "count", source: "analytics", rhythm: "day" },
+  /** Customers of a month who named an AI assistant, typed in by a person. */
+  enquiries_named: { unit: "count", source: "customers", rhythm: "month" },
   /** What is left on the account, as the provider said it last. */
   provider_balance: { unit: "usd", source: "provider", rhythm: "call" },
   /** Sum of what the provider charged for each call. */

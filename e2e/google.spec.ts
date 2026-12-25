@@ -158,7 +158,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await expect(search).toContainText("Google leaves rare and private queries out");
   // Text of a visitor is text: no element and no link comes of it.
   await expect(search.getByRole("rowheader", { name: HOSTILE })).toBeVisible();
-  await expect(search.locator("img, a")).toHaveCount(0);
+  await expect(search.locator("img, [data-slot=table] a")).toHaveCount(0);
   const index = page.getByTestId("traffic-index");
   await expect(index.getByRole("alert")).toContainText("1 studied page is not in Google’s index.");
   await expect(index.getByRole("link", { name: "Request indexing in Search Console" })).toHaveAttribute("href", /^https:\/\/search\.google\.com\/search-console\/inspect\?resource_id=sc-domain/);
@@ -167,6 +167,15 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await expect(analytics).toContainText("at least this many");
   await expect(analytics).toContainText("generate_lead");
 
+  await expect(page.getByTestId("traffic")).toContainText("Logs of the server are not connected");
+  // A figure says what it means and which days it is made of.
+  await page.locator("#read-figure-google_clicks").press("Enter");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Clicks from Google Search");
+  await expect(sheet.getByRole("table", { name: "What it is counted from" }).getByRole("row")).toHaveCount(29);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
   const visit = page.getByTestId("traffic-test");
   await visit.getByRole("button", { name: "Start the test" }).focus();
   await page.keyboard.press("Enter");
@@ -174,7 +183,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
   await control({ visit: { day: today, time: "2359" } });
   await visit.getByRole("button", { name: "Check now" }).click();
-  await expect(visit).toContainText("It arrived: a session from chatgpt.com on the page /cennik");
+  await expect(visit).toContainText("A ChatGPT session after the test started has arrived: page /cennik");
 
   const enquiries = page.getByTestId("traffic-enquiries");
   await enquiries.getByLabel("How many customers named an AI assistant").fill("x");
@@ -209,6 +218,8 @@ for (const locale of ["en-GB", "pl-PL"])
         await page.goto(`/sites/${id}/traffic`);
         await expect(page.getByTestId("traffic-enquiries")).toBeVisible();
         await page.waitForLoadState("networkidle");
+        // The row of tabs scrolls to the current one.
+        await expect(page.getByRole("link", { name: locale === "pl-PL" ? /^Ruch i boty/ : /^Traffic and bots/ })).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
         const cut = await page.locator("[data-testid=traffic] [data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).map((table) => `${table.querySelector("table")?.getAttribute("aria-label")} ${table.scrollWidth}/${table.clientWidth}`));
         expect(cut, `${width} px`).toEqual([]);

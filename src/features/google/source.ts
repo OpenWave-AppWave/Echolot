@@ -1,9 +1,11 @@
 import { and, eq } from "drizzle-orm";
+import { storable } from "@/lib/storable";
 import { db, type Tx } from "@/platform/db/client";
-import { analyticsRow, connectionTest, type GoogleKind, googleSource, rawResponse, searchRow, site, siteSource } from "@/platform/db/schema";
+import { analyticsRow, connectionTest, type GoogleKind, type GoogleSync, googleSource, rawResponse, runResult, searchRow, site, siteSource } from "@/platform/db/schema";
 import { GoogleError, type Answer, WATCH_MS } from "@/platform/providers/google";
-import { type StepContext, StepError } from "@/platform/runs/steps";
+import { type StepContext, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { tokenOf } from "./access";
+import { addDays, addMonths } from "./days";
 import { nextMorning, planRead } from "./plan";
 
 // What the three readings share: which property is read, with which token, what is kept and what a refusal means.
@@ -46,6 +48,8 @@ export async function beginRead({ siteId }: StepContext, kind: GoogleKind): Prom
 export async function unitSource({ siteId }: StepContext, kind: GoogleKind): Promise<Source> {
   const source = await connectedSource(siteId, kind);
   if (!source) throw new StepError("final", "not_connected");
+  // Chosen anew while this reading goes: the next one starts it from nothing, so that two are never stored together.
+  if (source.property !== source.dataProperty) throw new StepError("final", "property_changed");
   if (source.retryAt && source.retryAt > new Date()) throw new StepError("later", "too_many");
   return source;
 }
@@ -89,23 +93,66 @@ export async function refused(error: unknown, { siteId, kind, grantId }: Source,
   throw new StepError("final", error.code);
 }
 
-/** Whether the property is still the one that was asked; the row stays locked, so that nobody changes it while rows are written. */
+/**
+ * What is noted about the property so far, or null when it is no longer the one that was asked. The row stays locked, so
+ * that nobody changes it while rows are written.
+ */
 export async function stillReads(tx: Tx, { siteId, kind, property }: Source) {
-  const [now] = await tx.select({ property: googleSource.property }).from(googleSource).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind))).for("update");
-  return now?.property === property;
+  const [now] = await tx.select({ property: googleSource.property, sync: googleSource.sync }).from(googleSource).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind))).for("update");
+  return now?.property === property ? now.sync : null;
 }
 
-export async function keep(tx: Tx, siteId: string, answers: Answer["raw"][]) {
-  if (answers.length) await tx.insert(rawResponse).values(answers.map(({ packed, bytes }) => ({ siteId, body: packed, bytes })));
+export const note = (tx: Tx, { siteId, kind }: Source, sync: GoogleSync) => tx.update(googleSource).set({ sync }).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind)));
+
+/** Answers kept whole, each with what was asked. */
+export async function keep(tx: Tx, { siteId, kind, property }: Source, report: string, answers: Answer["raw"][], period?: { from: string; to: string }) {
+  if (answers.length) await tx.insert(rawResponse).values(answers.map(({ packed, bytes }) => ({ siteId, body: packed, bytes, about: { source: kind, property, report, ...period } })));
+}
+
+/** The most rows one report of one month keeps. What is over is left out, and the screen says so. */
+export const CAP = { rows: 50_000 };
+
+/** The last days that were read are read again: Google completes them late. */
+export const AGAIN_DAYS = 10;
+
+/** A month that is over and complete, and that a reading which stopped later has stored: not asked for again. */
+export const isRead = ({ sync }: Source, unit: string, { startDate, endDate }: { startDate: string; endDate: string }, today: string) =>
+  !!sync.done?.includes(unit) && endDate < addDays(today, -AGAIN_DAYS) && endDate === addDays(addMonths(startDate, 1), -1);
+
+/** Stores a unit and notes that it is stored. */
+export const unitDone =
+  (source: Source, unit: string, write: (tx: Tx, sync: GoogleSync) => Promise<Partial<GoogleSync> | void>): StoreUnit =>
+  async (tx) => {
+    const sync = await stillReads(tx, source);
+    if (!sync) return "unusable";
+    const added = await write(tx, sync);
+    await note(tx, source, { ...sync, ...added, done: [...new Set([...(sync.done ?? []), unit])] });
+  };
+
+/** The end of a reading, once every other unit of it is stored. */
+export async function endOfReading(source: Source, { runStepId }: StepContext, units: string[], newest: (tx: Tx) => Promise<string | null>): Promise<StoreUnit> {
+  const missing = units.filter((unit) => unit !== "end" && !source.sync.done?.includes(unit));
+  if (missing.length) {
+    const passed = await db.select({ unit: runResult.unit }).from(runResult).where(eq(runResult.runStepId, runStepId));
+    // Counted by this run and not noted: the property was changed on the way, and this run cannot give the history of the new one.
+    if (passed.some(({ unit }) => missing.includes(unit))) throw new StepError("final", "property_changed");
+    // One that Google put off keeps the history open.
+    throw new StepError("later", "too_many");
+  }
+  return async (tx) => {
+    const sync = await stillReads(tx, source);
+    if (!sync) return "unusable";
+    await finished(tx, source, { dataUntil: await newest(tx), sync: { ...sync, history: true, done: undefined } });
+  };
 }
 
 /** The reading of a source came through to the end. */
-export async function finished(tx: Tx, { siteId, kind }: Source, values: Partial<typeof googleSource.$inferInsert>) {
+async function finished(tx: Tx, { siteId, kind }: Source, values: Partial<typeof googleSource.$inferInsert>) {
   await tx.update(googleSource).set({ ...values, retryAt: null }).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, kind)));
   await tx.update(siteSource).set({ lastSuccessAt: new Date(), lastErrorCode: null }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, kind), eq(siteSource.state, "connected")));
 }
 
 /** Text of Google's answer as the database takes it. */
-export const clean = (text: string) => text.replaceAll("\0", "").toWellFormed();
+export const clean = (text: string) => storable("", text) as string;
 /** Rows are written in parts: one statement takes only so many values. */
 export const chunks = <T>(rows: T[], size = 2000) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));

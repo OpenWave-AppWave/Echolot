@@ -2,14 +2,16 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { connectionTest, site } from "@/platform/db/schema";
 import { analyticsReport, GoogleError } from "@/platform/providers/google";
-import { AI_SOURCES } from "./analytics";
 import { dayIn } from "./days";
-import { clean, connectedSource, tokenFor } from "./source";
+import { scopeOf } from "./scope";
+import { clean, connectedSource, keep, tokenFor } from "./source";
 
 // The one visit that proves a connection (a person asks ChatGPT about the site and opens the link from the answer).
 
 /** Analytics shows a visit within 48 hours, or it does not show it. */
 export const TEST_HOURS = 48;
+/** The test is made in ChatGPT, so a session of another assistant is somebody else's. */
+const CHATGPT = ".*(chatgpt\\.com|chat\\.openai\\.com).*";
 
 export const lastTest = async (siteId: string) => (await db.select().from(connectionTest).where(eq(connectionTest.siteId, siteId)).orderBy(desc(connectionTest.startedAt)).limit(1))[0] ?? null;
 
@@ -39,7 +41,10 @@ export async function checkVisits(siteId?: string, now = new Date()) {
     try {
       const zone = source.timeZone!;
       const since = minuteIn(test.startedAt, zone);
-      const { rows } = await analyticsReport(await tokenFor(source), source.property, { startDate: dayIn(test.startedAt, zone), endDate: dayIn(now, zone), dimensions: ["dateHourMinute", "sessionSource", "landingPage"], metrics: ["sessions"], only: { field: "sessionSource", regexp: AI_SOURCES }, offset: 0 });
+      const period = { startDate: dayIn(test.startedAt, zone), endDate: dayIn(now, zone) };
+      const only = [...(await scopeOf(test.siteId)).only, { field: "sessionSource", regexp: CHATGPT }];
+      const { rows, raw } = await analyticsReport(await tokenFor(source), source.property, { ...period, dimensions: ["dateHourMinute", "sessionSource", "landingPage"], metrics: ["sessions"], only, offset: 0 });
+      await db.transaction((tx) => keep(tx, source, "test_visit", [raw], { from: period.startDate, to: period.endDate }));
       const found = rows.filter(({ keys, values }) => keys[0] >= since && values[0] > 0).sort((a, b) => a.keys[0].localeCompare(b.keys[0]))[0];
       if (found) {
         const [minute, from, page] = found.keys.map(clean);

@@ -67,6 +67,8 @@ async function fullSite(host: string) {
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
   const [raw] = await db.insert(rawResponse).values({ siteId, body: gzipSync(`{"of":"${host}"}`), bytes: 20 }).returning();
+  // Of Google: an answer of the chosen property is the site's, one of a property chosen before is not.
+  await db.insert(rawResponse).values([`sc-domain:${host}`, "sc-domain:previous.example"].map((property) => ({ siteId, body: gzipSync(`{"rows":"of ${property}"}`), bytes: 20, about: { source: "gsc" as const, property, report: "all:total" } })));
   await db.insert(providerCall).values({ endpoint: "google_results", mode: "live", siteId, askKey: "k", shared: true, parameters: {}, state: "done", cost: "0.0012", rawResponseId: raw.id, readAt: new Date(), settledAt: new Date() });
   await db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", modelReturned: "example/m", siteId, askKey: "k", state: "done", cost: "0.001", rawResponseId: raw.id, settledAt: new Date() });
   const [reading] = await db.insert(pageReading).values({ siteId, runId: started.runId, pageId: address.id, address: "/", how: "html", at: new Date(), rawResponseId: raw.id }).returning();
@@ -124,9 +126,10 @@ it("the download holds every record of the site and none of another", async () =
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);
   const lists = Object.entries(file).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1]));
   expect(lists).toHaveLength(Object.keys(counts).length);
-  expect(lists.map(([, list]) => list.length).sort()).toEqual(Object.values(counts).sort());
+  // One raw answer is of a property chosen before, and stays out.
+  expect(lists.map(([, list]) => list.length).sort()).toEqual(Object.values({ ...counts, raw_response: counts.raw_response - 1 }).sort());
   expect(text).not.toContain(other.siteId);
-  expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }]);
+  expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }, { body: '{"rows":"of sc-domain:export.example"}', about: { property: "sc-domain:export.example" } }]);
   expect(await read(randomUUID())).toBe("");
 });
 

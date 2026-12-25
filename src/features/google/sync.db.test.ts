@@ -1,4 +1,5 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { and, count, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
@@ -11,6 +12,8 @@ import { chooseProperty } from "./access";
 import { isAiSource } from "./analytics";
 import { addDays, dayIn } from "./days";
 import { holds } from "./inspect";
+import { scopeFor } from "./scope";
+import { CAP } from "./source";
 import { GOOGLE_STEPS } from "./steps";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
@@ -61,14 +64,14 @@ const searchCounts = async (siteId: string) =>
   Object.fromEntries((await db.select({ of: sql<string>`${searchRow.scope} || ':' || ${searchRow.grain}`, n: count() }).from(searchRow).where(eq(searchRow.siteId, siteId)).groupBy(searchRow.scope, searchRow.grain)).map(({ of, n }) => [of, n]));
 
 it("[F9.5] the history of Search Console is read with the AI scope, kept raw, and the next reading is planned for the morning", async () => {
-  const { id } = await connected();
+  const { id, host } = await connected();
   // Connecting plans a reading at once.
   expect((await db.select().from(runPlan).where(eq(runPlan.siteId, id)))[0].startsAt.getTime()).toBeLessThan(Date.now() + 1000);
   await db.delete(runPlan).where(eq(runPlan.siteId, id));
   const done = await read(id);
   expect(done.status).toBe("done");
   expect(await searchCounts(id)).toEqual({ "all:total": 40, "all:page": 80, "all:query": 120, "all:page_query": 120, "all:country": 40, "all:device": 40, "ai:total": 40, "ai:page": 80, "ai:country": 40, "ai:device": 40 });
-  expect(await source(id, "gsc")).toMatchObject({ dataUntil: UNTIL, sync: { history: true, sitemaps: [{ path: "https://example.com/sitemap.xml", warnings: 1 }] } });
+  expect(await source(id, "gsc")).toMatchObject({ dataUntil: UNTIL, sync: { history: true, sitemaps: [{ path: `https://${host}/sitemap.xml`, warnings: 1 }] } });
   expect((await stateOf(id, "gsc")).lastSuccessAt).not.toBeNull();
   expect((await db.select({ n: count() }).from(rawResponse).where(eq(rawResponse.siteId, id)))[0].n).toBeGreaterThan(100);
   const [plan] = await db.select().from(runPlan).where(eq(runPlan.siteId, id));
@@ -193,4 +196,95 @@ it("[F8.5] the limit of inspections stops them until later", async () => {
   const held = await read(id);
   expect(held.steps.read_index).toMatchObject({ status: "running", errorCode: "too_many" });
   expect(fake.asked.slice(asked).filter((one) => one.includes("index:inspect"))).toEqual([]);
+});
+
+/** Every raw answer of a site, unpacked, in one text. */
+const rawOf = async (siteId: string) => (await db.select().from(rawResponse).where(eq(rawResponse.siteId, siteId))).map(({ body, about }) => ({ about, text: gunzipSync(body).toString("utf8") }));
+
+it("a property wider than the site gives nothing of another host: no row and no raw answer", async () => {
+  const parent = `wide-${randomBytes(4).toString("hex")}.example`;
+  const host = `blog.${parent}`;
+  const { id } = await newSite(host);
+  const service = { sites: [`sc-domain:${parent}`], properties: [{ id: "111", name: "Serwis", uri: `https://${host}`, timeZone: "Europe/Warsaw" }] };
+  fake.control({ service, days: 3, otherHosts: [`https://${host}`, `https://shop.${parent}`, `https://${parent}`] });
+  const by = await newMember();
+  expect(await chooseProperty(id, "gsc", { property: `sc-domain:${parent}` }, by)).toEqual({ ok: true });
+  expect(await chooseProperty(id, "ga4", { property: "properties/111" }, by)).toEqual({ ok: true });
+  expect((await read(id)).status).toBe("done");
+
+  const [search, analytics, raws, gsc] = await Promise.all([db.select().from(searchRow).where(eq(searchRow.siteId, id)), db.select().from(analyticsRow).where(eq(analyticsRow.siteId, id)), rawOf(id), source(id, "gsc")]);
+  expect(search.length).toBeGreaterThan(0);
+  expect(analytics.filter(({ report }) => report === "key_event").length).toBeGreaterThan(0);
+  const all = JSON.stringify([search, analytics, raws, gsc.sync]);
+  expect(all).toContain(host);
+  expect(all).not.toContain(`shop.${parent}`);
+  // Neither the parent domain's own pages nor sessions of the other websites.
+  expect(all).not.toContain(`//${parent}`);
+  expect(all).not.toContain("/u-shop");
+  expect(all).not.toContain(`/u-${parent}`);
+  // Each answer says what was asked, so that it can be computed again.
+  for (const { about } of raws) expect(about).toMatchObject({ property: expect.any(String), report: expect.any(String), source: expect.stringMatching(/gsc|ga4/) });
+  expect(raws.map(({ about }) => about!.report)).toEqual(expect.arrayContaining(["all:page_query", "ai:total", "key_events", "ai", "sitemaps"]));
+}, 60_000);
+
+it("a site under a path asks for its own pages only", () => {
+  const { page, only, hostOf } = scopeFor("firma.example", "/pl");
+  const asked = (address: string) => new RegExp(page).test(address);
+  expect([asked("https://firma.example/pl"), asked("http://www.firma.example/pl/oferta?a=1"), asked("https://firma.example/plan"), asked("https://sklep.firma.example/pl/"), asked("https://firma.example.evil.test/pl")]).toEqual([true, true, false, false, false]);
+  expect(only.map(({ field }) => field)).toEqual(["hostName", "landingPage"]);
+  expect(new RegExp(`^(?:${only[1].regexp})$`).test("/plan")).toBe(false);
+  expect(hostOf("https://www.firma.example/sitemap.xml")).toBe(true);
+  expect(scopeFor("firma.example", "").only).toHaveLength(1);
+});
+
+it("a report with more rows than are kept is cut, and that is noted", async () => {
+  const kept = CAP.rows;
+  CAP.rows = 4;
+  try {
+    const { id } = await connected({ days: 3 });
+    expect((await read(id)).status).toBe("done");
+    const search = await db.select().from(searchRow).where(and(eq(searchRow.siteId, id), eq(searchRow.grain, "query"), eq(searchRow.scope, "all")));
+    // 9 rows were there for the days of one month, at most 4 of them a month are kept.
+    expect(search.length).toBeLessThan(9);
+    expect((await source(id, "gsc")).sync.cut?.some((unit) => unit.endsWith(":all:query"))).toBe(true);
+    expect((await source(id, "ga4")).sync.cut?.some((unit) => unit.endsWith(":ai"))).toBe(true);
+    expect((await source(id, "gsc")).sync.history).toBe(true);
+  } finally {
+    CAP.rows = kept;
+  }
+});
+
+const searches = () => fake.asked.filter((one) => one.includes("searchAnalytics")).length;
+/** The run is given up, as one whose step failed; the next day's run starts. */
+const giveUp = (runId: string) => db.update(run).set({ status: "failed" }).where(eq(run.id, runId));
+
+it("[F9.5] a month that was stored is not read again because a later one failed", async () => {
+  const whole = await connected();
+  const start = searches();
+  await read(whole.id);
+  const total = searches() - start;
+
+  const { id } = await connected({ quotaAfter: 60 });
+  const stopped = await read(id);
+  const stored = stopped.steps.read_search.done;
+  await giveUp(stopped.id);
+  await db.update(googleSource).set({ retryAt: null }).where(eq(googleSource.siteId, id));
+  fake.control({ quotaAfter: null });
+  const again = searches();
+  expect((await read(id)).status).toBe("done");
+  // Only the month that was under way and the months after it.
+  expect(searches() - again).toBeLessThan(total - stored / 2);
+  expect(await searchCounts(id)).toEqual(await searchCounts(whole.id));
+});
+
+it("a property chosen anew while the history waits is read whole: the stopped reading does not call it read", async () => {
+  const { id, host, service } = await connected({ quotaAfter: 60 });
+  const stopped = await read(id);
+  fake.control({ quotaAfter: null, service: { ...service, sites: [...service.sites, `https://www.${host}/`] } });
+  expect(await chooseProperty(id, "gsc", { property: `https://www.${host}/` }, await newMember())).toEqual({ ok: true });
+  await db.update(googleSource).set({ retryAt: null }).where(eq(googleSource.siteId, id));
+  await execute(stopped.id);
+  const ended = await state(stopped.id);
+  expect(ended.steps.read_search).toMatchObject({ status: "failed", errorCode: "property_changed" });
+  expect((await source(id, "gsc")).sync.history).toBeUndefined();
 });

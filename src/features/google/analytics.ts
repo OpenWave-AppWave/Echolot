@@ -1,10 +1,10 @@
-import { and, between, count, eq, max } from "drizzle-orm";
-import { db } from "@/platform/db/client";
-import { type AnalyticsReport, analyticsRow, ANALYTICS_REPORTS, googleSource, runResult } from "@/platform/db/schema";
+import { and, between, eq, max } from "drizzle-orm";
+import { type AnalyticsReport, analyticsRow, ANALYTICS_REPORTS } from "@/platform/db/schema";
 import { type Answer, analyticsReport, listKeyEvents, type ReportQuery } from "@/platform/providers/google";
-import { type StepDefinition, StepError } from "@/platform/runs/steps";
+import type { StepDefinition } from "@/platform/runs/steps";
 import { addDays, addMonths, dayIn, monthPart, monthsIn } from "./days";
-import { beginRead, chunks, clean, finished, keep, refused, type Source, stillReads, tokenFor, unitSource } from "./source";
+import { scopeOf } from "./scope";
+import { AGAIN_DAYS, beginRead, CAP, chunks, clean, endOfReading, isRead, keep, refused, type Source, tokenFor, unitDone, unitSource } from "./source";
 
 // Google Analytics 4: sessions from assistants by the app's own expression, whatever channels the property has.
 
@@ -16,12 +16,11 @@ type Question = Pick<ReportQuery, "dimensions" | "metrics" | "only">;
 /** The first dimension of each is the day. */
 const REPORTS: Record<AnalyticsReport, Question> = {
   all: { dimensions: ["date"], metrics: ["sessions"] },
-  ai: { dimensions: ["date", "landingPage", "sessionSource", "sessionMedium"], metrics: ["sessions"], only: { field: "sessionSource", regexp: AI_SOURCES } },
-  direct: { dimensions: ["date"], metrics: ["sessions"], only: { field: "sessionDefaultChannelGroup", exact: "Direct" } },
+  ai: { dimensions: ["date", "landingPage", "sessionSource", "sessionMedium"], metrics: ["sessions"], only: [{ field: "sessionSource", regexp: AI_SOURCES }] },
+  direct: { dimensions: ["date"], metrics: ["sessions"], only: [{ field: "sessionDefaultChannelGroup", exact: "Direct" }] },
   key_event: { dimensions: ["date", "eventName", "sessionSource", "sessionMedium"], metrics: ["keyEvents"] },
 };
 const HISTORY_MONTHS = 16;
-const AGAIN_DAYS = 10;
 /** Analytics completes a day within 48 hours. */
 const COMPLETE_AFTER_DAYS = 2;
 
@@ -45,45 +44,43 @@ export const READ_ANALYTICS: StepDefinition = {
   units: async (context) => analyticsUnits(range(await beginRead(context, "ga4"))),
   run: async (unit, context) => {
     const source = await unitSource(context, "ga4");
-    if (unit === "end") {
-      const [{ stored }] = await db.select({ stored: count() }).from(runResult).where(eq(runResult.runStepId, context.runStepId));
-      if (stored < analyticsUnits(range(source)).length - 1) throw new StepError("later", "too_many");
-      return async (tx) => {
-        if (!(await stillReads(tx, source))) return "unusable";
-        const [{ until }] = await tx.select({ until: max(analyticsRow.day) }).from(analyticsRow).where(and(eq(analyticsRow.siteId, source.siteId), eq(analyticsRow.report, "all")));
-        const [{ sync }] = await tx.select({ sync: googleSource.sync }).from(googleSource).where(and(eq(googleSource.siteId, source.siteId), eq(googleSource.kind, "ga4")));
-        await finished(tx, source, { dataUntil: until, sync: { ...sync, history: true } });
-      };
-    }
+    if (unit === "end")
+      return endOfReading(source, context, analyticsUnits(range(source)), async (tx) => (await tx.select({ until: max(analyticsRow.day) }).from(analyticsRow).where(and(eq(analyticsRow.siteId, source.siteId), eq(analyticsRow.report, "all"))))[0].until);
     try {
       const token = await tokenFor(source);
       if (unit === "events") {
-        const keyEvents = (await listKeyEvents(token, source.property)).map(clean);
-        return async (tx) => {
-          if (!(await stillReads(tx, source))) return "unusable";
-          await tx.update(googleSource).set({ sync: { ...source.sync, keyEvents } }).where(and(eq(googleSource.siteId, source.siteId), eq(googleSource.kind, "ga4")));
-        };
+        const { keyEvents, raw } = await listKeyEvents(token, source.property);
+        return unitDone(source, unit, async (tx) => {
+          await keep(tx, source, "key_events", [raw]);
+          return { keyEvents: keyEvents.map(clean) };
+        });
       }
       const [month, report] = unit.split(":") as [string, AnalyticsReport];
       const { from, to } = range(source);
       const { startDate, endDate } = monthPart(month, from, to);
-      if (startDate > endDate) return;
+      if (startDate > endDate) return unitDone(source, unit, async () => {});
+      if (isRead(source, unit, { startDate, endDate }, dayIn(new Date(), source.timeZone!))) return;
       const rows: (typeof analyticsRow.$inferInsert)[] = [];
       const answers: Answer["raw"][] = [];
+      const { only = [], ...question } = REPORTS[report];
+      const ofSite = (await scopeOf(source.siteId)).only;
+      let cut = false;
       for (let offset = 0; ; ) {
         context.signal.throwIfAborted();
-        const page = await analyticsReport(token, source.property, { startDate, endDate, ...REPORTS[report], offset });
+        const page = await analyticsReport(token, source.property, { startDate, endDate, ...question, only: [...ofSite, ...only], offset });
         answers.push(page.raw);
         for (const { keys, values } of page.rows) if (values[0] > 0) rows.push(rowOf(report, source.siteId, keys, values[0]));
         offset += page.rows.length;
-        if (!page.rows.length || offset >= page.total) break;
+        const more = page.rows.length > 0 && offset < page.total;
+        cut = rows.length > CAP.rows || (more && offset >= CAP.rows);
+        if (!more || cut) break;
       }
-      return async (tx) => {
-        if (!(await stillReads(tx, source))) return "unusable";
+      return unitDone(source, unit, async (tx, sync) => {
         await tx.delete(analyticsRow).where(and(eq(analyticsRow.siteId, source.siteId), eq(analyticsRow.report, report), between(analyticsRow.day, startDate, endDate)));
-        for (const part of chunks(rows)) await tx.insert(analyticsRow).values(part).onConflictDoNothing();
-        await keep(tx, source.siteId, answers);
-      };
+        for (const part of chunks(rows.slice(0, CAP.rows))) await tx.insert(analyticsRow).values(part).onConflictDoNothing();
+        await keep(tx, source, report, answers, { from: startDate, to: endDate });
+        if (cut) return { cut: [...new Set([...(sync.cut ?? []), unit])] };
+      });
     } catch (error) {
       return refused(error, source);
     }

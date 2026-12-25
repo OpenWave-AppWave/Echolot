@@ -22,7 +22,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     scoredRun(siteId, runId),
     analysisOf(siteId, runId),
     connectedSources(siteId),
-    readSources(siteId),
+    readSources(siteId, zero.at),
   ]);
   if (!about) return null;
   const [{ judged }, done] = await Promise.all([judgedRun(siteId, runId, scored?.businessType ?? about.businessType), doneOf(siteId, zero, disagreements === null ? null : register, today)]);

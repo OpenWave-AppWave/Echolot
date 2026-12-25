@@ -42,9 +42,13 @@ export type GoogleFacts = {
 export type GoogleSync = {
   /** The 16 months of history were read once: later readings take only the last days. */
   history?: boolean;
+  /** Units of the reading that is under way that are stored. */
+  done?: string[];
+  /** Units whose report had more rows than are kept. */
+  cut?: string[];
   /** Names of the key events set in the property. */
   keyEvents?: string[];
-  sitemaps?: { path: string; errors: number; warnings: number; lastDownloaded: string | null; pending: boolean }[];
+  sitemaps?: { path: string; errors: number; warnings: number; lastDownloaded: string | null }[];
 };
 
 export const googleSource = pgTable(

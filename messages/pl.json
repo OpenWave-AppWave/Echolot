@@ -194,7 +194,8 @@
       "google_client_refused": "Google odrzuca klienta OAuth",
       "google_api_off": "w projekcie Google Cloud nie włączono Search Console API albo Google Analytics Admin API",
       "key_file_invalid": "to nie jest plik klucza JSON konta usługi",
-      "google_way_removed": "klucz albo klient Google został usunięty z aplikacji"
+      "google_way_removed": "klucz albo klient Google został usunięty z aplikacji",
+      "property_changed": "usługę zmieniono w trakcie odczytu"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -1120,6 +1121,50 @@
     "page_in_google": {
       "name": "Frazy z tą podstroną w Google",
       "what": "Wybrane frazy, w których odczytanych wynikach Google jest ta podstrona. Fraza, której nie udało się odczytać, się nie liczy."
+    },
+    "google_impressions": {
+      "name": "Wyświetlenia",
+      "what": "Ile razy w ciągu 28 dni podstrony witryny pokazały się w wyszukiwarce Google. Liczone na podstronę: dwie podstrony w jednym wyniku to dwa wyświetlenia."
+    },
+    "google_clicks": {
+      "name": "Kliknięcia",
+      "what": "Kliknięcia z wyszukiwarki Google na podstrony witryny w ciągu 28 dni."
+    },
+    "google_ai_impressions": {
+      "name": "Wyświetlenia w przeglądach od AI i trybie AI",
+      "what": "Część wyświetleń pochodząca z odpowiedzi pisanych przez AI w Google. Google podaje je od 18 maja 2026."
+    },
+    "price_impressions": {
+      "name": "Zapytania o cenę",
+      "what": "Wyświetlenia dla zapytań ze słowem o cenie lub koszcie. Google pomija rzadkie zapytania, więc może ich być więcej."
+    },
+    "brand_impressions": {
+      "name": "Zapytania z nazwą firmy",
+      "what": "Wyświetlenia dla zapytań zawierających nazwę firmy lub inną jej pisownię. Google pomija rzadkie zapytania, więc może ich być więcej."
+    },
+    "pages_indexed": {
+      "name": "Badane podstrony w indeksie Google",
+      "what": "Badane podstrony, które ostatnia inspekcja adresu znalazła w indeksie."
+    },
+    "sessions": {
+      "name": "Wszystkie sesje",
+      "what": "Wizyty w Analytics rozpoczęte na podstronach witryny w ciągu 28 dni."
+    },
+    "ai_sessions": {
+      "name": "Sesje od asystentów AI",
+      "what": "Wizyty, których źródłem jest asystent AI. To co najmniej tyle: kto odrzuca pliki cookie, nie jest liczony."
+    },
+    "direct_sessions": {
+      "name": "Wejścia bezpośrednie",
+      "what": "Wizyty, które Analytics przypisuje do kanału Direct: adres wpisano albo jego pochodzenie jest nieznane."
+    },
+    "enquiries": {
+      "name": "Zapytania z wyszukiwarek i AI",
+      "what": "Kluczowe zdarzenia usługi w wizytach z wyszukiwarki lub od asystenta AI."
+    },
+    "enquiries_named": {
+      "name": "Klienci, którzy wskazali asystenta AI",
+      "what": "Ilu klientów w miesiącu wskazało asystenta w odpowiedzi na pytanie, skąd wiedzą o firmie."
     }
   },
   "tools": {
@@ -3451,7 +3496,10 @@
       "people": "pytania klientów",
       "answers": "zapisane odpowiedzi asystentów",
       "database": "szacunek z bazy DataForSEO",
-      "stages": "pięć etapów"
+      "stages": "pięć etapów",
+      "search_console": "Google Search Console tej witryny",
+      "analytics": "Google Analytics tej witryny",
+      "customers": "odpowiedzi klientów wpisane przez członka zespołu"
     },
     "reference": "Porównanie",
     "rows": "Na czym stoi ta liczba",
@@ -3758,7 +3806,9 @@
     },
     "brief": "Brief dla agenta (.md)",
     "notRead": "Połączone, nieodczytane",
-    "connectedUnread": "{name}: połączone, w tym pomiarze nie odczytaliśmy danych"
+    "connectedUnread": "{name}: połączone, w tym pomiarze nie odczytaliśmy danych",
+    "readApartTitle": "Odczytane osobno",
+    "readApart": "{name}: dane odczytano osobno i nie wpływają na ten wynik."
   },
   "google": {
     "title": "Google: Search Console i Analytics",
@@ -3889,11 +3939,11 @@
       "partOf": "Część z łącznej liczby: {count, plural, one {# wyświetlenie} few {# wyświetlenia} many {# wyświetleń} other {# wyświetlenia}}.",
       "price": "Zapytania o cenę",
       "brand": "Zapytania z nazwą firmy",
-      "noneNamed": "brak takich zapytań",
       "daily": "Wyświetlenia dziennie",
       "queries": "Najczęstsze zapytania",
       "pages": "Najczęściej wyświetlane strony",
-      "anonymised": "Google pomija w raportach zapytania rzadkie i prywatne, dlatego suma z zapytań jest niższa od łącznej liczby."
+      "anonymised": "Google pomija w raportach zapytania rzadkie i prywatne, dlatego suma z zapytań jest niższa od łącznej liczby.",
+      "noneReported": "Google nie podało żadnych (rzadkie zapytania pomija)"
     },
     "index": {
       "title": "Strony w indeksie Google",
@@ -3906,7 +3956,8 @@
       "request": "Poproś o zaindeksowanie w Search Console",
       "sitemaps": "Mapy witryny",
       "noSitemap": "W Search Console nie ma przesłanej mapy witryny.",
-      "sitemap": "Błędy: {errors}. Ostrzeżenia: {warnings}. Ostatni odczyt przez Google: {when}."
+      "sitemap": "Błędy: {errors}. Ostrzeżenia: {warnings}. Ostatni odczyt przez Google: {when}.",
+      "count": "W indeksie Google: {count} z {all} badanych podstron."
     },
     "analytics": {
       "title": "Google Analytics",
@@ -3936,15 +3987,15 @@
     "test": {
       "title": "Wejście testowe",
       "about": "Jedno Twoje wejście pokaże, czy połączenie działa. Nie liczymy go jako klienta.",
-      "how": "Naciśnij „Rozpocznij test”, zapytaj ChatGPT o {address} i otwórz link do strony z jego odpowiedzi. Zaakceptuj na stronie pliki cookie.",
+      "how": "Naciśnij „Rozpocznij test”, zapytaj ChatGPT o {address} i otwórz link do strony z jego odpowiedzi. Zaakceptuj na stronie pliki cookie. Nie wysyłaj tam żadnego formularza.",
       "start": "Rozpocznij test",
       "again": "Rozpocznij nowy test",
       "skip": "Pomiń test",
       "check": "Sprawdź teraz",
       "checked": "Sprawdzono w Analytics",
-      "pending": "Test rozpoczęty {when}. Zapytaj ChatGPT o {address} i otwórz link z odpowiedzi. Analytics może pokazać wejście dopiero po 48 godzinach; Echolot sprawdza co godzinę.",
-      "arrived": "Wejście dotarło: sesja ze źródła {source} na stronie {page}, zauważona {when}. Nie wliczamy jej do liczb.",
-      "missing": "W ciągu 48 godzin od {when} w Analytics nie pojawiła się sesja od asystenta AI.",
+      "pending": "Test rozpoczęty {when}. Zapytaj ChatGPT o {address} i otwórz link z odpowiedzi. Nie wysyłaj na stronie żadnego formularza. Analytics może pokazać wejście dopiero po 48 godzinach; Echolot sprawdza co godzinę.",
+      "arrived": "Po rozpoczęciu testu przyszła sesja z ChatGPT: strona {page}, źródło {source}, zauważona {when}. Mogła to być inna osoba. Jest odjęta od liczb.",
+      "missing": "W ciągu 48 godzin od {when} w Analytics nie pojawiła się sesja z ChatGPT.",
       "why": "Tak bywa: pliki cookie zostały odrzucone, w odpowiedzi nie było linku albo nie został otwarty, aplikacja asystenta nie przekazała źródła wejścia lub na tej stronie brakuje kodu Analytics.",
       "skipped": "Test pominięto. Możesz go zrobić w dowolnej chwili."
     },
@@ -3962,9 +4013,22 @@
     },
     "beforeZero": {
       "title": "Google w 28 dniach przed pomiarem",
-      "about": "Od {from} do {to}, w porównaniu z 28 dniami wcześniej. Dane z Search Console i Google Analytics, nie z tego pomiaru.",
+      "about": "{periods} Każdy okres porównujemy z 28 dniami przed nim. Dane z Search Console i Google Analytics, nie z tego przebiegu.",
       "lateSearch": "Dane Search Console sięgają {until}; liczby pojawią się, gdy dojdą do {end}.",
-      "lateAnalytics": "Dane Google Analytics sięgają {until}; liczby pojawią się, gdy dojdą do {end}."
+      "lateAnalytics": "Dane Google Analytics sięgają {until}; liczby pojawią się, gdy dojdą do {end}.",
+      "periodSearch": "Search Console: {from} – {to}.",
+      "periodAnalytics": "Google Analytics: {from} – {to}."
+    },
+    "collected": "zebrano {days} z 28 dni",
+    "cut": "Google miało dla niektórych miesięcy więcej wierszy, niż przechowuje Echolot, więc zestawienia i sumy z nich liczone są niepełne.",
+    "botLogs": "Logi serwera nie są podłączone: nie widać tu, które boty odwiedzają stronę.",
+    "sheet": {
+      "rows": "Z czego to policzono",
+      "value": "Liczba",
+      "day": "Dzień",
+      "of": "Usługa Search Console lub Analytics {property}, tylko podstrony {address}.",
+      "studied": "Badane podstrony sprawdzone w usłudze Search Console {property}.",
+      "typed": "Liczby wpisane przez członków zespołu."
     }
   }
 }

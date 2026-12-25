@@ -35,6 +35,8 @@ export type Behaviour = {
   until?: string;
   days?: number;
   queries?: string[];
+  /** Other websites of the same property ("https://blog.example.com"): their rows are given unless a filter refuses them. */
+  otherHosts?: string[];
   /** This many rows of pages with queries on the last day, to be paged through. */
   bulk?: number;
   /** After this many reports the limit is used up. */
@@ -44,7 +46,7 @@ export type Behaviour = {
   /** Addresses containing one of these are not in the index. */
   outOfIndex?: string[];
   /** One more session from ChatGPT: the visit of a connection test, as day and "HHMM" in the property's zone. */
-  visit?: { day: string; time: string } | null;
+  visit?: { day: string; time: string; source?: string } | null;
 };
 
 const SERVICE = "service";
@@ -58,50 +60,66 @@ function daysOf({ until = before(new Date().toISOString().slice(0, 10), 3), days
   return Array.from({ length: days }, (_, i) => before(until, days - 1 - i)).filter((day) => day >= startDate && day <= endDate);
 }
 
-type SearchBody = { startDate?: string; endDate?: string; scope?: string; dimensions?: string[]; startRow?: number; rowLimit?: number };
+type SearchBody = { startDate?: string; endDate?: string; scope?: string; dimensions?: string[]; startRow?: number; rowLimit?: number; dimensionFilterGroups?: { filters: { dimension: string; operator: string; expression: string }[] }[] };
 
-function searchRows(behaviour: Behaviour, property: string, { startDate, endDate, scope, dimensions = [], startRow = 0, rowLimit = 1000 }: SearchBody) {
+function searchRows(behaviour: Behaviour, property: string, { startDate, endDate, scope, dimensions = [], startRow = 0, rowLimit = 1000, dimensionFilterGroups }: SearchBody) {
   const ai = scope === "generativeAi";
   if (ai && behaviour.noAiRows) return [];
   const site = property.startsWith("sc-domain:") ? `https://${property.slice("sc-domain:".length)}` : property.replace(/\/$/, "");
-  const pages = [`${site}/`, `${site}/cennik`];
-  const queries = behaviour.queries ?? ["serwis ekspresów kowalski", "naprawa ekspresu cena", "naprawa ekspresów łódź"];
+  const filters = dimensionFilterGroups?.flatMap(({ filters }) => filters) ?? [];
+  /** A page that every filter lets through. */
+  const asked = (page: string) => filters.every(({ operator, expression }) => operator === "includingRegex" && new RegExp(expression).test(page));
   const what = dimensions.slice(1).join(",");
-  const values: string[][] =
-    what === "page" ? pages.map((page) => [page]) : what === "query" ? queries.map((query) => [query]) : what === "page,query" ? queries.map((query) => [pages[0], query]) : what === "country" ? [["pol"]] : what === "device" ? [["MOBILE"]] : [[]];
+  // One website after another, each with its own pages and queries: without a filter all of them are given.
+  const websites = [site, ...(behaviour.otherHosts ?? [])].flatMap((origin, i) => {
+    const pages = [`${origin}/`, `${origin}/cennik`].filter(asked);
+    const queries = i ? [`zapytanie ${new URL(origin).hostname}`] : (behaviour.queries ?? ["serwis ekspresów kowalski", "naprawa ekspresu cena", "naprawa ekspresów łódź"]);
+    return pages.length ? [{ pages, queries }] : [];
+  });
+  const values: string[][] = websites.flatMap(({ pages, queries }) =>
+    what === "page" ? pages.map((page) => [page]) : what === "query" ? queries.map((query) => [query]) : what === "page,query" ? queries.map((query) => [pages[0], query]) : what === "country" ? [["pol"]] : what === "device" ? [["MOBILE"]] : [[]],
+  );
   const [clicks, impressions] = ai ? [1, 8] : what ? [1, 10] : [3, 40];
   const row = (keys: string[]) => ({ keys, clicks, impressions, ctr: clicks / impressions, ...(!ai && { position: 4.2 }) });
   if (!startDate || !endDate) return [row(dimensions.map((one) => (one === "date" ? "2026-12-20" : `invented ${one}`)))];
   const days = daysOf(behaviour, startDate, endDate);
-  const rows = days.flatMap((day) => values.map((keys) => row([day, ...keys])));
+  // A day is one row when nothing but the day is asked, whatever is summed into it.
+  const rows = days.flatMap((day) => (what ? values : values.slice(0, 1)).map((keys) => row([day, ...keys])));
   const last = behaviour.until ?? days.at(-1);
-  if (behaviour.bulk && what === "page,query" && days.includes(last!)) rows.push(...Array.from({ length: behaviour.bulk }, (_, i) => row([last!, pages[0], `fraza ${i}`])));
+  if (behaviour.bulk && what === "page,query" && days.includes(last!) && websites.length) rows.push(...Array.from({ length: behaviour.bulk }, (_, i) => row([last!, websites[0].pages[0], `fraza ${i}`])));
   return rows.slice(startRow, startRow + rowLimit);
 }
 
-type ReportBody = { dateRanges: [{ startDate: string; endDate: string }]; dimensions: { name: string }[]; metrics: { name: string }[]; dimensionFilter?: { filter: { fieldName: string; stringFilter: { matchType: string; value: string } } }; offset?: number; limit?: number };
+type Filter = { filter: { fieldName: string; stringFilter: { matchType: string; value: string } } };
+type ReportBody = { dateRanges: [{ startDate: string; endDate: string }]; dimensions: { name: string }[]; metrics: { name: string }[]; dimensionFilter?: { andGroup: { expressions: Filter[] } }; offset?: number; limit?: number };
 
 const session = (sessionSource: string, sessionMedium: string, sessionDefaultChannelGroup: string, landingPage: string, sessions: number) => ({ sessionSource, sessionMedium, sessionDefaultChannelGroup, landingPage, sessions, keyEvents: 0, eventName: "page_view", time: "1000" });
 const SESSIONS = [session("google", "organic", "Organic Search", "/", 14), session("(direct)", "(none)", "Direct", "/", 5), session("chatgpt.com", "referral", "Referral", "/cennik", 2), session("perplexity.ai", "referral", "Referral", "/", 1)];
 const KEY_EVENTS = [["generate_lead", "google", "organic"], ["phone_click", "chatgpt.com", "referral"], ["generate_lead", "newsletter", "email"]];
 
-function reportRows(behaviour: Behaviour, { dateRanges: [{ startDate, endDate }], dimensions, metrics, dimensionFilter, offset = 0, limit = 10_000 }: ReportBody) {
+function reportRows(behaviour: Behaviour, hostName: string, { dateRanges: [{ startDate, endDate }], dimensions, metrics, dimensionFilter, offset = 0, limit = 10_000 }: ReportBody) {
   const names = dimensions.map(({ name }) => name);
   const keyEvents = metrics[0].name === "keyEvents";
   const visit = behaviour.visit;
   const days = daysOf(behaviour, startDate, endDate);
   if (visit && visit.day >= startDate && visit.day <= endDate && !days.includes(visit.day)) days.push(visit.day);
+  const others = (behaviour.otherHosts ?? []).map((origin) => new URL(origin).hostname);
   const sums = new Map<string, { keys: string[]; values: number[] }>();
   for (const day of days) {
-    const sessions = [...(!behaviour.visit || (behaviour.until ?? "") >= day || day !== visit?.day ? SESSIONS : []), ...(visit?.day === day ? [{ ...session("chatgpt.com", "referral", "Referral", "/cennik", 1), time: visit.time }] : [])];
-    const rows = keyEvents && !behaviour.noKeyEvents ? KEY_EVENTS.map(([eventName, source, medium]) => ({ ...session(source, medium, "Referral", "/", 0), eventName, keyEvents: 1 })) : keyEvents ? [] : sessions;
+    const sessions = [...(!behaviour.visit || (behaviour.until ?? "") >= day || day !== visit?.day ? SESSIONS : []), ...(visit?.day === day ? [{ ...session(visit.source ?? "chatgpt.com", "referral", "Referral", "/cennik", 1), time: visit.time }] : [])];
+    const own = keyEvents && !behaviour.noKeyEvents ? KEY_EVENTS.map(([eventName, source, medium]) => ({ ...session(source, medium, "Referral", "/", 0), eventName, keyEvents: 1 })) : keyEvents ? [] : sessions;
+    // Every other website of the property has a visit from a search engine and one from an assistant that ended in enquiries.
+    const rows = [
+      ...own.map((row) => ({ ...row, hostName })),
+      ...others.flatMap((other) => ["google", "chatgpt.com"].map((source) => ({ ...session(source, source === "google" ? "organic" : "referral", "Referral", `/u-${other}`, 100), eventName: "generate_lead", keyEvents: 100, hostName: other }))),
+    ];
     for (const row of rows) {
       const value = (name: string) => (name === "date" ? day.replaceAll("-", "") : name === "dateHourMinute" ? `${day.replaceAll("-", "")}${row.time}` : String(row[name as keyof typeof row]));
-      if (dimensionFilter) {
-        const { fieldName, stringFilter } = dimensionFilter.filter;
+      const refused = dimensionFilter?.andGroup.expressions.some(({ filter: { fieldName, stringFilter } }) => {
         const held = value(fieldName);
-        if (!(stringFilter.matchType === "EXACT" ? held === stringFilter.value : new RegExp(`^(?:${stringFilter.value})$`, "i").test(held))) continue;
-      }
+        return !(stringFilter.matchType === "EXACT" ? held === stringFilter.value : new RegExp(`^(?:${stringFilter.value})$`, "i").test(held));
+      });
+      if (refused) continue;
       const keys = names.map(value);
       const found = sums.get(keys.join("\u0001")) ?? { keys, values: metrics.map(() => 0) };
       found.values = metrics.map(({ name }, i) => found.values[i] + Number(row[name as keyof typeof row]));
@@ -180,7 +198,8 @@ export function fakeGoogle() {
     if (search && sites.includes(decodeURIComponent(search[1]))) {
       if (used()) return;
       const property = decodeURIComponent(search[1]);
-      if (search[2] === "sitemaps") return json({ sitemap: [{ path: "https://example.com/sitemap.xml", errors: "0", warnings: "1", lastDownloaded: "2026-12-20T11:30:00Z" }] });
+      const origins = [property.startsWith("sc-domain:") ? `https://${property.slice("sc-domain:".length)}` : property.replace(/\/$/, ""), ...(behaviour.otherHosts ?? [])];
+      if (search[2] === "sitemaps") return json({ sitemap: origins.map((origin) => ({ path: `${origin}/sitemap.xml`, errors: "0", warnings: "1", lastDownloaded: "2026-12-20T11:30:00Z" })) });
       const rows = searchRows(behaviour, property, JSON.parse(text) as SearchBody);
       return json({ ...(rows.length && { rows }), responseAggregationType: "byProperty" });
     }
@@ -195,7 +214,7 @@ export function fakeGoogle() {
     const data = /^\/v1beta\/properties\/(\d+)(:runReport|\/keyEvents)$/.exec(path);
     if (data && properties.some(({ id }) => id === data[1])) {
       if (used()) return;
-      if (data[2] === ":runReport") return json(reportRows(behaviour, JSON.parse(text) as ReportBody));
+      if (data[2] === ":runReport") return json(reportRows(behaviour, new URL(properties.find(({ id }) => id === data[1])!.uri ?? "https://example.com").hostname, JSON.parse(text) as ReportBody));
       return json(behaviour.noKeyEvents ? {} : { keyEvents: [{ eventName: "generate_lead" }, { eventName: "phone_click" }] });
     }
     return json({ error: { code: 403, status: "PERMISSION_DENIED" } }, 403);

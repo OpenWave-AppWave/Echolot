@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, fact, question, questionSet, run, runScore, runStep, site, task, topicAnswer } from "@/platform/db/schema";
+import { answer, fact, googleSource, question, questionSet, run, runScore, runStep, site, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { decide } from "./decide";
-import { mapOf, resultOf, scoredRun, taskOf, tasksOn } from "./read";
+import { mapOf, readSources, resultOf, scoredRun, taskOf, tasksOn } from "./read";
 import type { StagePoints } from "./rubric";
 
 beforeEach(async () => void (await db.delete(site)));
@@ -143,4 +143,15 @@ describe("[E.4] the page of a task", () => {
     expect(await taskOf(other, taskId)).toBeNull();
     expect(await taskOf(id, crypto.randomUUID())).toBeNull();
   });
+});
+
+it("a Google source counts as read for a run only when its data reach the day before it, by the property's days", async () => {
+  const { id } = await newSite("read.example");
+  const by = await newMember();
+  const row = { siteId: id, property: "p", dataProperty: "p", timeZone: "Europe/Warsaw", confirmedAt: new Date(), confirmedBy: by };
+  await db.insert(googleSource).values([{ ...row, kind: "gsc", dataUntil: "2026-12-27" }, { ...row, kind: "ga4", dataUntil: "2026-12-26" }]);
+  // 23:30 on the 27th in UTC is already the 28th in Warsaw.
+  expect(await readSources(id, new Date("2026-12-27T23:30:00Z"))).toEqual(["gsc"]);
+  await db.update(googleSource).set({ property: "other" }).where(eq(googleSource.siteId, id));
+  expect(await readSources(id, new Date("2026-12-27T23:30:00Z"))).toEqual([]);
 });
