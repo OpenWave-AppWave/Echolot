@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.11.0...v0.12.0) (2026-12-25)
+
+
+### Features
+
+* **search:** follow phrases and read their positions in Google every day ([#37](https://github.com/OpenWave-AppWave/Echolot/issues/37)) ([0ec49eb](https://github.com/OpenWave-AppWave/Echolot/commit/0ec49ebf8d8e5c1276994363bd1f23d20c5cccf3))
+
 ## [0.11.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.10.0...v0.11.0) (2026-12-25)
 
 
