@@ -343,7 +343,8 @@ were read: the range is then "11+ or not found".
 **What it is compared with.** Point zero is the median of the readings from the seven days before it. Of an even number of
 days the oldest is left out, and the screen says how many days were used. A phrase with fewer than three such readings, for
 example on a site that was added later, is held against its own first seven readings instead. A change found on the website
-after the first of them ends the collecting, and the number of days says so. A phrase added after point zero, or read in
+after the first of them ends the collecting, and the number of days says so; with fewer than three readings before the
+change, the collecting starts again after it. A phrase added after point zero, or read in
 another city since, has its own start and is not counted in the headline.
 
 **When a change counts.** The value has to stay in one other range for seven days with a reading. Seven values on one side

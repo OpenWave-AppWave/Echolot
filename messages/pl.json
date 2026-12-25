@@ -4375,7 +4375,8 @@
       "zero": "Przedziały pochodzą z siedmiu dni przed punktem zero.",
       "first": "Frazy, które przed punktem zero miały mniej niż trzy odczyty, więc pokazujemy ich własne pierwsze odczyty: {count, number}.",
       "missing": "Frazy jeszcze bez punktu odniesienia: {count, number}."
-    }
+    },
+    "collectingReference": "Zbieramy odczyty do porównania."
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

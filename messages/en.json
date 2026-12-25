@@ -4375,7 +4375,8 @@
       "zero": "The ranges come from the seven days before point zero.",
       "first": "Phrases with fewer than three readings before point zero, shown by their own first readings: {count, number}.",
       "missing": "Phrases without a reference yet: {count, number}."
-    }
+    },
+    "collectingReference": "Still collecting readings to compare with."
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

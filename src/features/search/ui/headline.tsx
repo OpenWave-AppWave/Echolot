@@ -25,7 +25,7 @@ export function Headline({ siteId, now, words: w }: { siteId: string; now: Posit
   const { t } = w;
   const { hits, of, all, before, up, down, wavering, collected } = now.headline;
   const said = [
-    of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && t("positions.collected", { count: collected, of: DAYS_NEEDED }),
+    of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && (collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : t("positions.collectingReference")),
     before && (up || down) && t("positions.headline.lasting", { up, down }),
     before && (wavering.up || wavering.down) && t("positions.headline.wavering", wavering),
     before && !(up || down || wavering.up || wavering.down) && t("positions.headline.noLasting"),
