@@ -64,8 +64,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     if (now && now.state !== "wrong" && now.state !== "maybe") return [];
     return now && one.code === "answer_from_page" ? [{ ...one, details: { ...now.details, routes: now.routes }, evidence: now.state === "maybe" ? ("hypothesis" as const) : one.evidence }] : [one];
   });
-  // A word of Bing that nobody has renewed, after a disconnect or a lost key, keeps no task open.
-  const inBing = bing.flatMap((one) => (one.readAt && Date.now() - one.readAt.getTime() < BING_HOLDS_MS ? [{ ...one, code: ({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null }] : []));
+  // A word of Bing that nobody has renewed, after a disconnect or a lost key, says nothing any more: its task leaves.
+  const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: Date.now() - one.readAt.getTime() < BING_HOLDS_MS ? (({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null) : null }] : []));
   const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing)], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);

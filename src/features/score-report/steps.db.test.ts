@@ -93,6 +93,10 @@ describe("[F1.G] the score of a run and its tasks", () => {
     await say(offer.id, "2026-12-21", { discovered: at });
     await read();
     expect((await inBing()).map(({ place, goneAt }) => [place, goneAt === null])).toEqual([["/kontakt", true], ["/oferta", false]]);
+    // Two weeks without a new reading, after a disconnect or a lost key: what Bing said then keeps nothing open.
+    await db.update(bingPage).set({ readAt: new Date(at.getTime() - 15 * 86_400_000) }).where(eq(bingPage.siteId, siteId));
+    await read();
+    expect((await inBing()).map(({ goneAt }) => goneAt === null)).toEqual([false, false]);
     expect(await scores(runId)).toEqual(before);
   });
 });

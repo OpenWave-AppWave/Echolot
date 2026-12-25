@@ -327,7 +327,8 @@ list.
 with the day of the reading: Bing does not know the address, knows it and has not visited it, or visited it on a day and got a
 code. Whether it shows the page, Bing does not say, so neither does Echolot, and the figure of pages in Google's index leaves
 Bing out. An empty answer or an error is "no data". A page that Bing does not know, or that answered it with an error, becomes
-one task once there is an audit zero; the task leaves when a later reading finds the page in order.
+one task once there is an audit zero; the task leaves when a later reading finds the page in order,
+or after 14 days without a new reading: then nobody knows any more, which is not the same as repaired.
 
 **The whole website.** The fetches by Bing's robot are summed for 28 days: one page fetched twice counts twice, and the screen
 says how many of the 28 days have data. The number of pages Bing counts in its index is one
