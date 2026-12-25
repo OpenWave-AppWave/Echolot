@@ -165,7 +165,7 @@ export async function copilotOf(siteId: string, now = new Date()) {
     const rows = await db.select({ key: sql<string>`${copilotRow.key}`, citations: copilotRow.citations, share: copilotRow.share }).from(copilotRow).where(and(eq(copilotRow.importId, newest.id), gt(copilotRow.citations, 0))).orderBy(desc(copilotRow.citations), asc(copilotRow.key));
     const top = rows.slice(0, SHOWN);
     const old = previous && new Map((await db.select({ key: copilotRow.key, citations: copilotRow.citations }).from(copilotRow).where(eq(copilotRow.importId, previous.id))).map((one) => [one.key, one.citations]));
-    return { from: newest.fromDay, to: newest.toDay, at: newest.at, count: rows.length, previous: previous ? { from: previous.fromDay, to: previous.toDay, count: old!.size } : null, top: top.map((one) => ({ ...one, before: old?.get(one.key) ?? null })) };
+    return { from: newest.fromDay, to: newest.toDay, at: newest.at, count: rows.length, previous: previous ? { from: previous.fromDay, to: previous.toDay, count: [...old!.values()].filter((citations) => citations > 0).length } : null, top: top.map((one) => ({ ...one, before: old?.get(one.key) ?? null })) };
   };
   const [queries, pages] = await Promise.all([snapshot(files[1]), snapshot(files[2])]);
   return {

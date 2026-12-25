@@ -70,7 +70,7 @@ export async function bingCopies(siteId: string, until: Date) {
       const was = before.some((one) => isSameTitle(said, one));
       if (isSameTitle(said, today) || (!was && isTodays(said, today) && !before.some((one) => isTodays(said, one)))) return known("current", said, today);
       // After another visit nobody knows what Bing shows.
-      if (!lastCrawl || endOfDay(lastCrawl) <= copied.at) return known(was || before.some((one) => isTodays(said, one)) ? "old" : "other", said, today);
+      if (!lastCrawl || endOfDay(lastCrawl) <= copied.at) return known(was || (!isTodays(said, today) && before.some((one) => isTodays(said, one))) ? "old" : "other", said, today);
     }
     // What Bing got with an error is no copy.
     if (!reading || !lastCrawl || (reading.status !== null && reading.status >= 400)) return known("untold");

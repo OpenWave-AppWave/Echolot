@@ -159,10 +159,10 @@ it("[W4c] [F8.G] a title the page had before never passes for today's, though it
   const site = await website();
   const [old, now] = ["Naprawa ekspresów w Krakowie", "Naprawa ekspresów w Krakowie - cennik 2026"];
   await site.changes(ago(8), old, now);
-  for (const said of [old, "Naprawa ekspresów w Krakowie ..."]) {
+  for (const [said, state] of [[old, "old"], ["Naprawa ekspresów w Krakowie ...", "other"]]) {
     await db.delete(bingTitle).where(eq(bingTitle.siteId, site.id));
     await site.copied(ago(1), said, now);
-    expect((await site.copy())!.state).not.toBe("current");
+    expect((await site.copy())!.state).toBe(state);
   }
 });
 
