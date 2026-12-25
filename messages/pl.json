@@ -33,7 +33,8 @@
       "test": "przebieg testowy",
       "questions": "zbieranie pytań",
       "analysis": "czytanie odpowiedzi",
-      "google": "dane z Google"
+      "google": "dane z Google",
+      "positions": "pozycje w Google"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -84,7 +85,8 @@
       "score_run": "Wynik i lista zadań",
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
-      "read_index": "Sprawdzanie stron w indeksie Google"
+      "read_index": "Sprawdzanie stron w indeksie Google",
+      "read_positions": "Odczyt pozycji fraz w Google"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -195,7 +197,12 @@
       "google_api_off": "w projekcie Google Cloud nie włączono Search Console API albo Google Analytics Admin API",
       "key_file_invalid": "to nie jest plik klucza JSON konta usługi",
       "google_way_removed": "klucz albo klient Google został usunięty z aplikacji",
-      "property_changed": "usługę zmieniono w trakcie odczytu"
+      "property_changed": "usługę zmieniono w trakcie odczytu",
+      "cut_short": "odpowiedź urwała się przed 20. miejscem",
+      "partial": "odpowiedź była niepełna",
+      "not_in_time": "wynik nie przyszedł przed końcem dnia",
+      "no_phrases": "nie ma fraz do śledzenia",
+      "already_read": "dziś już o te frazy pytaliśmy"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -349,6 +356,7 @@
       "questions": "Pytania",
       "answers": "Odpowiedzi",
       "ai": "Co mówi AI",
+      "google": "Google",
       "traffic": "Ruch i boty",
       "outOfIndex": "poza indeksem Google"
     },
@@ -870,7 +878,12 @@
     "google_no_client": "Klienta OAuth już nie ma. Odśwież stronę.",
     "google_test_unconnected": "Najpierw połącz usługę Google Analytics.",
     "google_enquiry_number": "Wpisz liczbę całkowitą, najwyżej 1 000 000, albo zostaw pole puste.",
-    "link_closed": "Ten link albo źródło zmieniło się w międzyczasie."
+    "link_closed": "Ten link albo źródło zmieniło się w międzyczasie.",
+    "place_unknown": "Nie udało się ustalić miejsca wyszukiwania. Sprawdź kraj i miasto w profilu firmy, potem spróbuj ponownie.",
+    "phrases_changed": "Lista fraz zmieniła się w międzyczasie. Odśwież stronę i wybierz jeszcze raz.",
+    "too_many_phrases": "Można śledzić najwyżej 200 fraz. Odznacz część z nich.",
+    "no_phrases_chosen": "Wybierz co najmniej jedną frazę.",
+    "phrase_is_core": "Tej frazy nie można wyłączyć: należy do listy, na której stoi punkt zero."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1166,6 +1179,14 @@
     "enquiries_named": {
       "name": "Klienci, którzy wskazali asystenta AI",
       "what": "Ilu klientów w miesiącu wskazało asystenta w odpowiedzi na pytanie, skąd wiedzą o firmie."
+    },
+    "phrases_read": {
+      "name": "Frazy odczytane dzisiaj",
+      "what": "Ile śledzonych fraz ma dzisiejszy odczyt z Google. Fraza bez odczytu to luka, a nie brak strony w wynikach."
+    },
+    "phrase_position": {
+      "name": "Miejsce w Google",
+      "what": "Najwyższe miejsce strony wśród zwykłych wyników Google na telefonie, dla jednej frazy i lokalizacji, z ostatniego odczytu. Czytamy do 20 miejsc; gdy Google daje ich mniej, mówimy, ile przeczytaliśmy. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
     }
   },
   "tools": {
@@ -3485,7 +3506,8 @@
       "stars": "gwiazdki, na 5",
       "share": "udział: ile z ilu",
       "points": "punkty",
-      "kilobytes": "kilobajty"
+      "kilobytes": "kilobajty",
+      "place": "miejsce w wynikach, od 1 do 20"
     },
     "of": "Z czego liczone",
     "measured": "Zmierzone",
@@ -4122,5 +4144,78 @@
         "what": "Poprawki do wpisu o firmie zgłasza się na jego stronie dyskusji i podaje, co Cię z nią łączy. Gdy wpisu nie ma, nie trzeba nic robić."
       }
     }
+  },
+  "positions": {
+    "title": "Pozycje",
+    "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Google.",
+    "empty": "Nie śledzisz jeszcze żadnej frazy",
+    "emptyHelp": "Zaproponujemy frazy z usług i miasta, zebranych pytań, Search Console i bazy DataForSEO. Zatwierdzasz listę, a pierwszy odczyt zaczyna się od razu.",
+    "propose": "Zaproponuj frazy",
+    "proposing": "Szukamy fraz…",
+    "readToday": "Odczytane dzisiaj: {count, number} z {all, number}.",
+    "single": "Przedział pochodzi z jednego odczytu, a miejsca wahają się z dnia na dzień. Wartość frazy da {days, number} dni z odczytem; o zmianie powiemy dopiero, gdy utrzyma się przez kolejne {days, number} dni.",
+    "phrase": "Fraza",
+    "place": "Miejsce w Google",
+    "stop": "Przestań śledzić",
+    "core": "lista punktu zero",
+    "country": "cały kraj",
+    "inPack": "Firma jest w wynikach z mapą.",
+    "notYet": "Jeszcze nieodczytane.",
+    "collected": "Zbieramy: {count, number} z {of, number} dni.",
+    "gap": "{when}: brak odczytu, {reason}.",
+    "gapDepth": "{when}: brak odczytu, {reason}. Odczytane miejsca: {depth, number}.",
+    "stopAsk": "Przestać śledzić frazę „{phrase}”?",
+    "stopBody": "Zebrane odczyty zostają. Nowych nie będzie, dopóki nie dodasz jej znowu.",
+    "stopYes": "Przestań śledzić",
+    "purposes": {
+      "offer": "oferta",
+      "advice": "porada"
+    },
+    "groups": {
+      "offer": "Oferta",
+      "advice": "Porady"
+    },
+    "groupsAbout": {
+      "offer": "Tak szukają ludzie, którzy chcą kupić.",
+      "advice": "Tak szukają ludzie, którzy chcą się czegoś dowiedzieć."
+    },
+    "moveTo": {
+      "offer": "Do oferty",
+      "advice": "Do porad"
+    },
+    "origins": {
+      "suggested": "podpowiedź Google",
+      "idea": "zebrane przy pytaniach",
+      "made": "z usług i miasta",
+      "search_console": "Search Console",
+      "ranked": "baza DataForSEO"
+    },
+    "choose": {
+      "title": "Wybierz frazy do śledzenia",
+      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jeden płatny odczyt dziennie.",
+      "later": "Fraza dodana teraz zaczyna własną historię od pierwszego odczytu.",
+      "partial": "Baza DataForSEO nie odpowiedziała, więc na liście brakuje fraz z tego źródła. Możesz wybrać z pozostałych albo spróbować później.",
+      "more": "Poza listą, mniej ważne: {count, number}.",
+      "none": "Nie ma więcej fraz do wyboru",
+      "noneHelp": "Zbierz pytania albo połącz Search Console, a potem poszukaj fraz jeszcze raz.",
+      "back": "Wróć do pozycji",
+      "noneHere": "Nic tu nie ma.",
+      "count": "Wybrane: {count, number}. Możesz dodać najwyżej {left, number}.",
+      "yes": "Śledź wybrane frazy",
+      "done": "Zapisane. Pierwszy odczyt zaraz się zacznie."
+    },
+    "add": {
+      "title": "Dodaj frazę",
+      "about": "Zaczyna własną historię od pierwszego odczytu.",
+      "label": "Fraza do dodania",
+      "pick": "Wybierz frazę",
+      "yes": "Dodaj",
+      "done": "Śledzimy: {phrase}"
+    },
+    "sheet": {
+      "of": "śledzone frazy: {count, number}",
+      "place": "{rank, number}. miejsce"
+    },
+    "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach"
   }
 }

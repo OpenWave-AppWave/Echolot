@@ -1,18 +1,8 @@
 import { evened } from "@/lib/text";
+import { questionKey, stems } from "@/lib/phrases";
 
 /** The longest question the app for people takes; one for the set is shorter. */
 export const LONGEST_IN_BANK = 2000;
-
-const flat = (text: string) => evened(text).toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
-const ENDINGS = /(?<=.{4})(?:owi|ami|ach|ego|emu|ymi|imi|ych|ich|ow|om|em|ej|ym|im|ie|en|er|s)$|(?<=.{3})[aeiouy]$/;
-/** A word without its endings: "naprawa" and "naprawy" are one. They are taken off until none is left, so "Krakowa" and "Kraków" end the same. */
-function stem(word: string): string {
-  const shorter = /\d/.test(word) ? word : word.replace(ENDINGS, "");
-  return shorter === word ? word : stem(shorter);
-}
-const stems = (text: string) => (flat(text).match(/[\p{L}\p{N}]+/gu) ?? []).map(stem);
-/** Two questions with one key ask the same: the order of words, their endings and the signs between them do not count. */
-export const questionKey = (question: string) => stems(question).sort().join(" ");
 
 /** Whether a reworded question is still about what it was: at least half of the words of the old one are in the new one. */
 export function stillAsks(before: string, after: string): boolean {
@@ -35,33 +25,4 @@ export function pastedQuestions(text: string): { questions: string[]; refused: {
     else questions.set(questionKey(line), line);
   }
   return { questions: [...questions.values()], refused };
-}
-
-/**
- * Whether a text names one of these: `sure`, or `maybe` when the name is one word that may also be a common one, as "Studio" at
- * the start of a sentence. Endings of declension do not hide a name.
- */
-export function names(text: string, brands: string[]): "sure" | "maybe" | null {
-  let found: "maybe" | null = null;
-  for (const brand of brands) {
-    const parts = (evened(brand).match(/[\p{L}\p{N}]+/gu) ?? []).map(flat);
-    if (!parts.length) continue;
-    // "Meble, Kraków" is a service and a city, not the firm "Meble Kraków": a name goes over no sign it does not have.
-    const words = evened(text).match(/[,;:?!()]/.test(brand) ? /[\p{L}\p{N}]+/gu : /[\p{L}\p{N}]+|[,;:?!()]/gu) ?? [];
-    const bare = words.map(flat);
-    for (let at = 0; at + parts.length <= words.length; at++) {
-      if (!parts.every((part, i) => sameWord(bare[at + i], part))) continue;
-      const capital = /\p{Lu}/u.test(words[at]);
-      if (parts.length > 1 || (capital && at > 0) || !/^\p{Lu}?\p{Ll}+$/u.test(evened(brand))) return "sure";
-      found = "maybe";
-    }
-  }
-  return found;
-}
-function sameWord(word: string, name: string): boolean {
-  if (word === name) return true;
-  if (name.length < 4) return name.length === 3 && word.length === 3 && /[aeiouy]$/.test(name) && /[aeiouy]$/.test(word) && word.startsWith(name.slice(0, 2));
-  // "Dworek" is "Dworku" with an ending.
-  const forms = [/[aeiouy]$/.test(name) ? name.slice(0, -1) : name, ...(/[^aeiouy]e[kc]$/.test(name) ? [name.slice(0, -2) + name.at(-1)] : [])];
-  return word.length <= name.length + 4 && forms.some((form) => word.startsWith(form));
 }

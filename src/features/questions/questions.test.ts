@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isPersonal, names, pastedQuestions, questionKey, stillAsks } from "./bank";
+import { isQuestion, names, questionKey } from "@/lib/phrases";
+import { isPersonal, pastedQuestions, stillAsks } from "./bank";
 import { type Candidate, compose } from "./compose";
 import { demandOf } from "@/platform/db/question-kinds";
 import { basePhrases, current, demandFor, mainPhrases, phrasesToAsk } from "./demand";
 import { fromPatterns } from "./patterns";
 import { brokenRules, type Firm, type SetQuestion } from "./rules";
 import { type Material, wordedCandidates } from "./wording";
-import { asksPrice, isQuestion, subjectOf } from "./words";
+import { asksPrice, subjectOf } from "./words";
 
 const FIRM: Firm = { brands: ["Serwis Kowalski", "Kowalski"], services: ["naprawa ekspresu", "przegląd ekspresu"], competitors: ["Rywal"], language: "pl" };
 const made = ({ brands, ...firm }: Firm = FIRM, city: string | null = "Kraków"): Candidate[] => fromPatterns({ ...firm, brand: brands[0], city }).map((one) => ({ ...one, source: "profile", sourceText: one.service ?? brands[0] }));

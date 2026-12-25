@@ -1,5 +1,6 @@
 import { evened } from "@/lib/text";
-import { isPersonal, names, questionKey } from "./bank";
+import { names, questionKey } from "@/lib/phrases";
+import { isPersonal } from "./bank";
 import { type Basket, BASKETS, code } from "@/platform/db/question-kinds";
 import { asksPrice } from "./words";
 

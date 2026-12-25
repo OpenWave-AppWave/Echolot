@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { accountEvent, BUSINESS_TYPES, RUN_EVENT_TYPES, RUN_KINDS, SOURCE_KINDS } from "@/platform/db/schema";
 import { KNOWN_CODES, meaningOf } from "@/platform/providers/dataforseo/codes";
 import { TRAFFIC_FIGURES } from "@/features/google/metrics";
+import { POSITION_FIGURES } from "@/features/search/metrics";
 import { METRICS } from "@/lib/metrics";
 import en from "../../messages/en.json";
 import pl from "../../messages/pl.json";
@@ -46,6 +47,11 @@ it("[M.1] every figure of the traffic tab is registered", () => {
   const screens = ["traffic", "before"].map((file) => readFileSync(`src/features/google/ui/${file}.tsx`, "utf8")).join("");
   // Every figure that is drawn says which one it is, so that it can be asked what it means.
   expect(screens.match(/<Count /g)!.length).toBe(screens.match(/<Count metric="/g)!.length);
+});
+
+it("[M.1] every figure of the Google tab is registered, and every reason of a gap is said in words", () => {
+  for (const name of POSITION_FIGURES) expect(METRICS).toHaveProperty(name);
+  for (const code of ["cut_short", "partial", "empty", "not_understood", "not_in_time", "no_phrases", "wrong_place"]) expect(en.runs.reasons).toHaveProperty(code);
 });
 
 it("[M.3] every unit and source a figure can have is said in words", () => {

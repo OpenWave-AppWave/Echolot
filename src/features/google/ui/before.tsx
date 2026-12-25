@@ -1,7 +1,7 @@
 import { FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { withoutQueryValues } from "@/platform/db/client";
-import { addDays, dayIn } from "../days";
+import { addDays, dayIn } from "@/lib/days";
 import type { TrafficFigure } from "../metrics";
 import { analyticsTraffic, searchTraffic, sourceOf, windowOf } from "../traffic";
 import { Count, dayText, figureHref, FIGURES, words } from "./figures";

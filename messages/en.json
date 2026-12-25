@@ -33,7 +33,8 @@
       "test": "test run",
       "questions": "collecting questions",
       "analysis": "reading of answers",
-      "google": "data from Google"
+      "google": "data from Google",
+      "positions": "positions in Google"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -84,7 +85,8 @@
       "score_run": "Score and task list",
       "read_search": "Reading Search Console",
       "read_analytics": "Reading Google Analytics",
-      "read_index": "Checking pages in Google’s index"
+      "read_index": "Checking pages in Google’s index",
+      "read_positions": "Reading positions in Google"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -195,7 +197,12 @@
       "google_api_off": "the Search Console API or the Google Analytics Admin API is not turned on in the Google Cloud project",
       "key_file_invalid": "this is not the JSON key file of a service account",
       "google_way_removed": "the Google key or client was removed from the app",
-      "property_changed": "the property was changed while it was being read"
+      "property_changed": "the property was changed while it was being read",
+      "cut_short": "the answer ended before place 20",
+      "partial": "the answer was not complete",
+      "not_in_time": "the result did not come before the day ended",
+      "no_phrases": "there are no phrases to follow",
+      "already_read": "today's phrases were already asked for"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -349,6 +356,7 @@
       "questions": "Questions",
       "answers": "Answers",
       "ai": "What AI says",
+      "google": "Google",
       "traffic": "Traffic and bots",
       "outOfIndex": "not in Google’s index"
     },
@@ -870,7 +878,12 @@
     "google_no_client": "The OAuth client is not there any more. Reload the page.",
     "google_test_unconnected": "Connect the Google Analytics property first.",
     "google_enquiry_number": "Type a whole number, at most 1,000,000, or leave the field empty.",
-    "link_closed": "This link or source changed in the meantime."
+    "link_closed": "This link or source changed in the meantime.",
+    "place_unknown": "The place to search from could not be found. Check the country and the city in the profile of the firm, then try again.",
+    "phrases_changed": "The list of phrases has changed in the meantime. Reload the page and choose again.",
+    "too_many_phrases": "At most 200 phrases can be followed. Leave some of them out.",
+    "no_phrases_chosen": "Choose at least one phrase.",
+    "phrase_is_core": "This phrase cannot be stopped: it is on the list that point zero stands on."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1166,6 +1179,14 @@
     "enquiries_named": {
       "name": "Customers who named an AI assistant",
       "what": "How many customers of a month named an assistant when asked how they heard of the firm."
+    },
+    "phrases_read": {
+      "name": "Phrases read today",
+      "what": "How many of the followed phrases have a reading from Google today. A phrase without one is a gap; it does not mean that the website is missing from the results."
+    },
+    "phrase_position": {
+      "name": "Place in Google",
+      "what": "The best place of the website among the ordinary Google results on a phone, for one phrase and one location, at the last reading. Up to 20 places are read; where Google gives fewer, the number read is said. The range is shown, and an average position is never counted."
     }
   },
   "tools": {
@@ -3485,7 +3506,8 @@
       "stars": "stars, out of 5",
       "share": "a share: how many of how many",
       "points": "points",
-      "kilobytes": "kilobytes"
+      "kilobytes": "kilobytes",
+      "place": "a place in the results, 1 to 20"
     },
     "of": "Counted from",
     "measured": "Measured",
@@ -4122,5 +4144,78 @@
         "what": "Corrections to an entry about the firm are proposed on its talk page, with your connection to the firm stated. There is nothing to do when there is no entry."
       }
     }
+  },
+  "positions": {
+    "title": "Positions",
+    "about": "Once a day we check the first 20 places in Google on a phone.",
+    "empty": "No phrase is followed yet",
+    "emptyHelp": "We propose phrases from the services and the city, the collected questions, Search Console and the DataForSEO database. You approve the list and the first reading starts at once.",
+    "propose": "Propose phrases",
+    "proposing": "Looking for phrases…",
+    "readToday": "Read today: {count, number} of {all, number}.",
+    "single": "A range comes from one reading, and places move from day to day. {days, number} days with a reading give a phrase its value; a change is spoken of only once it holds for {days, number} more days.",
+    "phrase": "Phrase",
+    "place": "Place in Google",
+    "stop": "Stop following",
+    "core": "point zero list",
+    "country": "whole country",
+    "inPack": "The firm is in the results with the map.",
+    "notYet": "Not read yet.",
+    "collected": "Collecting: {count, number} of {of, number} days.",
+    "gap": "{when}: no reading, {reason}.",
+    "gapDepth": "{when}: no reading, {reason}. Places read: {depth, number}.",
+    "stopAsk": "Stop following “{phrase}”?",
+    "stopBody": "The readings so far stay. There will be no new ones until you add it again.",
+    "stopYes": "Stop following",
+    "purposes": {
+      "offer": "offer",
+      "advice": "advice"
+    },
+    "groups": {
+      "offer": "Offer",
+      "advice": "Advice"
+    },
+    "groupsAbout": {
+      "offer": "This is how people search who want to buy.",
+      "advice": "This is how people search who want to find something out."
+    },
+    "moveTo": {
+      "offer": "To offer",
+      "advice": "To advice"
+    },
+    "origins": {
+      "suggested": "Google suggestion",
+      "idea": "collected with the questions",
+      "made": "from the services and the city",
+      "search_console": "Search Console",
+      "ranked": "DataForSEO database"
+    },
+    "choose": {
+      "title": "Choose the phrases to follow",
+      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid reading a day.",
+      "later": "A phrase added now starts its own history with its first reading.",
+      "partial": "The DataForSEO database did not answer, so phrases from that source are missing here. You can choose from the others or try again later.",
+      "more": "Not listed, less important: {count, number}.",
+      "none": "There are no more phrases to choose from",
+      "noneHelp": "Collect questions or connect Search Console, then look for phrases again.",
+      "back": "Back to positions",
+      "noneHere": "Nothing here.",
+      "count": "Chosen: {count, number}. You can add at most {left, number}.",
+      "yes": "Follow the chosen phrases",
+      "done": "Saved. The first reading starts in a moment."
+    },
+    "add": {
+      "title": "Add a phrase",
+      "about": "It starts its own history with its first reading.",
+      "label": "Phrase to add",
+      "pick": "Choose a phrase",
+      "yes": "Add",
+      "done": "Following: {phrase}"
+    },
+    "sheet": {
+      "of": "followed phrases: {count, number}",
+      "place": "place {rank, number}"
+    },
+    "notInFirst": "not in the first {depth, number} places"
   }
 }

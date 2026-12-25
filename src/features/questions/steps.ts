@@ -1,4 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
+import { serviceOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
 import { phrase, question, questionSet, site, topic } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf, readSerp } from "@/platform/providers/dataforseo";
@@ -12,7 +13,7 @@ import { type FirmNow, firmNow } from "./firm";
 import { lockSets, nextVersion } from "./locks";
 import { fromPatterns } from "./patterns";
 import { LONGEST } from "./rules";
-import { addTopics, keepPhrases, linkPhrase, type Place, phrasesOf, serviceOf } from "./topics";
+import { addTopics, keepPhrases, linkPhrase, type Place, phrasesOf } from "./topics";
 import { type Material, wordedCandidates, wordingQuestion } from "./wording";
 
 /** Services a customer's words are read for, the most important first. */

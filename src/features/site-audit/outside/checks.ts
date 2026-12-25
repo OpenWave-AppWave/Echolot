@@ -93,9 +93,6 @@ export function phraseCounts(places: Place[]) {
   return { chosen: places.length, read: count(({ got }) => !!got), ten: count(({ isTen }) => isTen), hit: count(({ isHit }) => isHit), mayHit: count(({ got, isHit, onMap }) => !got || (!isHit && onMap === null)), mayTen: count(({ got, isTen, onMap }) => !got || (!isTen && onMap === null)) };
 }
 
-type Range = "1-3" | "4-10" | "11-20" | "beyond";
-export const rangeOf = (rank: number | null): Range => (rank === null || rank > 20 ? "beyond" : rank <= 3 ? "1-3" : rank <= 10 ? "4-10" : "11-20");
-
 /** Rankings, directories and marketplaces are one thing for a firm: none of them is a page it could put up as its offer. */
 const GROUP: Record<ResultKind, ResultKind> = { offer: "offer", pricing: "pricing", article: "article", list: "list", marketplace: "list", reviews: "reviews", forum: "forum", social: "social" };
 /** Which kinds of own pages answer a first ten made of such pages. */

@@ -6,7 +6,7 @@ import { indexState, isAlert } from "@/platform/db/inspections";
 import { analyticsRow, connectionTest, googleSource, searchRow, site as siteTable, siteSource } from "@/platform/db/schema";
 import { startFakeGoogle } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
-import { addDays, dayIn } from "./days";
+import { addDays, dayIn } from "@/lib/days";
 import { enquiryMonths, monthsToType, saveEnquiries } from "./enquiries";
 import { analyticsTraffic, enquiriesIn, isBrandQuery, isPriceQuery, searchTraffic, sourceOf } from "./traffic";
 import { checkVisits, lastTest, skipVisitTest, startVisitTest } from "./visit-test";

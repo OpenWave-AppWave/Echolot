@@ -4,7 +4,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { analyticsRow, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -28,6 +28,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["sources", siteSource, eq(siteSource.siteId, id)],
     ["topics", topic, eq(topic.siteId, id)],
     ["phrases", phrase, eq(phrase.siteId, id)],
+    ["followedPhrases", followedPhrase, eq(followedPhrase.siteId, id)],
+    ["positionReadings", positionReading, eq(positionReading.siteId, id)],
     ["questionSets", questionSet, eq(questionSet.siteId, id)],
     ["questions", question, inArray(question.questionSetId, sets)],
     ["plannedRuns", runPlan, eq(runPlan.siteId, id)],

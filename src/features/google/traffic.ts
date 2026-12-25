@@ -4,7 +4,7 @@ import { db } from "@/platform/db/client";
 import { analyticsRow, connectionTest, type GoogleKind, searchRow, site } from "@/platform/db/schema";
 import { isHeld, stateOf } from "./access";
 import { isAiSource } from "./analytics";
-import { addDays, addMonths } from "./days";
+import { addDays, addMonths } from "@/lib/days";
 import { AI_SINCE } from "./search";
 
 // What the screens show of what was read. A figure that Google gave nothing for is null, which reads "no data"; a zero is

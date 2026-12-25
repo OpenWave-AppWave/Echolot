@@ -313,6 +313,30 @@ those. Each source counts its own days. It was read apart from the run and chang
 A person confirms each one and the day is kept. The app cannot see whether it changed since, and the report lists every
 setting that nobody confirmed.
 
+## Positions in Google
+
+**Phrases.** Echolot proposes phrases from the services and the city, the phrases collected for the questions, Search
+Console and the provider's database of rankings; a person approves them on one screen. The first 100 are marked, and 200
+can be followed. The name of the firm is left out, and phrases that differ only by Polish letters are one. The list approved
+before point zero does not change after it. A phrase added later starts its own history, and so does every phrase when the
+city changes.
+
+**The daily reading.** Each phrase is read once a day through DataForSEO: Google on a phone, in the firm's city and
+language, down to the 20th place. What counts is the best place of the website among the ordinary results, on a subdomain
+too, and its page is kept. A firm that is only in the box with the map has no place among the results; the screen says that it
+is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) with the day it was read. An average
+position is never counted.
+
+**A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places. When Google has fewer results than that and all of them were
+read, the screen says how many places were looked through.
+Google often gives fewer on its two pages: when both were read and the second held results, the screen says how far the
+website was looked for ("not in the first 14 places") and no more. An answer that failed, was cut short or came from another
+place is asked for once more in the same run, and is then a gap with its reason. A result that did not come before the day
+ended is a gap as well. Another run of the same day does not ask for that phrase again.
+
+A position changes no point of the score. One reading proves no change: places move from day to day, so the screen counts
+the days that were read, up to seven.
+
 ## What the result does not say
 
 A score compares a site with itself over time, not with other sites. A change in answers after a change on the site is

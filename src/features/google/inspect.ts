@@ -3,7 +3,7 @@ import { db } from "@/platform/db/client";
 import { page, pageInspection, site } from "@/platform/db/schema";
 import { inspectUrl, listSitemaps } from "@/platform/providers/google";
 import { type StepDefinition, StepError } from "@/platform/runs/steps";
-import { dayIn } from "./days";
+import { dayIn } from "@/lib/days";
 import { scopeOf } from "./scope";
 import { beginRead, clean, keep, note, refused, stillReads, tokenFor, unitSource } from "./source";
 

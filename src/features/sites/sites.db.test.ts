@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -37,7 +37,7 @@ async function fullSite(host: string) {
   const { id: siteId } = await newSite(host);
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
   const [first] = await db.insert(question).values(await asked(siteId, set.id, 1, "Which firm is good?")).returning();
-  await db.insert(phrase).values({ siteId, text: "firm", country: "US", language: "en", origin: "made" });
+  const [searched] = await db.insert(phrase).values({ siteId, text: "firm", country: "US", language: "en", origin: "made" }).returning();
   const [address] = await db.insert(page).values({ siteId, address: "/" }).returning();
   const [rival] = await db.insert(firm).values({ siteId, name: "Rival", host: "rival.example", reason: "seen" }).returning();
   const started = await startRun(boss, { siteId, kind: "trial" });
@@ -47,6 +47,8 @@ async function fullSite(host: string) {
   const [given] = await db.insert(answer).values({ siteId, runId: started.runId, questionId: first.id, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "This one.", language: "en", answeredAt: new Date() }).returning();
   await db.insert(answerSource).values({ answerId: given.id, position: 1, url: "https://rival.example/", host: "rival.example", cited: true });
   const by = await newMember();
+  const [follows] = await db.insert(followedPhrase).values({ phraseId: searched.id, siteId, purpose: "offer", locationCode: 2840, core: true, onMaps: true, addedBy: by }).returning();
+  await db.insert(positionReading).values({ followedId: follows.id, siteId, surface: "google", day: "2026-12-20", rank: 3, url: `https://${host}/` });
   const version = { model: "example/m", promptVersion: 1 };
   const [read] = await db.insert(answerReading).values({ siteId, answerId: given.id, runId: started.runId, ...version, madeWith: "x", treatment: "described", quote: "This one." }).returning();
   await db.insert(answerStatement).values({ readingId: read.id, position: 1, type: "phone", quote: "This one.", value: "1", verdict: "invented" });

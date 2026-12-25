@@ -3,7 +3,7 @@
  * keeps the two lists equal.
  * `source`: where it is counted from. `rhythm`: how often it can be new. `minimum`: what it needs before it says anything.
  */
-type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "analytics" | "customers"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
+type Metric = { unit: "usd" | "count" | "stars" | "share" | "points" | "kilobytes" | "place"; source: "provider" | "website" | "google" | "people" | "answers" | "database" | "stages" | "search_console" | "analytics" | "customers"; rhythm: "call" | "day" | "month" | "reading" | "cycle" | "change"; minimum?: number };
 export const METRICS = {
   // The traffic of the site's own pages in 28 days, read from the owner's Search Console and Analytics.
   google_impressions: { unit: "count", source: "search_console", rhythm: "day" },
@@ -107,6 +107,10 @@ export const METRICS = {
   page_found: { unit: "count", source: "answers", rhythm: "cycle" },
   /** Of one page: phrases that were read and show it among the results. */
   page_in_google: { unit: "share", source: "google", rhythm: "cycle" },
+  /** Of the phrases that are followed: those read today. */
+  phrases_read: { unit: "share", source: "google", rhythm: "day" },
+  /** Of one phrase, among the ordinary results on a phone, down to the 20th. It is never made into an average. */
+  phrase_position: { unit: "place", source: "google", rhythm: "day" },
   answers_vacant: { unit: "share", source: "answers", rhythm: "cycle", minimum: 3 },
   /** Highest minus lowest share among the repetitions of point zero. */
   answers_noise: { unit: "points", source: "answers", rhythm: "cycle", minimum: 3 },

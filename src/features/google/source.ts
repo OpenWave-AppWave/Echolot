@@ -5,7 +5,7 @@ import { analyticsRow, connectionTest, type GoogleKind, type GoogleSync, googleS
 import { GoogleError, type Answer, WATCH_MS } from "@/platform/providers/google";
 import { type StepContext, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { tokenOf } from "./access";
-import { addDays, addMonths } from "./days";
+import { addDays, addMonths } from "@/lib/days";
 import { nextMorning, planRead } from "./plan";
 
 // What the three readings share: which property is read, with which token, what is kept and what a refusal means.

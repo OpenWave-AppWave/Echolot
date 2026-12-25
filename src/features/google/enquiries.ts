@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/platform/db/client";
 import { enquiryCount, site } from "@/platform/db/schema";
-import { addMonths, dayIn } from "./days";
+import { addMonths, dayIn } from "@/lib/days";
 import { enquiriesIn } from "./traffic";
 
 // Two figures of one month, side by side and never added: one person can be in both.

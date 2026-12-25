@@ -29,5 +29,9 @@ export function demandOf(months: Month[]): { median: number; months: number; odd
 /** How often people search for the phrase a question was made of, as it was when the set was made. */
 export type Demand = { phrase: string; median: number; /** Of how many months, at most 12. */ months: number; odd: Month[]; country: string; at: string };
 
-/** Where a phrase was taken from. `made`: this app put it together of a service, so by itself it proves nothing about people. */
-export const PHRASE_ORIGINS = ["suggested", "idea", "made"] as const;
+/**
+ * Where a phrase was taken from. `made`: this app put it together of a service, so by itself it proves nothing about people.
+ * `search_console`: Google showed the website for it. `ranked`: the provider's database saw the website in its results.
+ */
+export const PHRASE_ORIGINS = ["suggested", "idea", "made", "search_console", "ranked"] as const;
+export type PhraseOrigin = (typeof PHRASE_ORIGINS)[number];

@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { isQuestion, questionKey } from "@/lib/phrases";
 import { db, type Tx } from "@/platform/db/client";
 import { phrase, topic } from "@/platform/db/schema";
 import type { QuestionSource } from "@/platform/db/question-kinds";
-import { LONGEST_IN_BANK, questionKey } from "./bank";
+import { LONGEST_IN_BANK } from "./bank";
 import type { KnownPhrase } from "./demand-reads";
-import { isQuestion, subjectOf } from "./words";
+import { subjectOf } from "./words";
 
 /** Of one length, however long the question. */
 const keyOf = (question: string) => createHash("sha256").update(questionKey(question)).digest("base64url");
@@ -31,12 +32,6 @@ export type Place = { country: string; language: string };
 export const phrasesOf = (siteId: string, { country, language }: Place, on: Pick<Tx, "select"> = db) =>
   on.select().from(phrase).where(and(eq(phrase.siteId, siteId), eq(phrase.country, country), eq(phrase.language, language))).orderBy(asc(phrase.text));
 
-/** The service a phrase is about: the one with all of its words in the phrase, the longest first. */
-export function serviceOf(text: string, services: string[]): string | null {
-  const words = new Set(questionKey(text).split(" "));
-  return services.toSorted((a, b) => b.length - a.length).find((one) => questionKey(one) && questionKey(one).split(" ").every((word) => words.has(word))) ?? null;
-}
-
 type NewPhrase = Partial<KnownPhrase> & { text: string; service: string | null; origin: (typeof phrase.$inferSelect)["origin"] };
 /** Keeps phrases with what is known about them; one that is a question already goes to the bank in the words people used. */
 export async function keepPhrases(tx: Tx, siteId: string, { country, language }: Place, found: NewPhrase[], callId: string | null) {
@@ -50,7 +45,7 @@ export async function keepPhrases(tx: Tx, siteId: string, { country, language }:
     const values = { ...known, ...(known.months && { readAt: new Date() }), callId, service, ...(topicId && { topicId }) };
     // A suggestion says only that people type it: what is known about its demand stays.
     await tx.insert(phrase).values({ siteId, country, language, text, origin, ...values })
-      .onConflictDoUpdate({ target: [phrase.siteId, phrase.country, phrase.language, phrase.text], set: origin === "suggested" ? { origin, service, ...(topicId && { topicId }) } : { ...values, ...(origin === "idea" && { origin: sql`case ${phrase.origin} when 'suggested' then 'suggested' else 'idea' end` }) } });
+      .onConflictDoUpdate({ target: [phrase.siteId, phrase.country, phrase.language, phrase.text], set: origin === "suggested" ? { origin, service, ...(topicId && { topicId }) } : { ...values, ...(origin === "idea" && { origin: sql`case ${phrase.origin} when 'made' then 'idea' else ${phrase.origin} end` }) } });
   }
 }
 
