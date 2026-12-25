@@ -1,6 +1,6 @@
 import { type IncomingHttpHeaders, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { createGunzip, gzipSync } from "node:zlib";
+import { createGunzip, gunzipSync, gzipSync } from "node:zlib";
 
 // How a provider's client talks to its own fixed host. Nothing else may use it (guards.test.ts): an address a person typed
 // goes through the network guard.
@@ -18,6 +18,13 @@ export class TransportError extends Error {
 /** Bytes as they come and as they unpack. */
 export type Limits = { received: number; unpacked: number };
 export type Received = { httpStatus: number; headers: IncomingHttpHeaders; json: unknown; bytes: number; packed: Buffer };
+/** An answer with its status, packed to be kept. `secret`, sent in the address, is left out where a page of an error repeats it. */
+export function withStatus({ httpStatus, packed }: Pick<Received, "httpStatus" | "packed">, secret?: string) {
+  let body = gunzipSync(packed).toString("utf8");
+  if (secret) for (const said of [secret, encodeURIComponent(secret)]) body = body.replaceAll(said, "[key]");
+  const text = Buffer.from(JSON.stringify({ status: httpStatus, body }));
+  return { packed: gzipSync(text), bytes: text.length };
+}
 type Options = { method?: "GET" | "POST"; authorization?: string; body?: unknown; /** Instead of `body`: sent as a web form. */ form?: URLSearchParams; timeoutMs: number; limits: Limits };
 
 /**

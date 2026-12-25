@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
 import { rawResponse } from "./provider-schema";
 import { page, site } from "./site-schema";
@@ -26,6 +26,10 @@ export const bingSource = pgTable(
     quotaDay: integer("quota_day"),
     quotaMonth: integer("quota_month"),
     quotaReadAt: instant("quota_read_at"),
+    /** Since when Bing is told about changed pages. Null: it is not. */
+    submitSince: instant("submit_since"),
+    /** When the list of submitted sitemaps was read. Null: never, which is not the same as none. */
+    feedsReadAt: instant("feeds_read_at"),
   },
   (table) => [check("bing_source_key_check", sql`(${table.sealedKey} is null) = (${table.confirmedAt} is null)`)],
 );
@@ -82,4 +86,82 @@ export const bingPage = pgTable(
     rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
   },
   (table) => [primaryKey({ columns: [table.pageId, table.day] }), index("bing_page_site_idx").on(table.siteId, table.day)],
+);
+
+/** A sitemap submitted in Bing, as the last reading gave it. */
+export const bingFeed = pgTable(
+  "bing_feed",
+  {
+    siteId: siteId(),
+    url: text("url").notNull(),
+    /** Bing's own word. */
+    status: text("status"),
+    submitted: instant("submitted"),
+    /** Null: it never came for it. */
+    lastCrawl: instant("last_crawl"),
+    urls: integer("urls"),
+  },
+  (table) => [uniqueIndex("bing_feed_once").on(table.siteId, sql`md5(${table.url})`)],
+);
+
+/** How a site tells IndexNow about its changed addresses. */
+export const indexNow = pgTable("indexnow", {
+  siteId: siteId().primaryKey(),
+  /** No secret: it stands in a file on the website for anybody to read. */
+  key: text("key").notNull(),
+  /** Null: nothing is sent. Changes from before are not told. */
+  enabledAt: instant("enabled_at"),
+  /** When somebody asked last for every address of the sitemap to be told. From before `enabledAt` it asks for nothing any more. */
+  allAt: instant("all_at"),
+  checkedAt: instant("checked_at"),
+  /** Why nothing can be sent: what is wrong with the file, or a refusal of IndexNow. */
+  problem: text("problem"),
+  retryAt: instant("retry_at"),
+  /** The last whole reading of the sitemap since it was switched on. */
+  sitemapAt: instant("sitemap_at"),
+  /** That reading left a part of the sitemap out. */
+  sitemapPartly: boolean("sitemap_partly").default(false).notNull(),
+}, (table) => [check("indexnow_key_check", sql`${table.key} ~ '^[a-zA-Z0-9-]{8,128}$'`), check("indexnow_problem_check", sql`${table.problem} ~ '^\\w{1,40}$'`)]);
+
+/** The addresses of the website's sitemap, for noticing new ones. */
+export const sitemapAddress = pgTable(
+  "sitemap_address",
+  {
+    siteId: siteId(),
+    url: text("url").notNull(),
+    seenAt: instant("seen_at").notNull(),
+    /** It came after the first reading. */
+    isNew: boolean("is_new").notNull(),
+  },
+  (table) => [uniqueIndex("sitemap_address_once").on(table.siteId, sql`md5(${table.url})`)],
+);
+
+export const CHANNELS = ["bing", "indexnow"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** One address told to one search engine. A refused try is replaced by the next one of its channel; an accepted one stays. */
+export const changeSubmission = pgTable(
+  "change_submission",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    siteId: siteId(),
+    /** Null: an address of the sitemap that is not a page of ours. */
+    pageId: uuid("page_id").references(() => page.id, { onDelete: "cascade" }),
+    channel: text("channel", { enum: CHANNELS }).notNull(),
+    url: text("url").notNull(),
+    /** The moment of the newest change it told about: a later one is told again. */
+    covers: instant("covers").notNull(),
+    /** Taken by the search engine, which is not the same as indexed. */
+    accepted: boolean("accepted").notNull(),
+    code: text("code"),
+    /** What was answered, with its status. Null: nothing came. */
+    rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
+    /** The same for the whole batch. */
+    sentAt: instant("sent_at").notNull(),
+  },
+  (table) => [
+    index("change_submission_site_idx").on(table.siteId, table.channel, table.sentAt),
+    check("change_submission_channel_check", sql`${table.channel} in (${oneOf(CHANNELS)})`),
+    check("change_submission_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
+  ],
 );

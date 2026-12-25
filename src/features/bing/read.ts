@@ -2,37 +2,43 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { dayIn } from "@/lib/days";
 import { storable } from "@/lib/storable";
 import { db, type Tx } from "@/platform/db/client";
-import { bingCrawl, bingPage, bingRow, bingSource, page, rawResponse, site, siteSource } from "@/platform/db/schema";
-import { type Answer, BingError, crawlStats, submissionQuota, urlInfo, weeklyStats } from "@/platform/providers/bing";
+import { bingCrawl, bingFeed, bingPage, bingRow, bingSource, page, rawResponse, site, siteSource } from "@/platform/db/schema";
+import { type Answer, BingError, crawlStats, feeds, submissionQuota, urlInfo, weeklyStats } from "@/platform/providers/bing";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { keyOf, type Source } from "./access";
 
 // The daily reading of Bing Webmaster Tools. Everything is asked for anew: Bing completes its weeks late, and the same rows
-// written twice are one. The sitemaps submitted in Bing (GetFeeds) are not read yet.
+// written twice are one.
 
 /** The studied pages are 3 to 8. */
 const MOST_PAGES = 20;
 const WAIT_MS = 60 * 60_000;
 
-async function connected(siteId: string): Promise<Source | null> {
+export async function connected(siteId: string): Promise<Source | null> {
   const [found] = await db.select({ source: bingSource }).from(bingSource).innerJoin(siteSource, and(eq(siteSource.siteId, bingSource.siteId), eq(siteSource.kind, "bing"))).where(and(eq(bingSource.siteId, siteId), eq(siteSource.state, "connected")));
   return found?.source.sealedKey ? (found.source as Source) : null;
 }
 
-/** What a refusal means. A lost access marks this site alone; one page Bing says nothing of fails alone (`aside`). */
-async function refused(error: unknown, { siteId, sealedKey }: Source, aside: boolean): Promise<never> {
+/** Bing asked for time: nothing is asked of it until then. */
+export const holdBack = (siteId: string) => db.update(bingSource).set({ retryAt: new Date(Date.now() + WAIT_MS) }).where(eq(bingSource.siteId, siteId));
+/** A lost access marks this site alone. */
+export const markLost = ({ siteId, sealedKey }: Source, code: string) =>
+  db.transaction(async (tx) => {
+    // A key given meanwhile is not to blame for the old one.
+    const [now] = await tx.select({ sealedKey: bingSource.sealedKey }).from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
+    if (now?.sealedKey === sealedKey) await tx.update(siteSource).set({ state: "needs_attention", lastErrorCode: code }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"), eq(siteSource.state, "connected")));
+  });
+
+/** What a refusal means. One page Bing says nothing of fails alone (`aside`). */
+async function refused(error: unknown, source: Source, aside: boolean): Promise<never> {
   if (!(error instanceof BingError)) throw error;
   if (error.code === "too_many") {
-    await db.update(bingSource).set({ retryAt: new Date(Date.now() + WAIT_MS) }).where(eq(bingSource.siteId, siteId));
+    await holdBack(source.siteId);
     throw new StepError("later", "too_many");
   }
   if (["not_sent", "no_answer", "provider_error"].includes(error.code)) throw new StepError("retry", error.code);
   if (!error.auth || (aside && error.code === "bing_no_access")) throw new StepError("unit", error.code);
-  await db.transaction(async (tx) => {
-    // A key given meanwhile is not to blame for the old one.
-    const [now] = await tx.select({ sealedKey: bingSource.sealedKey }).from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
-    if (now?.sealedKey === sealedKey) await tx.update(siteSource).set({ state: "needs_attention", lastErrorCode: error.code }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"), eq(siteSource.state, "connected")));
-  });
+  await markLost(source, error.code);
   throw new StepError("final", error.code);
 }
 
@@ -41,7 +47,7 @@ async function stillReads(tx: Tx, { siteId, siteUrl, sealedKey }: Source) {
   const [now] = await tx.select().from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
   return now?.siteUrl === siteUrl && now.sealedKey === sealedKey;
 }
-async function keep(tx: Tx, { siteId, siteUrl }: Source, report: string, { packed, bytes }: Answer["raw"]) {
+export async function keep(tx: Tx, { siteId, siteUrl }: Source, report: string, { packed, bytes }: Answer["raw"]) {
   const [{ id }] = await tx.insert(rawResponse).values({ siteId, body: packed, bytes, about: { source: "bing", property: siteUrl, report } }).returning({ id: rawResponse.id });
   return id;
 }
@@ -83,6 +89,16 @@ async function readPage(source: Source, pageId: string) {
   });
 }
 
+/** How many addresses may still be submitted, now. */
+export async function readQuota(source: Source) {
+  const { day, month, raw } = await submissionQuota(keyOf(source), source.siteUrl);
+  const store = storing(source, async (tx) => {
+    await tx.update(bingSource).set({ quotaDay: day, quotaMonth: month, quotaReadAt: new Date() }).where(eq(bingSource.siteId, source.siteId));
+    await keep(tx, source, "quota", raw);
+  });
+  return { left: Math.min(day, month), store };
+}
+
 const PARTS: Record<string, (source: Source) => Promise<(tx: Tx) => Promise<void | "unusable">>> = {
   queries: (source) => readStats(source, "query"),
   pages: (source) => readStats(source, "page"),
@@ -93,11 +109,14 @@ const PARTS: Record<string, (source: Source) => Promise<(tx: Tx) => Promise<void
       await keep(tx, source, "crawl", raw);
     });
   },
-  quota: async (source) => {
-    const { day, month, raw } = await submissionQuota(keyOf(source), source.siteUrl);
+  quota: async (source) => (await readQuota(source)).store,
+  sitemaps: async (source) => {
+    const { rows, raw } = await feeds(keyOf(source), source.siteUrl);
     return storing(source, async (tx) => {
-      await tx.update(bingSource).set({ quotaDay: day, quotaMonth: month, quotaReadAt: new Date() }).where(eq(bingSource.siteId, source.siteId));
-      await keep(tx, source, "quota", raw);
+      await tx.delete(bingFeed).where(eq(bingFeed.siteId, source.siteId));
+      if (rows.length) await tx.insert(bingFeed).values(rows.map((row) => ({ ...row, url: storable("", row.url) as string, status: storable("", row.status) as string | null, siteId: source.siteId }))).onConflictDoNothing();
+      await tx.update(bingSource).set({ feedsReadAt: new Date() }).where(eq(bingSource.siteId, source.siteId));
+      await keep(tx, source, "sitemaps", raw);
     });
   },
 };

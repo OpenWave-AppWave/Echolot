@@ -35,7 +35,8 @@
       "analysis": "czytanie odpowiedzi",
       "google": "dane z Google",
       "positions": "pozycje w Google",
-      "bing": "dane z Bing"
+      "bing": "dane z Bing",
+      "submission": "zgłaszanie zmian wyszukiwarkom"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -91,7 +92,8 @@
       "read_positions": "Odczyt pozycji fraz w Google",
       "read_maps": "Odczyt pozycji fraz w Mapach Google",
       "join_topics": "Łączenie fraz z pytaniami",
-      "judge_positions": "Szukanie podstron, które walczą o jedną frazę"
+      "judge_positions": "Szukanie podstron, które walczą o jedną frazę",
+      "submit_changes": "Zgłaszanie zmienionych podstron wyszukiwarkom"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -212,7 +214,14 @@
       "already_read": "dziś już o te frazy pytaliśmy",
       "unsure_listing": "nie wiemy, czy wizytówka z naszym telefonem albo z adresem w domenie strony jest nasza",
       "bing_key_refused": "Bing odrzucił klucz",
-      "bing_no_access": "ten klucz nie może czytać tej strony w Bing"
+      "bing_no_access": "ten klucz nie może czytać tej strony w Bing",
+      "indexnow_file_missing": "plik nie otwiera się pod tym adresem",
+      "indexnow_file_moved": "adres pliku prowadzi pod inny adres",
+      "indexnow_file_wrong": "w pliku jest coś innego niż klucz",
+      "indexnow_key_pending": "IndexNow jeszcze sprawdza klucz",
+      "indexnow_key_refused": "IndexNow nie znalazł klucza w pliku",
+      "indexnow_urls_refused": "IndexNow twierdzi, że adresy nie należą do tej strony albo nie pasują do klucza",
+      "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -899,7 +908,15 @@
     "bing_site_missing": "Tej strony nie ma na koncie Bing, z którego jest klucz. Dodaj ją w Bing Webmaster Tools, na przykład przez import z Google Search Console, i spróbuj ponownie.",
     "bing_site_unverified": "Strona jest w Bing, ale nie jest jeszcze zweryfikowana. Zweryfikuj ją w Bing Webmaster Tools i spróbuj ponownie.",
     "bing_failed": "Bing nie odpowiada. Spróbuj jeszcze raz.",
-    "bing_other_address": "Echolot ma już dane z Bing dla innego adresu tej strony. Zmienić go może tylko administrator Echolot. Napisz do osoby, od której masz link."
+    "bing_other_address": "Echolot ma już dane z Bing dla innego adresu tej strony. Zmienić go może tylko administrator Echolot. Napisz do osoby, od której masz link.",
+    "indexnow_file": "Nie znaleźliśmy pliku z kluczem.",
+    "indexnow_alone": "Najpierw upewnij się, że nic innego nie zgłasza zmian do IndexNow, i zaznacz to pole.",
+    "indexnow_off": "IndexNow jest wyłączony. Odśwież stronę.",
+    "bing_not_connected": "Bing nie jest połączony. Najpierw go połącz.",
+    "indexnow_stopped": "IndexNow jest zatrzymany. Najpierw sprawdź plik.",
+    "indexnow_pause": "IndexNow poprosił o przerwę. Spróbuj później.",
+    "indexnow_once_a_day": "Wszystkie podstrony można zgłosić raz na 24 godziny.",
+    "bing_mismatch": "Bing ma tę stronę pod innym adresem niż ten, pod którym odpowiada. Dodaj w Bing właściwy adres i połącz ponownie."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1259,6 +1276,18 @@
     "phrase_clicks": {
       "name": "Kliknięcia z frazy",
       "what": "Kliknięcia z Google dokładnie z tej frazy w ciągu 28 dni, według Search Console, ze wszystkich lokalizacji i urządzeń. Nie liczymy ich z miejsca w wynikach."
+    },
+    "bing_sitemap_addresses": {
+      "name": "Adresy w mapie strony w Bing",
+      "what": "Ile adresów Bing naliczył w jednej zgłoszonej tam mapie strony. Nie mówi, ile z nich ma w indeksie."
+    },
+    "bing_submission_quota": {
+      "name": "Ile adresów Bing jeszcze przyjmie",
+      "what": "Ile adresów można jeszcze zgłosić do Bing dzisiaj i w tym miesiącu, według Bing w podanej chwili. Limit ustala Bing."
+    },
+    "addresses_waiting": {
+      "name": "Adresy czekające na wysłanie",
+      "what": "Zmienione podstrony i nowe adresy z mapy strony, których ta wyszukiwarka jeszcze nie przyjęła. Dla Bing liczą się tylko podstrony z ofertą i cennikiem. Adres liczy się raz, bez względu na liczbę zmian."
     }
   },
   "tools": {
@@ -4007,7 +4036,7 @@
   },
   "bing": {
     "title": "Bing Webmaster Tools",
-    "about": "Opcjonalnie, tylko odczyt. Część asystentów szuka przez Bing.",
+    "about": "Opcjonalnie. Część asystentów szuka przez Bing.",
     "unknown": "Bing nie jest połączony: nie wiadomo, na jakie zapytania pokazuje stronę ani czy zna jej podstrony.",
     "gone": "Bing nie jest połączony, więc nowych danych nie czytamy.",
     "stopped": "Powód: {reason}. Echolot nic teraz nie czyta z Bing. Wklej nowy klucz.",
@@ -4021,7 +4050,7 @@
     "askAdmin": "Klucz może wkleić tylko administrator. Poproś go o to albo o link dla właściciela strony.",
     "steps": "W <link>Bing Webmaster Tools</link> otwórz Ustawienia, Dostęp do interfejsu API i skopiuj klucz. Klucz otwiera wszystkie strony tego konta, a Echolot czyta tylko tę jedną.",
     "import": "Strony nie ma jeszcze w Bing? Import z Google Search Console zajmuje tam minutę.",
-    "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko do odczytu danych tej strony.",
+    "owner": "Jeśli masz tę stronę także w Bing, wklej klucz swojego konta. Zapiszemy go w postaci zaszyfrowanej i użyjemy tylko dla tej strony: do odczytu jej danych, a jeśli włączy to administrator Echolot, także do zgłaszania w Bing jej zmienionych podstron.",
     "key": "Klucz API z Bing",
     "keyHelp": "Najpierw sprawdzamy go w Bing, potem zapisujemy zaszyfrowany. Nigdy więcej go nie pokażemy.",
     "check": "Sprawdź i połącz",
@@ -4081,7 +4110,14 @@
       "read": "Odczyt: {when}.",
       "connect": "Potrzebne Bing Webmaster Tools."
     },
-    "sitemaps": "Map strony zgłoszonych w Bing nie czytamy: zobacz je w Bing Webmaster Tools, w części Mapy witryn.",
+    "sitemaps": {
+      "title": "Mapy strony zgłoszone w Bing",
+      "about": "Lista i określenia pochodzą z Bing. Odczyt: {when}.",
+      "none": "W Bing nie zgłoszono żadnej mapy strony. Dodaj ją w Bing Webmaster Tools, w części Mapy witryn. Odczyt: {when}.",
+      "said": "Stan: {status}. Adresów w mapie: {urls}. Zgłoszono: {submitted}.",
+      "crawled": "Bing czytał ją ostatnio {when}.",
+      "notCrawled": "Kiedy Bing ją czytał: brak danych."
+    },
     "sheet": {
       "rows": "Z czego to policzono",
       "value": "Liczba",
@@ -4090,6 +4126,63 @@
       "of": "Bing Webmaster Tools, strona {site}"
     },
     "noQueries": "Odczytano {when}. Bing nie podał jeszcze żadnych zapytań."
+  },
+  "submissions": {
+    "title": "Zgłaszanie zmian wyszukiwarkom",
+    "about": "Opcjonalnie. Echolot niczego na stronie nie zmienia, przekazuje tylko, które adresy się zmieniły.",
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "waiting": "Adresy, które czekają na wysłanie: {count, number}.",
+    "last": "Ostatnie zgłoszenia",
+    "accepted": "„Przyjęte” znaczy, że zgłoszenie dotarło. Nie znaczy, że podstrona jest w indeksie.",
+    "none": "Nic jeszcze nie wysłano.",
+    "more": "i jeszcze {count, number}",
+    "taken": "przyjęte",
+    "keyPending": "przyjęte, klucz był jeszcze sprawdzany",
+    "refused": "nieprzyjęte. Powód: {reason}.",
+    "bing": {
+      "about": "Gdy zmieni się podstrona z ofertą lub cennikiem, Echolot wysyła jej adres do Bing, w ramach dziennego i miesięcznego limitu Bing. Co się w nim nie zmieści, czeka na kolejny dzień. Używamy klucza połączonego konta.",
+      "connectFirst": "Najpierw połącz Bing Webmaster Tools.",
+      "stopped": "Do Bing nic teraz nie wysyłamy. Powód: {reason}. Wysyłanie ruszy samo, gdy administrator wklei nowy klucz.",
+      "askAdmin": "Włączyć i wyłączyć to może tylko administrator.",
+      "mismatch": "Bing ma tę stronę jako {site}, a strona odpowiada pod innym adresem, więc Bing nie przyjąłby żadnej jej podstrony. Dodaj właściwy adres w Bing Webmaster Tools i połącz ponownie.",
+      "quotaUsed": "Czekają, bo limit Bing był wyczerpany przy odczycie {when}."
+    },
+    "indexnow": {
+      "about": "IndexNow przekazuje zmienione adresy do Bing i innych wyszukiwarek, ale nie do Google. Nie trzeba zakładać konta, wystarczy plik z kluczem na stronie.",
+      "steps": "Umieść plik tekstowy w głównym katalogu strony albo wyślij te trzy wiersze osobie, która ją prowadzi. Dopóki Echolot nie znajdzie pliku, niczego nie wysyła.",
+      "name": "Nazwa pliku",
+      "content": "Treść pliku",
+      "address": "Adres, pod którym ma się otwierać",
+      "alone": "Żadna wtyczka, skrypt wdrożenia ani CDN nie zgłasza już zmian tej strony do IndexNow. Dwa źródła zgłaszałyby wszystko podwójnie.",
+      "notFound": "Plik nie przeszedł sprawdzenia: {reason}. Popraw to i sprawdź ponownie.",
+      "stopped": "Nic teraz nie wysyłamy. Powód: {reason}. Plik:",
+      "checked": "Plik z kluczem był w porządku {when}: {file}",
+      "sitemap": "Raz dziennie szukamy nowych adresów w mapie strony. Ostatni odczyt: {when}.",
+      "noSitemap": "Mapa strony nie została jeszcze odczytana albo się nie otwiera. Bez niej zgłaszamy tylko zmiany badanych podstron.",
+      "partly": "Odczytaliśmy tylko część mapy strony, więc nowych adresów z reszty nie zauważymy.",
+      "nextAll": "Wszystkie podstrony z mapy można zgłosić ponownie {when}."
+    },
+    "do": {
+      "bingOn": "Włącz dla Bing",
+      "bingOff": "Wyłącz dla Bing",
+      "key": "Utwórz klucz",
+      "on": "Sprawdź plik i włącz",
+      "again": "Sprawdź plik ponownie",
+      "all": "Zgłoś wszystkie podstrony z mapy",
+      "off": "Wyłącz IndexNow"
+    },
+    "done": {
+      "bingOn": "Zmienione podstrony będziemy zgłaszać do Bing",
+      "bingOff": "Do Bing nic więcej nie wyślemy",
+      "key": "Klucz jest gotowy",
+      "on": "IndexNow jest włączony",
+      "again": "Plik jest w porządku",
+      "all": "Podstrony z mapy wyślemy przy najbliższym zgłoszeniu",
+      "off": "IndexNow jest wyłączony"
+    },
+    "unknown": "brak jasnej odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto, więc wyślemy je ponownie",
+    "paused": "Wyszukiwarka poprosiła o przerwę. Przed {when} nic nie wyślemy."
   },
   "traffic": {
     "unit": {

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { DayBars } from "@/components/day-bars";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
-import { type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
+import { type BingPage, bingFeedsOf, bingPagesOf, bingState } from "@/platform/db/bing-pages";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
@@ -41,7 +41,7 @@ export function pageWords(one: BingPage, { t, at }: Pick<Words, "t" | "at">): st
 export async function BingTraffic({ siteId, figure }: { siteId: string; figure?: BingFigure }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [w, { source, state, readAt }, data, visits, pages] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId))]);
+  const [w, { source, state, readAt }, data, visits, pages, feeds] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId))]);
   const { t, format, day } = w;
   const back = `/sites/${siteId}/traffic`;
   const connect = <Link href={`/sites/${siteId}/connect`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
@@ -104,7 +104,24 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
                 ))}
               </ul>
             )}
-            <p className="max-w-2xl text-xs text-muted-foreground">{t("sitemaps")}</p>
+          </section>
+        )}
+        {(state === "connected" || feeds.length > 0) && (
+          <section className="grid grid-cols-1 gap-3 text-sm" data-testid="bing-sitemaps">
+            <h3 className="font-medium">{t("sitemaps.title")}</h3>
+            <p className="max-w-2xl text-text-secondary">{source?.feedsReadAt ? t(feeds.length ? "sitemaps.about" : "sitemaps.none", { when: w.at(source.feedsReadAt) }) : t("noData")}</p>
+            {feeds.length > 0 && (
+              <ul className="grid grid-cols-1 gap-3">
+                {feeds.map((one) => (
+                  <li key={one.url} className="grid gap-0.5 [overflow-wrap:anywhere]">
+                    {one.url}
+                    <span className="text-xs text-muted-foreground">
+                      {t("sitemaps.said", { status: one.status ?? t("noData"), urls: one.urls === null ? t("noData") : format.number(one.urls), submitted: one.submitted ? w.at(one.submitted) : t("noData") })} {one.lastCrawl ? t("sitemaps.crawled", { when: w.at(one.lastCrawl) }) : t("sitemaps.notCrawled")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
       </div>

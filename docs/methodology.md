@@ -315,7 +315,7 @@ setting that nobody confirmed.
 
 ## Data from Bing
 
-Bing Webmaster Tools are read every morning through their API, read only, where somebody connected them. Raw answers are kept.
+Bing Webmaster Tools are read every morning through their API, where somebody connected them. Raw answers are kept.
 
 Bing counts by week. A figure covers four whole weeks and says how many of them Bing gave data for; the week that still goes
 on is left out, and a week without data is a gap, not a zero. These figures are never added to those of Google and never drawn
@@ -332,8 +332,34 @@ or after 14 days without a new reading: then nobody knows any more, which is not
 
 **The whole website.** The fetches by Bing's robot are summed for 28 days: one page fetched twice counts twice, and the screen
 says how many of the 28 days have data. The number of pages Bing counts in its index is one
-figure for the whole website with its day, as Bing gives it. The titles Bing holds and the sitemaps submitted there are not
-read.
+figure for the whole website with its day, as Bing gives it. The sitemaps submitted in Bing are listed with Bing's own word for
+the state of each. The titles Bing holds are not read: its API does not give them.
+
+## Telling search engines about changes
+
+Both channels are off until somebody switches them on, and what changed before that is not sent. Echolot changes nothing on the
+website: it only says which addresses changed. An address waits while its newest change is later than the one its last accepted
+submission told about. So a refusal or a silence keeps it waiting, and two changes sent together are one message.
+
+**Bing.** Only offer and pricing pages, because Bing sets a quota. The quota is read just before sending, at most 500 addresses
+go at once, and the rest waits. Nothing is sent while Bing has the website under another address than the one it answers at: the
+screen says so, and Bing cannot be switched on then.
+
+**IndexNow.** Every studied page that changed, and every address that is new in the sitemap. The sitemap is read once a day: the
+first one that robots.txt names, and up to five files of an index. The first reading marks nothing as new, and a reading in which
+a file did not open is left out. When there is more than that, the screen says that only a part was read. At most 50,000 addresses
+of a site are kept, and one that left a sitemap read whole is forgotten. "Submit all pages of the sitemap" sends each of them
+once, at most once in 24 hours, and not while IndexNow is stopped or asked for a pause. A message holds at most 10,000
+addresses of the one host.
+
+**The key file.** It must open at the root of the host with the answer 200, without a redirect to another address, and hold the
+key and nothing else. It is checked before switching on and again before every sending.
+
+**The answer.** 200 is "accepted", 202 is "accepted, the key was still being checked". Bing accepts with an empty answer, and any
+other one is not taken for that. Neither means that a page is in the index.
+After 403, 422 or 400 IndexNow gets nothing more until somebody has the file checked again; after 429 Echolot waits an hour, and
+other failures are tried again after six hours. When a message was sent and no usable answer came, nobody knows whether it was
+taken: the screen says that, and the address is sent again. The answer to every try is kept with its status.
 
 ## Positions in Google
 

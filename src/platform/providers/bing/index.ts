@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { BingError, understood } from "./errors";
-import { get } from "./http";
+import { get, post } from "./http";
 
 export { BingError } from "./errors";
 export { type Answer, bingOrigin } from "./http";
 
-// The reads of Bing Webmaster Tools. Unverified: names and shapes are those of the public documentation, no live account has
+// The questions to Bing Webmaster Tools, and the one thing it is told. Unverified: names and shapes are those of the public documentation, no live account has
 // answered yet. That is why an answer in another shape is an error, never a zero.
 
 /**
@@ -58,3 +58,16 @@ export async function submissionQuota(key: string, siteUrl: string) {
   const { DailyQuota, MonthlyQuota } = understood(z.object({ DailyQuota: count, MonthlyQuota: count }), json);
   return { day: DailyQuota, month: MonthlyQuota, raw };
 }
+
+/** The sitemaps submitted in Bing for the website, with its own word for how each stands. */
+export async function feeds(key: string, siteUrl: string) {
+  const { json, raw } = await get("GetFeeds", key, { siteUrl });
+  const when = z.string().nullish().transform((text) => (text ? (dateOf(text)?.at ?? null) : null));
+  const rows = understood(z.array(z.object({ Url: z.string(), Status: z.string().nullish(), Submitted: when, LastCrawled: when, UrlCount: count.nullish() })), json);
+  return { rows: rows.map(({ Url, Status, Submitted, LastCrawled, UrlCount }) => ({ url: Url, status: Status || null, submitted: Submitted, lastCrawl: LastCrawled, urls: UrlCount ?? null })), raw };
+}
+
+/** Addresses Bing takes in one submission. */
+export const MOST_AT_ONCE = 500;
+/** Tells Bing that these addresses changed. A refusal is an answer too, so it is given back and not thrown. */
+export const submitUrls = (key: string, siteUrl: string, urlList: string[]) => post("SubmitUrlBatch", key, { siteUrl, urlList });

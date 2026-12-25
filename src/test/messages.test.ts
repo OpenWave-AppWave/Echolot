@@ -49,6 +49,10 @@ it("[M.1] every figure of the traffic tab is registered", () => {
   expect(screens.match(/<Count /g)!.length).toBe(screens.match(/<Count metric="/g)!.length);
 });
 
+it("[M.1] what waits to be submitted, the quota and the size of a sitemap in Bing are registered", () => {
+  for (const name of ["addresses_waiting", "bing_submission_quota", "bing_sitemap_addresses"]) expect(METRICS).toHaveProperty(name);
+});
+
 it("[M.1] every figure of the Google tab is registered, and every reason of a gap is said in words", () => {
   for (const name of [...POSITION_FIGURES, ...MAPS_FIGURES, "topic_in_google", "phrases_by_range", "maps_by_range"]) expect(METRICS).toHaveProperty(name);
   for (const code of ["cut_short", "partial", "empty", "not_understood", "not_in_time", "no_phrases", "no_place", "no_listing", "wrong_place"]) expect(en.runs.reasons).toHaveProperty(code);

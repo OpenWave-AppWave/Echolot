@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "./client";
-import { bingPage, bingSource, page } from "./schema";
+import { bingFeed, bingPage, bingSource, page } from "./schema";
 
 /** The last word of Bing about each studied page of a site. A page nobody asked about has none. */
 export const bingPagesOf = (siteId: string) =>
@@ -21,7 +21,10 @@ export function bingState({ readAt, discovered, lastCrawl, status }: Pick<BingPa
 
 /** How a site's Bing is read, without the key: that column leaves the database only to ask Bing. */
 export async function bingSourceOf(siteId: string) {
-  const { siteUrl, confirmedAt, confirmedBy, dataUntil, retryAt, quotaDay, quotaMonth, quotaReadAt } = bingSource;
-  const [found] = await db.select({ siteUrl, confirmedAt, confirmedBy, dataUntil, retryAt, quotaDay, quotaMonth, quotaReadAt }).from(bingSource).where(eq(bingSource.siteId, siteId));
+  const { siteUrl, confirmedAt, confirmedBy, dataUntil, retryAt, quotaDay, quotaMonth, quotaReadAt, submitSince, feedsReadAt } = bingSource;
+  const [found] = await db.select({ siteUrl, confirmedAt, confirmedBy, dataUntil, retryAt, quotaDay, quotaMonth, quotaReadAt, submitSince, feedsReadAt }).from(bingSource).where(eq(bingSource.siteId, siteId));
   return found ?? null;
 }
+
+/** The sitemaps submitted in Bing. An empty list is an answer only once `feedsReadAt` of the source says it was read. */
+export const bingFeedsOf = (siteId: string) => db.select().from(bingFeed).where(eq(bingFeed.siteId, siteId)).orderBy(bingFeed.url);

@@ -21,6 +21,12 @@ export type Behaviour = {
   error?: number | null;
   /** The same for the information about one address. */
   pageError?: number | null;
+  /** The same for a submission of addresses. */
+  submitError?: number | null;
+  /** The connection breaks after a submission was taken. */
+  breaks?: boolean;
+  /** How many addresses may still be submitted today. */
+  quota?: number;
   /** The answers of one method, as they are. */
   answers?: Record<string, unknown>;
   /** The first day of the last week with data, and how many weeks there are. */
@@ -60,7 +66,9 @@ export function fakeBing() {
     if (method === "GetQueryStats") return stats([["serwis ekspresów kowalski", 20], ["naprawa ekspresu cena", 10]]);
     if (method === "GetPageStats") return stats([[site, 25], [`${site}cennik`, 12]]);
     if (method === "GetCrawlStats") return Array.from({ length: 30 }, (_, i) => ({ AllOtherCodes: 0, Code2xx: 7, Code4xx: 1, CrawlErrors: 1, CrawledPages: 8, Date: netDate(before(week, i - 6)), InIndex: 14, InLinks: 5 }));
-    if (method === "GetUrlSubmissionQuota") return { DailyQuota: 10, MonthlyQuota: 200 };
+    if (method === "GetUrlSubmissionQuota") return { DailyQuota: behaviour.quota ?? 10, MonthlyQuota: 200 };
+    if (method === "GetFeeds") return [{ __type: "Feed:#Microsoft.Bing.Webmaster.Api", Compressed: false, FileSize: 900, LastCrawled: netDate("2026-12-17"), Status: "Success", Submitted: netDate("2026-11-02"), Type: "Sitemap", Url: `${site}sitemap.xml`, UrlCount: 14 }];
+    if (method === "SubmitUrlBatch") return null;
     if (method === "GetUrlInfo") {
       const url = params.get("url") ?? "";
       const is = (list?: string[]) => !!list?.some((part) => url.includes(part));
@@ -82,12 +90,17 @@ export function fakeBing() {
     const method = /^\/webmaster\/api\.svc\/json\/(\w+)$/.exec(path)?.[1] ?? "";
     const key = url.searchParams.get("apikey") ?? "";
     url.searchParams.delete("apikey");
-    asked.push(`${request.method} ${method} ${[...url.searchParams.values()].join(" ")}`.trim());
+    // A submission says in its body what it is about.
+    const posted = request.method === "POST" ? (JSON.parse(text) as { siteUrl: string; urlList: string[] }) : null;
+    if (posted) url.searchParams.set("siteUrl", posted.siteUrl);
+    asked.push([request.method, method, ...url.searchParams.values(), ...(posted?.urlList ?? [])].join(" "));
     const refused = (ErrorCode: number, Message: string) => json({ ErrorCode, Message }, 400);
     const sites = (behaviour.keys ?? KEYS)[key];
     if (!sites || behaviour.revoked?.includes(key)) return refused(3, "InvalidApiKey");
     if (behaviour.error && method !== "GetUserSites") return refused(behaviour.error, "Invented");
     if (behaviour.pageError && method === "GetUrlInfo") return refused(behaviour.pageError, "Invented");
+    if (behaviour.breaks && posted) return void request.socket.destroy();
+    if (behaviour.submitError && posted) return refused(behaviour.submitError, "Invented");
     if (method !== "GetUserSites" && !sites.some(({ url: of, verified }) => verified && of === url.searchParams.get("siteUrl"))) return refused(14, "NotAuthorized");
     const d = answerOf(method, url.searchParams, sites);
     return d === undefined ? refused(8, "InvalidParameter") : json({ d });

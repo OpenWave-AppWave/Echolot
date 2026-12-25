@@ -7,6 +7,8 @@ import { approved, FAKE, studied } from "./invented";
 const KEY = "invented-bing-key";
 const control = (behaviour: object) => fetch(`${FAKE}/bing/control`, { method: "POST", body: JSON.stringify(behaviour) });
 const forget = () => sql("delete from site where host like 'e2e-bing-%'");
+const tellIndexNow = (behaviour: object) => fetch(`${FAKE}/indexnow/control`, { method: "POST", body: JSON.stringify(behaviour) });
+const website = (body: object) => fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify(body) });
 const card = (page: Page) => page.getByTestId("bing-card");
 const newHost = () => `e2e-bing-${randomBytes(4).toString("hex")}.example`;
 const own = (host: string) => ({ url: `https://${host}/`, verified: true });
@@ -14,10 +16,12 @@ const own = (host: string) => ({ url: `https://${host}/`, verified: true });
 test.beforeEach(async () => {
   forget();
   await control({ reset: true });
+  await tellIndexNow({ reset: true });
 });
 test.afterAll(async () => {
   forget();
   await control({ reset: true });
+  await tellIndexNow({ reset: true });
 });
 
 /** The worker has read Bing to the end. */
@@ -140,6 +144,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await look("card-connected", `/sites/${id}/connect`);
       await look("traffic", traffic);
       const pages = page.getByTestId("bing-pages");
+      await expect(page.getByTestId("bing-sitemaps")).toContainText(isPolish ? "Stan: Success. Adresów w mapie: 14." : "State: Success. Addresses in it: 14.");
       for (const words of isPolish ? ["Bing nie zna adresu.", "Bing zna adres i jeszcze go nie odwiedził.", /odpowiedź 200\./, /odpowiedź 404\./, "brak danych"] : ["Bing does not know the address.", "Bing knows the address and has not visited it.", /answer 200\./, /answer 404\./, "no data"]) await expect(pages).toContainText(words);
       await expect(page.getByTestId("traffic-bing")).toContainText(isPolish ? "co najmniej 120" : "at least 120");
       await look("sheet", `${traffic}?figure=bing_price_impressions`);
@@ -151,4 +156,123 @@ for (const locale of ["en-GB", "pl-PL"])
       await look("traffic-attention", traffic);
       sql(`update site_source set state = 'not_connected', last_error_code = null where site_id = '${id}' and kind = 'bing'`);
       await look("traffic-gone", traffic);
+    });
+
+const changed = (id: string, address: string) => sql(`insert into site_change (site_id, page_id, at, field, before, after, planned) select site_id, id, date_trunc('milliseconds', now()), 'title', 'Stary', 'Nowy', false from page where site_id = '${id}' and address = '${address}'`);
+/** The worker sends what waits now, not in its own time. */
+const submitted = async (id: string, channel: string, url: string) => {
+  sql(`insert into run_plan (site_id, kind, starts_at) values ('${id}', 'submission', date_trunc('second', now())) on conflict (site_id, kind) do update set starts_at = excluded.starts_at`);
+  await expect.poll(() => sql(`select count(*) from change_submission where site_id = '${id}' and channel = '${channel}' and url = '${url}'`), { timeout: 90_000 }).toBe("1");
+};
+
+test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid one, changed pages sent, and switched off, by keyboard", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signIn(page, createMember("indexnow"));
+  const host = newHost();
+  const id = createSite(host).split("\n")[0];
+  studied(id, ["/", "/oferta", "/cennik"]);
+  const panel = page.getByTestId("submit-indexnow");
+  await page.goto(`/sites/${id}/connect`);
+  await expect(page.getByTestId("submit-bing")).toContainText("Connect Bing Webmaster Tools first.");
+  await panel.getByRole("button", { name: "Make the key" }).press("Enter");
+  const key = await panel.getByLabel("Content of the file").inputValue();
+  await expect(panel.getByLabel("File name")).toHaveValue(`${key}.txt`);
+  await expect(panel.getByLabel("Address at which it has to open")).toHaveValue(`https://${host}/${key}.txt`);
+  const check = panel.getByRole("button", { name: "Check the file and switch on" });
+  await check.press("Enter");
+  await expect(panel.getByRole("alert")).toContainText("tick the box");
+  await expect(panel.getByRole("checkbox")).toBeFocused();
+  await expect(panel.getByRole("checkbox")).toHaveAccessibleDescription(/tick the box/);
+  await panel.getByRole("checkbox").press("Space");
+  await check.press("Enter");
+  await expect(panel.getByRole("alert")).toContainText("the file does not open under this address");
+  await website({ files: { [`${host}/${key}.txt`]: key } });
+  await check.press("Enter");
+  await expect(toast(page, "IndexNow is on")).toBeVisible();
+  await expect(panel).toContainText("The key file was in order on");
+
+  await tellIndexNow({ status: 202 });
+  changed(id, "/oferta");
+  await page.reload();
+  await expect(panel).toContainText("Addresses waiting to be sent: 1.");
+  await submitted(id, "indexnow", `https://${host}/oferta`);
+  await page.reload();
+  await expect(page.getByTestId("submissions-last")).toContainText("accepted, the key was still being checked");
+  await expect(page.getByTestId("submissions-last")).toContainText("It does not mean that the page is in the index.");
+  await expect(panel).toContainText("Addresses waiting to be sent: 0.");
+  const log = (await (await fetch(`${FAKE}/indexnow/log`)).json()) as { body: { host: string } }[];
+  expect(log.filter(({ body }) => body.host === host)).toMatchObject([{ body: { key, keyLocation: `https://${host}/${key}.txt`, urlList: [`https://${host}/oferta`] } }]);
+
+  await control({ keys: { [KEY]: [own(host)] }, quota: 1 });
+  await card(page).getByLabel("API key from Bing").fill(KEY);
+  await card(page).getByLabel("API key from Bing").press("Enter");
+  await page.getByTestId("submit-bing").getByRole("button", { name: "Switch on for Bing" }).press("Enter");
+  await expect(toast(page, "Changed pages will be sent to Bing")).toBeVisible();
+  changed(id, "/cennik");
+  changed(id, "/oferta");
+  await submitted(id, "bing", `https://${host}/cennik`);
+  await page.reload();
+  await expect(page.getByTestId("submit-bing")).toContainText("Addresses waiting to be sent: 1.");
+  await panel.getByRole("button", { name: "Switch off IndexNow" }).press("Enter");
+  await expect(toast(page, "IndexNow is off")).toBeVisible();
+  await expect(panel.getByRole("checkbox")).toBeVisible();
+});
+
+for (const locale of ["en-GB", "pl-PL"])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`@screen:connect [F8.3] telling search engines passes axe and fits in every state (${locale}, ${colorScheme})`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      await signIn(page, createMember("submitscreens"));
+      const host = newHost();
+      const id = createSite(host).split("\n")[0];
+      const look = async (state: string) => {
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`/sites/${id}/connect`);
+          await page.waitForLoadState("networkidle");
+          const at = `${state} at ${width} px`;
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+          expect(await wcagViolations(page), at).toEqual([]);
+          await page.getByTestId("submissions").screenshot({ path: `e2e/results/bing/${locale}-${colorScheme}-${width}-submissions-${state}.png` });
+        }
+      };
+      await look("empty");
+      sql(`insert into indexnow (site_id, key) values ('${id}', '0123456789abcdef0123456789abcdef')`);
+      await look("key");
+      // Ahead of the worker's plans, so that nothing changes while it is looked at.
+      sql(`update indexnow set enabled_at = now(), checked_at = now(), sitemap_at = now() where site_id = '${id}';
+        insert into bing_source (site_id, site_url, sealed_key, confirmed_at, submit_since, quota_day, quota_month, quota_read_at) values ('${id}', 'https://${host}/', 'sealed', now(), now(), 0, 120, now());
+        insert into site_source (site_id, kind, state) values ('${id}', 'bing', 'connected') on conflict (site_id, kind) do update set state = 'connected';
+        insert into run_plan (site_id, kind, starts_at) values ('${id}', 'submission', now() + interval '1 day'), ('${id}', 'bing', now() + interval '1 day') on conflict do nothing;
+        insert into change_submission (site_id, channel, url, covers, accepted, code, sent_at) select '${id}', 'indexnow', 'https://${host}/oferta/bardzo-dlugi-adres-podstrony-' || n, now(), true, null, '2026-12-20 08:00Z' from generate_series(1, 1200) n;
+        insert into change_submission (site_id, channel, url, covers, accepted, code, sent_at) values ('${id}', 'indexnow', 'https://${host}/', now(), true, 'indexnow_key_pending', '2026-12-19 08:00Z'), ('${id}', 'bing', 'https://${host}/cennik', now(), false, 'too_many', '2026-12-21 08:00Z')`);
+      await look("on");
+      await expect(page.getByTestId("submissions-last")).toContainText(/(?:and|i jeszcze) 1.?199/);
+      // Paused, partly read, with an answer that never came, and with Bing under another address.
+      sql(`update indexnow set retry_at = now() + interval '1 hour', sitemap_partly = true where site_id = '${id}';
+        update bing_source set site_url = 'https://www.${host}/' where site_id = '${id}';
+        update change_submission set code = 'no_answer' where site_id = '${id}' and channel = 'bing'`);
+      await look("held");
+      await expect(page.getByTestId("submissions-last")).toContainText(/no clear answer: it is not known whether it was taken|brak jasnej odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto/);
+      await expect(page.getByTestId("submit-bing")).toContainText(/Needs attention|Wymaga uwagi/);
+      await expect(page.getByTestId("submit-bing")).toContainText(`https://www.${host}/`);
+      await expect(page.getByTestId("submit-indexnow")).toContainText(/A pause was asked for|poprosiła o przerwę/);
+      await expect(page.getByTestId("submit-indexnow")).toContainText(/Only a part of the sitemap|tylko część mapy/);
+      await expect(page.getByTestId("submit-indexnow").getByRole("button")).toHaveText([/Switch off IndexNow|Wyłącz IndexNow/]);
+      sql(`update bing_source set submit_since = null where site_id = '${id}'; update indexnow set retry_at = null, all_at = now() where site_id = '${id}'`);
+      await look("cannot");
+      await expect(page.getByTestId("submit-bing").getByRole("button")).toHaveCount(0);
+      await expect(page.getByTestId("submit-indexnow")).toContainText(/can be submitted again on|można zgłosić ponownie/);
+      sql(`update bing_source set submit_since = now(), site_url = 'https://${host}/' where site_id = '${id}';
+        insert into page (site_id, address, kind, studied) values ('${id}', '/cennik', 'pricing', true);
+        insert into site_change (site_id, page_id, at, field, before, after, planned) select site_id, id, now() + interval '1 minute', 'title', 'a', 'b', false from page where site_id = '${id}'`);
+      await page.reload();
+      await expect(page.getByTestId("submit-bing")).toContainText(/the quota of Bing was used up|limit Bing był wyczerpany/);
+      sql(`update indexnow set problem = 'indexnow_key_refused', sitemap_at = null where site_id = '${id}';
+        update site_source set state = 'needs_attention', last_error_code = 'bing_key_refused' where site_id = '${id}' and kind = 'bing'`);
+      await look("stopped");
+      await expect(page.getByTestId("submit-bing")).toContainText(/Reason: Bing refused the key\.|Powód: Bing odrzucił klucz\./);
+      // Nothing is sent now, so nothing offers to send.
+      await expect(page.getByTestId("submit-indexnow").getByRole("button")).toHaveText([/Check the file again|Sprawdź plik ponownie/, /Switch off IndexNow|Wyłącz IndexNow/]);
     });

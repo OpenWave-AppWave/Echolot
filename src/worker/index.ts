@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
-import { planBing } from "@/features/bing/server";
+import { planBing, planSubmissions } from "@/features/bing/server";
 import { hourlyGoogle } from "@/features/google/server";
 import { planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
@@ -13,6 +13,7 @@ import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
 import { checkEnvironment } from "@/platform/start";
+import { react } from "./reactions";
 import { RUNS } from "./runs";
 
 // Background work runs here, in the same image as the web app.
@@ -55,14 +56,18 @@ const POSITIONS = "positions";
 await boss.createQueue(POSITIONS);
 await boss.work(POSITIONS, async () => withoutQueryValues(planPositions()));
 await boss.schedule(POSITIONS, "5 * * * *");
-// The same for Bing, where it is connected.
+// The same for Bing, where it is connected, and for telling search engines about changed pages.
 const BING = "bing";
 await boss.createQueue(BING);
-await boss.work(BING, async () => withoutQueryValues(planBing()));
+await boss.work(BING, async () => {
+  await withoutQueryValues(planBing());
+  await withoutQueryValues(planSubmissions());
+});
 await boss.schedule(BING, "9 * * * *");
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).
+let lastEvent: number | null = null;
 const HEARTBEAT_FILE = "/tmp/worker-heartbeat";
 async function heartbeat() {
   try {
@@ -72,6 +77,7 @@ async function heartbeat() {
     return console.error("worker heartbeat failed: the database does not answer");
   }
   const failed = (what: string) => (error: unknown) => console.error(`${what}: ${error instanceof Error ? error.name : "error"}`);
+  await withoutQueryValues(react(lastEvent)).then((seen) => void (lastEvent = seen), failed("changes not reacted to"));
   await startDuePlans(boss).catch(failed("planned runs not started"));
   // Before the runs are looked at: a pause that ends here lets them go on.
   await withoutQueryValues(endDeadCalls()).catch(failed("dead calls not ended"));
