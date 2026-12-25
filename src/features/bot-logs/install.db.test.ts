@@ -4,10 +4,10 @@ import { db } from "@/platform/db/client";
 import { botAddressList, botHit, session, user } from "@/platform/db/schema";
 import { newMember } from "@/test/sites";
 import { apache, caddy, GPT, nginx, PERSON, traefik, type Visit } from "./fixtures";
-import { ALPINE, cleanUp, CURL, DEBIAN, docker, LOG, newServer } from "./install-server";
+import { ALPINE, cleanUp, CURL, DEBIAN, docker, LOG, newServer } from "@/test/website-server";
 import { liveSource } from "./view";
 
-// The real script on a server of a website (install-server.ts).
+// The real script on a server of a website (src/test/website-server.ts).
 
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 300_000 });
 

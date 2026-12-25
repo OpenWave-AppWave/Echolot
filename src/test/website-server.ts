@@ -8,9 +8,9 @@ import { expect } from "vitest";
 import { db } from "@/platform/db/client";
 import { botHit } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
-import { makeToken } from "./ingest";
-import { installText } from "./install";
-import { receiveLogs } from "./receive";
+import { makeToken } from "@/features/bot-logs/ingest";
+import { installText } from "@/features/bot-logs/install";
+import { receiveLogs } from "@/features/bot-logs/receive";
 
 // The server of a website, for the tests of the script: containers of two systems (GNU tools with mawk, and busybox), against the
 // real address and database. Only systemctl is a stand-in: it notes what it is asked and runs what the unit names.
