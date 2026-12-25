@@ -73,10 +73,12 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google and the 
   await expect(card(page).getByText("Time zone: Europe/Warsaw")).toBeVisible();
 
   await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
   await expect(ga4(page)).toContainText("Not connected");
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("G-ABC123");
   await card(page).getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(card(page).getByRole("alert")).toContainText("This is a Measurement ID");
+  await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toHaveAccessibleDescription(/This is a Measurement ID/);
+  await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toBeFocused();
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("");
   await choose(card(page).getByLabel("Google Analytics property"), "Serwis Kowalski (111)");
   await card(page).getByRole("button", { name: "Connect", exact: true }).focus();
@@ -143,9 +145,10 @@ for (const locale of ["en-GB", "pl-PL"])
   for (const colorScheme of ["light", "dark"] as const)
     test(`every state of the Google card passes axe and fits (${locale}, ${colorScheme})`, async ({ page: admin, browser }) => {
       test.setTimeout(180_000);
-      const member = await setUp(admin, ["address", "button"]);
+      await setUp(admin, ["address", "button"]);
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, member);
+      // Not the one who set it up: a member keeps the language of the first sign-in.
+      await signIn(page, createMember("googlescreens"));
       const { id, access } = newSite();
       const look = async (state: string, paths = [`/sites/${id}/connect`]) => {
         for (const width of [390, 1440])
@@ -155,10 +158,10 @@ for (const locale of ["en-GB", "pl-PL"])
             await page.waitForLoadState("networkidle");
             const at = `${state}: ${path} at ${width} px`;
             expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-            const cut = await page.locator("[data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).length);
+            const cut = await page.locator("[data-slot=table-container], [data-testid=google-card] td").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).length);
             expect(cut, at).toBe(0);
             expect(await wcagViolations(page), at).toEqual([]);
-            await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-${state}.png`, fullPage: true });
+            await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-${state}${path.replaceAll(id, "id").replaceAll("/", "-")}.png`, fullPage: true });
           }
       };
       await look("waiting");

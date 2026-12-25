@@ -50,10 +50,14 @@ export function ToolConnection({ tool, saved, removable, attention, children }: 
 type Refusal = { ok: false; error: "tool_refused"; detail: string; model?: string } | { ok: false; error: Exclude<string, "tool_refused">; detail?: undefined; model?: undefined };
 
 /** The form of a tool: what is typed is checked at the provider, then saved, then never shown again. */
-export function ToolForm({ tool, secret = true, save, done, cancel, children }: Form & {
+export function ToolForm({ tool, secret = true, ownHelp, optional = false, save, done, cancel, children }: Form & {
   tool: Tool;
   /** A key or a password is being saved, so the person proves who they are. */
   secret?: boolean;
+  /** Why the own password is asked for; a paid account when left out. */
+  ownHelp?: string;
+  /** Another form of the page is the next step. */
+  optional?: boolean;
   save: (ownPassword: string) => Promise<{ ok: true } | Refusal>;
   children: ReactNode;
 }) {
@@ -89,11 +93,11 @@ export function ToolForm({ tool, secret = true, save, done, cancel, children }: 
     >
       <div className="grid items-start gap-4 @lg/main:grid-cols-2">
         {children}
-        {secret && <Field id={`${tool}-own`} type="password" label={t("team.ownPassword")} help={t("tools.ownPasswordHelp")} required maxLength={1024} autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} error={error?.own ? error.text : undefined} />}
+        {secret && <Field id={`${tool}-own`} type="password" label={t("team.ownPassword")} help={ownHelp ?? t("tools.ownPasswordHelp")} required maxLength={1024} autoComplete="current-password" value={own} onChange={(event) => setOwn(event.target.value)} error={error?.own ? error.text : undefined} />}
       </div>
       <FormMessage error={error?.own ? undefined : error?.text} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" pending={pending} pendingLabel={t("tools.saving")}>
+        <Button type="submit" variant={optional ? "secondary" : "default"} pending={pending} pendingLabel={t("tools.saving")}>
           {t("tools.save")}
         </Button>
         {cancel(pending)}

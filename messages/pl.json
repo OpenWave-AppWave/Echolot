@@ -188,7 +188,7 @@
       "google_no_access": "Google nie pozwala temu kontu czytać tej usługi",
       "google_key_refused": "Google odrzuca klucz konta usługi",
       "google_client_refused": "Google odrzuca klienta OAuth",
-      "google_api_off": "API nie jest włączone w projekcie Google Cloud",
+      "google_api_off": "w projekcie Google Cloud nie włączono Search Console API albo Google Analytics Admin API",
       "key_file_invalid": "to nie jest plik klucza JSON konta usługi"
     },
     "count": "{what}, {done} z {total}",
@@ -1209,16 +1209,17 @@
     "saving": "Sprawdzamy…",
     "google": {
       "name": "Google",
-      "purpose": "Dostęp tylko do odczytu do Search Console i Google Analytics Twoich stron.",
+      "purpose": "Dane Twoich stron z Search Console i Google Analytics. Tylko je odczytujemy.",
       "missing": "Niepodłączone. Bez niego Echolot nie wie, czego szukają ludzie ani ile osób przychodzi od asystentów.",
       "where": "W <link>Google Cloud</link> utwórz konto usługi, włącz Search Console API, Google Analytics Admin API i Google Analytics Data API, a potem utwórz dla konta klucz JSON.",
       "key": "Zawartość pliku klucza JSON",
-      "keyHelp": "Zapisujemy ją zaszyfrowaną. Potem pokazujemy tylko adres konta.",
+      "keyHelp": "Zapisujemy ją w postaci zaszyfrowanej. Potem pokazujemy tylko adres konta.",
+      "ownHelp": "Podłączasz dostęp do danych stron, dlatego sprawdzamy, że to Ty.",
       "address": "Adres konta usługi",
       "fromServer": "Klucz jest ustawiony na serwerze.",
       "unreadable": "Zapisanego klucza nie da się odczytać. Zapisz go jeszcze raz.",
       "badServer": "Klucz ustawiony na serwerze nie jest plikiem klucza konta usługi.",
-      "removeBody": "Klucz zniknie z aplikacji. Strony połączone przez ten adres przestaną być czytane. Zebrane dane zostają."
+      "removeBody": "Klucz zniknie z aplikacji. Przestaniemy pobierać dane stron połączonych przez ten adres. Dane już zebrane zostają."
     },
     "google_oauth": {
       "name": "Klient OAuth Google",
@@ -1230,7 +1231,7 @@
       "redirect": "Autoryzowany identyfikator URI przekierowania do dodania w kliencie",
       "fromServer": "Klient jest ustawiony na serwerze.",
       "unreadable": "Zapisanego klienta nie da się odczytać. Zapisz go jeszcze raz.",
-      "removeBody": "Klient zniknie z aplikacji. Strony połączone jego przyciskiem przestaną być czytane. Zebrane dane zostają."
+      "removeBody": "Klient zniknie z aplikacji. Przestaniemy pobierać dane stron połączonych przyciskiem. Dane już zebrane zostają."
     }
   },
   "addSite": {
@@ -3750,7 +3751,6 @@
     "about": "Tylko odczyt. W Google nic nie zmieniamy.",
     "source": "Źródło",
     "state": "Stan",
-    "action": "Działanie",
     "states": {
       "connected": "Połączone",
       "not_connected": "Niepołączone",
@@ -3759,19 +3759,25 @@
     },
     "reads": "Usługa: {property}. Czytamy jako: {account}.",
     "stopped": {
-      "gsc": "Powód: {reason}. Nowe dane z Search Console nie przychodzą, zebrane zostają.",
-      "ga4": "Powód: {reason}. Nowe dane z Google Analytics nie przychodzą, zebrane zostają."
+      "gsc": "Powód: {reason}. Nie pobieramy nowych danych z Search Console. Zebrane wcześniej zostają.",
+      "ga4": "Powód: {reason}. Nie pobieramy nowych danych z Google Analytics. Zebrane wcześniej zostają."
     },
     "unknown": {
       "gsc": "Bez Search Console nie będzie wiadomo, na jakie zapytania Google pokazuje stronę ani jak często pojawia się ona w odpowiedziach AI w Google.",
       "ga4": "Bez Google Analytics nie będzie wiadomo, ile wejść pochodzi od asystentów AI i co te osoby robią na stronie."
     },
     "waits": "Czekamy na dostęp.",
-    "noKey": "Google nie jest jeszcze ustawione w tej aplikacji.",
+    "found": "Google daje dostęp. Wybierz usługę poniżej i ją połącz.",
+    "lastCheck": "Ostatnie sprawdzenie: {when}.",
+    "noKey": "W aplikacji nie ma jeszcze klucza Google.",
     "lookFailed": "Ostatnie sprawdzenie się nie udało: {reason}.",
     "looking": "Sprawdzamy, co widać w Google…",
     "working": "Sprawdzamy…",
     "disconnect": "Rozłącz",
+    "disconnectTitle": "Rozłączyć {source}?",
+    "disconnectBody": "Przestaniemy pobierać nowe dane. Dane już zebrane zostają.",
+    "checked": "Sprawdzono w Google",
+    "opening": "Otwieramy Google…",
     "add": "Dodaj",
     "skip": "Pomiń",
     "reconnect": "Połącz ponownie",
@@ -3779,7 +3785,8 @@
     "checkNow": "Sprawdź teraz",
     "property": "Usługa w {source}",
     "choose": "Wybierz usługę",
-    "chooseFirst": "Wybierz usługę albo wpisz jej numer.",
+    "chooseFirst": "Wybierz usługę z listy albo wpisz jej numer.",
+    "typeNumber": "Wpisz numer usługi.",
     "otherAddress": "inny adres",
     "number": "Numer usługi GA4, jeśli jej nie proponujemy",
     "numberHelp": "Same cyfry, z panelu: Administracja, Szczegóły usługi. To nie jest identyfikator pomiaru zaczynający się od G-.",
@@ -3800,7 +3807,7 @@
     "byButton": "Zaloguj się kontem Google, które ma dostęp do strony. Aplikacja prosi tylko o odczyt.",
     "signIn": {
       "button": "Połącz z Google",
-      "denied": "Dostęp nie został przyznany. Spróbuj jeszcze raz i zezwól na oba.",
+      "denied": "Dostęp nie został przyznany. Spróbuj jeszcze raz i zezwól na oba: Search Console i Google Analytics.",
       "failed": "Logowanie przez Google się nie udało. Spróbuj jeszcze raz."
     },
     "addKey": "Najpierw dodaj klucz Google w ustawieniach narzędzi.",

@@ -258,6 +258,9 @@ it("[K.1] the Google key and client are checked for free, stored sealed, and onl
   // A key on the server wins.
   vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", file.replace("echolot@", "server@"));
   expect((await googleConnection()).account).toMatchObject({ from: "server", name: "server@example.iam.gserviceaccount.com" });
+  // So does one that cannot be read: what is saved here would not be used.
+  vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", "not a key file");
+  expect((await googleConnection()).account).toMatchObject({ from: "server", name: null });
   vi.stubEnv("GOOGLE_SERVICE_ACCOUNT", undefined);
   must(await step(admin, removeServiceAccount));
   must(await step(admin, removeOauthClient));

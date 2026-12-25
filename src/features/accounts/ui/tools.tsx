@@ -155,14 +155,19 @@ async function ToolStatus({ tool, state, check, admin, empty, wrong = [], notes 
 async function GoogleStatus({ tool, way, admin }: { tool: "google" | "google_oauth"; way: Way; admin: boolean }) {
   const [t, format] = await Promise.all([getTranslations("tools"), getFormatter()]);
   const date = way.stored && format.dateTime(way.stored.at, { dateStyle: "medium", timeStyle: "short" });
-  const items = way.from
-    ? [way.from === "server" ? t(`${tool}.fromServer`) : way.stored?.by ? t("savedBy", { name: way.stored.by, date: date! }) : t("savedAt", { date: date! })]
-    : way.stored
-      ? [t(`${tool}.unreadable`), admin && t("typeAgain")]
-      : [t(`${tool}.missing`)];
+  // The address is enough, so a missing client is no trouble.
+  if (tool === "google_oauth" && !way.from && !way.stored) return <p className="text-sm text-text-secondary">{t("google_oauth.missing")}</p>;
+  const broken = way.from === "server" && !way.name;
+  const items = broken
+    ? [t("google.badServer")]
+    : way.from
+      ? [way.from === "server" ? t(`${tool}.fromServer`) : way.stored?.by ? t("savedBy", { name: way.stored.by, date: date! }) : t("savedAt", { date: date! })]
+      : way.stored
+        ? [t(`${tool}.unreadable`), admin && t("typeAgain")]
+        : [t(`${tool}.missing`)];
   return (
     <div className="pl-4">
-      <StatusLine tone={way.from ? "ok" : way.stored ? "error" : "stale"} items={items} />
+      <StatusLine tone={broken ? "error" : way.from ? "ok" : way.stored ? "error" : "stale"} items={items} />
     </div>
   );
 }

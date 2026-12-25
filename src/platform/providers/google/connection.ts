@@ -69,7 +69,7 @@ export async function oauthClient(): Promise<OauthClient | null> {
 }
 
 export type Way = {
-  /** Where it comes from; null when there is none that can be read. */
+  /** Where it comes from; null when there is none that can be read. One on the server that cannot be read still wins, without a name. */
   from: "server" | "settings" | null;
   /** The address or the client id; never the secret. */
   name: string | null;
@@ -79,7 +79,7 @@ export type Way = {
 /** What the screens show about one of the two ways. */
 function way(row: Awaited<ReturnType<typeof stored>>, server: string | null | undefined, opened: boolean): Way {
   const saved = row && { at: row.at, by: row.by };
-  if (server !== undefined) return { from: server ? "server" : null, name: server, stored: saved };
+  if (server !== undefined) return { from: "server", name: server, stored: saved };
   return { from: opened ? "settings" : null, name: opened ? row!.name : null, stored: saved };
 }
 

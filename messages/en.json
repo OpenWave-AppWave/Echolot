@@ -188,7 +188,7 @@
       "google_no_access": "Google does not let this account read the property",
       "google_key_refused": "Google refused the key of the service account",
       "google_client_refused": "Google refused the OAuth client",
-      "google_api_off": "the API is not turned on in the Google Cloud project",
+      "google_api_off": "the Search Console API or the Google Analytics Admin API is not turned on in the Google Cloud project",
       "key_file_invalid": "this is not the JSON key file of a service account"
     },
     "count": "{what}, {done} of {total}",
@@ -1214,6 +1214,7 @@
       "where": "Create a service account in <link>Google Cloud</link>, turn on the Search Console API, the Google Analytics Admin API and the Google Analytics Data API, then create a JSON key for the account.",
       "key": "Contents of the JSON key file",
       "keyHelp": "Stored encrypted. Only the address of the account is shown afterwards.",
+      "ownHelp": "You are connecting access to the data of websites, so we check that it is you.",
       "address": "Address of the service account",
       "fromServer": "The key is set on the server.",
       "unreadable": "The stored key cannot be read. Save it again.",
@@ -3750,7 +3751,6 @@
     "about": "Read only. Nothing is ever changed in Google.",
     "source": "Source",
     "state": "State",
-    "action": "Action",
     "states": {
       "connected": "Connected",
       "not_connected": "Not connected",
@@ -3759,19 +3759,25 @@
     },
     "reads": "Property: {property}. Read as: {account}.",
     "stopped": {
-      "gsc": "{reason}. New data from Search Console does not arrive; what was collected stays.",
-      "ga4": "{reason}. New data from Google Analytics does not arrive; what was collected stays."
+      "gsc": "Reason: {reason}. New data from Search Console does not arrive; what was collected stays.",
+      "ga4": "Reason: {reason}. New data from Google Analytics does not arrive; what was collected stays."
     },
     "unknown": {
       "gsc": "Without Search Console it will not be known what people search for when Google shows the website, or how often it appears in AI answers in Google.",
       "ga4": "Without Google Analytics it will not be known how many visits come from AI assistants and what those people do on the website."
     },
     "waits": "Waiting for access.",
-    "noKey": "Google is not set up in this app yet.",
+    "found": "Google gives access. Choose the property below and connect it.",
+    "lastCheck": "Last checked: {when}.",
+    "noKey": "There is no Google key in the app yet.",
     "lookFailed": "The last check did not succeed: {reason}.",
     "looking": "Checking what is visible in Google…",
     "working": "Checking…",
     "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {source}?",
+    "disconnectBody": "New data stops arriving. What was collected stays.",
+    "checked": "Checked in Google",
+    "opening": "Opening Google…",
     "add": "Add",
     "skip": "Skip",
     "reconnect": "Connect again",
@@ -3779,7 +3785,8 @@
     "checkNow": "Check now",
     "property": "{source} property",
     "choose": "Choose a property",
-    "chooseFirst": "Choose a property or type its number.",
+    "chooseFirst": "Choose a property from the list or type its number.",
+    "typeNumber": "Type the number of the property.",
     "otherAddress": "another address",
     "number": "GA4 property number, if we do not suggest it",
     "numberHelp": "Digits only, from Admin, Property details. Not the Measurement ID that starts with G-.",
@@ -3800,7 +3807,7 @@
     "byButton": "Sign in with the Google account that has access to the website. The app asks to read only.",
     "signIn": {
       "button": "Connect with Google",
-      "denied": "Access was not given. Try again and allow both.",
+      "denied": "Access was not given. Try again and allow both: Search Console and Google Analytics.",
       "failed": "Signing in with Google did not succeed. Try again."
     },
     "addKey": "Add a Google key in the settings of the tools first.",

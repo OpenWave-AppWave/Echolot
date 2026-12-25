@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
 import { Facts } from "@/components/facts";
@@ -30,8 +30,9 @@ type Shown = {
 
 /** Search Console and Analytics of one site: what each source is, and the one step that goes on. */
 export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
-  const [t, connection, sources, [address]] = await Promise.all([
+  const [t, format, connection, sources, [address]] = await Promise.all([
     getTranslations(),
+    getFormatter(),
     withoutQueryValues(googleConnection()),
     withoutQueryValues(stateOf(siteId)),
     withoutQueryValues(db.select({ host: site.host, basePath: site.basePath }).from(site).where(eq(site.id, siteId))),
@@ -44,6 +45,8 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
 
   const open = sources.filter(({ state }) => state === "not_connected" || state === "needs_attention");
   const waiting = sources.filter(({ state }) => state === "not_connected");
+  // A source read by a signed-in account comes back by signing in again, not by the address.
+  const byAddress = account ? open.filter(({ row }) => !row?.grantId) : [];
   const connected = sources.filter(({ state }) => state === "connected");
   const settled = sources.every(({ state }) => state !== "not_connected");
   const choosable = waiting.map(({ kind, row }) => {
@@ -55,24 +58,33 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
       proposed: seen.find(({ matches }) => matches)?.property ?? "",
     };
   });
-  const hasChoices = choosable.some(({ options }) => options.length);
+  const hasChoices = hasWay && choosable.some(({ options }) => options.length);
   /** Signed in, looked, and nothing of the site is there. */
   const sees = waiting.filter(({ row, email }) => email && row?.facts.grant && row.facts.checkedAt && !row.facts.code && !row.facts.seen?.some(({ matches }) => matches));
   // Exactly one button of the card is the next step.
-  const primary = settled && step ? "next" : hasChoices ? "choose" : sees.length ? "other" : waiting.length && account ? "check" : waiting.length && hasClient ? "signIn" : step ? "skip" : null;
+  const primary = settled && step ? "next" : hasChoices && choosable.some(({ proposed }) => proposed) ? "choose" : sees.length ? "other" : hasChoices ? "choose" : waiting.length && account ? "check" : waiting.length && hasClient ? "signIn" : step ? "skip" : null;
   const variant = (of: string) => (primary === of ? "default" : "secondary");
+
+  const numbered = waiting.some(({ kind }) => kind === "ga4");
+  const choose = <ChooseForm siteId={siteId} sources={choosable} numbered={numbered} variant={variant("choose")} />;
+  /** How fresh the word "waiting" is. */
+  const looked = (at?: string) => (at ? ` ${t("google.lastCheck", { when: format.dateTime(new Date(at), { dateStyle: "medium", timeStyle: "short" }) })}` : "");
 
   const about = ({ kind, row, state, code, email }: (typeof sources)[number]) => {
     if (state === "connected") return t("google.reads", { property: row!.name ?? row!.property!, account: email ?? account ?? "" });
     if (state === "needs_attention") return t(`google.stopped.${kind}`, { reason: reasonText(t, code) });
     if (state === "skipped") return t(`google.unknown.${kind}`);
-    return row?.facts.code ? t("google.lookFailed", { reason: reasonText(t, row.facts.code) }) : t(hasWay ? "google.waits" : "google.noKey");
+    if (!hasWay) return t("google.noKey");
+    if (row?.facts.code) return t("google.lookFailed", { reason: reasonText(t, row.facts.code) }) + looked(row.facts.checkedAt);
+    return t(row?.facts.seen?.some(({ matches }) => matches) ? "google.found" : "google.waits") + looked(row?.facts.checkedAt);
   };
   const action = ({ kind, row, state }: (typeof sources)[number]) => {
     const name = nameOf(kind);
     if (state === "connected") return <ChangeButton siteId={siteId} kind={kind} change="disconnect" label={t("google.disconnect")} name={name} />;
     if (state === "skipped") return <ChangeButton siteId={siteId} kind={kind} change="unskip" label={t("google.add")} name={name} />;
     if (state === "not_connected") return <ChangeButton siteId={siteId} kind={kind} change="skip" label={t("google.skip")} name={name} />;
+    // Without the client nobody can sign in; the source can still go over to the address.
+    if (row?.grantId && !hasClient) return <ChangeButton siteId={siteId} kind={kind} change="disconnect" label={t("google.disconnect")} name={name} />;
     return row?.grantId ? <SignInButton siteId={siteId} variant="secondary" label={t("google.reconnect")} name={name} /> : <CheckButton siteId={siteId} variant="secondary" label={t("google.checkAgain")} name={name} />;
   };
 
@@ -80,16 +92,13 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
     <Panel title={t("google.title")} description={t("google.about")} data-testid="google-card">
       <div className="grid gap-5">
         {step?.said && <p className="text-sm">{step.said}</p>}
-        <FormMessage error={outcome && t(`google.signIn.${outcome}`)} />
+        <FormMessage error={outcome && open.length ? t(`google.signIn.${outcome}`) : null} />
         {hasWay && <GoogleWatch siteId={siteId} waits={waiting.length > 0 && account !== null} first={sources.every(({ row }) => !row)} />}
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t("google.source")}</TableHead>
               <TableHead className="w-full">{t("google.state")}</TableHead>
-              <TableHead>
-                <span className="sr-only">{t("google.action")}</span>
-              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -97,12 +106,15 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
               <TableRow key={one.kind} data-testid={`google-${one.kind}`}>
                 <TableCell className="align-top font-medium whitespace-normal">{nameOf(one.kind)}</TableCell>
                 <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
-                  <div className="grid justify-items-start gap-1">
-                    <Badge variant={BADGE[one.state]}>{t(`google.states.${one.state}`)}</Badge>
-                    <span className="text-text-secondary">{about(one)}</span>
+                  {/* On a narrow screen the action goes under the words: beside them it would lie on the badge. */}
+                  <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                    <div className="grid min-w-0 flex-1 basis-52 justify-items-start gap-1">
+                      <Badge variant={BADGE[one.state]}>{t(`google.states.${one.state}`)}</Badge>
+                      <span className="text-text-secondary">{about(one)}</span>
+                    </div>
+                    {action(one)}
                   </div>
                 </TableCell>
-                <TableCell className="text-right align-top">{action(one)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -130,13 +142,13 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
             <SignInButton siteId={siteId} variant={variant("other")} label={t("google.otherAccount")} />
           </div>
         )}
-        {waiting.length > 0 && (hasChoices || (hasWay && waiting.some(({ kind }) => kind === "ga4"))) && <ChooseForm siteId={siteId} sources={choosable} numbered={waiting.some(({ kind }) => kind === "ga4")} />}
+        {hasChoices && choose}
 
-        {open.length > 0 && account && (
+        {account && byAddress.length > 0 && (
           <div className="grid gap-4">
             <h3 className="text-sm font-medium">{t("google.byAddress")}</h3>
             <ol className="grid list-decimal gap-4 pl-5 text-sm marker:text-muted-foreground">
-              {[...open].sort((a) => (a.kind === "ga4" ? -1 : 1)).map(({ kind }) => (
+              {[...byAddress].sort((a) => (a.kind === "ga4" ? -1 : 1)).map(({ kind }) => (
                 <li key={kind}>
                   <div className="grid gap-2">
                     <p>
@@ -153,11 +165,13 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
                 </li>
               ))}
             </ol>
-            <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>
             {waiting.length > 0 && (
-              <div>
-                <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
-              </div>
+              <>
+                <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>
+                <div>
+                  <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
+                </div>
+              </>
             )}
           </div>
         )}
@@ -168,6 +182,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
             <SignInButton siteId={siteId} variant={variant("signIn")} label={t("google.signIn.button")} />
           </div>
         )}
+        {!hasChoices && hasWay && numbered && choose}
         {open.length > 0 && !hasWay && (
           <p className="text-sm">
             {t(admin ? "google.addKey" : "google.askAdmin")}{" "}
