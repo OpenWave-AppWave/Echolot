@@ -6,7 +6,7 @@ import * as dataforseo from "@/platform/providers/dataforseo";
 import * as openrouter from "@/platform/providers/openrouter";
 import { lastLook, recentEvents } from "@/platform/runs/flow-data";
 import { eventMark, eventText, flowText, siteTime } from "./flow-text";
-import type { FlowRow } from "@/platform/runs/flow";
+import { type FlowRow, ROUTINE } from "@/platform/runs/flow";
 import { sitePage } from "./site-parts";
 
 /** "In the background now": what runs, the last three things that happened, what comes next. Stored events and plans only. */
@@ -17,7 +17,7 @@ export async function BackgroundStrip({ id }: { id: string }) {
   const { compared = false, ...looked } = look ?? {};
   // The newest run of each kind is among the rows, the newest first.
   // A look asks no provider, so it has no cost to show.
-  const last = rows.find((row): row is Extract<FlowRow, { runId: string }> => (row.kind === "step" || row.kind === "run") && row.runKind !== "drift");
+  const last = rows.find((row): row is Extract<FlowRow, { runId: string }> => (row.kind === "step" || row.kind === "run") && !ROUTINE.includes(row.runKind));
   const costs = last ? await Promise.all((["dataforseo", "openrouter"] as const).map(async (tool) => ({ tool, cost: await withoutQueryValues({ dataforseo, openrouter }[tool].runCost(last.runId)) }))) : [];
   const entry = (key: string, at: Date, time: string, marker: TimelineEntryProps["marker"], title: string) => ({ id: key, at: at.toISOString(), time, marker, title });
   const items = [

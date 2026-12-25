@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne } from "driz
 import { lastAnswered, reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { fact, MEASUREMENTS, page, question, questionSet, run, runScore, runStep, site, siteSource, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
+import { fact, googleSource, MEASUREMENTS, page, question, questionSet, run, runScore, runStep, site, siteSource, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
 import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
 import { askedOf } from "./question-map";
@@ -31,6 +31,8 @@ async function underWay(siteId: string, runId: string) {
 
 /** The sources the site gives now; the report no longer asks for access to them. */
 export const connectedSources = async (siteId: string) => (await db.select({ kind: siteSource.kind }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.state, "connected")))).map(({ kind }) => kind);
+/** The Google sources whose data is stored: a reading of them has ended with a day it reaches. */
+export const readSources = async (siteId: string) => (await db.select({ kind: googleSource.kind }).from(googleSource).where(and(eq(googleSource.siteId, siteId), isNotNull(googleSource.dataUntil)))).map(({ kind }) => kind);
 
 /** The newest score of a site, or of this run alone; null when there is none. A newer version of one run wins over an older one, and a newer run over an older run. */
 export async function scoredRun(siteId: string, runId?: string) {

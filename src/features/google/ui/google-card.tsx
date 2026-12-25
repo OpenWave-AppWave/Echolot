@@ -77,7 +77,11 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
   const failedLook = (row: (typeof sources)[number]["row"]) => (row?.facts.code ? ` ${t("google.lookFailed", { reason: reasonText(t, row.facts.code) })}${looked(row.facts.checkedAt)}` : "");
 
   const about = ({ kind, row, state, code, email }: (typeof sources)[number]) => {
-    if (state === "connected") return t("google.reads", { property: row!.name || row!.property!, account: email ?? account ?? "" }) + failedLook(row);
+    if (state === "connected") {
+      // What was read is what is stored: nothing is called read before a reading has stored it.
+      const read = row!.dataUntil ? t("google.dataUntil", { when: format.dateTime(new Date(`${row!.dataUntil}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(row!.sync.history ? "google.readNothing" : "google.notRead");
+      return `${t("google.reads", { property: row!.name || row!.property!, account: email ?? account ?? "" })} ${read}${failedLook(row)}`;
+    }
     if (state === "needs_attention") {
       if (row?.facts.lacks) return t("google.lacks", { account: row.facts.lacks, property: row.name || row.property! });
       return t(`google.stopped.${kind}`, { reason: reasonText(t, code) }) + (row?.dataUntil ? ` ${t("google.kept")}` : "") + failedLook(row);

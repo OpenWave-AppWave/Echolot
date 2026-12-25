@@ -3,7 +3,7 @@ import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, answer, answerReading, answerRuling, answerSource, answerStatement, fact, finding, firm, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, phrase, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -53,6 +53,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["calls", providerCall, eq(providerCall.siteId, id)],
     ["modelCalls", modelCall, eq(modelCall.siteId, id)],
     ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
+    ["pageInspections", pageInspection, eq(pageInspection.siteId, id)],
+    ["connectionTests", connectionTest, eq(connectionTest.siteId, id)],
+    ["enquiryCounts", enquiryCount, eq(enquiryCount.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
   for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
@@ -62,6 +65,18 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   const sources = (await db.select().from(googleSource).where(eq(googleSource.siteId, id))).map(({ facts: { matches, checkedAt, code }, ...row }) => ({ ...row, facts: { matches, checkedAt, code } }));
   yield `,"googleSources":${JSON.stringify(sources)}`;
   yield `,"googleAccounts":${JSON.stringify(await db.select(grant).from(googleGrant).where(eq(googleGrant.siteId, id)))}`;
+  // Months of search rows are too many to hold at once: one day at a time.
+  for (const [name, table] of [["searchRows", searchRow], ["analyticsRows", analyticsRow]] as const) {
+    const days = await db.selectDistinct({ day: table.day }).from(table).where(eq(table.siteId, id)).orderBy(asc(table.day));
+    yield `,"${name}":[`;
+    let first = true;
+    for (const { day } of days) {
+      const rows = await db.select().from(table).where(and(eq(table.siteId, id), eq(table.day, day)));
+      yield (first ? "" : ",") + JSON.stringify(rows).slice(1, -1);
+      first = false;
+    }
+    yield "]";
+  }
   yield ',"events":[';
   for (let last = 0, first = true; ; first = false) {
     const events = await db.select().from(runEvent).where(and(eq(runEvent.siteId, id), gt(runEvent.id, last))).orderBy(asc(runEvent.id)).limit(EVENTS_AT_ONCE);

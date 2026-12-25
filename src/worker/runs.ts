@@ -1,5 +1,6 @@
 import { ANSWER_STEPS, readingSteps, typeHost, wrongStatements } from "@/features/answers/server";
 import { buyingPhrases, QUESTION_STEPS } from "@/features/questions/server";
+import { GOOGLE_STEPS } from "@/features/google/server";
 import { auditSteps, contentSteps, judgeOutside, LOOK, outsideSteps } from "@/features/site-audit/server";
 import { scoreStep } from "@/features/score-report/server";
 import { knownIn, lastRegister, openDisagreements, RECOGNITION_STEPS, REREAD } from "@/features/sites/server";
@@ -17,4 +18,4 @@ const SCORING = { registerOf: lastRegister };
 const MEASURING = [...ANSWER_STEPS, ...reading(ASKING), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)];
 
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
-export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, cycle: ANSWER_STEPS, analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], ...(testRunsAllowed() && { test: TEST_STEPS }) };
+export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, cycle: ANSWER_STEPS, analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], google: GOOGLE_STEPS, ...(testRunsAllowed() && { test: TEST_STEPS }) };

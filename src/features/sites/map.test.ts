@@ -38,3 +38,10 @@ it("[S.2] the map, the sentence and the list speak of the same row", () => {
   expect(mapRows(all)).toMatchObject({ sources: [{ id: "gsc", row: { state: "attention" } }], results: [{ id: "index", restsOn: ["gsc"] }] });
   expect(mapRows(all).sources[0].row).toBe(all[0]);
 });
+
+it("[S.1] a reading of Google stands on its two sources, and a source it passed over is not told as done", () => {
+  const steps = [step("a", "read_search", "running"), { ...step("b", "read_analytics", "done"), done: 0, total: null, errorCode: "not_connected" }];
+  const map = mapRows(rows({ sources: [{ kind: "ga4", state: "skipped", lastSuccessAt: null, lastErrorCode: null }], runs: [{ id: "g", kind: "google", status: "running", steps }] }));
+  expect(map.sources.map(({ id, row }) => `${id} ${row.state}`)).toEqual(["gsc live", "ga4 off"]);
+  expect(map.work.map(({ id, stepIds }) => `${id} ${stepIds}`)).toEqual(["collect a"]);
+});

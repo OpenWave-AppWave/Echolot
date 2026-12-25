@@ -1,7 +1,7 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { choose, createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { approved } from "./invented";
+import { approved, studied } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
 const FAKE = "http://127.0.0.1:3009/google";
@@ -52,9 +52,13 @@ test.afterAll(async () => {
   await control({ reset: true });
 });
 
+/** The worker has read both sources of a site. */
+const read = (id: string) => expect.poll(() => sql(`select count(*) from google_source where site_id = '${id}' and data_until is not null`), { timeout: 120_000 }).toBe("2");
+
 const connect = (page: Page) => card(page).getByRole("button", { name: "Connect", exact: true });
 
 test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is found is proposed and a member confirms it", async ({ page }) => {
+  test.setTimeout(240_000);
   await setUp(page);
   expect(await page.content()).not.toContain("BEGIN PRIVATE KEY");
   const { id, access } = newSite();
@@ -79,20 +83,21 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await connect(page).focus();
   await page.keyboard.press("Enter");
   await expect(toast(page, "Connected")).toBeVisible();
-  await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}. Data is not read yet.`);
+  await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
   await expect(ga4(page)).toContainText("Serwis Kowalski");
   await expect(card(page).getByText("Time zone: Europe/Warsaw")).toBeVisible();
 
+  // Connecting plans a reading at once; "read" is said only after it has stored what it read.
+  await read(id);
+  await page.reload();
+  await expect(gsc(page)).toContainText(/Data until [A-Z]/);
   await page.goto(`/sites/${id}/data`);
-  await expect(page.getByText("Connected, no data yet").first()).toBeVisible();
-  await expect(page.getByText("Sources ready: 0 of 2")).toBeVisible();
-  // Also the opened row does not call it done.
-  await page.getByText("Search Console", { exact: true }).first().click();
-  await expect(page.getByText(/^Connected, no data yet: /).first()).toBeVisible();
+  await expect(page.getByText("Sources ready: 2 of 2")).toBeVisible();
 
   await page.goto(`/sites/${id}/connect`);
   await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
-  await expect(page.getByRole("alertdialog")).not.toContainText("collected");
+  // Said only now that something was read.
+  await expect(page.getByRole("alertdialog")).toContainText("What was collected stays.");
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
   await expect(ga4(page)).toContainText("Disconnected.");
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("G-ABC123");
@@ -114,11 +119,103 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await control({ service: { sites: [], properties: [] } });
   await page.goto(`/sites/${id}/connect`);
   await expect(gsc(page)).toContainText("Needs attention");
-  await expect(gsc(page)).not.toContainText("collected");
+  await expect(gsc(page)).toContainText("What was collected stays.");
   await expect(gsc(page).getByRole("button", { name: "Disconnect: Search Console" })).toBeVisible();
   await gsc(page).getByRole("button", { name: "Skip: Search Console" }).click();
   await expect(gsc(page)).toContainText("Skipped");
 });
+
+const HOSTILE = `<img src=x onerror=alert(1)> [click](javascript:alert(1)) ${"a".repeat(120)}`;
+
+/** A studied, approved site with both sources connected by a member and read by the worker. */
+async function readSite(page: Page, behaviour: object = {}) {
+  const host = `e2e-google-${randomBytes(4).toString("hex")}.example`;
+  const access = { sites: [`sc-domain:${host}`], properties: [{ id: "111", name: "Serwis Kowalski", uri: `https://${host}`, timeZone: "Europe/Warsaw" }] };
+  const id = approved(host);
+  studied(id, ["/", "/cennik"]);
+  await control({ service: access, ...behaviour });
+  await page.goto(`/sites/${id}/connect`);
+  await expect(gsc(page)).toContainText("Found.");
+  await connect(page).click();
+  await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
+  await read(id);
+  return { id, host };
+}
+
+test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figure with its freshness; a test visit; two figures of enquiries", async ({ page }) => {
+  test.setTimeout(240_000);
+  await setUp(page);
+  const { id } = await readSite(page, { queries: [HOSTILE, "naprawa ekspresu cena"], outOfIndex: ["/cennik"] });
+  let dialogs = 0;
+  page.on("dialog", (dialog) => (dialogs++, dialog.dismiss()));
+  await page.goto(`/sites/${id}`);
+  await page.getByRole("link", { name: /^Traffic and bots/ }).click();
+
+  const search = page.getByTestId("traffic-search");
+  await expect(search.getByTestId("traffic-state")).toContainText(/Data until .*Pacific time/);
+  await expect(search).toContainText(/28 days before:/);
+  await expect(search).toContainText(/Part of [\d,]+ impressions in total\./);
+  await expect(search).toContainText("Google leaves rare and private queries out");
+  // Text of a visitor is text: no element and no link comes of it.
+  await expect(search.getByRole("rowheader", { name: HOSTILE })).toBeVisible();
+  await expect(search.locator("img, a")).toHaveCount(0);
+  const index = page.getByTestId("traffic-index");
+  await expect(index.getByRole("alert")).toContainText("1 studied page is not in Google’s index.");
+  await expect(index.getByRole("link", { name: "Request indexing in Search Console" })).toHaveAttribute("href", /^https:\/\/search\.google\.com\/search-console\/inspect\?resource_id=sc-domain/);
+  const analytics = page.getByTestId("traffic-analytics");
+  await expect(analytics).toContainText(/Of [\d,]+ sessions\./);
+  await expect(analytics).toContainText("at least this many");
+  await expect(analytics).toContainText("generate_lead");
+
+  const visit = page.getByTestId("traffic-test");
+  await visit.getByRole("button", { name: "Start the test" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(visit).toContainText("Analytics can take up to 48 hours");
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+  await control({ visit: { day: today, time: "2359" } });
+  await visit.getByRole("button", { name: "Check now" }).click();
+  await expect(visit).toContainText("It arrived: a session from chatgpt.com on the page /cennik");
+
+  const enquiries = page.getByTestId("traffic-enquiries");
+  await enquiries.getByLabel("How many customers named an AI assistant").fill("x");
+  await enquiries.getByRole("button", { name: "Save" }).click();
+  await expect(enquiries).toContainText("Type a whole number");
+  await enquiries.getByLabel("How many customers named an AI assistant").fill("3");
+  await page.keyboard.press("Enter");
+  await expect(enquiries.getByRole("table", { name: "By month" }).getByRole("row")).toHaveCount(2);
+  await expect(enquiries).toContainText("They are never added up");
+  expect(dialogs).toBe(0);
+});
+
+test("[K.2] the traffic tab of a site without Google says what stays unknown and shows no figure", async ({ page }) => {
+  await signIn(page, createMember("notraffic", "member"));
+  const { id } = newSite();
+  await page.goto(`/sites/${id}/traffic`);
+  await expect(page.getByTestId("traffic")).toContainText("No data from Google yet");
+  await expect(page.getByTestId("traffic").getByRole("link", { name: "Connect the sources" })).toHaveAttribute("href", `/sites/${id}/connect`);
+  await expect(page.getByTestId("traffic-search")).toHaveCount(0);
+});
+
+for (const locale of ["en-GB", "pl-PL"])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`the traffic tab passes axe and fits (${locale}, ${colorScheme})`, async ({ page: admin, browser }) => {
+      test.setTimeout(240_000);
+      await setUp(admin);
+      const { id } = await readSite(admin, { queries: [HOSTILE, "naprawa ekspresu cena"], outOfIndex: ["/cennik"] });
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      await signIn(page, createMember("trafficscreens"));
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/sites/${id}/traffic`);
+        await expect(page.getByTestId("traffic-enquiries")).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
+        const cut = await page.locator("[data-testid=traffic] [data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).map((table) => `${table.querySelector("table")?.getAttribute("aria-label")} ${table.scrollWidth}/${table.clientWidth}`));
+        expect(cut, `${width} px`).toEqual([]);
+        expect(await wcagViolations(page), `${width} px`).toEqual([]);
+        await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-traffic.png`, fullPage: true });
+      }
+    });
 
 test("[F1.2] the connect page of a site with approved questions leads back to the site", async ({ page }) => {
   await signIn(page, createMember("approved", "member"));

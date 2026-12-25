@@ -42,3 +42,10 @@ it("a connected source is no longer asked for, a skipped or a broken one is", ()
   expect(accesses).toContain("ga4");
   expect(accesses).toHaveLength(ACCESSES.length - 1);
 });
+
+it("a source Echolot has read is neither asked for nor listed as not looked at", () => {
+  const { accesses, unread } = notCheckedOf({ scored: null, platforms: [], answers: [], connected: ["gsc", "ga4"], read: ["gsc"] });
+  expect(unread).toEqual(["ga4"]);
+  expect(accesses).not.toContain("search_console");
+  expect(accesses).not.toContain("ga4");
+});

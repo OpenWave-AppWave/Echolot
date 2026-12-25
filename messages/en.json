@@ -32,7 +32,8 @@
       "drift": "check for changes",
       "test": "test run",
       "questions": "collecting questions",
-      "analysis": "reading of answers"
+      "analysis": "reading of answers",
+      "google": "data from Google"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -80,7 +81,10 @@
       "take_pictures": "Taking pictures of the pages",
       "crawl_site": "Walking through the whole website",
       "judge_content": "Judging the content and the reasons to cite",
-      "score_run": "Score and task list"
+      "score_run": "Score and task list",
+      "read_search": "Reading Search Console",
+      "read_analytics": "Reading Google Analytics",
+      "read_index": "Checking pages in Google’s index"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -316,7 +320,8 @@
       },
       "queuedHelp": "The map appears when the first step starts.",
       "endedHelp": "The run ended before its first step started.",
-      "noData": "Connected, no data yet"
+      "noData": "Connected, no data yet",
+      "readAt": "Read: {when}"
     },
     "overdue": "Its time has passed: {when}, {run}",
     "goesOn": "{what}. Reason: {reason}. It goes on by itself",
@@ -331,7 +336,8 @@
     "lookedSame": "Website checked, nothing changed",
     "lookedFirst": "Website checked for the first time, changes will show from the next time",
     "missed": "{what}. Did not succeed: {reason}",
-    "seeSource": "See the connection"
+    "seeSource": "See the connection",
+    "readAt": "{what}, last read: {when}"
   },
   "site": {
     "tabs": {
@@ -341,7 +347,9 @@
       "settings": "Settings",
       "questions": "Questions",
       "answers": "Answers",
-      "ai": "What AI says"
+      "ai": "What AI says",
+      "traffic": "Traffic and bots",
+      "outOfIndex": "not in Google’s index"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -858,7 +866,9 @@
     "google_property_unseen": "The access does not see this property. Check the number and that the address was added to it.",
     "google_property_elsewhere": "This property does not cover the address of this site, or the access does not see it.",
     "google_failed": "Google did not answer. Try again.",
-    "google_no_client": "The OAuth client is not there any more. Reload the page."
+    "google_no_client": "The OAuth client is not there any more. Reload the page.",
+    "google_test_unconnected": "Connect the Google Analytics property first.",
+    "google_enquiry_number": "Type a whole number, or leave the field empty."
   },
   "notFound": {
     "title": "There is no such page",
@@ -3761,7 +3771,7 @@
       "needs_attention": "Needs attention",
       "skipped": "Skipped"
     },
-    "reads": "Property: {property}. Access as: {account}. Data is not read yet.",
+    "reads": "Property: {property}. Access as: {account}.",
     "stopped": {
       "gsc": "Reason: {reason}. Echolot has no access to Search Console now.",
       "ga4": "Reason: {reason}. Echolot has no access to Google Analytics now."
@@ -3827,6 +3837,134 @@
     "chooseOne": "Choose a property below and press Connect.",
     "signInFirst": "Sign in with Google to choose a property.",
     "lacks": "The account {account} does not see the property {property}. Connect another account.",
-    "skipBack": "Skip and go back to the site"
+    "skipBack": "Skip and go back to the site",
+    "dataUntil": "Data until {when}.",
+    "readNothing": "Read; Google gave no data.",
+    "notRead": "Data is not read yet."
+  },
+  "traffic": {
+    "unit": {
+      "impressions": "{count, plural, one {# impression} other {# impressions}}",
+      "clicks": "{count, plural, one {# click} other {# clicks}}",
+      "sessions": "{count, plural, one {# session} other {# sessions}}",
+      "enquiries": "{count, plural, one {# enquiry} other {# enquiries}}"
+    },
+    "noData": "no data",
+    "noBefore": "No data for the 28 days before.",
+    "before": "28 days before: {value}.",
+    "until": "Data until {when}.",
+    "empty": "No data from Google yet",
+    "emptyHelp": "Connect Search Console and Google Analytics of this site, and what Google knows about its traffic appears here.",
+    "connect": "Connect the sources",
+    "lost": "Echolot has lost access and has read nothing.",
+    "lostWith": "Echolot has lost access. The data read before reaches {when}.",
+    "goneWith": "Not connected now. The data read before reaches {when} and stays.",
+    "unknown": {
+      "gsc": "Search Console is not connected: it is not known what people search for when Google shows the website.",
+      "ga4": "Google Analytics is not connected: it is not known how many visits come from AI assistants."
+    },
+    "freshPacific": "Data until {when}, in Pacific time, as Search Console counts days. The figures cover the 28 days that end then.",
+    "freshZone": "Data until {when}, in the property’s time zone {zone}. The figures cover the 28 days that end then.",
+    "nothing": "Read, and Google gave no data for this property.",
+    "notRead": "Connected. No data has been read yet.",
+    "noRows": "Google gave no rows for these days.",
+    "missingDays": "{count, plural, one {# day has no data from Google and is not drawn.} other {# days have no data from Google and are not drawn.}}",
+    "column": {
+      "query": "Query",
+      "page": "Page",
+      "source": "Source",
+      "event": "Key event",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "sessions": "Sessions",
+      "sessionsBefore": "Sessions, 28 days before",
+      "enquiries": "Enquiries",
+      "enquiriesBefore": "Enquiries, 28 days before"
+    },
+    "search": {
+      "title": "Google Search",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "ai": "Impressions in AI Overviews and AI Mode",
+      "noAi": "no impressions",
+      "partOf": "Part of {count, plural, one {# impression} other {# impressions}} in total.",
+      "price": "Queries about price",
+      "brand": "Queries with the firm’s name",
+      "noneNamed": "no such query",
+      "daily": "Impressions per day",
+      "queries": "Top queries",
+      "pages": "Top pages",
+      "anonymised": "Google leaves rare and private queries out of the query reports, so their sum is lower than the total."
+    },
+    "index": {
+      "title": "Pages in Google’s index",
+      "alert": "{count, plural, one {# studied page is not in Google’s index.} other {# studied pages are not in Google’s index.}}",
+      "noPages": "There is no studied page to check yet.",
+      "unknown": "Not checked",
+      "in": "Indexed",
+      "out": "Not indexed",
+      "checked": "Checked {when}. Last visit of Googlebot: {crawl}.",
+      "request": "Request indexing in Search Console",
+      "sitemaps": "Sitemaps",
+      "noSitemap": "No sitemap is submitted in Search Console.",
+      "sitemap": "Errors: {errors}. Warnings: {warnings}. Last read by Google: {when}."
+    },
+    "analytics": {
+      "title": "Google Analytics",
+      "ai": "Sessions from AI assistants",
+      "partOf": "Of {count, plural, one {# session} other {# sessions}}.",
+      "all": "All sessions",
+      "direct": "Direct sessions",
+      "enquiries": "Enquiries from search and AI",
+      "lowerBound": "Sessions from AI are at least this many: a visitor who declines cookies is not counted.",
+      "testOut": "{count, plural, one {# session of the connection test is taken out.} other {# sessions of connection tests are taken out.}}",
+      "daily": "Sessions from AI per day",
+      "sources": "Sessions from AI by source",
+      "pages": "Sessions from AI by landing page",
+      "events": "Enquiries from search and AI by key event",
+      "definition": "An enquiry is one of the property’s key events: {events}.",
+      "noKeyEvents": "The property has no key event, so no enquiry can be counted. In Analytics, under Admin, Events, mark as key events the sent form (generate_lead), the click on the phone number and the click on the e-mail address.",
+      "otherStream": "This property has no data stream for {address}. Check that these figures are of the right website.",
+      "channel": "A channel for AI in your own reports",
+      "channelWhy": "Echolot counts sessions from AI itself. To see them in Analytics too, add a channel there; this is advice, and Echolot does not check it.",
+      "channelSteps": {
+        "one": "In Admin, Data display, Channel groups, copy the default channel group.",
+        "two": "Add the channel “AI” with a source that matches: chatgpt\\.com|chat\\.openai\\.com|perplexity|gemini\\.google\\.com|claude\\.ai|copilot\\.microsoft\\.com|chat\\.deepseek\\.com|grok\\.com|you\\.com|phind\\.com",
+        "three": "Move it above “AI Assistant” and “Referral”, because the first rule that matches wins, and save."
+      }
+    },
+    "test": {
+      "title": "A test visit",
+      "about": "One visit of your own proves that the connection works. It is never counted as a customer.",
+      "how": "Press Start, then ask ChatGPT about {address} and open the link to the website from its answer. Allow cookies on the website.",
+      "start": "Start the test",
+      "again": "Start a new test",
+      "skip": "Skip the test",
+      "check": "Check now",
+      "checked": "Checked in Analytics",
+      "pending": "Started {when}. Ask ChatGPT about {address} and open the link from its answer. Analytics can take up to 48 hours to show the visit; Echolot looks every hour.",
+      "arrived": "It arrived: a session from {source} on the page {page}, seen {when}. It is taken out of the figures.",
+      "missing": "No session from an AI assistant appeared in Analytics within 48 hours of {when}.",
+      "why": "This can be normal: the cookies were declined, the answer had no link or it was not opened, the assistant’s app did not say where the visit came from, or the Analytics tag is missing on that page.",
+      "skipped": "The test was skipped. You can do it at any time."
+    },
+    "enquiries": {
+      "title": "Enquiries: two figures",
+      "about": "What Analytics counted, and what customers said when asked how they heard about the firm. They are never added up: one person can be in both.",
+      "table": "By month",
+      "month": "Month",
+      "counted": "Counted by Analytics, from search and AI",
+      "named": "Customers who named an AI assistant",
+      "number": "How many customers named an AI assistant",
+      "help": "From your own notes of “How did you hear about us?”. Leave empty to remove the month.",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "beforeZero": {
+      "title": "Before: Google in the 28 days before this measurement",
+      "about": "From {from} to {to}, held against the 28 days before them. Read from Search Console and Google Analytics, not by this run.",
+      "lateSearch": "Search Console data reaches {until}; these figures appear once it reaches {end}.",
+      "lateAnalytics": "Google Analytics data reaches {until}; these figures appear once it reaches {end}."
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
-import { watchGoogle } from "@/features/google/server";
+import { hourlyGoogle } from "@/features/google/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { collectOrders, correctCosts } from "@/platform/providers/dataforseo";
@@ -46,7 +46,7 @@ await boss.schedule(RETENTION, "40 3 * * *", null, { tz: "Europe/Warsaw", missed
 // Whether access that was asked for has been given.
 const GOOGLE_ACCESS = "google-access";
 await boss.createQueue(GOOGLE_ACCESS);
-await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(watchGoogle()));
+await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(hourlyGoogle()));
 await boss.schedule(GOOGLE_ACCESS, "17 * * * *");
 console.log("worker ready");
 

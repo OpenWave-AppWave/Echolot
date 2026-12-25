@@ -8,6 +8,16 @@ const primary = (page: Page) => page.locator('[data-slot="button"][data-variant=
 test.beforeEach(anew);
 test.afterAll(forget);
 
+/** Both Google sources read for the two months before today, as a reading leaves them: the report's "before". */
+const readGoogle = (siteId: string) =>
+  sql(`
+    insert into google_source (site_id, kind, property, data_property, time_zone, data_until, confirmed_at, confirmed_by, sync)
+    select '${siteId}', kind, 'properties/111', 'properties/111', 'Europe/Warsaw', current_date - 1, now(), (select id from "user" limit 1), '{"history":true,"keyEvents":["generate_lead"]}' from (values ('gsc'), ('ga4')) as sources (kind)
+    on conflict (site_id, kind) do update set property = excluded.property, data_property = excluded.data_property, time_zone = excluded.time_zone, data_until = excluded.data_until, confirmed_at = excluded.confirmed_at, confirmed_by = excluded.confirmed_by, sync = excluded.sync;
+    insert into search_row (site_id, day, scope, grain, keys, clicks, impressions) select '${siteId}', current_date - n, 'all', 'total', '[]', 3, 40 from generate_series(1, 60) n;
+    insert into analytics_row (site_id, day, report, sessions) select '${siteId}', current_date - n, 'all', 20 from generate_series(1, 60) n;
+    insert into analytics_row (site_id, day, report, source, page, sessions) select '${siteId}', current_date - n, 'ai', 'chatgpt.com', '/cennik', 2 from generate_series(1, 60) n;`);
+
 /** A site after its audit zero, started from its page by keyboard: a score, a queue of tasks and a map of questions. */
 async function measured(page: Page) {
   await connected(page);
@@ -110,6 +120,7 @@ test("the score, report, task and map screens pass axe and never scroll sideways
     task: [task!, "task"],
     map: [`/sites/${siteId}/questions`, "question-map"],
   };
+  readGoogle(siteId);
   const end = (status: string) => sql(`update run set status = '${status}' where id = '${runId}'`);
   const STATES = { partial: "partial", waits: "failed" };
   for (const locale of ["en-GB", "pl-PL"])
@@ -121,6 +132,7 @@ test("the score, report, task and map screens pass axe and never scroll sideways
           await page.setViewportSize({ width, height: 900 });
           await page.goto(address);
           await expect(page.getByTestId(shown)).toBeVisible();
+          if (state === "report") await expect(page.getByTestId("report-before")).toBeVisible();
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await wcagViolations(page), at).toEqual([]);

@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { GOOGLE_KINDS, questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
-import { type FlowRow, flowRows } from "./flow";
+import { type FlowRow, flowRows, ROUTINE } from "./flow";
 import { lastWorkerReport } from "./status";
 
 export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** Search Console and Analytics are each connected, in need of attention or skipped. */ dataSettled: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
@@ -65,7 +65,7 @@ export type FlowEvent = Awaited<ReturnType<typeof eventsWithNames>>[number];
  * starts, only the changes it found: `lastLook` says the rest in one sentence.
  */
 export const recentEvents = (siteId: string, limit: number, stepIds?: string[]) =>
-  eventsWithNames().where(and(eq(runEvent.siteId, siteId), stepIds ? inArray(runEvent.runStepId, stepIds) : or(isNull(run.kind), ne(run.kind, "drift"), eq(runEvent.type, "site_changed")))).orderBy(desc(runEvent.id)).limit(limit);
+  eventsWithNames().where(and(eq(runEvent.siteId, siteId), stepIds ? inArray(runEvent.runStepId, stepIds) : or(isNull(run.kind), notInArray(run.kind, [...ROUTINE]), eq(runEvent.type, "site_changed")))).orderBy(desc(runEvent.id)).limit(limit);
 
 /** The last look at the website that ended: when, how many changes it found, and how many of its pages did not open. */
 export async function lastLook(siteId: string) {

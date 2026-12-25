@@ -22,7 +22,7 @@ import type { BriefDeps } from "../brief/data";
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { inOrder, type MapTopic } from "../question-map";
-import { connectedSources, mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
+import { connectedSources, mapOf, type OpenTask, plannedTasks, pointZeroOf, readSources, scoredRun, type TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import { summaryOf } from "../summary";
 import { DoneList } from "./done-list";
@@ -40,7 +40,7 @@ type Scored = NonNullable<Awaited<ReturnType<typeof scoredRun>>>;
  * The report of point zero, in the order it is read and printed. Every figure comes from this run, whatever was measured
  * later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
  */
-export async function Report({ siteId, runId, topicsOf, joined }: { siteId: string; runId: string; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
+export async function Report({ siteId, runId, topicsOf, joined, before }: { siteId: string; runId: string; /** What was there before the run, as another feature shows it. */ before?: (at: Date) => ReactNode; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   if (!z.uuid().safeParse(siteId).success || !z.uuid().safeParse(runId).success) notFound();
   const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), withoutQueryValues(pointZeroOf(siteId, runId))]);
   if (!zero) notFound();
@@ -55,7 +55,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
         {back}
       </section>
     );
-  const [data, scored, map, tasks, topics, connected] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId)), withoutQueryValues(connectedSources(siteId))]);
+  const [data, scored, map, tasks, topics, connected, read] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId)), withoutQueryValues(connectedSources(siteId)), withoutQueryValues(readSources(siteId))]);
   const done = await withoutQueryValues(joined.openDisagreements(siteId).then(async (open) => doneOf(siteId, zero, open === null ? null : await registerFor(siteId, joined))));
   const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
@@ -90,13 +90,14 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       </header>
       {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
       <Score scored={scored} day={day} language={language} t={t} format={format} />
+      {before?.(zero.at)}
       {data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel>}
       <Questions siteId={siteId} map={map} topics={topics} t={t} />
       {data && <ReportClaims data={data} timeZone={site.timeZone} />}
       {data && <ReportSources data={data} />}
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} data={data} connected={connected} t={t}>
+      <NotChecked scored={scored} data={data} connected={connected} read={read} t={t}>
         <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
       </NotChecked>
       <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
@@ -207,8 +208,8 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 }
 
 /** Never empty: some things can only be seen by somebody who was let in. */
-function NotChecked({ scored, data, connected, t, children }: { scored: Scored | null; data: Analysis | null; connected: SourceKind[]; t: T; children: ReactNode }) {
-  const { isScored, stages, gaps, checks, accesses, unread } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected });
+function NotChecked({ scored, data, connected, read, t, children }: { scored: Scored | null; data: Analysis | null; connected: SourceKind[]; read: SourceKind[]; t: T; children: ReactNode }) {
+  const { isScored, stages, gaps, checks, accesses, unread } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected, read });
   const unseen = [
     { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
     { title: t("report.gaps"), rows: data ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")] },

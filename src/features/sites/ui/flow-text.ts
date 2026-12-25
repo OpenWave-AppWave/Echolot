@@ -23,7 +23,8 @@ export function flowText(row: FlowRow, words: Words): string {
       return row.since ? t("runs.workerSilent", { when: siteTime(row.since, words) }) : t("runs.workerNever");
     case "source":
       if (row.state === "attention") return t("runs.because", { what: t(`runs.sources.${row.source}`), reason: reasonText(t, row.code) });
-      return row.at ? t("runs.dataUntil", { what: t(`runs.sources.${row.source}`), when: siteTime(row.at, words) }) : t(`runs.sources.${row.source}`);
+      // The time is that of the last reading. Until which day Google's data reaches is said on the page of the traffic.
+      return row.at ? t(row.source === "gsc" || row.source === "ga4" ? "runs.readAt" : "runs.dataUntil", { what: t(`runs.sources.${row.source}`), when: siteTime(row.at, words) }) : t(`runs.sources.${row.source}`);
     case "run":
       return t(row.state === "attention" ? "runs.runFailed" : row.state === "live" ? "runs.runUnderWay" : "runs.runQueued", { run: t(`runs.kinds.${row.runKind}`) });
     case "plan":
