@@ -8,6 +8,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { allow } from "@/platform/net/rate-limit";
 import { CHOICE, follow, stopFollowing } from "../follow";
 import { collect } from "../propose";
+import { attach } from "../topics";
 
 const id = z.uuid();
 const HOUR = 3_600_000;
@@ -40,6 +41,16 @@ export async function stopAction(siteId: string, followedId: string): Promise<Re
   const [site, followed] = [id.safeParse(siteId), id.safeParse(followedId)];
   if (!site.success || !followed.success) return { ok: false, error: "site_gone" };
   const result = await withoutQueryValues(stopFollowing(site.data, followed.data));
+  refresh(site.data);
+  return result;
+}
+
+export async function attachAction(siteId: string, followedId: string, topicId: string): Promise<Result> {
+  const { user } = await requireMember();
+  if (!allow(`phrases:${user.id}`, 120, HOUR)) return tooMany;
+  const [site, followed, topic] = [id.safeParse(siteId), id.safeParse(followedId), id.safeParse(topicId)];
+  if (!site.success || !followed.success || !topic.success) return { ok: false, error: "phrases_changed" };
+  const result = await withoutQueryValues(attach(site.data, followed.data, topic.data));
   refresh(site.data);
   return result;
 }

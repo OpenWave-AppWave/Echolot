@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { cache } from "react";
+import { cache, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { Figure } from "@/components/figure";
@@ -35,9 +35,9 @@ const TONE = { works: "success", partial: "warning", gap: "danger", needs_access
 const EVIDENCE = { 1: "#index-checks", 2: "#candidate-checks", 3: "#audit-checks", 4: "#understanding-checks", 5: "#citation-checks" } as const;
 
 /** The score, what stops the website and at most three things to do. Nothing before the first measurement. */
-export async function SiteResult({ id, search }: { id: string; search: Record<string, string | string[] | undefined> }) {
+export async function SiteResult({ id, search, google }: { id: string; search: Record<string, string | string[] | undefined>; /** The figure of positions, which stands also before the first score. */ google?: ReactNode }) {
   const [t, format, { timeZone, live, uncounted, scored, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
-  if (!live && !scored && !uncounted) return null;
+  if (!live && !scored && !uncounted) return google;
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
   const stages = live ?? (uncounted ? null : scored?.stages);
   const unread = scored?.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`)) ?? [];
@@ -52,6 +52,7 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
       <div className="grid max-w-2xl" data-testid="score">
         <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>
+      {google}
       {counted && search.figure === "site_score" && <ScoreSheet siteId={id} scored={counted} measured={day(counted.at)} t={t} format={format} />}
       {stages && (
         <Panel variant="plain" title={t("score.stages")}>

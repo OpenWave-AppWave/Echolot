@@ -43,9 +43,9 @@ export async function keepPhrases(tx: Tx, siteId: string, { country, language }:
   for (const { text, service, origin, ...known } of rows) {
     const topicId = topicAt.get(text);
     const values = { ...known, ...(known.months && { readAt: new Date() }), callId, service, ...(topicId && { topicId }) };
-    // A suggestion says only that people type it: what is known about its demand stays.
+    // A suggestion says only that people type it: what is known about its demand stays. A topic it has already stays too: a person may have chosen it.
     await tx.insert(phrase).values({ siteId, country, language, text, origin, ...values })
-      .onConflictDoUpdate({ target: [phrase.siteId, phrase.country, phrase.language, phrase.text], set: origin === "suggested" ? { origin, service, ...(topicId && { topicId }) } : { ...values, ...(origin === "idea" && { origin: sql`case ${phrase.origin} when 'made' then 'idea' else ${phrase.origin} end` }) } });
+      .onConflictDoUpdate({ target: [phrase.siteId, phrase.country, phrase.language, phrase.text], set: { ...(origin === "suggested" ? { origin, service } : { ...values, ...(origin === "idea" && { origin: sql`case ${phrase.origin} when 'made' then 'idea' else ${phrase.origin} end` }) }), topicId: sql`coalesce(${phrase.topicId}, excluded.topic_id)` } });
   }
 }
 

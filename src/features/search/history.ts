@@ -1,0 +1,138 @@
+import { addDays } from "@/lib/days";
+import { pageOf } from "@/lib/own-address";
+import { type Range, rangeOf } from "@/lib/ranges";
+import { PLACES_READ, type positionReading } from "@/platform/db/schema";
+
+// What the daily readings say: the value of a phrase, what it is held against, and when a change counts. Computed when it is
+// shown, never stored. Every list of days goes from the oldest to the newest and holds only days that were read.
+
+/** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
+export const DAYS_NEEDED = 7;
+export const WITHIN_DAYS = 14;
+/** Fewer days before point zero are no reference. */
+const FEWEST_BEFORE = 3;
+const FIRST_TEN = 10;
+
+/** `past10`: not among the first ten, and the results ended before it could be told how far behind. */
+export type Place = Range | "past10";
+type Row = typeof positionReading.$inferSelect;
+export type Read = Pick<Row, "day" | "rank" | "depth">;
+
+const OUT = PLACES_READ + 1;
+/** The best and the worst place a reading allows. Fewer than ten results are all that Google had, so the website is in none. */
+const boundsOf = ({ rank, depth }: Read) => (rank !== null ? [rank, rank] : depth !== null && depth > FIRST_TEN && depth < PLACES_READ ? [depth + 1, OUT] : [OUT, OUT]);
+/** The range of the middle one of an odd number of readings; one that is absent stands last. */
+export function placeOf(days: Read[]): Place {
+  const [best, worst] = [0, 1].map((side) => rangeOf(days.map((one) => boundsOf(one)[side]).sort((a, b) => a - b)[(days.length - 1) / 2]));
+  return best === worst ? best : "past10";
+}
+
+/** The days behind the value of a phrase on a day. */
+export const daysBehind = <Day extends Read>(read: Day[], day: string) => read.filter((one) => one.day <= day && one.day > addDays(day, -WITHIN_DAYS)).slice(-DAYS_NEEDED);
+/** Null: fewer than seven days were read within two weeks. */
+export function valueOn(read: Read[], day: string): Place | null {
+  const days = daysBehind(read, day);
+  return days.length === DAYS_NEEDED ? placeOf(days) : null;
+}
+
+export type Median = { day: string; place: Place | null };
+/** The value on each day that was read. */
+export const mediansOf = (read: Read[]): Median[] =>
+  read.map(({ day }, i) => {
+    const days = read.slice(Math.max(0, i + 1 - DAYS_NEEDED), i + 1);
+    return { day, place: days.length === DAYS_NEEDED && days[0].day > addDays(day, -WITHIN_DAYS) ? placeOf(days) : null };
+  });
+
+/** What a phrase is held against. `zero`: the days before point zero. `first`: its own first readings. */
+export type Baseline = { kind: "zero" | "first"; place: Place; days: number; from: string; to: string };
+/** Of an even number the oldest is left out, so that the middle one is a reading. */
+function baseline(kind: Baseline["kind"], days: Read[]): Baseline {
+  const used = days.length % 2 ? days : days.slice(1);
+  return { kind, place: placeOf(used), days: used.length, from: used[0].day, to: used.at(-1)!.day };
+}
+/** The seven days before the day of point zero. Null: too few of them were read. */
+export function beforeZero(read: Read[], zeroDay: string): Baseline | null {
+  const days = read.filter(({ day }) => day < zeroDay && day >= addDays(zeroDay, -DAYS_NEEDED));
+  return days.length < FEWEST_BEFORE ? null : baseline("zero", days);
+}
+/** The first seven readings. A change of the website after the first of them ends the collecting. Null: they are still collected. */
+export function firstReadings(read: Read[], changes: string[]): Baseline | null {
+  if (!read.length) return null;
+  const change = changes.filter((day) => day > read[0].day).sort()[0];
+  const days = read.slice(0, DAYS_NEEDED).filter(({ day }) => !change || day < change);
+  return days.length < DAYS_NEEDED && !change ? null : baseline("first", days);
+}
+
+/** The best and the worst range that a place may be. */
+const ORDER: Record<Place, [number, number]> = { "1-3": [0, 0], "4-10": [1, 1], "11-20": [2, 2], past10: [2, 3], beyond: [3, 3] };
+export const byPlace = (a: Place, b: Place) => ORDER[a][0] - ORDER[b][0] || ORDER[a][1] - ORDER[b][1];
+export const inFirstTen = (place: Place | null) => place === "1-3" || place === "4-10";
+const sideOf = (now: Place, then: Place) => (ORDER[now][0] > ORDER[then][1] ? "down" : ORDER[now][1] < ORDER[then][0] ? "up" : null);
+
+/** `changed`: seven values in one other range. `moving`: seven on one side of the reference, and not in one range. */
+export type Verdict = { state: "changed" | "moving"; side: "up" | "down" } | { state: "same" };
+export function verdictOf(medians: Median[], { place, to }: Baseline): Verdict {
+  const last = medians.filter(({ day }) => day > to).slice(-DAYS_NEEDED).map((one) => one.place);
+  const side = last[0] ? sideOf(last[0], place) : null;
+  if (last.length < DAYS_NEEDED || !side || !last.every((one) => one && sideOf(one, place) === side)) return { state: "same" };
+  return { state: last.every((one) => one === last[0]) ? "changed" : "moving", side };
+}
+
+/** The day from which a phrase is out of the first ten: it had stayed there for seven values, and has been out for seven. */
+export function leftFirstTen(medians: Median[]): string | null {
+  const out = medians.findLastIndex(({ place }) => !place || inFirstTen(place)) + 1;
+  if (medians.length - out < DAYS_NEEDED) return null;
+  let stayed = 0;
+  for (const { place } of medians.slice(0, out)) {
+    stayed = inFirstTen(place) ? stayed + 1 : 0;
+    if (stayed === DAYS_NEEDED) return medians[out].day;
+  }
+  return null;
+}
+
+type Counted = { value: Place | null; baseline: Baseline | null; verdict: Verdict | null };
+/** How many phrases stand in the first ten, now and in the reference: only those that have both are counted, in both. */
+export function headlineOf(rows: Counted[], isMeasured: boolean) {
+  const counted = rows.filter(({ value, baseline }) => value && (baseline || !isMeasured));
+  const lasting = (side: "up" | "down") => counted.filter(({ verdict }) => verdict?.state === "changed" && verdict.side === side).length;
+  return {
+    hits: counted.filter(({ value }) => inFirstTen(value)).length,
+    of: counted.length,
+    few: rows.length - counted.length,
+    /** `first`: how many of them have their own first readings for it. */
+    before: isMeasured && counted.length ? { hits: counted.filter(({ baseline }) => inFirstTen(baseline!.place)).length, first: counted.filter(({ baseline }) => baseline!.kind === "first").length } : null,
+    up: lasting("up"),
+    down: lasting("down"),
+  };
+}
+
+export type CourseDay = { day: string; hits: number; of: number; /** Something was read on it. */ isRead: boolean };
+/** The headline of each day, from the first that has one. */
+export function courseOf(rows: Read[][], from: string, to: string): CourseDay[] {
+  const read = new Set(rows.flatMap((days) => days.map(({ day }) => day)));
+  const course: CourseDay[] = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const values = rows.map((days) => valueOn(days, day)).filter((place) => place !== null);
+    if (values.length || course.length) course.push({ day, hits: values.filter(inFirstTen).length, of: values.length, isRead: read.has(day) });
+  }
+  return course;
+}
+
+export type Rivals = { pages: [string, string]; how: "returned" | "together"; days: number };
+const DAYS_TOGETHER = 2;
+/**
+ * Two of our pages for one phrase, within two weeks: Google went from one to the other and back, or showed both on two days or
+ * more. One page that took over from another for good is no rivalry.
+ */
+export function rivalsOf(read: Pick<Row, "day" | "url" | "otherUrls">[], day: string): Rivals | null {
+  const days = read.filter((one) => one.url && one.day <= day && one.day > addDays(day, -WITHIN_DAYS)).map((one) => [one.url!, ...(one.otherUrls ?? [])].map((url) => ({ url, key: pageOf(url) ?? url })));
+  const turns = days.map(([best]) => best).filter(({ key }, i, all) => key !== all[i - 1]?.key);
+  const back = turns.findLastIndex(({ key }, i) => i > 1 && key === turns[i - 2].key);
+  if (back > 0) {
+    const pair = [turns[back], turns[back - 1]];
+    return { pages: [pair[0].url, pair[1].url], how: "returned", days: days.filter(([best]) => pair.some(({ key }) => key === best.key)).length };
+  }
+  const together = Map.groupBy(days.flatMap((pages) => pages.flatMap((a, i) => pages.slice(i + 1).map((b) => [a, b].sort((x, y) => x.key.localeCompare(y.key))))), (pair) => pair.map(({ key }) => key).join(" "));
+  const [most] = [...together.values()].sort((a, b) => b.length - a.length);
+  return most?.length >= DAYS_TOGETHER ? { pages: [most[0][0].url, most[0][1].url], how: "together", days: most.length } : null;
+}

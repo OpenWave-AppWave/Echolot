@@ -13,6 +13,33 @@ function firm() {
 const positions = (page: Page) => page.getByTestId("positions");
 const row = (page: Page, text: string) => positions(page).getByRole("row").filter({ has: page.getByRole("rowheader", { name: text }) });
 
+const DAY = "(now() at time zone 'Europe/Warsaw')::date";
+/** Forty days of readings with point zero 28 days ago: one phrase left the first ten, one came in, one shows two pages in turn, one has a day that failed, one has too few days. */
+function followed(host: string) {
+  const id = approved(host);
+  const runId = crypto.randomUUID();
+  sql(`insert into run (id, site_id, kind, status, created_at) values ('${runId}', '${id}', 'point_zero', 'done', now() - interval '28 days');
+    insert into topic_answer (run_id, topic_id, state, missing, model, prompt_version) select '${runId}', id, 'no', 'no_fact', 'example/reader', 1 from topic where site_id = '${id}';
+    insert into page (site_id, address, kind, studied) values ('${id}', '/oferta', 'offer', true);
+    insert into site_change (site_id, at, field, before, after, planned) values ('${id}', now() - interval '20 days', 'title', 'Stary', 'Nowy', false);
+    insert into google_source (site_id, kind, data_property) values ('${id}', 'gsc', 'sc-domain:${host}');
+    insert into search_row (site_id, day, scope, grain, keys, clicks, impressions, position) select '${id}', ${DAY} - d, 'all', 'total', '[]', 9, 90, 5 from generate_series(3, 40) d;
+    insert into search_row (site_id, day, scope, grain, keys, clicks, impressions, position) select '${id}', ${DAY} - d, 'all', 'query', '["młynek do kawy"]', 2, 1250, 5 from generate_series(3, 40) d;
+    with p as (insert into phrase (site_id, text, country, language, origin, service, topic_id) select '${id}', t, 'PL', 'pl', 'idea', s, case when t like 'n%' then (select id from topic where site_id = '${id}' and key = 'k1') end from (values ('naprawa ekspresu ciśnieniowego do kawy kraków', 'naprawa'), ('młynek do kawy', null), ('serwis ekspresów', 'naprawa'), ('dostawa kawy', null), ('przegląd ekspresu', 'przegląd')) v (t, s) returning id, text),
+      f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by, added_at) select id, '${id}', case when text like 'm%' then 'advice' else 'offer' end, 'Kraków', 9000002, true, false, (select id from "user" limit 1), now() - interval '60 days' from p returning id, phrase_id),
+      r as (insert into position_reading (followed_id, site_id, surface, day, rank, url, other_urls, in_pack, problem, depth)
+        select f.id, '${id}', 'google', ${DAY} - d,
+          case when p.text like 'n%' then case when d < 14 then 15 else 5 end when p.text like 'm%' then case when d < 16 then 3 else 12 end when p.text like 's%' then 2 when p.text like 'd%' and d <> 4 then 8 when p.text like 'p%' then 9 end,
+          case when p.text not like 'd%' or d <> 4 then 'https://${host}/' end || case when p.text like 's%' and d = 2 then 'blog/jak-czesto-serwisowac-ekspres-cisnieniowy' else 'oferta' end, '{}', case when p.text like 'd%' and d = 4 then null else false end,
+          case when p.text like 'd%' and d = 4 then 'cut_short' end, case when p.text like 'd%' and d = 4 then 7 else 20 end
+        from f join p on p.id = f.phrase_id cross join generate_series(0, 39) d where (p.text not like 'p%' or d in (0, 1, 2)) and d <> 9)
+    insert into finding (site_id, run_id, stage, strength, receiver, code, details, evidence, tool, measured_at, parameters, raw_response_id)
+      select '${id}', '${runId}', 2, 'medium', 'input', 'pages_compete', jsonb_build_object('followedId', f.id, 'phrase', p.text, 'topicId', null, 'how', 'returned', 'days', 13, 'pages', jsonb_build_array('https://${host}/oferta', 'https://${host}/blog/jak-czesto-serwisowac-ekspres-cisnieniowy')), 'confirmed', 'google_results', now(), '{}', gen_random_uuid()
+      from f join p on p.id = f.phrase_id where p.text like 's%'`);
+  return { id, runId };
+}
+const phraseId = (siteId: string, text: string) => sql(`select f.id from followed_phrase f join phrase p on p.id = f.phrase_id where p.site_id = '${siteId}' and p.text like '${text}%'`);
+
 test.beforeEach(anew);
 test.afterAll(forget);
 
@@ -88,8 +115,60 @@ test("[G.1] without the database of rankings the other sources are proposed, and
   await expect(page.getByRole("checkbox")).toHaveCount(4);
 });
 
+test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and joined with a question by keyboard, and other screens show it", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { id, runId } = followed("wzor.example");
+  await signIn(page, createMember("positions"));
+  await page.goto(`/sites/${id}`);
+  const figure = page.getByTestId("google-figure");
+  await expect(figure).toContainText("3 of 4");
+  await expect(figure).toContainText("Point zero: 3 of 4. Lasting changes: 1 higher, 1 lower. Not counted, without enough readings: 1.");
+  await figure.getByTestId("left-first-ten").getByRole("link", { name: /^naprawa ekspresu/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText("lower");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await expect(page.getByTestId("positions-headline")).toContainText("3 of 4");
+  await expect(row(page, "przegląd ekspresu")).toContainText("Collecting: 3 of 7 days.");
+  await expect(row(page, "młynek do kawy")).toContainText("35,000");
+  await expect(row(page, "dostawa kawy")).toContainText("no data");
+  await expect(row(page, "dostawa kawy")).toContainText("no lasting change");
+
+  await page.getByRole("combobox", { name: "Question of customers" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "All" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option", { name: "no question assigned" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(row(page, "naprawa ekspresu")).toHaveCount(0);
+  await row(page, "serwis ekspresów").getByRole("link", { name: "serwis ekspresów" }).focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByTestId("rivals")).toContainText("Google switched from one page to the other and back");
+  await expect(sheet).toContainText("we do not know");
+  await sheet.getByRole("combobox", { name: "Question the phrase belongs to" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByPlaceholder("Search").fill("odkamieniać");
+  await page.keyboard.press("Enter");
+  await sheet.getByRole("button", { name: "Assign" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page, "The phrase is assigned to the question.")).toBeVisible();
+  expect(sql(`select t.key from phrase p join topic t on t.id = p.topic_id where p.site_id = '${id}' and p.text = 'serwis ekspresów'`)).toBe("k2");
+
+  await page.goto(`/sites/${id}/google`);
+  await page.locator("#read-figure-phrases_first_ten").first().click();
+  await expect(page.getByTestId("figure-rows")).toContainText("11–20");
+  await page.goto(`/sites/${id}/questions`);
+  await expect(page.getByRole("row").filter({ hasText: "Jak często odkamieniać ekspres?" }).filter({ hasText: "1 of 1 phrases in the first ten" })).toBeVisible();
+  await page.goto(`/sites/${id}/runs/${runId}`);
+  await expect(page.getByTestId("report-positions")).toContainText("2 of 4");
+  await page.goto(`/sites/${id}/google?page=/oferta`);
+  await expect(page.getByTestId("page-phrases")).toContainText("serwis ekspresów");
+});
+
 test("every state reads well in both languages and themes, on a phone and a large screen", async ({ browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const states = { empty: "", choose: "", table: "", figure: "" } as Record<string, string>;
   const empty = firm();
   Object.assign(states, { empty: `/sites/${empty}/google`, choose: `/sites/${empty}/google?choose=partial` });
@@ -101,6 +180,9 @@ test("every state reads well in both languages and themes, on a phone and a larg
       from f join p on p.id = f.phrase_id cross join generate_series(0, 4) d where p.text not like 'd%';
     insert into run (site_id, kind, status) values ('${full}', 'point_zero', 'done')`);
   Object.assign(states, { table: `/sites/${full}/google`, figure: `/sites/${full}/google?figure=phrase_position` });
+  const { id, runId } = followed("studio.example");
+  Object.assign(states, { history: `/sites/${id}/google`, sheet: `/sites/${id}/google?phrase=${phraseId(id, "serwis")}`, first: `/sites/${id}`, map: `/sites/${id}/questions`, report: `/sites/${id}/runs/${runId}`, page: `/sites/${id}/google?page=/oferta` });
+  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale: locale === "en" ? "en-GB" : "pl-PL", colorScheme });
@@ -111,7 +193,7 @@ test("every state reads well in both languages and themes, on a phone and a larg
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
-          await expect(page.getByTestId(state === "choose" ? "phrase-chooser" : "positions")).toBeVisible();
+          await expect(page.getByTestId(seen[state] ?? "positions")).toBeVisible();
           if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
           const at = `${state} ${width} ${locale} ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);

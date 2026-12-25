@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, dayIn } from "@/lib/days";
@@ -56,7 +56,7 @@ async function go(runId: string, looks = 2) {
     await collectOrders();
   }
   await look(runId);
-  return (await db.select({ status: run.status, step: runStep.status, code: runStep.errorCode }).from(run).leftJoin(runStep, eq(runStep.runId, run.id)).where(eq(run.id, runId)))[0];
+  return (await db.select({ status: run.status, step: runStep.status, code: runStep.errorCode }).from(run).leftJoin(runStep, and(eq(runStep.runId, run.id), eq(runStep.key, "read_positions"))).where(eq(run.id, runId)))[0];
 }
 const places = (n: number, own?: number) => Array.from({ length: n }, (_, i) => { const host = i + 1 === own ? "kowalski.example" : `inny-${i}.example`; return { type: "organic", rank_group: i + 1, rank_absolute: i + 1, domain: host, url: `https://${host}/`, title: "Wynik" }; });
 const showing = (n: number, own?: number) => ({ result: { items: places(n, own), items_count: n, item_types: ["organic"] } });

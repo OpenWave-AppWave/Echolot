@@ -324,7 +324,7 @@ city changes.
 **The daily reading.** Each phrase is read once a day through DataForSEO: Google on a phone, in the firm's city and
 language, down to the 20th place. What counts is the best place of the website among the ordinary results, on a subdomain
 too, and its page is kept. A firm that is only in the box with the map has no place among the results; the screen says that it
-is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) with the day it was read. An average
+is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) and the day of the last reading. An average
 position is never counted.
 
 **A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places. When Google has fewer results than that and all of them were
@@ -334,8 +334,45 @@ website was looked for ("not in the first 14 places") and no more. An answer tha
 place is asked for once more in the same run, and is then a gap with its reason. A result that did not come before the day
 ended is a gap as well. Another run of the same day does not ask for that phrase again.
 
-A position changes no point of the score. One reading proves no change: places move from day to day, so the screen counts
-the days that were read, up to seven.
+**The value of a phrase.** Places move from day to day, so a phrase speaks after seven days that were read within two
+weeks: its value is the median of the seven newest readings, shown as a range. A reading that failed is left out. A website
+that is in none of the 20 places stands behind all of them. With fewer readings the screen says how many there are, and gives
+no value. When the results ended before the 20th place, a reading proves only that the website is not among the places that
+were read: the range is then "11+ or not found".
+
+**What it is compared with.** Point zero is the median of the readings from the seven days before it. Of an even number of
+days the oldest is left out, and the screen says how many days were used. A phrase with fewer than three such readings, for
+example on a site that was added later, is held against its own first seven readings instead. A change found on the website
+after the first of them ends the collecting, and the number of days says so. A phrase added after point zero, or read in
+another city since, has its own start and is not counted in the headline.
+
+**When a change counts.** The value has to stay in one other range for seven days with a reading. Seven values on one side
+of the reference but in more than one range read "lower (higher) than at point zero, still moving". Everything else is "no
+lasting change". A phrase of the offer whose value was in the first ten for seven days with a reading, and then out of it
+for seven, is named on the overview and on the tab "Google".
+
+**The headline** is a count: phrases of the point zero list in the first ten, now and at point zero, such as 12 of 35 and
+8 of 35. Only phrases with both values are in it, and the others are named with the reason. The chart draws the same share for
+each day, with the count behind it. A day on which nothing was read is a gap. The report of point zero shows the phrases by
+range with the number of days they rest on.
+
+**What stands on the page.** A phrase opens who is above, the page of the website that Google shows, whether there are results
+with a map, and the days behind the median. The daily reading does not wait for an AI Overview, so it can show that there is
+one and never that there is none; that is said only from a reading of the audit that asked for it, with its date. Otherwise
+the screen says "we do not know". When Google goes from one page of the website to another and back within two weeks, or shows
+both in the same results on two days, the two are named as competing for the phrase. This is evidence for stage 2 and changes
+no point.
+
+**Questions and phrases.** A followed phrase without a question joins one that exists when the provider counts it together
+with a phrase of that question, or when the two share at least three addresses in the first ten. Any other phrase stays
+without a question until a person assigns it. A person's choice is not changed later. The map of questions shows the best range
+of the phrases of each question.
+
+**Two sources, side by side.** Impressions and clicks of a phrase come from Search Console, for 28 days and all places and
+devices. They stand beside the place and are never made into one number with it. The average position that Search Console
+gives is not shown.
+
+A position changes no point of the score.
 
 ## What the result does not say
 

@@ -13,14 +13,14 @@ const read = (...args: Parameters<typeof answer>) => readPosition(answer(...args
 
 describe("[G.2] a position is read from an answer that proves it", () => {
   it("our best place among the ordinary results counts, on a subdomain too, and its page is kept", () => {
-    expect(read([...others(1, 3), at(4, "https://blog.example.pl/poradnik"), at(5, "https://www.example.pl/"), ...others(6, 20)])).toEqual({ rank: 4, url: "https://blog.example.pl/poradnik", inPack: false, problem: null, depth: 20 });
+    expect(read([...others(1, 3), at(4, "https://blog.example.pl/poradnik"), at(5, "https://www.example.pl/"), ...others(6, 20)])).toEqual({ rank: 4, url: "https://blog.example.pl/poradnik", otherUrls: ["https://www.example.pl/"], inPack: false, problem: null, depth: 20 });
     // A name that only ends the same is another firm.
     expect(read([...others(1, 19), at(20, "https://nie-example.pl/")])).toMatchObject({ rank: null, problem: null });
     expect([1, 3, 4, 10, 11, 20, null].map(rangeOf)).toEqual(["1-3", "1-3", "4-10", "4-10", "11-20", "11-20", "beyond"]);
   });
 
   it("the local pack alone is no place among the results, and is said", () => {
-    expect(read([pack("https://example.pl/"), ...others(1, 20)])).toEqual({ rank: null, url: null, inPack: true, problem: null, depth: 20 });
+    expect(read([pack("https://example.pl/"), ...others(1, 20)])).toEqual({ rank: null, url: null, otherUrls: [], inPack: true, problem: null, depth: 20 });
   });
 
   it("outside 20 is said only of an answer that shows 20 places, or all there are", () => {

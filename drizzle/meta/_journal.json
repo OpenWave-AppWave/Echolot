@@ -176,6 +176,13 @@
       "when": 1798183062417,
       "tag": "0024_search_positions",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798184460181,
+      "tag": "0025_position_other_pages",
+      "breakpoints": true
     }
   ]
 }

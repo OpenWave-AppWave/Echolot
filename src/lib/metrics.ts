@@ -109,8 +109,17 @@ export const METRICS = {
   page_in_google: { unit: "share", source: "google", rhythm: "cycle" },
   /** Of the phrases that are followed: those read today. */
   phrases_read: { unit: "share", source: "google", rhythm: "day" },
-  /** Of one phrase, among the ordinary results on a phone, down to the 20th. It is never made into an average. */
-  phrase_position: { unit: "place", source: "google", rhythm: "day" },
+  /** Of one phrase, among the ordinary results on a phone, down to the 20th: the median of seven days, as a range. It is never made into an average. */
+  phrase_position: { unit: "place", source: "google", rhythm: "day", minimum: 7 },
+  /** Of the phrases of the list of point zero: those with that median among the first ten. */
+  phrases_first_ten: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
+  /** The same phrases by range, as point zero found them. */
+  phrases_by_range: { unit: "share", source: "google", rhythm: "cycle", minimum: 3 },
+  /** Of the phrases of one topic: the best range, and those in the first ten. */
+  topic_in_google: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
+  /** Of one phrase in 28 days. They stand beside its place and are never made into one figure with it. */
+  phrase_impressions: { unit: "count", source: "search_console", rhythm: "day" },
+  phrase_clicks: { unit: "count", source: "search_console", rhythm: "day" },
   answers_vacant: { unit: "share", source: "answers", rhythm: "cycle", minimum: 3 },
   /** Highest minus lowest share among the repetitions of point zero. */
   answers_noise: { unit: "points", source: "answers", rhythm: "cycle", minimum: 3 },

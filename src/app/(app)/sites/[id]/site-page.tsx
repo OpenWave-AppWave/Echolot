@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PageCitations } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
 import { PageTasks } from "@/features/score-report";
+import { PagePhrases } from "@/features/search";
 import { PageAbout, pageOfSite } from "@/features/site-audit";
 import { openDisagreements } from "@/features/sites";
 import { withoutQueryValues } from "@/platform/db/client";
@@ -21,6 +22,7 @@ export async function SitePage({ id, search, here }: { id: string; search: Recor
       <PageAbout siteId={id} page={page} joined={{ wrongStatements, openDisagreements }}>
         <PageTasks siteId={id} isPage={page.is} />
         <PageCitations siteId={id} isPage={page.is} />
+        <PagePhrases siteId={id} isPage={page.is} />
       </PageAbout>
     </AddressSheet>
   );
