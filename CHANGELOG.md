@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.10.0...v0.11.0) (2026-12-25)
+
+
+### Features
+
+* **google:** let a site owner connect their own tools, and keep what was set in the panels ([#35](https://github.com/OpenWave-AppWave/Echolot/issues/35)) ([553ad4e](https://github.com/OpenWave-AppWave/Echolot/commit/553ad4e035d9ec4b632e2e8f7f44cd93b6887420))
+
 ## [0.10.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.9.0...v0.10.0) (2026-12-25)
 
 
