@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.19.0...v0.20.0) (2026-12-25)
+
+
+### Features
+
+* **logs:** install a sender of bot visits on a website's own server ([#59](https://github.com/OpenWave-AppWave/Echolot/issues/59)) ([f29bdbf](https://github.com/OpenWave-AppWave/Echolot/commit/f29bdbf82fb335299ffa588caa5226191f69dfa4))
+
 ## [0.19.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.18.1...v0.19.0) (2026-12-25)
 
 
