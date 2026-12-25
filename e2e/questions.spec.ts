@@ -1,13 +1,13 @@
 import type { Page } from "@playwright/test";
 import { choose, createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { add, anew, connected, forget } from "./invented";
+import { add, anew, connected, forget, skipData } from "./invented";
 
 /** A confirmed profile with its tools, and the questions collected from it. */
 async function collected(page: Page) {
   await connected(page);
   await add(page, "kowalski.example");
   await page.getByRole("button", { name: "Save the profile" }).click();
-  await page.getByRole("link", { name: "Next: questions" }).click();
+  await skipData(page);
   await page.getByRole("button", { name: "Collect questions" }).click();
   await expect(page.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });
 }
@@ -145,7 +145,7 @@ test("the questions pass axe and never scroll sideways, in both languages and th
   await first.goto("/settings/tools");
   await add(first, "kowalski.example");
   await first.getByRole("button", { name: "Save the profile" }).click();
-  await first.getByRole("link", { name: "Next: questions" }).click();
+  await skipData(first);
   const path = await first.waitForURL(/\/questions$/).then(() => new URL(first.url()).pathname);
   await first.getByRole("button", { name: "Collect questions" }).click();
   await expect(first.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });

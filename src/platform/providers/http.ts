@@ -18,15 +18,15 @@ export class TransportError extends Error {
 /** Bytes as they come and as they unpack. */
 export type Limits = { received: number; unpacked: number };
 export type Received = { httpStatus: number; headers: IncomingHttpHeaders; json: unknown; bytes: number; packed: Buffer };
-type Options = { method?: "GET" | "POST"; authorization?: string; body?: unknown; timeoutMs: number; limits: Limits };
+type Options = { method?: "GET" | "POST"; authorization?: string; body?: unknown; /** Instead of `body`: sent as a web form. */ form?: URLSearchParams; timeoutMs: number; limits: Limits };
 
 /**
  * One request. Follows no redirect, because that would send a paid order and the password again. The bytes are counted as
  * they come and as they unpack, and both stop at the limit. An error never carries what was sent or received.
  */
-export function exchange(url: URL, { method = "GET", authorization, body, timeoutMs, limits }: Options): Promise<Received> {
+export function exchange(url: URL, { method = "GET", authorization, body, form, timeoutMs, limits }: Options): Promise<Received> {
   const { promise, resolve, reject } = Promise.withResolvers<Received>();
-  const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
+  const payload = form ? Buffer.from(form.toString()) : body === undefined ? undefined : Buffer.from(JSON.stringify(body));
   const secure = url.protocol === "https:";
   let sent = false;
   const request = (secure ? httpsRequest : httpRequest)(url, {
@@ -36,7 +36,7 @@ export function exchange(url: URL, { method = "GET", authorization, body, timeou
     headers: {
       ...(authorization && { authorization }),
       "accept-encoding": "gzip",
-      ...(payload && { "content-type": "application/json", "content-length": payload.length }),
+      ...(payload && { "content-type": form ? "application/x-www-form-urlencoded" : "application/json", "content-length": payload.length }),
     },
   });
   const fail = (code: TransportError["code"]) => {

@@ -14,7 +14,7 @@ import { ReportAnswers, ReportClaims, ReportPlatforms, ReportSources } from "@/f
 import { type Analysis, analysisOf } from "@/features/answers/server";
 import { detailsIn, ReportComparison } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
-import { UNDER_WAY } from "@/platform/db/schema";
+import { type SourceKind, UNDER_WAY } from "@/platform/db/schema";
 import { HORIZONS, horizonsOf } from "../horizons";
 import { notCheckedOf } from "../not-checked";
 import { doNow } from "../queue";
@@ -22,7 +22,7 @@ import type { BriefDeps } from "../brief/data";
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { inOrder, type MapTopic } from "../question-map";
-import { mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
+import { connectedSources, mapOf, type OpenTask, plannedTasks, pointZeroOf, scoredRun, type TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import { summaryOf } from "../summary";
 import { DoneList } from "./done-list";
@@ -55,7 +55,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
         {back}
       </section>
     );
-  const [data, scored, map, tasks, topics] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId))]);
+  const [data, scored, map, tasks, topics, connected] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId)), withoutQueryValues(connectedSources(siteId))]);
   const done = await withoutQueryValues(joined.openDisagreements(siteId).then(async (open) => doneOf(siteId, zero, open === null ? null : await registerFor(siteId, joined))));
   const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
@@ -96,7 +96,7 @@ export async function Report({ siteId, runId, topicsOf, joined }: { siteId: stri
       {data && <ReportSources data={data} />}
       <ReportComparison siteId={siteId} runId={runId} joined={joined} />
       <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} data={data} t={t}>
+      <NotChecked scored={scored} data={data} connected={connected} t={t}>
         <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
       </NotChecked>
       <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
@@ -207,12 +207,13 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 }
 
 /** Never empty: some things can only be seen by somebody who was let in. */
-function NotChecked({ scored, data, t, children }: { scored: Scored | null; data: Analysis | null; t: T; children: ReactNode }) {
-  const { isScored, stages, gaps, checks, accesses } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [] });
+function NotChecked({ scored, data, connected, t, children }: { scored: Scored | null; data: Analysis | null; connected: SourceKind[]; t: T; children: ReactNode }) {
+  const { isScored, stages, gaps, checks, accesses, unread } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected });
   const unseen = [
     { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
     { title: t("report.gaps"), rows: data ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")] },
     { title: t("report.unread"), rows: checks.map((code) => codeName(code, t)) },
+    { title: t("report.notRead"), rows: unread.map((key) => t("report.connectedUnread", { name: t(`report.access.${key}.name`) })) },
   ];
   return (
     <Panel variant="plain" title={t("report.notChecked")} description={t("audit.notCheckedHelp")} data-testid="report-not-checked">

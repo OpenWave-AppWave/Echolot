@@ -31,6 +31,12 @@ export async function add(page: Page, address: string) {
   await expect(page.getByRole("button", { name: "Save the profile" })).toBeVisible({ timeout: 60_000 });
 }
 
+/** Step 2 of a new site, left for later, up to the questions. */
+export async function skipData(page: Page) {
+  await page.getByRole("link", { name: "Next: connect data" }).click();
+  await page.getByRole("button", { name: "Skip and go on to the questions" }).click();
+}
+
 /** The invented websites, tools and answers as they were. */
 export async function anew() {
   forget();

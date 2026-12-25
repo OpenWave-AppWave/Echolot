@@ -1,16 +1,17 @@
 import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
+import { GOOGLE_KINDS, questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
 import { type FlowRow, flowRows } from "./flow";
 import { lastWorkerReport } from "./status";
 
-export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
+export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** Search Console and Analytics are each connected, in need of attention or skipped. */ dataSettled: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
 
 /** The flow of these sites, or of all of them. A site that is gone is absent. */
 export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteFlow[]> {
   if (ids?.length === 0) return [];
   const approved = db.select().from(questionSet).where(and(eq(questionSet.siteId, sql`"site"."id"`), isNotNull(questionSet.approvedAt)));
-  const sites = await db.select({ ...getTableColumns(site), questionsApproved: sql<boolean>`${exists(approved)}` }).from(site).where(ids && inArray(site.id, ids)).orderBy(asc(site.host), asc(site.basePath));
+  const settled = db.select({ count: sql`count(*)` }).from(siteSource).where(and(eq(siteSource.siteId, sql`"site"."id"`), inArray(siteSource.kind, [...GOOGLE_KINDS]), ne(siteSource.state, "not_connected")));
+  const sites = await db.select({ ...getTableColumns(site), questionsApproved: sql<boolean>`${exists(approved)}`, dataSettled: sql<boolean>`(${settled}) = ${GOOGLE_KINDS.length}::bigint` }).from(site).where(ids && inArray(site.id, ids)).orderBy(asc(site.host), asc(site.basePath));
   if (!sites.length) return [];
   const mine = sites.map(({ id }) => id);
   const latest = db.$with("latest").as(db.selectDistinctOn([run.siteId, run.kind]).from(run).where(inArray(run.siteId, mine)).orderBy(run.siteId, run.kind, desc(run.createdAt)));

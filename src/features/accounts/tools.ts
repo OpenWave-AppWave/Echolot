@@ -5,12 +5,15 @@ import { appSetting } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
 import { checkLogin, currentLogin, keepBalance, type LoginCheck, resume, saveLogin } from "@/platform/providers/dataforseo";
 import { resumeProvider } from "@/platform/providers/errors";
+import { checkOauthClient, checkServiceAccount, googleConnection, type OauthClient, parseKeyFile, saveOauthClient, saveServiceAccount } from "@/platform/providers/google";
 import { checkKey, checkModel, current, type KeyCheck, listModels, type Model, saveConnection } from "@/platform/providers/openrouter";
 
 /** Whether an admin is still to be shown the tools: none was ever connected here and nobody skipped the screen. */
 export async function toolsWait() {
   if ((await currentLogin()) || (await current()).key) return false;
-  const rows = await db.select({ name: appSetting.name }).from(appSetting).where(inArray(appSetting.name, ["dataforseo", "openrouter", "tools_skipped"]));
+  const google = await googleConnection();
+  if (google.account.from || google.client.from) return false;
+  const rows = await db.select({ name: appSetting.name }).from(appSetting).where(inArray(appSetting.name, ["dataforseo", "openrouter", "google_account", "google_oauth", "tools_skipped"]));
   return rows.length === 0;
 }
 
@@ -110,4 +113,26 @@ export async function resumeOpenrouter(by: SignedIn, seen: string): Promise<Resu
     if (model && found && found.canonical !== model.canonical) return refused("model_changed", model.id);
   }
   return adminChange(by, { password: null }, (step) => resumeProvider(step, "openrouter", seen));
+}
+
+/** The key file of a service account. Only a key that Google gives a token for is stored. */
+export async function saveGoogleKey(file: string, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
+  const account = parseKeyFile(file);
+  if (!account) return refused("key_file_invalid");
+  const checked = await checkServiceAccount(account);
+  if (!checked.ok) return refused(checked.code);
+  return adminChange(by, { password: ownPassword }, async (step) => {
+    await saveServiceAccount(step, account);
+    return { ok: true };
+  });
+}
+
+/** The same for an OAuth client of the instance's own. */
+export async function saveGoogleClient(client: OauthClient, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
+  const checked = await checkOauthClient(client);
+  if (!checked.ok) return refused(checked.code);
+  return adminChange(by, { password: ownPassword }, async (step) => {
+    await saveOauthClient(step, client);
+    return { ok: true };
+  });
 }

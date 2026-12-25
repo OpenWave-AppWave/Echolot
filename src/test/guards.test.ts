@@ -43,9 +43,23 @@ it.each([
   expect(source.filter(({ text }) => text.includes(address)).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
 });
 
-it("only the two doors use what talks to a provider's host", () => {
+it("[K.1] nothing outside its door calls Google or reaches past the door, and the door asks only to read", () => {
+  const DOOR = "src/platform/providers/google/";
+  for (const { file, text } of source.filter(({ file }) => !file.startsWith(DOOR))) {
+    expect(text, file).not.toMatch(/googleapis\.com|accounts\.google\.com/);
+    expect(text, `${file} must import the folder, not a file in it`).not.toMatch(/providers\/google\//);
+  }
+  const inside = source.filter(({ file }) => file.startsWith(DOOR));
+  expect(inside.filter(({ text }) => /https:\/\/[\w.]*(googleapis|accounts\.google)/.test(text.replaceAll("https://www.googleapis.com/auth/", ""))).map(({ file }) => file)).toEqual([`${DOOR}http.ts`]);
+  const all = inside.map(({ text }) => text).join("\n");
+  expect([...all.matchAll(/googleapis\.com\/auth\/([\w.]+)/g)].map(([, scope]) => scope).sort()).toEqual(["analytics.readonly", "webmasters.readonly"]);
+  // The one POST is for a token.
+  expect(all.match(/method: "(?:POST|PUT|PATCH|DELETE)"/g)).toEqual(['method: "POST"']);
+});
+
+it("only the doors use what talks to a provider's host", () => {
   const users = source.filter(({ text }) => /\bexchange\b.*from "@\/platform\/providers\/http"/.test(text)).map(({ file }) => file);
-  expect(users.sort()).toEqual(["src/platform/providers/dataforseo/http.ts", "src/platform/providers/openrouter/http.ts"]);
+  expect(users.sort()).toEqual(["src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/openrouter/http.ts"]);
 });
 
 it("[L.1] the question to a model is put together in one place, which stays behind the door", () => {

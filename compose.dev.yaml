@@ -49,6 +49,10 @@ services:
       DATAFORSEO_TEST_URL: &fake-provider http://fake-providers:3009
       OPENROUTER_TEST_URL: *fake-provider
       WEBSITES_TEST_URL: *fake-provider
+      GOOGLE_TEST_URL: *fake-provider
+      GOOGLE_SERVICE_ACCOUNT: ""
+      GOOGLE_OAUTH_CLIENT_ID: ""
+      GOOGLE_OAUTH_CLIENT_SECRET: ""
       # The fake ones must never receive real credentials that a developer keeps in .env.
       DATAFORSEO_LOGIN: ""
       DATAFORSEO_PASSWORD: ""
@@ -70,6 +74,10 @@ services:
       DATAFORSEO_TEST_URL: *fake-provider
       OPENROUTER_TEST_URL: *fake-provider
       WEBSITES_TEST_URL: *fake-provider
+      GOOGLE_TEST_URL: *fake-provider
+      GOOGLE_SERVICE_ACCOUNT: ""
+      GOOGLE_OAUTH_CLIENT_ID: ""
+      GOOGLE_OAUTH_CLIENT_SECRET: ""
       DATAFORSEO_LOGIN: ""
       DATAFORSEO_PASSWORD: ""
       OPENROUTER_API_KEY: ""

@@ -51,7 +51,7 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
   const held = works && steps.some(({ status }) => status === "waiting");
   const bank = topics.map((one): BankTopic => ({ id: one.id, question: one.question, subject: one.subject, service: one.service, source: one.source, sourceText: one.sourceText, demand: demandFor(one, phrases) }));
   const none = firm.services.length === 0;
-  const { number, of } = stepOf({ confirmedAt: new Date(), questionsApproved: false });
+  const { number, of } = stepOf({ confirmedAt: new Date(), questionsApproved: false, dataSettled: true });
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
       {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t("addSite.stepQuestions", { number, of })}</p>}

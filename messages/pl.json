@@ -183,7 +183,14 @@
       "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
       "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz",
       "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej",
-      "no_competitors": "nie ma zatwierdzonych konkurentów"
+      "no_competitors": "nie ma zatwierdzonych konkurentów",
+      "google_revoked": "dostęp został cofnięty w Google",
+      "google_no_access": "Google nie pozwala temu kontu czytać tej usługi",
+      "google_key_refused": "Google odrzuca klucz konta usługi",
+      "google_client_refused": "Google odrzuca klienta OAuth",
+      "google_api_off": "w projekcie Google Cloud nie włączono Search Console API albo Google Analytics Admin API",
+      "key_file_invalid": "to nie jest plik klucza JSON konta usługi",
+      "google_way_removed": "klucz albo klient Google został usunięty z aplikacji"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -308,7 +315,8 @@
         }
       },
       "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
-      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
+      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok.",
+      "noData": "Połączone, danych jeszcze nie ma"
     },
     "overdue": "Termin minął: {when}, {run}",
     "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
@@ -322,7 +330,8 @@
     "lookClosed": "Strona sprawdzona, nie otwiera się {closed} z {pages} podstron, zmiany: {changes}",
     "lookedSame": "Strona sprawdzona, bez zmian",
     "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu",
-    "missed": "{what}. Nie udało się: {reason}"
+    "missed": "{what}. Nie udało się: {reason}",
+    "seeSource": "Zobacz połączenie"
   },
   "site": {
     "tabs": {
@@ -843,7 +852,13 @@
     "task_changed": "To zadanie zmieniło się w międzyczasie. Odśwież stronę.",
     "task_needs_check": "Aplikacja może to sprawdzić sama. Użyj „Zrobione, sprawdź”.",
     "check_running": "Sprawdzanie tej witryny już trwa. Poczekaj na wynik.",
-    "task_not_visible": "Tej zmiany aplikacja nie zobaczy sama na stronie. Pokaże ją następny pomiar."
+    "task_not_visible": "Tej zmiany aplikacja nie zobaczy sama na stronie. Pokaże ją następny pomiar.",
+    "google_measurement_id": "To identyfikator pomiaru (G-…), a nie numer usługi. Numer znajdziesz w Google Analytics: Administracja, Szczegóły usługi.",
+    "google_property_number": "Numer usługi składa się z samych cyfr.",
+    "google_property_unseen": "Ten dostęp nie widzi takiej usługi. Sprawdź numer i to, czy adres został do niej dodany.",
+    "google_property_elsewhere": "Ta usługa nie obejmuje adresu tej strony albo dostęp jej nie widzi.",
+    "google_failed": "Google nie odpowiada. Spróbuj jeszcze raz.",
+    "google_no_client": "Klienta OAuth już nie ma. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1193,7 +1208,33 @@
         "model_changed": "Zapisz model jeszcze raz albo wybierz inny."
       }
     },
-    "saving": "Sprawdzamy…"
+    "saving": "Sprawdzamy…",
+    "google": {
+      "name": "Google",
+      "purpose": "Dostęp tylko do odczytu do danych Twoich stron w Search Console i Google Analytics.",
+      "missing": "Niepodłączone. Bez niego Echolot nie wie, czego szukają ludzie ani ile osób przychodzi od asystentów.",
+      "where": "W <link>Google Cloud</link> utwórz konto usługi, włącz Search Console API, Google Analytics Admin API i Google Analytics Data API, a potem utwórz dla konta klucz JSON.",
+      "key": "Zawartość pliku klucza JSON",
+      "keyHelp": "Zapisujemy ją w postaci zaszyfrowanej. Potem pokazujemy tylko adres konta.",
+      "ownHelp": "Podłączasz dostęp do danych stron, dlatego sprawdzamy, że to Ty.",
+      "address": "Adres konta usługi",
+      "fromServer": "Klucz jest ustawiony na serwerze.",
+      "unreadable": "Zapisanego klucza nie da się odczytać. Zapisz go jeszcze raz.",
+      "badServer": "Klucz ustawiony na serwerze nie jest plikiem klucza konta usługi.",
+      "removeBody": "Klucz zniknie z aplikacji. Strony połączone przez ten adres stracą dostęp."
+    },
+    "google_oauth": {
+      "name": "Klient OAuth Google",
+      "purpose": "Inna metoda: przycisk „Połącz z Google” dla Twojego własnego klienta OAuth.",
+      "missing": "Nie dodano. Wystarczy adres konta usługi.",
+      "id": "Identyfikator klienta",
+      "secret": "Tajny klucz klienta",
+      "secretHelp": "Zapisujemy go zaszyfrowany i nigdy nie pokazujemy.",
+      "redirect": "Autoryzowany identyfikator URI przekierowania do dodania w kliencie",
+      "fromServer": "Klient jest ustawiony na serwerze.",
+      "unreadable": "Zapisanego klienta nie da się odczytać. Zapisz go jeszcze raz.",
+      "removeBody": "Klient zniknie z aplikacji. Strony połączone jego przyciskiem stracą dostęp."
+    }
   },
   "addSite": {
     "title": "Dodaj stronę",
@@ -1213,7 +1254,6 @@
     "unfinished": "Profil czeka na sprawdzenie",
     "questions": "Dalej: pytania",
     "seeNext": "Zobacz następny krok",
-    "dataLater": "Krok 2, połączenie danych strony, pojawi się w późniejszej wersji. Do tego czasu nie wiadomo, ile osób wchodzi na stronę i czego szuka w Google.",
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
     "openTask": "Zacznij od zadania {number}",
@@ -1222,7 +1262,9 @@
     "seeReport": "Zobacz raport",
     "stepAuditRuns": "Krok {number} z {of}: trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
     "stepAuditFailed": "Krok {number} z {of}: audyt zero się nie udał. Zacznij go jeszcze raz.",
-    "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie."
+    "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie.",
+    "stepData": "Krok {number} z {of}: połącz dane strony z Google albo pomiń.",
+    "data": "Dalej: połącz dane"
   },
   "reading": {
     "title": "Co przeczytaliśmy",
@@ -3704,6 +3746,87 @@
         "report": "Ten raport wymienia, czego nie sprawdzono."
       }
     },
-    "brief": "Brief dla agenta (.md)"
+    "brief": "Brief dla agenta (.md)",
+    "notRead": "Połączone, nieodczytane",
+    "connectedUnread": "{name}: połączone, w tym pomiarze nie odczytaliśmy danych"
+  },
+  "google": {
+    "title": "Google: Search Console i Analytics",
+    "about": "Tylko odczyt. W Google nic nie zmieniamy.",
+    "source": "Źródło",
+    "state": "Stan",
+    "states": {
+      "connected": "Połączone",
+      "not_connected": "Niepołączone",
+      "needs_attention": "Wymaga uwagi",
+      "skipped": "Pominięte"
+    },
+    "reads": "Usługa: {property}. Dostęp jako: {account}. Danych jeszcze nie pobieramy.",
+    "stopped": {
+      "gsc": "Powód: {reason}. Echolot nie ma teraz dostępu do Search Console.",
+      "ga4": "Powód: {reason}. Echolot nie ma teraz dostępu do Google Analytics."
+    },
+    "unknown": {
+      "gsc": "Bez Search Console nie będzie wiadomo, na jakie zapytania Google pokazuje stronę ani jak często pojawia się ona w odpowiedziach AI w Google.",
+      "ga4": "Bez Google Analytics nie będzie wiadomo, ile wejść pochodzi od asystentów AI i co te osoby robią na stronie."
+    },
+    "waits": "Czekamy na dostęp.",
+    "found": "Znaleziono. Sprawdź usługę poniżej i potwierdź przyciskiem „Połącz”.",
+    "lastCheck": "Ostatnie sprawdzenie: {when}.",
+    "noKey": "W aplikacji nie ma jeszcze klucza Google.",
+    "lookFailed": "Ostatnie sprawdzenie się nie udało: {reason}.",
+    "looking": "Sprawdzamy, co widać w Google…",
+    "working": "Sprawdzamy…",
+    "disconnect": "Rozłącz",
+    "disconnectTitle": "Rozłączyć {source}?",
+    "disconnectBody": "Echolot zapomni wybraną usługę.",
+    "checked": "Sprawdzono w Google",
+    "opening": "Otwieramy Google…",
+    "add": "Dodaj",
+    "skip": "Pomiń",
+    "reconnect": "Połącz ponownie",
+    "checkAgain": "Sprawdź ponownie",
+    "checkNow": "Sprawdź teraz",
+    "property": "Usługa w {source}",
+    "choose": "Wybierz usługę",
+    "chooseFirst": "Wybierz usługę z listy albo wpisz jej numer.",
+    "typeNumber": "Wpisz numer usługi.",
+    "otherAddress": "inny adres",
+    "number": "Numer usługi GA4, jeśli jej nie proponujemy",
+    "numberHelp": "Same cyfry, z panelu: Administracja, Szczegóły usługi. To nie jest identyfikator pomiaru zaczynający się od G-.",
+    "connect": "Połącz",
+    "connectedToast": "Połączone",
+    "timeZone": "Strefa czasowa: {zone}",
+    "mismatch": {
+      "gsc": "Ta usługa nie obejmuje adresu {address} w postaci, w której działa strona. Sprawdź, czy to właściwa.",
+      "ga4": "Ta usługa nie ma strumienia danych dla adresu {address}. Sprawdź, czy to właściwa."
+    },
+    "seesNothing": "Konto {account} nie widzi żadnej usługi tej strony w: {sources}.",
+    "otherAccount": "Połącz inne konto",
+    "byAddress": "Dodaj ten adres w Google",
+    "steps": {
+      "ga4": "<link>Google Analytics</link>: Administracja, Zarządzanie dostępem do usługi, Dodaj użytkowników. Wklej adres i nadaj rolę Przeglądający.",
+      "gsc": "<link>Search Console</link>: Ustawienia, Użytkownicy i uprawnienia, Dodaj użytkownika. Wklej adres i nadaj uprawnienie Ograniczone."
+    },
+    "addressFor": "Adres do dodania w {source}",
+    "addressNote": "Sprawdzamy co minutę, gdy ta strona jest otwarta, a potem co godzinę przez trzy dni. Jeśli Google nie znajduje adresu, spróbuj jutro. To znany błąd Google.",
+    "otherMethod": "Inna metoda",
+    "byButton": "Zaloguj się kontem Google, które ma dostęp do strony. Aplikacja prosi tylko o odczyt.",
+    "signIn": {
+      "button": "Połącz z Google",
+      "denied": "Dostęp nie został przyznany. Spróbuj jeszcze raz i zezwól na oba: Search Console i Google Analytics.",
+      "failed": "Logowanie przez Google się nie udało. Spróbuj jeszcze raz."
+    },
+    "addKey": "Najpierw dodaj klucz Google w ustawieniach narzędzi.",
+    "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach.",
+    "toTools": "Przejdź do narzędzi",
+    "later": "Możesz je połączyć później w ustawieniach strony.",
+    "skipOn": "Pomiń i przejdź do pytań",
+    "kept": "Dane już zebrane zostają.",
+    "disconnected": "Rozłączone. Żeby połączyć ponownie, wybierz usługę i potwierdź.",
+    "chooseOne": "Wybierz usługę poniżej i naciśnij „Połącz”.",
+    "signInFirst": "Zaloguj się przez Google, żeby wybrać usługę.",
+    "lacks": "Konto {account} nie widzi usługi {property}. Połącz inne konto.",
+    "skipBack": "Pomiń i wróć do strony"
   }
 }

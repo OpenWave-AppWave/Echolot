@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { Words } from "./flow-text";
 import { sitePage } from "./site-parts";
 
-const STEP = { site: "addSite.stepConfirm", questions: "addSite.stepQuestions", audit: "addSite.stepAudit" } as const;
+const STEP = { site: "addSite.stepConfirm", data: "addSite.stepData", questions: "addSite.stepQuestions", audit: "addSite.stepAudit" } as const;
 /** Where audit zero is. One that ended without a score has no task either, so its report is what is left to see. */
 const AUDIT = { queued: "Runs", running: "Runs", waiting: "Runs", failed: "Failed", done: "NoScore", partial: "NoScore" } as const;
 
@@ -35,7 +35,6 @@ export function NextStep({ site, t, task = null, quiet = false, start }: Shown) 
   return (
     <div className="grid justify-items-start gap-3" data-testid="next-step">
       <p className="max-w-2xl text-sm">{said}</p>
-      {key !== "site" && !isTask && <p className="max-w-2xl text-sm text-text-secondary">{t("addSite.dataLater")}</p>}
       {isTask ? (
         <Link href={task.href} className={buttonVariants()}>{t("addSite.openTask", { number: task.number })}</Link>
       ) : audit === "Runs" ? null : audit === "NoScore" ? (
@@ -43,8 +42,8 @@ export function NextStep({ site, t, task = null, quiet = false, start }: Shown) 
       ) : key === "audit" ? (
         start ?? <Link href={`/sites/${site.id}`} className={buttonVariants()}>{t("addSite.audit")}</Link>
       ) : (
-        <Link href={key === "site" ? `/sites/new?site=${site.id}` : `/sites/${site.id}/questions`} className={buttonVariants()}>
-          {t(key === "site" ? "addSite.goOn" : "addSite.questions")}
+        <Link href={key === "site" ? `/sites/new?site=${site.id}` : `/sites/${site.id}/${key === "data" ? "connect" : "questions"}`} className={buttonVariants()}>
+          {t(key === "site" ? "addSite.goOn" : key === "data" ? "addSite.data" : "addSite.questions")}
         </Link>
       )}
     </div>

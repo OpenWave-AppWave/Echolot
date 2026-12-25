@@ -9,7 +9,7 @@ import { reasonText } from "@/platform/providers/reasons";
 import { revokeInviteAction } from "../actions/team";
 import { endSessionAction } from "../actions/account";
 import { retryJobAction } from "../actions/instance";
-import { resumeToolAction, type Tool } from "../actions/tools";
+import { resumeToolAction, type MeteredTool } from "../actions/tools";
 import { focusContent, settle } from "@/lib/settle";
 
 /** A step on one row that needs no question first; the row goes away with it. `name`: the whole sentence for screen readers. */
@@ -51,7 +51,7 @@ export function RetryButton({ job }: { job: { queue: string; id: string; failedA
   return <RowButton variant="secondary" label={t("retry")} name={t("retryFor", { job: job.queue })} done={t("retried")} run={() => retryJobAction(job)} />;
 }
 
-export function ResumeToolButton({ tool, code }: { tool: Tool; code: string }) {
+export function ResumeToolButton({ tool, code }: { tool: MeteredTool; code: string }) {
   const t = useTranslations("tools");
   return <RowButton variant="secondary" label={t("resume")} name={t("resumeFor", { name: t(`${tool}.name`) })} done={t("resumed")} run={() => resumeToolAction(tool, code)} />;
 }
