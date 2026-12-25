@@ -16,6 +16,18 @@ export const OF_SEARCH = {
     confirms: "result",
     encoded: true,
   },
+  /**
+   * The firms on Google Maps, seen from the middle of the place that is asked for. Up to a hundred have one price.
+   * Read on 2026-12-25: `search_places` may show another place than the one asked for, so it stays off.
+   */
+  google_maps: {
+    doc: `${google}/maps/task_post/`,
+    family: "serp",
+    queue: { post: "serp/google/maps/task_post", ready: "serp/google/maps/tasks_ready", get: "serp/google/maps/task_get/advanced" },
+    params: z.strictObject({ keyword: question, ...place, device, depth, search_places: z.literal(false) }),
+    confirms: "result",
+    encoded: true,
+  },
   google_places: {
     doc: `${google}/locations/`,
     family: "serp",

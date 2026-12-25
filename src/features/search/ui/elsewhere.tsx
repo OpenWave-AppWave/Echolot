@@ -5,23 +5,26 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { DAYS_NEEDED } from "../history";
 import { beforeOf, placesByTopic, positionsOf } from "../view";
 import { lastText, valueText } from "./phrase-table";
-import { words } from "./words";
+import { type Words, words } from "./words";
 
 // What the positions give to the screens of other features.
 
 /** The part of the report of point zero: the phrases of its list by range, with the days each count rests on. */
 export async function PositionsBefore({ siteId, at }: { siteId: string; at: Date }) {
-  const [{ t, place }, found] = await Promise.all([words(), withoutQueryValues(beforeOf(siteId, at))]);
-  if (!found) return null;
-  const { ranges, known, first, all, collected } = found;
+  const [w, google, maps] = await Promise.all([words(), withoutQueryValues(beforeOf(siteId, at)), withoutQueryValues(beforeOf(siteId, at, "maps"))]);
+  return <>{google && <Ranges found={google} words={w} />}{maps && maps.collected > 0 && <Ranges found={maps} isMaps words={w} />}</>;
+}
+
+function Ranges({ found: { ranges, known, first, all, collected }, isMaps = false, words: { t, place } }: { found: NonNullable<Awaited<ReturnType<typeof beforeOf>>>; isMaps?: boolean; words: Words }) {
+  const title = t(isMaps ? "positions.maps.before" : "positions.before.title");
   return (
-    <Panel variant="plain" title={t("positions.before.title")} description={t("metrics.phrases_by_range.what")} data-testid="report-positions">
+    <Panel variant="plain" title={title} description={t(`metrics.${isMaps ? "maps" : "phrases"}_by_range.what`)} data-testid={isMaps ? "report-maps" : "report-positions"}>
       <div className="grid grid-cols-1 min-w-0 gap-3 text-sm">
         {known > 0 && (
-          <Table aria-label={t("positions.before.title")}>
+          <Table aria-label={title}>
             <TableHeader>
               <TableRow>
-                <TableHead scope="col" className="w-1/2">{t("positions.place")}</TableHead>
+                <TableHead scope="col" className="w-1/2">{t(isMaps ? "positions.maps.place" : "positions.place")}</TableHead>
                 <TableHead scope="col">{t("positions.before.phrases")}</TableHead>
                 <TableHead scope="col" className="whitespace-normal">{t("positions.before.days")}</TableHead>
               </TableRow>

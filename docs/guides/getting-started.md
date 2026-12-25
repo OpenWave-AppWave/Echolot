@@ -67,12 +67,18 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
 inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
-zone. Each phrase is one paid question to DataForSEO a day. Approve the list before point zero: only then do positions have
+zone. Each phrase is one paid question to DataForSEO a day. For a firm with customers in one city ("local
+services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question each a
+day, and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
 A place appears after seven days with a reading. A phrase opens who is above, which page Google shows and the days behind
 the place; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
 Google Search Console.
+
+Maps need to know which listing is yours. Put the address of the website in the listing in Google Business Profile, or keep both
+the phone and the address in the facts about the firm. Without them the tab says that no listing was found. If you want Maps in the
+comparison, start point zero after seven days with readings in Maps too.
 
 ## Is background work running?
 

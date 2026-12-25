@@ -373,6 +373,21 @@ of the phrases of each question.
 devices. They stand beside the place and are never made into one number with it. The average position that Search Console
 gives is not shown.
 
+**Google Maps.** A firm that customers look for in its city is read in Maps as well: the first 20 phrases of the offer, once a
+day, on a phone, seen from the point that DataForSEO keeps as the middle of the city. Maps depend on where a person stands, so a
+customer in another district may see another order. Advertisements are not counted.
+
+The listing is the firm's own when its identifier (`cid` or `place_id`) belongs to a listing with the address of the website,
+when it leads to that website, or when it has the phone and the address from the facts about the firm. One of the last two is not
+enough, and a name alone never is. The listings are looked for once a week. When there is no such listing and the phone or the
+address is not known, nothing is read and the screen says so: "not on the map" would be a guess. A firm without a city has no Maps
+anywhere, and its other figures lose nothing.
+
+Ranges, gaps, the median of seven days, point zero and a lasting change are the same as in the results. The headline of Maps
+counts the first three, because that is how many firms Google shows above its results. A phrase that was not read in Maps before
+point zero is held against its own first readings there. "21+ or not found" needs 20 firms that were read: in a small city the map
+may end earlier, and a firm that is not on it is then a gap with the number of places read.
+
 A position changes no point of the score.
 
 ## What the result does not say

@@ -1,9 +1,10 @@
+import { leadsToUs, type Match, sameAddress, samePhone } from "@/lib/contacts";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { stands } from "@/lib/text";
 import type { BusinessType } from "@/platform/db/schema";
 import type { Check, StageVerdict } from "../checks";
 import type { CandidateCode, IndexCode, OutsideCode } from "../codes";
-import { isOurs, isSameCity, leadsToUs, mainListing, type Match, sameAddress, sameName, samePhone } from "./contacts";
+import { isOurs, isSameCity, mainListing, sameName } from "./contacts";
 import type { Listed, Listing, Outside, Part, Result, Results } from "./material";
 import { pageKind, type ResultKind } from "./page-kind";
 
@@ -69,7 +70,7 @@ export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdic
 }
 
 /** Whether a place on the map or in the panel is ours, by what the live results tell of it. */
-const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us) === true || (!!cid && ids.has(cid));
+const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us.own) === true || (!!cid && ids.has(cid));
 const idsOf = (listings: Listing[]) => new Set(listings.flatMap(({ id }) => id ?? []));
 const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
 
@@ -81,7 +82,7 @@ export function placesOn(m: Outside): Place[] {
     // Without the ordinary results the reading says nothing about our place.
     const read = got?.facts?.organic ? got.facts : null;
     const own = ownIn(m, got);
-    const onMap = read?.maps ? read.maps.some(isPlace) || (read.maps.some(({ host }) => leadsToUs(host, m.us) === null) ? null : false) : null;
+    const onMap = read?.maps ? read.maps.some(isPlace) || (read.maps.some(({ host }) => leadsToUs(host, m.us.own) === null) ? null : false) : null;
     const rank = own?.rank ?? null;
     return { phrase, got: read, at: got?.at ?? null, rawId: got?.rawId ?? null, rank, page: own?.url ?? null, onMap, isTen: (rank !== null && rank <= 10) || onMap === true, isHit: (rank !== null && rank <= 5) || onMap === true };
   });

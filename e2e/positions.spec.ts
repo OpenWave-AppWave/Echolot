@@ -38,6 +38,15 @@ function followed(host: string) {
       from f join p on p.id = f.phrase_id where p.text like 's%'`);
   return { id, runId };
 }
+/** The same firm serves a city, so three of its phrases are read in Maps too: one came into the first three, one left the first ten, one has a day that failed. */
+function onMaps(id: string) {
+  sql(`update site set business_type = 'local_service' where id = '${id}';
+    update followed_phrase f set on_maps = true from phrase p where p.id = f.phrase_id and p.site_id = '${id}' and left(p.text, 1) in ('n', 's', 'd');
+    insert into position_reading (followed_id, site_id, surface, day, rank, url, other_urls, problem, depth)
+      select f.id, '${id}', 'maps', ${DAY} - d, case when gap then null when p.text like 's%' then case when d < 14 then 2 else 6 end when p.text like 'n%' then case when d < 14 then 14 else 3 end else 1 end,
+        case when not gap then 'https://www.google.com/maps?cid=1000000000000000001' end, '{}', case when gap then 'cut_short' end, case when gap then 12 else 40 end
+      from followed_phrase f join phrase p on p.id = f.phrase_id cross join generate_series(0, 39) d cross join lateral (select p.text like 'd%' and d = 0 as gap) g where f.site_id = '${id}' and f.on_maps`);
+}
 const phraseId = (siteId: string, text: string) => sql(`select f.id from followed_phrase f join phrase p on p.id = f.phrase_id where p.site_id = '${siteId}' and p.text like '${text}%'`);
 
 test.beforeEach(anew);
@@ -169,8 +178,53 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByTestId("page-phrases")).toContainText("serwis ekspresów");
 });
 
+test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase opens who is above, and without the city Maps are gone", async ({ page }) => {
+  test.setTimeout(300_000);
+  await connected(page);
+  const id = firm();
+  sql(`update site set business_type = 'local_service' where id = '${id}'`);
+  await page.goto(`/sites/${id}/google`);
+  await expect(positions(page)).toBeVisible();
+  await expect(page.getByTestId("maps")).toHaveCount(0);
+  await positions(page).getByRole("button", { name: "Propose phrases" }).click();
+  await page.getByRole("button", { name: "Follow the chosen phrases" }).click();
+  const maps = page.getByTestId("maps");
+  await expect(maps).toContainText("Maps show different firms depending on where the customer stands.");
+  await expect.poll(() => sql(`select count(*) from run where site_id = '${id}' and kind = 'positions'`), { timeout: 60_000 }).toBe("1");
+  await ended(id);
+  await page.reload();
+  // Only phrases of the offer.
+  await expect(maps.getByRole("rowheader")).toHaveCount(4);
+  await expect(page.getByTestId("maps-read")).toContainText("Read today: 4 of 4.");
+  const found = maps.getByRole("row").filter({ hasText: "naprawa ekspresu kraków" });
+  await expect(found).toContainText("Collecting: 1 of 7 days.");
+  await expect(found).toContainText("1–3");
+  await found.getByRole("link", { name: "naprawa ekspresu kraków" }).focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByTestId("maps-above").getByRole("link")).toHaveText([/^Serwis Rywal/]);
+  await expect(sheet.getByRole("link", { name: /^Open in Google Maps/ })).toHaveAttribute("href", "https://www.google.com/maps?cid=1000000000000000001");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(found.getByRole("link")).toBeFocused();
+  await page.locator("#read-figure-maps_position").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("figure-rows").getByRole("rowheader")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await page.goto(`/sites/${id}`);
+  await expect(page.getByTestId("maps-figure")).toContainText("Phrases in the first three of Maps");
+
+  sql(`update site set city = null, location_code = null where id = '${id}'`);
+  await page.reload();
+  await expect(page.getByTestId("google-figure")).toBeVisible();
+  await expect(page.getByTestId("maps-figure")).toHaveCount(0);
+  await page.goto(`/sites/${id}/google`);
+  await expect(positions(page)).toBeVisible();
+  await expect(maps).toHaveCount(0);
+});
+
 test("every state reads well in both languages and themes, on a phone and a large screen", async ({ browser }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const states = { empty: "", choose: "", table: "", figure: "" } as Record<string, string>;
   const empty = firm();
   Object.assign(states, { empty: `/sites/${empty}/google`, choose: `/sites/${empty}/google?choose=partial` });
@@ -184,7 +238,17 @@ test("every state reads well in both languages and themes, on a phone and a larg
   Object.assign(states, { table: `/sites/${full}/google`, figure: `/sites/${full}/google?figure=phrase_position` });
   const { id, runId } = followed("studio.example");
   Object.assign(states, { history: `/sites/${id}/google`, sheet: `/sites/${id}/google?phrase=${phraseId(id, "serwis")}`, first: `/sites/${id}`, map: `/sites/${id}/questions`, report: `/sites/${id}/runs/${runId}`, page: `/sites/${id}/google?page=/oferta` });
-  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases" };
+  const { id: local, runId: zero } = followed("ogrody.example");
+  onMaps(local);
+  // Nothing says which listing is its own.
+  const unlisted = approved("skrypt.example");
+  sql(`update site set business_type = 'local_service' where id = '${unlisted}';
+    with p as (insert into phrase (site_id, text, country, language, origin) values ('${unlisted}', 'projekt logo', 'PL', 'pl', 'idea') returning id),
+      f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by) select id, '${unlisted}', 'offer', 'Kraków', 9000002, true, true, (select id from "user" limit 1) from p),
+      r as (insert into run (site_id, kind, status) values ('${unlisted}', 'positions', 'done') returning id)
+    insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
+  Object.assign(states, { maps: `/sites/${local}/google`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google` });
+  const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale: locale === "en" ? "en-GB" : "pl-PL", colorScheme });

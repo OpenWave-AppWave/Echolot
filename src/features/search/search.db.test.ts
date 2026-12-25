@@ -29,9 +29,10 @@ afterAll(async () => {
 });
 
 let member: string;
+/** Not a firm of one city: what is read in Maps has its own tests. */
 const newFirm = async (values: Partial<typeof site.$inferInsert> = {}) => {
   member = await newMember();
-  return newSite("kowalski.example", { brand: "Serwis Kowalski", confirmedAt: new Date(), confirmedBy: member, businessType: "local_service", city: "Kraków", locationCode: 1011367, services: ["naprawa ekspresu"], ...values });
+  return newSite("kowalski.example", { brand: "Serwis Kowalski", confirmedAt: new Date(), confirmedBy: member, businessType: "national_service", city: "Kraków", locationCode: 1011367, services: ["naprawa ekspresu"], ...values });
 };
 type Phrase = Partial<typeof phrase.$inferInsert> & { text: string };
 const add = async (siteId: string, rows: (string | Phrase)[]) => db.insert(phrase).values(rows.map((one) => ({ siteId, country: "PL", language: "pl", origin: "idea" as const, ...(typeof one === "string" ? { text: one } : one) }))).returning();

@@ -13,7 +13,7 @@ const ASKS = PLATFORMS.map((platform) => `ask_${platform}`);
  */
 const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string[] }[] = [
   { id: "site", steps: ["test_read", "read_home", "read_pages", "read_facts", "reread_site", "probe_site", "render_pages", "look_site", "visit_cited", "read_content", "measure_pages", "take_pictures", "crawl_site"], feeds: ["fetch", "understanding", "citation"] },
-  { id: "google", source: "dataforseo", steps: ["read_market", "read_suggestions", "read_demand", "read_questions", "read_google", "read_position", "read_listing", "read_firms", "read_positions"], feeds: ["index", "choice"] },
+  { id: "google", source: "dataforseo", steps: ["read_market", "read_suggestions", "read_demand", "read_questions", "read_google", "read_position", "read_listing", "read_firms", "read_positions", "read_maps"], feeds: ["index", "choice"] },
   { id: "assistants", steps: ["test_ask", ...ASKS, "read_mentions"], feeds: ["choice", "citation"] },
   { id: "gsc", source: "gsc", steps: ["read_search", "read_index"], feeds: ["index"] },
   { id: "bing", source: "bing", steps: [], feeds: ["index"] },
@@ -21,7 +21,7 @@ const SOURCES: { id: string; source?: SourceKind; steps: string[]; feeds: string
   { id: "logs", source: "logs", steps: [], feeds: ["fetch"] },
 ];
 const WORK: { id: string; steps: string[] }[] = [
-  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions", "probe_site", "render_pages", "look_site", "read_google", "read_position", "snapshot_firms", "read_firms", "read_listing", "visit_cited", "read_content", "measure_pages", "take_pictures", "crawl_site", "read_search", "read_analytics", "read_index", "read_positions"] },
+  { id: "collect", steps: ["test_read", "test_ask", "read_home", "read_pages", "read_facts", "read_market", "read_suggestions", "read_demand", "read_questions", "prepare_answers", ...ASKS, "reread_site", "read_mentions", "probe_site", "render_pages", "look_site", "read_google", "read_position", "snapshot_firms", "read_firms", "read_listing", "visit_cited", "read_content", "measure_pages", "take_pictures", "crawl_site", "read_search", "read_analytics", "read_index", "read_positions", "read_maps"] },
   { id: "check", steps: ["judge_access", "judge_outside", "judge_content", "judge_positions", "score_run"] },
   { id: "compare", steps: ["build_register", "propose_set", "read_answers", "type_sources", "type_hosts", "propose_cards", "find_answers", "join_topics"] },
   { id: "count", steps: ["test_count"] },

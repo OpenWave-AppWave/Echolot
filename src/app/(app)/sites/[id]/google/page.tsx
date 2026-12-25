@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { POSITION_FIGURES, Positions } from "@/features/search";
+import { Maps, MAPS_FIGURES, POSITION_FIGURES, Positions } from "@/features/search";
 import { requireMember } from "@/platform/auth/session";
 import { PURPOSES } from "@/platform/db/schema";
 import { SitePage } from "../site-page";
 
 const ASKED = z.object({
   figure: z.enum(POSITION_FIGURES).optional().catch(undefined),
+  mapsFigure: z.enum(MAPS_FIGURES).optional().catch(undefined),
+  maps: z.uuid().optional().catch(undefined),
   choose: z.enum(["1", "partial"]).optional().catch(undefined),
   phrase: z.uuid().optional().catch(undefined),
   purpose: z.enum(PURPOSES).optional().catch(undefined),
@@ -18,9 +20,11 @@ export default async function SiteGooglePage({ params, searchParams }: { params:
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
+  const { maps, mapsFigure, ...asked } = ASKED.parse({ ...search, mapsFigure: search.figure });
   return (
     <>
-      <Positions siteId={id} {...ASKED.parse(search)} />
+      <Positions siteId={id} {...asked} />
+      {!asked.choose && <Maps siteId={id} figure={mapsFigure} phrase={maps} />}
       <SitePage id={id} search={search} here={`/sites/${id}/google`} />
     </>
   );

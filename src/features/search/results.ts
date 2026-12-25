@@ -5,15 +5,16 @@ import { followedPhrase, phrase, PLACES_READ, providerCall, site } from "@/platf
 import { type Answer, readSerp, storedAnswer } from "@/platform/providers/dataforseo";
 import { StepError } from "@/platform/runs/steps";
 import { FIRST_TEN } from "./history";
+import { firmsOn } from "./reading";
 import type { Followed } from "./view";
 
 type Google = Answer<"google_results">;
 
 /** Null: the answer was dropped with age. */
-export async function stored(callId: string | null): Promise<Google | null> {
+export async function stored<K extends "google_results" | "google_maps" = "google_results">(callId: string | null): Promise<Answer<K> | null> {
   if (!callId) return null;
   try {
-    return (await storedAnswer(callId)) as Google;
+    return (await storedAnswer(callId)) as Answer<K>;
   } catch (error) {
     if (error instanceof StepError) return null;
     throw error;
@@ -52,4 +53,11 @@ export async function resultsOf(siteId: string, { id, last }: Pick<Followed, "id
     pack: last!.inPack ? ("ours" as const) : pack.state === "present" ? ("others" as const) : pack.state,
     overview,
   };
+}
+
+/** The firms above ours on the map of the last reading of a phrase, or the first ten. Null: its answer is not kept any more. */
+export async function aboveOnMap({ last }: Pick<Followed, "last">) {
+  const answer = await stored<"google_maps">(last?.callId ?? null);
+  const firms = answer && firmsOn(answer);
+  return firms?.filter(({ rank_group: rank }) => rank < (last!.rank ?? FIRST_TEN + 1)).map(({ rank_group: rank, title, url }) => ({ rank, title: title || null, url })) ?? null;
 }

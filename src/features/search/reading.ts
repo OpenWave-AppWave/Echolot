@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isOwn, type Own, pageOf } from "@/lib/own-address";
 import { PLACES_READ, type positionReading } from "@/platform/db/schema";
 import { type Answer, readSerp } from "@/platform/providers/dataforseo";
+import { isOurListing, type Known, LISTING, listingUrl } from "./listing";
 
 type Row = typeof positionReading.$inferSelect;
 export type Reading = Pick<Row, "rank" | "url" | "otherUrls" | "inPack" | "problem" | "depth">;
@@ -29,10 +30,38 @@ export function readPosition(answer: Answer<"google_results">, own: Own): Readin
   const [first, ...others] = rows.filter(({ url }) => isOwn(url, own)).sort((a, b) => a.rank_group - b.rank_group);
   const inPack = pack.state === "unknown" ? null : pack.state === "present" && pack.items.some(({ url, domain }) => isOwn(url || domain || "", own));
   if (first && first.rank_group <= PLACES_READ) return { rank: first.rank_group, url: kept(first.url), otherUrls: [...new Set(others.filter(({ url }) => pageOf(url) !== pageOf(first.url)).map(({ url }) => kept(url)))], inPack, problem: null, depth };
-  if (answer.state === "partial") return gap("partial", depth);
-  const total = TOTAL.safeParse(answer.result[0]).data?.se_results_count ?? 0;
   const pages = PAGES.safeParse(answer.result[0]).data?.pages_count ?? 0;
   // Two fetched pages count only when the second held something; how far they reached is kept, and said instead of "outside 20".
-  if (depth < PLACES_READ && !(pages >= BOTH_PAGES && depth > FIRST_PAGE) && !(total > 0 && total <= rows.length)) return gap("cut_short", depth);
+  return absent(answer, rows.length, depth, inPack, pages >= BOTH_PAGES && depth > FIRST_PAGE);
+}
+
+/** The website is in none of the places that were read: a reading only when enough of them were. */
+function absent(answer: Answer<"google_results" | "google_maps">, read: number, depth: number, inPack: boolean | null, isFar = false): Reading {
+  if (answer.state === "partial") return gap("partial", depth);
+  const total = answer.state === "done" ? (TOTAL.safeParse(answer.result[0]).data?.se_results_count ?? 0) : 0;
+  if (depth < PLACES_READ && !isFar && !(total > 0 && total <= read)) return gap("cut_short", depth);
   return { rank: null, url: null, otherUrls: [], inPack, problem: null, depth };
+}
+
+const ON_MAP = LISTING.extend({ type: z.literal("maps_search"), rank_group: z.int().min(1) });
+/** The firms of a map in their order, without advertisements. Null: one of them cannot be read, and it may be the one looked for. */
+export function firmsOn(answer: Answer<"google_maps">) {
+  const items = answer.state === "empty" ? [] : ((answer.result[0] as { items?: { type?: unknown }[] | null } | undefined)?.items ?? []);
+  const rows = items.filter((one) => one?.type === "maps_search").map((one) => ON_MAP.safeParse(one).data);
+  const firms = rows.flatMap((one) => {
+    const url = one && listingUrl(one);
+    return url ? [{ ...one, url: kept(url), listing: one }] : [];
+  });
+  return firms.length < rows.length ? null : firms.sort((a, b) => a.rank_group - b.rank_group);
+}
+
+/** Where the firm's listing stands in Google Maps; `url` opens the listing. The same proof of absence as in the results. */
+export function readOnMap(answer: Answer<"google_maps">, known: Known): Reading {
+  if (answer.state === "empty") return gap("empty");
+  const firms = firmsOn(answer);
+  if (!firms) return gap("not_understood");
+  const depth = firms.at(-1)?.rank_group ?? 0;
+  const [first, ...others] = firms.filter(({ listing }) => isOurListing(listing, known));
+  if (first && first.rank_group <= PLACES_READ) return { rank: first.rank_group, url: first.url, otherUrls: others.map(({ url }) => url), inPack: null, problem: null, depth };
+  return absent(answer, firms.length, depth, null);
 }

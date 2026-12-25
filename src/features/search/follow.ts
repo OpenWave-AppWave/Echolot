@@ -11,7 +11,7 @@ import { placeOf } from "./place";
 
 export const CHOICE = z.array(z.object({ id: z.uuid(), purpose: z.enum(PURPOSES) })).min(1).max(MOST);
 /** How many phrases of the offer are read in Maps too. */
-const ON_MAPS = 20;
+const MOST_ON_MAPS = 20;
 
 const activeOf = (siteId: string) => and(eq(followedPhrase.siteId, siteId), isNull(followedPhrase.endedAt));
 /** Point zero that is under way counts too: from then on the list it stands on does not change. */
@@ -49,7 +49,7 @@ export async function follow(siteId: string, userId: string, chosen: z.infer<typ
     if (!fresh.length) return { ok: true };
     const [{ ever }] = await tx.select({ ever: count() }).from(followedPhrase).where(eq(followedPhrase.siteId, siteId));
     const core = !(ever > 0 && (await hasPointZero(tx, siteId)));
-    let left = ON_MAPS - active.filter(({ onMaps }) => onMaps).length;
+    let left = MOST_ON_MAPS - active.filter(({ onMaps }) => onMaps).length;
     const values = fresh.map((phraseId) => {
       const purpose = wanted.get(phraseId)!;
       return { phraseId, siteId, purpose, city, locationCode, core, onMaps: purpose === "offer" && left-- > 0, addedBy: userId };

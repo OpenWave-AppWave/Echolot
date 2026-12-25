@@ -14,18 +14,15 @@ import { AttachTopic } from "./phrase-controls";
 import { Change, countOf, gapText, valueText } from "./phrase-table";
 import type { Words } from "./words";
 
+const none = (text: string) => <p className="text-text-secondary">{text}</p>;
 const link = "inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]";
 
 /** One phrase: where it stands and since when, who is above, which page of ours, what else Google shows, and the days it rests on. */
 export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, back, pageHref, words: w }: { siteId: string; zone: string; today: string; phrase: Followed; clicks: Clicks; back: string; pageHref: (url: string) => string; words: Words }) {
-  const { t, format, day, baseline, reading } = w;
+  const { t, format, day, baseline } = w;
   const [results, topics] = await Promise.all([withoutQueryValues(resultsOf(siteId, one)), withoutQueryValues(topicsOf(siteId))]);
   const { above = null, pack = "unknown", overview = null } = results ?? {};
-  const counted = new Set(daysBehind(one.read, today).map((read) => read.day));
-  const [oldest] = one.days;
-  const calendar = Array.from({ length: WITHIN_DAYS }, (_, i) => addDays(today, -i)).filter((date) => oldest && date >= oldest.day);
-  const none = (text: string) => <p className="text-text-secondary">{text}</p>;
-  const page = (url: string) => <Link href={pageHref(url)} scroll={false} className={link}>{url}</Link>;
+    const page = (url: string) => <Link href={pageHref(url)} scroll={false} className={link}>{url}</Link>;
   const lastDay = one.last && day(one.last.day);
   return (
     <AddressSheet key={one.id} id={`phrase-${one.id}`} list="positions-list" name={one.text} title={one.text} about={[t(`positions.purposes.${one.purpose}`), one.city ?? t("positions.country"), t("positions.phone")].join(" · ")} back={back}>
@@ -61,33 +58,43 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
         <p>{one.topic ? <Link href={`/sites/${siteId}/questions?topic=${one.topicId}`} className={link}>{one.topic}</Link> : t("positions.topic.none")}</p>
         {topics.length ? <AttachTopic siteId={siteId} id={one.id} topicId={one.topicId} topics={topics} /> : none(t("positions.topic.empty"))}
       </section>
-      <section className="grid gap-2 text-sm" data-testid="phrase-days">
-        <h3 className="font-medium">{t("positions.sheet.days")}</h3>
-        <p className="text-xs text-muted-foreground">{t("positions.sheet.daysAbout")}</p>
-        {!calendar.length ? none(t("positions.notYet")) : (
-          <Table aria-label={t("positions.sheet.days")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">{t("positions.sheet.day")}</TableHead>
-                <TableHead scope="col" className="w-full">{t("positions.sheet.reading")}</TableHead>
-                <TableHead scope="col">{t("positions.sheet.counts")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {calendar.map((date) => {
-                const found = one.days.find((read) => read.day === date);
-                return (
-                  <TableRow key={date}>
-                    <TableHead scope="row" className="h-auto py-2 align-top text-sm font-normal text-foreground">{day(date)}</TableHead>
-                    <TableCell className="py-2 align-top whitespace-normal">{!found ? t("positions.sheet.unread") : found.problem ? t("positions.sheet.failed", { reason: reasonText(t, found.problem) }) : reading(found)}</TableCell>
-                    <TableCell className="py-2 align-top">{t(counted.has(date) ? "positions.sheet.yes" : "positions.sheet.no")}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+      <PhraseDays phrase={one} today={today} words={w} />
     </AddressSheet>
+  );
+}
+
+/** The last two weeks of a phrase: what each day gave and whether it counts. */
+export function PhraseDays({ phrase: one, today, words: { t, day, reading } }: { phrase: Followed; today: string; words: Words }) {
+  const counted = new Set(daysBehind(one.read, today).map((read) => read.day));
+  const [oldest] = one.days;
+  const calendar = Array.from({ length: WITHIN_DAYS }, (_, i) => addDays(today, -i)).filter((date) => oldest && date >= oldest.day);
+  return (
+    <section className="grid gap-2 text-sm" data-testid="phrase-days">
+      <h3 className="font-medium">{t("positions.sheet.days")}</h3>
+      <p className="text-xs text-muted-foreground">{t("positions.sheet.daysAbout")}</p>
+      {!calendar.length ? none(t("positions.notYet")) : (
+        <Table aria-label={t("positions.sheet.days")}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t("positions.sheet.day")}</TableHead>
+              <TableHead scope="col" className="w-full">{t("positions.sheet.reading")}</TableHead>
+              <TableHead scope="col">{t("positions.sheet.counts")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {calendar.map((date) => {
+              const found = one.days.find((read) => read.day === date);
+              return (
+                <TableRow key={date}>
+                  <TableHead scope="row" className="h-auto py-2 align-top text-sm font-normal text-foreground">{day(date)}</TableHead>
+                  <TableCell className="py-2 align-top whitespace-normal">{!found ? t("positions.sheet.unread") : found.problem ? t("positions.sheet.failed", { reason: reasonText(t, found.problem) }) : reading(found)}</TableCell>
+                  <TableCell className="py-2 align-top">{t(counted.has(date) ? "positions.sheet.yes" : "positions.sheet.no")}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </section>
   );
 }

@@ -87,6 +87,7 @@
       "read_analytics": "Reading Google Analytics",
       "read_index": "Checking pages in Google’s index",
       "read_positions": "Reading positions in Google",
+      "read_maps": "Reading positions in Google Maps",
       "join_topics": "Joining phrases with questions",
       "judge_positions": "Looking for pages that compete for one phrase"
     },
@@ -204,6 +205,8 @@
       "partial": "the answer was not complete",
       "not_in_time": "the result did not come before the day ended",
       "no_phrases": "there are no phrases to follow",
+      "no_place": "the firm does not serve customers in one city, so Maps are not checked",
+      "no_listing": "the listing of the firm was not found",
       "already_read": "today's phrases were already asked for"
     },
     "count": "{what}, {done} of {total}",
@@ -1198,6 +1201,22 @@
     "phrases_by_range": {
       "name": "Phrases by range",
       "what": "How many phrases of the point zero list stood in each range, by the median of the daily readings in the seven days before it. A phrase with fewer than three such readings has its own first seven readings instead."
+    },
+    "maps_read": {
+      "name": "Phrases read today in Maps",
+      "what": "How many phrases of the offer have a reading from Google Maps today. A phrase without one is a gap; it does not mean that the firm is missing from the map."
+    },
+    "maps_position": {
+      "name": "Place in Google Maps",
+      "what": "The median of the seven newest daily readings within two weeks, for one phrase, from the middle of the city. A reading is the best place of our listing among the first 20 firms on a phone, without advertisements. The listing is known by its identifier, its website, or its phone and address together, never by the name alone."
+    },
+    "maps_first_three": {
+      "name": "Phrases in the first three of Maps",
+      "what": "How many phrases of the point zero list stand in the first three of Google Maps, by the median of seven daily readings. Only phrases that have both this value and a reference are counted, in both numbers."
+    },
+    "maps_by_range": {
+      "name": "Phrases in Maps by range",
+      "what": "How many phrases of the point zero list stood in each range of Google Maps, by the median of the daily readings in the seven days before it. A phrase with fewer than three such readings has its own first seven readings instead."
     },
     "topic_in_google": {
       "name": "In Google",
@@ -4217,7 +4236,7 @@
     },
     "choose": {
       "title": "Choose the phrases to follow",
-      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid reading a day.",
+      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid reading a day, and for a firm that serves a city at most 20 phrases of the offer have a second one, in Maps.",
       "later": "A phrase added now starts its own history with its first reading.",
       "partial": "The DataForSEO database did not answer, so phrases from that source are missing here. You can choose from the others or try again later.",
       "more": "Not listed, less important: {count, number}.",
@@ -4376,7 +4395,19 @@
       "first": "Phrases with fewer than three readings before point zero, shown by their own first readings: {count, number}.",
       "missing": "Phrases without a reference yet: {count, number}."
     },
-    "collectingReference": "Still collecting readings to compare with."
+    "collectingReference": "Still collecting readings to compare with.",
+    "maps": {
+      "title": "Google Maps",
+      "about": "Once a day we check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer. Maps show different firms depending on where the customer stands.",
+      "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
+      "place": "Place in Maps",
+      "noListing": "Maps are not checked: we found no listing with the address of this website, and the facts about the firm do not have both a phone and an address. Add the website to the listing in Google Business Profile or complete the facts. We look for the listing once a week.",
+      "listing": "Our listing in the results",
+      "open": "Open in Google Maps",
+      "left": "Phrases that left the first ten in Maps",
+      "course": "Share of phrases in the first three of Maps, per cent",
+      "before": "Phrases in Google Maps: what they are compared with"
+    }
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",
