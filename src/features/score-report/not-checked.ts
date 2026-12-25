@@ -13,7 +13,8 @@ export type Gap = { platform: Platform } & ({ kind: "not_asked"; reason: string 
 
 /**
  * What a run did not check. `scored`: its stages and the checks that nobody could look at; null when nothing was scored.
- * `connected`: what the site already gives; a skipped source is still asked for.
+ * `connected`: what the site already gives; a skipped source is still asked for. A connected one is no longer asked for, but
+ * `unread` says nothing of it was looked at. shortcut: no run reads Google yet; take out what the run has read when one does.
  */
 export function notCheckedOf({ scored, platforms, answers, connected = [] }: { connected?: SourceKind[]; scored: { stages: StagePoints[]; notChecked: string[] } | null; platforms: Asked[]; answers: { platform: Platform; outcome: { standing: string } }[] }) {
   const gaps = platforms.flatMap(({ platform, plan, asked, missing }): Gap[] => {
@@ -24,5 +25,6 @@ export function notCheckedOf({ scored, platforms, answers, connected = [] }: { c
     return [...(missing.length ? [{ platform, kind: "missing" as const, count: missing.length, of: asked }] : []), ...(unread ? [{ platform, kind: "unread" as const, count: unread, of: here.length }] : [])];
   });
   const stages: Stage[] = scored?.stages.flatMap(({ stage, points }) => (points === null ? [stage] : [])) ?? [];
-  return { isScored: !!scored, stages, gaps, checks: scored?.notChecked ?? [], accesses: ACCESSES.filter((access) => !connected.some((kind) => OPENS[kind] === access)) };
+  const isConnected = (access: (typeof ACCESSES)[number]) => connected.some((kind) => OPENS[kind] === access);
+  return { isScored: !!scored, stages, gaps, checks: scored?.notChecked ?? [], accesses: ACCESSES.filter((access) => !isConnected(access)), unread: ACCESSES.filter(isConnected) };
 }

@@ -208,11 +208,12 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
 
 /** Never empty: some things can only be seen by somebody who was let in. */
 function NotChecked({ scored, data, connected, t, children }: { scored: Scored | null; data: Analysis | null; connected: SourceKind[]; t: T; children: ReactNode }) {
-  const { isScored, stages, gaps, checks, accesses } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected });
+  const { isScored, stages, gaps, checks, accesses, unread } = notCheckedOf({ scored, platforms: data?.measured.platforms ?? [], answers: data?.report.answers ?? [], connected });
   const unseen = [
     { title: t("report.unscored"), rows: !isScored ? [t("report.nothingScored")] : stages.map((stage) => t("report.stageOf", { stage, name: t(`score.stage.${stage}`) })) },
     { title: t("report.gaps"), rows: data ? gaps.map((one) => gapText(one, t)) : [t("report.nobodyAsked")] },
     { title: t("report.unread"), rows: checks.map((code) => codeName(code, t)) },
+    { title: t("report.notRead"), rows: unread.map((key) => t("report.connectedUnread", { name: t(`report.access.${key}.name`) })) },
   ];
   return (
     <Panel variant="plain" title={t("report.notChecked")} description={t("audit.notCheckedHelp")} data-testid="report-not-checked">

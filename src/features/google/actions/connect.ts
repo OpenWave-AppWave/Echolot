@@ -10,6 +10,8 @@ import { requireMember } from "@/platform/auth/session";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { GOOGLE_KINDS, site } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
+import { siteFlows } from "@/platform/runs/flow-data";
+import { nextStep } from "@/platform/runs/path";
 import { checkSite, chooseProperty, disconnect, skip, unskip } from "../access";
 import { CONSENT_COOKIE, CONSENT_SECONDS, startConsent } from "../oauth";
 
@@ -55,19 +57,22 @@ export async function changeGoogleAction(siteId: string, source: string, change:
   if (!may(user.id)) return tooMany;
   const [which, what] = [kind.safeParse(source), z.enum(["skip", "unskip", "disconnect"]).safeParse(change)];
   if (!which.success || !what.success || !(await withoutQueryValues(exists(siteId)))) return gone;
-  const changes = { skip: () => skip(siteId, [which.data]), unskip: async () => void (await unskip(siteId, which.data)), disconnect: () => disconnect(siteId, which.data) };
+  const changes = { skip: () => skip(siteId, [which.data], true), unskip: async () => void (await unskip(siteId, which.data)), disconnect: () => disconnect(siteId, which.data) };
   await withoutQueryValues(changes[what.data]());
+  // What can be chosen is shown at once; a look connects nothing.
+  if (what.data !== "skip") await withoutQueryValues(checkSite(siteId, { opened: true }));
   refresh(siteId);
   return { ok: true };
 }
 
-/** Skips what is not connected and leads on. */
+/** Skips what is not connected and leads to the site's next step. */
 export async function skipGoogleAction(siteId: string) {
   await requireMember();
   if (!(await withoutQueryValues(exists(siteId)))) redirect("/");
   await withoutQueryValues(skip(siteId));
+  const [found] = await withoutQueryValues(siteFlows([siteId]));
   revalidatePath("/", "layout");
-  redirect(`/sites/${siteId}/questions`);
+  redirect(found && nextStep({ ...found.site, dataSettled: true }).key === "audit" ? `/sites/${siteId}` : `/sites/${siteId}/questions`);
 }
 
 /** The address of Google's consent screen; the browser goes there itself. */

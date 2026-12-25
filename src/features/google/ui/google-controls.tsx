@@ -85,7 +85,7 @@ function Act({ run, label, working, done, question, name, variant, size = "sm" }
   return question ? <Confirm trigger={shown} question={question.title} body={question.body} yes={label} onYes={act} /> : shown;
 }
 
-export function ChangeButton({ siteId, kind, change, label, name }: { siteId: string; kind: GoogleKind; change: "skip" | "unskip" | "disconnect"; label: string; name: string }) {
+export function ChangeButton({ siteId, kind, change, label, name, kept }: { siteId: string; kind: GoogleKind; change: "skip" | "unskip" | "disconnect"; label: string; name: string; /** Data was collected and stays. */ kept: boolean }) {
   const t = useTranslations("google");
   return (
     <Act
@@ -95,7 +95,7 @@ export function ChangeButton({ siteId, kind, change, label, name }: { siteId: st
       label={label}
       name={name}
       variant={change === "unskip" ? "secondary" : "ghost"}
-      question={change === "disconnect" ? { title: t("disconnectTitle", { source: name }), body: t("disconnectBody") } : undefined}
+      question={change === "disconnect" ? { title: t("disconnectTitle", { source: name }), body: kept ? `${t("disconnectBody")} ${t("kept")}` : t("disconnectBody") } : undefined}
     />
   );
 }

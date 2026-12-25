@@ -56,7 +56,7 @@ async function fullSite(host: string) {
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
   const [grant] = await db.insert(googleGrant).values({ siteId, email: "owner@example.com", sealedToken: "sealed-token-of-the-test" }).returning();
-  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, confirmedAt: new Date() });
+  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
@@ -112,6 +112,8 @@ it("a site is deleted whatever order its tables are emptied in", async () => {
 it("the download holds every record of the site and none of another", async () => {
   const [{ siteId }, other] = [await fullSite("export.example"), await fullSite("other.example")];
   const text = await read(siteId);
+  // What an access saw and could be chosen is not the site's data.
+  expect(text).not.toContain("seen.example");
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);

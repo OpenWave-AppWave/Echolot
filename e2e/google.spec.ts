@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { choose, createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { approved } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
 const FAKE = "http://127.0.0.1:3009/google";
@@ -51,7 +52,9 @@ test.afterAll(async () => {
   await control({ reset: true });
 });
 
-test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google and the sources connect by themselves", async ({ page }) => {
+const connect = (page: Page) => card(page).getByRole("button", { name: "Connect", exact: true });
+
+test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is found is proposed and a member confirms it", async ({ page }) => {
   await setUp(page);
   expect(await page.content()).not.toContain("BEGIN PRIVATE KEY");
   const { id, access } = newSite();
@@ -68,22 +71,34 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google and the 
   await control({ service: access });
   await card(page).getByRole("button", { name: "Check now" }).focus();
   await page.keyboard.press("Enter");
-  await expect(gsc(page)).toContainText("Connected");
+  // Found, proposed with name and number, and not connected.
+  await expect(gsc(page)).toContainText("Found. Check the property below and press Connect to confirm.");
+  await expect(gsc(page)).toContainText("Not connected");
+  await expect(card(page).getByLabel("Google Analytics property")).toContainText("Serwis Kowalski (111)");
+  await expect(card(page).getByText(/We check every minute/)).toHaveCount(0);
+  await connect(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page, "Connected")).toBeVisible();
+  await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}. Data is not read yet.`);
   await expect(ga4(page)).toContainText("Serwis Kowalski");
   await expect(card(page).getByText("Time zone: Europe/Warsaw")).toBeVisible();
 
+  await page.goto(`/sites/${id}/data`);
+  await expect(page.getByText("Connected, no data yet").first()).toBeVisible();
+  await expect(page.getByText("Sources ready: 0 of 2")).toBeVisible();
+
+  await page.goto(`/sites/${id}/connect`);
   await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
+  await expect(page.getByRole("alertdialog")).not.toContainText("collected");
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
-  await expect(ga4(page)).toContainText("Not connected");
+  await expect(ga4(page)).toContainText("Disconnected.");
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("G-ABC123");
-  await card(page).getByRole("button", { name: "Connect", exact: true }).click();
+  await connect(page).click();
   await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toHaveAccessibleDescription(/This is a Measurement ID/);
   await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toBeFocused();
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("");
   await choose(card(page).getByLabel("Google Analytics property"), "Serwis Kowalski (111)");
-  await card(page).getByRole("button", { name: "Connect", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(toast(page, "Connected")).toBeVisible();
+  await connect(page).click();
   await expect(ga4(page)).toContainText("Connected");
   await card(page).getByRole("link", { name: "Next: questions" }).click();
   await expect(page).toHaveURL(/\/questions$/);
@@ -91,6 +106,27 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google and the 
   // The same card lies in the settings of the site.
   await page.goto(`/sites/${id}/settings`);
   await expect(gsc(page)).toContainText("Connected");
+
+  // A source that lost its access can be checked again, disconnected or skipped.
+  await control({ service: { sites: [], properties: [] } });
+  await page.goto(`/sites/${id}/connect`);
+  await expect(gsc(page)).toContainText("Needs attention");
+  await expect(gsc(page)).not.toContainText("collected");
+  await expect(gsc(page).getByRole("button", { name: "Disconnect: Search Console" })).toBeVisible();
+  await gsc(page).getByRole("button", { name: "Skip: Search Console" }).click();
+  await expect(gsc(page)).toContainText("Skipped");
+});
+
+test("[F1.2] the connect page of a site with approved questions leads back to the site", async ({ page }) => {
+  await signIn(page, createMember("approved", "member"));
+  const id = approved(`e2e-google-${randomBytes(4).toString("hex")}.example`);
+  await page.goto(`/sites/${id}/connect`);
+  await expect(card(page).getByRole("link", { name: "Next: questions" })).toHaveCount(0);
+  await card(page).getByRole("button", { name: "Skip and go back to the site" }).click();
+  await expect(page).toHaveURL(new RegExp(`/sites/${id}$`));
+  await page.goto(`/sites/${id}/connect`);
+  await card(page).getByRole("link", { name: "See the next step" }).click();
+  await expect(page).toHaveURL(new RegExp(`/sites/${id}$`));
 });
 
 test("@screen:connect [F1.2] [S.3] the button: an account without the site, another one, a withdrawn access and a reconnection", async ({ page }) => {
@@ -98,6 +134,7 @@ test("@screen:connect [F1.2] [S.3] the button: an account without the site, anot
   const { id, access } = newSite();
   await control({ accounts: { "owner@example.com": access, "private@example.com": { sites: [], properties: [] } } });
   await page.goto(`/sites/${id}/connect`);
+  await expect(gsc(page)).toContainText("Sign in with Google to choose a property.");
   await card(page).getByRole("button", { name: "Connect with Google" }).click();
   await page.getByRole("link", { name: "Cancel" }).click();
   await expect(card(page).getByRole("alert")).toContainText("Access was not given.");
@@ -106,16 +143,19 @@ test("@screen:connect [F1.2] [S.3] the button: an account without the site, anot
   await expect(card(page).getByText("The account private@example.com sees no property of this website in: Search Console, Google Analytics.")).toBeVisible();
   await card(page).getByRole("button", { name: "Connect another account" }).click();
   await page.getByRole("link", { name: "owner@example.com" }).click();
-  await card(page).getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(gsc(page)).toContainText("Read as: owner@example.com.");
+  await connect(page).click();
+  await expect(gsc(page)).toContainText("Access as: owner@example.com.");
   await expect(ga4(page)).toContainText("Connected");
 
   await control({ revoked: ["owner@example.com"] });
   await page.reload();
   await expect(gsc(page)).toContainText("Needs attention");
-  await expect(gsc(page)).toContainText("the access was withdrawn at Google. New data from Search Console does not arrive");
+  await expect(gsc(page)).toContainText("the access was withdrawn at Google. Echolot has no access to Search Console now.");
   await control({ revoked: [] });
   await gsc(page).getByRole("button", { name: "Connect again: Search Console" }).click();
+  await page.getByRole("link", { name: "private@example.com" }).click();
+  await expect(gsc(page)).toContainText("The account private@example.com does not see the property");
+  await gsc(page).getByRole("button", { name: "Connect another account: Search Console" }).click();
   await page.getByRole("link", { name: "owner@example.com" }).click();
   await expect(gsc(page)).toContainText("Connected");
   await expect(ga4(page)).toContainText("Connected");
@@ -168,10 +208,14 @@ for (const locale of ["en-GB", "pl-PL"])
       await control({ service: { properties: [...access.properties, { ...access.properties[0], id: "112", name: "Second" }] } });
       await look("choose");
       await control({ service: access });
+      await look("found");
+      await page.goto(`/sites/${id}/connect`);
+      await card(page).getByRole("button", { name: locale === "pl-PL" ? "Połącz" : "Connect", exact: true }).click();
+      await expect(card(page).locator("dl")).toBeVisible();
       await look("connected", [`/sites/${id}/connect`, `/sites/${id}/settings`, "/settings/tools", `/sites/${id}/data`]);
       await control({ service: { sites: [], properties: [] } });
       await look("attention", [`/sites/${id}/connect`, `/sites/${id}`, `/sites/${id}/data`]);
-      sql(`update google_source set property = null, name = null, grant_id = null, confirmed_at = null, confirmed_by = null, facts = '{"manual":true}' where site_id = '${id}'; update site_source set state = 'skipped', last_error_code = null where site_id = '${id}'`);
+      sql(`update google_source set property = null, name = null, grant_id = null, confirmed_at = null, confirmed_by = null, facts = '{"disconnected":true}' where site_id = '${id}'; update site_source set state = 'skipped', last_error_code = null where site_id = '${id}'`);
       await look("skipped");
       sql("delete from app_setting where name in ('google_account', 'google_oauth')");
       await look("no-key", [`/sites/${id}/connect`, "/settings/tools"]);

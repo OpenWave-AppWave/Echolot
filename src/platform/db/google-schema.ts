@@ -27,8 +27,10 @@ export type GoogleFacts = {
   seen?: GoogleCandidate[];
   /** The account that signed in and waits for a property to be chosen. */
   grant?: string;
-  /** Somebody disconnected: nothing is connected again without a person. */
-  manual?: boolean;
+  /** Somebody disconnected: said so, and the worker does not look for access for it. */
+  disconnected?: boolean;
+  /** The account that signed in last and does not see the chosen property. */
+  lacks?: string;
   /** Why the last look failed, and when it was. */
   code?: string | null;
   checkedAt?: string;
@@ -53,7 +55,7 @@ export const googleSource = pgTable(
     dataUntil: date("data_until"),
     facts: jsonb("facts").$type<GoogleFacts>().default({}).notNull(),
     confirmedAt: instant("confirmed_at"),
-    /** Null with a date: the only property that fits was taken without a person. */
+    /** Who pressed Connect: nothing is connected without a person. */
     confirmedBy: text("confirmed_by").references(() => user.id),
   },
   (table) => [

@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, firm, page, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, task, topicAnswer } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, firm, page, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, siteSource, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { GET } from "@/app/api/sites/[id]/runs/[runId]/brief/route";
 import { nextTask, SiteResult } from "@/features/score-report";
@@ -110,6 +110,21 @@ describe("[W8c] the report of point zero", () => {
     const text = await html(id, runId).then((all) => plain(all.split('data-testid="report-not-checked"')[1].split('data-testid="report-method"')[0]));
     expect(text).toContain(en.audit.checks.real_bot_access.name);
     for (const { name } of Object.values(en.report.access)) expect(text).toContain(name.replaceAll("&", "&amp;"));
+  });
+
+  it.each(["en", "pl"] as const)("[R.10] in %s says of a connected source that its data was not read, and no longer asks for it", async (locale) => {
+    const { id, runId } = await measured();
+    await db.insert(siteSource).values({ siteId: id, kind: "gsc", state: "connected" });
+    at.locale = locale;
+    const words = (locale === "en" ? en : (pl as unknown as typeof en)).report;
+    const unread = words.connectedUnread.replace("{name}", words.access.search_console.name);
+    const text = await html(id, runId).then((all) => plain(all.split('data-testid="report-not-checked"')[1].split('data-testid="report-method"')[0]));
+    expect(text).toContain(unread);
+    expect(text).not.toContain(words.access.search_console.what);
+    expect(text).toContain(words.access.ga4.what);
+    const brief = await (await GET(new Request("http://localhost"), { params: Promise.resolve({ id, runId }) })).text();
+    expect(brief).toContain(`### ${words.notRead}\n\n- ${unread}`);
+    expect(brief).not.toContain(words.access.search_console.what);
   });
 
   it("gives the evidence of a stage in words, never as a code", async () => {

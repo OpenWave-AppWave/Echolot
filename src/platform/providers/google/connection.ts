@@ -1,9 +1,9 @@
 import { createPrivateKey } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AdminStep, Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, appSetting, googleSource, siteSource, user } from "@/platform/db/schema";
+import { accountEvent, appSetting, googleGrant, googleSource, siteSource, user } from "@/platform/db/schema";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
 import { GoogleError } from "./errors";
 import { callbackAddress, googleOrigin } from "./http";
@@ -123,9 +123,8 @@ async function save(step: AdminStep, row: string, name: string, secret: string, 
 
 export async function saveServiceAccount(step: AdminStep, account: ServiceAccount) {
   await save(step, ACCOUNT, account.email, account.privateKey, "google");
-  // What stood still because of the old key is looked at again.
-  const broken = step.tx.select({ siteId: siteSource.siteId }).from(siteSource).where(and(eq(siteSource.siteId, googleSource.siteId), sql`${siteSource.kind} = ${googleSource.kind}`, eq(siteSource.state, "needs_attention")));
-  await step.tx.update(googleSource).set({ watchUntil: new Date(Date.now() + WATCH_MS) }).where(and(isNull(googleSource.grantId), sql`exists ${broken}`));
+  // What is read with the address is checked again with the new key.
+  await step.tx.update(googleSource).set({ watchUntil: new Date(Date.now() + WATCH_MS) }).where(and(isNull(googleSource.grantId), isNotNull(googleSource.property)));
 }
 
 export const saveOauthClient = (step: AdminStep, client: OauthClient) => save(step, CLIENT, client.id, client.secret, "google_oauth");
@@ -137,5 +136,26 @@ async function remove(step: AdminStep, row: string, detail: string): Promise<Res
   return { ok: true };
 }
 
-export const removeServiceAccount = (step: AdminStep) => remove(step, ACCOUNT, "google");
-export const removeOauthClient = (step: AdminStep) => remove(step, CLIENT, "google_oauth");
+/** The sources of the removed way stop saying they work, and forget what that way saw. */
+async function orphan(tx: AdminStep["tx"], signedIn: boolean) {
+  const theirs = signedIn ? isNotNull(googleSource.grantId) : and(isNull(googleSource.grantId), isNotNull(googleSource.property));
+  const rows = await tx.select({ siteId: googleSource.siteId, kind: googleSource.kind }).from(googleSource).where(theirs);
+  for (const { siteId, kind } of rows)
+    await tx.update(siteSource).set({ state: "needs_attention", lastErrorCode: "google_way_removed" }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, kind), inArray(siteSource.state, ["connected", "needs_attention"])));
+  await tx.update(googleSource).set({ watchUntil: null }).where(theirs);
+  const waiting = signedIn ? sql`${googleSource.facts} ? 'grant'` : sql`not (${googleSource.facts} ? 'grant')`;
+  await tx.update(googleSource).set({ watchUntil: null, facts: sql`${googleSource.facts} - 'seen' - 'grant'` }).where(and(isNull(googleSource.property), waiting));
+  if (signedIn) await tx.delete(googleGrant).where(notExists(tx.select().from(googleSource).where(eq(googleSource.grantId, googleGrant.id))));
+}
+
+export async function removeServiceAccount(step: AdminStep) {
+  const result = await remove(step, ACCOUNT, "google");
+  // A key on the server goes on working.
+  if (result.ok && !serverAccount()) await orphan(step.tx, false);
+  return result;
+}
+export async function removeOauthClient(step: AdminStep) {
+  const result = await remove(step, CLIENT, "google_oauth");
+  if (result.ok && !serverClient()) await orphan(step.tx, true);
+  return result;
+}

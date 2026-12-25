@@ -1,13 +1,25 @@
-import { and, eq, gt, inArray, isNull, notInArray, or } from "drizzle-orm";
+import { and, eq, gt, inArray, notInArray } from "drizzle-orm";
 import type { Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
 import { type GoogleCandidate, type GoogleFacts, type GoogleKind, GOOGLE_KINDS, googleGrant, googleSource, site, siteSource } from "@/platform/db/schema";
-import { GoogleError, listProperties, listSites, oauthClient, propertyTimeZone, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
+import { GoogleError, listProperties, listSites, oauthClient, readProperty, refreshedToken, serviceAccount, serviceToken, WATCH_MS, webAddresses } from "@/platform/providers/google";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
-import { type Address, gscRank, measures } from "./match";
+import { type Address, gscFit, measures } from "./match";
 
 /** The dates of Search Console are Pacific, whatever the site's zone is. */
 const GSC_ZONE = "America/Los_Angeles";
+/** Stream addresses are asked for every visible property on every look; kept this long for the list, never for a check. */
+const STREAMS_MS = 5 * 60_000;
+const streams = new Map<string, { at: number; addresses: string[] }>();
+
+async function listedAddresses(key: string, token: string, property: string) {
+  const kept = streams.get(key);
+  if (kept && Date.now() - kept.at < STREAMS_MS) return kept.addresses;
+  const addresses = await webAddresses(token, property);
+  for (const [other, { at }] of streams) if (Date.now() - at >= STREAMS_MS) streams.delete(other);
+  streams.set(key, { at: Date.now(), addresses });
+  return addresses;
+}
 
 const binding = (grantId: string, siteId: string) => ({ table: "google_grant", row: grantId, field: "sealed_token", context: [siteId] });
 const once = <T>(work: () => Promise<T>) => {
@@ -36,18 +48,19 @@ function viewOf(siteId: string, address: Address, grantId: string | null) {
   const gsc = once(async (): Promise<GoogleCandidate[]> => {
     const sites = await listSites(await token());
     return sites
-      .map((property) => ({ property, rank: gscRank(property, address) }))
-      .filter((one) => one.rank !== null)
-      .sort((a, b) => a.rank! - b.rank!)
-      .map(({ property }) => ({ property, name: property.replace(/^sc-domain:/, ""), matches: true }));
+      .flatMap((property) => {
+        const fit = gscFit(property, address);
+        return fit ? [{ property, name: property.replace(/^sc-domain:/, ""), ...fit }] : [];
+      })
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ property, name, matches }) => ({ property, name, matches }));
   });
   /** Every property the access sees, those of the site first. */
   const ga4 = once(async (): Promise<GoogleCandidate[]> => {
     const access = await token();
     const all = await listProperties(access);
     const found: GoogleCandidate[] = [];
-    // shortcut: the addresses of every visible property are read on each look; keep them when one address sees hundreds.
-    for (let from = 0; from < all.length; from += 10) found.push(...(await Promise.all(all.slice(from, from + 10).map(async (one) => ({ ...one, matches: measures(await webAddresses(access, one.property), address) })))));
+    for (let from = 0; from < all.length; from += 10) found.push(...(await Promise.all(all.slice(from, from + 10).map(async (one) => ({ ...one, matches: measures(await listedAddresses(`${siteId}:${grantId}:${one.property}`, access, one.property), address) })))));
     return found.sort((a, b) => Number(b.matches) - Number(a.matches));
   });
   return { gsc, ga4, token };
@@ -55,10 +68,24 @@ function viewOf(siteId: string, address: Address, grantId: string | null) {
 type View = ReturnType<typeof viewOf>;
 
 /** What is offered to choose from: of the shared address only what is the site's, of a signed-in account everything. */
-const offered = (seen: GoogleCandidate[], grantId: string | null) => (grantId ? seen : seen.filter(({ matches }) => matches));
+const offered = (kind: GoogleKind, seen: GoogleCandidate[], grantId: string | null) => (grantId || kind === "gsc" ? seen : seen.filter(({ matches }) => matches));
+
+/**
+ * One chosen property, asked about by itself. A GA4 property is read directly, as the list of an address may be cut; only
+ * Google's refusal says there is no access. Null: Search Console does not list it.
+ */
+async function lookAt(view: View, address: Address, kind: GoogleKind, property: string): Promise<{ candidate: GoogleCandidate; timeZone: string } | null> {
+  if (kind === "gsc") {
+    const candidate = (await view.gsc()).find((one) => one.property === property);
+    return candidate ? { candidate, timeZone: GSC_ZONE } : null;
+  }
+  const token = await view.token();
+  const [{ name, timeZone }, addresses] = await Promise.all([readProperty(token, property), webAddresses(token, property)]);
+  return { candidate: { property, name, matches: measures(addresses, address) }, timeZone };
+}
 
 async function siteOf(siteId: string) {
-  const [found] = await db.select({ host: site.host, basePath: site.basePath }).from(site).where(eq(site.id, siteId));
+  const [found] = await db.select({ host: site.host, basePath: site.basePath, displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId));
   return found ?? null;
 }
 
@@ -106,28 +133,25 @@ async function pruneGrants(siteId: string) {
   });
 }
 
-type Taken = { kind: GoogleKind; candidate: GoogleCandidate; grantId: string | null; view: View; by: string | null };
-/** The source as connected to this property. */
-async function connected({ kind, candidate, grantId, view, by }: Taken) {
-  return {
-    source: {
-      property: candidate.property,
-      name: candidate.name,
-      grantId,
-      timeZone: kind === "gsc" ? GSC_ZONE : await propertyTimeZone(await view.token(), candidate.property),
-      confirmedAt: new Date(),
-      confirmedBy: by,
-    },
-    state: "connected" as const,
-    code: null,
-    facts: { matches: candidate.matches, checkedAt: new Date().toISOString() } satisfies GoogleFacts,
-  };
-}
+type Looked = NonNullable<Awaited<ReturnType<typeof lookAt>>>;
+const now = () => new Date().toISOString();
+/** The source as connected to this property; nothing of the candidates stays. */
+const connected = ({ candidate, timeZone }: Looked, grantId: string | null, by: string) => ({
+  property: candidate.property,
+  name: candidate.name,
+  grantId,
+  timeZone,
+  confirmedAt: new Date(),
+  confirmedBy: by,
+  watchUntil: null,
+  facts: { matches: candidate.matches, checkedAt: now() } satisfies GoogleFacts,
+});
+const watch = () => ({ watchUntil: new Date(Date.now() + WATCH_MS) });
 
 /**
- * Looks at Google for a site: a source that waits finds what can be chosen, and takes the only property that fits when it
- * comes from the shared address; a connected one is looked at only when a person opens the page (`opened`). Nobody retries
- * a signed-in access that was refused.
+ * Looks at Google for a site. Nothing is connected here: a source that waits only learns what can be chosen, and a member
+ * confirms it. A connected one is looked at when a person opens the page (`opened`) or a changed key queued it
+ * (`watchUntil`). Nobody retries a signed-in access that was refused.
  */
 export async function checkSite(siteId: string, { opened }: { opened: boolean }) {
   const address = await siteOf(siteId);
@@ -137,22 +161,32 @@ export async function checkSite(siteId: string, { opened }: { opened: boolean })
   if (!account && !client && sources.every(({ row }) => !row?.property)) return;
   const views = new Map<string | null, View>();
   const view = (grantId: string | null) => views.get(grantId) ?? views.set(grantId, viewOf(siteId, address, grantId)).get(grantId)!;
-  const watch = () => ({ watchUntil: new Date(Date.now() + WATCH_MS) });
 
   for (const { kind, row, state } of sources) {
     if (state === "skipped") continue;
     if (row?.property) {
-      if ((!opened && state === "connected") || (row.grantId && state === "needs_attention")) continue;
-      let found: { state: State; code: string | null } | null = null;
+      const queued = !!row.watchUntil && row.watchUntil > new Date();
+      if ((!opened && state === "connected" && !queued) || (row.grantId && state === "needs_attention")) continue;
+      let looked: Looked | null = null;
+      let refused: string | null = null;
+      let failed: string | null = null;
       try {
-        const sees = (await view(row.grantId)[kind]()).some(({ property }) => property === row.property);
-        found = sees ? { state: "connected", code: null } : { state: "needs_attention", code: "google_no_access" };
+        looked = await lookAt(view(row.grantId), address, kind, row.property);
+        if (!looked) refused = "google_no_access";
       } catch (error) {
         const { auth, code } = codeOf(error);
-        // A passing trouble says nothing about the access.
-        if (auth) found = { state: "needs_attention", code };
+        // A passing trouble says nothing about the access: the state stays, the failed check is told.
+        if (auth) refused = code;
+        else failed = code;
       }
-      if (found) await write(siteId, kind, (now, was) => (now.property === row.property && was !== "skipped" ? found : null));
+      await write(siteId, kind, (current, was) => {
+        if (current.property !== row.property || was === "skipped") return null;
+        if (looked) return { source: { name: looked.candidate.name, watchUntil: null, facts: { matches: looked.candidate.matches, checkedAt: now() } }, state: "connected", code: null };
+        if (failed) return { source: { facts: { ...current.facts, code: failed, checkedAt: now() } } };
+        // An address source that broke is watched, so that access given back is noticed with the page closed.
+        const broke = was === "connected" && !current.grantId;
+        return { source: { facts: { ...current.facts, code: null, checkedAt: now() }, ...(broke ? watch() : was === "connected" && { watchUntil: null }) }, state: "needs_attention", code: refused };
+      });
       continue;
     }
     const grantId = row?.facts.grant ?? null;
@@ -160,39 +194,32 @@ export async function checkSite(siteId: string, { opened }: { opened: boolean })
     if (!grantId && !account) continue;
     let seen: GoogleCandidate[] = [];
     let code: string | null = null;
-    let take: Awaited<ReturnType<typeof connected>> | null = null;
     try {
-      seen = offered(await view(grantId)[kind](), grantId);
-      const only = kind === "gsc" || seen.length === 1 ? seen[0] : undefined;
-      if (only && !grantId && !row?.facts.manual) take = await connected({ kind, candidate: only, grantId: null, view: view(null), by: null });
+      seen = offered(kind, await view(grantId)[kind](), grantId);
     } catch (error) {
       code = codeOf(error).code;
     }
     // A sign-in that was withdrawn before anything was chosen is not asked again.
     const dead = grantId !== null && code === "google_revoked";
-    await write(siteId, kind, (now, was) => {
-      if (now.property || was === "skipped") return null;
-      const manual = now.facts.manual;
-      if (take && !manual && !now.facts.grant) return { source: { ...take.source, watchUntil: null, facts: { ...take.facts, seen } }, state: take.state, code: null };
-      return { source: { facts: { ...now.facts, ...(dead && { grant: undefined }), seen, code, checkedAt: new Date().toISOString() }, ...(opened && !manual && watch()) }, state: "not_connected", code: null };
+    const found = seen.some(({ matches }) => matches);
+    await write(siteId, kind, (current, was) => {
+      if (current.property || was === "skipped") return null;
+      const wanted = opened && !current.facts.disconnected;
+      return { source: { facts: { ...current.facts, ...(dead && { grant: undefined }), seen, code, checkedAt: now() }, ...(found ? { watchUntil: null } : wanted && watch()) }, state: "not_connected", code: null };
     });
   }
   await pruneGrants(siteId);
 }
 
-/** The hourly job: the sites somebody asked access for in the last days. */
-export async function watchGoogle(now = new Date()) {
-  const due = await db
-    .selectDistinct({ siteId: googleSource.siteId })
-    .from(googleSource)
-    .innerJoin(siteSource, and(eq(siteSource.siteId, googleSource.siteId), eq(siteSource.kind, googleSource.kind)))
-    .where(and(gt(googleSource.watchUntil, now), or(isNull(googleSource.property), eq(siteSource.state, "needs_attention"))));
+/** The hourly job: the sites where access was asked for, lost or has to be checked again. */
+export async function watchGoogle(at = new Date()) {
+  const due = await db.selectDistinct({ siteId: googleSource.siteId }).from(googleSource).where(gt(googleSource.watchUntil, at));
   for (const { siteId } of due) await checkSite(siteId, { opened: false }).catch((error: unknown) => console.error(`google access not checked: ${error instanceof Error ? error.name : "error"}`));
 }
 
 export type Choice = { property: string } | { number: string };
 
-/** A person confirms a property. It is read from Google again, so that only what the access really sees is stored. */
+/** A person presses Connect. The property is read from Google again, so that only what the access really sees is stored. */
 export async function chooseProperty(siteId: string, kind: GoogleKind, choice: Choice, by: string): Promise<Result | { ok: false; error: "google_failed"; detail: string }> {
   const address = await siteOf(siteId);
   if (!address) return { ok: false, error: "site_gone" };
@@ -211,14 +238,15 @@ export async function chooseProperty(siteId: string, kind: GoogleKind, choice: C
   for (const grantId of ways) {
     const view = viewOf(siteId, address, grantId);
     try {
-      const candidate = (await view[kind]()).find((one) => one.property === property);
-      if (!candidate) continue;
-      const take = await connected({ kind, candidate, grantId, view, by });
-      await write(siteId, kind, (now) => ({ source: { ...take.source, watchUntil: null, facts: { ...take.facts, seen: now.facts.seen } }, state: take.state, code: null }));
+      const looked = await lookAt(view, address, kind, property);
+      if (!looked) continue;
+      await write(siteId, kind, () => ({ source: connected(looked, grantId, by), state: "connected", code: null }));
       await pruneGrants(siteId);
       return { ok: true };
     } catch (error) {
-      failed = codeOf(error).code;
+      const { code } = codeOf(error);
+      // Google refusing one property only says this way does not see it.
+      if (code !== "google_no_access") failed = code;
     }
   }
   if (failed) return { ok: false, error: "google_failed", detail: failed };
@@ -227,15 +255,15 @@ export async function chooseProperty(siteId: string, kind: GoogleKind, choice: C
 
 const NOTHING = { grantId: null, property: null, name: null, timeZone: null, confirmedAt: null, confirmedBy: null, watchUntil: null };
 
-/** Our token is deleted; the person takes the access back in Google, if they want to. What was collected stays. */
+/** Our token and what was seen are deleted; the person takes the access back in Google, if they want to. */
 export async function disconnect(siteId: string, kind: GoogleKind) {
-  await write(siteId, kind, (row) => // What the shared address saw stays to be chosen again; what a signed-in account saw goes with its token.
-  (row.property ? { source: { ...NOTHING, facts: { manual: true, seen: row.grantId ? [] : row.facts.seen } }, state: "not_connected", code: null } : null));
+  await write(siteId, kind, (row) => (row.property ? { source: { ...NOTHING, facts: { disconnected: true } }, state: "not_connected", code: null } : null));
   await pruneGrants(siteId);
 }
 
-export async function skip(siteId: string, kinds: readonly GoogleKind[] = GOOGLE_KINDS) {
-  for (const kind of kinds) await write(siteId, kind, (row) => (row.property ? null : { source: { watchUntil: null, facts: {} }, state: "skipped", code: null }));
+/** `broken`: one source that needs attention may be skipped too; skipping the whole step leaves it. */
+export async function skip(siteId: string, kinds: readonly GoogleKind[] = GOOGLE_KINDS, broken = false) {
+  for (const kind of kinds) await write(siteId, kind, (row, state) => (row.property && !(broken && state === "needs_attention") ? null : { source: { ...NOTHING, facts: {} }, state: "skipped", code: null }));
   await pruneGrants(siteId);
 }
 
@@ -243,8 +271,8 @@ export async function skip(siteId: string, kinds: readonly GoogleKind[] = GOOGLE
 export const unskip = (siteId: string, kind: GoogleKind) => write(siteId, kind, (_, state) => (state === "skipped" ? { state: "not_connected" } : null));
 
 /**
- * Somebody signed in for this site. A source that lost its access takes the new one when it sees the same property; a source
- * without one waits for a choice.
+ * Somebody signed in for this site. A source that lost its access takes the new one when it sees the same property, and says
+ * so when it does not; a source without a property waits for a choice.
  */
 export async function signedInAccount(siteId: string, account: { email: string; refreshToken: string }) {
   const address = await siteOf(siteId);
@@ -253,7 +281,23 @@ export async function signedInAccount(siteId: string, account: { email: string; 
   await db.insert(googleGrant).values({ id, siteId, email: account.email, sealedToken: encryptSecret(account.refreshToken, binding(id, siteId)) });
   const view = viewOf(siteId, address, id);
   for (const { kind, row, state } of await stateOf(siteId)) {
-    if (row?.property && state !== "needs_attention") continue;
+    if (row?.property) {
+      if (state !== "needs_attention") continue;
+      let looked: Looked | null = null;
+      let code: string | null = null;
+      try {
+        looked = await lookAt(view, address, kind, row.property);
+      } catch (error) {
+        const failed = codeOf(error).code;
+        if (failed !== "google_no_access") code = failed;
+      }
+      await write(siteId, kind, (current) => {
+        if (current.property !== row.property) return null;
+        if (looked) return { source: { grantId: id, watchUntil: null, facts: { matches: looked.candidate.matches, checkedAt: now() } }, state: "connected", code: null };
+        return { source: { facts: { ...current.facts, lacks: code ? undefined : account.email, code, checkedAt: now() } } };
+      });
+      continue;
+    }
     let seen: GoogleCandidate[] = [];
     let code: string | null = null;
     try {
@@ -261,10 +305,7 @@ export async function signedInAccount(siteId: string, account: { email: string; 
     } catch (error) {
       code = codeOf(error).code;
     }
-    await write(siteId, kind, (now) => {
-      if (now.property) return seen.some(({ property }) => property === now.property) ? { source: { grantId: id, watchUntil: null }, state: "connected", code: null } : null;
-      return { source: { facts: { ...now.facts, grant: id, seen, code, checkedAt: new Date().toISOString() } }, state: "not_connected", code: null };
-    });
+    await write(siteId, kind, (current) => (current.property ? null : { source: { facts: { grant: id, seen, code, checkedAt: now() } }, state: "not_connected", code: null }));
   }
   await pruneGrants(siteId);
 }

@@ -29,6 +29,8 @@ export type Behaviour = {
   apiOff?: boolean;
   quota?: boolean;
   noAiRows?: boolean;
+  /** The list of properties comes empty, as if cut; each property still answers. */
+  listCut?: boolean;
 };
 
 const SERVICE = "service";
@@ -91,10 +93,10 @@ export function fakeGoogle() {
     if (behaviour.quota) return json({ error: { code: 429, status: "RESOURCE_EXHAUSTED" } }, 429);
     const { sites, properties } = accessOf(account);
     if (path === "/webmasters/v3/sites") return json(sites.length ? { siteEntry: sites.map((siteUrl) => ({ siteUrl, permissionLevel: "siteRestrictedUser" })) } : {});
-    if (path === "/v1beta/accountSummaries") return json(properties.length ? { accountSummaries: [{ propertySummaries: properties.map(({ id, name }) => ({ property: `properties/${id}`, displayName: name })) }] } : {});
+    if (path === "/v1beta/accountSummaries") return json(properties.length && !behaviour.listCut ? { accountSummaries: [{ propertySummaries: properties.map(({ id, name }) => ({ property: `properties/${id}`, displayName: name })) }] } : {});
     const found = /^\/v1beta\/properties\/(\d+)(\/dataStreams)?$/.exec(path);
     const property = found && properties.find(({ id }) => id === found[1]);
-    if (property) return json(found![2] ? { dataStreams: property.uri ? [{ type: "WEB_DATA_STREAM", webStreamData: { defaultUri: property.uri } }] : [] } : { timeZone: property.timeZone ?? "Europe/Warsaw" });
+    if (property) return json(found![2] ? { dataStreams: property.uri ? [{ type: "WEB_DATA_STREAM", webStreamData: { defaultUri: property.uri } }] : [] } : { displayName: property.name, timeZone: property.timeZone ?? "Europe/Warsaw" });
     const report = /^\/webmasters\/v3\/sites\/([^/]+)\/searchAnalytics\/query$/.exec(path);
     if (report && sites.includes(decodeURIComponent(report[1]))) {
       const { scope, dimensions = [] } = JSON.parse(text) as { scope?: string; dimensions?: string[] };

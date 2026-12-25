@@ -189,7 +189,8 @@
       "google_key_refused": "Google odrzuca klucz konta usługi",
       "google_client_refused": "Google odrzuca klienta OAuth",
       "google_api_off": "w projekcie Google Cloud nie włączono Search Console API albo Google Analytics Admin API",
-      "key_file_invalid": "to nie jest plik klucza JSON konta usługi"
+      "key_file_invalid": "to nie jest plik klucza JSON konta usługi",
+      "google_way_removed": "klucz albo klient Google został usunięty z aplikacji"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -314,7 +315,8 @@
         }
       },
       "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
-      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok."
+      "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok.",
+      "noData": "Połączone, danych jeszcze nie ma"
     },
     "overdue": "Termin minął: {when}, {run}",
     "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
@@ -1209,7 +1211,7 @@
     "saving": "Sprawdzamy…",
     "google": {
       "name": "Google",
-      "purpose": "Dane Twoich stron z Search Console i Google Analytics. Tylko je odczytujemy.",
+      "purpose": "Dostęp tylko do odczytu do danych Twoich stron w Search Console i Google Analytics.",
       "missing": "Niepodłączone. Bez niego Echolot nie wie, czego szukają ludzie ani ile osób przychodzi od asystentów.",
       "where": "W <link>Google Cloud</link> utwórz konto usługi, włącz Search Console API, Google Analytics Admin API i Google Analytics Data API, a potem utwórz dla konta klucz JSON.",
       "key": "Zawartość pliku klucza JSON",
@@ -1219,7 +1221,7 @@
       "fromServer": "Klucz jest ustawiony na serwerze.",
       "unreadable": "Zapisanego klucza nie da się odczytać. Zapisz go jeszcze raz.",
       "badServer": "Klucz ustawiony na serwerze nie jest plikiem klucza konta usługi.",
-      "removeBody": "Klucz zniknie z aplikacji. Przestaniemy pobierać dane stron połączonych przez ten adres. Dane już zebrane zostają."
+      "removeBody": "Klucz zniknie z aplikacji. Strony połączone przez ten adres stracą dostęp."
     },
     "google_oauth": {
       "name": "Klient OAuth Google",
@@ -1231,7 +1233,7 @@
       "redirect": "Autoryzowany identyfikator URI przekierowania do dodania w kliencie",
       "fromServer": "Klient jest ustawiony na serwerze.",
       "unreadable": "Zapisanego klienta nie da się odczytać. Zapisz go jeszcze raz.",
-      "removeBody": "Klient zniknie z aplikacji. Przestaniemy pobierać dane stron połączonych przyciskiem. Dane już zebrane zostają."
+      "removeBody": "Klient zniknie z aplikacji. Strony połączone jego przyciskiem stracą dostęp."
     }
   },
   "addSite": {
@@ -3744,7 +3746,9 @@
         "report": "Ten raport wymienia, czego nie sprawdzono."
       }
     },
-    "brief": "Brief dla agenta (.md)"
+    "brief": "Brief dla agenta (.md)",
+    "notRead": "Połączone, nieodczytane",
+    "connectedUnread": "{name}: połączone, w tym pomiarze nie odczytaliśmy danych"
   },
   "google": {
     "title": "Google: Search Console i Analytics",
@@ -3757,17 +3761,17 @@
       "needs_attention": "Wymaga uwagi",
       "skipped": "Pominięte"
     },
-    "reads": "Usługa: {property}. Czytamy jako: {account}.",
+    "reads": "Usługa: {property}. Dostęp jako: {account}. Danych jeszcze nie pobieramy.",
     "stopped": {
-      "gsc": "Powód: {reason}. Nie pobieramy nowych danych z Search Console. Zebrane wcześniej zostają.",
-      "ga4": "Powód: {reason}. Nie pobieramy nowych danych z Google Analytics. Zebrane wcześniej zostają."
+      "gsc": "Powód: {reason}. Echolot nie ma teraz dostępu do Search Console.",
+      "ga4": "Powód: {reason}. Echolot nie ma teraz dostępu do Google Analytics."
     },
     "unknown": {
       "gsc": "Bez Search Console nie będzie wiadomo, na jakie zapytania Google pokazuje stronę ani jak często pojawia się ona w odpowiedziach AI w Google.",
       "ga4": "Bez Google Analytics nie będzie wiadomo, ile wejść pochodzi od asystentów AI i co te osoby robią na stronie."
     },
     "waits": "Czekamy na dostęp.",
-    "found": "Google daje dostęp. Wybierz usługę poniżej i ją połącz.",
+    "found": "Znaleziono. Sprawdź usługę poniżej i potwierdź przyciskiem „Połącz”.",
     "lastCheck": "Ostatnie sprawdzenie: {when}.",
     "noKey": "W aplikacji nie ma jeszcze klucza Google.",
     "lookFailed": "Ostatnie sprawdzenie się nie udało: {reason}.",
@@ -3775,7 +3779,7 @@
     "working": "Sprawdzamy…",
     "disconnect": "Rozłącz",
     "disconnectTitle": "Rozłączyć {source}?",
-    "disconnectBody": "Przestaniemy pobierać nowe dane. Dane już zebrane zostają.",
+    "disconnectBody": "Echolot zapomni wybraną usługę i logowanie do niej.",
     "checked": "Sprawdzono w Google",
     "opening": "Otwieramy Google…",
     "add": "Dodaj",
@@ -3793,7 +3797,10 @@
     "connect": "Połącz",
     "connectedToast": "Połączone",
     "timeZone": "Strefa czasowa: {zone}",
-    "mismatch": "Ta usługa nie ma strumienia danych dla adresu {address}. Sprawdź, czy to właściwa.",
+    "mismatch": {
+      "gsc": "Ta usługa nie obejmuje adresu {address} w postaci, w której działa strona. Sprawdź, czy to właściwa.",
+      "ga4": "Ta usługa nie ma strumienia danych dla adresu {address}. Sprawdź, czy to właściwa."
+    },
     "seesNothing": "Konto {account} nie widzi żadnej usługi tej strony w: {sources}.",
     "otherAccount": "Połącz inne konto",
     "byAddress": "Dodaj ten adres w Google",
@@ -3814,6 +3821,12 @@
     "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach.",
     "toTools": "Przejdź do narzędzi",
     "later": "Możesz je połączyć później w ustawieniach strony.",
-    "skipOn": "Pomiń i przejdź do pytań"
+    "skipOn": "Pomiń i przejdź do pytań",
+    "kept": "Dane już zebrane zostają.",
+    "disconnected": "Rozłączone. Żeby połączyć ponownie, wybierz usługę i potwierdź.",
+    "chooseOne": "Wybierz usługę poniżej i naciśnij „Połącz”.",
+    "signInFirst": "Zaloguj się przez Google, żeby wybrać usługę.",
+    "lacks": "Konto {account} nie widzi usługi {property}. Połącz inne konto.",
+    "skipBack": "Pomiń i wróć do strony"
   }
 }

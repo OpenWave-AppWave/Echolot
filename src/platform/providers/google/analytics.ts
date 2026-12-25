@@ -7,7 +7,7 @@ const SUMMARIES = z.object({
   nextPageToken: z.string().optional(),
 });
 const STREAMS = z.object({ dataStreams: z.array(z.object({ webStreamData: z.object({ defaultUri: z.string().optional() }).optional() })).default([]) });
-const PROPERTY = z.object({ timeZone: z.string().max(64) });
+const PROPERTY = z.object({ timeZone: z.string().max(64), displayName: z.string().default("") });
 
 async function read<T>(schema: z.ZodType<T>, path: string, token: string): Promise<T> {
   const parsed = schema.safeParse(await get("admin", path, token));
@@ -34,4 +34,8 @@ export async function webAddresses(token: string, property: string): Promise<str
   return dataStreams.flatMap(({ webStreamData }) => webStreamData?.defaultUri ?? []);
 }
 
-export const propertyTimeZone = async (token: string, property: string) => (await read(PROPERTY, `/v1beta/${property}`, token)).timeZone;
+/** One property by itself: the list may be cut, this is Google's own answer about access. */
+export async function readProperty(token: string, property: string) {
+  const { displayName, timeZone } = await read(PROPERTY, `/v1beta/${property}`, token);
+  return { name: displayName, timeZone };
+}

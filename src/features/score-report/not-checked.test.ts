@@ -6,7 +6,7 @@ const stages = (...points: (0 | 1 | 2 | 3 | null)[]): StagePoints[] => points.ma
 const ready = { state: "ready", reason: null };
 
 it("[R.10] what was not checked is never empty: the accesses are asked for also when every check was read", () => {
-  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES });
+  expect(notCheckedOf({ scored: { stages: stages(1, 2, 3, 2, 1), notChecked: [] }, platforms: [{ platform: "chatgpt", plan: ready, asked: 3, missing: [] }], answers: [] })).toEqual({ isScored: true, stages: [], gaps: [], checks: [], accesses: ACCESSES, unread: [] });
   expect(ACCESSES).toHaveLength(8);
 });
 
@@ -35,7 +35,9 @@ it("[R.10] names every assistant that was not asked, with the reason, and the an
 });
 
 it("a connected source is no longer asked for, a skipped or a broken one is", () => {
-  const { accesses } = notCheckedOf({ scored: null, platforms: [], answers: [], connected: ["gsc"] });
+  const { accesses, unread } = notCheckedOf({ scored: null, platforms: [], answers: [], connected: ["gsc"] });
+  // Access is there, and still nothing of it was looked at.
+  expect(unread).toEqual(["search_console"]);
   expect(accesses).not.toContain("search_console");
   expect(accesses).toContain("ga4");
   expect(accesses).toHaveLength(ACCESSES.length - 1);

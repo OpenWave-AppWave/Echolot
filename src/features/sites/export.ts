@@ -25,7 +25,6 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["facts", fact, eq(fact.siteId, id)],
     ["firms", firm, eq(firm.siteId, id)],
     ["sources", siteSource, eq(siteSource.siteId, id)],
-    ["googleSources", googleSource, eq(googleSource.siteId, id)],
     ["topics", topic, eq(topic.siteId, id)],
     ["phrases", phrase, eq(phrase.siteId, id)],
     ["questionSets", questionSet, eq(questionSet.siteId, id)],
@@ -59,6 +58,9 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
   // The sealed token is a secret and leaves the database for nobody.
   const grant = { id: googleGrant.id, siteId: googleGrant.siteId, email: googleGrant.email, createdAt: googleGrant.createdAt };
+  // What could be chosen is not the site's data: it is what an access saw.
+  const sources = (await db.select().from(googleSource).where(eq(googleSource.siteId, id))).map(({ facts: { matches, checkedAt, code }, ...row }) => ({ ...row, facts: { matches, checkedAt, code } }));
+  yield `,"googleSources":${JSON.stringify(sources)}`;
   yield `,"googleAccounts":${JSON.stringify(await db.select(grant).from(googleGrant).where(eq(googleGrant.siteId, id)))}`;
   yield ',"events":[';
   for (let last = 0, first = true; ; first = false) {
