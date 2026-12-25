@@ -31,6 +31,7 @@ it.each([
   ["OPENROUTER_TEST_URL", "http://127.0.0.1:3009"],
   ["GOOGLE_TEST_URL", "http://127.0.0.1:3009"],
   ["BING_TEST_URL", "http://127.0.0.1:3009"],
+  ["INDEXNOW_TEST_URL", "http://127.0.0.1:3009"],
   ["GOOGLE_OAUTH_CLIENT_ID", "only-half-of-it"],
 ])("refuses %s when it is wrong, without printing it", (name, value) => {
   const [problem, ...more] = problems({ ...good, [name]: value }, "web");

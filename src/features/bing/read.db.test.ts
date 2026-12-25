@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { addDays } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
-import { bingPagesOf, bingState } from "@/platform/db/bing-pages";
+import { bingFeedsOf, bingPagesOf, bingSourceOf, bingState } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { bingCrawl, bingPage, bingRow, bingSource, page, rawResponse, run, runEvent, runPlan, runResult, runStep, siteSource } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
@@ -62,7 +62,7 @@ it("[F9.5] the weeks, the visits, the quota and each studied page are read, ever
   expect((await db.select().from(bingSource).where(eq(bingSource.siteId, id)))[0]).toMatchObject({ dataUntil: WEEK, quotaDay: 10, quotaMonth: 200 });
   expect(await state(id)).toMatchObject({ state: "connected", lastSuccessAt: expect.any(Date) });
   const kept = await raws(id);
-  expect(kept.map(({ about }) => about!.report).sort()).toEqual([`address:${siteUrl}`, `address:${siteUrl}cennik`, "crawl", "pages", "queries", "quota"]);
+  expect(kept.map(({ about }) => about!.report).sort()).toEqual([`address:${siteUrl}`, `address:${siteUrl}cennik`, "crawl", "pages", "queries", "quota", "sitemaps"]);
   expect(kept.every(({ about }) => about!.source === "bing" && about!.property === siteUrl)).toBe(true);
   // A page is asked about once a day; the number of a week that Bing completed later replaces the first one.
   fake.control({ reset: true });
@@ -100,7 +100,7 @@ it("[F8.4] each page is unknown, not visited, visited or answered with an error;
 
 it("[F8.4] an error about one page leaves the others and the connection; an address outside the connected one is not asked about", async () => {
   const { id } = await connected({ pageError: 14 });
-  expect((await read(id)).step).toMatchObject({ errorCode: "bing_no_access", done: 4 });
+  expect((await read(id)).step).toMatchObject({ errorCode: "bing_no_access", done: 5 });
   expect((await state(id)).state).toBe("connected");
   expect((await bingPagesOf(id)).map(bingState)).toEqual([null, null]);
   const other = await connected();
@@ -108,6 +108,17 @@ it("[F8.4] an error about one page leaves the others and the connection; an addr
   fake.control({ keys: { [KEY]: [{ url: other.siteUrl.replace("www.", ""), verified: true }] } });
   await read(other.id);
   expect(await db.select().from(bingPage).where(eq(bingPage.siteId, other.id))).toEqual([]);
+});
+
+it("[F8.4] the sitemaps submitted in Bing replace those read before, and none is an answer with its time", async () => {
+  const { id, siteUrl } = await connected({}, []);
+  expect((await bingSourceOf(id))!.feedsReadAt).toBeNull();
+  await read(id);
+  expect(await bingFeedsOf(id)).toMatchObject([{ url: `${siteUrl}sitemap.xml`, status: "Success", urls: 14 }]);
+  fake.control({ answers: { GetFeeds: [] } });
+  await read(id);
+  expect(await bingFeedsOf(id)).toEqual([]);
+  expect((await bingSourceOf(id))!.feedsReadAt).toBeInstanceOf(Date);
 });
 
 it("[F9.5] the visits of the robot are summed for 28 days, with one figure of the index for the whole website", async () => {

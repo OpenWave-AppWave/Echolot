@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { crc32, deflateSync, gzipSync } from "node:zlib";
-import { answerAs, editPage, linksAt, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
+import { answerAs, editPage, FILES, linksAt, pagesAt, readAs, siteAt, siteNamed, siteOffering, visitAs } from "../websites/websites.ts";
 
 // A fake DataForSEO with invented data. It runs inside a test, or in the service of compose.dev.yaml, so it uses
 // nothing but Node.js. Its answers have the shapes of the documentation read on 2026-12-23.
@@ -147,6 +147,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     log = [];
     mostOpen = 0;
     editPage();
+    FILES.clear();
   };
 
   function resultOf(name: string, data: Record<string, unknown>, changed: Record<string, unknown> = {}) {
@@ -246,9 +247,10 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     };
     if (path === "health") return json({ ok: true });
     if (path === "control") {
-      const { reset: again, balance: amount, edit, ...rest } = JSON.parse(text) as Behaviour & { reset?: boolean; balance?: number; edit?: Parameters<typeof editPage>[0] };
+      const { reset: again, balance: amount, edit, files, ...rest } = JSON.parse(text) as Behaviour & { reset?: boolean; balance?: number; edit?: Parameters<typeof editPage>[0]; files?: Record<string, string> };
       // An edit of a website leaves the behaviour as it is.
       if (edit) return editPage(edit), json({ ok: true });
+      if (files) return Object.entries(files).forEach(([at, said]) => FILES.set(at, said)), json({ ok: true });
       if (again) reset();
       if (amount !== undefined) balance = amount;
       behaviour = rest;

@@ -37,6 +37,7 @@ it.each([
   ["[R.4]", "dataforseo", "api.dataforseo.com"],
   ["[L.1]", "openrouter", "https://openrouter.ai\""],
   ["[F1.2]", "bing", "ssl.bing.com"],
+  ["[F8.3]", "indexnow", "api.indexnow.org"],
 ])("%s nothing outside its door calls %s or reaches past the door", (_, name, address) => {
   const DOOR = `src/platform/providers/${name}/`;
   const outside = source.filter(({ file }) => !file.startsWith(DOOR));
@@ -64,7 +65,7 @@ it("[K.1] nothing outside its door calls Google or reaches past the door, and th
 
 it("only the doors use what talks to a provider's host", () => {
   const users = source.filter(({ text }) => /\bexchange\b.*from "@\/platform\/providers\/http"/.test(text)).map(({ file }) => file);
-  expect(users.sort()).toEqual(["src/platform/providers/bing/http.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/openrouter/http.ts"]);
+  expect(users.sort()).toEqual(["src/platform/providers/bing/http.ts", "src/platform/providers/dataforseo/http.ts", "src/platform/providers/google/http.ts", "src/platform/providers/indexnow/http.ts", "src/platform/providers/openrouter/http.ts"]);
 });
 
 it("[L.1] the question to a model is put together in one place, which stays behind the door", () => {

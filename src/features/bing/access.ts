@@ -4,7 +4,7 @@ import { adminChange, type Result, type SignedIn } from "@/platform/auth/access"
 import { carriesBing, linkHolds, revokeLink } from "@/platform/auth/connect-link";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
-import { bingCrawl, bingRow, bingSource, site, siteSource } from "@/platform/db/schema";
+import { bingCrawl, bingFeed, bingRow, bingSource, site, siteSource } from "@/platform/db/schema";
 import { BingError, bingOrigin, userSites } from "@/platform/providers/bing";
 import { planRun } from "@/platform/runs/start-run";
 import { decryptSecret, encryptSecret } from "@/platform/secrets/secrets";
@@ -46,7 +46,8 @@ async function store(tx: Tx, siteId: string, siteUrl: string, key: string, confi
   if (held.siteUrl !== siteUrl) {
     await tx.delete(bingRow).where(eq(bingRow.siteId, siteId));
     await tx.delete(bingCrawl).where(eq(bingCrawl.siteId, siteId));
-    await tx.update(bingSource).set({ dataUntil: null, quotaDay: null, quotaMonth: null, quotaReadAt: null }).where(eq(bingSource.siteId, siteId));
+    await tx.delete(bingFeed).where(eq(bingFeed.siteId, siteId));
+    await tx.update(bingSource).set({ dataUntil: null, quotaDay: null, quotaMonth: null, quotaReadAt: null, submitSince: null, feedsReadAt: null }).where(eq(bingSource.siteId, siteId));
   }
   await tx.update(bingSource).set({ siteUrl, sealedKey: encryptSecret(key, binding(siteId)), confirmedAt: new Date(), confirmedBy, retryAt: null }).where(eq(bingSource.siteId, siteId));
   // A reading of another address says nothing about this one.
@@ -89,7 +90,7 @@ export async function disconnectBing(siteId: string, by: SignedIn): Promise<Resu
   const result = await adminChange(by, { password: null }, async ({ tx }) => {
     const [held] = await tx.select().from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
     byLink = !!held?.sealedKey && held.confirmedBy === null;
-    await tx.update(bingSource).set({ sealedKey: null, confirmedAt: null, confirmedBy: null, retryAt: null }).where(eq(bingSource.siteId, siteId));
+    await tx.update(bingSource).set({ sealedKey: null, confirmedAt: null, confirmedBy: null, retryAt: null, submitSince: null }).where(eq(bingSource.siteId, siteId));
     await tx.update(siteSource).set({ state: "not_connected", lastErrorCode: null }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing")));
     return { ok: true };
   });

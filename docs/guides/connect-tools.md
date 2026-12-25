@@ -97,6 +97,24 @@ When Bing has the website only under another address, for example without "www."
 address apart, so it is better to add there the address at which the website answers. "Disconnect" deletes the key and keeps
 what was read.
 
+### Telling Bing and IndexNow about changes, optional
+
+On the same page, under "Tell search engines about changes". Both are off until you switch them on. "Accepted" means that the
+message was taken, not that the page is in the index.
+
+**Bing.** With Bing connected, an admin presses "Switch on for Bing". Changed offer and pricing pages are then sent within the
+quota that Bing sets. The key of the connected account is used for that.
+
+**IndexNow.** It needs no account, only a file on the website:
+
+1. Is something else sending changes already? Rank Math, Yoast Premium, the IndexNow plugin, a deploy script and Cloudflare
+   (Crawler Hints) can. Use one of them or Echolot, not both.
+2. Press "Make the key". You see the name of the file, its content and the address at which it has to open.
+3. Put the file in the main folder of the website: `public/` in Next.js, the folder with `wp-config.php` in WordPress. The key is
+   no secret.
+4. Tick the box and press "Check the file and switch on". Leave the file where it is, because it is checked before every sending.
+5. To report the whole website once, press "Submit all pages of the sitemap".
+
 ## 5. Settings to look at by hand
 
 The settings of a site list what no tool shows: whether Search Console lets the website into AI answers, what Cloudflare does
@@ -123,5 +141,6 @@ in its panel and press "Confirm". The date and your name are kept. The report li
 | A source "Needs attention" | The access was taken away. Give it again and press "Check again" |
 | "This website is not in the Bing account of this key" | The key is from another account, or the website is not in Bing yet. Add it there, then try again |
 | "The website is in Bing but not verified yet" | Verify it in Bing Webmaster Tools and try again |
+| IndexNow: "the file does not open under this address" | Open the address yourself. It must show the key alone, without signing in or a redirect |
 | Bing "Needs attention" | The key was changed or removed in Bing. Copy the new one and paste it |
 | Work with a tool is stopped | Settings, Tools says why. Remove the reason and press "Resume" |

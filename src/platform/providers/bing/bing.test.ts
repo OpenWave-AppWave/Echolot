@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { netDate, NEVER, startFakeBing } from "@/test/bing/server";
-import { crawlStats, dateOf, submissionQuota, urlInfo, userSites, weeklyStats } from ".";
+import { crawlStats, dateOf, feeds, submissionQuota, submitUrls, urlInfo, userSites, weeklyStats } from ".";
 
 const KEY = "invented-bing-key";
 const SITE = "https://www.kowalski.example/";
@@ -35,6 +35,15 @@ it("[F8.4] what Bing says of an address is kept as it said it; it gives no title
   // Without one of the dates nobody can say that Bing does not know the address.
   fake.control({ answers: { GetUrlInfo: { LastCrawledDate: netDate("2026-12-01"), HttpStatus: 200 } } });
   expect(await said("")).toBeNull();
+});
+
+it("[F8.4] the submitted sitemaps are read in Bing's words, and addresses are submitted under the website they belong to", async () => {
+  expect((await feeds(KEY, SITE)).rows).toEqual([{ url: `${SITE}sitemap.xml`, status: "Success", submitted: new Date("2026-11-02T08:00:00Z"), lastCrawl: new Date("2026-12-17T08:00:00Z"), urls: 14 }]);
+  fake.control({ answers: { GetFeeds: [{ Url: `${SITE}nowa.xml`, Status: "", Submitted: netDate("2026-12-20"), LastCrawled: NEVER }] } });
+  expect((await feeds(KEY, SITE)).rows).toMatchObject([{ status: null, lastCrawl: null, urls: null }]);
+  await submitUrls(KEY, SITE, [`${SITE}cennik`, `${SITE}oferta`]);
+  expect(fake.asked.at(-1)).toBe(`POST SubmitUrlBatch ${SITE} ${SITE}cennik ${SITE}oferta`);
+  await expect(submitUrls("made-anew", SITE, [SITE])).rejects.toThrow("bing_key_refused");
 });
 
 it.each([

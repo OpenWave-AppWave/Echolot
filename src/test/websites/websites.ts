@@ -183,6 +183,8 @@ const WEBSITES: Website[] = [
 
 const bare = (host: string) => host.replace(/^www\./, "").replace(/:\d+$/, "");
 export const siteAt = (host: string) => WEBSITES.find((one) => one.host === bare(host));
+/** Files that a test puts on a website, also on one that is not invented here, by their addresses without the scheme. */
+export const FILES = new Map<string, string>();
 const undone: (() => void)[] = [];
 /** A test edits a page as its owner would: every `from` becomes `to`. Without an edit, every page is as written again. */
 export function editPage(edit?: { host: string; path: string; from: string; to: string }) {
@@ -235,6 +237,8 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const site = siteAt(host);
   const path = new URL(request.url ?? "/", "http://fake").pathname;
   const send = (status: number, text: string, type = "text/html; charset=utf-8", headers = {}) => void response.writeHead(status, { "content-type": type, ...headers }).end(text);
+  const file = FILES.get(`${host}${path}`);
+  if (file !== undefined) return send(200, file, "text/plain; charset=utf-8");
   if (!site) return send(404, "no such website");
   if (site.dead) return void request.socket.destroy();
   if (site.redirect) return send(301, "", "text/html", { location: site.redirect });

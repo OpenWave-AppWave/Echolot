@@ -29,6 +29,7 @@ export const testModelUrl = (env: Env = process.env) => testUrl(env, "OPENROUTER
 export const testGoogleUrl = (env: Env = process.env) =>
   testUrl(env, "GOOGLE_TEST_URL", Boolean((env.GOOGLE_SERVICE_ACCOUNT && !env.GOOGLE_SERVICE_ACCOUNT.includes("@example")) || (env.GOOGLE_OAUTH_CLIENT_SECRET && !env.GOOGLE_OAUTH_CLIENT_SECRET.startsWith("invented-"))));
 export const testBingUrl = (env: Env = process.env) => testUrl(env, "BING_TEST_URL", false);
+export const testIndexNowUrl = (env: Env = process.env) => testUrl(env, "INDEXNOW_TEST_URL", false);
 /** Where websites whose names end with `.example` are read. */
 export const testWebsitesUrl = (env: Env = process.env) => testUrl(env, "WEBSITES_TEST_URL", false);
 
@@ -39,7 +40,7 @@ export function problems(env: Env, process: "web" | "worker"): string[] {
   if (env.ALLOW_TEST_RUNS && !isLocal(env.BETTER_AUTH_URL)) found.push("ALLOW_TEST_RUNS is for local tests only: remove it");
   if (Boolean(env.DATAFORSEO_LOGIN) !== Boolean(env.DATAFORSEO_PASSWORD)) found.push("DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD must be set together");
   if (Boolean(env.GOOGLE_OAUTH_CLIENT_ID) !== Boolean(env.GOOGLE_OAUTH_CLIENT_SECRET)) found.push("GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET must be set together");
-  for (const check of [() => testProviderUrl(env), () => testModelUrl(env), () => testGoogleUrl(env), () => testBingUrl(env), () => testWebsitesUrl(env), () => parseKeys(env.ENCRYPTION_KEYS)]) {
+  for (const check of [() => testProviderUrl(env), () => testModelUrl(env), () => testGoogleUrl(env), () => testBingUrl(env), () => testIndexNowUrl(env), () => testWebsitesUrl(env), () => parseKeys(env.ENCRYPTION_KEYS)]) {
     try {
       check();
     } catch (error) {
