@@ -912,7 +912,11 @@
     "indexnow_file": "The key file was not found.",
     "indexnow_alone": "First make sure that nothing else sends changes to IndexNow, and tick the box.",
     "indexnow_off": "IndexNow is switched off. Reload the page.",
-    "bing_not_connected": "Bing is not connected. Connect it first."
+    "bing_not_connected": "Bing is not connected. Connect it first.",
+    "indexnow_stopped": "IndexNow is stopped. Check the file first.",
+    "indexnow_pause": "IndexNow asked for a pause. Try again later.",
+    "indexnow_once_a_day": "All pages can be submitted once in 24 hours.",
+    "bing_mismatch": "Bing has the website under another address than the one it answers at. Add the right address in Bing and connect again."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1272,6 +1276,18 @@
     "phrase_clicks": {
       "name": "Clicks for the phrase",
       "what": "Clicks from Google for exactly this phrase in 28 days, as Search Console counts them for all locations and devices. They are not computed from the place."
+    },
+    "bing_sitemap_addresses": {
+      "name": "Addresses in a sitemap in Bing",
+      "what": "How many addresses Bing counted in one sitemap submitted there. It does not say how many of them it has in its index."
+    },
+    "bing_submission_quota": {
+      "name": "Addresses Bing still takes",
+      "what": "How many addresses can still be submitted to Bing today and this month, as Bing said at the time shown. Bing sets the quota."
+    },
+    "addresses_waiting": {
+      "name": "Addresses waiting to be sent",
+      "what": "Changed pages and new addresses of the sitemap that this search engine has not accepted yet. For Bing only offer and pricing pages count. An address counts once, however many times it changed."
     }
   },
   "tools": {
@@ -4116,19 +4132,21 @@
     "about": "Optional. Echolot changes nothing on the website: it only says which addresses changed.",
     "on": "On",
     "off": "Off",
-    "waiting": "Changed addresses waiting to be sent: {count, number}.",
+    "waiting": "Addresses waiting to be sent: {count, number}.",
     "last": "Last submissions",
     "accepted": "“Accepted” means that the message was taken. It does not mean that the page is in the index.",
     "none": "Nothing has been sent yet.",
     "more": "and {count, number} more",
     "taken": "accepted",
-    "keyPending": "accepted, the key is still being checked",
+    "keyPending": "accepted, the key was still being checked",
     "refused": "not accepted. Reason: {reason}.",
     "bing": {
       "about": "After a change of an offer or pricing page Echolot sends its address to Bing, within the daily and monthly quota of Bing. What does not fit waits for the next day. It uses the key of the connected account.",
       "connectFirst": "Connect Bing Webmaster Tools first.",
       "stopped": "Nothing is being sent to Bing. Reason: {reason}. Sending goes on by itself after an admin pastes a new key.",
-      "askAdmin": "Only an admin can switch this on or off."
+      "askAdmin": "Only an admin can switch this on or off.",
+      "mismatch": "Bing has the website as {site}, and the website answers at another address, so Bing would take none of its pages. Add the right address in Bing Webmaster Tools and connect again.",
+      "quotaUsed": "They wait because the quota of Bing was used up, as read on {when}."
     },
     "indexnow": {
       "about": "IndexNow passes changed addresses on to Bing and other search engines, but not to Google. It needs a file with a key on the website and no account.",
@@ -4141,7 +4159,9 @@
       "stopped": "Nothing is being sent. Reason: {reason}. File:",
       "checked": "The key file was in order on {when}: {file}",
       "sitemap": "New addresses are looked for in the sitemap once a day. Last read on {when}.",
-      "noSitemap": "The sitemap has not been read yet, or it does not open. Without it only changes of the studied pages are sent."
+      "noSitemap": "The sitemap has not been read yet, or it does not open. Without it only changes of the studied pages are sent.",
+      "partly": "Only a part of the sitemap was read, so new addresses in the rest are not noticed.",
+      "nextAll": "All pages of the sitemap can be submitted again on {when}."
     },
     "do": {
       "bingOn": "Switch on for Bing",
@@ -4160,7 +4180,9 @@
       "again": "The file is in order",
       "all": "The pages of the sitemap go with the next submission",
       "off": "IndexNow is off"
-    }
+    },
+    "unknown": "no answer: it is not known whether it was taken, so it will be sent again",
+    "paused": "A pause was asked for. Nothing is sent before {when}."
   },
   "traffic": {
     "unit": {

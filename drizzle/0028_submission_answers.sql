@@ -1,0 +1,3 @@
+ALTER TABLE "change_submission" ADD COLUMN "raw_response_id" uuid;--> statement-breakpoint
+ALTER TABLE "indexnow" ADD COLUMN "sitemap_partly" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "change_submission" ADD CONSTRAINT "change_submission_raw_response_id_raw_response_id_fk" FOREIGN KEY ("raw_response_id") REFERENCES "public"."raw_response"("id") ON DELETE set null ON UPDATE no action;

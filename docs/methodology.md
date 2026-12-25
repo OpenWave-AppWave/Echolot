@@ -342,19 +342,24 @@ website: it only says which addresses changed. An address waits while its newest
 submission told about. So a refusal or a silence keeps it waiting, and two changes sent together are one message.
 
 **Bing.** Only offer and pricing pages, because Bing sets a quota. The quota is read just before sending, at most 500 addresses
-go at once, and the rest waits.
+go at once, and the rest waits. Nothing is sent while Bing has the website under another address than the one it answers at: the
+screen says so, and Bing cannot be switched on then.
 
 **IndexNow.** Every studied page that changed, and every address that is new in the sitemap. The sitemap is read once a day: the
 first one that robots.txt names, and up to five files of an index. The first reading marks nothing as new, and a reading in which
-a file did not open is left out. "Submit all pages of the sitemap" sends each of them once. A message holds at most 10,000
+a file did not open is left out. When there is more than that, the screen says that only a part was read. At most 50,000 addresses
+of a site are kept, and one that left a sitemap read whole is forgotten. "Submit all pages of the sitemap" sends each of them
+once, at most once in 24 hours, and not while IndexNow is stopped or asked for a pause. A message holds at most 10,000
 addresses of the one host.
 
 **The key file.** It must open at the root of the host with the answer 200, without a redirect to another address, and hold the
 key and nothing else. It is checked before switching on and again before every sending.
 
-**The answer.** 200 is "accepted", 202 is "accepted, the key is still being checked". Neither means that a page is in the index.
+**The answer.** 200 is "accepted", 202 is "accepted, the key was still being checked". Bing accepts with an empty answer, and any
+other one is not taken for that. Neither means that a page is in the index.
 After 403, 422 or 400 IndexNow gets nothing more until somebody has the file checked again; after 429 Echolot waits an hour, and
-other failures are tried again after six hours.
+other failures are tried again after six hours. When a message was sent and no usable answer came, nobody knows whether it was
+taken: the screen says that, and the address is sent again. The answer to every try is kept with its status.
 
 ## Positions in Google
 

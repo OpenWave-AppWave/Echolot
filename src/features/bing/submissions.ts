@@ -1,15 +1,14 @@
-import { and, count, desc, eq, gt, inArray, isNotNull, max, min, or, sql } from "drizzle-orm";
-import { bingSourceOf } from "@/platform/db/bing-pages";
-import { db } from "@/platform/db/client";
-import { bingSource, changeSubmission, type Channel, indexNow, page, run, runPlan, site, siteChange, siteSource, sitemapAddress } from "@/platform/db/schema";
+import { and, count, desc, eq, gt, inArray, isNotNull, max, min, notExists, notInArray, or, sql } from "drizzle-orm";
+import { db, type Tx } from "@/platform/db/client";
+import { bingSource, changeSubmission, type Channel, indexNow, page, rawResponse, run, runPlan, site, siteChange, sitemapAddress } from "@/platform/db/schema";
 import { BingError, MOST_AT_ONCE as MOST_FOR_BING, submitUrls } from "@/platform/providers/bing";
 import { MOST_AT_ONCE as MOST_FOR_INDEXNOW, tell } from "@/platform/providers/indexnow";
 import { planRun } from "@/platform/runs/start-run";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
-import { keyOf } from "./access";
-import { fileOf, isOnHost, isStopped, problemOfFile, readAddresses } from "./indexnow";
+import { bingOf, keyOf, type Source } from "./access";
+import { fileOf, isOnHost, isStopped, nextAll, problemOfFile, readAddresses } from "./indexnow";
 import { nextMorning } from "./plan";
-import { connected, holdBack, markLost, readQuota } from "./read";
+import { connected, holdBack, keep, markLost, readQuota } from "./read";
 
 // Tells Bing and IndexNow which pages changed. Nothing says "waiting" in the database: an address waits while its newest
 // change is later than the one its last accepted submission told about, so a refusal or a silence changes nothing.
@@ -23,73 +22,103 @@ const FROM = "08:00";
 
 export type Waiting = { url: string; pageId: string | null; covers: Date };
 
-/** The addresses that changed and were not taken by this search engine yet, the oldest change first. None while it is switched off. */
-export async function waitingFor(siteId: string, channel: Channel): Promise<Waiting[]> {
-  const [about] = await db
-    .select({ displayUrl: site.displayUrl, basePath: site.basePath, siteUrl: bingSource.siteUrl, submitSince: bingSource.submitSince, enabledAt: indexNow.enabledAt, allAt: indexNow.allAt })
+async function setupOf(siteId: string) {
+  const [found] = await db
+    .select({ displayUrl: site.displayUrl, basePath: site.basePath, submitSince: bingSource.submitSince, enabledAt: indexNow.enabledAt, allAt: indexNow.allAt })
     .from(site).leftJoin(bingSource, eq(bingSource.siteId, site.id)).leftJoin(indexNow, eq(indexNow.siteId, site.id)).where(eq(site.id, siteId));
+  return found;
+}
+type Setup = Awaited<ReturnType<typeof setupOf>>;
+
+/** The studied pages that changed since the channel was switched on and were not taken yet: a handful. */
+async function changedPages(siteId: string, channel: Channel, about: Setup): Promise<Waiting[]> {
   const since = channel === "bing" ? about?.submitSince : about?.enabledAt;
   if (!since) return [];
-  const [changed, listed, told] = await Promise.all([
-    // The quota of Bing is small: it goes to the pages that sell.
-    db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), channel === "bing" ? inArray(page.kind, ["offer", "pricing"]) : undefined)).groupBy(page.id),
-    channel === "bing" ? [] : db.select().from(sitemapAddress).where(and(eq(sitemapAddress.siteId, siteId), about.allAt ? undefined : eq(sitemapAddress.isNew, true))),
-    db.select({ url: changeSubmission.url, covers: max(changeSubmission.covers) }).from(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, channel), eq(changeSubmission.accepted, true))).groupBy(changeSubmission.url),
-  ]);
-  const isOurs = (url: string) => (channel === "bing" ? url.startsWith(about.siteUrl!) : isOnHost(url, about));
-  const found = new Map<string, Waiting>();
-  const add = (one: Waiting) => {
-    const other = found.get(one.url);
-    if (isOurs(one.url)) found.set(one.url, { url: one.url, pageId: one.pageId ?? other?.pageId ?? null, covers: other && other.covers > one.covers ? other.covers : one.covers });
-  };
-  for (const { url, isNew, seenAt } of listed) add({ url, pageId: null, covers: isNew && (!about.allAt || seenAt > about.allAt) ? seenAt : about.allAt! });
-  for (const { pageId, address, covers } of changed) add({ url: new URL(address, about.displayUrl).href, pageId, covers: covers! });
+  // The quota of Bing is small: it goes to the pages that sell.
+  const changed = await db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), channel === "bing" ? inArray(page.kind, ["offer", "pricing"]) : undefined)).groupBy(page.id);
+  const found = changed.map(({ pageId, address, covers }) => ({ url: new URL(address, about.displayUrl).href, pageId, covers: covers! })).filter(({ url }) => channel === "bing" || isOnHost(url, about));
+  if (!found.length) return [];
+  const told = await db.select({ url: changeSubmission.url, covers: max(changeSubmission.covers) }).from(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, channel), eq(changeSubmission.accepted, true), inArray(changeSubmission.url, found.map(({ url }) => url)))).groupBy(changeSubmission.url);
   const last = new Map(told.map(({ url, covers }) => [url, covers!]));
-  return [...found.values()].filter(({ url, covers }) => !last.has(url) || covers > last.get(url)!).sort((a, b) => a.covers.getTime() - b.covers.getTime() || a.url.localeCompare(b.url));
+  return found.filter(({ url, covers }) => !last.has(url) || covers > last.get(url)!);
 }
 
-/** What came of one batch. An answer is a fact whoever holds the run, so it is stored at once. */
-const record = (siteId: string, channel: Channel, batch: Waiting[], { accepted, code }: { accepted: boolean; code: string | null }) =>
+/** Of the sitemap, up to 50 000 rows, so the database picks: what is new, or everything once somebody asked for that. */
+function listedAddresses(siteId: string, { enabledAt, allAt }: Setup) {
+  const all = allAt && enabledAt && allAt > enabledAt ? allAt.toISOString() : null;
+  const covers = sql`greatest(case when ${sitemapAddress.isNew} then ${sitemapAddress.seenAt} end, ${all}::timestamptz)`;
+  const told = db.select({ one: sql`1` }).from(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, "indexnow"), eq(changeSubmission.accepted, true), eq(changeSubmission.url, sitemapAddress.url), sql`${changeSubmission.covers} >= ${covers}`));
+  return { covers: covers.mapWith(sitemapAddress.seenAt), waits: and(eq(sitemapAddress.siteId, siteId), sql`${covers} is not null`, notExists(told)) };
+}
+
+/** The addresses that this search engine has not taken yet, the oldest change first. None while it is switched off. */
+export async function waitingFor(siteId: string, channel: Channel, most = MOST_FOR_INDEXNOW): Promise<Waiting[]> {
+  const about = await setupOf(siteId);
+  const pages = await changedPages(siteId, channel, about);
+  const { covers, waits } = listedAddresses(siteId, about);
+  const listed = channel === "indexnow" && about?.enabledAt ? await db.select({ url: sitemapAddress.url, covers }).from(sitemapAddress).where(waits).orderBy(covers, sitemapAddress.url).limit(most) : [];
+  const found = new Map<string, Waiting>(listed.map((one) => [one.url, { ...one, pageId: null }]));
+  for (const one of pages) found.set(one.url, { ...one, covers: new Date(Math.max(one.covers.getTime(), found.get(one.url)?.covers.getTime() ?? 0)) });
+  return [...found.values()].sort((a, b) => a.covers.getTime() - b.covers.getTime() || a.url.localeCompare(b.url)).slice(0, most);
+}
+
+/** How many there are, without taking them out of the database. */
+export async function countWaiting(siteId: string, channel: Channel): Promise<number> {
+  const about = await setupOf(siteId);
+  const pages = await changedPages(siteId, channel, about);
+  if (channel === "bing" || !about?.enabledAt) return pages.length;
+  return pages.length + (await db.$count(sitemapAddress, and(listedAddresses(siteId, about).waits, notInArray(sitemapAddress.url, pages.map(({ url }) => url)))));
+}
+
+/** What came of one batch. An answer is a fact whoever holds the run, so it is stored at once, and as it came. */
+const record = (siteId: string, channel: Channel, batch: Waiting[], { accepted, code }: { accepted: boolean; code: string | null }, keepRaw: ((tx: Tx) => Promise<string>) | null) =>
   db.transaction(async (tx) => {
     const sentAt = new Date();
+    const rawResponseId = keepRaw && (await keepRaw(tx));
     await tx.delete(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, channel), eq(changeSubmission.accepted, false)));
-    for (let from = 0; from < batch.length; from += 2000) await tx.insert(changeSubmission).values(batch.slice(from, from + 2000).map((one) => ({ ...one, siteId, channel, accepted, code, sentAt })));
+    for (let from = 0; from < batch.length; from += 2000) await tx.insert(changeSubmission).values(batch.slice(from, from + 2000).map((one) => ({ ...one, siteId, channel, accepted, code, rawResponseId, sentAt })));
   });
+/** It was sent and nothing usable came back: nobody knows whether it was taken. */
+const NOT_KNOWN: (string | null)[] = ["no_answer", "too_large", "not_understood"];
 
 async function tellBing(siteId: string) {
   const source = await connected(siteId);
-  if (!source || (source.retryAt && source.retryAt > new Date()) || !(await waitingFor(siteId, "bing")).length) return;
-  let batch: Waiting[] = [];
-  try {
-    const { left, store } = await readQuota(source);
-    if ((await db.transaction(store)) === "unusable") return;
-    // Asked again: somebody may have switched it off meanwhile.
-    batch = (await waitingFor(siteId, "bing")).slice(0, Math.min(left, MOST_FOR_BING));
-    if (!batch.length) return;
-    await submitUrls(keyOf(source), source.siteUrl, batch.map(({ url }) => url));
-  } catch (error) {
-    if (!(error instanceof BingError)) throw error;
-    if (batch.length) await record(siteId, "bing", batch, { accepted: false, code: error.code });
-    if (error.code === "too_many") await holdBack(siteId);
-    // Whether a key without the right to submit can still read, the daily reading finds out.
-    if (error.code === "bing_key_refused") await markLost(source, error.code);
-    throw new StepError("unit", error.code);
-  }
-  await record(siteId, "bing", batch, { accepted: true, code: null });
+  if (!source || !(await bingIsFree(siteId, source)) || !(await countWaiting(siteId, "bing"))) return;
+  const { left, store } = await readQuota(source).catch((error: unknown) => {
+    if (error instanceof BingError) return refusedByBing(source, error.code);
+    throw error;
+  });
+  if ((await db.transaction(store)) === "unusable") return;
+  // Asked again: somebody may have switched it off meanwhile.
+  const batch = await waitingFor(siteId, "bing", Math.min(left, MOST_FOR_BING));
+  if (!batch.length) return;
+  const { code, raw } = await submitUrls(keyOf(source), source.siteUrl, batch.map(({ url }) => url));
+  await record(siteId, "bing", batch, { accepted: code === null, code }, raw && ((tx) => keep(tx, source, "submission", raw)));
+  if (code) await refusedByBing(source, code);
 }
+async function refusedByBing(source: Source, code: BingError["code"]): Promise<never> {
+  if (code === "too_many") await holdBack(source.siteId);
+  // Whether a key without the right to submit can still read, the daily reading finds out.
+  if (code === "bing_key_refused") await markLost(source, code);
+  throw new StepError("unit", code);
+}
+/** No pause that Bing asked for, and the website stands there under the address at which it answers: of another one it takes nothing. */
+const bingIsFree = async (siteId: string, { retryAt }: Source, now = new Date()) => (!retryAt || retryAt <= now) && (await bingOf(siteId)).matches;
 
 async function tellIndexNow(siteId: string, signal: AbortSignal) {
   const [found] = await db.select({ setup: indexNow, displayUrl: site.displayUrl }).from(indexNow).innerJoin(site, eq(site.id, indexNow.siteId)).where(eq(indexNow.siteId, siteId));
-  if (!found || !maySend(found.setup) || !(await waitingFor(siteId, "indexnow")).length) return;
+  if (!found || !maySend(found.setup) || !(await countWaiting(siteId, "indexnow"))) return;
   const { setup: { key }, displayUrl } = found;
   const problem = await problemOfFile(displayUrl, key, signal);
   await db.update(indexNow).set({ problem, checkedAt: new Date() }).where(eq(indexNow.siteId, siteId));
   if (problem) throw new StepError("unit", problem);
   // Asked again: somebody may have switched it off meanwhile.
-  const batch = (await waitingFor(siteId, "indexnow")).slice(0, MOST_FOR_INDEXNOW);
+  const batch = await waitingFor(siteId, "indexnow");
   if (!batch.length) return;
-  const answer = await tell({ host: new URL(displayUrl).host, key, keyLocation: fileOf(displayUrl, key), urlList: batch.map(({ url }) => url) });
-  await record(siteId, "indexnow", batch, answer);
+  const { host } = new URL(displayUrl);
+  const answer = await tell({ host, key, keyLocation: fileOf(displayUrl, key), urlList: batch.map(({ url }) => url) });
+  const { raw } = answer;
+  await record(siteId, "indexnow", batch, answer, raw && (async (tx) => (await tx.insert(rawResponse).values({ siteId, body: raw.packed, bytes: raw.bytes, about: { source: "indexnow", property: host, report: "submission" } }).returning({ id: rawResponse.id }))[0].id));
   if (answer.accepted) return;
   if (answer.code === "too_many") await db.update(indexNow).set({ retryAt: new Date(Date.now() + HOUR_MS) }).where(eq(indexNow.siteId, siteId));
   if (isStopped(answer.code)) await db.update(indexNow).set({ problem: answer.code }).where(eq(indexNow.siteId, siteId));
@@ -119,8 +148,8 @@ export const SUBMISSION_STEPS: StepDefinition[] = [
 /** Whether something waits that may be sent now. */
 async function hasWork(siteId: string, now: Date) {
   const [[setup], source] = await Promise.all([db.select().from(indexNow).where(eq(indexNow.siteId, siteId)), connected(siteId)]);
-  if (setup && maySend(setup, now) && (await waitingFor(siteId, "indexnow")).length) return true;
-  return !!source && (!source.retryAt || source.retryAt <= now) && (await waitingFor(siteId, "bing")).length > 0;
+  if (setup && maySend(setup, now) && (await countWaiting(siteId, "indexnow"))) return true;
+  return !!source?.submitSince && (await bingIsFree(siteId, source, now)) && (await countWaiting(siteId, "bing")) > 0;
 }
 
 /** After a change on the website. */
@@ -143,14 +172,18 @@ export async function planSubmissions(now = new Date()) {
 
 const SHOWN = 8;
 /** What the screen shows: how each channel stands, how much waits, and the last batches. */
-export async function submissionsOf(siteId: string) {
-  const [source, [connection], [setup], waitingBing, waitingIndexNow, last] = await Promise.all([
-    bingSourceOf(siteId),
-    db.select({ state: siteSource.state, code: siteSource.lastErrorCode }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))),
+export async function submissionsOf(siteId: string, now = new Date()) {
+  const [bing, [found], waitingBing, waitingIndexNow, last] = await Promise.all([
+    bingOf(siteId),
     db.select({ setup: indexNow, displayUrl: site.displayUrl }).from(indexNow).innerJoin(site, eq(site.id, indexNow.siteId)).where(eq(indexNow.siteId, siteId)),
-    waitingFor(siteId, "bing"),
-    waitingFor(siteId, "indexnow"),
+    countWaiting(siteId, "bing"),
+    countWaiting(siteId, "indexnow"),
     db.select({ channel: changeSubmission.channel, accepted: changeSubmission.accepted, code: changeSubmission.code, sentAt: changeSubmission.sentAt, url: min(changeSubmission.url), addresses: count() }).from(changeSubmission).where(eq(changeSubmission.siteId, siteId)).groupBy(changeSubmission.channel, changeSubmission.accepted, changeSubmission.code, changeSubmission.sentAt).orderBy(desc(changeSubmission.sentAt)).limit(SHOWN),
   ]);
-  return { source, connection, indexNow: setup ? { ...setup.setup, file: fileOf(setup.displayUrl, setup.setup.key) } : null, waiting: { bing: waitingBing.length, indexnow: waitingIndexNow.length }, last };
+  const until = (retryAt: Date | null | undefined) => (retryAt && retryAt > now ? retryAt : null);
+  return {
+    bing: { ...bing, waiting: waitingBing, pausedUntil: until(bing.source?.retryAt), isQuotaUsed: bing.source?.quotaDay === 0 || bing.source?.quotaMonth === 0 },
+    indexNow: found ? { ...found.setup, file: fileOf(found.displayUrl, found.setup.key), waiting: waitingIndexNow, pausedUntil: until(found.setup.retryAt), nextAll: nextAll(found.setup.allAt, now) } : null,
+    last: last.map((one) => ({ ...one, isKnown: one.accepted || !NOT_KNOWN.includes(one.code) })),
+  };
 }

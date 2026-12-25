@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 // A fake IndexNow. It runs inside a test, or in the service of compose.dev.yaml, so it uses nothing but Node.js.
 
-type Behaviour = { /** What it answers with instead of 200. */ status?: number };
+type Behaviour = { /** What it answers with instead of 200. */ status?: number; /** It takes the message and never answers. */ silent?: boolean; /** The connection breaks after the message was taken. */ breaks?: boolean; text?: string };
 
 export function fakeIndexNow() {
   let behaviour: Behaviour = {};
@@ -21,8 +21,10 @@ export function fakeIndexNow() {
     }
     if (path === "/log") return json(asked);
     asked.push({ path: `${request.method} ${path}`, body: JSON.parse(text) });
-    // Its real answers have no body.
-    response.writeHead(behaviour.status ?? 200).end();
+    if (behaviour.silent) return;
+    if (behaviour.breaks) return void request.socket.destroy();
+    // Its real answers mostly have no body.
+    response.writeHead(behaviour.status ?? 200).end(behaviour.text);
   }
   return { handle, control, asked: () => asked };
 }

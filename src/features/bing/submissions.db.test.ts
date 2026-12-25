@@ -1,88 +1,15 @@
 import { randomBytes } from "node:crypto";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
-import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { gunzipSync } from "node:zlib";
+import { eq } from "drizzle-orm";
+import { expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { bingSource, changeSubmission, indexNow, page, run, runPlan, runStep, session, sitemapAddress, siteSource, user } from "@/platform/db/schema";
-import { executeRun } from "@/platform/runs/execute-run";
-import { recordSiteChange } from "@/platform/runs/events";
-import { encryptSecret } from "@/platform/secrets/secrets";
-import { type Behaviour, startFakeBing } from "@/test/bing/server";
-import { startFakeIndexNow } from "@/test/indexnow/server";
-import { newMember, newSite } from "@/test/sites";
+import { bingSource, changeSubmission, indexNow, rawResponse, runPlan, runStep, session, sitemapAddress, siteSource, user } from "@/platform/db/schema";
+import { newMember } from "@/test/sites";
 import { disconnectBing } from "./access";
+import { bing, changed, files, HOUR, index, KEY, newPages, planOf, sent, setupOf, signal, sitemap, submit, told, withBing, withFile, withIndexNow } from "./fixtures";
 import { makeKey, submitAll, switchBing, switchOff, switchOn } from "./indexnow";
-import { planSubmissions, SUBMISSION_STEPS, submissionsOf, submitSoon, waitingFor } from "./submissions";
-
-const KEY = "invented-bing-key";
-const HOUR = 3_600_000;
-const signal = new AbortController().signal;
-/** What the invented websites answer, by address without the scheme. Everything else is missing. */
-const files = new Map<string, { status?: number; text?: string; location?: string }>();
-const website = createServer((request, response) => {
-  const { status = 200, text = "", location } = files.get(`${request.headers.host}${request.url}`) ?? { status: 404 };
-  response.writeHead(status, location ? { location } : {}).end(text);
-});
-
-let bing: Awaited<ReturnType<typeof startFakeBing>>;
-let index: Awaited<ReturnType<typeof startFakeIndexNow>>;
-beforeAll(async () => {
-  [bing, index] = await Promise.all([startFakeBing(), startFakeIndexNow()]);
-  await new Promise<void>((done) => website.listen(0, "127.0.0.1", done));
-});
-beforeEach(() => {
-  vi.stubEnv("BING_TEST_URL", bing.url);
-  vi.stubEnv("INDEXNOW_TEST_URL", index.url);
-  vi.stubEnv("WEBSITES_TEST_URL", `http://127.0.0.1:${(website.address() as AddressInfo).port}`);
-  bing.control({ reset: true });
-  index.control({ reset: true });
-  files.clear();
-});
-afterAll(async () => {
-  await Promise.all([bing.close(), index.close(), new Promise((done) => website.close(done))]);
-  await db.$client.end();
-});
-
-async function newPages(basePath = "") {
-  const host = `www.zmiany-${randomBytes(4).toString("hex")}.example`;
-  const { id } = await newSite(host.slice(4), { displayUrl: `https://${host}${basePath || "/"}`, basePath, confirmedAt: new Date() });
-  const rows = await db.insert(page).values([["/", "home"], ["/oferta", "offer"], ["/cennik", "pricing"]].map(([address, kind]) => ({ siteId: id, address: `${basePath}${address}`, kind: kind as "home", studied: true }))).returning();
-  return { id, host, at: (path: string) => `https://${host}${path}`, pageId: Object.fromEntries(rows.map((row) => [row.address, row.id])) };
-}
-type Site = Awaited<ReturnType<typeof newPages>>;
-const sitemap = ({ host }: Site, ...paths: string[]) => files.set(`${host}/sitemap.xml`, { text: `<urlset>${paths.map((one) => `<url><loc>https://${host}${one}</loc></url>`).join("")}</urlset>` });
-const setupOf = async (siteId: string) => (await db.select().from(indexNow).where(eq(indexNow.siteId, siteId)))[0];
-async function withFile(site: Site) {
-  await makeKey(site.id);
-  const { key } = await setupOf(site.id);
-  files.set(`${site.host}/${key}.txt`, { text: `${key}\n` });
-  return key;
-}
-async function withIndexNow() {
-  const site = await newPages();
-  const key = await withFile(site);
-  expect(await switchOn(site.id, signal)).toEqual({ ok: true });
-  return { ...site, key };
-}
-async function withBing(behaviour: Behaviour = {}) {
-  const site = await newPages();
-  const siteUrl = site.at("/");
-  bing.control({ keys: { [KEY]: [{ url: siteUrl, verified: true }] }, ...behaviour });
-  await db.insert(bingSource).values({ siteId: site.id, siteUrl, sealedKey: encryptSecret(KEY, { table: "bing_source", row: site.id, field: "sealed_key", context: [bing.url] }), confirmedAt: new Date(), submitSince: new Date(Date.now() - HOUR) });
-  await db.insert(siteSource).values({ siteId: site.id, kind: "bing", state: "connected" });
-  return site;
-}
-const changed = ({ id, pageId }: Site, address: string, at = new Date()) => db.transaction((tx) => recordSiteChange(tx, { siteId: id, pageId: pageId[address], at, field: "title", before: "a", after: "b", planned: false }));
-async function submit(siteId: string) {
-  const [{ id }] = await db.insert(run).values({ siteId, kind: "submission" }).returning();
-  await executeRun(id, { submission: SUBMISSION_STEPS }, signal, { tries: 1, firstPauseMs: 1 });
-  return (await db.select().from(runStep).where(eq(runStep.runId, id)))[0];
-}
-const told = (siteId: string) => db.select().from(changeSubmission).where(eq(changeSubmission.siteId, siteId)).orderBy(changeSubmission.url);
-const sent = () => index.asked.map(({ body }) => (body as { urlList: string[] }).urlList);
-const planOf = async (siteId: string) => (await db.select().from(runPlan).where(and(eq(runPlan.siteId, siteId), eq(runPlan.kind, "submission"))))[0]?.startsAt;
+import { countWaiting, planSubmissions, submissionsOf, submitSoon, waitingFor } from "./submissions";
 
 it("[F8.3] IndexNow is switched on only when the file is found at the root, on the same host, with the key and nothing else", async () => {
   const site = await newPages();
@@ -200,7 +127,9 @@ it("[F8.3] the first reading of the sitemap tells nothing, a new address later i
   await submit(id);
   expect(index.asked).toHaveLength(1);
   expect(await submitAll(id)).toEqual({ ok: true });
+  expect(await countWaiting(id, "indexnow")).toBe(3);
   await submit(id);
+  expect(await countWaiting(id, "indexnow")).toBe(0);
   expect(sent()[1].sort()).toEqual([at("/"), at("/nowa"), at("/oferta")]);
   await submit(id);
   expect(index.asked).toHaveLength(2);
@@ -229,7 +158,7 @@ it("[F8.4] Bing is told about changed offer and pricing pages within the quota r
   expect((await submit(id)).status).toBe("done");
   expect(bing.asked).toEqual([`GET GetUrlSubmissionQuota ${at("/")}`, `POST SubmitUrlBatch ${at("/")} ${at("/cennik")}`]);
   expect((await waitingFor(id, "bing")).map(({ url }) => url)).toEqual([at("/oferta")]);
-  expect((await submissionsOf(id)).source).toMatchObject({ quotaDay: 1, quotaReadAt: expect.any(Date) });
+  expect((await submissionsOf(id)).bing.source).toMatchObject({ quotaDay: 1, quotaReadAt: expect.any(Date) });
   // A quota of nothing is no failure: the page goes on waiting.
   bing.control({ quota: 0 });
   expect((await submit(id)).status).toBe("done");
@@ -301,4 +230,58 @@ it("[F8.3] what was left waiting is tried again after six hours, and otherwise t
   await planSubmissions();
   // The zone of a test site has noon now: its next eight in the morning is about twenty hours away.
   expect((await planOf(id))!.getTime()).toBeGreaterThan(Date.now() + 18 * HOUR);
+});
+
+const kept = async (siteId: string) => (await db.select().from(rawResponse).where(eq(rawResponse.siteId, siteId)).orderBy(rawResponse.createdAt)).filter(({ about }) => about?.report === "submission").map(({ body, about }) => ({ source: about!.source, ...(JSON.parse(gunzipSync(body).toString()) as { status: number }) }));
+
+it("[C10] [F8.4] a submission that was sent and not answered is not called refused, on both channels, and goes again", async () => {
+  const [site, other] = [await withIndexNow(), await withBing({ breaks: true })];
+  await changed(site, "/oferta");
+  await changed(other, "/oferta");
+  index.control({ breaks: true });
+  for (const [{ id }, channel] of [[site, "indexnow"], [other, "bing"]] as const) {
+    expect((await submit(id)).errorCode).toBe("no_answer");
+    expect((await submissionsOf(id)).last).toMatchObject([{ channel, accepted: false, isKnown: false }]);
+    expect(await countWaiting(id, channel)).toBe(1);
+  }
+  index.control({ reset: true, status: 503 });
+  await submit(site.id);
+  expect((await submissionsOf(site.id)).last).toMatchObject([{ accepted: false, isKnown: true }]);
+  index.control({ reset: true });
+  await submit(site.id);
+  expect(await countWaiting(site.id, "indexnow")).toBe(0);
+});
+
+it("[C10] [F8.4] the raw answer of every try is kept, also when the row of a refused one was replaced", async () => {
+  const site = await withIndexNow();
+  await changed(site, "/oferta");
+  for (const status of [503, 502, 200]) {
+    index.control({ status });
+    await submit(site.id);
+  }
+  expect(await kept(site.id)).toEqual([503, 502, 200].map((status) => ({ source: "indexnow", status, body: "" })));
+  expect((await told(site.id)).map(({ rawResponseId }) => rawResponseId)).toEqual([expect.any(String)]);
+  const other = await withBing({ answers: { SubmitUrlBatch: {} } });
+  await changed(other, "/oferta");
+  expect((await submit(other.id)).errorCode).toBe("not_understood");
+  expect(await countWaiting(other.id, "bing")).toBe(1);
+  bing.control({ answers: {} });
+  await submit(other.id);
+  expect(await kept(other.id)).toMatchObject([{ source: "bing", status: 200, body: '{"d":{}}' }, { source: "bing", status: 200, body: '{"d":null}' }]);
+});
+
+it("[F8.4] Bing with the website under another address is not switched on, and one that no longer matches is asked nothing and hides nothing", async () => {
+  const site = await withBing();
+  const { id, host } = site;
+  await changed(site, "/oferta");
+  await db.update(bingSource).set({ siteUrl: `https://${host.slice(4)}/` }).where(eq(bingSource.siteId, id));
+  await submit(id);
+  expect(bing.asked).toEqual([]);
+  expect((await submissionsOf(id)).bing).toMatchObject({ matches: false, waiting: 1 });
+  const by = { id: await newMember(), sessionId: randomBytes(8).toString("hex") };
+  await db.update(user).set({ role: "admin" }).where(eq(user.id, by.id));
+  await db.insert(session).values({ id: by.sessionId, token: by.sessionId, userId: by.id, expiresAt: new Date(Date.now() + HOUR), updatedAt: new Date() });
+  expect(await switchBing(id, false, by)).toEqual({ ok: true });
+  expect(await switchBing(id, true, by)).toEqual({ ok: false, error: "bing_mismatch" });
+  expect((await submissionsOf(id)).bing.source!.submitSince).toBeNull();
 });

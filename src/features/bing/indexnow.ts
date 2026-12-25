@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { prefixFit } from "@/lib/site-address";
 import { adminChange, type Result, type SignedIn } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
 import { bingSource, indexNow, site, sitemapAddress } from "@/platform/db/schema";
@@ -50,24 +51,34 @@ export async function switchOn(siteId: string, signal: AbortSignal): Promise<Res
     const [now] = await tx.select({ enabledAt: indexNow.enabledAt }).from(indexNow).where(eq(indexNow.siteId, siteId)).for("update");
     if (!now) return { ok: false, error: "site_gone" };
     const at = new Date();
-    // What changed while it was off is not told: the sitemap is read as if for the first time.
+    // What changed while it was off is not told: the sitemap is read as if for the first time. A pause that IndexNow asked for
+    // and the day between two submissions of everything go on.
     if (!now.enabledAt) await tx.delete(sitemapAddress).where(eq(sitemapAddress.siteId, siteId));
-    await tx.update(indexNow).set({ problem: null, checkedAt: at, retryAt: null, ...(!now.enabledAt && { enabledAt: at, allAt: null, sitemapAt: null }) }).where(eq(indexNow.siteId, siteId));
+    await tx.update(indexNow).set({ problem: null, checkedAt: at, ...(!now.enabledAt && { enabledAt: at, sitemapAt: null, sitemapPartly: false }) }).where(eq(indexNow.siteId, siteId));
     await planRun(tx, siteId, "submission", at);
     return { ok: true };
   });
 }
 
 export async function switchOff(siteId: string): Promise<Result> {
-  await db.update(indexNow).set({ enabledAt: null, problem: null, retryAt: null }).where(eq(indexNow.siteId, siteId));
+  await db.update(indexNow).set({ enabledAt: null, problem: null }).where(eq(indexNow.siteId, siteId));
   return { ok: true };
 }
 
-/** Has every address of the sitemap told, once. */
-export async function submitAll(siteId: string): Promise<Result> {
-  const at = new Date();
-  const asked = await db.update(indexNow).set({ allAt: at }).where(and(eq(indexNow.siteId, siteId), isNotNull(indexNow.enabledAt))).returning({ siteId: indexNow.siteId });
-  if (!asked.length) return { ok: false, error: "indexnow_off" };
+const DAY_MS = 24 * 60 * 60_000;
+/** When everything may be asked for again; null: now. */
+export const nextAll = (allAt: Date | null, now = new Date()) => (allAt && allAt.getTime() + DAY_MS > now.getTime() ? new Date(allAt.getTime() + DAY_MS) : null);
+
+/** Has every address of the sitemap told, at most once a day and only while something may be sent. */
+export async function submitAll(siteId: string, at = new Date()): Promise<Result> {
+  const isFree = and(eq(indexNow.siteId, siteId), isNotNull(indexNow.enabledAt), isNull(indexNow.problem), or(isNull(indexNow.retryAt), lte(indexNow.retryAt, at)), or(isNull(indexNow.allAt), lte(indexNow.allAt, new Date(at.getTime() - DAY_MS))));
+  const asked = await db.update(indexNow).set({ allAt: at }).where(isFree).returning({ siteId: indexNow.siteId });
+  if (!asked.length) {
+    const [now] = await db.select().from(indexNow).where(eq(indexNow.siteId, siteId));
+    if (!now?.enabledAt) return { ok: false, error: "indexnow_off" };
+    if (now.problem) return { ok: false, error: "indexnow_stopped" };
+    return now.retryAt && now.retryAt > at ? { ok: false, error: "indexnow_pause" } : { ok: false, error: "indexnow_once_a_day" };
+  }
   await planRun(db, siteId, "submission", at);
   return { ok: true };
 }
@@ -75,12 +86,18 @@ export async function submitAll(siteId: string): Promise<Result> {
 /** Whether Bing is told about changes: an admin's to say, because it is done with the key they gave. */
 export const switchBing = (siteId: string, on: boolean, by: SignedIn): Promise<Result> =>
   adminChange(by, { password: null }, async ({ tx }) => {
+    if (on) {
+      const [found] = await tx.select({ siteUrl: bingSource.siteUrl, host: site.host, basePath: site.basePath, displayUrl: site.displayUrl }).from(bingSource).innerJoin(site, eq(site.id, bingSource.siteId)).where(eq(bingSource.siteId, siteId));
+      if (found && !prefixFit(found.siteUrl, found)?.matches) return { ok: false, error: "bing_mismatch" };
+    }
     const [set] = await tx.update(bingSource).set({ submitSince: on ? new Date() : null }).where(and(eq(bingSource.siteId, siteId), isNotNull(bingSource.sealedKey))).returning({ siteId: bingSource.siteId });
     return set || !on ? { ok: true } : { ok: false, error: "bing_not_connected" };
   });
 
 /** A day, less the hours by which one morning may come sooner than the last. */
 const READ_AGAIN_MS = 20 * 60 * 60_000;
+/** Addresses stored for one site: as many as one sitemap may have. */
+const MOST_ADDRESSES = 50_000;
 /**
  * Reads the sitemap once a day, and marks what was not in it before as new. The first reading marks nothing.
  * shortcut: the first sitemap robots.txt names and five files of an index, as everywhere; read more when a site has more.
@@ -91,8 +108,10 @@ export async function readAddresses(siteId: string, signal: AbortSignal) {
   if (!enabledAt || (sitemapAt && Date.now() - sitemapAt.getTime() < READ_AGAIN_MS)) return;
   const robots = await visit(new URL("/robots.txt", found.displayUrl).href, { signal }, { maxBytes: 1024 * KB });
   let isWhole = true;
-  const { addresses } = await readSitemap(robots, { start: found.displayUrl, host: found.host }, { signal }, async (_, { answer }) => void (isWhole &&= answer?.status === 200));
-  const urls = [...new Set(addresses.flatMap((one) => URL.parse(one)?.href ?? []))].filter((one) => isOnHost(one, found));
+  const { addresses, partly } = await readSitemap(robots, { start: found.displayUrl, host: found.host }, { signal }, async (_, { answer }) => void (isWhole &&= answer?.status === 200));
+  const all = [...new Set(addresses.flatMap((one) => URL.parse(one)?.href ?? []))].filter((one) => isOnHost(one, found));
+  const urls = all.slice(0, MOST_ADDRESSES);
+  const isPartly = partly || all.length > urls.length;
   // After a reading with a hole, old addresses would come back as new ones.
   if (!isWhole || !urls.length) return;
   return async (tx: Tx) => {
@@ -100,6 +119,9 @@ export async function readAddresses(siteId: string, signal: AbortSignal) {
     if (now?.enabledAt?.getTime() !== enabledAt.getTime()) return;
     const at = new Date();
     for (let from = 0; from < urls.length; from += 5000) await tx.insert(sitemapAddress).values(urls.slice(from, from + 5000).map((url) => ({ siteId, url, seenAt: at, isNew: now.sitemapAt !== null }))).onConflictDoNothing();
-    await tx.update(indexNow).set({ sitemapAt: at }).where(eq(indexNow.siteId, siteId));
+    // What left the sitemap leaves here too. A part of a sitemap does not show that, so then only when there is no more room.
+    if (!isPartly || (await tx.$count(sitemapAddress, eq(sitemapAddress.siteId, siteId))) > MOST_ADDRESSES)
+      await tx.delete(sitemapAddress).where(and(eq(sitemapAddress.siteId, siteId), sql`not exists (select 1 from unnest(${sql.param(urls)}::text[]) as listed(url) where listed.url = ${sitemapAddress.url})`));
+    await tx.update(indexNow).set({ sitemapAt: at, sitemapPartly: isPartly }).where(eq(indexNow.siteId, siteId));
   };
 }

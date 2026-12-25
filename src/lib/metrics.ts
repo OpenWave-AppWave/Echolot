@@ -20,6 +20,11 @@ export const METRICS = {
   /** Visits of its robot in 28 days, and how many pages Bing counts in its index: a figure of the whole website, not of a page. */
   bing_crawled: { unit: "count", source: "bing", rhythm: "day" },
   bing_known: { unit: "count", source: "bing", rhythm: "day" },
+  /** Addresses in one sitemap submitted there, and how many addresses Bing still takes from us today and this month. */
+  bing_sitemap_addresses: { unit: "count", source: "bing", rhythm: "day" },
+  bing_submission_quota: { unit: "count", source: "bing", rhythm: "day" },
+  /** Changed or new addresses that a search engine has not taken yet. */
+  addresses_waiting: { unit: "count", source: "website", rhythm: "change" },
   sessions: { unit: "count", source: "analytics", rhythm: "day" },
   ai_sessions: { unit: "count", source: "analytics", rhythm: "day" },
   direct_sessions: { unit: "count", source: "analytics", rhythm: "day" },

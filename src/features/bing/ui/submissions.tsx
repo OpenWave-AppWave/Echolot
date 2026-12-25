@@ -11,14 +11,16 @@ const quiet = "text-text-secondary";
 
 /** Who is told about changed pages, how much waits, and what the last batches came to. "Accepted" is never "indexed". */
 export async function Submissions({ siteId, admin }: { siteId: string; admin: boolean }) {
-  const [t, format, { source, connection, indexNow, waiting, last }] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(submissionsOf(siteId))]);
+  const [t, format, { bing, indexNow, last }] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(submissionsOf(siteId))]);
   const at = (value: Date) => format.dateTime(value, { dateStyle: "medium", timeStyle: "short" });
   const badge = (isOn: boolean) => <Badge variant={isOn ? "success" : "neutral"}>{t(isOn ? "submissions.on" : "submissions.off")}</Badge>;
   const needsAttention = <Badge variant="danger">{t("google.states.needs_attention")}</Badge>;
-  const isConnected = connection?.state === "connected";
-  const tellsBing = isConnected && !!source?.submitSince;
-  // Switched on, but Bing refuses the key: it goes on by itself after a new one.
-  const isHeld = connection?.state === "needs_attention" && !!source?.submitSince;
+  const isConnected = bing.state === "connected";
+  const isOn = !!bing.source?.submitSince;
+  // Switched on, but Bing refuses the key or has the website under another address.
+  const isHeld = isOn && (bing.state === "needs_attention" || (isConnected && !bing.matches));
+  const tellsBing = isOn && isConnected && !isHeld;
+  const canSwitch = isHeld || (isConnected && (isOn || bing.matches));
   const file = indexNow?.file;
   return (
     <Panel title={t("submissions.title")} description={t("submissions.about")} data-testid="submissions">
@@ -27,9 +29,10 @@ export async function Submissions({ siteId, admin }: { siteId: string; admin: bo
           <h3 className="font-medium">{t("bing.title")}</h3>
           {isHeld ? needsAttention : badge(tellsBing)}
           <p className={quiet}>{t("submissions.bing.about")}</p>
-          {isHeld && <p className="text-destructive">{t("submissions.bing.stopped", { reason: reasonText(t, connection.code) })}</p>}
-          {(tellsBing || isHeld) && <p>{t("submissions.waiting", { count: waiting.bing })}</p>}
-          {!isConnected && !isHeld ? <p>{t("submissions.bing.connectFirst")}</p> : admin ? <SubmitButton siteId={siteId} what={tellsBing || isHeld ? "bingOff" : "bingOn"} /> : <p>{t("submissions.bing.askAdmin")}</p>}
+          {isConnected && !bing.matches ? <p className={isHeld ? "text-destructive" : undefined}>{t("submissions.bing.mismatch", { site: bing.source!.siteUrl })}</p> : isHeld && <p className="text-destructive">{t("submissions.bing.stopped", { reason: reasonText(t, bing.code) })}</p>}
+          {isOn && (tellsBing || isHeld) && <p>{t("submissions.waiting", { count: bing.waiting })}</p>}
+          {tellsBing && bing.waiting > 0 && (bing.pausedUntil ? <p className={quiet}>{t("submissions.paused", { when: at(bing.pausedUntil) })}</p> : bing.isQuotaUsed && <p className={quiet}>{t("submissions.bing.quotaUsed", { when: at(bing.source!.quotaReadAt!) })}</p>)}
+          {!canSwitch ? isConnected ? null : <p>{t("submissions.bing.connectFirst")}</p> : admin ? <SubmitButton siteId={siteId} what={tellsBing || isHeld ? "bingOff" : "bingOn"} /> : <p>{t("submissions.bing.askAdmin")}</p>}
         </section>
         <section className="grid max-w-2xl grid-cols-1 gap-3" data-testid="submit-indexnow">
           <h3 className="font-medium">IndexNow</h3>
@@ -55,10 +58,12 @@ export async function Submissions({ siteId, admin }: { siteId: string; admin: bo
               ) : (
                 <p className={`${quiet} [overflow-wrap:anywhere]`}>{t("submissions.indexnow.checked", { when: at(indexNow.checkedAt!), file: file! })}</p>
               )}
-              <p>{t("submissions.waiting", { count: waiting.indexnow })}</p>
-              <p className={quiet}>{indexNow.sitemapAt ? t("submissions.indexnow.sitemap", { when: at(indexNow.sitemapAt) }) : t("submissions.indexnow.noSitemap")}</p>
+              <p>{t("submissions.waiting", { count: indexNow.waiting })}</p>
+              {indexNow.pausedUntil && !indexNow.problem && <p className={quiet}>{t("submissions.paused", { when: at(indexNow.pausedUntil) })}</p>}
+              <p className={quiet}>{indexNow.sitemapAt ? t("submissions.indexnow.sitemap", { when: at(indexNow.sitemapAt) }) : t("submissions.indexnow.noSitemap")}{indexNow.sitemapAt && indexNow.sitemapPartly && ` ${t("submissions.indexnow.partly")}`}</p>
+              {!indexNow.problem && !indexNow.pausedUntil && indexNow.nextAll && <p className={quiet}>{t("submissions.indexnow.nextAll", { when: at(indexNow.nextAll) })}</p>}
               <div className="flex flex-wrap gap-2">
-                <SubmitButton siteId={siteId} what={indexNow.problem ? "again" : "all"} />
+                {indexNow.problem ? <SubmitButton siteId={siteId} what="again" /> : !indexNow.pausedUntil && !indexNow.nextAll && <SubmitButton siteId={siteId} what="all" />}
                 <SubmitButton siteId={siteId} what="off" />
               </div>
             </>
@@ -72,11 +77,11 @@ export async function Submissions({ siteId, admin }: { siteId: string; admin: bo
               <p>{t("submissions.none")}</p>
             ) : (
               <ul className="grid grid-cols-1 gap-3">
-                {last.map(({ channel, accepted, code, sentAt, url, addresses }) => (
+                {last.map(({ channel, accepted, code, isKnown, sentAt, url, addresses }) => (
                   <li key={`${channel} ${sentAt.getTime()}`} className="grid gap-0.5 [overflow-wrap:anywhere]">
                     <span>{url}{addresses > 1 && ` ${t("submissions.more", { count: addresses - 1 })}`}</span>
-                    <span className={`text-xs ${accepted ? "text-muted-foreground" : "text-destructive"}`}>
-                      {channel === "bing" ? "Bing" : "IndexNow"}, {at(sentAt)}: {accepted ? t(code ? "submissions.keyPending" : "submissions.taken") : t("submissions.refused", { reason: reasonText(t, code) })}
+                    <span className={`text-xs ${accepted || !isKnown ? "text-muted-foreground" : "text-destructive"}`}>
+                      {channel === "bing" ? "Bing" : "IndexNow"}, {at(sentAt)}: {accepted ? t(code ? "submissions.keyPending" : "submissions.taken") : !isKnown ? t("submissions.unknown") : t("submissions.refused", { reason: reasonText(t, code) })}
                     </span>
                   </li>
                 ))}

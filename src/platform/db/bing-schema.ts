@@ -111,7 +111,7 @@ export const indexNow = pgTable("indexnow", {
   key: text("key").notNull(),
   /** Null: nothing is sent. Changes from before are not told. */
   enabledAt: instant("enabled_at"),
-  /** When somebody asked for every address of the sitemap to be told. */
+  /** When somebody asked last for every address of the sitemap to be told. From before `enabledAt` it asks for nothing any more. */
   allAt: instant("all_at"),
   checkedAt: instant("checked_at"),
   /** Why nothing can be sent: what is wrong with the file, or a refusal of IndexNow. */
@@ -119,6 +119,8 @@ export const indexNow = pgTable("indexnow", {
   retryAt: instant("retry_at"),
   /** The last whole reading of the sitemap since it was switched on. */
   sitemapAt: instant("sitemap_at"),
+  /** That reading left a part of the sitemap out. */
+  sitemapPartly: boolean("sitemap_partly").default(false).notNull(),
 }, (table) => [check("indexnow_key_check", sql`${table.key} ~ '^[a-zA-Z0-9-]{8,128}$'`), check("indexnow_problem_check", sql`${table.problem} ~ '^\\w{1,40}$'`)]);
 
 /** The addresses of the website's sitemap, for noticing new ones. */
@@ -152,6 +154,8 @@ export const changeSubmission = pgTable(
     /** Taken by the search engine, which is not the same as indexed. */
     accepted: boolean("accepted").notNull(),
     code: text("code"),
+    /** What was answered, with its status. Null: nothing came. */
+    rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
     /** The same for the whole batch. */
     sentAt: instant("sent_at").notNull(),
   },

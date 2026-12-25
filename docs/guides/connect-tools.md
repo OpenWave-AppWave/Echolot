@@ -103,7 +103,8 @@ On the same page, under "Tell search engines about changes". Both are off until 
 message was taken, not that the page is in the index.
 
 **Bing.** With Bing connected, an admin presses "Switch on for Bing". Changed offer and pricing pages are then sent within the
-quota that Bing sets. The key of the connected account is used for that.
+quota that Bing sets. The key of the connected account is used for that. It works only when Bing has the website under the address
+at which it answers, with or without "www." alike.
 
 **IndexNow.** It needs no account, only a file on the website:
 
@@ -113,7 +114,7 @@ quota that Bing sets. The key of the connected account is used for that.
 3. Put the file in the main folder of the website: `public/` in Next.js, the folder with `wp-config.php` in WordPress. The key is
    no secret.
 4. Tick the box and press "Check the file and switch on". Leave the file where it is, because it is checked before every sending.
-5. To report the whole website once, press "Submit all pages of the sitemap".
+5. To report the whole website once, press "Submit all pages of the sitemap". It can be done once in 24 hours.
 
 ## 5. Settings to look at by hand
 

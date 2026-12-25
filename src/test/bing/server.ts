@@ -23,6 +23,8 @@ export type Behaviour = {
   pageError?: number | null;
   /** The same for a submission of addresses. */
   submitError?: number | null;
+  /** The connection breaks after a submission was taken. */
+  breaks?: boolean;
   /** How many addresses may still be submitted today. */
   quota?: number;
   /** The answers of one method, as they are. */
@@ -97,6 +99,7 @@ export function fakeBing() {
     if (!sites || behaviour.revoked?.includes(key)) return refused(3, "InvalidApiKey");
     if (behaviour.error && method !== "GetUserSites") return refused(behaviour.error, "Invented");
     if (behaviour.pageError && method === "GetUrlInfo") return refused(behaviour.pageError, "Invented");
+    if (behaviour.breaks && posted) return void request.socket.destroy();
     if (behaviour.submitError && posted) return refused(behaviour.submitError, "Invented");
     if (method !== "GetUserSites" && !sites.some(({ url: of, verified }) => verified && of === url.searchParams.get("siteUrl"))) return refused(14, "NotAuthorized");
     const d = answerOf(method, url.searchParams, sites);

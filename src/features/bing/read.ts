@@ -47,7 +47,7 @@ async function stillReads(tx: Tx, { siteId, siteUrl, sealedKey }: Source) {
   const [now] = await tx.select().from(bingSource).where(eq(bingSource.siteId, siteId)).for("update");
   return now?.siteUrl === siteUrl && now.sealedKey === sealedKey;
 }
-async function keep(tx: Tx, { siteId, siteUrl }: Source, report: string, { packed, bytes }: Answer["raw"]) {
+export async function keep(tx: Tx, { siteId, siteUrl }: Source, report: string, { packed, bytes }: Answer["raw"]) {
   const [{ id }] = await tx.insert(rawResponse).values({ siteId, body: packed, bytes, about: { source: "bing", property: siteUrl, report } }).returning({ id: rawResponse.id });
   return id;
 }
