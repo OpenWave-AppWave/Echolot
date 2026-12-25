@@ -28,7 +28,7 @@ const ACCESS_LOCK = 7_310_001;
 export const lockAccess = (tx: Tx, making = false) => tx.execute(making ? sql`select pg_advisory_xact_lock_shared(${ACCESS_LOCK})` : sql`select pg_advisory_xact_lock(${ACCESS_LOCK})`);
 
 /** Locks the member against a concurrent removal and checks their session once more; their role when both hold. */
-async function roleIfSignedIn(tx: Tx, by: SignedIn) {
+export async function roleIfSignedIn(tx: Tx, by: SignedIn) {
   const [member] = await tx.select({ role: user.role, deactivatedAt: user.deactivatedAt }).from(user).where(eq(user.id, by.id)).for("share");
   if (!member || member.deactivatedAt) return null;
   const [current] = await tx.select({ id: session.id }).from(session).where(and(eq(session.id, by.sessionId), eq(session.userId, by.id), gt(session.expiresAt, new Date())));

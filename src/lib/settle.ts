@@ -13,7 +13,13 @@ export const settle =
   };
 
 /** When what had the focus is gone, the keyboard goes on from the page's content, not from its very start. */
-export const focusContent = () => document.getElementById("main")?.focus({ preventScroll: true });
+export const focusContent = () => {
+  const main = document.getElementById("main");
+  if (!main) return;
+  // The door screens draw a main that cannot take the focus by itself.
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+};
 
 /** The same for a step that may take its own button away: one that stays keeps the focus. */
 export const focusIfLost = () => {

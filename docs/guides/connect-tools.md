@@ -1,0 +1,107 @@
+# Connect the tools
+
+From an empty instance to the first measurement, for a person who is not a programmer. The app must already run and you must
+have an admin account: see [Getting started](getting-started.md).
+
+This guide is a draft. The screens of Echolot are described as they are; the steps in the panels of other companies come from
+their documentation and have not been walked through on a clean instance yet. A panel may name a button differently.
+
+## What you need
+
+| Tool | What it gives | Without it |
+|---|---|---|
+| DataForSEO | Search results, maps and answers of assistants | Nothing is measured |
+| OpenRouter | The language model that reads pages and answers | The firm is not recognised and answers are not read |
+| Google | Search Console and Analytics of your websites | You do not see what people search for or how many come from assistants |
+
+DataForSEO and OpenRouter are paid from your own account with them. Each tool can be skipped and connected later in Settings,
+Tools. Echolot checks every key before it saves it encrypted, and asks for your Echolot password.
+
+## 1. DataForSEO
+
+1. Create an account and open [API Access](https://app.dataforseo.com/api-access).
+2. Copy the API login and the API password. This is not the password you sign in to their website with.
+3. In Echolot open "Connect the tools" or Settings, Tools. Paste both and press "Check and save". You see the balance.
+
+You can set a daily limit of spending in your account at DataForSEO.
+
+## 2. OpenRouter
+
+1. Create an account, add credit and open [API Keys](https://openrouter.ai/settings/keys).
+2. Create a key with a spending limit and copy it. It is shown once.
+3. In Echolot paste it, keep the proposed model for reading or choose another, and press "Check and save".
+
+## 3. Google
+
+Echolot reads and never changes anything in Google. The usual way is one technical address, called a service account. The owner
+of a website gives it access as they would to a person, and Google does not have to verify your app.
+
+Do this a few days before you need it: Google may say for some hours, or a day or two, that a new address does not exist.
+
+1. Open [Google Cloud](https://console.cloud.google.com/) and create a project.
+2. Turn on three APIs in it: [Search Console](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com),
+   [Analytics Admin](https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com) and
+   [Analytics Data](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com).
+3. [Create a service account](https://docs.cloud.google.com/iam/docs/service-accounts-create). It needs no role in the project.
+4. Open the account, then Keys, Add key, Create new key, JSON. A file is saved on your computer.
+   If Google refuses, your organisation blocks such keys with the rule `iam.disableServiceAccountKeyCreation` or
+   `iam.managed.disableServiceAccountKeyCreation`. Its administrator can
+   [exempt this one project](https://docs.cloud.google.com/iam/docs/keys-create-delete).
+5. In Echolot, Settings, Tools, Google, paste the whole contents of the file and press "Check and save". From then on only the
+   address of the account is shown. Delete the file from your computer.
+
+### Another method: the button "Connect with Google"
+
+You need it only if people should sign in with Google instead of adding an address. Create an OAuth client of the type "Web
+application" in the same project, add the redirect address that Settings, Tools shows, and paste the client ID and secret. Who
+may sign in depends on the [user type](https://support.google.com/cloud/answer/15549945) of the app in Google Cloud. Do not leave
+it in "Testing": the access then ends after 7 days.
+
+## 4. Connect the data of a website
+
+Add the website first (step 5 of [Getting started](getting-started.md)). Then "Next: connect data" opens its two sources.
+
+**You have access to its Google accounts.** Copy the address and add it:
+
+- in Google Analytics: Admin, Property access management, with the role Viewer;
+- in Search Console: Settings, Users and permissions, with the permission Restricted.
+
+Echolot finds the property by itself. Check that it is the right one and press "Connect".
+
+**Somebody else has them.** Press "Make a link" under "Link for the owner of the website" and send the link to that person.
+
+- It opens one page with the same steps. They need no account in Echolot and see nothing else of it, only the address of the
+  website and the address to add.
+- It works for 7 days and once: when both sources are connected, or when they press "Finish" after one.
+- It is shown to you once. A new link ends the one before, and "Withdraw the link" ends it at once. It also ends when the
+  member who made it changes their password or loses access.
+- Send it only to the person it is for: whoever has it can connect the data of that website.
+
+You do not have to wait: skip the step and go on. What the owner connects later is read from then on, 16 months back in Search
+Console.
+
+## 5. Settings to look at by hand
+
+The settings of a site list what no tool shows: whether Search Console lets the website into AI answers, what Cloudflare does
+with bots, the channel and the key events in Google Analytics, Bing Places, Apple Business Connect and Wikidata. Look at each one
+in its panel and press "Confirm". The date and your name are kept. The report lists the rest as not checked.
+
+## 6. The first measurement
+
+1. Open the questions of the site, press "Collect questions", correct them and press "Only approve". The other button, "Approve and start audit zero", starts the paid measurement at once.
+2. To try the setup without a final result, run a trial:
+
+   ```
+   docker compose exec web node cli.mjs measure --site <address> --kind trial
+   ```
+
+3. Press "Start audit zero". It is measured once for a site and may take a few hours; you can close the page.
+
+## When something does not work
+
+| What you see | What to do |
+|---|---|
+| Google does not find the address | Try again tomorrow. It is a known error of Google with new addresses |
+| "This is a Measurement ID" | You pasted the number that starts with G-. The property number has digits only: Admin, Property details |
+| A source "Needs attention" | The access was taken away. Give it again and press "Check again" |
+| Work with a tool is stopped | Settings, Tools says why. Remove the reason and press "Resume" |

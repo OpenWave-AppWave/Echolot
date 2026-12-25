@@ -6,9 +6,10 @@ import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
 import { requireMember } from "@/platform/auth/session";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { site } from "@/platform/db/schema";
+import { PANEL_SETTINGS, site } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
 import { saveEnquiries } from "../enquiries";
+import { confirmPanel, unconfirmPanel } from "../panels";
 import { checkVisits, skipVisitTest, startVisitTest } from "../visit-test";
 
 const id = z.uuid();
@@ -38,5 +39,15 @@ export async function saveEnquiriesAction(siteId: string, month: string, typed: 
   const count = input.data.typed === "" ? null : Number(input.data.typed);
   if (!(await withoutQueryValues(saveEnquiries(siteId, input.data.month, count, user.id)))) return { ok: false, error: "google_enquiry_number" };
   revalidatePath(`/sites/${siteId}/traffic`);
+  return { ok: true };
+}
+
+export async function confirmPanelAction(siteId: string, setting: string, isConfirmed: boolean): Promise<Result> {
+  const { user } = await requireMember();
+  if (!allow(`google-change:${user.id}`, 60, 10 * 60_000)) return tooMany;
+  const input = z.object({ setting: z.enum(PANEL_SETTINGS), isConfirmed: z.boolean() }).safeParse({ setting, isConfirmed });
+  if (!input.success || !(await withoutQueryValues(exists(siteId)))) return gone;
+  await withoutQueryValues(input.data.isConfirmed ? confirmPanel(siteId, input.data.setting, user.id) : unconfirmPanel(siteId, input.data.setting));
+  revalidatePath(`/sites/${siteId}`, "layout");
   return { ok: true };
 }

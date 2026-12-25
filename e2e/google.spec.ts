@@ -331,3 +331,153 @@ for (const locale of ["en-GB", "pl-PL"])
       sql("delete from app_setting where name in ('google_account', 'google_oauth')");
       await look("no-key", [`/sites/${id}/connect`, "/settings/tools"]);
     });
+
+const ownerLink = (page: Page) => page.getByTestId("owner-link");
+/** A member makes the link on the page of a site; it is shown once. */
+async function linkFrom(page: Page, id: string, words = { make: "Make a link", field: "Link for the owner of the website" }) {
+  await page.goto(`/sites/${id}/connect`);
+  await ownerLink(page).getByRole("button", { name: words.make }).click();
+  await expect(ownerLink(page).getByRole("textbox", { name: words.field })).toBeFocused();
+  return ownerLink(page).getByRole("textbox", { name: words.field }).inputValue();
+}
+
+test("@screen:owner [K.3] the owner of a website, without an account, adds the address and connects; the link works once", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await setUp(page);
+  const { id, host, access } = newSite();
+  const first = await linkFrom(page, id);
+  await page.reload();
+  await expect(ownerLink(page).getByRole("textbox")).toHaveCount(0);
+  await ownerLink(page).getByRole("button", { name: "Make a new link" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Make a new link" }).click();
+  await expect(ownerLink(page).getByRole("textbox")).toHaveValue(/\/connect\/[\w-]{43}$/);
+  const link = await ownerLink(page).getByRole("textbox").inputValue();
+  expect(link).not.toBe(first);
+
+  const owner = await newUserPage(browser);
+  await owner.goto(first);
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText("This link was withdrawn");
+  expect(await owner.content()).not.toContain(host);
+  await owner.goto(link);
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText(`Connect the Google data of ${host}`);
+  await expect(owner.getByLabel("Address to add in Search Console")).toHaveValue(ADDRESS);
+  expect(await owner.content()).not.toContain(id);
+  await expect(owner.getByTestId("owner-gsc")).toContainText("Last checked:");
+
+  // A property of another website that the shared address sees is not there.
+  await control({ service: { ...access, properties: [...access.properties, { id: "222", name: "Studio", uri: "https://studio.example" }] } });
+  await owner.getByRole("button", { name: "Check now" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(owner.getByTestId("owner-ga4")).toContainText("Found.");
+  await expect(owner.getByLabel("Google Analytics property")).toContainText("Serwis Kowalski (111)");
+  expect(await owner.content()).not.toContain("Studio");
+  await expect(owner.getByLabel("Address to add in Search Console")).toHaveCount(0);
+  await owner.getByRole("button", { name: "Connect", exact: true }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
+  await expect(owner.locator("#main")).toBeFocused();
+  await owner.reload();
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
+  // The link opened one page and nothing else.
+  await owner.goto(`/sites/${id}`);
+  await expect(owner).toHaveURL(/\/sign-in/);
+
+  await page.reload();
+  await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
+  await expect(ga4(page)).toContainText("Connected");
+  await expect(ownerLink(page)).toHaveCount(0);
+});
+
+test("@screen:owner [K.3] the owner signs in with Google, tries another account and finishes with one source", async ({ page, browser }) => {
+  await setUp(page, ["button"]);
+  const { id, host } = newSite();
+  await control({ accounts: { "owner@example.com": { sites: [`sc-domain:${host}`, "sc-domain:private.example"], properties: [] }, "private@example.com": { sites: [], properties: [] } } });
+  const link = await linkFrom(page, id);
+  const owner = await newUserPage(browser);
+  await owner.goto(link);
+  const start = owner.getByRole("button", { name: "Connect with Google" });
+  await start.click();
+  await owner.getByRole("link", { name: "Cancel" }).click();
+  await expect(owner.getByRole("alert").filter({ hasText: "Access was not given." })).toBeVisible();
+  await start.click();
+  await owner.getByRole("link", { name: "private@example.com" }).click();
+  await expect(owner.getByText("The account private@example.com sees no property of this website in: Search Console, Google Analytics.")).toBeVisible();
+  await owner.getByRole("button", { name: "Connect another account" }).click();
+  await owner.getByRole("link", { name: "owner@example.com" }).click();
+  await expect(owner.getByTestId("owner-gsc")).toContainText("Found.");
+  expect(await owner.content()).not.toContain("private.example");
+  await owner.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(owner.getByTestId("owner-gsc")).toContainText("Connected");
+  await owner.getByRole("button", { name: "Finish" }).click();
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
+
+  await page.reload();
+  await expect(gsc(page)).toContainText("Access as: owner@example.com.");
+  await expect(ownerLink(page)).toContainText("The last link was used on");
+  // Withdrawn by a member, the next one stops at once.
+  const next = await linkFrom(page, id);
+  await owner.goto(next);
+  await expect(owner.getByTestId("owner-page")).toBeVisible();
+  await ownerLink(page).getByRole("button", { name: "Withdraw the link" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw the link" }).click();
+  await expect(toast(page, "The link was withdrawn")).toBeVisible();
+  await expect(ownerLink(page).getByRole("textbox")).toHaveCount(0);
+  await start.click();
+  await expect(owner.getByRole("heading", { level: 1 })).toHaveText("This link was withdrawn");
+});
+
+test("@screen:connect [P.4] a member confirms a setting no API shows, with the date and the name, and takes it back", async ({ page }) => {
+  const member = createMember("panels", "member");
+  await signIn(page, member);
+  const { id } = newSite();
+  // While the step is the next one, the page has one thing to do.
+  await page.goto(`/sites/${id}/connect`);
+  await expect(card(page)).toBeVisible();
+  await expect(page.getByTestId("panel-settings")).toHaveCount(0);
+  await page.goto(`/sites/${id}/settings`);
+  const setting = page.getByTestId("panel-gsc_ai");
+  await expect(setting).toContainText("Not confirmed");
+  await setting.getByRole("button", { name: "Confirm: Generative AI in Search Console" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(setting).toContainText(member.name);
+  await expect(setting).toContainText(`${new Date().getFullYear()}`);
+  await page.reload();
+  await setting.getByRole("button", { name: "Take back: Generative AI in Search Console" }).click();
+  await expect(setting).toContainText("Not confirmed");
+});
+
+for (const locale of ["en-GB", "pl-PL"])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`the page of a connect link and the panels of a member pass axe and fit (${locale}, ${colorScheme})`, async ({ page: admin, browser }) => {
+      test.setTimeout(180_000);
+      await setUp(admin, ["address", "button"]);
+      const isPolish = locale === "pl-PL";
+      const [member, owner] = [await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" }), await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" })];
+      await signIn(member, createMember("ownerscreens"));
+      const { id, access } = newSite();
+      const look = async (page: Page, state: string, path?: string) => {
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          if (path) await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          const at = `${state} at ${width} px`;
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+          expect(await wcagViolations(page), at).toEqual([]);
+          await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-owner-${state}.png`, fullPage: true });
+        }
+      };
+      const link = await linkFrom(member, id, isPolish ? { make: "Utwórz link", field: "Link dla właściciela strony" } : undefined);
+      await look(member, "member-made");
+      await look(owner, "waiting", link);
+      await control({ service: access });
+      await owner.getByRole("button", { name: isPolish ? "Sprawdź teraz" : "Check now" }).click();
+      await expect(owner.getByTestId("owner-gsc")).toContainText(isPolish ? "Znaleziono." : "Found.");
+      await look(owner, "found");
+      sql(`update google_source set property = 'sc-domain:x.example', confirmed_at = now(), facts = '{}' where site_id = '${id}' and kind = 'gsc'; insert into site_source (site_id, kind, state) values ('${id}', 'gsc', 'connected') on conflict (site_id, kind) do update set state = 'connected'`);
+      await look(owner, "one-connected", link);
+      sql(`update connect_link set used_at = now() where site_id = '${id}'`);
+      await look(owner, "used", link);
+      sql(`update connect_link set used_at = null, expires_at = now() where site_id = '${id}'`);
+      await look(owner, "expired", link);
+      await look(member, "member-settings", `/sites/${id}/settings`);
+    });

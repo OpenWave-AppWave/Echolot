@@ -6,6 +6,8 @@ const read = (pattern: string) => globSync(pattern).map((file) => ({ file, text:
 
 /** Actions open to visitors, each with the reason in its comment ("Public: ..."). */
 const PUBLIC = ["acceptInviteAction", "requestResetAction", "resetPasswordAction", "setLocaleAction"];
+/** Actions for whoever holds a connect link: `withLink` limits the tries and asks about the token. */
+const WITH_LINK = ["checkByLinkAction", "chooseByLinkAction", "finishByLinkAction", "signInByLinkAction"];
 
 it("every server action checks the member first, or is one of the few public ones", () => {
   const actions = read("src/**/*.{ts,tsx}")
@@ -16,8 +18,9 @@ it("every server action checks the member first, or is one of the few public one
     });
   expect(actions.length).toBeGreaterThan(15);
   const open = actions.filter(({ source }) => !/^ {2}(?:const [^=]+ = )?await require(?:Member|Admin|MemberChoosingPassword)\(\)|= signedIn\(await require(?:Member|Admin|MemberChoosingPassword)\(\)\)/m.test(source));
-  expect(open.map(({ name }) => name).sort()).toEqual(PUBLIC);
+  expect(open.map(({ name }) => name).sort()).toEqual([...PUBLIC, ...WITH_LINK].sort());
   for (const { name, comment } of open) expect(comment, name).toMatch(/Public:/);
+  for (const { name, source } of open.filter(({ name }) => WITH_LINK.includes(name))) expect(source, name).toMatch(/^ {2}return withLink(<[^(]+>)?\(token, /m);
 });
 
 it("every page inside the frame checks the member itself: a layout does not run again on navigation", () => {

@@ -869,7 +869,8 @@
     "google_failed": "Google nie odpowiada. Spróbuj jeszcze raz.",
     "google_no_client": "Klienta OAuth już nie ma. Odśwież stronę.",
     "google_test_unconnected": "Najpierw połącz usługę Google Analytics.",
-    "google_enquiry_number": "Wpisz liczbę całkowitą, najwyżej 1 000 000, albo zostaw pole puste."
+    "google_enquiry_number": "Wpisz liczbę całkowitą, najwyżej 1 000 000, albo zostaw pole puste.",
+    "link_closed": "Ten link albo źródło zmieniło się w międzyczasie."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -3808,7 +3809,11 @@
     "notRead": "Połączone, nieodczytane",
     "connectedUnread": "{name}: połączone, w tym pomiarze nie odczytaliśmy danych",
     "readApartTitle": "Odczytane osobno",
-    "readApart": "{name}: dane odczytano osobno i nie wpływają na ten wynik."
+    "readApart": "{name}: dane odczytano osobno i nie wpływają na ten wynik.",
+    "panelsTitle": "Ustawienia, których nikt nie potwierdził",
+    "panelShould": "Tak powinno być: {what}",
+    "byHandTitle": "Potwierdzone ręcznie",
+    "byHand": "potwierdzone ręcznie {when}, aplikacja tego nie sprawdza"
   },
   "google": {
     "title": "Google: Search Console i Analytics",
@@ -3890,7 +3895,8 @@
     "skipBack": "Pomiń i wróć do strony",
     "dataUntil": "Dane do {when}.",
     "readNothing": "Odczytano; Google nie podało danych.",
-    "notRead": "Danych jeszcze nie odczytano."
+    "notRead": "Danych jeszcze nie odczytano.",
+    "byOwner": "Połączone przez link dla właściciela strony ({property}). Sprawdź, czy to właściwa usługa."
   },
   "traffic": {
     "unit": {
@@ -4030,6 +4036,91 @@
       "studied": "Badane podstrony sprawdzone w usłudze Search Console {property}.",
       "others": "{count, plural, one {# inne zapytanie} few {# inne zapytania} many {# innych zapytań} other {# innego zapytania}}",
       "typed": "Liczby wpisane przez członków zespołu."
+    }
+  },
+  "ownerLink": {
+    "pageTitle": "Połącz dane Google",
+    "title": "Połącz dane Google strony {address}",
+    "about": "Osoba, od której masz ten link, prosi o dostęp tylko do odczytu. W Google nic nie zmieniamy, a dostęp możesz tam w każdej chwili odebrać.",
+    "until": "Link działa do {when}.",
+    "connected": "Tu nie trzeba już nic robić.",
+    "waits": "Jeszcze nie znaleziono.",
+    "attention": "Dostęp przestał działać. Nadaj go jeszcze raz poniżej.",
+    "lacks": "Konto, którym zalogowano się ostatnio, nie widzi połączonej tu usługi. Zaloguj się innym.",
+    "lookFailed": "Ostatnie sprawdzenie się nie udało. Spróbuj za kilka minut.",
+    "note": "Gdy ta strona jest otwarta, sprawdzamy co minutę. Gdy źródło się znajdzie, naciśnij tu „Połącz”. Jeśli Google nie znajduje adresu, to znany błąd Google: wróć do tego linku jutro. Jeśli adres jest dodany, a przez godzinę nic się nie znalazło, napisz do osoby, od której masz link.",
+    "noWay": "W tej chwili nie da się tu połączyć Google. Napisz do osoby, od której masz link.",
+    "finish": "Zakończ",
+    "finishHelp": "Nie masz dostępu do {source}? Możesz zakończyć, a link przestanie działać.",
+    "closed": {
+      "used": {
+        "title": "Dziękujemy, dane są połączone",
+        "body": "Ten link spełnił swoje zadanie i nic więcej nie robi. Możesz zamknąć tę kartę."
+      },
+      "expired": {
+        "title": "Ten link wygasł",
+        "body": "Działał przez 7 dni. Poproś o nowy osobę, od której go masz."
+      },
+      "revoked": {
+        "title": "Ten link został wycofany",
+        "body": "Nic już nie robi. Poproś o nowy osobę, od której go masz."
+      },
+      "unknown": {
+        "title": "Ten link nie działa",
+        "body": "Otwórz jeszcze raz cały link z otrzymanej wiadomości. Jeśli to nie pomoże, poproś o nowy."
+      },
+      "limited": {
+        "title": "Za dużo prób",
+        "body": "Otwórz link ponownie za 15 minut."
+      }
+    },
+    "panel": {
+      "title": "Link dla właściciela strony",
+      "about": "Dla osoby, która ma dostęp do Google, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni.",
+      "make": "Utwórz link",
+      "once": "Skopiuj go teraz: pokazujemy go tylko raz. Wyślij go samodzielnie, aplikacja niczego nie wysyła.",
+      "open": "Link działa do {when}. Utworzony przez: {name}.",
+      "used": "Ostatni link został wykorzystany {when}.",
+      "expired": "Ostatni link wygasł {when}.",
+      "another": "Utwórz nowy link",
+      "anotherTitle": "Utworzyć nowy link?",
+      "anotherBody": "Utworzony wcześniej link przestanie działać.",
+      "revoke": "Wycofaj link",
+      "revokeTitle": "Wycofać link?",
+      "revokeBody": "Nic więcej nie da się nim połączyć. To, co już połączone, zostaje.",
+      "revoked": "Link wycofany"
+    }
+  },
+  "panels": {
+    "title": "Ustawienia do sprawdzenia ręcznie",
+    "about": "Tych ustawień żadne narzędzie nie pokazuje aplikacji. Sprawdź każde w jego panelu i potwierdź. Resztę raport wymienia jako niesprawdzone.",
+    "setting": "Ustawienie",
+    "confirmed": "Potwierdzone",
+    "notConfirmed": "Niepotwierdzone",
+    "confirmedBy": "{when}, {name}",
+    "confirm": "Potwierdź",
+    "undo": "Cofnij",
+    "settings": {
+      "gsc_ai": {
+        "name": "Generatywna AI w Search Console",
+        "what": "W Ustawieniach, w części o generatywnej AI w wyszukiwarce, wybrane jest uwzględnianie strony, tak jak domyślnie. Wykluczenie usuwa stronę z AI Overviews, trybu AI i AI w Discover."
+      },
+      "cloudflare": {
+        "name": "Boty w Cloudflare",
+        "what": "Search, Agent i Training są dozwolone, a o trenowaniu modeli decyduje robots.txt. Gdy strona nie korzysta z Cloudflare, nie ma tu czego ustawiać."
+      },
+      "ga4": {
+        "name": "Kanał i kluczowe zdarzenia w Google Analytics",
+        "what": "Własny kanał dla AI stoi nad kanałami AI Assistant i Referral, a wysłanie formularza, kliknięcie telefonu i kliknięcie adresu e-mail to kluczowe zdarzenia."
+      },
+      "listings": {
+        "name": "Bing Places i Apple Business Connect",
+        "what": "W obu są te same dane firmy co w wizytówce Google."
+      },
+      "wikidata": {
+        "name": "Wikidata i Wikipedia",
+        "what": "Poprawki do wpisu o firmie zgłasza się na jego stronie dyskusji i podaje, co Cię z nią łączy. Gdy wpisu nie ma, nie trzeba nic robić."
+      }
     }
   }
 }

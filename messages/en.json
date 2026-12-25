@@ -869,7 +869,8 @@
     "google_failed": "Google did not answer. Try again.",
     "google_no_client": "The OAuth client is not there any more. Reload the page.",
     "google_test_unconnected": "Connect the Google Analytics property first.",
-    "google_enquiry_number": "Type a whole number, at most 1,000,000, or leave the field empty."
+    "google_enquiry_number": "Type a whole number, at most 1,000,000, or leave the field empty.",
+    "link_closed": "This link or source changed in the meantime."
   },
   "notFound": {
     "title": "There is no such page",
@@ -3808,7 +3809,11 @@
     "notRead": "Connected, not read",
     "connectedUnread": "{name}: connected, data not read in this measurement",
     "readApartTitle": "Read separately",
-    "readApart": "{name}: the data was read separately and does not affect this score."
+    "readApart": "{name}: the data was read separately and does not affect this score.",
+    "panelsTitle": "Settings nobody confirmed",
+    "panelShould": "How it should be: {what}",
+    "byHandTitle": "Confirmed by hand",
+    "byHand": "confirmed by hand on {when}, the app does not check it"
   },
   "google": {
     "title": "Google: Search Console and Analytics",
@@ -3890,7 +3895,8 @@
     "skipBack": "Skip and go back to the site",
     "dataUntil": "Data until {when}.",
     "readNothing": "Read; Google gave no data.",
-    "notRead": "Data is not read yet."
+    "notRead": "Data is not read yet.",
+    "byOwner": "Connected through the link for the owner of the website ({property}). Check that it is the right one."
   },
   "traffic": {
     "unit": {
@@ -4030,6 +4036,91 @@
       "studied": "The studied pages, inspected in the Search Console property {property}.",
       "others": "{count, plural, one {# more query} other {# more queries}}",
       "typed": "Numbers typed in by members."
+    }
+  },
+  "ownerLink": {
+    "pageTitle": "Connect Google data",
+    "title": "Connect the Google data of {address}",
+    "about": "Whoever sent you this link asks for read-only access. We change nothing in Google, and you can take the access back there at any time.",
+    "until": "The link works until {when}.",
+    "connected": "There is nothing more to do here.",
+    "waits": "Not found yet.",
+    "attention": "The access has stopped working. Give it again below.",
+    "lacks": "The account that signed in last does not see the property that was connected here. Sign in with another one.",
+    "lookFailed": "The last check did not succeed. Try again in a few minutes.",
+    "note": "This page checks every minute while it is open. When it is found, press Connect here. If Google says it cannot find the address, that is a known error of Google: come back to this link tomorrow. If you have added the address and nothing is found within an hour, write to whoever sent you the link.",
+    "noWay": "Google cannot be connected here at the moment. Write to whoever sent you the link.",
+    "finish": "Finish",
+    "finishHelp": "No access to {source}? Finish without it. The link then stops working.",
+    "closed": {
+      "used": {
+        "title": "Thank you, the data is connected",
+        "body": "This link has done its work and does nothing more. You can close this page."
+      },
+      "expired": {
+        "title": "This link has expired",
+        "body": "It worked for 7 days. Ask whoever sent it to you for a new one."
+      },
+      "revoked": {
+        "title": "This link was withdrawn",
+        "body": "It does nothing any more. Ask whoever sent it to you for a new one."
+      },
+      "unknown": {
+        "title": "This link does not work",
+        "body": "Open the whole link again from the message you got. If that does not help, ask for a new one."
+      },
+      "limited": {
+        "title": "Too many tries",
+        "body": "Open the link again in 15 minutes."
+      }
+    },
+    "panel": {
+      "title": "Link for the owner of the website",
+      "about": "For somebody who has access to Google but no account here. The link opens one page, where they connect the data of this site and see nothing else. It can be used once and works for 7 days.",
+      "make": "Make a link",
+      "once": "Copy it now: it is shown only once. Send it yourself, the app sends nothing.",
+      "open": "A link works until {when}. Made by {name}.",
+      "used": "The last link was used on {when}.",
+      "expired": "The last link expired on {when}.",
+      "another": "Make a new link",
+      "anotherTitle": "Make a new link?",
+      "anotherBody": "The link made before stops working.",
+      "revoke": "Withdraw the link",
+      "revokeTitle": "Withdraw the link?",
+      "revokeBody": "Nothing more can be connected with it. What is already connected stays.",
+      "revoked": "The link was withdrawn"
+    }
+  },
+  "panels": {
+    "title": "Settings to look at by hand",
+    "about": "No tool shows these to the app. Look at each one in its panel and confirm it. The report lists the rest as not checked.",
+    "setting": "Setting",
+    "confirmed": "Confirmed",
+    "notConfirmed": "Not confirmed",
+    "confirmedBy": "{when}, {name}",
+    "confirm": "Confirm",
+    "undo": "Take back",
+    "settings": {
+      "gsc_ai": {
+        "name": "Generative AI in Search Console",
+        "what": "Settings, Search generative AI is on “Include”, as it is by default. Excluding takes the website out of AI Overviews, AI Mode and AI in Discover."
+      },
+      "cloudflare": {
+        "name": "Bots in Cloudflare",
+        "what": "Search, Agent and Training are allowed; whether models may train is decided in robots.txt. There is nothing to set when the website does not use Cloudflare."
+      },
+      "ga4": {
+        "name": "Channel and key events in Google Analytics",
+        "what": "Your own channel for AI stands above AI Assistant and Referral, and a sent form, a click on the phone number and a click on the email address are key events."
+      },
+      "listings": {
+        "name": "Bing Places and Apple Business Connect",
+        "what": "Both have the same details of the firm as the Google listing."
+      },
+      "wikidata": {
+        "name": "Wikidata and Wikipedia",
+        "what": "Corrections to an entry about the firm are proposed on its talk page, with your connection to the firm stated. There is nothing to do when there is no entry."
+      }
     }
   }
 }

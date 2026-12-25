@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } f
 import { lastAnswered, reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { fact, googleSource, MEASUREMENTS, page, question, questionSet, run, runScore, runStep, site, siteSource, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
+import { fact, googleSource, MEASUREMENTS, page, panelConfirmation, question, questionSet, run, runScore, runStep, site, siteSource, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
 import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
 import { askedOf } from "./question-map";
@@ -39,6 +39,9 @@ export const readSources = async (siteId: string, at: Date) =>
       .from(googleSource)
       .where(and(eq(googleSource.siteId, siteId), or(isNull(googleSource.property), eq(googleSource.property, googleSource.dataProperty)), sql`${googleSource.dataUntil} >= (${at.toISOString()}::timestamptz at time zone ${googleSource.timeZone})::date - 1`))
   ).map(({ kind }) => kind);
+
+/** The settings of panels that a person of the team confirmed. */
+export const confirmedPanels = (siteId: string) => db.select({ setting: panelConfirmation.setting, at: panelConfirmation.at }).from(panelConfirmation).where(eq(panelConfirmation.siteId, siteId));
 
 /** The newest score of a site, or of this run alone; null when there is none. A newer version of one run wins over an older one, and a newer run over an older run. */
 export async function scoredRun(siteId: string, runId?: string) {
