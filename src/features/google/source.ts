@@ -112,6 +112,10 @@ export async function keep(tx: Tx, { siteId, kind, property }: Source, report: s
 /** The most rows one report of one month keeps. What is over is left out, and the screen says so. */
 export const CAP = { rows: 50_000 };
 
+/** An answer too large to take is asked for again in pages a quarter the size; under this the report is left as cut. */
+export const SMALLEST_PAGE = 500;
+export const tooLarge = (error: unknown) => error instanceof GoogleError && error.code === "too_large";
+
 /** The last days that were read are read again: Google completes them late. */
 export const AGAIN_DAYS = 10;
 

@@ -44,12 +44,12 @@ const REPORT = z.object({
 export const REPORT_PAGE = 10_000;
 /** One field that must match: a whole-value expression, or one exact value. */
 export type ReportFilter = { field: string; regexp?: string; exact?: string };
-export type ReportQuery = { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; /** All of them must match. */ only?: ReportFilter[]; offset: number };
+export type ReportQuery = { startDate: string; endDate: string; dimensions: string[]; metrics: string[]; /** All of them must match. */ only?: ReportFilter[]; offset: number; limit: number };
 
 const filterOf = ({ field, regexp, exact }: ReportFilter) => ({ filter: { fieldName: field, stringFilter: regexp === undefined ? { matchType: "EXACT", value: exact } : { matchType: "FULL_REGEXP", value: regexp, caseSensitive: false } } });
 
 /** One page of a report of a property, its days in its own time zone. The caller checks that `property` is `properties/<number>`. */
-export async function analyticsReport(token: string, property: string, { startDate, endDate, dimensions, metrics, only, offset }: ReportQuery) {
+export async function analyticsReport(token: string, property: string, { startDate, endDate, dimensions, metrics, only, offset, limit }: ReportQuery) {
   const { json, raw } = await query("analytics", `/v1beta/${property}:runReport`, token, {
     dateRanges: [{ startDate, endDate }],
     dimensions: dimensions.map((name) => ({ name })),
@@ -58,7 +58,7 @@ export async function analyticsReport(token: string, property: string, { startDa
     // The largest first: what is left out of a report that is cut is what counts least.
     orderBys: [{ metric: { metricName: metrics[0] }, desc: true }],
     offset,
-    limit: REPORT_PAGE,
+    limit,
   });
   const report = understood(REPORT, json);
   const rows = report.rows.map(({ dimensionValues, metricValues }) => ({ keys: dimensionValues.map(({ value }) => value), values: metricValues.map(({ value }) => value) }));

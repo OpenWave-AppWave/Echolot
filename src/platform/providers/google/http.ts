@@ -43,7 +43,7 @@ async function ask(url: URL, options: Partial<Parameters<typeof exchange>[1]>) {
   try {
     return await exchange(url, { timeoutMs: TIMEOUT, limits: LIMITS, ...options });
   } catch (error) {
-    if (error instanceof TransportError) throw new GoogleError(error.code === "not_sent" ? "not_sent" : "no_answer");
+    if (error instanceof TransportError) throw new GoogleError(error.code === "not_sent" || error.code === "too_large" ? error.code : "no_answer");
     throw error;
   }
 }

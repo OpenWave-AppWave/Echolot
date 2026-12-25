@@ -6,7 +6,7 @@ import type { z } from "zod";
  */
 export class GoogleError extends Error {
   readonly auth: boolean;
-  constructor(readonly code: "google_revoked" | "google_no_access" | "google_key_refused" | "google_client_refused" | "google_api_off" | "not_connected" | "not_sent" | "no_answer" | "too_many" | "provider_error" | "not_understood") {
+  constructor(readonly code: "google_revoked" | "google_no_access" | "google_key_refused" | "google_client_refused" | "google_api_off" | "not_connected" | "not_sent" | "no_answer" | "too_large" | "too_many" | "provider_error" | "not_understood") {
     super(code);
     this.auth = ["google_revoked", "google_no_access", "google_key_refused", "google_client_refused", "not_connected"].includes(code);
   }

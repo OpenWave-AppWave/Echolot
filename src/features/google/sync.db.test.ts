@@ -254,6 +254,19 @@ it("a report with more rows than are kept is cut, and that is noted", async () =
   }
 });
 
+it("an answer too large to take is asked for in smaller pages, and under the smallest the report is noted as cut", async () => {
+  const { id } = await connected({ days: 3 });
+  fake.control({ largeOver: 1000 });
+  expect((await read(id)).status).toBe("done");
+  expect((await source(id, "ga4")).sync.cut ?? []).toEqual([]);
+  expect((await db.select().from(searchRow).where(eq(searchRow.siteId, id))).length).toBeGreaterThan(0);
+  const other = await connected({ days: 3 });
+  fake.control({ largeOver: 0 });
+  expect((await read(other.id)).status).toBe("done");
+  expect((await source(other.id, "gsc")).sync).toMatchObject({ history: true });
+  expect((await source(other.id, "gsc")).sync.cut?.length).toBeGreaterThan(0);
+});
+
 const searches = () => fake.asked.filter((one) => one.includes("searchAnalytics")).length;
 /** The run is given up, as one whose step failed; the next day's run starts. */
 const giveUp = (runId: string) => db.update(run).set({ status: "failed" }).where(eq(run.id, runId));

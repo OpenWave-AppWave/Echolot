@@ -4,7 +4,7 @@ import { type Answer, SEARCH_PAGE, searchReport } from "@/platform/providers/goo
 import type { StepDefinition } from "@/platform/runs/steps";
 import { addDays, addMonths, dayIn, monthPart, monthsIn } from "./days";
 import { scopeOf } from "./scope";
-import { AGAIN_DAYS, beginRead, CAP, chunks, clean, endOfReading, isRead, keep, refused, type Source, tokenFor, unitDone, unitSource } from "./source";
+import { AGAIN_DAYS, beginRead, CAP, chunks, clean, endOfReading, isRead, keep, refused, SMALLEST_PAGE, type Source, tokenFor, tooLarge, unitDone, unitSource } from "./source";
 
 // Search Console: every report month by month, so that a reading that stops goes on where it stood.
 
@@ -47,14 +47,24 @@ export const READ_SEARCH: StepDefinition = {
     try {
       const token = await tokenFor(source);
       const { page: ofSite } = await scopeOf(source.siteId);
-      for (let startRow = 0; ; startRow += SEARCH_PAGE) {
+      for (let startRow = 0, size = SEARCH_PAGE; ; ) {
         context.signal.throwIfAborted();
-        const page = await searchReport(token, source.property, { startDate, endDate, dimensions: ["date", ...DIMENSIONS[grain]], ...(scope === "ai" && { scope: "generativeAi" }), page: ofSite, startRow });
+        const page = await searchReport(token, source.property, { startDate, endDate, dimensions: ["date", ...DIMENSIONS[grain]], ...(scope === "ai" && { scope: "generativeAi" }), page: ofSite, startRow, rowLimit: size }).catch((error) => {
+          if (tooLarge(error)) return null;
+          throw error;
+        });
+        if (!page) {
+          cut = size <= SMALLEST_PAGE;
+          if (cut) break;
+          size = Math.floor(size / 4);
+          continue;
+        }
         answers.push(page.raw);
         for (const { keys: [day, ...keys], clicks, impressions, position } of page.rows)
           rows.push({ siteId: source.siteId, day, scope, grain, keys: keys.map(clean), clicks: Math.round(clicks), impressions: Math.round(impressions), position: scope === "ai" ? null : (position ?? null) });
-        const more = page.rows.length === SEARCH_PAGE;
-        cut = rows.length > CAP.rows || (more && rows.length === CAP.rows);
+        startRow += page.rows.length;
+        const more = page.rows.length === size;
+        cut = rows.length > CAP.rows || (more && rows.length >= CAP.rows);
         if (!more || cut) break;
       }
     } catch (error) {

@@ -1,10 +1,10 @@
 import { and, between, eq, max } from "drizzle-orm";
 import { type AnalyticsReport, analyticsRow, ANALYTICS_REPORTS } from "@/platform/db/schema";
-import { type Answer, analyticsReport, listKeyEvents, type ReportQuery } from "@/platform/providers/google";
+import { type Answer, analyticsReport, listKeyEvents, REPORT_PAGE, type ReportQuery } from "@/platform/providers/google";
 import type { StepDefinition } from "@/platform/runs/steps";
 import { addDays, addMonths, dayIn, monthPart, monthsIn } from "./days";
 import { scopeOf } from "./scope";
-import { AGAIN_DAYS, beginRead, CAP, chunks, clean, endOfReading, isRead, keep, refused, type Source, tokenFor, unitDone, unitSource } from "./source";
+import { AGAIN_DAYS, beginRead, CAP, chunks, clean, endOfReading, isRead, keep, refused, SMALLEST_PAGE, type Source, tokenFor, tooLarge, unitDone, unitSource } from "./source";
 
 // Google Analytics 4: sessions from assistants by the app's own expression, whatever channels the property has.
 
@@ -65,9 +65,18 @@ export const READ_ANALYTICS: StepDefinition = {
       const { only = [], ...question } = REPORTS[report];
       const ofSite = (await scopeOf(source.siteId)).only;
       let cut = false;
-      for (let offset = 0; ; ) {
+      for (let offset = 0, limit = REPORT_PAGE; ; ) {
         context.signal.throwIfAborted();
-        const page = await analyticsReport(token, source.property, { startDate, endDate, ...question, only: [...ofSite, ...only], offset });
+        const page = await analyticsReport(token, source.property, { startDate, endDate, ...question, only: [...ofSite, ...only], offset, limit }).catch((error) => {
+          if (tooLarge(error)) return null;
+          throw error;
+        });
+        if (!page) {
+          cut = limit <= SMALLEST_PAGE;
+          if (cut) break;
+          limit = Math.floor(limit / 4);
+          continue;
+        }
         answers.push(page.raw);
         for (const { keys, values } of page.rows) if (values[0] > 0) rows.push(rowOf(report, source.siteId, keys, values[0]));
         offset += page.rows.length;

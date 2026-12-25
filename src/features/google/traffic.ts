@@ -38,6 +38,9 @@ export type SourceView = Awaited<ReturnType<typeof sourceOf>>;
 const collectedOf = (first: string | null, { from, to }: Window) => (first === null || first <= from ? null : Math.max(0, (Date.parse(to) - Date.parse(first)) / 86_400_000 + 1));
 const NOTHING: Pair = { now: null, before: null };
 
+/** The last day of the window asked for; null when no stored day reaches it, so that fewer days never read as 28. */
+const endOf = (until: string | null, end?: string) => (!until || (end && end > until) ? null : (end ?? until));
+
 type Grain = typeof searchRow.$inferSelect.grain;
 /** Impressions and clicks of a window by the first key of a grain, the most shown first; an empty map: Google gave no row. */
 async function bySearchKey(siteId: string, grain: Grain, scope: "all" | "ai", from: string, to: string, { limit, keys }: { limit?: number; keys?: string[] } = {}) {
@@ -61,7 +64,7 @@ const top = (now: Sums, before: Sums, covered: boolean) => [...now].slice(0, TOP
 /** Search Console in the 28 days that end on `end`, or on the last day it has data for. Null: there is no day to end on. */
 export async function searchTraffic(siteId: string, end?: string) {
   const source = await sourceOf(siteId, "gsc");
-  const to = source.until && (end ?? source.until);
+  const to = endOf(source.until, end);
   if (!to) return null;
   const window = windowOf(to);
   const [[{ first }], [about]] = await Promise.all([
@@ -83,7 +86,12 @@ export async function searchTraffic(siteId: string, end?: string) {
   const names = [about?.brand ?? "", ...(about?.variants ?? [])].filter((name) => evened(name).length >= 3);
   const isBrand = (query: string) => isBrandQuery(query, names);
   const matching = (keep: (key: string) => boolean) => ({ impressions: pair(({ queries }) => sumOf(queries, "impressions", keep)), clicks: pair(({ queries }) => sumOf(queries, "clicks", keep)) });
-  const named = (keep: (key: string) => boolean) => [...now.queries].filter(([key]) => keep(key)).slice(0, TOP).map(([key, row]) => ({ key, value: row.impressions }));
+  /** The most shown ten and the sum of the others, so that the rows add up to the figure. */
+  const named = (keep: (key: string) => boolean) => {
+    const all = [...now.queries].filter(([key]) => keep(key)).map(([key, row]) => ({ key, value: row.impressions }));
+    const rest = all.slice(TOP);
+    return { rows: all.slice(0, TOP), others: rest.length, otherValue: rest.reduce((sum, row) => sum + row.value, 0) };
+  };
   /** No row of the AI scope is no impression, once the scope was read and Google has the days. */
   const ai = (one: typeof now, from: string) => (source.sync.history && from >= AI_SINCE && one.days.size ? (sumOf(one.ai, "impressions") ?? 0) : null);
   const days = daily.filter(({ scope }) => scope === "all");
@@ -148,7 +156,7 @@ const topOf = (now: Map<string, number>, before: Map<string, number>, covered: b
 /** Analytics in the 28 days that end on `end`, or on the last day it has data for. Null: there is no day to end on. */
 export async function analyticsTraffic(siteId: string, end?: string) {
   const source = await sourceOf(siteId, "ga4");
-  const to = source.until && (end ?? source.until);
+  const to = endOf(source.until, end);
   if (!to) return null;
   const window = windowOf(to);
   const [now, before, first] = await Promise.all([analyticsWindow(siteId, window.from, window.to), analyticsWindow(siteId, window.prevFrom, window.prevTo), firstDay(siteId)]);

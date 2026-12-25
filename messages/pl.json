@@ -120,6 +120,7 @@
       "not_supported": "dostawca nie ma danych dla tego kraju lub języka",
       "website_not_ours": "to nie jest adres tej strony ani zapisanej firmy",
       "wrong_place": "odpowiedź dotyczy innego miejsca, języka lub urządzenia niż pytanie",
+      "too_large": "odpowiedź zbyt duża, żeby ją przyjąć",
       "not_understood": "odpowiedź w nieznanej postaci",
       "too_large": "odpowiedź jest za duża",
       "outcome_unknown": "nie wiadomo, czy dostawca przyjął pytanie, więc nie zadajemy go drugi raz",
@@ -3955,7 +3956,7 @@
       "checked": "Sprawdzono {when}. Ostatnia wizyta Googlebota: {crawl}.",
       "request": "Poproś o zaindeksowanie w Search Console",
       "sitemaps": "Mapy witryny",
-      "noSitemap": "W Search Console nie ma przesłanej mapy witryny.",
+      "noSitemap": "W Search Console nie ma przesłanej mapy witryny dla tego adresu.",
       "sitemap": "Błędy: {errors}. Ostrzeżenia: {warnings}. Ostatni odczyt przez Google: {when}.",
       "count": "W indeksie Google: {count} z {all} badanych podstron."
     },
@@ -4028,6 +4029,7 @@
       "day": "Dzień",
       "of": "Usługa Search Console lub Analytics {property}, tylko podstrony {address}.",
       "studied": "Badane podstrony sprawdzone w usłudze Search Console {property}.",
+      "others": "{count, plural, one {# inne zapytanie} few {# inne zapytania} many {# innych zapytań} other {# innego zapytania}}",
       "typed": "Liczby wpisane przez członków zespołu."
     }
   }

@@ -182,3 +182,6 @@ export const enquiryCount = pgTable(
   },
   (table) => [primaryKey({ columns: [table.siteId, table.month] }), check("enquiry_count_check", sql`${table.count} >= 0`)],
 );
+
+/** Whether what is stored belongs to the chosen property, or to the one that was chosen until it was disconnected. */
+export const isHeld = (row: { property: string | null; dataProperty: string | null } | null | undefined) => !!row && (!row.property || row.property === row.dataProperty);

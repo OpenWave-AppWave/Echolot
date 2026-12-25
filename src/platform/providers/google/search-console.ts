@@ -18,12 +18,12 @@ const path = (property: string) => `/webmasters/v3/sites/${encodeURIComponent(pr
 export const SEARCH_PAGE = 25_000;
 const ROWS = z.object({ rows: z.array(z.object({ keys: z.array(z.string()).default([]), clicks: z.number(), impressions: z.number(), position: z.number().optional() })).default([]) });
 /** `page`: an expression the address of a page must hold; nothing of other pages is asked for. */
-export type SearchQuery = { startDate: string; endDate: string; dimensions: string[]; scope?: "generativeAi"; page: string; startRow: number };
+export type SearchQuery = { startDate: string; endDate: string; dimensions: string[]; scope?: "generativeAi"; page: string; startRow: number; rowLimit: number };
 
 /** One page of the search report: final data of web search, by the property's (Pacific) days. No rows: nothing was shown. */
 export async function searchReport(token: string, property: string, { page, ...question }: SearchQuery) {
   const dimensionFilterGroups = [{ filters: [{ dimension: "page", operator: "includingRegex", expression: page }] }];
-  const { json, raw } = await query("webmasters", `${path(property)}/searchAnalytics/query`, token, { ...question, dimensionFilterGroups, type: "web", dataState: "final", rowLimit: SEARCH_PAGE });
+  const { json, raw } = await query("webmasters", `${path(property)}/searchAnalytics/query`, token, { ...question, dimensionFilterGroups, type: "web", dataState: "final" });
   return { rows: understood(ROWS, json).rows, raw };
 }
 

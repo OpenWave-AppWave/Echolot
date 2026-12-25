@@ -1,3 +1,4 @@
+import { isHeld } from "@/platform/db/google-schema";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-orm";
@@ -54,7 +55,6 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["modelCalls", modelCall, eq(modelCall.siteId, id)],
     ["eventsPerDay", runEventDaily, eq(runEventDaily.siteId, id)],
     ["pageInspections", pageInspection, eq(pageInspection.siteId, id)],
-    ["connectionTests", connectionTest, eq(connectionTest.siteId, id)],
     ["enquiryCounts", enquiryCount, eq(enquiryCount.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
@@ -62,12 +62,19 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
   // The sealed token is a secret and leaves the database for nobody.
   const grant = { id: googleGrant.id, siteId: googleGrant.siteId, email: googleGrant.email, createdAt: googleGrant.createdAt };
   // What could be chosen is not the site's data: it is what an access saw.
-  const sources = (await db.select().from(googleSource).where(eq(googleSource.siteId, id))).map(({ facts: { matches, checkedAt, code }, ...row }) => ({ ...row, facts: { matches, checkedAt, code } }));
+  const chosen = await db.select().from(googleSource).where(eq(googleSource.siteId, id));
+  // Until a reading starts over, what is stored may still be of the property chosen before: that is not the site's.
+  const held = (kind: "gsc" | "ga4") => {
+    const row = chosen.find((one) => one.kind === kind);
+    return !row || isHeld(row);
+  };
+  const sources = chosen.map(({ facts: { matches, checkedAt, code }, sync, ...row }) => ({ ...row, facts: { matches, checkedAt, code }, sync: isHeld(row) ? sync : {} }));
   yield `,"googleSources":${JSON.stringify(sources)}`;
+  yield `,"connectionTests":${JSON.stringify(held("ga4") ? await all(connectionTest, eq(connectionTest.siteId, id)) : [])}`;
   yield `,"googleAccounts":${JSON.stringify(await db.select(grant).from(googleGrant).where(eq(googleGrant.siteId, id)))}`;
   // Months of search rows are too many to hold at once: one day at a time.
-  for (const [name, table] of [["searchRows", searchRow], ["analyticsRows", analyticsRow]] as const) {
-    const days = await db.selectDistinct({ day: table.day }).from(table).where(eq(table.siteId, id)).orderBy(asc(table.day));
+  for (const [name, table, kind] of [["searchRows", searchRow, "gsc"], ["analyticsRows", analyticsRow, "ga4"]] as const) {
+    const days = held(kind) ? await db.selectDistinct({ day: table.day }).from(table).where(eq(table.siteId, id)).orderBy(asc(table.day)) : [];
     yield `,"${name}":[`;
     let first = true;
     for (const { day } of days) {

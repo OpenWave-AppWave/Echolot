@@ -43,7 +43,7 @@ export async function checkVisits(siteId?: string, now = new Date()) {
       const since = minuteIn(test.startedAt, zone);
       const period = { startDate: dayIn(test.startedAt, zone), endDate: dayIn(now, zone) };
       const only = [...(await scopeOf(test.siteId)).only, { field: "sessionSource", regexp: CHATGPT }];
-      const { rows, raw } = await analyticsReport(await tokenFor(source), source.property, { ...period, dimensions: ["dateHourMinute", "sessionSource", "landingPage"], metrics: ["sessions"], only, offset: 0 });
+      const { rows, raw } = await analyticsReport(await tokenFor(source), source.property, { ...period, dimensions: ["dateHourMinute", "sessionSource", "landingPage"], metrics: ["sessions"], only, offset: 0, limit: 100 });
       await db.transaction((tx) => keep(tx, source, "test_visit", [raw], { from: period.startDate, to: period.endDate }));
       const found = rows.filter(({ keys, values }) => keys[0] >= since && values[0] > 0).sort((a, b) => a.keys[0].localeCompare(b.keys[0]))[0];
       if (found) {

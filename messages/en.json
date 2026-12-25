@@ -120,6 +120,7 @@
       "not_supported": "the provider has no data for this country or language",
       "website_not_ours": "not an address of this site or of a stored firm",
       "wrong_place": "the answer is about another place, language or device than the question",
+      "too_large": "an answer too large to take",
       "not_understood": "an answer in an unknown form",
       "too_large": "the answer is too large",
       "outcome_unknown": "nobody knows whether the provider took the question, so it is not asked twice",
@@ -3955,7 +3956,7 @@
       "checked": "Checked {when}. Last visit of Googlebot: {crawl}.",
       "request": "Request indexing in Search Console",
       "sitemaps": "Sitemaps",
-      "noSitemap": "No sitemap is submitted in Search Console.",
+      "noSitemap": "No sitemap for this address is submitted in Search Console.",
       "sitemap": "Errors: {errors}. Warnings: {warnings}. Last read by Google: {when}.",
       "count": "In Google’s index: {count} of {all} studied pages."
     },
@@ -4028,6 +4029,7 @@
       "day": "Day",
       "of": "Search Console or Analytics property {property}, pages of {address} only.",
       "studied": "The studied pages, inspected in the Search Console property {property}.",
+      "others": "{count, plural, one {# more query} other {# more queries}}",
       "typed": "Numbers typed in by members."
     }
   }

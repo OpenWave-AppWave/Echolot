@@ -56,7 +56,7 @@ async function fullSite(host: string) {
   await db.insert(mentionData).values({ runId: started.runId, part: "named google", value: {}, at: new Date() });
   await db.insert(siteSource).values({ siteId, kind: "gsc", state: "connected" });
   const [grant] = await db.insert(googleGrant).values({ siteId, email: "owner@example.com", sealedToken: "sealed-token-of-the-test" }).returning();
-  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
+  await db.insert(googleSource).values({ siteId, kind: "gsc", grantId: grant.id, property: `sc-domain:${host}`, dataProperty: `sc-domain:${host}`, confirmedAt: new Date(), facts: { seen: [{ property: "sc-domain:seen.example", name: "seen.example", matches: false }], matches: true } });
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2099-01-01") });
   await db.insert(searchRow).values({ siteId, day: "2026-12-20", scope: "all", grain: "total", keys: [], clicks: 1, impressions: 2 });
   await db.insert(analyticsRow).values({ siteId, day: "2026-12-20", report: "all", sessions: 1 });
@@ -131,6 +131,9 @@ it("the download holds every record of the site and none of another", async () =
   expect(text).not.toContain(other.siteId);
   expect(file.rawAnswers).toMatchObject([{ body: '{"of":"export.example"}' }, { body: '{"rows":"of sc-domain:export.example"}', about: { property: "sc-domain:export.example" } }]);
   expect(await read(randomUUID())).toBe("");
+  // Stored rows of a property chosen before, which no reading has started over yet, stay out as well.
+  await db.update(googleSource).set({ property: "sc-domain:another.example" }).where(eq(googleSource.siteId, siteId));
+  expect(JSON.parse(await read(siteId))).toMatchObject({ searchRows: [] });
 });
 
 it("an admin who types the address removes the site with everything, its jobs too; nobody else and nothing less does", async () => {

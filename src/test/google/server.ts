@@ -39,6 +39,8 @@ export type Behaviour = {
   otherHosts?: string[];
   /** This many rows of pages with queries on the last day, to be paged through. */
   bulk?: number;
+  /** A page of more rows than this gets an answer too large to take. */
+  largeOver?: number;
   /** After this many reports the limit is used up. */
   quotaAfter?: number | null;
   /** No key event is set in the property, and none is counted. */
@@ -194,6 +196,8 @@ export function fakeGoogle() {
     const property = found && properties.find(({ id }) => id === found[1]);
     if (property) return json(found![2] ? { dataStreams: property.uri ? [{ type: "WEB_DATA_STREAM", webStreamData: { defaultUri: property.uri } }] : [] } : { displayName: property.name, timeZone: property.timeZone ?? "Europe/Warsaw" });
     const used = () => behaviour.quotaAfter != null && ++reports > behaviour.quotaAfter && (json({ error: { code: 429, status: "RESOURCE_EXHAUSTED" } }, 429), true);
+    const wanted = text ? (JSON.parse(text) as { rowLimit?: number; limit?: number }) : {};
+    if (behaviour.largeOver !== undefined && (wanted.rowLimit ?? wanted.limit ?? -1) > behaviour.largeOver) return response.writeHead(200, { "content-type": "application/json" }).end(`{"padding":"${"x".repeat(21 * 1024 * 1024)}"}`);
     const search = /^\/webmasters\/v3\/sites\/([^/]+)\/(searchAnalytics\/query|sitemaps)$/.exec(path);
     if (search && sites.includes(decodeURIComponent(search[1]))) {
       if (used()) return;

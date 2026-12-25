@@ -177,3 +177,14 @@ it("[X.6] a test visit is looked for until it arrives, or for 48 hours, and can 
   await db.update(siteSource).set({ state: "needs_attention" }).where(eq(siteSource.siteId, id));
   expect(await startVisitTest(id, by)).toBe(false);
 });
+
+it("[M.2] more queries than are listed are summed into one row, and a day after the data is no window", async () => {
+  const { id } = await site();
+  await search(id, "2026-10-26");
+  await search(id, UNTIL, { impressions: 1000 });
+  for (let n = 1; n <= 12; n++) await search(id, UNTIL, { grain: "query", keys: [`cena ${n}`], impressions: n });
+  const found = (await searchTraffic(id))!;
+  expect(found.named.price).toMatchObject({ others: 2, otherValue: 3 });
+  expect(found.named.price.rows).toHaveLength(10);
+  expect(await searchTraffic(id, "2027-01-30")).toBeNull();
+});
