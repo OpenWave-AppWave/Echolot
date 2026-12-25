@@ -268,7 +268,8 @@ async function sendCall(call: Call, { endpoint, params }: Prepared): Promise<Cal
   const [task] = opened.tasks;
   const verdict = judge(task, { endpoint, parameters: params });
   if (verdict.state === "queued") return settle(call, { state: "failed", code: "not_understood", statusCode: verdict.statusCode, cost: task.cost, ...spent() }, received);
-  const settled = await settle(call, { ...endingOf(verdict, task), taskId: task.id, ...spent() }, received);
+  // A list read from a finished crawl answers under the crawl's own task id, which names one call only.
+  const settled = await settle(call, { ...endingOf(verdict, task), ...(!endpoint.ofCrawl && { taskId: task.id }), ...spent() }, received);
   if (verdict.state === "released" || verdict.meaning === "stopped") return refuse(verdict.meaning, verdict.code!, login);
   return settled;
 }
