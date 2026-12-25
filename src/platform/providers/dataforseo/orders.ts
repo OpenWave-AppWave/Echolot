@@ -182,8 +182,10 @@ export function queueStep<Q extends QueueQuestion>({ key, platform, questions, s
       const question = (await questions(context))[unit];
       return store(unit, () => take<Q["endpoint"]>(question, askerOf(context, unit)), context, async () => {
         const second = `${unit}~2`;
-        await order([{ unit: second, question }], context);
-        return take<Q["endpoint"]>(question, askerOf(context, second));
+        // Always new: the answer that cannot be used is fresh, and would be shared as the answer to its own repetition.
+        const anew = { repeat: 1, ...question, rhythm: "always_new" } as QueueQuestion;
+        await order([{ unit: second, question: anew }], context);
+        return take<Q["endpoint"]>(anew, askerOf(context, second));
       });
     },
   };

@@ -16,7 +16,7 @@ import type { Result } from "@/platform/auth/access";
 import { type Basket, BASKETS, code, type Demand, type QuestionSource } from "@/platform/db/question-kinds";
 import { Confirm } from "@/platform/shell/confirm";
 import { approveAction, dropDraftAction, saveDraftAction } from "../actions/questions";
-import { names } from "../bank";
+import { names } from "@/lib/phrases";
 import { type Broken, brokenRules, type Firm, LONGEST, SHARES } from "../rules";
 import { Bank, type BankTopic } from "./bank";
 import { CollectAgain } from "./buttons";

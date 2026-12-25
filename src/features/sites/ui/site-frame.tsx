@@ -25,7 +25,7 @@ export async function SiteFrame({ id, children }: { id: string; children: ReactN
         <PageHeader title={<span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>} description={site.brand} actions={<Link href={`/sites/${site.id}/settings`} className={buttonVariants({ variant: "secondary" })}>{t("tabs.settings")}</Link>} />
         <Live siteId={site.id} timeZone={site.timeZone} after={after} />
         <SiteStatus id={site.id} />
-        <SiteTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/answers`, label: t("tabs.answers") }, { href: `/sites/${site.id}/ai`, label: t("tabs.ai") }, { href: `/sites/${site.id}/traffic`, label: t("tabs.traffic"), ...(outOfIndex > 0 && { count: outOfIndex, unit: t("tabs.outOfIndex") }) }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }]} />
+        <SiteTabs label={t("tabs.label")} tabs={[{ href: `/sites/${site.id}`, label: t("tabs.overview") }, { href: `/sites/${site.id}/questions`, label: t("tabs.questions") }, { href: `/sites/${site.id}/answers`, label: t("tabs.answers") }, { href: `/sites/${site.id}/ai`, label: t("tabs.ai") }, { href: `/sites/${site.id}/google`, label: t("tabs.google") }, { href: `/sites/${site.id}/traffic`, label: t("tabs.traffic"), ...(outOfIndex > 0 && { count: outOfIndex, unit: t("tabs.outOfIndex") }) }, { href: `/sites/${site.id}/data`, label: t("tabs.data") }]} />
       </div>
       {children}
     </div>

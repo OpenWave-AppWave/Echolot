@@ -63,6 +63,13 @@ From an empty instance to a colleague who is signed in.
 
 Nobody changes their own role or access, so an instance always keeps an admin.
 
+## Follow positions in Google
+
+Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
+inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
+zone. Each phrase is one paid question to DataForSEO a day. Approve the list before point zero: only then do positions have
+a "before", and after point zero that list stays as it is.
+
 ## Is background work running?
 
 Settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run

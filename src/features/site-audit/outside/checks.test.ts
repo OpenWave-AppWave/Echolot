@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { rangeOf } from "@/lib/ranges";
 import { CANDIDATE_CODES, INDEX_CODES, OUTSIDE_SETTLED_BY } from "../codes";
 import type { BusinessType } from "@/platform/db/schema";
 import en from "../../../../messages/en.json";
-import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, nowhereOf, phraseCounts, placesOn, rangeOf, reviewsOf } from "./checks";
+import { candidateChecks, candidateVerdict, indexChecks, indexVerdict, mainKind, nowhereOf, phraseCounts, placesOn, reviewsOf } from "./checks";
 import { judgedOf } from "../judged";
 import type { Category, Listing, Outside, Part, Result, Results } from "./material";
 import type { HostType } from "./page-kind";

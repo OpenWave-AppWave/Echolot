@@ -1,4 +1,4 @@
-import { names, questionKey } from "./bank";
+import { names, questionKey } from "@/lib/phrases";
 import { type Basket, BASKETS, type QuestionSource } from "@/platform/db/question-kinds";
 import { type Firm, givesAway, LEAST_PRICE, LONGEST, SHARES, SIZE } from "./rules";
 import { asksPrice } from "./words";

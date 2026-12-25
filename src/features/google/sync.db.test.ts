@@ -10,7 +10,7 @@ import { type Behaviour, startFakeGoogle } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
 import { chooseProperty } from "./access";
 import { isAiSource } from "./analytics";
-import { addDays, dayIn } from "./days";
+import { addDays, dayIn } from "@/lib/days";
 import { holds } from "./inspect";
 import { scopeFor } from "./scope";
 import { CAP } from "./source";

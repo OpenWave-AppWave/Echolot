@@ -1,0 +1,35 @@
+import { z } from "zod";
+import { isOwn, type Own } from "@/lib/own-address";
+import { PLACES_READ, type positionReading } from "@/platform/db/schema";
+import { type Answer, readSerp } from "@/platform/providers/dataforseo";
+
+type Row = typeof positionReading.$inferSelect;
+export type Reading = Pick<Row, "rank" | "url" | "inPack" | "problem" | "depth">;
+
+const TOTAL = z.looseObject({ se_results_count: z.number() });
+/** A depth of 20 is two pages of results, and a page may hold fewer than ten that are not ads or boxes. */
+const PAGES = z.looseObject({ pages_count: z.number() });
+const BOTH_PAGES = 2;
+const LONGEST = 2000;
+const gap = (problem: string, depth: number | null = null): Reading => ({ rank: null, url: null, inPack: null, problem, depth });
+
+/**
+ * Where the website stands in Google results. "In none of the 20 places" is said only of an answer that shows 20 places, both
+ * pages that hold them, or all there are: anything shorter is a gap, with how far it was read.
+ */
+export function readPosition(answer: Answer<"google_results">, own: Own): Reading {
+  if (answer.state === "empty") return gap("empty");
+  const { organic, local_pack: pack } = readSerp(answer);
+  const rows = organic.state === "present" ? organic.items : [];
+  // A row that cannot be read may be the website that is looked for.
+  if ((organic.state === "unknown" && answer.state === "done") || rows.some(({ rank_group: rank }) => !Number.isInteger(rank) || rank < 1)) return gap("not_understood");
+  const depth = Math.max(0, ...rows.map(({ rank_group: rank }) => rank));
+  const [first] = rows.filter(({ url }) => isOwn(url, own)).sort((a, b) => a.rank_group - b.rank_group);
+  const inPack = pack.state === "unknown" ? null : pack.state === "present" && pack.items.some(({ url, domain }) => isOwn(url || domain || "", own));
+  if (first && first.rank_group <= PLACES_READ) return { rank: first.rank_group, url: first.url.replaceAll("\0", "").slice(0, LONGEST).toWellFormed(), inPack, problem: null, depth };
+  if (answer.state === "partial") return gap("partial", depth);
+  const total = TOTAL.safeParse(answer.result[0]).data?.se_results_count ?? 0;
+  const pages = PAGES.safeParse(answer.result[0]).data?.pages_count ?? 0;
+  if (depth < PLACES_READ && pages < BOTH_PAGES && !(total > 0 && total <= rows.length)) return gap("cut_short", depth);
+  return { rank: null, url: null, inPack, problem: null, depth };
+}

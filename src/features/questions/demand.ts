@@ -1,9 +1,7 @@
-import { evened } from "@/lib/text";
-import { type Demand, demandOf, type Month, type QuestionSource } from "@/platform/db/question-kinds";
+import { phraseOf } from "@/lib/phrases";
+import { type Demand, demandOf, type Month, type PhraseOrigin, type QuestionSource } from "@/platform/db/question-kinds";
 import { languageOf } from "./words";
 
-/** Signs the provider refuses in a phrase, and its limits. */
-const phraseOf = (text: string) => evened(text).toLowerCase().replace(/[^\p{L}\p{N}\s.'&-]/gu, " ").replace(/\s+/g, " ").trim();
 const fits = (phrase: string) => phrase.length > 0 && phrase.length <= 80 && phrase.split(" ").length <= 10;
 
 /** What people type about each service: its name, with price words, opinions, "best" and the city. */
@@ -17,10 +15,13 @@ export function basePhrases(services: string[], language: string, city: string |
   return [...found].map(([phrase, service]) => ({ phrase, service }));
 }
 
-/** What still says something about the firm as its profile is now: another service or city may have been in it before. */
-export function current<T extends { text: string; service: string | null; origin: "suggested" | "idea" | "made" }>(phrases: T[], { services, language, city }: { services: string[]; language: string; city: string | null }): T[] {
+/**
+ * What still says something about the firm as its profile is now: another service or city may have been in it before. A
+ * phrase that only shows where the website stands counts once its demand was asked for.
+ */
+export function current<T extends { text: string; service: string | null; origin: PhraseOrigin; readAt?: Date | null }>(phrases: T[], { services, language, city }: { services: string[]; language: string; city: string | null }): T[] {
   const base = new Set(basePhrases(services, language, city).map(({ phrase }) => phrase));
-  return phrases.filter(({ text, service, origin }) => (!service || services.includes(service)) && (origin !== "made" || base.has(text)));
+  return phrases.filter(({ text, service, origin, readAt }) => (!service || services.includes(service)) && (readAt || (origin !== "search_console" && origin !== "ranked")) && (origin !== "made" || base.has(text)));
 }
 
 type Read = { text: string; country: string; months: Month[]; readAt: Date | null };

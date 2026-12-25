@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
 import { hourlyGoogle } from "@/features/google/server";
+import { planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
 import { collectOrders, correctCosts } from "@/platform/providers/dataforseo";
@@ -48,6 +49,11 @@ const GOOGLE_ACCESS = "google-access";
 await boss.createQueue(GOOGLE_ACCESS);
 await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(hourlyGoogle()));
 await boss.schedule(GOOGLE_ACCESS, "17 * * * *");
+// Plans the daily reading of the phrases that are followed.
+const POSITIONS = "positions";
+await boss.createQueue(POSITIONS);
+await boss.work(POSITIONS, async () => withoutQueryValues(planPositions()));
+await boss.schedule(POSITIONS, "5 * * * *");
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).

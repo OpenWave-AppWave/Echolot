@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, type Tx } from "@/platform/db/client";
 import { firm, site } from "@/platform/db/schema";
-import { names } from "./bank";
+import { names } from "@/lib/phrases";
 import type { Firm } from "./rules";
 
 export type FirmNow = Firm & { brand: string; city: string | null; country: string; timeZone: string };

@@ -41,6 +41,11 @@ async function queueRun(tx: Tx, boss: PgBoss, { siteId, kind, parameters = {}, q
   return { ok: true, runId: id };
 }
 
+/** Plans the next run of a kind; of two times the earlier stays. */
+export async function planRun(tx: Pick<Tx, "insert">, siteId: string, kind: RunKind, startsAt: Date) {
+  await tx.insert(runPlan).values({ siteId, kind, startsAt }).onConflictDoUpdate({ target: [runPlan.siteId, runPlan.kind], set: { startsAt: sql`least(${runPlan.startsAt}, ${startsAt.toISOString()}::timestamptz)` } });
+}
+
 /** Starts every planned run whose time has come, each once: its row goes in the transaction that starts it. */
 export async function startDuePlans(boss: PgBoss, now = new Date()) {
   for (const due of await db.select().from(runPlan).where(lte(runPlan.startsAt, now))) {

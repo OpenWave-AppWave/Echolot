@@ -169,6 +169,13 @@
       "when": 1798174407360,
       "tag": "0023_google_owner_link",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798181675916,
+      "tag": "0024_search_positions",
+      "breakpoints": true
     }
   ]
 }

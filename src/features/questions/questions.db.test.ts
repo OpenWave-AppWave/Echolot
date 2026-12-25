@@ -7,7 +7,7 @@ import { siteFlows } from "@/platform/runs/flow-data";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
 import { newMember, newSite } from "@/test/sites";
-import { questionKey } from "./bank";
+import { questionKey } from "@/lib/phrases";
 import { brokenRules } from "./rules";
 import { addCustomerQuestions, approveSet, DRAFT_INPUT, type DraftInput, dropDraft, saveDraft, setsOf, setSubject, startVersion, topicsOf } from "./sets";
 import { firmNow } from "./firm";

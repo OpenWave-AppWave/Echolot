@@ -7,7 +7,7 @@ import { LinkChip } from "@/components/link-chip";
 import { Badge } from "@/components/ui/badge";
 import { withoutQueryValues } from "@/platform/db/client";
 import type { Joined } from "../content/steps";
-import { rangeOf } from "../outside/checks";
+import { rangeOf } from "@/lib/ranges";
 import { pageNow, type SitePage } from "../page-now";
 import { CardSheet } from "./card-sheet";
 import { Changes } from "./changes";

@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { connectionTest, site } from "@/platform/db/schema";
 import { analyticsReport, GoogleError } from "@/platform/providers/google";
-import { dayIn } from "./days";
+import { dayIn } from "@/lib/days";
 import { scopeOf } from "./scope";
 import { clean, connectedSource, keep, tokenFor } from "./source";
 
