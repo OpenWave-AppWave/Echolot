@@ -120,7 +120,6 @@
       "not_supported": "dostawca nie ma danych dla tego kraju lub języka",
       "website_not_ours": "to nie jest adres tej strony ani zapisanej firmy",
       "wrong_place": "odpowiedź dotyczy innego miejsca, języka lub urządzenia niż pytanie",
-      "too_large": "odpowiedź zbyt duża, żeby ją przyjąć",
       "not_understood": "odpowiedź w nieznanej postaci",
       "too_large": "odpowiedź jest za duża",
       "outcome_unknown": "nie wiadomo, czy dostawca przyjął pytanie, więc nie zadajemy go drugi raz",

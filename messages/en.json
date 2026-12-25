@@ -120,7 +120,6 @@
       "not_supported": "the provider has no data for this country or language",
       "website_not_ours": "not an address of this site or of a stored firm",
       "wrong_place": "the answer is about another place, language or device than the question",
-      "too_large": "an answer too large to take",
       "not_understood": "an answer in an unknown form",
       "too_large": "the answer is too large",
       "outcome_unknown": "nobody knows whether the provider took the question, so it is not asked twice",
