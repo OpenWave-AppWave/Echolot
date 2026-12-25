@@ -4048,7 +4048,7 @@
     "attention": "Dostęp przestał działać. Nadaj go jeszcze raz poniżej.",
     "lacks": "Konto, którym zalogowano się ostatnio, nie widzi połączonej tu usługi. Zaloguj się innym.",
     "lookFailed": "Ostatnie sprawdzenie się nie udało. Spróbuj za kilka minut.",
-    "note": "Gdy ta strona jest otwarta, sprawdzamy co minutę. Gdy adres się znajdzie, naciśnij tu „Połącz”. Jeśli Google nie znajduje adresu, to znany błąd Google: wróć do tego linku jutro. Jeśli adres jest dodany, a przez godzinę nic się nie znalazło, napisz do osoby, od której masz link.",
+    "note": "Gdy ta strona jest otwarta, sprawdzamy co minutę. Gdy źródło się znajdzie, naciśnij tu „Połącz”. Jeśli Google nie znajduje adresu, to znany błąd Google: wróć do tego linku jutro. Jeśli adres jest dodany, a przez godzinę nic się nie znalazło, napisz do osoby, od której masz link.",
     "noWay": "W tej chwili nie da się tu połączyć Google. Napisz do osoby, od której masz link.",
     "finish": "Zakończ",
     "finishHelp": "Nie masz dostępu do {source}? Możesz zakończyć, a link przestanie działać.",

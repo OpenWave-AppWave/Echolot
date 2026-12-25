@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import { lockAccess, type Result, roleIfSignedIn, type SignedIn } from "@/platform/auth/access";
 import { createInviteToken, hashInviteToken } from "@/platform/auth/tokens";
 import { db, type Tx } from "@/platform/db/client";
@@ -37,15 +37,17 @@ export const revokeLink = (siteId: string) =>
 
 /** A sign-in that waited under a link ends with it: the token of somebody outside the team is not kept for a later choice. */
 async function endSignIns(tx: Tx, siteId: string) {
-  const theirs = tx.select({ id: sql<string>`${googleGrant.id}::text` }).from(googleGrant).where(and(eq(googleGrant.siteId, siteId), isNotNull(googleGrant.linkId)));
+  // Only of links that are over: a sign-in under a newer, open one is still waiting.
+  const over = tx.select({ id: connectLink.id }).from(connectLink).where(and(eq(connectLink.siteId, siteId), or(isNotNull(connectLink.usedAt), isNotNull(connectLink.revokedAt), lte(connectLink.expiresAt, new Date()))));
+  const theirs = tx.select({ id: sql<string>`${googleGrant.id}::text` }).from(googleGrant).where(and(eq(googleGrant.siteId, siteId), inArray(googleGrant.linkId, over)));
   await tx.update(googleSource).set({ facts: {} }).where(and(eq(googleSource.siteId, siteId), isNull(googleSource.property), inArray(sql`${googleSource.facts}->>'grant'`, theirs)));
-  await tx.delete(googleGrant).where(and(eq(googleGrant.siteId, siteId), isNotNull(googleGrant.linkId), notExists(tx.select().from(googleSource).where(eq(googleSource.grantId, googleGrant.id)))));
+  await tx.delete(googleGrant).where(and(eq(googleGrant.siteId, siteId), inArray(googleGrant.linkId, over), notExists(tx.select().from(googleSource).where(eq(googleSource.grantId, googleGrant.id)))));
 }
 
-/** For the hourly job: nobody presses anything when a link runs out. */
+/** For the hourly job: nobody presses anything when a link runs out, and one ended with its maker has no press either. */
 export async function endExpiredSignIns(at: Date) {
-  const due = await db.selectDistinct({ siteId: googleGrant.siteId }).from(googleGrant).innerJoin(connectLink, eq(connectLink.id, googleGrant.linkId)).where(lte(connectLink.expiresAt, at));
-  for (const { siteId } of due) await db.transaction((tx) => endSignIns(tx, siteId));
+  const due = await db.selectDistinct({ siteId: googleGrant.siteId }).from(googleGrant).innerJoin(connectLink, eq(connectLink.id, googleGrant.linkId)).where(or(lte(connectLink.expiresAt, at), isNotNull(connectLink.revokedAt)));
+  for (const { siteId } of due) await db.transaction((tx) => endSignIns(tx, siteId)).catch((error: unknown) => console.error(`sign-in not ended: ${error instanceof Error ? error.name : "error"}`));
 }
 
 /** The newest link of a site, with who made it. */

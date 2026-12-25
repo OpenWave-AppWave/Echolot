@@ -9,7 +9,7 @@ import { db } from "@/platform/db/client";
 import { connectLink, googleGrant, googleSource, session, siteSource } from "@/platform/db/schema";
 import { ACCOUNTS, FAKE_CLIENT, startFakeGoogle, STUDIO } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
-import { checkSite, chooseProperty, signedInAccount, skip, watchGoogle } from "./access";
+import { checkSite, chooseProperty, disconnect, signedInAccount, skip, watchGoogle } from "./access";
 import { checkByLinkAction, chooseByLinkAction, createLinkAction, finishByLinkAction, revokeLinkAction, signInByLinkAction } from "./actions/owner-link";
 import { finishLinkConsent, LINK_CONSENT_COOKIE, startConsent } from "./oauth";
 import { findLink } from "./owner-link";
@@ -304,7 +304,10 @@ it.each(["withdrawn", "expired"])("[S.3] a sign-in that waited under a %s link i
   if (how === "withdrawn") {
     web.member = by;
     await revokeLinkAction(id);
-  } else await watchGoogle(new Date(Date.now() + 8 * 86_400_000));
+  } else {
+    await db.update(connectLink).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(connectLink.siteId, id));
+    await watchGoogle();
+  }
   const after = await rows(id);
   expect(after.grants).toEqual([]);
   expect(after.sources.map(({ facts }) => facts.grant)).toEqual([undefined, undefined]);
@@ -318,4 +321,33 @@ it("[K.3] a source the team connected does not let the owner finish with nothing
   const { token } = await linkTo(id);
   expect(await finishByLinkAction(token)).toEqual(CLOSED);
   expect((await findLink(token)).state).toBe("open");
+});
+
+it("[S.3] the hourly job leaves a sign-in that waits under a newer link", async () => {
+  const { id, access } = await site();
+  fake.control({ accounts: { "owner@example.com": access } });
+  const old = await linkTo(id);
+  const first = await signIn(old.token, "owner@example.com");
+  await comeBack(first.back, first.cookie);
+  expect(await chooseByLinkAction(old.token, [{ kind: "gsc", property: access.sites[0] }])).toEqual({ ok: true });
+  await finishByLinkAction(old.token);
+  await db.update(connectLink).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(connectLink.id, old.id));
+  const next = await linkTo(id);
+  const second = await signIn(next.token, "owner@example.com");
+  await comeBack(second.back, second.cookie);
+  await watchGoogle();
+  const after = await rows(id);
+  expect(after.sources.find(({ kind }) => kind === "ga4")!.facts.grant).toBeTruthy();
+  expect(after.grants).toHaveLength(2);
+});
+
+it("[S.3] disconnecting what came through a link ends the link that is open", async () => {
+  const { id, access } = await site();
+  fake.control({ accounts: { "owner@example.com": access } });
+  const { token } = await linkTo(id);
+  const owner = await signIn(token, "owner@example.com");
+  await comeBack(owner.back, owner.cookie);
+  expect(await chooseByLinkAction(token, [{ kind: "gsc", property: access.sites[0] }])).toEqual({ ok: true });
+  await disconnect(id, "gsc");
+  expect(await findLink(token)).toEqual({ state: "revoked" });
 });
