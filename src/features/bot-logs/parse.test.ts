@@ -92,6 +92,7 @@ describe("[W2.6] what is kept", () => {
     ["/koszyk;jsessionid=1A2B3C/dalej", "/koszyk"], ["/koszyk%3bsid=1", "/koszyk"],
     ["/blog/najlepsze-kancelarie-2026-ranking-w-warszawie-i-okolicach", "/blog/najlepsze-kancelarie-2026-ranking-w-warszawie-i-okolicach"], ["/iphone15-128gb-czarny-nowy", "/iphone15-128gb-czarny-nowy"],
     ["/us%C5%82ugi-ksi%C4%99gowe-dla-ma%C5%82ych-firm-2026", "/us%C5%82ugi-ksi%C4%99gowe-dla-ma%C5%82ych-firm-2026"], ["/Cennik_Uslug_Ksiegowych_2026.html", "/Cennik_Uslug_Ksiegowych_2026.html"], ["/konstantynopolitanczykowianeczka", "/konstantynopolitanczykowianeczka"],
+    ...["/blog/KSeF-2026-zmiany-w-fakturach", "/blog/KSeF-2026-dla-biur-rachunkowych", "/sklep/iPhone-15-Pro-128GB-czarny"].map((same): [string, string] => [same, same]),
     ["/us\\xC5\\x82ugi", "/us%C5%82ugi"], ["/us%c5%82ugi", "/us%C5%82ugi"], ["/usługi", "/us%C5%82ugi"],
     ["*", null], ["", "/"], ["\\x16\\x03", null],
   ])("the address %s stays as %s, and cleaning twice changes nothing", (from, to) => {

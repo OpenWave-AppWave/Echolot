@@ -40,7 +40,11 @@ export async function storeLines(siteId: string, { lines, days, until }: { lines
     const { hit } = found;
     const [at, ip] = [new Date(hit.at), visitorOf(hit)];
     const hash = hashOf(siteId, hit, ip);
-    rows.set(hash, { siteId, hash, at, receivedAt: now, host: hit.host, bot: hit.bot, kind: hit.kind, method: hit.method, path: hit.target, status: hit.status, bytes: hit.bytes, fromCache: hit.fromCache, userAgent: hit.agent, ip, isForwarded: visitorOf({ ...hit, forwarded: null }) !== ip, source, ...judge({ bot: hit.bot, ip, at }, lists, now) });
+    // A server behind a proxy that is not on our list names another visitor than the connection: it cannot be told which one
+    // came, so the name is never called false.
+    const isOtherNamed = (hit.forwarded ?? "").split(",").some((one) => one.trim() && one.trim() !== ip);
+    const said = judge({ bot: hit.bot, ip, at }, lists, now);
+    rows.set(hash, { siteId, hash, at, receivedAt: now, host: hit.host, bot: hit.bot, kind: hit.kind, method: hit.method, path: hit.target, status: hit.status, bytes: hit.bytes, fromCache: hit.fromCache, userAgent: hit.agent, ip, isForwarded: isOtherNamed || visitorOf({ ...hit, forwarded: null }) !== ip, source, ...said, verdict: isOtherNamed && said.verdict === "spoofed" ? "unverified" : said.verdict });
   }
   return db.transaction(async (tx) => {
     // Two files at once must not pass the limit together.
@@ -78,7 +82,11 @@ export async function storeLines(siteId: string, { lines, days, until }: { lines
 
 /** Deletes visits and days older than 24 months, and the addresses of those over 30 days old that nobody confirmed: they may be of people. */
 export async function dropOldHits(now = new Date(), atOnce = 10_000) {
-  await db.update(botHit).set({ ip: null }).where(and(ne(botHit.verdict, "verified"), isNotNull(botHit.ip), lt(botHit.at, new Date(now.getTime() - RECENT_MS))));
+  for (;;) {
+    const doubtful = db.select({ row: sql`ctid` }).from(botHit).where(and(ne(botHit.verdict, "verified"), isNotNull(botHit.ip), lt(botHit.receivedAt, new Date(now.getTime() - RECENT_MS)))).limit(atOnce);
+    const { rowCount } = await db.update(botHit).set({ ip: null }).where(inArray(sql`ctid`, doubtful));
+    if ((rowCount ?? 0) < atOnce) break;
+  }
   const before = oldest(now);
   await db.delete(logDay).where(lt(logDay.day, before.toISOString().slice(0, 10)));
   for (;;) {

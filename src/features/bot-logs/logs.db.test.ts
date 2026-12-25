@@ -170,8 +170,11 @@ it("[W2.6] each site has its turn when names are asked for, and an address never
 it("[W2.6] the address of a visit that nobody confirmed is kept for 30 days, and the visit stays", async () => {
   const { id } = await site();
   await give(id, [{ at: noon(addDays(today, -40)) }, { at: noon(addDays(today, -40), 1), ip: FALSE_IP }, { at: noon(yesterday), ip: FALSE_IP }]);
+  // Given today, however old: the addresses are kept, so that the lists can still confirm them.
   await dropOldHits();
-  expect((await hits(id)).map(({ ip }) => ip)).toEqual(["192.0.2.10", null, FALSE_IP]);
+  expect((await hits(id)).map(({ ip }) => ip)).toEqual(["192.0.2.10", FALSE_IP, FALSE_IP]);
+  await dropOldHits(new Date(Date.now() + 31 * DAY));
+  expect((await hits(id)).map(({ ip }) => ip)).toEqual(["192.0.2.10", null, null]);
   // The same file again finds it by its hash.
   expect(await give(id, [{ at: noon(addDays(today, -40), 1), ip: FALSE_IP }])).toMatchObject({ added: 0, known: 1 });
 });
@@ -229,4 +232,12 @@ it("[W2.6] the database refuses a verdict or a kind it does not know", async () 
   const { id } = await site();
   await give(id, [{ at: noon(yesterday) }]);
   await expect(db.execute(sql`update bot_hit set verdict = 'sure' where site_id = ${id}`)).rejects.toThrow();
+});
+
+it("[W2.6] a name is not called false when the server names another visitor than the connection, then or later", async () => {
+  const { id } = await site();
+  await give(id, [{ at: noon(yesterday), ip: "151.101.1.1", behind: "192.0.2.10" }]);
+  expect((await hits(id)).map(({ verdict }) => verdict)).toEqual(["unverified"]);
+  await judgeAgain();
+  expect((await hits(id)).map(({ verdict }) => verdict)).toEqual(["unverified"]);
 });

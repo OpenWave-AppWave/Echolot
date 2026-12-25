@@ -69,7 +69,7 @@ export async function judgeAgain(now = new Date()) {
       await db.execute(sql`
         update bot_hit h set verdict = n.verdict, list_at = n.list_at
         from unnest(${sql.param(known.map(({ bot }) => bot))}::text[], ${sql.param(known.map(({ ip }) => ip))}::inet[], ${sql.param(known.map(({ verdict }) => verdict))}::text[], ${sql.param(known.map(({ listAt }) => listAt!.toISOString()))}::timestamptz[]) as n(bot, ip, verdict, list_at)
-        where h.bot = n.bot and h.ip = n.ip and h.verdict <> 'verified' and h.verdict <> n.verdict and (n.verdict = 'verified' or h.at > ${new Date(now.getTime() - RECENT_MS).toISOString()}::timestamptz)`);
+        where h.bot = n.bot and h.ip = n.ip and h.verdict <> 'verified' and h.verdict <> n.verdict and (n.verdict = 'verified' or (h.at > ${new Date(now.getTime() - RECENT_MS).toISOString()}::timestamptz and not (h.is_forwarded and n.verdict = 'spoofed')))`);
     const end = pairs.at(-1);
     if (!end || pairs.length < AT_ONCE) return;
     last = end;

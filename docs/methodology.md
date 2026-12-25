@@ -400,7 +400,8 @@ The browser reads it and sends only lines of bots; the server checks them again.
 way, and it counts: `Bytespider;` and `DuckDuckBot-Https/`. The time is stored in UTC and the address without its query, except
 `utm_source`, and without what follows a semicolon. Masked in it are e-mail addresses, UUIDs, signed tokens (JWT), hex codes of 32
 or more signs, and parts of 20 or more signs that mix letters with digits and are not words joined by hyphens. The address of the bot is stored,
-because it decides whether the visit was real; when nobody confirmed the visit, it is deleted 30 days after it. Lines that name
+because it decides whether the visit was real; when nobody confirmed the visit, it is deleted 30 days after the log was
+given, so that an old log can still be confirmed when the lists come. Lines that name
 another host than the website's (with or without "www."), a time more than a day ahead, or a day older than 24 months are left out
 and counted on the screen. So are lines without a user agent: no bot can be seen in them, so they make no day covered. A line that
 names no website is counted as this one's, and the screen says how many there were. After 24 months a visit is deleted.

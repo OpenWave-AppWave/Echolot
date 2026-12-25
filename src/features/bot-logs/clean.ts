@@ -7,6 +7,8 @@ const LONGEST_PATH = 1000;
 const LONGEST_AGENT = 512;
 
 const isMixed = (word: string) => word.length >= 20 && /\d/.test(word) && /[a-z]/i.test(word);
+/** A word as addresses are written: "KSeF", "iPhone", "128GB", "Faktury", "2026". */
+const isWord = (word: string) => /^(?:[A-Z]?[a-z]*|[A-Z]+|\d+[A-Za-z]{0,3}|[A-Za-z\d]{1,6})$/.test(word);
 /** Masks what may open something or name a person: an e-mail address, a long hex code, a UUID, a JWT, or a part that is no words but signs. */
 function cleanPart(part: string): string {
   // Also encoded twice: %2540.
@@ -15,7 +17,7 @@ function cleanPart(part: string): string {
   const end = /\.[a-z][a-z\d]{1,4}$/i.exec(known)?.[0] ?? "";
   // A letter outside ASCII is encoded, and stands between words like the signs that join them.
   const words = known.slice(0, known.length - end.length).replace(/(?:%[\dA-F]{2})+|[_.+,~]/g, "-");
-  const isCode = words.split("-").some(isMixed) || (isMixed(words) && /[a-z\d][A-Z]/.test(words));
+  const isCode = words.split("-").some(isMixed) || (isMixed(words) && /[a-z\d][A-Z]/.test(words) && !words.split("-").every(isWord));
   return isCode ? `[code]${end}` : known;
 }
 
