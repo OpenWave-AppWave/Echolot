@@ -121,3 +121,12 @@ describe("words of an answer with links", () => {
     expect(performance.now() - from).toBeLessThan(500);
   });
 });
+
+it("[S.6] a term or an address said with more numbers than ours is not out of date, unless none of them is ours", () => {
+  const rows = [{ id: "term", type: "timeline", subject: null, value: "do 3 dni", holds: true }, { id: "word", type: "timeline", subject: null, value: "dwa tygodnie", holds: true }, { id: "street", type: "address", subject: null, value: "ul. Polna 147E/1", holds: true }] as typeof register;
+  const judged = (quote: string, row: number) => checked(read({ statements: [statement({ type: rows[row - 1].type as Said["type"], quote, value: quote, register: row })] }), quote, rows, null).statements[0].verdict;
+  expect(judged("od 1 do 3 dni", 1)).toBe("correct");
+  expect(judged("2 tygodnie", 2)).toBe("correct");
+  expect(judged("ul. Polna 147E/1, 93-611 Łódź", 3)).toBe("correct");
+  expect(judged("10 dni", 1)).toBe("stale");
+});
