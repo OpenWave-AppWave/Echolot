@@ -198,7 +198,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const domain = (data.filters as string[])[2];
       const none = name === "listings" && siteAt(domain)?.listing === null;
       items[0].domain = domain;
-      if (none) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
+      if (none) Object.assign(first, { total_count: 0, count: 0, items_count: undefined, items: null });
     }
     // A website stands for its own name, unless the name belongs to others.
     const named = name !== "google_results" ? undefined : (siteNamed(String(first.keyword)) ?? (data.device === "mobile" ? siteOffering(String(first.keyword)) : undefined));
@@ -223,7 +223,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     }
     if (["site_rank", "site_phrases", "site_pages"].includes(name) && siteAt(String(data.target))?.young) Object.assign(first, { items: null, items_count: 0, total_count: 0 });
     const holder = name === "listings" ? (data.filters ? siteAt((data.filters as string[])[2]) : siteNamed(String(data.title))) : undefined;
-    if (holder?.listing === null) Object.assign(first, { total_count: 0, count: 0, items_count: 0, items: [] });
+    if (holder?.listing === null) Object.assign(first, { total_count: 0, count: 0, items_count: undefined, items: null });
     else if (holder && holder.host !== "kowalski.example" && !holder.sharedName) {
       Object.assign(items[0], { title: holder.profile?.brand ?? holder.host, domain: holder.host, url: `https://${holder.host}/` });
       if (holder.listing === "twice") Object.assign(first, { items: [items[0], { ...items[0], cid: "1000000000000000009", place_id: "invented-place-9" }], items_count: 2, total_count: 2 });

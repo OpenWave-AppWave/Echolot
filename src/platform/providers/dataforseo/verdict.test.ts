@@ -65,6 +65,8 @@ describe("[R.4] an answer counts only for what was asked", () => {
     [{ items_count: 0, items: null, item_types: ["organic"] }, {}, "failed", "not_understood"],
     [{ items_count: 12, items: [] }, {}, "failed", "not_understood"],
     [{ items_count: null, items: [] }, {}, "failed", "not_understood"],
+    [{ total_count: 12, count: 0, items: null }, {}, "failed", "not_understood"],
+    [{ items_count: 12, total_count: 0, count: 0, items: [] }, {}, "failed", "not_understood"],
     [{}, { result: null }, "failed", "not_understood"],
     [{}, { result: [] }, "failed", "not_understood"],
   ])("refuses %j %j", (result, task, state, code) => {
@@ -74,6 +76,8 @@ describe("[R.4] an answer counts only for what was asked", () => {
   it("no results are an answer without a number, and a partial one stays partial", () => {
     expect(judge(good({}, { status_code: 40102, result: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
     expect(judge(good({ items_count: 0, items: null, item_types: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
+    // A search of business listings that finds no firm.
+    expect(judge(good({ total_count: 0, count: 0, items_count: undefined, items: null, item_types: null }), asked)).toMatchObject({ state: "empty", code: "no_results" });
     expect(judge(good({}, { status_code: 40102, result: null }), asked).returnedLocation).toBe(2616);
     expect(judge(good({}, { status_code: 40102, result: null, data: null }), asked)).toMatchObject({ state: "empty", returnedLocation: null });
     expect(judge(good({}, { status_code: 40106 }), asked)).toMatchObject({ state: "partial", code: "partial" });

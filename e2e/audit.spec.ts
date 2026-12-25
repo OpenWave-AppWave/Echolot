@@ -68,7 +68,7 @@ test("whether bots can read passes axe and never scrolls sideways, in both langu
   studied(clean, ["/", "/oferta/stoly"]);
   studied(siteId, ["/", "/oferta/masaz"], "wordpress");
   for (const host of ["wzor.example", "wpis.example"]) measure(host, "trial");
-  await Promise.all([clean, siteId].map(ended));
+  await Promise.all([clean, siteId].map((id) => ended(id)));
   const PAGES = { empty: `/sites/${empty}`, clean: `/sites/${clean}?all=1`, gap: `/sites/${siteId}`, check: `/sites/${siteId}?check=noindex`, page: `/sites/${siteId}?page=%2Foferta%2Fmasaz` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {

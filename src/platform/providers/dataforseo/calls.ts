@@ -225,6 +225,8 @@ export async function askNow<K extends EndpointName>(question: Question<K>, aske
     if (reserved !== "busy") {
       const own = reserved.call.runStepId === asker.runStepId && reserved.call.unit === asker.unit && asker.runStepId !== undefined;
       if (reserved.call.settledAt) return answerOf<K>(reserved.call, !own);
+      // Ordered before this was asked at once: the worker's round brings it, and waiting here would hold a worker.
+      if (reserved.call.mode === "queue") throw new StepError("later", "in_queue");
       // The process that sent it is gone, and so is what it got.
       if (reserved.call.mode === "live" && Date.now() - reserved.call.createdAt.getTime() > DEAD_CALL_MS) await settle(reserved.call, { state: "unknown", code: "outcome_unknown" });
     }

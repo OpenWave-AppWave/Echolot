@@ -1924,7 +1924,7 @@
     "emptyTitle": "There is nothing to read yet",
     "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
     "noAnswers": "No usable answer has arrived yet.",
-    "notReadAll": "The answers are collected, but nobody has read them yet.",
+    "notReadAll": "No answer has been read yet.",
     "readOf": "{done} of {total} answers read.",
     "readFailed": "Could not be read: {count}. Reason: {reasons}.",
     "readMissing": "Unread: {count}.",
