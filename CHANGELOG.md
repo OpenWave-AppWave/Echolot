@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.16.0...v0.17.0) (2026-12-25)
+
+
+### Features
+
+* **bing:** read Copilot citations and hold Bing titles in stage one ([#47](https://github.com/OpenWave-AppWave/Echolot/issues/47)) ([0179682](https://github.com/OpenWave-AppWave/Echolot/commit/0179682bc0fb57402c6c3a93f3c7228d93ee61f9))
+
 ## [0.16.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.15.0...v0.16.0) (2026-12-25)
 
 
