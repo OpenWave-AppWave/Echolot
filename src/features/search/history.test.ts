@@ -38,7 +38,9 @@ describe("[G.3] fourteen recorded days give what was computed by hand", () => {
 
   it("the headline counts the first ten now and at point zero, and a phrase without enough readings is in neither", () => {
     const rows = [A, B, C].map((read) => at(read, dec(14)));
-    expect(headlineOf(rows, true)).toEqual({ hits: 3, of: 3, few: 0, before: { hits: 2, first: 0 }, up: 0, down: 0 });
+    expect(headlineOf(rows, true)).toEqual({ hits: 3, of: 3, few: 0, before: { hits: 2, first: 0 }, up: 0, down: 0, wavering: { up: 0, down: 0 } });
+    // Seven values below the reference that are not one range are said, not called "no change".
+    expect(headlineOf([{ value: "beyond", baseline: rows[0].baseline, verdict: { state: "moving", side: "down" } }], true)).toMatchObject({ down: 0, wavering: { up: 0, down: 1 } });
     const few = at(days([1, 1, 1], 5), dec(14));
     expect(few.value).toBeNull();
     expect(headlineOf([...rows, few], true)).toMatchObject({ hits: 3, of: 3, few: 1, before: { hits: 2 } });
@@ -114,6 +116,9 @@ describe("[G.3] what a phrase is held against", () => {
     expect(firstReadings(days([5, 5, 5, 1, 1, 1, 1], 2), [dec(5)])).toMatchObject({ days: 3, place: "4-10", to: dec(4) });
     expect(firstReadings(days([5, 5, 5, 5], 2), [dec(6)])).toMatchObject({ days: 3, from: dec(3) });
     expect(firstReadings(days([5, 5, 5], 2), [dec(1), dec(2)])).toBeNull();
+    // One day proves nothing: with too few readings before the change, the collecting starts again after it.
+    expect(firstReadings(days([OUT, 8, 8, 8, 8, 8, 8, 8]), [dec(2)])).toEqual({ kind: "first", place: "4-10", days: 7, from: dec(2), to: dec(8) });
+    expect(firstReadings(days([OUT, 8, 8]), [dec(2)])).toBeNull();
     expect(firstReadings(days(same(5, 8)), [dec(12)])).toMatchObject({ days: 7 });
   });
 });

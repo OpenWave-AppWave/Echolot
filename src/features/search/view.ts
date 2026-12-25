@@ -95,13 +95,13 @@ export async function beforeOf(siteId: string, at: Date) {
   return { ranges: Map.groupBy(known, ({ place }) => place), known: known.length, first: known.filter(({ kind }) => kind === "first").length, all: core.length, collected: Math.max(0, ...core.map(({ read }) => Math.min(DAYS_NEEDED, read.length))) };
 }
 
-export type TopicPlaces = { best: Place | null; hits: number; of: number; collected: number };
+export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };
 /** Of each topic: the best range of its phrases and how many of them stand in the first ten. */
 export async function placesByTopic(siteId: string): Promise<{ newest: string | null; topics: Map<string, TopicPlaces> }> {
   const phrases = (await positionsOf(siteId))?.phrases.filter(({ topicId }) => topicId) ?? [];
   const topics = new Map([...Map.groupBy(phrases, ({ topicId }) => topicId!)].map(([id, of]) => {
     const values = of.flatMap(({ value }) => value ?? []);
-    return [id, { best: values.sort(byPlace)[0] ?? null, hits: values.filter(inFirstTen).length, of: values.length, collected: Math.max(...of.map(({ collected }) => collected)) }] as const;
+    return [id, { best: values.sort(byPlace)[0] ?? null, hits: values.filter(inFirstTen).length, of: values.length, all: of.length, collected: Math.max(...of.map(({ collected }) => collected)) }] as const;
   }));
   return { newest: phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1) ?? null, topics };
 }

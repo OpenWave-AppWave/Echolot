@@ -107,7 +107,10 @@ describe("[G.3] what the screens say of the stored days", () => {
     await follows(id, "przegląd", [5, 5, 5], { addedAt: noon(2) });
     expect((await positionsOf(id))!.headline).toMatchObject({ of: 0, few: 1, collected: 3, moved: 0 });
     await db.insert(siteChange).values({ siteId: id, at: noon(0), field: "title", before: "a", after: "b", planned: false });
-    expect((await positionsOf(id))!.phrases[0].baseline).toMatchObject({ kind: "first", place: "4-10", days: 1, to: ago(1) });
+    // Two days before the change are no reference: the collecting starts again after it.
+    expect((await positionsOf(id))!.phrases[0].baseline).toBeNull();
+    await follows(id, "naprawa", [5, 5, 5, 5], { addedAt: noon(3) });
+    expect((await positionsOf(id))!.phrases.find(({ text }) => text === "naprawa")!.baseline).toMatchObject({ kind: "first", place: "4-10", days: 3, to: ago(1) });
   });
 
   it("a city changed after point zero gives a phrase its own start and takes it out of the headline; the report keeps it", async () => {
@@ -233,7 +236,7 @@ describe("[D.2] a phrase joins the question it shares a meaning with", () => {
     await follows(id, "b", same(12, 7), { topicId: price });
     await follows(id, "c", same(2, 3), { topicId: repair });
     await follows(id, "d", same(2, 7));
-    expect(await placesByTopic(id)).toEqual({ newest: ago(0), topics: new Map([[price, { best: "1-3", hits: 1, of: 2, collected: 7 }], [repair, { best: null, hits: 0, of: 0, collected: 3 }]]) });
+    expect(await placesByTopic(id)).toEqual({ newest: ago(0), topics: new Map([[price, { best: "1-3", hits: 1, of: 2, all: 2, collected: 7 }], [repair, { best: null, hits: 0, of: 0, all: 1, collected: 3 }]]) });
   });
 });
 

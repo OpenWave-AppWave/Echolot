@@ -1189,7 +1189,7 @@
     },
     "phrase_position": {
       "name": "Miejsce w Google",
-      "what": "Środkowy z siedmiu najnowszych dziennych odczytów z dwóch tygodni, dla jednej frazy i lokalizacji: najwyższe miejsce strony wśród zwykłych wyników Google na telefonie, do 20. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
+      "what": "Mediana z siedmiu najnowszych dziennych odczytów z ostatnich dwóch tygodni, dla jednej frazy i lokalizacji. Odczyt to najwyższe miejsce strony wśród 20 pierwszych zwykłych wyników Google na telefonie. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
     },
     "phrases_first_ten": {
       "name": "Frazy w pierwszej dziesiątce Google",
@@ -1205,11 +1205,11 @@
     },
     "phrase_impressions": {
       "name": "Wyświetlenia",
-      "what": "Ile razy Google pokazał stronę dokładnie na tę frazę w ciągu 28 dni, według Search Console, ze wszystkich miejsc i urządzeń. Nie liczymy tego z miejsca w wynikach."
+      "what": "Ile razy Google pokazał stronę dokładnie na tę frazę w ciągu 28 dni, według Search Console, ze wszystkich lokalizacji i urządzeń. Nie liczymy tego z miejsca w wynikach."
     },
     "phrase_clicks": {
       "name": "Kliknięcia z frazy",
-      "what": "Kliknięcia z Google dokładnie z tej frazy w ciągu 28 dni, według Search Console, ze wszystkich miejsc i urządzeń. Nie liczymy ich z miejsca w wynikach."
+      "what": "Kliknięcia z Google dokładnie z tej frazy w ciągu 28 dni, według Search Console, ze wszystkich lokalizacji i urządzeń. Nie liczymy ich z miejsca w wynikach."
     }
   },
   "tools": {
@@ -4256,14 +4256,15 @@
       "yes": "tak",
       "no": "nie",
       "unread": "brak odczytu",
-      "failed": "brak odczytu, {reason}"
+      "failed": "brak odczytu, {reason}",
+      "notFound": "nie ma nas w odczytanych wynikach"
     },
     "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach",
     "past10": "11+ albo brak",
     "few": "Za mało odczytów: {count, number} z {of, number} dni w ciągu dwóch tygodni.",
     "lastRead": "Ostatni odczyt {when}: {place}",
-    "topicOf": "frazy w pierwszej dziesiątce: {hits, number} z {of, number}",
-    "moved": "Odczyt z innego miejsca niż w punkcie zero.",
+    "topicOf": "frazy w pierwszej dziesiątce: {hits, number} z {of, number}",
+    "moved": "Odczyt z innej lokalizacji niż w punkcie zero.",
     "phone": "na telefonie",
     "reference": {
       "zero": "Punkt zero: {place}. Dni z odczytem: {days, number}.",
@@ -4296,9 +4297,10 @@
       "noZero": "Punktu zero jeszcze nie ma, więc nie ma z czym porównać.",
       "lasting": "Trwałe zmiany: wyżej {up, number}, niżej {down, number}.",
       "noLasting": "Bez trwałych zmian.",
-      "few": "Poza liczbą, za mało odczytów: {count, number}.",
-      "moved": "Poza liczbą, odczyt z innego miejsca niż w punkcie zero: {count, number}.",
-      "later": "Poza liczbą, dodane po punkcie zero: {count, number}."
+      "few": "Nie wliczamy, za mało odczytów: {count, number}.",
+      "moved": "Nie wliczamy, odczyt z innej lokalizacji niż w punkcie zero: {count, number}.",
+      "later": "Nie wliczamy, dodane po punkcie zero: {count, number}.",
+      "wavering": "Jeszcze się waha: wyżej {up, number}, niżej {down, number}."
     },
     "left": {
       "title": "Frazy, które wypadły z pierwszej dziesiątki",
@@ -4307,7 +4309,7 @@
     },
     "course": {
       "title": "Udział fraz w pierwszej dziesiątce, w procentach",
-      "about": "Każdy dzień liczy frazy, które miały wtedy wartość. Najwyżej 60 ostatnich dni.",
+      "about": "Każdego dnia liczymy frazy, które miały wtedy wartość. Najwyżej 60 ostatnich dni.",
       "day": "{share} (frazy: {hits, number} z {of, number})",
       "gap": "brak odczytu tego dnia",
       "few": "za mało odczytów",
@@ -4367,7 +4369,7 @@
       "none": "Google nie pokazuje tej podstrony na żadną z odczytanych fraz ({count, number})."
     },
     "before": {
-      "title": "Frazy w Google przed punktem zero",
+      "title": "Frazy w Google: punkt odniesienia",
       "phrases": "Frazy",
       "days": "Dni z odczytem",
       "zero": "Przedziały pochodzą z siedmiu dni przed punktem zero.",

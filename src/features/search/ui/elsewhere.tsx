@@ -31,7 +31,7 @@ export async function PositionsBefore({ siteId, at }: { siteId: string; at: Date
                 const days = (ranges.get(range) ?? []).map((one) => one.days).sort((a, b) => a - b);
                 return (
                   <TableRow key={range}>
-                    <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">{place(range)}</TableHead>
+                    <TableHead scope="row" className="h-auto py-2 text-sm font-normal whitespace-normal text-foreground">{place(range)}</TableHead>
                     <TableCell className="tabular-nums">{t("audit.of", { count: days.length, all: known })}</TableCell>
                     <TableCell className="tabular-nums">{!days.length ? t("audit.nothing") : days[0] === days.at(-1) ? days[0] : `${days[0]}–${days.at(-1)}`}</TableCell>
                   </TableRow>
@@ -54,7 +54,6 @@ export async function PagePhrases({ siteId, isPage }: { siteId: string; isPage: 
   const { t } = w;
   const read = now?.phrases.filter(({ last }) => last) ?? [];
   const here = read.filter(({ last }) => [last!.url, ...(last!.otherUrls ?? [])].some((url) => url && isPage(url)));
-  const rivals = here.filter((one) => one.rivals?.pages.some(isPage));
   return (
     <section className="grid gap-2 text-sm" data-testid="page-phrases">
       <h3 className="font-medium">{t("positions.page.title")}</h3>
@@ -65,7 +64,7 @@ export async function PagePhrases({ siteId, isPage }: { siteId: string; isPage: 
             <li key={one.id} className="[overflow-wrap:anywhere]">
               <Link href={`/sites/${siteId}/google?phrase=${one.id}`} className="underline underline-offset-4">{one.text}</Link>: {valueText(one, w)}
               <span className="block text-xs text-muted-foreground">{lastText(one, w)}</span>
-              {rivals.includes(one) && <span className="block text-xs text-muted-foreground">{t("positions.rivals.short")}</span>}
+              {one.rivals?.pages.some(isPage) && <span className="block text-xs text-muted-foreground">{t("positions.rivals.short")}</span>}
             </li>
           ))}
         </ul>

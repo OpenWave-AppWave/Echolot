@@ -4,13 +4,13 @@ import { db } from "@/platform/db/client";
 import { followedPhrase, phrase, PLACES_READ, providerCall, site } from "@/platform/db/schema";
 import { type Answer, readSerp, storedAnswer } from "@/platform/providers/dataforseo";
 import { StepError } from "@/platform/runs/steps";
+import { FIRST_TEN } from "./history";
 import type { Followed } from "./view";
 
-const FIRST_TEN = 10;
 type Google = Answer<"google_results">;
 
 /** Null: the answer was dropped with age. */
-async function stored(callId: string | null): Promise<Google | null> {
+export async function stored(callId: string | null): Promise<Google | null> {
   if (!callId) return null;
   try {
     return (await storedAnswer(callId)) as Google;

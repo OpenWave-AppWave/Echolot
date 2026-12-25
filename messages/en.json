@@ -1189,7 +1189,7 @@
     },
     "phrase_position": {
       "name": "Place in Google",
-      "what": "The middle one of the seven newest daily readings within two weeks, for one phrase and one location: the best place of the website among the ordinary Google results on a phone, down to the 20th. It is shown as a range, and an average position is never counted."
+      "what": "The median of the seven newest daily readings within two weeks, for one phrase and one location. A reading is the best place of the website among the first 20 ordinary Google results on a phone. It is shown as a range, and an average position is never counted."
     },
     "phrases_first_ten": {
       "name": "Phrases in Google’s first ten",
@@ -1205,11 +1205,11 @@
     },
     "phrase_impressions": {
       "name": "Impressions",
-      "what": "How often Google showed the website for exactly this phrase in 28 days, as Search Console counts it for all places and devices. It is not computed from the place."
+      "what": "How often Google showed the website for exactly this phrase in 28 days, as Search Console counts it for all locations and devices. It is not computed from the place."
     },
     "phrase_clicks": {
       "name": "Clicks for the phrase",
-      "what": "Clicks from Google for exactly this phrase in 28 days, as Search Console counts them for all places and devices. They are not computed from the place."
+      "what": "Clicks from Google for exactly this phrase in 28 days, as Search Console counts them for all locations and devices. They are not computed from the place."
     }
   },
   "tools": {
@@ -4256,14 +4256,15 @@
       "yes": "yes",
       "no": "no",
       "unread": "no reading",
-      "failed": "no reading, {reason}"
+      "failed": "no reading, {reason}",
+      "notFound": "we are not in the results read"
     },
     "notInFirst": "not in the first {depth, number} places",
     "past10": "11+ or not found",
     "few": "Too few readings: {count, number} of {of, number} days in two weeks.",
     "lastRead": "Last reading {when}: {place}",
     "topicOf": "{hits, number} of {of, number} phrases in the first ten",
-    "moved": "Read in another place than at point zero.",
+    "moved": "Read from another location than at point zero.",
     "phone": "on a phone",
     "reference": {
       "zero": "Point zero: {place}. Days with a reading: {days, number}.",
@@ -4297,8 +4298,9 @@
       "lasting": "Lasting changes: {up, number} higher, {down, number} lower.",
       "noLasting": "No lasting change.",
       "few": "Not counted, without enough readings: {count, number}.",
-      "moved": "Not counted, read in another place than at point zero: {count, number}.",
-      "later": "Not counted, added after point zero: {count, number}."
+      "moved": "Not counted, read from another location than at point zero: {count, number}.",
+      "later": "Not counted, added after point zero: {count, number}.",
+      "wavering": "Still moving: higher {up, number}, lower {down, number}."
     },
     "left": {
       "title": "Phrases that left the first ten",
@@ -4367,7 +4369,7 @@
       "none": "Google shows this page for none of the phrases that were read: {count, number}."
     },
     "before": {
-      "title": "Phrases in Google before point zero",
+      "title": "Phrases in Google: what they are compared with",
       "phrases": "Phrases",
       "days": "Days with a reading",
       "zero": "The ranges come from the seven days before point zero.",

@@ -9,9 +9,9 @@ import { PLACES_READ, type positionReading } from "@/platform/db/schema";
 /** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
 export const DAYS_NEEDED = 7;
 export const WITHIN_DAYS = 14;
-/** Fewer days before point zero are no reference. */
+/** Fewer days are no reference. */
 const FEWEST_BEFORE = 3;
-const FIRST_TEN = 10;
+export const FIRST_TEN = 10;
 
 /** `past10`: not among the first ten, and the results ended before it could be told how far behind. */
 export type Place = Range | "past10";
@@ -55,12 +55,21 @@ export function beforeZero(read: Read[], zeroDay: string): Baseline | null {
   const days = read.filter(({ day }) => day < zeroDay && day >= addDays(zeroDay, -DAYS_NEEDED));
   return days.length < FEWEST_BEFORE ? null : baseline("zero", days);
 }
-/** The first seven readings. A change of the website after the first of them ends the collecting. Null: they are still collected. */
+/**
+ * The first seven readings. A change of the website ends the collecting; with too few readings before it for a reference, the
+ * collecting starts again after it. Null: they are still collected.
+ */
 export function firstReadings(read: Read[], changes: string[]): Baseline | null {
-  if (!read.length) return null;
-  const change = changes.filter((day) => day > read[0].day).sort()[0];
-  const days = read.slice(0, DAYS_NEEDED).filter(({ day }) => !change || day < change);
-  return days.length < DAYS_NEEDED && !change ? null : baseline("first", days);
+  const sorted = changes.toSorted();
+  let rest = read;
+  while (rest.length) {
+    const change = sorted.find((day) => day > rest[0].day);
+    const days = rest.slice(0, DAYS_NEEDED).filter(({ day }) => !change || day < change);
+    if (days.length === DAYS_NEEDED || (change && days.length >= FEWEST_BEFORE)) return baseline("first", days);
+    if (!change) return null;
+    rest = rest.filter(({ day }) => day >= change);
+  }
+  return null;
 }
 
 /** The best and the worst range that a place may be. */
@@ -94,15 +103,17 @@ type Counted = { value: Place | null; baseline: Baseline | null; verdict: Verdic
 /** How many phrases stand in the first ten, now and in the reference: only those that have both are counted, in both. */
 export function headlineOf(rows: Counted[], isMeasured: boolean) {
   const counted = rows.filter(({ value, baseline }) => value && (baseline || !isMeasured));
-  const lasting = (side: "up" | "down") => counted.filter(({ verdict }) => verdict?.state === "changed" && verdict.side === side).length;
+  const held = (state: "changed" | "moving", side: "up" | "down") => counted.filter(({ verdict }) => verdict?.state === state && verdict.side === side).length;
   return {
     hits: counted.filter(({ value }) => inFirstTen(value)).length,
     of: counted.length,
     few: rows.length - counted.length,
     /** `first`: how many of them have their own first readings for it. */
     before: isMeasured && counted.length ? { hits: counted.filter(({ baseline }) => inFirstTen(baseline!.place)).length, first: counted.filter(({ baseline }) => baseline!.kind === "first").length } : null,
-    up: lasting("up"),
-    down: lasting("down"),
+    up: held("changed", "up"),
+    down: held("changed", "down"),
+    /** On one side of the reference for seven values, and not yet in one range. */
+    wavering: { up: held("moving", "up"), down: held("moving", "down") },
   };
 }
 

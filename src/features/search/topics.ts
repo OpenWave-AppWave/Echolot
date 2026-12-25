@@ -3,15 +3,15 @@ import { pageOf } from "@/lib/own-address";
 import type { Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
 import { followedPhrase, phrase, providerCall, topic } from "@/platform/db/schema";
-import { readSerp, storedAnswer } from "@/platform/providers/dataforseo";
-import { StepError } from "@/platform/runs/steps";
+import { readSerp } from "@/platform/providers/dataforseo";
+import { FIRST_TEN } from "./history";
+import { stored } from "./results";
 
 // Which question of customers a followed phrase belongs to. The app joins one only to a topic that exists, by what the two
 // share, and only when it has none; a person can move it. No topic is opened here.
 
 /** How many addresses of the first ten two phrases have in common when they mean the same. */
 const SHARED = 3;
-const FIRST_TEN = 10;
 /** Older results may not be what Google answers now. */
 const RECENT_DAYS = 30;
 
@@ -30,14 +30,10 @@ async function newestResults(siteId: string, texts: string[]) {
 
 /** The addresses of the first ten in a stored answer. One that was dropped with age shares nothing. */
 async function firstTen(callId: string | undefined): Promise<Set<string>> {
-  if (!callId) return new Set();
-  try {
-    const { organic } = readSerp((await storedAnswer(callId)) as Parameters<typeof readSerp>[0]);
-    return new Set(organic.state === "present" ? organic.items.filter(({ rank_group: rank }) => rank <= FIRST_TEN).flatMap(({ url }) => pageOf(url) ?? []) : []);
-  } catch (error) {
-    if (error instanceof StepError) return new Set();
-    throw error;
-  }
+  const answer = await stored(callId ?? null);
+  if (!answer) return new Set();
+  const { organic } = readSerp(answer);
+  return new Set(organic.state === "present" ? organic.items.filter(({ rank_group: rank }) => rank <= FIRST_TEN).flatMap(({ url }) => pageOf(url) ?? []) : []);
 }
 
 /** The topic of each followed phrase that has none: of the phrases counted together with it, else of those Google answers alike. */

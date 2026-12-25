@@ -23,10 +23,12 @@ export const leftOut = ({ headline: { few, moved, later } }: Positions, { t }: W
 /** How many phrases of the list stand in the first ten, beside point zero. */
 export function Headline({ siteId, now, words: w }: { siteId: string; now: Positions; words: Words }) {
   const { t } = w;
-  const { hits, of, all, before, up, down, collected } = now.headline;
+  const { hits, of, all, before, up, down, wavering, collected } = now.headline;
   const said = [
     of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && t("positions.collected", { count: collected, of: DAYS_NEEDED }),
-    before && (up || down ? t("positions.headline.lasting", { up, down }) : t("positions.headline.noLasting")),
+    before && (up || down) && t("positions.headline.lasting", { up, down }),
+    before && (wavering.up || wavering.down) && t("positions.headline.wavering", wavering),
+    before && !(up || down || wavering.up || wavering.down) && t("positions.headline.noLasting"),
     ...leftOut(now, w),
   ].filter(Boolean).join(" ");
   return <Figure size="lg" label={t("metrics.phrases_first_ten.name")} value={of ? t("audit.of", { count: hits, all: of }) : null} note={<>{said} <FigureLink metric="phrases_first_ten" href={`/sites/${siteId}/google?figure=phrases_first_ten`} /></>} />;

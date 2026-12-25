@@ -33,7 +33,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
         items={[
           { key: "value", label: t("metrics.phrase_position.name"), value: <>{valueText(one, w)}<span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
           { key: "baseline", label: t("figure.reference"), value: one.baseline ? <>{baseline(one.baseline)}<span className="block text-xs text-muted-foreground">{day(one.baseline.from)} – {day(one.baseline.to)}</span></> : t("positions.reference.none"), wide: true },
-          { key: "page", label: t("positions.sheet.page"), value: one.last?.url ? page(one.last.url) : t("audit.noData"), wide: true },
+          { key: "page", label: t("positions.sheet.page"), value: one.last?.url ? page(one.last.url) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
           { key: "pack", label: t("positions.sheet.pack"), value: t(`positions.pack.${pack}`) },
           { key: "overview", label: t("positions.sheet.overview"), value: overview ? t(`positions.overview.${overview.by}.${overview.isShown ? "shown" : "none"}`, { when: format.dateTime(overview.at, { dateStyle: "medium", timeZone: zone }) }) : t("positions.overview.unknown") },
           ...(clicks ? (["impressions", "clicks"] as const).map((key) => ({ key, label: t(`metrics.phrase_${key}.name`), value: <>{countOf(one, clicks, key, w)}<span className="block text-xs text-muted-foreground">{t("positions.clicks.period", { from: day(clicks.from), to: day(clicks.to) })}</span></> })) : []),
@@ -78,7 +78,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
                 const found = one.days.find((read) => read.day === date);
                 return (
                   <TableRow key={date}>
-                    <TableHead scope="row" className="h-auto py-2 align-top font-normal text-foreground">{day(date)}</TableHead>
+                    <TableHead scope="row" className="h-auto py-2 align-top text-sm font-normal text-foreground">{day(date)}</TableHead>
                     <TableCell className="py-2 align-top whitespace-normal">{!found ? t("positions.sheet.unread") : found.problem ? t("positions.sheet.failed", { reason: reasonText(t, found.problem) }) : reading(found)}</TableCell>
                     <TableCell className="py-2 align-top">{t(counted.has(date) ? "positions.sheet.yes" : "positions.sheet.no")}</TableCell>
                   </TableRow>

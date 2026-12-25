@@ -151,6 +151,8 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await page.keyboard.press("Enter");
   await page.getByPlaceholder("Search").fill("odkamieniać");
   await page.keyboard.press("Enter");
+  // The list that closes gives the focus back first.
+  await expect(sheet.getByRole("combobox", { name: "Question the phrase belongs to" })).toBeFocused();
   await sheet.getByRole("button", { name: "Assign" }).focus();
   await page.keyboard.press("Enter");
   await expect(toast(page, "The phrase is assigned to the question.")).toBeVisible();

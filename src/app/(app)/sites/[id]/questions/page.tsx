@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { z } from "zod";
 import { Questions } from "@/features/questions";
 import { QuestionMap, startAuditAction } from "@/features/score-report";
 import { topicPlaces } from "@/features/search";
@@ -8,6 +10,7 @@ import { SitePage } from "../site-page";
 export default async function QuestionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
+  if (!z.uuid().safeParse(id).success) notFound();
   const google = await topicPlaces(id);
   return (
     <>

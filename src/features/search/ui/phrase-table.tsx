@@ -34,8 +34,8 @@ export function PhraseTable({ siteId, phrases, clicks, href, figureHref, words: 
       <TableHeader>
         <TableRow>
           <TableHead scope="col" className="w-1/2">{t("positions.phrase")}</TableHead>
-          <TableHead scope="col" className="w-1/2 whitespace-normal">{t("metrics.phrase_position.name")}<span className="block font-normal"><FigureLink metric="phrase_position" href={figureHref("phrase_position")} /></span></TableHead>
-          {counts.map((key) => <TableHead key={key} scope="col" className="hidden min-w-32 text-right whitespace-normal @3xl:table-cell">{t(`metrics.phrase_${key}.name`)}<span className="block font-normal"><FigureLink metric={`phrase_${key}`} href={figureHref(`phrase_${key}`)} /></span></TableHead>)}
+          <TableHead scope="col" className="h-auto w-1/2 py-2 whitespace-normal">{t("metrics.phrase_position.name")}<span className="block font-normal"><FigureLink metric="phrase_position" href={figureHref("phrase_position")} /></span></TableHead>
+          {counts.map((key) => <TableHead key={key} scope="col" className="hidden h-auto min-w-32 py-2 text-right whitespace-normal @3xl:table-cell">{t(`metrics.phrase_${key}.name`)}<span className="block font-normal"><FigureLink metric={`phrase_${key}`} href={figureHref(`phrase_${key}`)} /></span></TableHead>)}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -54,7 +54,7 @@ export function PhraseTable({ siteId, phrases, clicks, href, figureHref, words: 
                 <Change phrase={one} words={w} />
                 {one.baseline && <span>{baseline(one.baseline)}</span>}
                 {one.last && <span>{lastText(one, w)}</span>}
-                {one.last?.url && <span className="[overflow-wrap:anywhere]">{one.last.url}</span>}
+                {one.last?.url && <span className="[overflow-wrap:anywhere]">{one.last.url.replace(/^https?:\/\//, "")}</span>}
                 {one.last?.inPack && <span>{t("positions.inPack")}</span>}
                 {one.gap && <span>{gapText(one, w)}</span>}
                 {one.rivals && <span>{t("positions.rivals.short")}</span>}
