@@ -31,7 +31,11 @@ You can set a daily limit of spending in your account at DataForSEO.
 
 1. Create an account, add credit and open [API Keys](https://openrouter.ai/settings/keys).
 2. Create a key with a spending limit and copy it. It is shown once.
-3. In Echolot paste it, keep the proposed model for reading or choose another, and press "Check and save".
+3. In Echolot paste it and press "Check and save".
+4. Under "Check of the reading model" keep the proposed model or choose another and press "Check the model". It reads 33
+   invented answers, about 40 paid requests, and the page shows how often it agrees with a person.
+5. When it may read answers, press "Change" at OpenRouter, choose it for reading and press "Check and save". A model for
+   writing needs no check.
 
 ## 3. Google
 

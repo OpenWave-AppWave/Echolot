@@ -32,12 +32,13 @@ const ADVISED = ["key_limit", "guardrail_budget", "workspace_budget", "no_credit
 const dataforseoNeeds = ({ from, paused }: dataforseo.Connection) => from === null || paused?.code === REFUSED.dataforseo;
 const openrouterNeeds = ({ from, reading, paused }: openrouter.Connection) => from === null || reading === null || IN_FORM.includes(paused?.code ?? "");
 
-/** The tools of the instance with their state and cost. Everybody sees it; only an admin changes anything. */
-export async function ToolsSettings({ admin }: { admin: boolean }) {
+/** The tools of the instance with their state and cost. Everybody sees it; only an admin changes anything. `modelCheck`: whether a model may be chosen for reading, which another feature finds out. */
+export async function ToolsSettings({ admin, modelCheck }: { admin: boolean; modelCheck: ReactNode }) {
   return (
     <>
       <Dataforseo admin={admin} />
       <Openrouter admin={admin} />
+      {modelCheck}
       <ReadingLimit admin={admin} />
       <Google admin={admin} />
       <ToolCosts tool="dataforseo" costs={dataforseo.monthCosts} />
@@ -47,12 +48,13 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
 }
 
 /** The first screen of a new instance: the same rows, and a way past them. */
-export async function ConnectTools() {
+export async function ConnectTools({ modelCheck }: { modelCheck: ReactNode }) {
   const [t, data, model, google] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection()), withoutQueryValues(googleConnection())]);
   return (
     <>
       <Dataforseo admin />
       <Openrouter admin />
+      {modelCheck}
       <Google admin />
       {data.from || model.from || google.account.from || google.client.from ? (
         // The next step is the tool that still needs something; without one it is the app.
@@ -271,7 +273,8 @@ async function Openrouter({ admin }: { admin: boolean }) {
             removable={state.stored?.key === true}
             attention={openrouterNeeds(state)}
             from={state.from}
-            reading={state.reading?.id ?? openrouter.DEFAULT_MODEL}
+            reading={state.reading?.id ?? null}
+            proposed={openrouter.DEFAULT_MODEL}
             writing={state.writing?.id ?? null}
             options={options}
           />

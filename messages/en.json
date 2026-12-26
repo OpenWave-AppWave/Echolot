@@ -227,7 +227,9 @@
       "indexnow_key_refused": "IndexNow did not find the key in the file",
       "indexnow_urls_refused": "IndexNow says that the addresses do not belong to this website or do not match the key",
       "indexnow_not_valid": "IndexNow did not understand the message",
-      "readings_off": "the daily reading is switched off"
+      "readings_off": "the daily reading is switched off",
+      "model_not_checked": "check this model first",
+      "model_below_threshold": "it agreed on less than 90% in the check"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -944,7 +946,9 @@
     "copilot_row": "Line {detail} cannot be read or contradicts another one. Nothing was imported. Export the file from Bing again.",
     "copilot_elsewhere": "Line {detail} names a page of another website. Nothing was imported. Choose the right website in Bing and export the file again.",
     "copilot_dates": "The dates can be read in two ways: day first or month first. Nothing was imported. Export a period with a day after the 12th.",
-    "copilot_period": "Give the first and the last day of the period. The last one may not be later than today."
+    "copilot_period": "Give the first and the last day of the period. The last one may not be later than today.",
+    "check_under_way": "A check is already running.",
+    "check_not_started": "The check did not start: the key is missing or the model is not on the list. Reload the page."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1491,8 +1495,9 @@
         "no_credits": "Top up the account at OpenRouter.",
         "access_refused": "<link>Check the permissions of the key at OpenRouter</link> or enter another key.",
         "no_private_provider": "Choose another model or resume later.",
-        "model_changed": "Save the model again or choose another."
-      }
+        "model_changed": "Check the model again and save it, or choose another."
+      },
+      "keyFirst": "Save the key first. Then check and choose a model."
     },
     "readingLimit": {
       "title": "Highest cost of the language model in one run",
@@ -1527,6 +1532,29 @@
       "fromServer": "The client is set on the server.",
       "unreadable": "The stored client cannot be read. Save it again.",
       "removeBody": "The client is removed from the app. Sites connected with its button lose the access."
+    }
+  },
+  "modelCheck": {
+    "title": "Check of the reading model",
+    "help": "The model reads 33 invented answers and we compare it with what a person read. A reading model can be saved once it agrees on at least 90% of recommendations and facts.",
+    "model": "Model",
+    "start": "Check the model",
+    "question": "Check {model}?",
+    "confirm": "The check is paid: about 40 requests to OpenRouter.",
+    "running": "Checking since {when}. You can close the page.",
+    "passed": "The model may read answers.",
+    "failed": "Too little agreement: it cannot be saved for reading.",
+    "unfinished": "The check did not finish: {reason}.",
+    "notChecked": "The saved model was not checked with the current instructions.",
+    "agreed": "{agreed} of {of} ({share})",
+    "agreedOfNeeded": "{agreed} of {of} ({share}), at least {needed} is needed",
+    "prompt": "Version of the instructions",
+    "ended": "Checked",
+    "jobs": {
+      "recommended": "Who is recommended",
+      "facts": "Facts about the firm",
+      "firm": "Whether it speaks of the firm",
+      "refusal": "Refusals"
     }
   },
   "addSite": {

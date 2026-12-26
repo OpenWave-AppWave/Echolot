@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { PRICE_OWNERS, STATEMENT_TYPES, TREATMENTS, VERDICTS } from "@/platform/db/answer-kinds";
+import { PRICE_OWNERS, READING_PROMPT, STATEMENT_TYPES, TREATMENTS, VERDICTS } from "@/platform/db/answer-kinds";
 import type { Question } from "@/platform/providers/openrouter";
 
 /** A part of the measurement: a change of the instructions or the shape needs a new number. Answers read under an older one keep their reading. */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = READING_PROMPT;
 
 const OFFERED = {
   refused: z.boolean().describe("The assistant refuses to answer"),

@@ -26,7 +26,12 @@ import { judge, parseResult, type Verdict } from "./verdict";
  */
 export type Question<T> = { job: Job; promptVersion: number; schema: z.ZodType<T>; instructions: string; shared?: string; input: string };
 /** Who asks. A step names itself and its unit, so that after a restart it gets the answer it paid for. */
-export type Asker = { siteId: string | null; signal?: AbortSignal } & ({ runStepId: string; unit: string } | { runStepId?: undefined; unit?: undefined });
+export type Asker = { signal?: AbortSignal } & (
+  | { siteId: string | null; runStepId: string; unit: string; trying?: undefined }
+  | { siteId: string | null; runStepId?: undefined; unit?: undefined; trying?: undefined }
+  /** `trying`: a model that is only being checked. What it is told pauses and holds nobody else. */
+  | { siteId: null; runStepId?: undefined; unit?: undefined; trying: Model }
+);
 /** `result` is what the model proposed, in the demanded shape. Its text is as little to be trusted as the page it read. */
 export type Reading<T> = { callId: string; rawResponseId: string | null; result: T; model: string; modelReturned: string; promptVersion: number; answeredAt: Date; reused: boolean };
 type Call = typeof modelCall.$inferSelect;
@@ -65,17 +70,23 @@ function standing(calls: Call[], askKey: string): { answered: Call } | { attempt
 }
 
 /** The key and the model of a job. Nothing is asked without them or while the provider is paused. */
-async function openDoor(job: keyof typeof JOBS) {
+async function openDoor(job: keyof typeof JOBS, trying?: Model) {
   const { key, reading, writing } = await current();
-  if (!key) return stopProvider(PROVIDER, "not_connected");
-  const model = JOBS[job].model === "writing" ? (writing ?? reading) : reading;
+  if (!key) {
+    if (trying) throw troubled("final", "not_connected");
+    return stopProvider(PROVIDER, "not_connected");
+  }
+  const model = trying ?? (JOBS[job].model === "writing" ? (writing ?? reading) : reading);
   if (!model) return stopProvider(PROVIDER, "model_not_chosen");
-  const paused = (await pausedProviders()).find(({ provider, code }) => provider === PROVIDER && !CAUSES.includes(code));
-  if (paused) throw troubled("provider", paused.code);
+  const passing = trying ? [...CAUSES, ...ABOUT_SAVED_MODEL] : CAUSES;
+  const paused = (await pausedProviders()).find(({ provider, code }) => provider === PROVIDER && !passing.includes(code));
+  if (paused) throw troubled(trying ? "final" : "provider", paused.code);
   return { key, model };
 }
 /** Reasons that a saved setting takes away by itself. */
 const CAUSES = ["not_connected", "model_not_chosen"];
+/** Pauses that end with another model, so they must not stand in the way of checking one. */
+const ABOUT_SAVED_MODEL = ["no_private_provider", "model_changed"];
 
 /**
  * Asks the model of the job and gives a checked result or a StepError. A passing trouble is repeated here, so no `retry`
@@ -90,17 +101,19 @@ export async function ask<T>(question: Question<T>, asker: Asker): Promise<Readi
   const unit = asker.runStepId !== undefined ? { runStepId: asker.runStepId, unit: asker.unit } : null;
   let calls = unit ? await callsOf(unit) : [];
   let patience = PATIENCE_MS;
+  let told: { at: Date; code: string } | null = null;
   for (;;) {
     asker.signal?.throwIfAborted();
     const next = standing(calls, askKey);
     if ("answered" in next) return stored(next.answered, schema);
-    const { key, model } = await openDoor(job);
-    const held = await heldUntil();
+    const { key, model } = await openDoor(job, asker.trying);
+    const held = asker.trying ? told : await heldUntil();
+    told = null;
     if (held) {
       const wait = held.at.getTime() - Date.now();
       if (wait > patience) throw troubled("later", held.code);
       patience -= Math.max(wait, 0);
-      await pause(wait, undefined, { signal: asker.signal });
+      await pause(Math.max(wait, 0), undefined, { signal: asker.signal });
       continue;
     }
     const of = unit ? await runOf(unit.runStepId) : undefined;
@@ -128,11 +141,15 @@ export async function ask<T>(question: Question<T>, asker: Asker): Promise<Readi
       continue;
     }
     if (!reserved) throw troubled("later", "in_queue");
-    const { call, verdict, result } = await sendCall(reserved, { key, model, request: requestWith(of?.mark ?? reserved.id), schema });
+    const { call, verdict, result, waitMs } = await sendCall(reserved, { key, model, request: requestWith(of?.mark ?? reserved.id), schema, holds: !asker.trying });
     if (call.askKey === null) throw troubled("final", "site_gone");
     // Only what is stored as an answer is given: another process may have ended the request meanwhile.
     if (result && call.state === "done") return { ...about(call), result: result.result, reused: false };
-    if (verdict.next === "pause") await pauseFor(verdict.code!);
+    if (verdict.next === "pause") {
+      if (asker.trying) throw troubled("final", verdict.code!);
+      await pauseFor(verdict.code!);
+    }
+    if (waitMs !== null) told = { at: new Date(Date.now() + waitMs), code: verdict.code! };
     calls = unit ? await callsOf(unit) : [...calls, call];
   }
 }
@@ -183,18 +200,17 @@ const reserve = (values: typeof modelCall.$inferInsert, money?: Money) =>
     }),
   );
 
-type Sent<T> = { key: string; model: Model; request: ReturnType<typeof buildRequest>; schema: z.ZodType<T> };
+type Sent<T> = { key: string; model: Model; request: ReturnType<typeof buildRequest>; schema: z.ZodType<T>; /** Whether what it is told to wait for holds everybody. */ holds: boolean };
 
 /** Sends one stored request and stores how it ended. The worker's stop does not cut it off: it is already paid. */
-async function sendCall<T>(reserved: Call, { key, model, request, schema }: Sent<T>): Promise<{ call: Call; verdict: Verdict; result: { result: T } | null }> {
+async function sendCall<T>(reserved: Call, { key, model, request, schema, holds }: Sent<T>): Promise<{ call: Call; verdict: Verdict; result: { result: T } | null; waitMs: number | null }> {
   const startedAt = Date.now();
   let verdict: Verdict;
   let raw: { packed: Buffer; bytes: number } | undefined;
   let result: { result: T } | null = null;
   let statusCode: number | null = null;
-  const isCheck = reserved.job === "check";
   try {
-    const received = await postQuestion(key, request, isCheck ? CHECK_MS : undefined);
+    const received = await postQuestion(key, request, reserved.job === "check" ? CHECK_MS : undefined);
     statusCode = received.httpStatus;
     verdict = judge(received, model, request.max_tokens);
     if (verdict.evidence) raw = received;
@@ -207,10 +223,9 @@ async function sendCall<T>(reserved: Call, { key, model, request, schema }: Sent
     verdict = !error.sent ? { state: "released", code: "not_sent", next: "wait" } : error.code === "no_answer" ? { state: "unknown", code: "outcome_unknown", next: "end" } : { state: "failed", code: error.code, next: "end" };
   }
   // Without a time from the provider: longer after every try, with a random part, so that not everybody comes back at once.
-  // What a key or a model that is only being tried is told holds nobody else.
-  const waitMs = verdict.next === "wait" && !isCheck ? Math.min(Math.max(verdict.retryAfterMs ?? 1000 * 2 ** Math.min(reserved.attempt, 5) * (0.5 + Math.random()), 1000), LONGEST_RETRY_MS) : null;
-  const call = await settle(reserved.id, { state: verdict.state, code: verdict.code, statusCode, retryAt: waitMs === null ? null : new Date(Date.now() + waitMs), durationMs: Date.now() - startedAt }, verdict, raw);
-  return { call, verdict, result };
+  const waitMs = verdict.next === "wait" ? Math.min(Math.max(verdict.retryAfterMs ?? 1000 * 2 ** Math.min(reserved.attempt, 5) * (0.5 + Math.random()), 1000), LONGEST_RETRY_MS) : null;
+  const call = await settle(reserved.id, { state: verdict.state, code: verdict.code, statusCode, retryAt: waitMs === null || !holds ? null : new Date(Date.now() + waitMs), durationMs: Date.now() - startedAt }, verdict, raw);
+  return { call, verdict, result, waitMs };
 }
 
 type Ending = Partial<Pick<Call, "state" | "code" | "statusCode" | "retryAt" | "durationMs">>;
@@ -239,7 +254,7 @@ const READY = z.object({ ok: z.literal(true) });
 export async function checkModel(key: string, model: Model): Promise<ModelCheck> {
   const reserved = (await reserve({ job: "check", promptVersion: 1, modelAsked: model.id, siteId: null, attempt: 1, askKey: randomUUID() })) as Call;
   const request = buildRequest({ job: "check", model, schema: strictSchema(READY), instructions: "Set `ok` to true when the data is the word ready.", input: "ready", mark: reserved.id, moreRoom: false });
-  const { verdict } = await sendCall(reserved, { key, model, request, schema: READY });
+  const { verdict } = await sendCall(reserved, { key, model, request, schema: READY, holds: false });
   return verdict.state === "done" ? { ok: true } : { ok: false, code: verdict.code! };
 }
 

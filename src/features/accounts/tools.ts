@@ -6,7 +6,7 @@ import { allow } from "@/platform/net/rate-limit";
 import { checkLogin, currentLogin, keepBalance, type LoginCheck, resume, saveLogin } from "@/platform/providers/dataforseo";
 import { resumeProvider } from "@/platform/providers/errors";
 import { checkOauthClient, checkServiceAccount, googleConnection, type OauthClient, parseKeyFile, saveOauthClient, saveServiceAccount } from "@/platform/providers/google";
-import { checkKey, checkModel, current, type KeyCheck, listModels, type Model, saveConnection } from "@/platform/providers/openrouter";
+import { checkKey, checkModel, current, type KeyCheck, latestCheck, listModels, type Model, saveConnection } from "@/platform/providers/openrouter";
 
 /** Whether an admin is still to be shown the tools: none was ever connected here and nobody skipped the screen. */
 export async function toolsWait() {
@@ -62,9 +62,12 @@ const ABOUT_MODEL = ["no_private_provider", "model_changed", "wrong_shape", "mod
 
 /**
  * `key` left out: the one in use stays, and so no password is asked. The free check of the key comes first, then one tiny
- * paid question to each model; only what passed is stored. `writing` null: the same model as for reading.
+ * paid question to each model; only what passed is stored. A model that is new for reading must have been compared with a
+ * person first, which takes a key: so `reading` null saves the key alone and leaves the models as they are. `writing` null:
+ * the same model as for reading.
  */
-export async function saveOpenrouter(input: { key?: string; reading: string; writing: string | null }, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
+export async function saveOpenrouter(input: { key?: string; reading: string | null; writing: string | null }, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
+  if (input.reading === null) return input.key && input.writing === null ? saveKey(input.key, by, ownPassword) : refused("model_not_chosen");
   const [now, listed] = await Promise.all([current(), listModels({ now: true })]);
   const key = input.key ?? now.key;
   if (!key) return refused("not_connected");
@@ -78,12 +81,27 @@ export async function saveOpenrouter(input: { key?: string; reading: string; wri
   if (!reading || writing === undefined) return listed ? refused("model_unavailable", reading ? input.writing! : input.reading) : refused("models_unreadable");
   const checked = await checkKey(key, 15_000);
   if (!checked.ok) return refused(checked.code);
+  // What is saved already goes on working, also when it was saved before there were checks.
+  if (now.reading?.id !== reading.id || now.reading.canonical !== reading.canonical) {
+    const check = await latestCheck(reading);
+    if (!check) return refused("model_not_checked", reading.id);
+    if (!check.enough) return refused("model_below_threshold", reading.id);
+  }
   for (const model of writing ? [reading, writing] : [reading]) {
     const tried = await checkModel(key, model);
     if (!tried.ok) return refused(tried.code, ABOUT_MODEL.includes(tried.code) ? model.id : undefined);
   }
   return adminChange(by, { password: input.key ? ownPassword : null }, async (step) => {
     await saveConnection(step, { key: input.key, reading, writing });
+    return { ok: true };
+  });
+}
+
+async function saveKey(key: string, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
+  const [checked, { reading, writing }] = await Promise.all([checkKey(key, 15_000), current()]);
+  if (!checked.ok) return refused(checked.code);
+  return adminChange(by, { password: ownPassword }, async (step) => {
+    await saveConnection(step, { key, reading, writing });
     return { ok: true };
   });
 }

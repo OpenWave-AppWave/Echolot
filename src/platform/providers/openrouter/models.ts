@@ -9,7 +9,7 @@ export type Tariff = { above: number; in: number; out: number; cacheWrite: numbe
 export type ListedModel = Model & { name: string; priceIn: number; priceOut: number; tariffs: Tariff[] };
 
 /** Proposed when nothing is saved, as long as it is on the list. */
-export const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
+export const DEFAULT_MODEL = "anthropic/claude-haiku-5.5";
 const NEEDED = ["structured_outputs", "response_format", "max_tokens"];
 const FRESH_MS = 60 * 60_000;
 /** After a failed reading nobody asks again for this long, however often a page is opened. */

@@ -1,15 +1,21 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { chooseModel } from "./invented";
 
 // The fake provider of compose.dev.yaml, with the login its source gives (src/test/dataforseo/server.ts).
 const FAKE = "http://127.0.0.1:3009";
 const LOGIN = { login: "tests@example.com", password: "invented-password-1" };
 const control = (behaviour: object) => fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify(behaviour) });
-const forget = () => sql("delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter', 'tools_skipped'); delete from provider_error where provider in ('dataforseo', 'openrouter')");
+const forget = () => sql("delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter', 'tools_skipped'); delete from provider_error where provider in ('dataforseo', 'openrouter'); delete from model_check");
 // The fake OpenRouter at the same address (src/test/openrouter/server.ts).
 const KEY = "invented-key-1";
 const controlModels = (behaviour: object) => fetch(`${FAKE}/openrouter/control`, { method: "POST", body: JSON.stringify(behaviour) });
+const HAIKU = ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-5.5-20261201"] as const;
+/** A check that has ended, without its paid questions. */
+const checked = ([id, canonical]: readonly [string, string], enough = true) =>
+  sql(`insert into model_check (model, canonical, prompt_version, state, enough, result, cost, ended_at) values ('${id}', '${canonical}', 2, 'done', ${enough}, '${JSON.stringify({ scores: [["recommended", 32, 33], ["facts", enough ? 15 : 12, 16], ["firm", 33, 33], ["refusal", 33, 33]].map(([job, agreed, of]) => ({ job, agreed, of, enough: enough || job !== "facts" })), differences: [] })}', 0.0123, now())`);
+const check = (page: Page) => page.getByRole("region", { name: "Check of the reading model" });
 const model = (page: Page) => page.getByRole("region", { name: "OpenRouter", exact: true });
 const card = (page: Page) => page.getByRole("region", { name: "DataForSEO", exact: true });
 
@@ -133,14 +139,15 @@ async function connectModel(page: Page, own: string, key = KEY) {
   await model(page).getByRole("button", { name: "Check and save" }).click();
 }
 
-test("@screen:connect [K.1] the model: a refused key stores nothing, a good one is saved by keyboard, a model is changed without the key", async ({ page }) => {
+test("@screen:connect [K.1] the model: a refused key stores nothing, a good one is saved by keyboard, then a model that was checked, without the key", async ({ page }) => {
   const admin = createMember("reader-admin");
   await signIn(page, admin);
   await expect(page).toHaveURL(/\/connect$/);
   await expect(model(page).getByText(/^Not connected\. Without it/)).toBeVisible();
   await expect(model(page).getByRole("link", { name: "API Keys at OpenRouter" })).toHaveAttribute("href", "https://openrouter.ai/settings/keys");
-  // The model is already proposed, with its price in the list.
-  await expect(model(page).getByLabel("Model for reading")).toHaveText("Anthropic: Claude Sonnet 5.6");
+  await expect(model(page).getByText("Save the key first. Then check and choose a model.")).toBeVisible();
+  await expect(model(page).getByLabel("Model for reading")).toHaveCount(0);
+  await expect(check(page)).toHaveCount(0);
   await connectModel(page, admin.password, "invented-wrong");
   await expect(model(page).getByRole("alert")).toHaveText("Not saved: the provider refused the key.");
   expect(sql("select count(*) from app_setting where name = 'openrouter'")).toBe("0");
@@ -151,11 +158,23 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await page.keyboard.press("Enter");
   await expect(toast(page, "Saved. The connection works")).toBeVisible();
   await expect(model(page).getByRole("button", { name: "Change: OpenRouter" })).toBeFocused();
-  await expect(model(page).getByText("Works.", { exact: true })).toBeVisible();
   await expect(model(page).getByText("$12.50")).toBeVisible();
-  await expect(model(page).getByText("Anthropic: Claude Sonnet 5.6. Per million tokens, up to $2.00 for reading and $10.00 for writing.")).toBeVisible();
   expect(await page.content()).not.toContain(KEY);
   await expect(page.getByRole("link", { name: "Go to the app" })).toBeVisible();
+
+  // The model is already proposed, and it is saved only once it was checked.
+  await expect(check(page).getByLabel("Model")).toHaveText("Anthropic: Claude Haiku 5.5");
+  await model(page).getByRole("button", { name: "Change: OpenRouter" }).click();
+  await expect(model(page).getByLabel("Model for reading")).toHaveText("Anthropic: Claude Haiku 5.5");
+  await model(page).getByRole("button", { name: "Check and save" }).click();
+  await expect(model(page).getByRole("alert")).toContainText("check this model first");
+  checked(HAIKU);
+  await model(page).getByRole("button", { name: "Check and save" }).click();
+  await expect(toast(page, "Saved. The connection works")).toBeVisible();
+  await expect(model(page).getByText("Works.", { exact: true })).toBeVisible();
+  await expect(model(page).getByText("Anthropic: Claude Haiku 5.5. Per million tokens, up to $0.10 for reading and $0.50 for writing.")).toBeVisible();
+  await expect(check(page).getByText("The model may read answers.")).toBeVisible();
+  await expect(check(page).getByText("32 of 33 (96%), at least 90% is needed")).toBeVisible();
 
   await model(page).getByRole("button", { name: "Change: OpenRouter" }).click();
   await expect(model(page).getByLabel("Your Echolot password")).toHaveCount(0);
@@ -168,7 +187,7 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await expect(model(page).getByText(/^Example: Reader Small\. Per million tokens/)).toBeVisible();
 
   await page.goto("/settings/tools");
-  // Three tiny questions so far: one on the first saving, two on the second. A page view pays nothing.
+  // Three tiny questions so far: none for the key, one on the first saving of a model, two on the second. A page view pays nothing.
   expect((await (await fetch(`${FAKE}/openrouter/log`)).json() as { asked: unknown[] }).asked).toHaveLength(3);
   await expect(page.getByRole("region", { name: "Cost of OpenRouter" }).getByRole("row", { name: /^No site or a removed site/ })).toBeVisible();
   await model(page).getByRole("button", { name: "Disconnect: OpenRouter" }).click();
@@ -178,11 +197,38 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await expect(model(page).getByLabel("API key")).toBeVisible();
 });
 
+test("[L.3] an admin starts the check of a model after a question about its cost, sees since when it runs and then its result; a member only reads it", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const admin = createMember("checker");
+  await signIn(page, admin, { path: "/settings/tools" });
+  await connectModel(page, admin.password);
+  await expect(check(page).getByLabel("Model")).toHaveText("Anthropic: Claude Haiku 5.5");
+  await controlModels({ always: { slowMs: 700 } });
+  await check(page).getByRole("button", { name: "Check the model" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("about 40 requests");
+  await dialog.getByRole("button", { name: "Check the model" }).press("Enter");
+  await expect(check(page).getByText(/^Checking since /)).toBeVisible();
+  await expect(check(page).getByRole("button")).toHaveCount(0);
+  // The fake reads other things than a person does.
+  await expect(check(page).getByText("Too little agreement: it cannot be saved for reading.")).toBeVisible({ timeout: 60_000 });
+  await expect(check(page).getByRole("button", { name: "Check the model" })).toBeVisible();
+  await model(page).getByRole("button", { name: "Change: OpenRouter" }).click();
+  await model(page).getByRole("button", { name: "Check and save" }).click();
+  await expect(model(page).getByRole("alert")).toContainText("it agreed on less than 90% in the check");
+
+  const reader = await newUserPage(browser);
+  await signIn(reader, createMember("check-reader", "member"), { path: "/settings/tools" });
+  await expect(check(reader).getByText("Too little agreement: it cannot be saved for reading.")).toBeVisible();
+  await expect(check(reader).getByRole("button")).toHaveCount(0);
+});
+
 test("[S.3] a used-up limit of the key: the page says what to do, and resuming asks first; a key without a limit gets advice", async ({ page }) => {
   const admin = createMember("limit");
   await signIn(page, admin);
   await connectModel(page, admin.password);
   await expect(toast(page, "Saved. The connection works")).toBeVisible();
+  chooseModel(...HAIKU);
   await controlModels({ left: 0 });
   sql("insert into provider_error (provider, code, at, paused_at) values ('openrouter', 'key_limit', now(), now())");
   await page.goto("/settings/tools");
@@ -246,7 +292,14 @@ for (const locale of ["en-GB", "pl-PL"])
       await page.locator("#openrouter-own").fill(admin.password);
       await page.locator("#openrouter-own").press("Enter");
       await expect(page.locator("#openrouter-key")).toHaveCount(0);
+      await look("only-key");
+      chooseModel(...HAIKU);
+      checked(HAIKU);
       await look("works");
+      checked(HAIKU, false);
+      sql("insert into model_check (model, canonical, prompt_version) values ('example/reader-small', 'example/reader-small', 2)");
+      await look("checking");
+      sql("update model_check set state = 'failed', code = 'interrupted', ended_at = now() where state = 'running'");
       // Everything the model can say at once: no limit, one model that leaves, one that is gone.
       await controlModels({ left: null });
       const chosen = (reading: string | null, writing: string | null) => sql(`update app_setting set value = jsonb_set(jsonb_set(value::jsonb, '{reading}', '${reading ? JSON.stringify({ id: reading, canonical: reading, reasoning: false, expires: null }) : "null"}'), '{writing}', '${writing ? JSON.stringify({ id: writing, canonical: writing, reasoning: false, expires: null }) : "null"}')::text where name = 'openrouter'`);

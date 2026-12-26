@@ -123,8 +123,11 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - A first place is a figure only from 30 answers, 3 that cite the website and 2 assistants. Below that the raw counts stand
   with the reason. "How it is counted" next to a figure opens its meaning, unit, date and the stored rows behind it.
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
-- Before a model reads real answers, `model check` compares it with a person on 33 invented ones. It checks the full reading with
-  the whole register. The short reading of an answer without the firm and the second question about a long register are not checked.
+- A model can be saved for reading only after it was compared with a person on 33 invented answers and agreed on at least 90%
+  of recommendations and of facts. The answers are read the way a measurement reads them, with the short reading of an answer
+  without the firm and the second question about a long register. The newest check counts, for the instructions of today and
+  the dated name of the model. A model that was saved before stays, and Settings, Tools says that it was not checked. The check
+  covers reading answers only, not reading websites, cards of pages or topics.
 
 ## Whether search engines hold the website
 

@@ -15,7 +15,7 @@ From an empty instance to a colleague who is signed in.
    source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
    encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
    that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
-   form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
+   form at a provider that keeps nothing; before one is saved for reading, "Check the model" compares it with a person on invented answers (about 40 paid requests), and saving asks it a tiny question. You can skip this and do it later in Settings, Tools; only measurements that need
    the tool wait for it. [Connect the tools](connect-tools.md) goes through each of them step by step, Google too.
 5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
@@ -35,7 +35,7 @@ From an empty instance to a colleague who is signed in.
    trial gives a score and proposes no tasks. The tab "Answers" shows what came back, word for word.
    The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
-   say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
+   say which mentions are of another firm. The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
    shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what

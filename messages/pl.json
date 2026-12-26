@@ -227,7 +227,9 @@
       "indexnow_key_refused": "IndexNow nie znalazł klucza w pliku",
       "indexnow_urls_refused": "IndexNow twierdzi, że adresy nie należą do tej strony albo nie pasują do klucza",
       "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia",
-      "readings_off": "codzienny odczyt jest wyłączony"
+      "readings_off": "codzienny odczyt jest wyłączony",
+      "model_not_checked": "najpierw sprawdź ten model",
+      "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -944,7 +946,9 @@
     "copilot_row": "Wiersza {detail} nie da się odczytać albo jest on sprzeczny z innym wierszem. Nic nie zaimportowano. Wyeksportuj plik z Bing jeszcze raz.",
     "copilot_elsewhere": "Wiersz {detail} zawiera adres z innej strony. Nic nie zaimportowano. Wybierz w Bing właściwą stronę i wyeksportuj plik ponownie.",
     "copilot_dates": "Te daty można odczytać na dwa sposoby: najpierw dzień albo najpierw miesiąc. Nic nie zaimportowano. Wyeksportuj okres, w którym jest dzień po dwunastym.",
-    "copilot_period": "Podaj pierwszy i ostatni dzień okresu. Ostatni nie może być późniejszy niż dzisiaj."
+    "copilot_period": "Podaj pierwszy i ostatni dzień okresu. Ostatni nie może być późniejszy niż dzisiaj.",
+    "check_under_way": "Sprawdzenie już trwa.",
+    "check_not_started": "Sprawdzenie nie ruszyło: brakuje klucza albo modelu nie ma na liście. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1491,8 +1495,9 @@
         "no_credits": "Doładuj konto w OpenRouter.",
         "access_refused": "<link>Sprawdź uprawnienia klucza w OpenRouter</link> albo podaj inny klucz.",
         "no_private_provider": "Wybierz inny model albo wznów później.",
-        "model_changed": "Zapisz model jeszcze raz albo wybierz inny."
-      }
+        "model_changed": "Sprawdź model jeszcze raz i zapisz go albo wybierz inny."
+      },
+      "keyFirst": "Najpierw zapisz klucz. Potem sprawdzisz i wybierzesz model."
     },
     "readingLimit": {
       "title": "Najwyższy koszt modelu językowego w jednym przebiegu",
@@ -1527,6 +1532,29 @@
       "fromServer": "Klient jest ustawiony na serwerze.",
       "unreadable": "Zapisanego klienta nie da się odczytać. Zapisz go jeszcze raz.",
       "removeBody": "Klient zniknie z aplikacji. Strony połączone jego przyciskiem stracą dostęp."
+    }
+  },
+  "modelCheck": {
+    "title": "Sprawdzenie modelu do czytania",
+    "help": "Model czyta 33 wymyślone odpowiedzi, a my porównujemy wynik z tym, co przeczytał człowiek. Model do czytania zapiszesz, gdy zgodność poleceń i faktów wynosi co najmniej 90%.",
+    "model": "Model",
+    "start": "Sprawdź model",
+    "question": "Sprawdzić {model}?",
+    "confirm": "Sprawdzenie jest płatne: około 40 zapytań do OpenRouter.",
+    "running": "Sprawdzanie trwa od {when}. Możesz zamknąć stronę.",
+    "passed": "Model może czytać odpowiedzi.",
+    "failed": "Za mała zgodność: tego modelu nie zapiszesz do czytania.",
+    "unfinished": "Sprawdzenie nie dobiegło końca: {reason}.",
+    "notChecked": "Zapisany model nie był sprawdzony z obecną instrukcją.",
+    "agreed": "{agreed} z {of} ({share})",
+    "agreedOfNeeded": "{agreed} z {of} ({share}), potrzeba co najmniej {needed}",
+    "prompt": "Wersja instrukcji",
+    "ended": "Sprawdzono",
+    "jobs": {
+      "recommended": "Kto jest polecany",
+      "facts": "Fakty o firmie",
+      "firm": "Czy mowa o firmie",
+      "refusal": "Odmowy"
     }
   },
   "addSite": {

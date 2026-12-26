@@ -20,7 +20,7 @@ const oneLine = z.string().trim().min(1).max(254).regex(/^[^\p{Cc}]+$/u);
 // The login goes before a colon in the header.
 const loginInput = z.object({ login: oneLine.regex(/^[^:]+$/), password: oneLine });
 const keyInput = z.string().trim().max(254).regex(/^[\x21-\x7e]+$/);
-const modelInput = z.object({ reading: z.string().min(1).max(200), writing: z.string().min(1).max(200).nullable() });
+const modelInput = z.object({ reading: z.string().min(1).max(200).nullable(), writing: z.string().min(1).max(200).nullable() });
 const mayCheck = (userId: string) => allow(`key-check:${userId}`, 10, 15 * 60_000);
 
 export async function saveDataforseoAction(input: { login: string; password: string }, password: string) {
@@ -33,8 +33,8 @@ export async function saveDataforseoAction(input: { login: string; password: str
   return result;
 }
 
-/** `key` empty: only the models change. */
-export async function saveOpenrouterAction(input: { key: string; reading: string; writing: string | null }, password: string) {
+/** `key` empty: only the models change. `reading` null: only the key does. */
+export async function saveOpenrouterAction(input: { key: string; reading: string | null; writing: string | null }, password: string) {
   const session = await requireAdmin();
   if (!mayCheck(session.user.id)) return { ok: false, error: "rate_limited" } as const;
   const models = modelInput.safeParse(input);

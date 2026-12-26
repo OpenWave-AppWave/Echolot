@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { CHEAP, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
-import { forgetModels, listModels, tariffsOf } from "./models";
+import { DEFAULT_MODEL, forgetModels, listModels, tariffsOf } from "./models";
 
 const fake = await startFakeModels();
 vi.stubEnv("OPENROUTER_TEST_URL", fake.url);
@@ -21,6 +21,16 @@ it("[L.1] offers only models with a strict schema, no retention, a name of their
   expect(models?.[2].expires).toBe("2027-01-31");
   // Its second place has too little room for the longest answer, but a short question may go there.
   expect(models?.[3]).toMatchObject({ priceIn: 0.3, priceOut: 1.2 });
+});
+
+it("[L.1] the proposed model is offered only while both lists have it", async () => {
+  const offered = async () => (await listModels({ now: true }))!.some(({ id }) => id === DEFAULT_MODEL);
+  expect(DEFAULT_MODEL).toBe(CHEAP.id);
+  expect(await offered()).toBe(true);
+  for (const missing of ["models", "endpoints"] as const) {
+    fake.control({ without: { list: missing, model: CHEAP.id } });
+    expect([missing, await offered()]).toEqual([missing, false]);
+  }
 });
 
 it("reads the lists once an hour, at once for a decision, and rests a minute after a failure", async () => {
