@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
@@ -48,7 +48,9 @@ export async function planRun(tx: Pick<Tx, "insert">, siteId: string, kind: RunK
 
 /** Starts every planned run whose time has come, each once: its row goes in the transaction that starts it. */
 export async function startDuePlans(boss: PgBoss, now = new Date()) {
-  for (const due of await db.select().from(runPlan).where(lte(runPlan.startsAt, now))) {
+  // The paid reading of a paused site waits: its row stays, so one run follows when readings are on again.
+  const paused = db.select({ id: site.id }).from(site).where(isNotNull(site.autoPausedAt));
+  for (const due of await db.select().from(runPlan).where(and(lte(runPlan.startsAt, now), or(ne(runPlan.kind, "positions"), notInArray(runPlan.siteId, paused))))) {
     if (!(await boss.getQueue(queueOf(due.kind)))) continue;
     try {
       await db.transaction(async (tx) => {

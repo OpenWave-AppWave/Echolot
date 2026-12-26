@@ -221,7 +221,8 @@
       "indexnow_key_pending": "IndexNow jeszcze sprawdza klucz",
       "indexnow_key_refused": "IndexNow nie znalazł klucza w pliku",
       "indexnow_urls_refused": "IndexNow twierdzi, że adresy nie należą do tej strony albo nie pasują do klucza",
-      "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia"
+      "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia",
+      "readings_off": "codzienny odczyt jest wyłączony"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -4766,7 +4767,7 @@
     "country": "cały kraj",
     "inPack": "Firma jest w wynikach z mapą.",
     "notYet": "Jeszcze nieodczytane.",
-    "collected": "Zbieramy: {count, number} z {of, number} dni.",
+    "collected": "Dni z odczytem w ostatnich dwóch tygodniach: {count, number} z potrzebnych {of, number}.",
     "gap": "{when}: brak odczytu, {reason}.",
     "gapDepth": "{when}: brak odczytu, {reason}. Odczytane miejsca: {depth, number}.",
     "stopAsk": "Przestać śledzić frazę „{phrase}”?",
@@ -4807,7 +4808,8 @@
       "noneHere": "Nic tu nie ma.",
       "count": "Wybrane: {count, number}. Możesz dodać najwyżej {left, number}.",
       "yes": "Śledź wybrane frazy",
-      "done": "Zapisane. Pierwszy odczyt zaraz się zacznie."
+      "done": "Zapisane. Pierwszy odczyt zaraz się zacznie.",
+      "donePaused": "Zapisane. Automatyczne odczyty są wyłączone, więc na razie nic nie zostanie odczytane."
     },
     "add": {
       "title": "Dodaj frazę",
@@ -4970,6 +4972,14 @@
       "before": "Frazy w Mapach Google: punkt odniesienia",
       "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
       "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
+    },
+    "paused": "Automatyczne codzienne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich w ustawieniach strony.",
+    "readings": {
+      "title": "Codzienny odczyt fraz",
+      "about": "Raz dziennie aplikacja sprawdza śledzone frazy w Google i Mapach. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",
+      "label": "Czytaj śledzone frazy codziennie",
+      "on": "Włączony.",
+      "off": "Wyłączony."
     }
   },
   "rate": {

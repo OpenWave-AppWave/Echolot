@@ -26,7 +26,7 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
   const opened = phrases.find(({ id }) => id === phrase);
   const read = readToday(now, w);
   return (
-    <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.maps.title")}</span>} description={t("positions.maps.about")} data-testid="maps">
+    <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.maps.title")}</span>} description={now.pausedSince ? undefined : t("positions.maps.about")} data-testid="maps">
       <div className="grid grid-cols-1 min-w-0 gap-8">
         <div className="max-w-2xl" data-testid="maps-headline"><MapsHeadline siteId={siteId} now={now} isUnlisted={isUnlisted} words={w} /></div>
         <LeftFirstTen siteId={siteId} now={now} surface="maps" words={w} />

@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, or, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, notInArray, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
@@ -48,7 +48,7 @@ async function historyOf(siteId: string, surface: Surface) {
  * said, never as a place. Null in Maps for a firm that serves no place.
  */
 export async function positionsOf(siteId: string, surface: Surface = "google") {
-  const [history, found] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE)))]);
+  const [history, found, [{ pausedAt } = { pausedAt: null }]] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE))), db.select({ pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId))]);
   if (!history) return null;
   const { zero, changeDays, zone } = history;
   const today = dayIn(new Date(), zone);
@@ -76,6 +76,8 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
   const counted = phrases.filter(({ core, isMoved }) => core && !isMoved);
   return {
     today, zone, zero, changeDays, phrases,
+    /** The day since which nothing is read by itself. */
+    pausedSince: pausedAt && dayIn(pausedAt, zone),
     headline: {
       ...headlineOf(counted, !!zero, HIT[surface]),
       all: counted.length,
@@ -103,7 +105,7 @@ export async function beforeOf(siteId: string, at: Date, surface: Surface = "goo
 
 /** The last reading of Maps passed over the firm, because nothing told which listing is its own. */
 export async function hasNoListing(siteId: string) {
-  const [last] = await db.select({ code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "positions"), eq(runStep.key, READ_MAPS), isNotNull(runStep.finishedAt), or(isNull(runStep.errorCode), ne(runStep.errorCode, "already_read")))).orderBy(desc(run.createdAt)).limit(1);
+  const [last] = await db.select({ code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), eq(run.kind, "positions"), eq(runStep.key, READ_MAPS), isNotNull(runStep.finishedAt), or(isNull(runStep.errorCode), notInArray(runStep.errorCode, ["already_read", "readings_off"])))).orderBy(desc(run.createdAt)).limit(1);
   return last?.code === NO_LISTING;
 }
 
