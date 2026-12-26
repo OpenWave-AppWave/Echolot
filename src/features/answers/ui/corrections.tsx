@@ -8,7 +8,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { focusContent, settle } from "@/lib/settle";
+import { focusContent, focusIfLost, settle } from "@/lib/settle";
 import type { Result } from "@/platform/auth/access";
 import { SOURCE_TYPES, type SourceType, type Verdict, VERDICTS } from "@/platform/db/answer-kinds";
 import { Confirm } from "@/platform/shell/confirm";
@@ -47,7 +47,8 @@ type Statement = { answerId: string; key: string };
 type Choice = Verdict | "market" | "other_firm" | "proposed";
 /**
  * A decided row changes its buttons and may move to the end of the list. The keyboard goes on from the row that stands in its
- * place now, once the page shows what was stored; also when this row is not on the page any more.
+ * place now, once the page shows what was stored; also when this row is not on the page any more. When its whole list is gone,
+ * as with a Sheet of one statement that is no longer about the firm, it goes on from the page.
  */
 function usePlace(pending: boolean) {
   const inside = useRef<HTMLDivElement>(null);
@@ -55,7 +56,8 @@ function usePlace(pending: boolean) {
   const goOn = () => {
     const { list, at } = place.current ?? {};
     place.current = null;
-    if (list) (list.children[Math.min(at!, list.children.length - 1)] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    if (list && !list.isConnected) focusIfLost();
+    else if (list) (list.children[Math.min(at!, list.children.length - 1)] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (!pending) goOn();
@@ -70,11 +72,11 @@ function usePlace(pending: boolean) {
 }
 
 /** The word of a person about a statement: they agree with what is proposed, or say what it is instead. */
-export function Decide({ siteId, statements, about, verdict, isPrice, decided, moves = false }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean; /** The list puts what is decided last, so the change has to be said. */ moves?: boolean }) {
+export function Decide({ siteId, statements, about, verdict, isPrice, decided }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
   const { inside, keep } = usePlace(pending);
-  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), moves ? t("decided") : null, keep);
+  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), null, keep);
   const choices: Choice[] = [...VERDICTS, ...(isPrice ? (["market", "other_firm"] as const) : [])];
   return (
     <div ref={inside} className="flex flex-wrap items-center gap-2">
@@ -115,7 +117,7 @@ export function DomainType({ siteId, host, type, corrected }: { siteId: string; 
   const { pending, send } = useCorrection();
   return (
     <div className="w-48">
-      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => also(typeDomainAction(siteId, host, value), corrected, siteId), t("decided"))} />
+      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => also(typeDomainAction(siteId, host, value), corrected, siteId), null)} />
     </div>
   );
 }

@@ -328,7 +328,7 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     await item(page, "What AI says").press("Enter");
     const views = page.getByRole("main").getByRole("navigation", { name: "What AI says" }).getByRole("link");
     await expect(views).toHaveText(["Whom they recommend", "What they say about the firm", "Whom they cite"]);
-    for (const [i, [path, shown]] of [["/ai/said", "claims"], ["/ai/cited", "domains"], ["/ai", "figures"]].entries()) {
+    for (const [i, [path, shown]] of [["/ai/said", "claims"], ["/ai/cited", "domains"], ["/ai", "totals"]].entries()) {
       const view = views.nth((i + 1) % 3);
       await view.press("Enter");
       await expect(page).toHaveURL(new RegExp(`${root}${path}$`));
@@ -343,14 +343,22 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     const claims = page.getByTestId("claims").getByRole("listitem");
     await expect(claims).toHaveCount(25);
     await page.evaluate(() => void Object.assign(window, { stayed: true }));
-    await claims.first().getByRole("button", { name: /^Agree: / }).press("Enter");
-    await expect(toast(page, "Saved")).toBeVisible();
+    await claims.first().getByRole("link", { name: /^Settle: / }).press("Enter");
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: /^Agree: / }).press("Enter");
+    await expect(sheet).toContainText("Decided by");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
     await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says 26 wrong statements to judge");
     await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
     await expect(page).toHaveURL(/\/ai\/said\?claims=2$/);
+    await expect(claims).toHaveCount(1);
+    // The one that was judged left this tab and stands at the end of all of them.
+    await page.getByRole("navigation", { name: "Verdict on the statements" }).getByRole("link", { name: /^All/ }).click();
+    await expect(page).toHaveURL(/\/ai\/said\?verdict=all$/);
+    await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
     await expect(claims).toHaveCount(2);
-    // The one that was judged went to the end.
-    await expect(claims.last()).toContainText("Decided by");
+    await expect(claims.last().getByRole("link", { name: /^Change verdict: / })).toBeVisible();
     expect(await page.evaluate(() => "stayed" in window)).toBe(true);
   } finally {
     remove(prefix);
@@ -488,7 +496,8 @@ test("the counts of the menu follow what a person does, without loading the page
     await expect(item(page, "Facts")).toHaveAccessibleName("Facts 1 contradictory fact");
     await expect(notKnown).toHaveCount(0);
     await mark();
-    await page.getByRole("button", { name: "No longer true: +48 600 100 200" }).click();
+    await page.getByTestId("contradictions").getByRole("link").first().press("Enter");
+    await page.getByRole("dialog").getByRole("button", { name: "No longer true: +48 600 100 200" }).click();
     await expect(toast(page, "The fact went to the history")).toBeVisible();
     await expect(page.getByTestId("contradictions")).toHaveCount(0);
     await expect(item(page, "Facts")).toHaveAccessibleName("Facts");

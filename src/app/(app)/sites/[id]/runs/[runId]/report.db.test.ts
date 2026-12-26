@@ -42,13 +42,13 @@ const section = async (id: string, runId: string, name: string) => plain((await 
 
 const LONG = `Example naprawia ekspresy za 199 zł, ${"żółta jaźń i gęś, ".repeat(40)}koniec`;
 const STAGES = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: stage === 3 ? 1 : 2, verdict: "partial", decided: stage === 5 ? [{ code: "process_shown", state: "wrong", routes: [], details: { proposed: "process" }, rawId: null }] : [], missing: stage === 3 ? ["title"] : [], unread: [] }));
-type Given = { kind?: RunKind; status?: RunStatus; isScored?: boolean; isAnswered?: boolean; quote?: string };
-/** A point zero with one buying question, answered three times by one assistant and never by another. */
-async function measured({ kind = "point_zero", status = "done", isScored = true, isAnswered = true, quote = "Example naprawia ekspresy za 199 zł" }: Given = {}) {
+type Given = { kind?: RunKind; status?: RunStatus; isScored?: boolean; isAnswered?: boolean; quote?: string; basket?: "buying" | "brand" };
+/** A point zero with one question, a buying one unless said otherwise, answered three times by one assistant and never by another. */
+async function measured({ kind = "point_zero", status = "done", isScored = true, isAnswered = true, quote = "Example naprawia ekspresy za 199 zł", basket = "buying" }: Given = {}) {
   const by = await newMember();
   const { id } = await newSite("example.com", { brand: "Example", city: "Kraków", services: ["Naprawa"], confirmedAt: new Date(), confirmedBy: by });
   const [set] = await db.insert(questionSet).values({ siteId: id, version: 1 }).returning();
-  const [one] = await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket: "buying" }).returning();
+  const [one] = await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket }).returning();
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
   await db.insert(firm).values({ siteId: id, name: "Rywal", host: "rywal.example", reason: "seen" });
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind, status, questionSetId: set.id }).returning();
@@ -87,7 +87,7 @@ describe("[W8c] the report of point zero", () => {
     expect(order[0]).toBeGreaterThan(0);
     // Who is recommended instead never names the firm itself, and a platform without an answer has no data, not a zero.
     expect(text).toContain("Who else is recommended");
-    expect(text).toMatch(/ChatGPT 1 of 3 Rywal: 3 of 3 Gemini no data missing: 3 no data/);
+    expect(text).toMatch(/ChatGPT recommends: 1 of 3 Rywal: 3 of 3 Gemini no data missing: 3 no data/);
   });
 
   it("quotes a wrong statement beside its verdict, and cuts a very long one at a word", async () => {
@@ -160,9 +160,14 @@ describe("[W8c] the report of point zero", () => {
     const { id, runId } = await measured();
     await db.update(answerReading).set({ recommended: [{ name: "Example", quote: "Example" }] }).where(eq(answerReading.treatment, "described"));
     await db.update(answerReading).set({ recommended: [] }).where(eq(answerReading.treatment, "not_named"));
-    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT 1 of 3 nobody else Gemini/);
+    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT recommends: 1 of 3 nobody else Gemini/);
     await db.update(answerReading).set({ recommended: [] });
-    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT 1 of 3 nobody Gemini/);
+    expect(await section(id, runId, "report-answers")).toMatch(/ChatGPT recommends: 0 of 3 nobody Gemini/);
+    // A question about the firm counts who describes it, which is no recommendation.
+    await db.delete(site);
+    const brand = await measured({ basket: "brand" });
+    await db.update(answerReading).set({ recommended: [] });
+    expect(await section(brand.id, brand.runId, "report-answers")).toMatch(/ChatGPT describes: 1 of 3 nobody Gemini/);
   });
 
   it("counts the first sentence as the figures do, and leaves out nothing without saying so", async () => {

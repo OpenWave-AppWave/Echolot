@@ -16,14 +16,16 @@ export type AiProps = { params: Promise<{ id: string }>; searchParams: Promise<R
 export async function AiView({ view, params, searchParams }: AiProps & { view: View }) {
   const [{ id }, search, t] = await Promise.all([params, searchParams, getTranslations()]);
   if (!z.uuid().safeParse(id).success) notFound();
-  const nextStep = await nextStepOf(id);
   const measured = await withoutQueryValues(lastMeasured(id));
+  // Beside a conclusion the next step is a link; before a measurement it is all there is to do.
+  const nextStep = await nextStepOf(id, !!measured);
   const { collected: done, total } = collectedOf(measured?.platforms ?? []);
   return (
     <>
       <Header id={id} title="site.tabs.ai" actions={measured && <Link href={`/sites/${id}/ai/answers`} className={buttonVariants({ variant: "secondary" })}>{t("answers.link", { done, total })}</Link>} />
-      <Analysis id={id} view={view} search={search} nextStep={nextStep} corrected={judgeAgainAction} />
-      {view === "said" && <Names id={id} search={search} corrected={judgeAgainAction} />}
+      <Analysis id={id} view={view} search={search} nextStep={nextStep} corrected={judgeAgainAction}>
+        {view === "said" && <Names id={id} search={search} corrected={judgeAgainAction} />}
+      </Analysis>
     </>
   );
 }

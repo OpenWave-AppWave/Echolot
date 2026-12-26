@@ -79,7 +79,7 @@ export async function ReportAnswers({ data: { figures, measured, report: { chose
                       <TableRow key={platform}>
                         <TableHead scope="row" className="h-auto py-2 align-top font-normal whitespace-normal text-foreground">{t(`answers.platform.${platform}`)}</TableHead>
                         <TableCell className="h-auto py-2 align-top whitespace-normal">
-                          {fraction ?? t(cell.here.length ? "analysis.cell.noResult" : cell.missing ? "analysis.cell.noData" : "analysis.cell.noAnswer")}
+                          {fraction ? `${t(one.basket === "brand" ? "analysis.whom.describes" : "analysis.whom.hit")}: ${fraction}` : t(cell.here.length ? "analysis.cell.noResult" : cell.missing ? "analysis.cell.noData" : "analysis.cell.noAnswer")}
                           {notes.map((note) => <span key={note} className="block text-xs text-muted-foreground">{note}</span>)}
                         </TableCell>
                         <TableCell className="h-auto py-2 align-top whitespace-normal [overflow-wrap:anywhere]">{othersIn(cell.here, t)}</TableCell>

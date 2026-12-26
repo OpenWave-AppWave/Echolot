@@ -118,10 +118,12 @@ export type Analysis = NonNullable<Awaited<ReturnType<typeof analysisOf>>>;
 /** One field of the table: the answers of a platform to a question, with what is missing of what was to be asked. */
 export function cellOf(answers: AnswerNow[], measured: Measured, questionId: string, platform: AnswerNow["platform"]) {
   const here = answers.filter((one) => one.questionId === questionId && one.platform === platform);
-  const plain = here.filter(({ outcome }) => !["unread", "refused", "uncertain"].includes(outcome.standing));
+  // Said without a search on a platform that searches: it is noted beside the count, as no figure of the searched side counts it.
+  const isAside = ({ basis }: AnswerNow) => basis === "memory" && !platform.endsWith("_memory");
+  const plain = here.filter((one) => !isAside(one) && !["unread", "refused", "uncertain"].includes(one.outcome.standing));
   const missing = measured.platforms.find((one) => one.platform === platform)?.missing.filter(({ id }) => id === questionId).length ?? 0;
   const none = measured.platforms.find((one) => one.platform === platform)?.none.filter((id) => id === questionId).length ?? 0;
   const count = (standing: AnswerNow["outcome"]["standing"]) => here.filter(({ outcome }) => outcome.standing === standing).length;
-  const isHit = ({ basket, outcome }: AnswerNow) => (basket === "brand" ? outcome.described : outcome.standing === "ours");
-  return { here, hits: plain.filter(isHit).length, of: plain.length, missing, none, unread: count("unread"), refused: count("refused"), uncertain: count("uncertain"), memory: platform.endsWith("_memory") ? 0 : here.filter(({ basis }) => basis === "memory").length };
+  const isHit = ({ basket, outcome }: AnswerNow) => (basket === "brand" ? outcome.described : outcome.recommended);
+  return { here, hits: plain.filter(isHit).length, of: plain.length, missing, none, unread: count("unread"), refused: count("refused"), uncertain: count("uncertain"), memory: here.filter(isAside).length };
 }

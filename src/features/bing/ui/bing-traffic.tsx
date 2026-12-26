@@ -8,6 +8,7 @@ import { Panel } from "@/components/panel";
 import { type BingCopies, bingCopies, type BingPage, bingFeedsOf, bingPagesOf, bingState, OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { bingOf } from "../access";
@@ -77,17 +78,21 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
               {weekly("bing_clicks", data.clicks)}
               {weekly("bing_price_impressions", data.price)}
             </FigureRow>
-            <p className="max-w-2xl text-xs text-muted-foreground">{t("topOnly")}</p>
             {/* Bing may give pages and no query: a chart of nothing would read as zero. */}
             {data.weeks.length > 0 && (
               <div className="grid grid-cols-1 min-w-0 gap-2">
                 <h3 className="text-sm font-medium">{t("byWeek")}</h3>
                 <DayBars label={`${t("byWeek")}, ${day(data.weeks[0].day)} – ${day(data.last)}`} points={data.weeks.map((one) => ({ label: day(one.day), value: one.impressions }))} average={false} />
-                <p className="text-xs text-muted-foreground">{t("weekLabel")}{data.missing > 0 && ` ${t("missing", { count: data.missing })}`}</p>
+                {data.missing > 0 && <p className="text-xs text-muted-foreground">{t("missing", { count: data.missing })}</p>}
               </div>
             )}
             {table(t("queries"), t("query"), data.queries)}
             {table(t("pages"), t("pageColumn"), data.pages)}
+            <Explain>
+              <p>{t("topOnly")}</p>
+              {data.weeks.length > 0 && <p>{t("weekLabel")}</p>}
+              <p>{t("weekly")}</p>
+            </Explain>
           </>
         )}
         {visits && (
@@ -99,7 +104,8 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
         {(state === "connected" || hasPages) && (
           <section className="grid grid-cols-1 gap-3 text-sm" data-testid="bing-pages">
             <h3 className="font-medium">{t("page.title")}</h3>
-            <p className="max-w-2xl text-text-secondary">{t("page.about")}{state === "connected" && ` ${t("titles.about")}`}</p>
+            <Explain><p>{t("page.about")}</p></Explain>
+            {state === "connected" && <Explain label={t("titles.how")}><p>{t("titles.about")}</p></Explain>}
             {!pages.length ? (
               <p className="text-text-secondary">{t("page.none")}</p>
             ) : (

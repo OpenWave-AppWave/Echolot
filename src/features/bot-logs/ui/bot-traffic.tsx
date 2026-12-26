@@ -3,6 +3,7 @@ import { DayBars } from "@/components/day-bars";
 import { FigureRow, Figure } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { withoutQueryValues } from "@/platform/db/client";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { BOTS } from "../bots";
@@ -29,9 +30,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-6">
           <div className="grid max-w-2xl gap-2 text-sm text-text-secondary">
-            <p>{t("fresh", { when: day(data.logs.to), given: at(data.logs.receivedAt) })} {connect}</p>
-            <p>{t("lowerBound")}</p>
-            {data.month.sum("unanswered") > 0 && <p>{t("unanswered", { count: data.month.sum("unanswered") })}</p>}
+            <p>{t("span", { period: period(data.week) })} {connect}</p>
             {data.isDoubtful && <p className="text-warning">{t("doubtful")}</p>}
             {data.lists.stale.length > 0 && <p className="text-warning">{t("staleLists", { bots: format.list(data.lists.stale) })}</p>}
           </div>
@@ -40,8 +39,6 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
               <Figure key={name} label={nameOf(name)} value={<Value count={data.week.sum(name)} w={w} />} note={<>{noteOf(name, data, w)} {open(name)}</>} />
             ))}
           </FigureRow>
-          <p className="max-w-2xl text-xs text-muted-foreground">{t("week", { period: period(data.week) })} {t("lastDay")}{(data.missing.length > 0) && ` ${t("missing", { days: format.list(data.missing.map(period)) })}`}{(data.quiet.length > 0) && ` ${t("quiet", { days: format.list(data.quiet.map(period)) })}`}</p>
-          {data.charts.some(({ days }) => days.length > 0) && <p className="max-w-2xl text-xs text-muted-foreground">{t("chartDays")}</p>}
           {data.charts.map(({ group, days }) => days.length > 0 && (
             <div key={group} className="grid grid-cols-1 min-w-0 gap-2">
               <h3 className="text-sm font-medium">{t(`byDay.${group}`)}</h3>
@@ -67,13 +64,22 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
               ],
             }))}
           />
-          <p className="max-w-2xl text-xs text-muted-foreground">{t("botsNote")} {open("bot_requests")}</p>
+          <p className="text-xs">{open("bot_requests")}</p>
           <Rows
             label={t("other", { days: PERIOD_DAYS })} empty={t("noData")}
             head={[t("column.what"), t("column.requests")]}
             rows={OTHER_FIGURES.map((name) => ({ key: name, cells: [<>{nameOf(name)}<span className="block text-xs">{open(name)}</span></>, atLeast(data.month.sum(name))] }))}
           />
-          <p className="max-w-2xl text-xs text-muted-foreground">{t("otherNote")}{data.lists.readAt && ` ${t("lists", { when: at(data.lists.readAt) })}`}</p>
+          <Explain>
+            <p>{t("fresh", { when: day(data.logs.to), given: at(data.logs.receivedAt) })} {t("week", { period: period(data.week) })} {t("lastDay")}</p>
+            {data.missing.length > 0 && <p>{t("missing", { days: format.list(data.missing.map(period)) })}</p>}
+            {data.quiet.length > 0 && <p>{t("quiet", { days: format.list(data.quiet.map(period)) })}</p>}
+            {data.charts.some(({ days }) => days.length > 0) && <p>{t("chartDays")}</p>}
+            <p>{t("lowerBound")}{data.month.sum("unanswered") > 0 && ` ${t("unanswered", { count: data.month.sum("unanswered") })}`}</p>
+            {data.isDoubtful && <p>{t("doubtfulWhy")}</p>}
+            <p>{t("botsNote")}</p>
+            <p>{t("otherNote")}{data.lists.readAt && ` ${t("lists", { when: at(data.lists.readAt) })}`}</p>
+          </Explain>
         </div>
       )}
       {figure && <Sheet {...{ figure, data, back, w }} />}

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { withoutQueryValues } from "@/platform/db/client";
 import { PURPOSES, type Purpose } from "@/platform/db/schema";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink } from "@/platform/shell/figure-sheet";
 import { DAYS_NEEDED } from "../history";
 import type { PositionFigure } from "../metrics";
@@ -57,7 +58,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
     ...(view.topic ? [{ key: "topic", label: t("positions.topic.none"), rest: { ...view, topic: undefined } }] : []),
   ].map(({ key, label, rest }) => ({ key, label, removeLabel: label, removeHref: address(rest) }));
   return (
-    <Panel variant="plain" title={<span id="positions-list" tabIndex={-1}>{t("positions.title")}</span>} description={now.pausedSince ? undefined : t("positions.about")} data-testid="positions">
+    <Panel variant="plain" title={<span id="positions-list" tabIndex={-1}>{t("positions.title")}</span>} data-testid="positions">
       {!phrases.length ? (
         <EmptyState headingLevel={3} title={t("positions.empty")} description={now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.emptyHelp")} action={<ProposeButton siteId={siteId} primary />} />
       ) : (
@@ -69,8 +70,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
             <p className="text-sm" data-testid="phrases-read">
               {t("positions.readToday", { count: phrases.filter(({ last }) => last?.day === today).length, all: phrases.length })} <FigureLink metric="phrases_read" href={address({ ...view, figure: "phrases_read" })} />
             </p>
-            <p className="max-w-2xl text-sm text-text-secondary">{t("positions.single", { days: DAYS_NEEDED })}</p>
-            <SearchConsole siteId={siteId} clicks={clicks} words={w} />
+            {!clicks && <SearchConsole siteId={siteId} clicks={clicks} words={w} />}
             <FilterBar chips={chips} clearHref={address({})}>
               <LiveFilterForm className="grid gap-3 sm:grid-cols-3 sm:max-w-3xl">
                 {[
@@ -89,9 +89,15 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
           </div>
           <section className="grid grid-cols-1 max-w-2xl gap-3">
             <h3 className="text-sm font-medium">{t("positions.add.title")}</h3>
-            <p className="text-sm text-text-secondary">{t("positions.add.about")}</p>
             <AddPhrase siteId={siteId} list={list} />
           </section>
+          <Explain label={t("positions.how")}>
+            <p>{now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.about")}</p>
+            <p>{t("positions.single", { days: DAYS_NEEDED })}</p>
+            {now.course.length > 0 && <p>{t("positions.course.about")}</p>}
+            {clicks && <SearchConsole siteId={siteId} clicks={clicks} words={w} />}
+            <p>{t("positions.add.title")}: {t("positions.add.about")}</p>
+          </Explain>
         </div>
       )}
       {figure && <PhraseFigure metric={figure} now={now} clicks={clicks} back={address(view)} words={w} />}
@@ -103,7 +109,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
 /** Two sources stand side by side and are never one number: which days the clicks are of, or what they need. */
 function SearchConsole({ siteId, clicks, words: { t, day } }: { siteId: string; clicks: Clicks; words: Words }) {
   return (
-    <p className="max-w-2xl text-sm text-text-secondary" data-testid="phrase-clicks">
+    <p className="text-sm" data-testid="phrase-clicks">
       {clicks ? `${t("positions.clicks.about", { from: day(clicks.from), to: day(clicks.to) })} ${t(clicks.isShort ? "positions.clicks.short" : "positions.clicks.rare")}` : <>{t("positions.clicks.missing")} <Link href={`/sites/${siteId}/connect`} className="underline underline-offset-4">{t("traffic.connect")}</Link></>}
     </p>
   );

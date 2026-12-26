@@ -67,15 +67,25 @@ test("[F0.1] [W1.3] [C2] the register shows contradictions side by side, takes t
   await menu(page).getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("link", { name: /^See the facts/ }).click();
   await expect(page.getByTestId("contradictions")).toContainText(/Two prices: Naprawa ekspresu[^]*od 200 zł brutto[^]*od 250 zł brutto/);
-  await page.getByRole("button", { name: "The owner confirms: Jan Kowalski" }).click();
+  await page.getByRole("navigation", { name: "List of facts" }).getByRole("link", { name: /^All/ }).click();
+  const [person, sheet] = [page.getByRole("row").getByRole("link", { name: "Jan Kowalski", exact: true }), page.getByRole("dialog")];
+  await person.press("Enter");
+  await sheet.getByRole("button", { name: "The owner confirms: Jan Kowalski" }).click();
   await expect(toast(page, "The fact is confirmed")).toBeVisible();
-  await expect(page.getByRole("button", { name: "The owner confirms: Jan Kowalski" })).toHaveCount(0);
+  await expect(sheet).toBeHidden();
+  await person.press("Enter");
+  await expect(sheet.getByRole("button", { name: "No longer true: Jan Kowalski" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "The owner confirms: Jan Kowalski" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
 
+  await page.getByRole("link", { name: "Add a fact" }).press("Enter");
   await page.getByLabel("What it is about").fill("Wynajem");
   await page.getByLabel("Fact", { exact: true }).fill("50 zł za dzień");
   await page.getByLabel("Where it is written").fill("email");
   await page.getByRole("button", { name: "Add the fact" }).click();
   await expect(page.getByRole("row", { name: /Wynajem: 50 zł za dzień/ })).toContainText("Owner: email");
+  await page.getByRole("link", { name: "Questions to the owner" }).press("Enter");
   await page.getByRole("button", { name: "Copy the questions" }).click();
   await expect(toast(page, "Copied")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

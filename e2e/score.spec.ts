@@ -32,7 +32,7 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await page.goto(`/sites/${siteId}`);
   const sheet = page.getByRole("dialog");
   // The conclusion, the five stages and one button that leads on.
-  await expect(page.getByTestId("conclusion")).toContainText("Assistants recommend the firm in none of 6 buying answers.");
+  await expect(page.getByTestId("conclusion")).toContainText("Too few answers to say how often assistants recommend the firm.");
   await expect(page.getByTestId("site-result").getByRole("list", { name: "The five stages" })).toBeVisible();
   await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
   await expect(primary(page)).toHaveCount(0);
@@ -83,7 +83,7 @@ test("[U.4] without a competitor no screen, report or brief speaks of a share, a
   const [report, brief] = [`/sites/${siteId}/runs/${runId}`, `/api/sites/${siteId}/runs/${runId}/brief`];
   const stages = ["index", "candidate", "access", "understanding", "citation"].map((name, i) => [`/sites/${siteId}?stage=${i + 1}`, `${name}-stage`]);
   const SHARE = /Share of recommendations|Udział w poleceniach/;
-  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], ...stages, [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai/said`, "read"], [`/sites/${siteId}/ai/cited`, "read"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
+  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], ...stages, [`/sites/${siteId}/ai?open=figures`, "figures"], [`/sites/${siteId}/ai/said`, "read"], [`/sites/${siteId}/ai/cited`, "read"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
     await page.goto(address);
     await expect(page.getByTestId(shown)).toBeVisible();
     await expect(page.getByRole("main"), address).not.toContainText(SHARE);

@@ -4,12 +4,13 @@ import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { AddressSheet } from "@/platform/shell/address-sheet";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { DAYS_NEEDED, shortMaps, WITHIN_DAYS } from "../history";
 import type { MapsFigure } from "../metrics";
 import { aboveOnMap } from "../results";
 import { type Followed, hasNoListing, type Positions, positionsOf } from "../view";
-import { Course, LeftFirstTen, leftOut, MapsHeadline, referenceText } from "./headline";
+import { beside, Course, LeftFirstTen, MapsHeadline, referenceText } from "./headline";
 import { PhraseDays } from "./phrase-sheet";
 import { Change, gapText, lastText, spanText, valueText } from "./phrase-table";
 import { type Words, words } from "./words";
@@ -26,7 +27,7 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
   const opened = phrases.find(({ id }) => id === phrase);
   const read = readToday(now, w);
   return (
-    <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.maps.title")}</span>} description={now.pausedSince ? undefined : t("positions.maps.about")} data-testid="maps">
+    <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.maps.title")}</span>} data-testid="maps">
       <div className="grid grid-cols-1 min-w-0 gap-8">
         <div className="max-w-2xl" data-testid="maps-headline"><MapsHeadline siteId={siteId} now={now} isUnlisted={isUnlisted} words={w} /></div>
         <LeftFirstTen siteId={siteId} now={now} surface="maps" words={w} />
@@ -63,6 +64,12 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
             </TableBody>
           </Table>
         </div>
+        <Explain label={t("positions.how")}>
+          {isUnlisted && <p>{t("positions.maps.noListing")}</p>}
+          <p>{now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.maps.about")}</p>
+          <p>{t("positions.single", { days: DAYS_NEEDED })}</p>
+          {now.course.length > 0 && <p>{t("positions.course.about")}</p>}
+        </Explain>
       </div>
       {figure && <MapsRows metric={figure} now={now} read={read} back={here} words={w} />}
       {opened && !figure && <MapsSheet today={now.today} phrase={opened} back={here} words={w} />}
@@ -87,7 +94,7 @@ function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; n
   const newest = phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1);
   const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? (!one.last && t("positions.notYet"))), lastText(one, w)] : [valueOrNot(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
   return (
-    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={(isHeadline && leftOut(now, w).join(" ")) || undefined} measured={newest ? day(newest) : null}
+    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={isHeadline ? beside(now, w) : undefined} measured={newest ? day(newest) : null}
       reference={isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "maps_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
       <Table aria-label={t("figure.rows")}>
         <TableHeader>

@@ -11,33 +11,35 @@ import { normalized } from "@/lib/normalized";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { code } from "@/platform/db/question-kinds";
 import { siteLookalike } from "@/platform/db/schema";
+import { Closed } from "@/platform/shell/explain";
 import type { AnswerNow } from "../analysis/judged";
 import { siteNow } from "../reports";
-import { SAID, saidPath } from "./claims";
+import { holdsName, ROWS as AT_ONCE, SAID, saidPath } from "./claims";
 import { AddLookalike, type Corrected, DropLookalike, Rule } from "./corrections";
 import { analysisNow, isRead } from "./now";
 
 const AROUND = 90;
-const AT_ONCE = 25;
 /** First what nobody can place, then what was left out, then the hits. */
 const ORDER = ["uncertain", "collision", "absent", "ours", "unknown"] as const;
 
 /** Where the answers hold the firm's name: what was taken for the firm, what was not and why, and what it is not to be confused with. */
 export async function Names({ id, search, corrected }: { id: string; search: Record<string, string | string[] | undefined>; corrected: Corrected }) {
   if (!z.uuid().safeParse(id).success) notFound();
-  const { claims, show } = SAID.parse(search);
+  const { verdict, claims, show, names } = SAID.parse(search);
   const [t, site, data, lookalikes] = await Promise.all([getTranslations(), siteNow(id), analysisNow(id), withoutQueryValues(db.select().from(siteLookalike).where(eq(siteLookalike.siteId, id)).orderBy(asc(siteLookalike.kind), asc(siteLookalike.value)))]);
   if (!site) notFound();
   const language = site.language ?? "und";
-  const found = (data?.report.answers ?? []).filter(({ outcome, isUs }) => (outcome.matches.length > 0 || isUs !== null || outcome.standing === "collision") && ORDER.includes(outcome.standing as "ours")).sort((a, b) => ORDER.indexOf(a.outcome.standing as "ours") - ORDER.indexOf(b.outcome.standing as "ours"));
+  const found = (data?.report.answers ?? []).filter((one) => holdsName(one) && ORDER.includes(one.outcome.standing as "ours")).sort((a, b) => ORDER.indexOf(a.outcome.standing as "ours") - ORDER.indexOf(b.outcome.standing as "ours"));
+  // While nothing is read nobody knows whether the name is there.
+  const isKnown = found.length > 0 || (!!data && isRead(data));
   return (
-    <div className="grid w-full max-w-work min-w-0 gap-10 pt-4">
-      {/* While nothing is read nobody knows whether the name is there. */}
-      {(found.length > 0 || (data && isRead(data))) && (
-        <Panel variant="plain" title={t("analysis.found")} description={t("analysis.foundHelp")}>
-          {found.length === 0 ? (
-            <EmptyState compact headingLevel={3} title={t("analysis.foundEmpty")} description={t("analysis.foundEmptyHelp")} />
-          ) : (
+    <Closed id="names" title={t("analysis.claim.names")} count={isKnown ? found.length : undefined} open={!!names || search.show !== undefined}>
+      {isKnown &&
+        (found.length === 0 ? (
+          <EmptyState compact headingLevel={3} title={t("analysis.foundEmpty")} description={t("analysis.foundEmptyHelp")} />
+        ) : (
+          <div className="grid min-w-0 grid-cols-1">
+            <p className="text-xs text-muted-foreground">{t("analysis.foundHelp")}</p>
             <ul className="grid" data-testid="names">
               {found.slice(0, show * AT_ONCE).map((one) => (
                 <li key={one.id} data-row tabIndex={-1} className="grid gap-x-6 gap-y-3 border-b border-border py-3 text-sm @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -50,11 +52,10 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
                 </li>
               ))}
             </ul>
-          )}
-          {found.length > show * AT_ONCE && <Link href={saidPath(id, { claims, show: show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} mt-4`}>{t("answers.more")}</Link>}
-        </Panel>
-      )}
-      <Panel title={<span id="lookalikes" tabIndex={-1}>{t("analysis.lookalikes")}</span>} description={t("analysis.lookalikesHelp")}>
+            {found.length > show * AT_ONCE && <Link href={saidPath(id, { verdict, claims, show: show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} mt-4 justify-self-start`}>{t("answers.more")}</Link>}
+          </div>
+        ))}
+      <Panel headingLevel={3} title={<span id="lookalikes" tabIndex={-1}>{t("analysis.lookalikes")}</span>} description={t("analysis.lookalikesHelp")}>
         <div className="@container grid gap-6">
           {lookalikes.length > 0 && (
             <ul className="grid" data-testid="lookalikes">
@@ -69,7 +70,7 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
           <AddLookalike siteId={id} corrected={corrected} />
         </div>
       </Panel>
-    </div>
+    </Closed>
   );
 }
 
@@ -77,14 +78,22 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
 function Found({ answer: { text, position, platform, repetition, outcome }, language, t }: { answer: AnswerNow; language: string; t: Awaited<ReturnType<typeof getTranslations<never>>> }) {
   const whole = normalized(text);
   const why = [...new Set(outcome.matches.map((one) => one.why))];
+  const [first, ...rest] = outcome.matches;
+  const snippet = ({ at, words }: (typeof outcome.matches)[number]) => (
+    <p key={at} lang={language} className="[overflow-wrap:anywhere]">
+      {at > AROUND && "…"}{whole.slice(Math.max(0, at - AROUND), at)}<strong className="font-medium underline underline-offset-4">{words}</strong>{whole.slice(at + words.length, at + words.length + AROUND)}{at + words.length + AROUND < whole.length && "…"}
+    </p>
+  );
   return (
     <div className="grid min-w-0 content-start gap-1">
       <span className="text-xs text-muted-foreground">{[code(position), t(`answers.platform.${platform}`), t("analysis.answerNumber", { number: repetition })].join(", ")}</span>
-      {outcome.matches.slice(0, 3).map(({ at, words }) => (
-        <p key={at} lang={language} className="[overflow-wrap:anywhere]">
-          {at > AROUND && "…"}{whole.slice(Math.max(0, at - AROUND), at)}<strong className="font-medium underline underline-offset-4">{words}</strong>{whole.slice(at + words.length, at + words.length + AROUND)}{at + words.length + AROUND < whole.length && "…"}
-        </p>
-      ))}
+      {first && snippet(first)}
+      {rest.length > 0 && (
+        <details>
+          <summary className="w-fit cursor-pointer py-0.5 text-xs text-muted-foreground">{t("analysis.claim.snippets", { count: rest.length })}</summary>
+          <div className="grid gap-1 pt-1">{rest.map(snippet)}</div>
+        </details>
+      )}
       {why.map((one) => <p key={one} className="text-text-secondary">{t(one === "named" && outcome.standing === "uncertain" ? "analysis.nameOnly" : `analysis.why.${one}`)}</p>)}
     </div>
   );

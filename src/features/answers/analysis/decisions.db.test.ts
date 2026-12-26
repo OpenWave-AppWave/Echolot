@@ -164,6 +164,21 @@ it("[W5b] an answer that is not read or missing is told apart, and buying figure
   expect(cellOf(report.answers, measured, questions.brand, "chatgpt")).toMatchObject({ hits: 0, of: 1, unread: 0 });
 });
 
+it("[W5b] a field of a buying question counts recommendations, and the fields add up to the figure", async () => {
+  const { siteId, runId, questions } = await read("sum.example", [OURS, { ...OURS, repetition: 2, recommended: [] }, { ...OURS, repetition: 3, text: "Polecam Serwis Nowak.", treatment: "not_named", recommended: ["Serwis Nowak"], said: [] }]);
+  // Both recommend the firm, but the first was given without a search and does not count among those that searched.
+  for (const repetition of [1, 2]) {
+    const [{ id: answerId }] = await db.insert(answer).values({ siteId, runId, questionId: questions.buying, platform: "gemini", origin: "app", repetition, attempt: 1, state: "valid", basis: repetition === 1 ? "memory" : "searched", text: OURS.text, language: "pl", answeredAt: new Date() }).returning();
+    await db.insert(answerReading).values({ siteId, answerId, runId, model: "example/reader", promptVersion: 1, madeWith: "one", refused: false, treatment: "described", quote: null, recommended: [{ name: "Serwis Kowalski", quote: "Serwis Kowalski" }] });
+  }
+  const { report, measured } = (await analysisOf(siteId))!;
+  const [chatgpt, gemini] = (["chatgpt", "gemini"] as const).map((platform) => cellOf(report.answers, measured, questions.buying, platform));
+  expect(chatgpt).toMatchObject({ hits: 1, of: 3, memory: 0 });
+  expect(gemini).toMatchObject({ hits: 1, of: 1, memory: 1 });
+  expect(await figureOf(siteId, "answers_recommended")).toMatchObject({ fraction: { hits: chatgpt.hits + gemini.hits, of: chatgpt.of + gemini.of } });
+  expect(await figureOf(siteId, "buying_presence")).toMatchObject({ fraction: { hits: 3, of: 4 } });
+});
+
 it("[W5d] a domain shows how often it is a source and how often the firm is named there; a person types it", async () => {
   const { by, siteId } = await read("domains.example", [{ ...OURS, hosts: ["poradnik.example", "domains.example"] }, { text: "Polecam Serwis Nowak.", treatment: "not_named", recommended: ["Serwis Nowak"], repetition: 2, hosts: ["poradnik.example"] }]);
   const before = (await analysisOf(siteId))!.domains;

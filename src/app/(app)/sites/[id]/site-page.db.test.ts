@@ -110,6 +110,14 @@ it("[O.4] a first place from three answers is no headline: the raw counts stand 
   expect(text).toContain("Too few answers to give a place. It takes 30 answers, 3 that cite the website and 2 assistants. So far first in 3 of 3 answers. Answers that cite the website: 1. Assistants: 1.");
 });
 
+it("[U.11] a field of squares opens whom each of its answers recommends, with its words and the way to the stored answer", async () => {
+  const { id, questionId } = await measured();
+  const text = await words(await Analysis({ id, view: "recommended", search: { question: questionId, platform: "chatgpt" }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
+  const dialog = text.slice(text.indexOf(" | "));
+  for (const said of ["ChatGPT | recommends: 3 of 3", "answer 1, recommends: Example Polecam Example z Krakowa. Speaks of your firm", "answer 3, recommends: Example"]) expect(dialog, said).toContain(said);
+  expect(dialog.match(/The whole answer and its sources/g)).toHaveLength(3);
+});
+
 const analysis = async (id: string, figure?: string) => words(await Analysis({ id, view: figure === "domain_answers" ? "cited" : "recommended", search: { figure }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
 const opened = (text: string) => text.slice(text.indexOf(" | "));
 
@@ -174,13 +182,14 @@ it("[M.3] [U.4] without a competitor there is no share, and its address opens no
   expect(text).not.toMatch(/Counted from no data|recommendations of your firm/);
 });
 
-it("[M.2] the chart of sources says how many it leaves out, and opens the answers behind it", async () => {
+it("[M.2] the list of sources leaves none out, and opens the answers behind it", async () => {
   const { id, runId } = await measured();
   const [{ id: answerId }] = await db.select({ id: answer.id }).from(answer).where(eq(answer.runId, runId)).limit(1);
   await db.insert(answerSource).values(Array.from({ length: 13 }, (_, i) => ({ answerId, position: i + 2, url: `https://katalog${i}.example/`, host: `katalog${i}.example`, title: null, cited: true })));
   const text = await analysis(id, "domain_answers");
-  // 13 directories, the rival and the website itself; twelve fit.
-  expect(text).toContain("Cited websites that are not in the chart: 3.");
+  // 13 directories and the rival; the website itself stands in the sentence above them.
+  expect(text).toMatch(/Assistants cite your website in 1 of 3 buying answers\..* All 14 /);
+  for (let i = 0; i < 13; i++) expect(text.slice(0, text.indexOf(" | "))).toContain(`katalog${i}.example`);
   expect(opened(text)).toMatch(/Counted from answers: 3 .*katalog12\.example/);
   expect(opened(text)).toContain("example.com");
 });
