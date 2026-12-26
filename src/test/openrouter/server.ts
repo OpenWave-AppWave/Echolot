@@ -58,6 +58,12 @@ type Block = { text: string; cache_control?: object };
 const blocksOf = (content: string | Block[]): Block[] => (typeof content === "string" ? [{ text: content }] : content);
 const textOf = ({ content }: { content: string | Block[] }) => blocksOf(content).map(({ text }) => text).join("\n");
 
+/** The data of a question: the JSON between each pair of marks, put together. */
+function inputIn<T>(input: string): T {
+  const marked = [...input.matchAll(/<data-(\S+)>\n([^]*?)\n<\/data-\1>/g)].map(([, , text]) => text);
+  return Object.assign({}, ...(marked.length ? marked : [input]).map((text) => JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as object)) as T;
+}
+
 /** The smallest value of the demanded shape. */
 function sample(schema: Schema): unknown {
   if (schema.const !== undefined) return schema.const;
@@ -69,7 +75,7 @@ function sample(schema: Schema): unknown {
 
 /** Questions worded from the sources, among them what no source allows: the firm in a buying question, a price of its own, a source that is not there. */
 function wordQuestions(input: string) {
-  const { firm, city, services, competitors, sources } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as { firm: string; city: string | null; services: string[]; competitors: string[]; sources: { number: number; kind: string; text: string; service: string | null }[] };
+  const { firm, city, services, competitors, sources } = inputIn<{ firm: string; city: string | null; services: string[]; competitors: string[]; sources: { number: number; kind: string; text: string; service: string | null }[] }>(input);
   const of = (service: string | null, kinds: string[]) => (sources.find((one) => one.service === service && kinds.includes(one.kind)) ?? sources.at(-1)!).number;
   const place = city ? ` (${city})` : "";
   const people = sources.filter(({ kind }) => kind === "people_also_ask" || kind === "customer");
@@ -91,7 +97,7 @@ const OTHERS = ["Serwis Nowak", "Ekspres Plus", "Rival"];
 type Material = { our_firm?: { name: string }; register?: { number: number; type: string; value: string }[]; answer: string };
 /** Reads an invented answer: who is offered, how it treats the firm and what it says about it. Among it, a quote that is not there. A slim question knows no firm and no register, and asks for the amounts only. */
 function readAnswer(input: string, isSlim: boolean) {
-  const { our_firm, register = [], answer } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as Material;
+  const { our_firm, register = [], answer } = inputIn<Material>(input);
   const sentences = answer.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
   const names = our_firm ? [our_firm.name] : [];
   const about = sentences.find((one) => names.some((name) => one.includes(name)));
@@ -115,7 +121,6 @@ function readAnswer(input: string, isSlim: boolean) {
   };
 }
 
-const inputIn = <T>(input: string) => JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as T;
 const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).filter((one) => one.split(" ").length > 3);
 /** Points for an invented page with sentences that stand on it, but for one it made up. */
 function proposeCard(input: string) {

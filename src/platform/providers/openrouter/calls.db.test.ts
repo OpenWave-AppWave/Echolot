@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -8,6 +9,7 @@ import { FAKE_KEY, type FakeModels, MODEL, type Reply, SMALL, startFakeModels } 
 import { newSite } from "@/test/sites";
 import { ask, type Asker, checkModel, endDeadCalls, monthCosts, type Question, runCost } from "./calls";
 import { PROVIDER } from "./connection";
+import { strictSchema } from "./schema";
 
 // Waiting passes at once, and the clock of the app goes on by as much.
 const waits: number[] = [];
@@ -84,6 +86,34 @@ describe("a checked result", () => {
     ]);
     // The answer paid for before these tokens were kept is still the answer of its unit.
     expect(await ask(question, { ...by, unit: "old" })).toMatchObject({ result: { name: "invented" }, reused: true });
+  });
+
+  it("[L.1] the requests of a run begin the same behind the mark of that run, so the second one reads the cache; another run has its own mark", async () => {
+    const [by, other] = [await asker(), await asker()];
+    fake.control({ caches: true });
+    const long = { ...question, shared: "Serwis ekspresów. ".repeat(300) };
+    await ask({ ...long, input: "first" }, by);
+    await ask({ ...long, input: "second" }, { ...by, unit: "u2" });
+    await ask({ ...long, input: "first" }, other);
+    const [first, second, foreign] = await db.select().from(modelCall).where(sql`${modelCall.siteId} in (${by.siteId}, ${other.siteId})`).orderBy(modelCall.createdAt);
+    expect(first).toMatchObject({ tokensCached: 0, tokensCacheWrite: expect.any(Number) });
+    expect(first.tokensCacheWrite).toBeGreaterThan(512);
+    expect(second).toMatchObject({ tokensCached: first.tokensCacheWrite, tokensCacheWrite: 0 });
+    expect(foreign.tokensCached).toBe(0);
+    const [{ mark }] = await db.select({ mark: run.requestMark }).from(run).where(eq(run.id, by.runId));
+    expect(fake.asked.map((asked) => asked.session_id)).toEqual([by.runId, by.runId, other.runId]);
+    expect(fake.asked.map((asked) => JSON.stringify(asked.messages).includes(`<data-${mark}>`))).toEqual([true, true, false]);
+    expect(JSON.stringify(fake.asked[0].messages)).not.toContain(by.runId);
+  });
+
+  it("the shared part belongs to the question and to its length; one without it is known by the key stored before there was any", async () => {
+    const by = await asker();
+    await ask(question, by);
+    const { job, promptVersion, instructions, input } = question;
+    expect((await callsOf(by.siteId))[0].askKey).toBe(createHash("sha256").update(JSON.stringify([job, promptVersion, instructions, input, strictSchema(Profile)])).digest("base64url"));
+    expect(await fault(ask({ ...question, shared: "another firm" }, by))).toBe("final unit_reused");
+    expect(await fault(ask({ ...question, shared: "x".repeat(200_000) }, { ...by, unit: "u2" }))).toBe("unit input_too_long");
+    expect(fake.asked).toHaveLength(1);
   });
 
   it("[L.1] the job decides which model answers; writing is the reading one until somebody changes it", async () => {

@@ -108,7 +108,7 @@ export type ModelCallState = (typeof MODEL_CALL_STATES)[number];
 export const modelCall = pgTable(
   "model_call",
   {
-    /** Also the mark around the input in the request. */
+    /** Also the mark around the input in the request of a call without a run. */
     id: uuid("id").primaryKey().defaultRandom(),
     job: text("job").notNull(),
     promptVersion: integer("prompt_version").notNull(),
