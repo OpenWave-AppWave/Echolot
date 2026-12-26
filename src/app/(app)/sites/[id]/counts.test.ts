@@ -7,7 +7,7 @@ vi.mock("@/features/answers", () => ({ openWrong: () => read.ai() }));
 vi.mock("@/features/score-report", () => ({ openTasks: () => read.tasks() }));
 vi.mock("@/features/sites", () => ({ openDisagreements: () => read.facts(), connectionsLeft: () => read.connections() }));
 vi.mock("@/platform/db/inspections", () => ({ pagesOutOfIndex: () => read.traffic() }));
-vi.mock("@/platform/db/client", () => ({ withoutQueryValues: (work: Promise<unknown>) => work }));
+vi.mock("@/platform/db/client", () => ({ db: { $count: async () => 0 }, withoutQueryValues: (work: Promise<unknown>) => work }));
 const log = vi.spyOn(console, "error").mockImplementation(() => {});
 afterEach(() => void log.mockClear());
 
