@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.3](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.2...v0.21.3) (2026-12-26)
+
+
+### Bug fixes
+
+* a price said about the same figures is not out of date ([#68](https://github.com/OpenWave-AppWave/Echolot/issues/68)) ([5c0183b](https://github.com/OpenWave-AppWave/Echolot/commit/5c0183bb0d4252a2268aea0cb299dd29804677af))
+
 ## [0.21.2](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.1...v0.21.2) (2026-12-26)
 
 
