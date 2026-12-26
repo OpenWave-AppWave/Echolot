@@ -19,7 +19,7 @@ import type { Checked } from "../check";
 import { canLook, checkOf } from "../matters";
 import { type Cause, placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
-import { foundName, guideOf, markdownOf, titleOf, type Words } from "./guide-text";
+import { foundName, guideOf, markdownOf, type T, titleOf, type Words } from "./guide-text";
 import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
 
 const taskNow = async (siteId: string, taskId: string) => (z.uuid().safeParse(siteId).success && z.uuid().safeParse(taskId).success ? withoutQueryValues(taskOf(siteId, taskId)) : null);
@@ -37,7 +37,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
 export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; taskId: string; nextStep: ReactNode }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
-  const back = <Link href={`/sites/${siteId}`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.back")}</Link>;
+  const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
   if (!now) notFound();
   const { task, site, decisions } = now;
   const words: Words = { t, format, timeZone: site.timeZone, language: site.language };
@@ -69,7 +69,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
         </div>
         <div id={TASK_STATE_ID} tabIndex={-1} className="grid justify-items-start gap-2 text-sm" data-testid="task-state">
           <Badge variant={isWithdrawn ? "neutral" : STATE[task.state]}>{isWithdrawn ? t("tasks.kind.withdrawn") : t(`tasks.state.${task.state}`)}</Badge>
-          <StateText now={now} userId={user.id} words={words} />
+          <StateText now={now} userId={user.id} t={t} />
         </div>
         <div className="flex flex-wrap gap-2">
           {isOpen && task.state === "open" && <DecideButton {...act} what="accepted" />}
@@ -168,10 +168,10 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
 const factOf = ({ key, label, value, lang }: { key: string; label: string; value: string | string[]; lang?: string }) => ({ key, label, wide: Array.isArray(value), value: Array.isArray(value) ? <ul className="grid gap-1" lang={lang}>{value.map((one, i) => <li key={`${one} ${i}`}>{one}</li>)}</ul> : value });
 
 /** The decision that took the task out of the queue as it is now, when it was withdrawn: they have one moment. */
-const withdrawalOf = ({ task, decisions }: Pick<TaskNow, "task" | "decisions">) => decisions.find(({ kind, at }) => kind === "withdrawn" && at.getTime() === task.goneAt?.getTime());
+export const withdrawalOf = ({ task, decisions }: Pick<TaskNow, "task" | "decisions">) => decisions.find(({ kind, at }) => kind === "withdrawn" && at.getTime() === task.goneAt?.getTime());
 
 /** Why the task is in its state, when there is something to say. */
-function StateText({ now: { task, decisions }, userId, words: { t } }: { now: TaskNow; userId: string; words: Words }) {
+export function StateText({ now: { task, decisions }, userId, t }: { now: Pick<TaskNow, "task" | "decisions">; userId: string; t: T }) {
   const withdrawal = withdrawalOf({ task, decisions });
   if (withdrawal) return <p className="max-w-2xl">{t("tasks.withdrawn")}{withdrawal.reason && ` ${t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}`}</p>;
   if (task.goneAt) return <p>{t("tasks.gone")}</p>;

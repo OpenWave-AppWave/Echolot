@@ -70,6 +70,19 @@ export async function expectSignedIn(page: Page, name: string) {
 /** The menu of a site, or of the app, in both languages. */
 export const menu = (page: Page) => page.getByRole("navigation", { name: /^(Main navigation|Nawigacja główna)$/ });
 
+/** The steps of setting up a site, in both languages. They stand in the sidebar and above the page, and only one of the two is shown. */
+export const steps = (page: Page) => page.getByRole("list", { name: /^(Steps of adding a site|Kroki dodawania strony)$/ });
+/** The buttons and links that are filled with the colour of the one main action, by what is painted: a link has no variant to ask for. */
+export const primaries = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const probe = main.appendChild(document.createElement("i"));
+    probe.style.background = "var(--primary)";
+    const ink = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    // A chosen cell of a switch has the same ink and is no action.
+    return [...main.querySelectorAll("a, button:not([role=radio])")].filter((one) => !one.hasAttribute("aria-current") && one.checkVisibility() && getComputedStyle(one).backgroundColor === ink).map((one) => one.textContent);
+  });
+
 export async function signOut(page: Page) {
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();

@@ -101,12 +101,28 @@ export async function pointZeroOf(siteId: string, runId: string) {
 /** What the plan of a report is made of: each task as it is now, without those that were dismissed or that nothing shows any more. */
 export const plannedTasks = (siteId: string) => db.select().from(task).where(and(eq(task.siteId, siteId), ne(task.state, "dismissed"), isNull(task.goneAt)));
 
+/** What happened to these tasks, the newest first. */
+const decisionsOf = (taskIds: string[]) => db.select({ id: taskDecision.id, taskId: taskDecision.taskId, kind: taskDecision.kind, reason: taskDecision.reason, result: taskDecision.result, at: taskDecision.at, by: taskDecision.by, who: user.name }).from(taskDecision).leftJoin(user, eq(user.id, taskDecision.by)).where(inArray(taskDecision.taskId, taskIds)).orderBy(desc(taskDecision.at), desc(taskDecision.id));
+
+/** Every task that is out of the queue, each once with what happened to it and when it left; the last one to leave stands first. */
+export async function closedTasks(siteId: string) {
+  // Many leave at one moment: the order of those has to hold from page to page.
+  const tasks = await db.select().from(task).where(and(eq(task.siteId, siteId), or(isNotNull(task.goneAt), inArray(task.state, ["done", "dismissed"])))).orderBy(desc(task.impact), asc(task.createdAt), asc(task.id));
+  const decisions = Map.groupBy(await decisionsOf(tasks.map(({ id }) => id)), ({ taskId }) => taskId);
+  return tasks
+    .map((one) => {
+      const own = decisions.get(one.id) ?? [];
+      return { task: one, decisions: own, at: one.goneAt ?? one.doneAt ?? own.find(({ kind }) => kind === "dismissed")?.at ?? null };
+    })
+    .sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0));
+}
+
 /** One task with all that happened to it and the facts a person confirmed; null when the site has no such task. */
 export async function taskOf(siteId: string, taskId: string) {
   const [found] = await db.select({ task, site: { host: site.host, basePath: site.basePath, platform: site.platform, language: site.language, timeZone: site.timeZone } }).from(task).innerJoin(site, eq(site.id, task.siteId)).where(and(eq(task.id, taskId), eq(task.siteId, siteId)));
   if (!found) return null;
   const [decisions, facts] = await Promise.all([
-    db.select({ id: taskDecision.id, kind: taskDecision.kind, reason: taskDecision.reason, result: taskDecision.result, at: taskDecision.at, by: taskDecision.by, who: user.name }).from(taskDecision).leftJoin(user, eq(user.id, taskDecision.by)).where(eq(taskDecision.taskId, taskId)).orderBy(desc(taskDecision.at), desc(taskDecision.id)),
+    decisionsOf([taskId]),
     db.select({ type: fact.type, subject: fact.subject, value: fact.value }).from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until), isNotNull(fact.confirmedAt))),
   ]);
   return { ...found, decisions, facts };

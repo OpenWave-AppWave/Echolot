@@ -21,6 +21,8 @@ From an empty instance to a colleague who is signed in.
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
    with the reason for each. No competitor is ticked for you. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
    read, or a tool that is not connected, does not stop you: fill in the profile yourself.
+   Until audit zero starts, the menu shows the four steps of setting up (Website, Firm, Data, Questions) and what is done;
+   the other pages join it when they have something to show, the tasks after audit zero.
 6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
    and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
    questions from customers' e-mails and calls. Questions that a customer of yours would not ask are set aside; the page
@@ -33,9 +35,11 @@ From an empty instance to a colleague who is signed in.
    under the sentences opens the whole report; "Save as PDF" there opens the print of your browser.
    To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
    trial gives a score and proposes no tasks. The page "What AI says" links to the answers, which show what came back, word for word.
-   The model from OpenRouter then reads the answers. The page "What AI says" shows how many name or recommend your firm,
-   which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
-   say which mentions are of another firm. The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
+   The model from OpenRouter then reads the answers. The page "What AI says" has three parts. "Whom they recommend" shows
+   how many answers name or recommend your firm, "What they say about the firm" which facts are wrong, and "Whom they cite"
+   where the answers come from. Under "What they say about the firm" confirm or correct the facts, and below them say which
+   mentions are of another firm. The menu counts the wrong statements that you have not judged yet.
+   The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the page "Overview" then
    shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what

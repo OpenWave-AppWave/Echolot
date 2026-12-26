@@ -14,7 +14,7 @@ import { money } from "@/lib/metrics";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { BASKETS, code, isSetAside, isWorking } from "@/platform/db/question-kinds";
 import { run, runStep } from "@/platform/db/schema";
-import { nextStep as stepOf } from "@/platform/runs/path";
+import { STEP_NUMBERS, STEPS } from "@/platform/runs/path";
 import { alreadyMeasured } from "@/platform/runs/start-run";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { RunProgress } from "@/platform/shell/run-progress";
@@ -54,10 +54,9 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
   const bank: BankTopic[] = all.filter(({ scope }) => isWorking(scope));
   const out = all.filter(({ scope }) => !isWorking(scope)) as OutTopic[];
   const none = firm.services.length === 0;
-  const { number, of } = stepOf({ confirmedAt: new Date(), questionsApproved: false, dataSettled: true });
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t("addSite.stepQuestions", { number, of })}</p>}
+      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t("addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
       {!draft && !approved && !works && (
         <EmptyState
           title={t(none || !last ? "questions.title" : "questions.failed")}

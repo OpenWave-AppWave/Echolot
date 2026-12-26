@@ -6,12 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import pl from "../../../messages/pl.json";
 import { AppShell } from "@/components/app-shell";
-import { countOf, instanceNav, NAV_ICONS, siteNav } from "./nav";
+import { countOf, instanceNav, NAV_ICONS, siteNav, type SiteState } from "./nav";
 
 const at = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => at.path }));
 
-const menu = (locale: "en" | "pl") => siteNav("one", createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en) }));
+const menu = (locale: "en" | "pl", state?: SiteState) => siteNav("one", createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en) }), state);
 /** The label the frame marks as the open page. */
 function current(path: string, nav = menu("en"), footer = [] as (typeof nav)[number]["items"]) {
   at.path = path;
@@ -24,7 +24,7 @@ function current(path: string, nav = menu("en"), footer = [] as (typeof nav)[num
 describe("the menu of a site", () => {
   it("has its pages in the order of the method", () => {
     expect(menu("pl").map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
-      [undefined, ["Przegląd"]],
+      [undefined, ["Przegląd", "Zadania"]],
       ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Ruch i boty"]],
       ["Moja firma", ["Fakty", "Połączenia"]],
       ["Aplikacja", ["Skąd są dane", "Koszt i rytm", "Ustawienia"]],
@@ -32,9 +32,12 @@ describe("the menu of a site", () => {
   });
 
   it.each(["en", "pl"] as const)("has no two labels alike in %s, also beside the switcher", (locale) => {
-    const { nav, addSite } = locale === "en" ? en : pl;
+    const { nav, addSite, setup } = locale === "en" ? en : pl;
     const labels = [...menu(locale).flatMap(({ label, items }) => [...(label ? [label] : []), ...items.map((item) => item.label)]), nav.allSites, nav.settings, addSite.title];
     expect(new Set(labels).size).toBe(labels.length);
+    // Before point zero the steps stand above it.
+    const early = [setup.site, setup.firm, setup.data, setup.questions, ...menu(locale, { stage: "setup", isConfirmed: true, isMeasured: true }).flatMap(({ label, items }) => [...(label ? [label] : []), ...items.map((item) => item.label)])];
+    expect(new Set(early).size).toBe(early.length);
   });
 
   it("leads only to pages that exist, each with its own icon", () => {
@@ -46,16 +49,37 @@ describe("the menu of a site", () => {
   it.each([
     ["", "Overview"],
     ["/runs/two", "Overview"],
-    ["/tasks/two", "Overview"],
+    ["/tasks", "Tasks"],
+    ["/tasks/two", "Tasks"],
     ["/ai", "What AI says"],
     ["/ai/answers", "What AI says"],
-    ["/ai/names", "What AI says"],
+    ["/ai/said", "What AI says"],
+    ["/ai/cited", "What AI says"],
     ["/google", "Google"],
     ["/facts", "Facts"],
     ["/connect", "Connections"],
     ["/settings", "Settings"],
+    ["/profile", "Settings"],
   ])("on %s the current item is %s", (path, label) => {
     expect(current(`/sites/one${path}`)).toEqual([label]);
+  });
+
+  const APP = ["Where the data comes from", "Cost and rhythm", "Settings"];
+  it.each([
+    ["setup", false, false, ["Overview", ...APP]],
+    ["setup", false, true, ["Overview", "What AI says", ...APP]],
+    ["setup", true, false, ["Overview", "Google", "Traffic and bots", "Facts", ...APP]],
+    ["setup", true, true, ["Overview", "What AI says", "Google", "Traffic and bots", "Facts", ...APP]],
+    ["audit", true, true, ["Overview", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
+    ["ready", true, true, ["Overview", "Tasks", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
+  ] as const)("in the stage %s (confirmed: %s, measured: %s) it holds what has something to show", (stage, isConfirmed, isMeasured, labels) => {
+    const groups = menu("en", { stage, isConfirmed, isMeasured });
+    expect(groups.flatMap(({ items }) => items.map(({ label }) => label))).toEqual(labels);
+    expect(groups.every(({ items }) => items.length > 0)).toBe(true);
+  });
+
+  it("the profile is a step before point zero, and no item is current for it", () => {
+    expect(current("/sites/one/profile", menu("en", { stage: "setup", isConfirmed: true, isMeasured: false }))).toEqual([]);
   });
 
   it("an address that is no page of a site has no current item", () => {
@@ -64,7 +88,7 @@ describe("the menu of a site", () => {
 });
 
 describe("the count of an item", () => {
-  const counts = { traffic: 2, facts: 0, connections: 3 };
+  const counts = { tasks: 5, ai: 47, traffic: 2, facts: 0, connections: 3 };
   const say = (locale: "en" | "pl") => createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en), namespace: "nav" });
 
   it("says what waits, and nothing when nothing does", () => {
@@ -72,6 +96,10 @@ describe("the count of an item", () => {
     expect(countOf("connections", counts, say("pl"))).toEqual({ count: 3, countLabel: "3 z 4 do połączenia" });
     expect(countOf("traffic", counts, say("en"))).toEqual({ count: 2, countLabel: "2 studied pages not in Google’s index" });
     expect(countOf("traffic", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 badane podstrony poza indeksem Google" });
+    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks to do" });
+    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań do zrobienia" });
+    expect(countOf("ai", counts, say("en"))).toEqual({ count: 47, countLabel: "47 wrong statements to judge" });
+    expect(countOf("ai", counts, say("pl"))).toEqual({ count: 47, countLabel: "47 błędnych informacji do oceny" });
     expect(countOf("facts", counts, say("en"))).toEqual({});
     expect(countOf(undefined, counts, say("en"))).toEqual({});
     expect(countOf("facts", undefined, say("en"))).toEqual({});
@@ -82,8 +110,8 @@ describe("the count of an item", () => {
     expect(countOf("facts", { ...counts, facts: undefined }, say("pl"))).toEqual({ countLabel: "nie wiadomo, ile czeka" });
   });
 
-  it("only pages out of the index need attention", () => {
-    expect(menu("en").flatMap(({ items }) => items).filter(({ countTone }) => countTone).map(({ counted }) => counted)).toEqual(["traffic"]);
+  it("only wrong statements and pages out of the index need attention", () => {
+    expect(menu("en").flatMap(({ items }) => items).filter(({ countTone }) => countTone).map(({ counted }) => counted)).toEqual(["ai", "traffic"]);
   });
 });
 

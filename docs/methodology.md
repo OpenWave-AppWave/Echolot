@@ -285,7 +285,8 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   read, none is named. A stage that only somebody with access can check whole is not called a flaw: the sentence says
   what is missing and why.
 - What the answers show becomes a task only when at least two different questions and two platforms show it.
-- A task is one matter on one place, and it stays the same task across measurements. "Do now" shows at most three.
+- A task is one matter on one place, and it stays the same task across measurements. "Do now" shows at most three;
+  the page "Tasks" holds the whole queue, the tasks on hold and the closed ones, each with its date and reason.
   Cheap changes stand last. While the first or third stage has no points at all, work on the fourth and fifth waits.
 - "Done, check it" reads one page again and answers for that page only. It never changes a score: the next measurement
   does. What the app cannot see it takes on your word and says so.
@@ -536,7 +537,7 @@ too, and its page is kept. A firm that is only in the box with the map has no pl
 is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) and the day of the last reading. An average
 position is never counted.
 
-**Turning it off.** An administrator can switch the automatic reading off for a website, in its settings. Nothing is then ordered
+**Turning it off.** An administrator can switch the automatic reading off for a website, on the page "Cost and rhythm". Nothing is then ordered
 or paid for it by itself, and the screens say since when. A reading under way at that moment orders nothing more; what it had
 ordered is still taken. The time without readings is a gap. Turned on again,
 one reading follows.

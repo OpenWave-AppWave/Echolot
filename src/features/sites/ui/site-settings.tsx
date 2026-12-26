@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,7 +10,7 @@ import { RemoveSite } from "./remove-site";
 import { sitePage } from "./site-parts";
 import { ProfilePanel, ReadingPanel } from "./site-profile";
 
-export async function SiteSettings({ id, task, data }: { id: string; task: TaskStep; /** The connected data of the site; another feature knows it. */ data: ReactNode }) {
+export async function SiteSettings({ id, task }: { id: string; task: TaskStep }) {
   const { site, words, user } = await sitePage(id);
   const { t } = words;
   const profile = await withoutQueryValues(profileOf(id));
@@ -26,7 +25,6 @@ export async function SiteSettings({ id, task, data }: { id: string; task: TaskS
             <ProfilePanel profile={profile} words={words} ready />
           </Panel>
           {!underWay && <ReadingPanel profile={profile} words={words} />}
-          {data}
           <Panel title={t("register.panel")} description={t("register.panelHelp")}>
             <div className="flex flex-wrap gap-2">
               <Link href={`/sites/${id}/facts`} className={buttonVariants({ variant: "secondary" })}>

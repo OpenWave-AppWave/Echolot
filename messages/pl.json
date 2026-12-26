@@ -384,6 +384,7 @@
   "site": {
     "tabs": {
       "overview": "Przegląd",
+      "tasks": "Zadania",
       "data": "Skąd są dane",
       "settings": "Ustawienia",
       "questions": "Pytania",
@@ -602,6 +603,8 @@
     },
     "changeSite": "Zmień stronę: {name}",
     "counts": {
+      "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do zrobienia",
+      "ai": "{count, plural, one {# błędna informacja} few {# błędne informacje} many {# błędnych informacji} other {# błędnej informacji}} do oceny",
       "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
       "facts": "{count, plural, one {# sprzeczny fakt} few {# sprzeczne fakty} many {# sprzecznych faktów} other {# sprzecznego faktu}}",
       "connections": "{count} z {all} do połączenia"
@@ -1580,13 +1583,27 @@
       "refusal": "Odmowy"
     }
   },
+  "setup": {
+    "label": "Kroki dodawania strony",
+    "site": "Strona",
+    "firm": "Firma",
+    "data": "Dane",
+    "questions": "Pytania",
+    "states": {
+      "done": "gotowe",
+      "attention": "wymaga uwagi",
+      "skipped": "pominięte"
+    },
+    "rest": "Reszta menu pojawi się, gdy będzie co pokazać.",
+    "tasksLater": "Zadania pojawią się tu po audycie zero."
+  },
   "addSite": {
     "title": "Dodaj stronę",
     "step": "Krok {number} z {of}: podaj adres swojej strony.",
     "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić.",
     "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza.",
     "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci.",
-    "saved": "Profil jest zapisany. Zmienisz go w ustawieniach strony.",
+    "saved": "Profil jest zapisany. Możesz go zmienić w <link>ustawieniach strony</link>.",
     "address": "Adres strony",
     "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en.",
     "button": "Przeczytaj stronę",
@@ -1601,11 +1618,11 @@
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
     "openTask": "Zacznij od zadania {number}",
-    "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
+    "stepAudit": "Pytania są zatwierdzone, zostaje audyt zero.",
     "audit": "Dalej: audyt zero",
     "seeReport": "Zobacz raport",
-    "stepAuditRuns": "Krok {number} z {of}: trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
-    "stepAuditFailed": "Krok {number} z {of}: audyt zero się nie udał. Zacznij go jeszcze raz.",
+    "stepAuditRuns": "Trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
+    "stepAuditFailed": "Audyt zero się nie udał. Zacznij go jeszcze raz.",
     "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie.",
     "stepData": "Krok {number} z {of}: połącz dane strony z Google albo pomiń.",
     "data": "Dalej: połącz dane"
@@ -2033,6 +2050,11 @@
     "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci."
   },
   "analysis": {
+    "views": {
+      "recommended": "Kogo polecają",
+      "said": "Co mówią o firmie",
+      "cited": "Kogo cytują"
+    },
     "emptyTitle": "Nie ma jeszcze czego czytać",
     "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, w ilu odpowiedziach jest Twoja firma, kto jest polecany zamiast niej i które fakty się nie zgadzają.",
     "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
@@ -2143,7 +2165,6 @@
     "claims": "Fakty do sprawdzenia",
     "claimsHelp": "Co asystenci mówią o firmie, obok tego, co jest w rejestrze faktów. Aplikacja proponuje ocenę, a Ty ją potwierdzasz albo zmieniasz. Najpilniejsze są na górze.",
     "noClaims": "Żadna przeczytana odpowiedź nie podaje faktu o Twojej firmie.",
-    "claimsMore": "Pozostałe: {count}. Pojawią się, gdy ocenisz te z góry.",
     "saidIn": "Odpowiedzi: {count} ({platforms})",
     "vacant": "Wolne miejsca",
     "vacantHelp": "Pytania zakupowe, w których co najmniej jedna odpowiedź nie poleca nikogo. Najwięcej wolnego miejsca jest na górze.",
@@ -2185,10 +2206,6 @@
       "empty": "Baza nic o tym nie ma.",
       "not_supported": "Baza nie obejmuje tego kraju lub języka."
     },
-    "names": "Czy na pewno chodzi o Twoją firmę?",
-    "namesHelp": "Sprawdź, które miejsca w odpowiedziach uznaliśmy za Twoją nazwę, i wskaż firmy, z którymi nie wolno jej mylić.",
-    "toNames": "Sprawdź nazwy",
-    "back": "Wróć do wyników",
     "found": "Nazwa w odpowiedziach",
     "foundHelp": "Najpierw odpowiedzi, przy których nie wiadomo, o kogo chodzi. Twoja decyzja od razu zmienia wskaźniki.",
     "foundEmpty": "Nazwa firmy nie pada w żadnej odpowiedzi",
@@ -3280,14 +3297,37 @@
     "now": "Zrób teraz",
     "nowHelp": "Najwyżej trzy rzeczy naraz. Następna pojawi się, gdy jedną zrobisz albo odrzucisz.",
     "more": "W kolejce czeka jeszcze: {count, number}.",
-    "shut": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5 przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
+    "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
     "emptyHelp": "Z ostatniego pomiaru nie zostało nic do zrobienia. Następny może przynieść nowe zadania.",
-    "emptyShut": "Zostały zadania z etapów 4 i 5. Pojawią się, gdy strona będzie w Google i wpuści boty.",
+    "emptyShut": "Zostały <link>zadania z etapów 4 i 5</link>. Pojawią się, gdy strona będzie w Google i wpuści boty.",
     "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
+    "backToList": "Wróć do zadań",
+    "list": {
+      "now": "Teraz",
+      "label": "Pozostałe zadania",
+      "queue": "W kolejce",
+      "held": "Wstrzymane",
+      "closed": "Zamknięte",
+      "heldWhy": "To zadania z etapów 4 i 5. Czekają, aż strona będzie w Google i wpuści boty.",
+      "gone": "Już niewidoczne",
+      "before": "Zadania pojawią się tutaj, gdy audyt zero będzie miał wynik.",
+      "empty": {
+        "queue": "W kolejce nie czeka nic więcej",
+        "held": "Żadne zadanie nie jest wstrzymane",
+        "closed": "Nie ma jeszcze zamkniętych zadań"
+      },
+      "emptyHelp": {
+        "queue": "Zadanie trafia tutaj, gdy do zrobienia są więcej niż trzy.",
+        "held": "Zadania z etapów 4 i 5 czekają tutaj, dopóki strony nie ma w Google albo nie wpuszcza botów.",
+        "closed": "Zadania zrobione, odrzucone i już niepotrzebne zostają tutaj z datą i powodem."
+      },
+      "previous": "Poprzednie",
+      "next": "Następne"
+    },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
     "offSite": "Poza stroną",
@@ -3517,7 +3557,7 @@
         "title": "Odróżnij firmę od innych o tej nazwie",
         "why": "Tej nazwy używają też inne firmy, więc asystent może je pomylić.",
         "what": "Podawaj pełną nazwę obok miasta i usługi wszędzie, gdzie firma się pojawia.",
-        "where": "Na stronie głównej i na podstronie o firmie użyj pełnej nazwy z miastem i usługą.\nZrób to samo w wizytówce i w profilach firmy.\nJeśli tamta firma nie jest Twoja, dopisz ją do nazw, których nie wolno mylić, na stronie „Co mówi AI”."
+        "where": "Na stronie głównej i na podstronie o firmie użyj pełnej nazwy z miastem i usługą.\nZrób to samo w wizytówce i w profilach firmy.\nJeśli tamta firma nie jest Twoja, dopisz ją do nazw, których nie wolno mylić, na stronie „Co mówi AI”, w części „Co mówią o firmie”."
       },
       "profiles": {
         "title": "Pokaż, które profile należą do firmy",
@@ -4041,7 +4081,7 @@
       "answersWhen": "Tylko gdy człowiek uruchomi pomiar. Aplikacja jeszcze nie powtarza go sama.",
       "positions": "Pozycje w Google",
       "positions_on": "Codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
-      "positions_off": "Wyłączone w ustawieniach strony.",
+      "positions_off": "Wyłączone na stronie „Koszt i rytm”, w części „Automatyczny odczyt fraz”.",
       "positions_none": "Gdy zatwierdzisz frazy na stronie Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "nextTime": "Następny raz: {when}.",
       "changes": "Czy strona się zmieniła",
@@ -4350,7 +4390,7 @@
     "addKey": "Najpierw dodaj klucz Google w ustawieniach narzędzi.",
     "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach aplikacji.",
     "toTools": "Przejdź do narzędzi",
-    "later": "Możesz je połączyć później w ustawieniach strony.",
+    "later": "Możesz je połączyć później na stronie „Połączenia”.",
     "skipOn": "Pomiń i przejdź do pytań",
     "kept": "Dane już zebrane zostają.",
     "disconnected": "Rozłączone. Żeby połączyć ponownie, wybierz usługę i potwierdź.",
@@ -5209,7 +5249,7 @@
       "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
       "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
     },
-    "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich w ustawieniach strony.",
+    "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich na stronie „Koszt i rytm”.",
     "readings": {
       "title": "Automatyczny odczyt fraz",
       "about": "Aplikacja sprawdza śledzone frazy w Google i Mapach codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",

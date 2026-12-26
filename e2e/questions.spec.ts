@@ -78,7 +78,7 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await expect(toast(page, "Questions approved")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
   await expect(page.getByTestId("approved").getByRole("listitem")).toHaveCount(count);
-  await expect(page.getByText("Step 4 of 4: the questions are approved, audit zero is left.")).toBeVisible();
+  await expect(page.getByText("The questions are approved, audit zero is left.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start audit zero" })).toBeEnabled();
   await expect(page.getByText("Results of versions 1 and 2 are not compared.")).toBeVisible();
 
@@ -107,7 +107,7 @@ test("[E.3] one button approves the questions and starts audit zero, by keyboard
   await page.keyboard.press("Enter");
   await dialog.getByRole("button", { name: "Approve and start audit zero" }).press("Enter");
   await expect(toast(page, "Questions approved, audit zero has started")).toBeVisible();
-  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
+  await expect(page.getByTestId("next-step")).toContainText("Audit zero is under way");
   await expect(page.locator("#main")).toBeFocused();
   const runs = "select count(*) from run r join site s on s.id = r.site_id where s.host = 'kowalski.example' and r.kind = 'point_zero'";
   expect(sql(runs)).toBe("1");
@@ -191,7 +191,7 @@ test("the questions pass axe and never scroll sideways, in both languages and th
   const first = await newUserPage(browser);
   await connected(first);
   await add(first, "studio.example");
-  const empty = new URL(first.url()).searchParams.get("site");
+  const empty = new URL(first.url()).pathname.split("/")[2];
   sql(`update site set brand = 'Studio', services = '{logo}', country = 'PL', language = 'pl', confirmed_at = now() where id = '${empty}'`);
   await first.goto("/settings/tools");
   await add(first, "kowalski.example");

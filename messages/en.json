@@ -384,6 +384,7 @@
   "site": {
     "tabs": {
       "overview": "Overview",
+      "tasks": "Tasks",
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
@@ -602,6 +603,8 @@
     },
     "changeSite": "Switch site: {name}",
     "counts": {
+      "tasks": "{count, plural, one {# task} other {# tasks}} to do",
+      "ai": "{count, plural, one {# wrong statement} other {# wrong statements}} to judge",
       "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
       "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
       "connections": "{count} of {all} to connect"
@@ -1580,13 +1583,27 @@
       "refusal": "Refusals"
     }
   },
+  "setup": {
+    "label": "Steps of adding a site",
+    "site": "Website",
+    "firm": "Firm",
+    "data": "Data",
+    "questions": "Questions",
+    "states": {
+      "done": "done",
+      "attention": "needs attention",
+      "skipped": "skipped"
+    },
+    "rest": "The rest of the menu appears when there is something to show.",
+    "tasksLater": "Tasks appear here after audit zero."
+  },
   "addSite": {
     "title": "Add a site",
     "step": "Step {number} of {of}: give the address of your website.",
     "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now.",
     "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong.",
     "stepQuestions": "Step {number} of {of}: put together the questions your customers ask.",
-    "saved": "The profile is saved. You can change it in the settings of the site.",
+    "saved": "The profile is saved. You can change it in the <link>settings of the site</link>.",
     "address": "Address of the website",
     "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en.",
     "button": "Read the website",
@@ -1601,11 +1618,11 @@
     "stepTask": "Task {number} of {of}: {title}",
     "stepNothing": "There is nothing to do now. The next measurement may bring new tasks.",
     "openTask": "Start with task {number}",
-    "stepAudit": "Step {number} of {of}: the questions are approved, audit zero is left.",
+    "stepAudit": "The questions are approved, audit zero is left.",
     "audit": "Next: audit zero",
     "seeReport": "See the report",
-    "stepAuditRuns": "Step {number} of {of}: audit zero is under way. The result and the first tasks appear on the overview when it ends.",
-    "stepAuditFailed": "Step {number} of {of}: audit zero did not succeed. Start it again.",
+    "stepAuditRuns": "Audit zero is under way. The result and the first tasks appear on the overview when it ends.",
+    "stepAuditFailed": "Audit zero did not succeed. Start it again.",
     "stepAuditNoScore": "Audit zero ended without a score. What it collected is in the report.",
     "stepData": "Step {number} of {of}: connect the site's data from Google, or skip it.",
     "data": "Next: connect data"
@@ -2033,6 +2050,11 @@
     "noMemory": "Perplexity always searches the web, so it has no answer from memory."
   },
   "analysis": {
+    "views": {
+      "recommended": "Whom they recommend",
+      "said": "What they say about the firm",
+      "cited": "Whom they cite"
+    },
     "emptyTitle": "There is nothing to read yet",
     "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
     "noAnswers": "No usable answer has arrived yet.",
@@ -2143,7 +2165,6 @@
     "claims": "Facts to check",
     "claimsHelp": "What the assistants say about the firm next to the register of facts. The app proposes a verdict and you confirm or change it. The most urgent come first.",
     "noClaims": "No answer that was read states a fact about your firm.",
-    "claimsMore": "Others: {count}. They will appear as you decide the ones above.",
     "saidIn": "Answers: {count} ({platforms})",
     "vacant": "Free places",
     "vacantHelp": "Buying questions in which at least one answer recommends nobody. Those with the most room come first.",
@@ -2185,10 +2206,6 @@
       "empty": "The database has nothing on this.",
       "not_supported": "The database does not cover this country or language."
     },
-    "names": "Is it really your firm?",
-    "namesHelp": "See which words in the answers were taken for your name, and list the firms it must not be confused with.",
-    "toNames": "Check the names",
-    "back": "Back to the results",
     "found": "The name in the answers",
     "foundHelp": "First the answers in which it is unclear who is meant. Your decision changes the figures at once.",
     "foundEmpty": "No answer holds the firm’s name",
@@ -3280,14 +3297,37 @@
     "now": "Do now",
     "nowHelp": "At most three things at once. The next one comes when one is done or dismissed.",
     "more": "Waiting in the queue: {count, number}.",
-    "shut": "{count, plural, one {# task} other {# tasks}} of stages 4 and 5 will come later. First the website has to be in Google and let the bots in.",
+    "shut": "<link>{count, plural, one {# task} other {# tasks}} of stages 4 and 5</link> will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
     "emptyHelp": "The last measurement left nothing open. The next one may bring new tasks.",
-    "emptyShut": "The tasks left belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
+    "emptyShut": "<link>The tasks left</link> belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
     "readWith": "Counted after a new reading: {model}, instructions {version}."
   },
   "tasks": {
     "back": "Back to the overview",
+    "backToList": "Back to the tasks",
+    "list": {
+      "now": "Now",
+      "label": "Other tasks",
+      "queue": "In the queue",
+      "held": "On hold",
+      "closed": "Closed",
+      "heldWhy": "These tasks belong to stages 4 and 5. They wait until the website is in Google and lets the bots in.",
+      "gone": "No longer seen",
+      "before": "Tasks appear here once audit zero is scored.",
+      "empty": {
+        "queue": "No other task waits in the queue",
+        "held": "No task is on hold",
+        "closed": "No task is closed yet"
+      },
+      "emptyHelp": {
+        "queue": "A task comes here when there are more than three to do.",
+        "held": "Tasks of stages 4 and 5 wait here while the website is not in Google or keeps the bots out.",
+        "closed": "Tasks that are done, dismissed or no longer needed stay here with the date and the reason."
+      },
+      "previous": "Previous",
+      "next": "Next"
+    },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",
     "offSite": "Outside the website",
@@ -3517,7 +3557,7 @@
         "title": "Set the firm apart from others of the same name",
         "why": "Other firms use this name, and an assistant may take one for another.",
         "what": "Write the full name next to the city and the service wherever the firm appears.",
-        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the page What AI says."
+        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the page What AI says, under What they say about the firm."
       },
       "profiles": {
         "title": "Show which profiles belong to the firm",
@@ -4041,7 +4081,7 @@
       "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
       "positions": "Positions in Google",
       "positions_on": "Every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
-      "positions_off": "Switched off in the settings of the website.",
+      "positions_off": "Switched off on the page “Cost and rhythm”, under “Automatic reading of phrases”.",
       "positions_none": "After phrases are approved on the page Google: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "nextTime": "Next time: {when}.",
       "changes": "Whether the website changed",
@@ -4350,7 +4390,7 @@
     "addKey": "Add a Google key in the settings of the tools first.",
     "askAdmin": "Ask an admin to add a Google key in the app settings.",
     "toTools": "Go to the tools",
-    "later": "You can connect it later in the settings of the site.",
+    "later": "You can connect it later on the page “Connections”.",
     "skipOn": "Skip and go on to the questions",
     "kept": "What was collected stays.",
     "disconnected": "Disconnected. To connect it again, choose the property and confirm.",
@@ -5209,7 +5249,7 @@
       "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
       "shortDays": "Days of the last {of, number} on which the map was short and did not hold the firm: {count, number}."
     },
-    "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them on in the settings of the website.",
+    "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them back on, on the page “Cost and rhythm”.",
     "readings": {
       "title": "Automatic reading of phrases",
       "about": "The app looks up the followed phrases in Google and Maps every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",

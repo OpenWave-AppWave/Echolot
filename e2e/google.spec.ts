@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, steps, test, toast, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
@@ -14,6 +14,7 @@ const forget = () => sql("delete from app_setting where name in ('google_account
 const card = (page: Page) => page.getByTestId("google-card");
 const gsc = (page: Page) => page.getByTestId("google-gsc");
 const ga4 = (page: Page) => page.getByTestId("google-ga4");
+const dataStep = (page: Page) => steps(page).getByRole("listitem").nth(2);
 const row = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 function newSite() {
@@ -63,9 +64,9 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   expect(await page.content()).not.toContain("BEGIN PRIVATE KEY");
   const { id, access } = newSite();
   await page.goto(`/sites/${id}`);
-  await expect(page.getByTestId("next-step")).toContainText("Step 2 of 4: connect the site's data");
+  await expect(page.getByTestId("next-step")).toContainText("Step 3 of 4: connect the site's data");
   await page.getByRole("link", { name: "Next: connect data" }).click();
-  await expect(card(page).getByText("Step 2 of 4: connect the site's data")).toBeVisible();
+  await expect(card(page).getByText("Step 3 of 4: connect the site's data")).toBeVisible();
   await expect(card(page).getByLabel("Address to add in Search Console")).toHaveValue(ADDRESS);
   await expect(card(page).getByLabel("Address to add in Google Analytics")).toHaveValue(ADDRESS);
   await expect(card(page).getByText(/try again tomorrow: this is a known error of Google/)).toBeVisible();
@@ -86,8 +87,8 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
   await expect(ga4(page)).toContainText("Serwis Kowalski");
   await expect(card(page).getByText("Time zone: Europe/Warsaw")).toBeVisible();
-  const connections = menu(page).getByRole("link", { name: /^Connections/ });
-  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
+  // While a site is set up its sources are a step of the menu, which follows without loading the page again.
+  await expect(dataStep(page)).toHaveText(/^3 ?Data ?done$/);
 
   // Connecting plans a reading at once; "read" is said only after it has stored what it read.
   await read(id);
@@ -98,12 +99,15 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await expect(page.getByText(/^Sources ready: 2 of [23]$/)).toBeVisible();
 
   await page.goto(`/sites/${id}/connect`);
-  await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
-  // Said only now that something was read.
-  await expect(page.getByRole("alertdialog")).toContainText("What was collected stays.");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
-  await expect(ga4(page)).toContainText("Disconnected.");
-  await expect(connections).toHaveAccessibleName("Connections 3 of 4 to connect");
+  const disconnect = async () => {
+    await ga4(page).getByRole("button", { name: "Disconnect: Google Analytics" }).click();
+    // Said only now that something was read.
+    await expect(page.getByRole("alertdialog")).toContainText("What was collected stays.");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
+    await expect(ga4(page)).toContainText("Disconnected.");
+  };
+  await disconnect();
+  await expect(dataStep(page)).toHaveText(/^3 ?Data$/);
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("G-ABC123");
   await connect(page).click();
   await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toHaveAccessibleDescription(/This is a Measurement ID/);
@@ -115,9 +119,20 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await card(page).getByRole("link", { name: "Next: questions" }).click();
   await expect(page).toHaveURL(/\/questions$/);
 
-  // The same card lies in the settings of the site.
+  // The sources stand on Connections alone. After audit zero the menu has that page, with how many are left.
   await page.goto(`/sites/${id}/settings`);
+  await expect(page.getByRole("heading", { level: 1, name: "Settings", exact: true })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done')`);
+  await page.goto(`/sites/${id}/connect`);
   await expect(gsc(page)).toContainText("Connected");
+  const connections = menu(page).getByRole("link", { name: /^Connections/ });
+  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
+  await disconnect();
+  await expect(connections).toHaveAccessibleName("Connections 3 of 4 to connect");
+  await choose(card(page).getByLabel("Google Analytics property"), "Serwis Kowalski (111)");
+  await connect(page).click();
+  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
 
   // A source that lost its access can be checked again, disconnected or skipped.
   await control({ service: { sites: [], properties: [] } });
@@ -291,7 +306,8 @@ test("[E.2] [K.2] without a Google key the step says what is missing, and skippi
   await card(page).getByRole("button", { name: "Skip and go on to the questions" }).click();
   await expect(page).toHaveURL(/\/questions$/);
   await page.goto(`/sites/${id}`);
-  await expect(page.getByTestId("next-step")).toContainText("Step 3 of 4");
+  await expect(page.getByTestId("next-step")).toContainText("Step 4 of 4");
+  await expect(dataStep(page)).toHaveText(/^3 ?Data ?skipped$/);
   await page.goto(`/sites/${id}/connect`);
   await expect(gsc(page)).toContainText("Skipped");
   await expect(ga4(page)).toContainText("Without Google Analytics it will not be known");
@@ -441,11 +457,10 @@ test("@screen:connect [P.4] a member confirms a setting no API shows, with the d
   const member = createMember("panels", "member");
   await signIn(page, member);
   const { id } = newSite();
-  // While the step is the next one, the page has one thing to do.
+  // They stand under the sources, also while connecting data is the next step.
   await page.goto(`/sites/${id}/connect`);
-  await expect(card(page)).toBeVisible();
-  await expect(page.getByTestId("panel-settings")).toHaveCount(0);
-  await page.goto(`/sites/${id}/settings`);
+  await expect(card(page)).toContainText("Step 3 of 4");
+  await expect(page.getByTestId("panel-settings")).toBeVisible();
   const setting = page.getByTestId("panel-gsc_ai");
   await expect(setting).toContainText("Not confirmed");
   await setting.getByRole("button", { name: "Confirm: Generative AI in Search Console" }).focus();
@@ -490,5 +505,5 @@ for (const locale of ["en-GB", "pl-PL"])
       await look(owner, "used", link);
       sql(`update connect_link set used_at = null, expires_at = now() where site_id = '${id}'`);
       await look(owner, "expired", link);
-      await look(member, "member-settings", `/sites/${id}/settings`);
+      await look(member, "member-settings", `/sites/${id}/connect`);
     });

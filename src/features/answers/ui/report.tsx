@@ -8,8 +8,10 @@ import { reasonText } from "@/platform/providers/reasons";
 import type { FigureName } from "../analysis/figures";
 import { type Analysis, cellOf, type Claim } from "../analysis/page";
 import { ASKING } from "../platforms";
-import { Amount, cellText, DOMAINS, kindOf, type T } from "./analysis";
+import type { T } from "./analysis";
 import { DecidedBy, Said, VerdictBadge } from "./reading";
+import { Amount, cellText } from "./recommended";
+import { DOMAINS, kindOf } from "./sources";
 
 // What the report of one measurement says of the answers. It is read and printed: nothing is corrected here.
 

@@ -40,3 +40,10 @@ describe("[E.3] the way through audit zero", () => {
     expect(shown(null, null, false)).toMatch(/<a [^>]*href="\/sites\/site-1"[^>]*>Next: audit zero</);
   });
 });
+
+it("a profile that waits leads to its own page, and audit zero has no step number", () => {
+  const waiting = renderToStaticMarkup(NextStep({ site: { id: "site-1", confirmedAt: null, questionsApproved: false, pointZero: null } as unknown as Site, t }));
+  expect(waiting).toContain("Step 2 of 4");
+  expect(waiting).toContain('href="/sites/site-1/profile"');
+  for (const pointZero of [null, audit("running"), audit("failed"), audit("partial")]) expect(shown(null, pointZero)).not.toMatch(/Step|undefined/);
+});

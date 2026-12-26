@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, createSite, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
@@ -28,6 +28,12 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     const stop = page.getByRole("region", { name: "Stopped at the limit" });
     await expect(stop).toContainText("Reading the answers: 120 of 309 done, 189 left");
     await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(4);
+
+    // Whether phrases are read on their own is chosen here too. The next step is a link, beside the one button of the stopped work.
+    await expect(page.getByTestId("readings-card")).toBeVisible();
+    await expect(page.getByTestId("next-step").getByRole("link", { name: "See the next step" })).toHaveAttribute("href", `/sites/${id}`);
+    const main = await primaries(page);
+    expect(main.length, `${main}`).toBeLessThanOrEqual(1);
 
     // What is spent on everything stands in the settings of the app.
     await expect(page.getByRole("main").getByRole("link", { name: "App settings", exact: true })).toHaveAttribute("href", "/settings/tools");

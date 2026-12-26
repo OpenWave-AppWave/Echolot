@@ -89,7 +89,7 @@ Console.
 
 ### Bing, optional
 
-Some assistants search through Bing. The key belongs to one website, so it is on the page "Connections" and in the settings of
+Some assistants search through Bing. The key belongs to one website, so it is on the page "Connections" of
 the site, not in App settings, Tools. Only an admin can paste it, or the owner of the website through their link.
 
 1. Is the website in [Bing Webmaster Tools](https://www.bing.com/webmasters/)? If not, importing it there from Google Search
@@ -148,7 +148,7 @@ itself. See [Add the logs of the website's server](server-logs.md).
 
 ## 5. Settings to look at by hand
 
-The settings of a site list what no tool shows: whether Search Console lets the website into AI answers, what Cloudflare does
+The page "Connections" ends with what no tool shows: whether Search Console lets the website into AI answers, what Cloudflare does
 with bots, the channel and the key events in Google Analytics, Bing Places, Apple Business Connect and Wikidata. Look at each one
 in its panel and press "Confirm". The date and your name are kept. The report lists the rest as not checked.
 

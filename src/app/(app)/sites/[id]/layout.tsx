@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { LookOnOpen } from "@/features/site-audit";
-import { SiteFrame, siteName, siteNames } from "@/features/sites";
+import { SiteFrame, siteMenu, siteName, siteNames } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Frame } from "@/platform/shell/frame";
@@ -23,9 +23,9 @@ export default async function SiteLayout({ params, children }: Props & { childre
   const { id } = await params;
   // First the site: an address that is no site ends here.
   const [{ user }, name] = await Promise.all([requireMember(), siteName(id)]);
-  const [all, t] = await Promise.all([withoutQueryValues(siteNames()), getTranslations()]);
+  const [all, { state, setup }, t] = await Promise.all([withoutQueryValues(siteNames()), siteMenu(id), getTranslations()]);
   return (
-    <Frame user={user} nav={siteNav(id, t)} site={{ id, name, all }} counts={siteCounts(id)}>
+    <Frame user={user} nav={siteNav(id, t, state)} setup={setup} site={{ id, name, all }} counts={siteCounts(id)}>
       <SiteFrame id={id}>
         <LookOnOpen siteId={id} />
         {children}

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { estimateFor } from "@/features/answers";
 import { SiteHeader } from "@/features/sites";
 
-type Title = `site.tabs.${"overview" | "questions" | "answers" | "ai" | "google" | "traffic" | "facts" | "connections" | "data" | "cost" | "settings"}` | "analysis.names" | "site.noView.title";
+type Title = `site.tabs.${"overview" | "tasks" | "questions" | "answers" | "ai" | "google" | "traffic" | "facts" | "connections" | "data" | "cost" | "settings"}` | "setup.firm" | "site.noView.title";
 
 /** The title of a page of a site in the browser; the layout adds the site. */
 export const titled = (title: Title) => async (): Promise<Metadata> => ({ title: (await getTranslations())(title) });

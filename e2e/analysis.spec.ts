@@ -14,6 +14,8 @@ async function measured() {
   await ended(siteId);
   return siteId;
 }
+/** One of the three pages about what the assistants say, by its name in their row. */
+const view = (page: Page, name: "Whom they recommend" | "What they say about the firm" | "Whom they cite") => page.getByRole("main").getByRole("link", { name, exact: true }).click();
 const figure = (page: Page, name: string) => page.getByTestId("figures").getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 test.beforeEach(anew);
@@ -36,10 +38,12 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   };
   await expect(figure(page, "Firm described")).toContainText(/\d+ of \d+/);
   await expect(figure(page, "Firm in buying answers")).toContainText(/\d+ of \d+/);
-  await expect(page.getByTestId("domains")).toContainText("poradnik.example");
   await shot("read");
+  await view(page, "Whom they cite");
+  await expect(page.getByTestId("domains")).toContainText("poradnik.example");
 
   // A price the register does not bear out: a person says that it is right after all, by keyboard, for every answer at once.
+  await view(page, "What they say about the firm");
   const claim = page.getByTestId("claims").getByRole("listitem").filter({ hasText: "199 zł" });
   await expect(claim).toContainText("Out of date");
   await expect(claim).toContainText("Proposed by the app");
@@ -47,11 +51,14 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await choose(claim.getByRole("combobox", { name: "Change verdict: 199 zł" }), "Correct");
   await expect(claim).toContainText("Decided by");
   await expect(claim).toBeFocused();
+  await view(page, "Whom they recommend");
   await expect(figure(page, "Correct facts")).toContainText("of these confirmed by a person");
+  await view(page, "What they say about the firm");
   await claim.getByRole("button", { name: "Undo the decision: 199 zł" }).press("Enter");
   await expect(claim).toContainText("Proposed by the app");
 
   // A field of the table opens what was read in each of its answers, and gives the focus back.
+  await view(page, "Whom they recommend");
   const cell = page.getByRole("link", { name: /^P02, ChatGPT: 3 of 3/ });
   await cell.focus();
   await page.keyboard.press("Enter");
@@ -67,7 +74,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(page.getByRole("link", { name: /^P02, ChatGPT: 2 of 3/ })).toBeFocused();
 
   // A list of others changes every stored answer at once.
-  await page.getByRole("link", { name: "Check the names" }).click();
+  await view(page, "What they say about the firm");
   await expect(page.getByTestId("names").getByRole("listitem").first()).toContainText(/Serwis(?:ie)? Kowalski/);
   await page.getByLabel("Full name of the other firm").fill("Serwis Kowalski");
   await page.getByRole("button", { name: "Add to the list" }).click();
@@ -81,7 +88,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(page.getByTestId("lookalikes")).toBeHidden();
 
   // The kind of a source is corrected in place.
-  await page.getByRole("link", { name: "Back to the results" }).click();
+  await view(page, "Whom they cite");
   await choose(page.getByRole("combobox", { name: "Kind of source: poradnik.example" }), "Forum");
   await expect(toast(page, "Saved")).toBeVisible();
   await page.reload();
@@ -105,7 +112,7 @@ test("what the assistants say passes axe and never scrolls sideways, in both lan
   await connected(first);
   const siteId = await measured();
   const question = sql(`select q.id from question q join question_set s on s.id = q.question_set_id where s.site_id = '${siteId}' and q.position = 2`);
-  const PAGES = { screen: `/sites/${siteId}/ai`, names: `/sites/${siteId}/ai/names`, sheet: `/sites/${siteId}/ai?question=${question}&platform=chatgpt` };
+  const PAGES = { screen: `/sites/${siteId}/ai`, names: `/sites/${siteId}/ai/said`, cited: `/sites/${siteId}/ai/cited`, sheet: `/sites/${siteId}/ai?question=${question}&platform=chatgpt` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
@@ -114,7 +121,7 @@ test("what the assistants say passes axe and never scrolls sideways, in both lan
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
-          await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "names" ? "names" : "figures")).toBeVisible();
+          await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "names" ? "names" : state === "cited" ? "domains" : "figures")).toBeVisible();
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
@@ -141,6 +148,14 @@ test("[L.2] after a change of the model point zero is read again on request, and
   await page.reload();
   await expect(page.getByTestId("zero-waits")).toContainText(/The current ones have read 0 of \d+ answers of point zero/);
   await expect(page.getByRole("button", { name: "Read again", exact: true })).toBeHidden();
+  // Each of the three pages says so.
+  for (const part of ["said", "cited"]) {
+    await page.goto(`/sites/${siteId}/ai/${part}`);
+    await expect(page.getByTestId("zero-waits")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Read point zero again" })).toBeVisible();
+  }
+  await page.goto(`/sites/${siteId}/ai`);
+  await expect(page.getByTestId("zero-waits")).toBeVisible();
   expect(await wcagViolations(page)).toEqual([]);
   await page.getByRole("button", { name: "Read point zero again" }).press("Enter");
   const dialog = page.getByRole("alertdialog");

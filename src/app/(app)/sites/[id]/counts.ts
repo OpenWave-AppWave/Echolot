@@ -1,7 +1,13 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { openWrong } from "@/features/answers";
+import { openTasks } from "@/features/score-report";
 import { connectionsLeft, openDisagreements } from "@/features/sites";
-import { withoutQueryValues } from "@/platform/db/client";
+import { db, withoutQueryValues } from "@/platform/db/client";
 import { pagesOutOfIndex } from "@/platform/db/inspections";
+import { run, UNDER_WAY } from "@/platform/db/schema";
 import type { Counts } from "@/platform/shell/nav";
+import { nextOf } from "./next";
+import { reused } from "./reused";
 
 /** A count that could not be read is unknown, never zero, and the page does not fail with it. */
 async function known(name: keyof Counts, work: Promise<number | null>) {
@@ -12,8 +18,19 @@ async function known(name: keyof Counts, work: Promise<number | null>) {
   }
 }
 
+/** After a correction was counted in, as the pages do it. */
+const tasksNow = async (id: string) => {
+  await nextOf(id);
+  return openTasks(id);
+};
+
+const wrong = reused<number | null>(15_000);
+
+/** The wrong statements go through the whole measurement, and while a run is under way every open page draws again up to once a second: then the last count serves for a while. */
+const wrongNow = async (id: string) => wrong(id, () => openWrong(id), !!(await db.$count(run, and(eq(run.siteId, id), inArray(run.status, [...UNDER_WAY])))));
+
 /** What waits under the items of the menu. */
 export async function siteCounts(id: string): Promise<Counts> {
-  const [traffic, facts, connections] = await Promise.all([known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
-  return { traffic, facts, connections };
+  const [tasks, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
+  return { tasks, ai, traffic, facts, connections };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import { authClient } from "@/platform/auth/auth-client";
 import { brand } from "./brand";
 import { countOf, type Counts, type Menu, type MenuItem, NAV_ICONS, SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "./nav";
 import { OpenSite } from "./open-site";
+import { SetupSteps } from "./setup-steps";
 import { signOut } from "./sign-out";
 import { SiteSwitcher } from "./site-switcher";
 
@@ -21,7 +23,7 @@ let renewed = false;
 let rail: boolean | undefined;
 
 /** Navigation, account menu and theme inside the design system's AppShell. */
-export function FrameShell({ collapsed, user, nav, footer, site, counts, children }: Menu & { collapsed: boolean; user: { name: string; email: string }; children: ReactNode }) {
+export function FrameShell({ collapsed, user, nav, footer, site, counts, setup, children }: Menu & { collapsed: boolean; user: { name: string; email: string }; children: ReactNode }) {
   const t = useTranslations("nav");
   const router = useRouter();
   const toast = useToast();
@@ -31,6 +33,7 @@ export function FrameShell({ collapsed, user, nav, footer, site, counts, childre
     void authClient.getSession();
   }, []);
 
+  const [isRail, setIsRail] = useState(rail ?? collapsed);
   const [known, setKnown] = useState<Counts>();
   // Until the new ones arrive, the last ones stay.
   useEffect(() => {
@@ -57,7 +60,14 @@ export function FrameShell({ collapsed, user, nav, footer, site, counts, childre
       brandCompact={<LogoMark glyph={GLYPHS.echolot} />}
       nav={nav.map((group) => ({ ...group, items: items(group.items) }))}
       navFooter={footer && [{ items: items(footer) }]}
-      sidebarTop={site && <SiteSwitcher site={site} />}
+      sidebarTop={
+        site && (
+          <div className="grid gap-4">
+            <SiteSwitcher site={site} />
+            {setup && <SetupSteps setup={setup} />}
+          </div>
+        )
+      }
       sidebarTopCompact={site && <SiteSwitcher site={site} compact />}
       sidebarFooter={
         <>
@@ -82,10 +92,19 @@ export function FrameShell({ collapsed, user, nav, footer, site, counts, childre
           {account("bar")}
         </div>
       }
+      // A phone and the rail have no room for it in the menu.
+      banner={
+        setup && (
+          <div className={cn("mx-auto w-full max-w-[1600px] px-4 pt-6 sm:px-6 lg:px-8 print:hidden", !isRail && "lg:hidden")}>
+            <SetupSteps setup={setup} />
+          </div>
+        )
+      }
       collapsible
       defaultCollapsed={rail ?? collapsed}
       onCollapsedChange={(next) => {
         rail = next;
+        setIsRail(next);
         document.cookie = `${SIDEBAR_COOKIE}=${next ? SIDEBAR_COLLAPSED : "expanded"}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
