@@ -11,7 +11,7 @@ import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Closed, Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { type FigureName, FIGURES, partsOf, RANK_NEEDS } from "../analysis/figures";
-import { type Column, gapsOf, markOf, matrixOf, neverIn, type Row } from "../analysis/matrix";
+import { type Column, gapsOf, markOf, matrixOf, neverIn, type Row, TABLE_ROWS } from "../analysis/matrix";
 import { type Analysis as Data, cellOf, type Value, type zeroVersions } from "../analysis/page";
 import { ASKING } from "../platforms";
 import type { Format, Shown, T } from "./analysis";
@@ -20,8 +20,6 @@ import { Reading } from "./reading";
 import { Square, Squares } from "./squares";
 
 const CELL = z.object({ question: z.uuid(), platform: z.enum(PLATFORMS) });
-/** Rows of the table on the page at once. */
-const ROWS = 25;
 /** What stands closed below the table. A sheet that was opened from one goes back to it open, where its link is. */
 const PARTS = ["others", "memory", "figures"] as const;
 type Part = (typeof PARTS)[number];
@@ -49,7 +47,7 @@ export function Recommended({ data, id, search, here, phase, zero, measuredAt, t
   const buying = matrixOf(data, ["buying"]);
   const others = matrixOf(data, ["brand", "informational"]);
   const memory = matrixOf(data, ["brand"], true);
-  const pages = Math.max(1, Math.ceil(buying.rows.length / ROWS));
+  const pages = Math.max(1, Math.ceil(buying.rows.length / TABLE_ROWS));
   const at = AT.parse(search);
   const page = Math.min(at.page, pages);
   const path = (query: Record<string, string>, of = page) => {
@@ -65,7 +63,7 @@ export function Recommended({ data, id, search, here, phase, zero, measuredAt, t
       <h2 className="max-w-4xl text-2xl font-medium text-balance" data-testid="conclusion">{conclusionOf(data, buying, phase, t)}</h2>
       {buying.rows.length > 0 && (
         <Panel variant="plain" title={<span id="questions-table" tabIndex={-1}>{t("analysis.whom.table")}</span>} description={<Legend hit={t("analysis.whom.hit")} miss={t("analysis.whom.miss")} t={t} />}>
-          <Matrix {...matrix} label={t("analysis.whom.table")} columns={buying.columns} rows={buying.rows.slice((page - 1) * ROWS, page * ROWS)} hasTotals />
+          <Matrix {...matrix} label={t("analysis.whom.table")} columns={buying.columns} rows={buying.rows.slice((page - 1) * TABLE_ROWS, page * TABLE_ROWS)} hasTotals />
           <Pages page={page} pages={pages} to={(number) => path({}, number)} t={t} />
           <div className="pt-3"><Explain><p>{t("analysis.tableHelp")}</p></Explain></div>
         </Panel>

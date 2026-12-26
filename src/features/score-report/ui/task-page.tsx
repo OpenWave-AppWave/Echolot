@@ -3,24 +3,25 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { CopyField } from "@/components/copy-field";
 import { Facts } from "@/components/facts";
-import { Panel } from "@/components/panel";
+import { Gauge } from "@/components/gauge";
+import { SegmentedControl } from "@/components/segmented-control";
 import { TimelineList } from "@/components/timeline-list";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { hitClass } from "@/components/ui/control";
 import { cn } from "cn";
-import { detailsIn } from "@/features/site-audit";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
-import { reasonText } from "@/platform/providers/reasons";
 import type { Checked } from "../check";
+import { evidenceOf } from "../evidence";
 import { canLook, checkOf } from "../matters";
 import { type Cause, placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
-import { foundName, guideOf, markdownOf, type T, titleOf, type Words } from "./guide-text";
-import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
+import { evidenceHref, pagesOf, panelOf } from "../where";
+import { guideOf, markdownOf, messageOf, type T, titleOf, type Words } from "./guide-text";
+import { CheckButton, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
+import { factOf, LastCheck, OwnSteps, Request } from "./task-steps";
 
 const taskNow = async (siteId: string, taskId: string) => (z.uuid().safeParse(siteId).success && z.uuid().safeParse(taskId).success ? withoutQueryValues(taskOf(siteId, taskId)) : null);
 
@@ -33,59 +34,151 @@ export async function taskTitle(siteId: string, taskId: string) {
 /** The colour of a state, always beside its word. */
 export const STATE = { open: "neutral", accepted: "info", done: "success", dismissed: "neutral" } as const;
 
-/** One task as a guide: why, what, where, check. `nextStep`: what to go on with once nothing is left to do here. */
-export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; taskId: string; nextStep: ReactNode }) {
+/**
+ * One task: the proof drawn, then the steps of the hand or the request for somebody else; everything else is folded.
+ * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
+ * `nextStep`: what to go on with once nothing is left to do here.
+ */
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
   if (!now) notFound();
-  const { task, site, decisions } = now;
+  const { task, site, decisions, property } = now;
   const words: Words = { t, format, timeZone: site.timeZone, language: site.language };
   const guide = guideOf(now, words);
+  const here = `/sites/${siteId}/tasks/${taskId}`;
+  const chosen = search.who === "me" || search.who === "other" ? search.who : null;
+  const view = chosen ?? (task.owner === "developer" ? "other" : "me");
   /** The name of a page of this website, which opens its sheet; null for any other place. */
   const pageName = (address: string) => {
     const page = placeOf(address, site.host);
-    return page.startsWith("/") ? <Link href={`/sites/${siteId}/tasks/${taskId}?${new URLSearchParams({ page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link> : null;
+    return page.startsWith("/") ? <Link href={`${here}?${new URLSearchParams({ ...(chosen && { who: chosen }), page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link> : null;
   };
   const isOpen = !task.goneAt && (task.state === "open" || task.state === "accepted");
   // There is nothing to do about a task that rested on a wrong reading, so it gives no instructions.
   const isWithdrawn = !!withdrawalOf(now);
+  // Nothing can be written before somebody answers, and the facts can hold the answer.
+  const asking = isOpen && !guide.fresh.length && guide.ask?.inFacts ? guide.ask : null;
   const act = { siteId, taskId, seen: decisions[0]?.id ?? null };
   const looks = task.reasons.some(canLook);
   const checked = decisions.find(({ kind }) => kind === "checked");
+  // Always there on an open task, so that a screen reader hears what a look has found.
+  const answer = (
+    <div role="status" className="grid w-full min-w-0 gap-2 text-sm empty:hidden" data-testid="task-checked">
+      {checked && <LastCheck result={checked.result as unknown as Checked} words={words} />}
+    </div>
+  );
+  const check = (variant: "default" | "secondary") => (
+    <div className="grid w-full min-w-0 justify-items-start gap-3">
+      {looks ? <CheckButton {...act} variant={variant} /> : <DecideButton {...act} what="done" variant={variant} />}
+      {answer}
+    </div>
+  );
+  /** How the change will be seen, in one sentence: the one that fits the button. A person's word alone closes only what is all theirs. */
+  const seenBy = looks ? guide.checkedBy.find((by) => by !== "next_measurement" && by !== "person") : guide.checkedBy.every((by) => by === "person") ? "person" : null;
+  const sentence = t(`tasks.checkBy.${seenBy ?? "next_measurement"}`);
+  const ask = guide.ask && (
+    <div className="grid justify-items-start gap-2" data-testid="task-question">
+      <p className="max-w-2xl">{guide.ask.question}</p>
+      <Link href={`/sites/${siteId}/facts`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.toFacts")}</Link>
+    </div>
+  );
+  const proof = evidenceOf(task.reasons);
+  const drawn = proof && ("of" in proof.values ? { value: proof.values.hits, of: proof.values.of } : "median" in proof.values ? { value: proof.values.reviews, of: proof.values.median } : null);
+  const seeIt = evidenceHref(siteId, task, site.host);
+  const named = pagesOf(task, site.host);
+  const places = () => {
+    const pages = named.slice(0, 3);
+    return [
+      ...pages.map(({ address, url }) => ({ href: url, label: pages.length === 1 ? t("tasks.open.page") : t("tasks.open.pageNamed", { page: address === "/" ? t("audit.home") : address }) })),
+      ...panelOf(task, site, property).map(({ key, href }) => ({ href, label: t(`tasks.open.${key}`) })),
+    ];
+  };
   return (
     <article className="grid w-full max-w-work min-w-0 gap-10" data-testid="task">
       <header className="grid min-w-0 gap-4">
         {back}
         <div className="grid min-w-0 gap-2">
-          <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{guide.title}</h1>
-          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary [overflow-wrap:anywhere]">
-            <li className="text-foreground">{task.topicId ? guide.place : pageName(task.place) ?? guide.place}</li>
-            <li>{task.stage ? t("tasks.stage", { stage: task.stage, name: t(`score.stage.${task.stage}`) }) : t("tasks.noStage")}</li>
-            <li>{t(`tasks.impact.${task.impact}`)}</li>
-            <li>{t(`tasks.effort.${task.effort}`)}</li>
-            <li>{t(`tasks.owner.${task.owner}`)}</li>
-          </ul>
+          <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{asking && !task.isGuess ? asking.question : guide.title}</h1>
+          <p className="text-sm text-text-secondary [overflow-wrap:anywhere]">{task.topicId ? guide.place : pageName(task.place) ?? guide.place} · {t(`tasks.effort.${task.effort}`)}</p>
         </div>
-        <div id={TASK_STATE_ID} tabIndex={-1} className="grid justify-items-start gap-2 text-sm" data-testid="task-state">
+        {/* An open task says its state only aloud: the focus comes here when the pressed button is gone. */}
+        <div id={TASK_STATE_ID} tabIndex={-1} className={cn("grid justify-items-start gap-2 text-sm", isOpen && task.state === "open" && "sr-only")} data-testid="task-state">
           <Badge variant={isWithdrawn ? "neutral" : STATE[task.state]}>{isWithdrawn ? t("tasks.kind.withdrawn") : t(`tasks.state.${task.state}`)}</Badge>
           <StateText now={now} userId={user.id} t={t} />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {isOpen && task.state === "open" && <DecideButton {...act} what="accepted" />}
-          {!isWithdrawn && <CopyTask text={markdownOf(guide, site.host + site.basePath, t)} />}
-          {isOpen && <DismissTask {...act} />}
-          {!isOpen && !task.goneAt && <DecideButton {...act} what="reopened" />}
-        </div>
-        {!isOpen && nextStep}
+        {!isOpen && (
+          <>
+            {!isWithdrawn && checked && answer}
+            {nextStep}
+            {!task.goneAt && <div><DecideButton {...act} what="reopened" /></div>}
+          </>
+        )}
       </header>
 
-      <Panel variant="plain" title={t(isWithdrawn ? "tasks.whyThen" : "tasks.why")}>
-        <div className="grid min-w-0 gap-6 text-sm">
-          {!isWithdrawn && <p className="max-w-2xl">{guide.why}</p>}
+      {asking && (
+        <div className="grid min-w-0 justify-items-start gap-4" data-testid="task-question">
+          {/* A guess stays something to check: the question does not take its place. */}
+          {task.isGuess && (
+            <>
+              <p className="max-w-2xl">{guide.guess}</p>
+              <p className="text-base font-medium">{asking.question}</p>
+            </>
+          )}
+          {guide.choice && choose ? (
+            <>
+              <div className="grid max-w-2xl gap-1 text-sm [overflow-wrap:anywhere]">
+                <p>{t("tasks.decide.about", { what: [t(`register.types.${guide.choice.type}`), guide.choice.subject].filter(Boolean).join(", ") })}</p>
+                {guide.choice.confirmed && <p>{t("tasks.decide.ends")}</p>}
+              </div>
+              {choose}
+              <p className="text-xs text-muted-foreground">{t("tasks.decide.after")}</p>
+            </>
+          ) : <Link href={`/sites/${siteId}/facts`} className={buttonVariants()}>{t("tasks.decide.toFacts")}</Link>}
+          {task.isGuess && <DismissTask {...act} label={t("tasks.decide.both")} />}
+        </div>
+      )}
+
+      {isOpen && !asking && (
+        <>
+          <section className="grid min-w-0 justify-items-start gap-4 [overflow-wrap:anywhere]">
+            {proof && (
+              <div className="grid w-full max-w-2xl gap-2">
+                <p className="text-2xl text-balance tabular-nums">{t(`tasks.proof.${proof.key}`, proof.values)}</p>
+                {drawn && <Gauge {...drawn} className="max-w-sm" />}
+                <p className="text-xs text-muted-foreground">{format.dateTime(new Date(proof.measuredAt), { dateStyle: "medium", timeZone: site.timeZone })}</p>
+              </div>
+            )}
+            <p className="max-w-2xl">{guide.why}</p>
+            {guide.guess && <p className="max-w-2xl text-sm">{guide.guess}</p>}
+            {seeIt && <Link href={chosen && seeIt.includes("?page=") ? `${seeIt}&who=${chosen}` : seeIt} scroll={!seeIt.includes("?page=")} className={cn(hitClass, "text-sm underline underline-offset-4")}>{t("tasks.see")}</Link>}
+          </section>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 className="text-sm font-medium">{t("tasks.who.label")}</h2>
+            <SegmentedControl label={t("tasks.who.label")} value={view} items={(["me", "other"] as const).map((value) => ({ value, label: t(`tasks.who.${value === "me" && guide.isOutside ? "meOutside" : value}`), href: `${here}?who=${value}` }))} />
+          </div>
+          {view === "me"
+            ? <OwnSteps guide={guide} places={places()} more={Math.max(0, named.length - 3)} ask={ask} sentence={sentence} check={check("default")} t={t} />
+            : <Request message={messageOf(guide, site.host + site.basePath, named.map(({ url }) => url), t, panelOf(task, site, property).some(({ key }) => key === "business") ? t("tasks.panel.business") : null)} brief={markdownOf(guide, site.host + site.basePath, t)} ask={ask} sentence={sentence} check={check("secondary")} t={t} />}
+        </>
+      )}
+
+      {isOpen && (
+        <div className="flex flex-wrap gap-2">
+          {task.state === "open" && <DecideButton {...act} what="accepted" variant="ghost" />}
+          <DismissTask {...act} />
+        </div>
+      )}
+
+      <div className="grid min-w-0 border-b border-border">
+        <Folded title={t("tasks.folded.found", { count: guide.reasons.length })} isOpen={!isOpen}>
+          {isWithdrawn && <p className="max-w-2xl">{t("tasks.whyThen")}</p>}
+          {/* Where the proof above is not shown, its sentence stands here. */}
+          {!isWithdrawn && (!isOpen || asking) && <p className="max-w-2xl">{guide.why}</p>}
           <ul aria-label={t("tasks.reasons")} className="grid min-w-0 gap-6">
             {guide.reasons.map((one) => (
-              <li key={one.key} className="grid min-w-0 gap-3 border-t border-border pt-4 [overflow-wrap:anywhere]">
+              <li key={one.key} className="grid min-w-0 gap-3 border-t border-border pt-4">
                 <div className="grid gap-1">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{one.name}</span>{!isWithdrawn && <Badge variant={one.isGuess ? "warning" : "neutral"}>{one.evidence}</Badge>}</p>
                   {one.what && <p className="max-w-2xl text-text-secondary">{one.what}</p>}
@@ -95,77 +188,61 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
               </li>
             ))}
           </ul>
-        </div>
-      </Panel>
-
-      {!isWithdrawn && <>
-      <Panel variant="plain" title={t("tasks.what")}>
-        <div className="grid min-w-0 gap-5 text-sm">
-          {guide.guess && <p className="max-w-2xl">{guide.guess}</p>}
-          <p className="max-w-2xl">{guide.what}</p>
-          {guide.today.length > 0 && (
+          {!isWithdrawn && guide.today.length > 0 && (
             <section className="grid gap-2">
               <h3 className="font-medium">{t("tasks.today")}</h3>
               <Facts items={guide.today.map(factOf)} />
             </section>
           )}
-          {guide.fresh.map(({ label, value }) => (
-            <div key={`${label} ${value}`} className="grid gap-2">
-              <h3 className="font-medium">{label}</h3>
-              <CopyField label={label} value={value} />
-            </div>
-          ))}
-          {guide.ask && (
-            <section className="grid justify-items-start gap-2" data-testid="task-question">
-              <h3 className="font-medium">{t("tasks.ask")}</h3>
-              <p className="max-w-2xl">{guide.ask.question}</p>
-              <p className="max-w-2xl text-text-secondary">{guide.ask.help}</p>
-              <Link href={`/sites/${siteId}/facts`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.toFacts")}</Link>
-            </section>
+          {!isWithdrawn && guide.ask && <p className="max-w-2xl text-text-secondary">{guide.ask.help}</p>}
+        </Folded>
+
+        <Folded title={t("tasks.folded.about")}>
+          <ul className="grid gap-1">
+            <li>{task.stage ? t("tasks.stage", { stage: task.stage, name: t(`score.stage.${task.stage}`) }) : t("tasks.noStage")}</li>
+            <li>{t(`tasks.impact.${task.impact}`)}</li>
+            <li>{t(`tasks.effort.${task.effort}`)}</li>
+            <li>{t(`tasks.owner.${task.owner}`)}</li>
+          </ul>
+          {!isWithdrawn && (
+            <>
+              <p className="max-w-2xl">{guide.what}</p>
+              {guide.isNeutral && <p className="max-w-2xl text-text-secondary">{t("tasks.neutralWhere")}</p>}
+              <div className="grid max-w-2xl gap-1 text-text-secondary">{guide.check.map((one) => <p key={one}>{one}</p>)}</div>
+              <p className="max-w-2xl text-text-secondary">{t("tasks.checkLater")}</p>
+            </>
           )}
-        </div>
-      </Panel>
+        </Folded>
 
-      <Panel variant="plain" title={t("tasks.where")}>
-        <div className="grid gap-3 text-sm">
-          <ol className="grid max-w-2xl list-decimal gap-2 pl-5 marker:text-muted-foreground">{guide.where.map((step) => <li key={step}>{step}</li>)}</ol>
-          {guide.isNeutral && <p className="max-w-2xl text-xs text-muted-foreground">{t("tasks.neutralWhere")}</p>}
-        </div>
-      </Panel>
-
-      <Panel variant="plain" title={t("tasks.check")}>
-        <div className="grid justify-items-start gap-4 text-sm">
-          <div className="grid max-w-2xl gap-1">{guide.check.map((one) => <p key={one}>{one}</p>)}</div>
-          {/* Always there, so that a screen reader hears what a look has found. */}
-          <div role="status" className="grid w-full min-w-0 gap-2 empty:hidden" data-testid="task-checked">
-            {checked && <LastCheck result={checked.result as unknown as Checked} words={words} />}
-          </div>
-          {isOpen && (looks ? <CheckButton {...act} /> : <DecideButton {...act} what="done" variant="default" />)}
-          <p className="max-w-2xl text-xs text-muted-foreground">{t("tasks.checkLater")}</p>
-        </div>
-      </Panel>
-      </>}
-
-      {decisions.length > 0 && (
-        <Panel variant="plain" title={t("tasks.history")}>
-          <TimelineList
-            label={t("tasks.history")}
-            items={decisions.map(({ id, kind, reason, at, by, who }) => ({
-              id,
-              at: at.toISOString(),
-              time: format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: site.timeZone }),
-              marker: kind === "done" ? "success" : "neutral",
-              title: t("tasks.by", { what: t(`tasks.kind.${kind}`), who: who ?? t(by ? "tasks.someone" : "tasks.app") }),
-              comment: (kind === "withdrawn" && reason ? t(`tasks.withdrawnWhy.${reason as Cause}`) : reason) ?? undefined,
-            }))}
-          />
-        </Panel>
-      )}
+        {decisions.length > 0 && (
+          <Folded title={t("tasks.folded.history", { count: decisions.length })}>
+            <TimelineList
+              label={t("tasks.history")}
+              items={decisions.map(({ id, kind, reason, at, by, who }) => ({
+                id,
+                at: at.toISOString(),
+                time: format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: site.timeZone }),
+                marker: kind === "done" ? "success" : "neutral",
+                title: t("tasks.by", { what: t(`tasks.kind.${kind}`), who: who ?? t(by ? "tasks.someone" : "tasks.app") }),
+                comment: (kind === "withdrawn" && reason ? t(`tasks.withdrawnWhy.${reason as Cause}`) : reason) ?? undefined,
+              }))}
+            />
+          </Folded>
+        )}
+      </div>
     </article>
   );
 }
 
-const factOf = ({ key, label, value, lang }: { key: string; label: string; value: string | string[]; lang?: string }) => ({ key, label, wide: Array.isArray(value), value: Array.isArray(value) ? <ul className="grid gap-1" lang={lang}>{value.map((one, i) => <li key={`${one} ${i}`}>{one}</li>)}</ul> : value });
+/** What nobody needs at first sight. */
+function Folded({ title, isOpen = false, children }: { title: string; isOpen?: boolean; children: ReactNode }) {
+  return (
+    <details open={isOpen} className="border-t border-border">
+      <summary className="cursor-pointer py-3"><h2 className="inline text-base font-medium">{title}</h2></summary>
+      <div className="grid min-w-0 gap-6 pb-5 text-sm [overflow-wrap:anywhere]">{children}</div>
+    </details>
+  );
+}
 
 /** The decision that took the task out of the queue as it is now, when it was withdrawn: they have one moment. */
 export const withdrawalOf = ({ task, decisions }: Pick<TaskNow, "task" | "decisions">) => decisions.find(({ kind, at }) => kind === "withdrawn" && at.getTime() === task.goneAt?.getTime());
@@ -182,30 +259,4 @@ export function StateText({ now: { task, decisions }, userId, t }: { now: Pick<T
   // A person's word closes for good only what the app can never see.
   const how = task.reasons.every(({ code }) => checkOf(code) === "person") ? "person" : "later";
   return <p>{word?.by === userId ? t(`tasks.doneHow.${how}`) : t(`tasks.doneHow.${how}By`, { who: word?.who ?? t("tasks.someone") })}</p>;
-}
-
-/** What the last look at the website saw. */
-function LastCheck({ result: { outcome, isDone, why, asked, at, still, later, left }, words }: { result: Checked; words: Words }) {
-  const { t, format, language, timeZone } = words;
-  const names = (codes: { code: string }[]) => format.list([...new Set(codes.map(({ code }) => foundName({ code, details: {} }, t)))]);
-  const [next, own] = [later.filter(({ by }) => by === "next_measurement"), later.filter(({ by }) => by === "person")];
-  const when = format.dateTime(new Date(at), { dateStyle: "medium", timeStyle: "short", timeZone });
-  return (
-    <>
-      <p className="font-medium">
-        {outcome === "seen" ? (isDone ? t("tasks.checked.seen") : t("tasks.checked.seenHere", { pages: format.list(left.map((one) => (one === "/" ? t("audit.home") : one))) })) : outcome === "still" ? t("tasks.checked.still") : t("tasks.checked.unread", { why: reasonText(t, why) })}
-      </p>
-      {outcome === "still" && (
-        <ul className="grid gap-4 [overflow-wrap:anywhere]">
-          {still.map(({ code, details }, i) => {
-            const seen = detailsIn({ code, details }, { t, format, language });
-            return <li key={`${code}-${i}`} className="grid gap-2"><span>{foundName({ code, details }, t)}</span>{seen.length > 0 && <Facts items={seen.map(factOf)} />}</li>;
-          })}
-        </ul>
-      )}
-      {next.length > 0 && <p className="max-w-2xl text-text-secondary">{t("tasks.checked.later", { list: names(next) })}</p>}
-      {own.length > 0 && <p className="max-w-2xl text-text-secondary">{t("tasks.checked.person", { list: names(own) })}</p>}
-      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{asked ? t("tasks.checked.at", { when, what: asked }) : t("tasks.checked.atHome", { when })}</p>
-    </>
-  );
 }

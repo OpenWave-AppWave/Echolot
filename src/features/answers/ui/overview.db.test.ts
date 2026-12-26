@@ -64,6 +64,14 @@ it("shows the 12 weakest questions of more, and leads to all of them", async () 
   expect(words(await QuestionBars({ siteId }))).toContain("Answers that recommend the firm, the weakest: 12");
 });
 
+it("leads to the page of the table that has the question", async () => {
+  // 26 questions, the last one the weakest: the table gives it a second page.
+  const { siteId, questions } = await zero([...Array<number>(25).fill(1), 0]);
+  const hrefs = (await bars(siteId)).map(({ href }) => href);
+  expect(hrefs.at(-1)).toBe(`/sites/${siteId}/ai?page=2#read-${questions[25]}-chatgpt`);
+  expect(hrefs.at(-2)).toBe(`/sites/${siteId}/ai#read-${questions[24]}-chatgpt`);
+});
+
 it("no recommendation at all is zero of what was asked, with bars that are not filled", async () => {
   const { siteId } = await zero([0, 0]);
   expect(await figures(siteId)).toContain("Recommendations 0 of 6");

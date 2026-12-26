@@ -89,8 +89,14 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("1–3");
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("In the last 28 days, read on 1 of the 7 days needed.");
   // Three places were read and the website is in none: that is not "not found".
-  await expect(row(page, "młynek do kawy")).toContainText("no reading, the answer ended before place 20. Places read: 3.");
+  await expect(row(page, "młynek do kawy")).toContainText("No reading on ");
   await expect(row(page, "młynek do kawy")).not.toContainText("21+");
+  // The reason stands in the sheet of the phrase.
+  await row(page, "młynek do kawy").getByRole("link", { name: "młynek do kawy" }).click();
+  await expect(page.getByRole("dialog")).toContainText("no reading, the answer ended before place 20. Places read: 3.");
+  await expect(page.getByRole("dialog")).not.toContainText("21+");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.locator("#read-figure-phrase_position").click();
   await expect(page.getByTestId("figure-rows")).toContainText("place 2");
@@ -279,7 +285,8 @@ test("every state reads well in both languages and themes, on a phone and a larg
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
-          await expect(page.getByTestId(seen[state] ?? "positions")).toBeVisible();
+          // A page still streaming in holds a second, hidden copy for a moment.
+          await expect(page.getByTestId(seen[state] ?? "positions").filter({ visible: true }).first()).toBeVisible();
           if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
           const at = `${state} ${width} ${locale} ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);

@@ -5,8 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { run, runScore, site, task, taskDecision } from "@/platform/db/schema";
+import { fact, run, runScore, site, task, taskDecision, type TaskReason } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
+import { MATTERS } from "../matters";
 import { NextPanel } from "./next-panel";
 import { nextTask, SiteResult } from "./site-result";
 import { TaskPage } from "./task-page";
@@ -76,9 +77,8 @@ it("[U.2] a withdrawn task says why, and the result says when it was counted aga
   expect(await taskPage(id)).toContain(`${en.tasks.withdrawn} ${en.tasks.withdrawnWhy.incomplete}`);
   // What it was based on is said to be past, and there is nothing to carry out.
   expect(await taskPage(id)).toContain(en.tasks.whyThen);
-  expect(await taskPage(id)).not.toContain(`>${en.tasks.what}</h2>`);
+  expect(await taskPage(id)).not.toContain(en.tasks.who.label);
   expect(await taskPage(id)).not.toContain(en.tasks.state.open);
-  expect(await taskPage(other)).toContain(`>${en.tasks.what}</h2>`);
   expect(await taskPage(id)).toContain(`${en.tasks.kind.withdrawn}, ${en.tasks.app}`);
   expect(await taskPage(other)).toContain(en.tasks.gone);
   const [first] = await db.select().from(runScore).where(eq(runScore.runId, runId));
@@ -136,4 +136,123 @@ it("each stage says its first flaw and how many more there are, opens its own ev
   expect(more).not.toContain("<details open");
   // The sheet of the score leaves the open stage open.
   expect(html).toContain(`href="/sites/${siteId}?stage=3&amp;figure=site_score"`);
+});
+
+const reason = (code: string, details: Record<string, unknown> = {}): TaskReason => ({ code, stage: 3, details, evidence: "confirmed", tool: "answers", measuredAt: new Date().toISOString(), rawResponseId: null });
+const taskShown = async (siteId: string, taskId: string, search: Record<string, string> = {}, choose?: ReactNode) => shown(await TaskPage({ siteId, taskId, nextStep: null, search, choose }));
+const primaries = (html: string) => html.match(/ bg-primary text-primary-foreground/g)?.length ?? 0;
+
+it("[U.13] every kind of task draws both views with words for all of it and one primary button", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const errors = vi.spyOn(console, "error");
+  const kinds = new Map(Object.entries(MATTERS).map(([code, { matter }]) => [matter, code]));
+  for (const [matter, code] of kinds) {
+    const id = await work(siteId, { matter, reasons: [reason(code)] });
+    for (const who of ["me", "other"]) {
+      const html = await taskShown(siteId, id, { who });
+      expect(primaries(html), `${matter} ${who}`).toBe(1);
+      expect(html, `${matter} ${who}`).not.toMatch(/tasks\.[a-z]/);
+    }
+  }
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
+}, 60_000);
+
+it("[U.13] the steps of the hand come with the proof, the places to open and the check; a developer's task starts as a request", async () => {
+  const { id: siteId } = await newSite("example.com", { platform: "wordpress" });
+  const id = await work(siteId, { matter: "reindex", place: "/offer", reasons: [reason("facts_old", { hits: 7, of: 18 })] });
+  const own = await taskShown(siteId, id);
+  expect(own).toContain("Outdated: 7 of 18 answers about the firm");
+  expect(own).toContain(`href="/sites/${siteId}/ai"`);
+  expect(own).toContain('href="https://example.com/offer" target="_blank"');
+  expect(own).toContain('href="https://example.com/wp-admin/"');
+  expect(own).toContain(en.tasks.step.change);
+  expect(own).not.toContain(en.tasks.send.title);
+  // The state of an open task is heard, not seen.
+  expect(own).toMatch(/class="[^"]*sr-only[^"]*" data-testid="task-state"/);
+  expect(await taskShown(siteId, await work(siteId, { owner: "developer" }))).toContain(en.tasks.send.title);
+  await db.update(task).set({ state: "accepted" }).where(eq(task.id, id));
+  const other = await taskShown(siteId, id, { who: "other" });
+  expect(other).not.toMatch(/class="[^"]*sr-only[^"]*" data-testid="task-state"/);
+  expect(other).toContain("Where: https://example.com/offer");
+  expect(other).toContain(en.tasks.actions.copyClaude);
+});
+
+it("[U.13] a closed task has no steps, shows what was found and offers to come back", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const html = await taskShown(siteId, await work(siteId, { state: "dismissed", reasons: [reason("title")] }));
+  expect(html).not.toContain(en.tasks.who.label);
+  expect(html).toContain('<details open=""');
+  expect(html).toContain(en.tasks.actions.reopen);
+  expect(primaries(html)).toBe(0);
+});
+
+it("[U.13] a guess says so and asks to check first", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const html = await taskShown(siteId, await work(siteId, { isGuess: true, reasons: [reason("title")] }));
+  expect(html).toContain(`To check: ${en.tasks.matter.title.title}</h1>`);
+  expect(html).toContain(en.tasks.guessWhat);
+});
+
+it("[U.13] a task that asks and has nothing ready is a decision first; the steps come with the answer", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const sides = [{ value: "240 zł", address: "/offer" }, { value: "250 zł", address: "/" }];
+  const price = (details: Record<string, unknown>, place = "Repair") => work(siteId, { matter: "price_truth", place, reasons: [reason("price_differs", { subject: "Repair", ...details })] });
+  const id = await price({ sides });
+  const decision = await taskShown(siteId, id, {}, "the buttons");
+  expect(decision).toContain(`${en.tasks.matter.price_truth.ask}</h1>`);
+  expect(decision).toContain("the buttons");
+  expect(decision).toContain(en.tasks.decide.after);
+  expect(decision).not.toContain(en.tasks.who.label);
+  // Nothing to pick from: one way on, to the facts.
+  const none = await taskShown(siteId, await price({}, "/prices"), {}, "the buttons");
+  expect(none).not.toContain("the buttons");
+  expect(none).toContain(en.tasks.decide.toFacts);
+  expect(primaries(none)).toBe(1);
+  await db.insert(fact).values({ siteId, type: "price", subject: "Repair", value: "240 zł", source: "owner", reference: "a call", sourceDate: "2026-12-01", confirmedAt: new Date() });
+  const settled = await taskShown(siteId, id, {}, "the buttons");
+  expect(settled).not.toContain("the buttons");
+  expect(settled).toContain(en.tasks.step.copy.fact);
+  expect(settled).toContain('value="240 zł"');
+});
+
+it("[U.13] a guess on the decision screen stays something to check, and says how to say both are true", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const sides = [{ value: "120 zł", address: "/offer" }, { value: "180 zł", address: "/" }];
+  const guess = { ...reason("price_to_check", { subject: "Repair", sides }), evidence: "hypothesis" as const };
+  const html = await taskShown(siteId, await work(siteId, { matter: "price_truth", place: "Repair", isGuess: true, reasons: [guess] }), {}, "the buttons");
+  expect(html).toContain(`To check: ${en.tasks.matter.price_truth.title}</h1>`);
+  expect(html).toContain(en.tasks.guessWhat);
+  expect(html).toContain(en.tasks.matter.price_truth.ask);
+  expect(html).toContain("You are choosing: price, Repair");
+  expect(html).toContain(en.tasks.decide.both);
+  // Nothing confirmed ends by this pick.
+  expect(html).not.toContain(en.tasks.decide.ends);
+});
+
+it("[U.13] says above the buttons what is picked and what the pick ends", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const sides = [{ value: "600 100 200", address: "/offer" }, { value: "600 300 400", address: "/" }];
+  const phone = await work(siteId, { matter: "contact_agrees", place: "", reasons: [reason("phone_differs", { sides })] });
+  expect(await taskShown(siteId, phone, {}, "the buttons")).toContain("You are choosing: phone<");
+  for (const value of ["240 zł", "250 zł"]) await db.insert(fact).values({ siteId, type: "price", subject: "Repair", value, source: "owner", reference: "a call", sourceDate: "2026-12-01", confirmedAt: new Date() });
+  const price = await work(siteId, { matter: "price_truth", place: "Repair", reasons: [reason("price_differs", { subject: "Repair" })] });
+  expect(await taskShown(siteId, price, {}, "the buttons")).toContain(en.tasks.decide.ends);
+});
+
+it("[E.5] promises that a word closes the task only when every reason is one the app never sees", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const own = async (...codes: string[]) => taskShown(siteId, await work(siteId, { matter: "name_confused", place: `/${codes.length}`, reasons: codes.map((code) => reason(code)) }), { who: "me" });
+  expect(await own("name_collision")).toContain(en.tasks.checkBy.person);
+  const mixed = await own("name_collision", "firm_confused");
+  // "About this task" still names both ways; the sentence beside the button is the one that holds.
+  expect(mixed.split("<details")[0]).toContain(en.tasks.checkBy.next_measurement);
+  expect(mixed.split("<details")[0]).not.toContain("Your word closes");
+});
+
+it("[U.13] with more than three pages says how many have no button", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const html = await taskShown(siteId, await work(siteId, { matter: "sitemap", place: "", reasons: [reason("sitemap_route_missing", { routes: ["/a", "/b", "/c", "/d", "/e"] })] }), { who: "me" });
+  expect(html).toContain("More pages to change: 2.");
+  expect(html).toContain("opens in a new tab");
 });

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, expect, menu, newUserPage, primaries, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, expect, isShort, menu, newUserPage, primaries, signIn, sql, test, wcagViolations } from "./fixtures";
 import { createAuditedSite, readAudited } from "./invented";
 
 // Everything here is put in the database, so that it runs beside the other specs: no tool, no fake server, no finished run.
@@ -79,26 +79,6 @@ function measured(host: string, wrong = 2) {
 
 /** Rows are data to look through, so they are not counted as text: of tables, of tasks and of the bars of questions. */
 const ROWS = 'tr, [data-testid="tasks-now"] li, [data-testid="tasks-list"] ol li, [data-testid="question-bars"] li';
-/** The words somebody sees in the page, without these rows, the names of figures, what is closed and what only a screen reader says. */
-const wordsOf = (page: Page, rows: string) =>
-  page.getByRole("main").evaluate((main, rows) => {
-    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-    const words: string[] = [];
-    while (texts.nextNode()) {
-      const { parentElement: parent, textContent } = texts.currentNode;
-      if (!parent!.checkVisibility() || parent!.closest(`.sr-only, [role=group] > p:first-child, details:not([open]) > :not(summary), ${rows}`)) continue;
-      words.push(...textContent!.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)));
-    }
-    return words;
-  }, rows);
-
-/** Neither more words nor more height than a page may have. */
-async function isShort(page: Page, most: { words: number; height: number }, rows = ROWS) {
-  const words = await wordsOf(page, rows);
-  expect(words.length, `${words.length} words: ${words.join(" ")}`).toBeLessThanOrEqual(most.words);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight), "height in px").toBeLessThanOrEqual(most.height);
-}
-
 const FIGURES = ["Polecenia", "Pierwsze miejsce", "Twoja strona jako źródło", "Frazy w pierwszej dziesiątce Google"];
 const figure = (page: Page, name: string) => page.getByRole("main").getByRole("group", { name, exact: true });
 
@@ -124,7 +104,7 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     await expect(page.getByRole("link", { name: "Zacznij od zadania 1", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId("question-bars").getByRole("listitem")).toHaveCount(8);
     expect(await primaries(page)).toEqual(["Zacznij od zadania 1"]);
-    await isShort(page, { words: 250, height: 1500 });
+    await isShort(page, { words: 250, height: 1500 }, ROWS);
     expect(await wcagViolations(page)).toEqual([]);
 
     await page.goto(`/sites/${siteId}/tasks`);
@@ -132,7 +112,7 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     await expect(page.getByTestId("tasks-list").locator("ol").getByRole("listitem")).toHaveCount(25);
     expect((await primaries(page)).length).toBeLessThanOrEqual(1);
     // A list of 25 rows may be higher than the overview.
-    await isShort(page, { words: 250, height: 1800 });
+    await isShort(page, { words: 250, height: 1800 }, ROWS);
     expect(await wcagViolations(page)).toEqual([]);
   } finally {
     remove(prefix);

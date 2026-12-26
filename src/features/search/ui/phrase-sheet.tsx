@@ -11,7 +11,7 @@ import { resultsOf } from "../results";
 import { topicsOf } from "../topics";
 import type { Clicks, Followed } from "../view";
 import { AttachTopic } from "./phrase-controls";
-import { Change, countOf, gapText, spanText, valueText } from "./phrase-table";
+import { Change, countOf, gapText, lastText, spanText, valueText } from "./phrase-table";
 import type { Words } from "./words";
 
 const none = (text: string) => <p className="text-text-secondary">{text}</p>;
@@ -28,10 +28,10 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
     <AddressSheet key={one.id} id={`phrase-${one.id}`} list="positions-list" name={one.text} title={one.text} about={[t(`positions.purposes.${one.purpose}`), one.city ?? t("positions.country"), t("positions.phone")].join(" · ")} back={back}>
       <Facts
         items={[
-          { key: "value", label: t("metrics.phrase_position.name"), value: <>{valueText(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
+          { key: "value", label: t("metrics.phrase_position.name"), value: <>{valueText(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground">{lastText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
           { key: "baseline", label: t("figure.reference"), value: one.baseline ? baseline(one.baseline) : t("positions.reference.none"), wide: true },
           { key: "page", label: t("positions.sheet.page"), value: one.last?.url ? page(one.last.url) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
-          { key: "pack", label: t("positions.sheet.pack"), value: t(`positions.pack.${pack}`) },
+          { key: "pack", label: t("positions.sheet.pack"), value: <>{t(`positions.pack.${pack}`)}{one.last?.inPack && pack !== "ours" && <span className="block text-xs text-muted-foreground">{t("positions.inPack")}</span>}</> },
           { key: "overview", label: t("positions.sheet.overview"), value: overview ? t(`positions.overview.${overview.by}.${overview.isShown ? "shown" : "none"}`, { when: format.dateTime(overview.at, { dateStyle: "medium", timeZone: zone }) }) : t("positions.overview.unknown") },
           ...(clicks ? (["impressions", "clicks"] as const).map((key) => ({ key, label: t(`metrics.phrase_${key}.name`), value: <>{countOf(one, clicks, key, w)}<span className="block text-xs text-muted-foreground">{t("positions.clicks.period", { from: day(clicks.from), to: day(clicks.to) })}</span></> })) : []),
         ]}

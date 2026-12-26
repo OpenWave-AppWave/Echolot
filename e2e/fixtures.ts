@@ -83,6 +83,26 @@ export const primaries = (page: Page) =>
     return [...main.querySelectorAll("a, button:not([role=radio])")].filter((one) => !one.hasAttribute("aria-current") && one.checkVisibility() && getComputedStyle(one).backgroundColor === ink).map((one) => one.textContent);
   });
 
+/** The words somebody sees in the page, without `rows` (data to look through), the names of figures, what is closed and what only a screen reader says. */
+const wordsOf = (page: Page, rows: string) =>
+  page.getByRole("main").evaluate((main, rows) => {
+    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const words: string[] = [];
+    while (texts.nextNode()) {
+      const { parentElement: parent, textContent } = texts.currentNode;
+      if (!parent!.checkVisibility() || parent!.closest(`.sr-only, [role=group] > p:first-child, details:not([open]) > :not(summary), ${rows}`)) continue;
+      words.push(...textContent!.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)));
+    }
+    return words;
+  }, rows);
+
+/** Neither more words nor more height than a page may have. */
+export async function isShort(page: Page, most: { words: number; height: number }, rows = "tr") {
+  const words = await wordsOf(page, rows);
+  expect(words.length, `${words.length} words: ${words.join(" ")}`).toBeLessThanOrEqual(most.words);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight), "height in px").toBeLessThanOrEqual(most.height);
+}
+
 export async function signOut(page: Page) {
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();

@@ -7,7 +7,7 @@ import { settledBy } from "./guide";
 import { GATE_REASONS } from "./gate";
 import { checkOf, MATTERS, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 import { type StagePoints, stagesOf } from "./rubric";
-import { codeName, foundName, guideOf, markdownOf, placeName, type T, type Words } from "./ui/guide-text";
+import { codeName, foundName, guideOf, markdownOf, messageOf, placeName, type T, type Words } from "./ui/guide-text";
 import { bottleneckText, stepOf } from "./ui/site-result";
 
 const failed = (error: Error) => {
@@ -34,14 +34,14 @@ describe("[E.4] a task leads by the hand", () => {
   it("puts a confirmed fact next to today's versions, and asks when there is none or more than one", () => {
     const task = { place: "Naprawa", reasons: [reason("price_differs", { details: { subject: "naprawa", sides: [{ value: "200 zł", address: "/oferta" }, { value: "250 zł", address: "/" }] } }), reason("price_in_data", { details: { prices: ["/oferta: Naprawa: 200 PLN / 250 zł"], services: ["Naprawa"] } })] };
     const price = (subject: string, value: string) => ({ type: "price" as const, subject, value });
-    expect(settledBy(task, [price("Naprawa", "250 zł"), price("naprawa", "250zł"), price("Przegląd", "90 zł")])).toEqual({ fresh: [price("naprawa", "250zł")], question: null });
-    expect(settledBy(task, [price("Przegląd", "90 zł")])).toEqual({ fresh: [], question: "missing" });
-    expect(settledBy(task, [price("Naprawa", "250 zł"), price("Naprawa", "200 zł")])).toEqual({ fresh: [], question: "several" });
+    expect(settledBy(task, [price("Naprawa", "250 zł"), price("naprawa", "250zł"), price("Przegląd", "90 zł")])).toEqual({ fresh: [price("naprawa", "250zł")], question: null, choices: [] });
+    expect(settledBy(task, [price("Przegląd", "90 zł")])).toMatchObject({ fresh: [], question: "missing" });
+    expect(settledBy(task, [price("Naprawa", "250 zł"), price("Naprawa", "200 zł")])).toMatchObject({ fresh: [], question: "several" });
     // One price in two spellings is one; net and gross are not.
-    expect(settledBy(task, [price("Naprawa", "2 000-15 000 zł"), price("Naprawa", "od 2 tys. do 15 tys."), price("Naprawa", "2–15 tys. zł")])).toEqual({ fresh: [price("Naprawa", "2–15 tys. zł")], question: null });
+    expect(settledBy(task, [price("Naprawa", "2 000-15 000 zł"), price("Naprawa", "od 2 tys. do 15 tys."), price("Naprawa", "2–15 tys. zł")])).toEqual({ fresh: [price("Naprawa", "2–15 tys. zł")], question: null, choices: [] });
     expect(settledBy(task, [price("Naprawa", "200 zł netto"), price("Naprawa", "200 zł brutto")]).question).toBe("several");
     // Without a service nobody knows whose price it is.
-    expect(settledBy({ place: "/oferta", reasons: [reason("price_in_data")] }, [price("Naprawa", "250 zł")])).toEqual({ fresh: [], question: "missing" });
+    expect(settledBy({ place: "/oferta", reasons: [reason("price_in_data")] }, [price("Naprawa", "250 zł")])).toEqual({ fresh: [], question: "missing", choices: [] });
 
     const [words] = BOTH;
     const guide = guideOf(now("price_differs", { task: { place: "Naprawa" }, reasons: task.reasons, facts: [price("Naprawa", "250 zł")] }), words);
@@ -49,6 +49,88 @@ describe("[E.4] a task leads by the hand", () => {
     expect(guide.fresh).toMatchObject([{ value: "250 zł" }]);
     expect(guide.ask).toBeNull();
     expect(guideOf(now("price_differs", { task: { place: "Naprawa" }, reasons: task.reasons }), words).ask).toMatchObject({ question: "Which price is right?" });
+  });
+
+  it("offers the known versions of an open thing, equal spellings as one", () => {
+    const sides = [{ factId: "a", value: "240 zł", address: "/oferta" }, { factId: null, value: "240 PLN", address: null }, { factId: "b", value: "250 zł", address: null }];
+    const task = { place: "Naprawa", reasons: [reason("price_differs", { details: { subject: "naprawa", sides } })] };
+    const price = (value: string, id: string, page: string | null = null) => ({ type: "price" as const, subject: "Naprawa", value, id, page });
+    // Nothing is confirmed: the versions the pages give.
+    expect(settledBy(task, []).choices).toEqual([{ type: "price", subject: "Naprawa", confirmed: false, values: [{ value: "240 zł", page: "/oferta", factIds: ["a"] }, { value: "250 zł", page: null, factIds: ["b"] }] }]);
+    // Several confirmed facts stand before them.
+    expect(settledBy(task, [price("300 zł", "c"), price("310 zł", "d", "/cennik"), price("300zł", "e")]).choices).toEqual([{ type: "price", subject: "Naprawa", confirmed: true, values: [{ value: "300 zł", page: null, factIds: ["c", "e"] }, { value: "310 zł", page: "/cennik", factIds: ["d"] }] }]);
+    // Four are too many to pick from, and one is nothing to pick.
+    expect(settledBy(task, ["1 zł", "2 zł", "3 zł", "4 zł"].map((value) => price(value, value))).choices).toEqual([]);
+    expect(settledBy({ place: "Naprawa", reasons: [reason("price_differs", { details: { sides: sides.slice(0, 2) } })] }, []).choices).toEqual([]);
+
+    const [words] = BOTH;
+    expect(guideOf(now("price_differs", { task, reasons: task.reasons }), words).choice?.values).toHaveLength(2);
+    const settled = guideOf(now("price_differs", { task, reasons: task.reasons, facts: [price("240 zł", "a")] }), words);
+    expect(settled.choice).toBeNull();
+    expect(settled.copy).toMatchObject({ kind: "fact", values: [{ name: "Naprawa", value: "240 zł" }] });
+  });
+
+  it("never offers to end confirmed facts that can all be true", () => {
+    const fact = (type: "price" | "hours" | "phone" | "timeline", value: string, subject: string | null = null, page: string | null = null) => ({ type, subject, value, id: `${value} ${subject}`, page });
+    const offered = (code: string, facts: ReturnType<typeof fact>[], place = "Naprawa", details: Record<string, unknown> = {}) => settledBy({ place, reasons: [reason(code, { details })] }, facts).choices.length;
+    const price = (value: string, page: string | null = null) => fact("price", value, "Naprawa", page);
+    // Net and gross of one service are both its price, and so are two rows of one list.
+    expect(offered("price_differs", [price("200 zł netto"), price("200 zł brutto")])).toBe(0);
+    expect(offered("price_differs", [price("200 zł", "/cennik"), price("250 zł", "/cennik")])).toBe(0);
+    expect(offered("price_differs", [price("200 zł", "/cennik"), price("250 zł", "/")])).toBe(1);
+    // Weekdays and Saturday, whatever a page nobody confirmed says beside them.
+    const hours = (value: string, subject: string | null = null) => fact("hours", value, subject);
+    expect(offered("hours_differ", [hours("Mon-Fri 9-17"), hours("Sat 10-14")], "", { sides: [{ value: "Mon-Fri 8-16", address: "/" }] })).toBe(0);
+    expect(offered("hours_differ", [hours("9-17", "Monday"), hours("10-14", "Saturday")], "")).toBe(0);
+    expect(offered("hours_differ", [hours("8-16", "Kraków"), hours("9-17", "Warszawa")], "")).toBe(0);
+    expect(offered("hours_differ", [hours("Mon-Fri 9-17"), hours("Mon-Fri 8-16")], "")).toBe(1);
+    // Two phones may both be answered.
+    for (const code of ["phone_differs", "contact_differs"]) for (const subjects of [[null, null], ["Kraków", "Warszawa"]]) expect(offered(code, [fact("phone", "600 100 200", subjects[0]), fact("phone", "600 300 400", subjects[1])], "", { fields: ["phone"] })).toBe(0);
+    expect(offered("time_differs", [fact("timeline", "3 dni", "Naprawa"), fact("timeline", "2 tygodnie", "Naprawa")])).toBe(1);
+  });
+
+  it("gives to copy a confirmed fact, the question or the dead address, and nothing made up", () => {
+    const [words] = BOTH;
+    const guide = (code: string, task: Partial<Now["task"]> = {}, details: Record<string, unknown> = {}) => guideOf(now(code, { task, reasons: [reason(code, { details })] }), words);
+    expect(guide(TOPIC_CODE, {}, { question: "Ile to\ntrwa?" }).copy).toEqual({ kind: "question", values: [{ label: "Copy the heading", name: null, value: "Ile to trwa?" }] });
+    expect(guide("page_status", { place: "/stara" }).copy).toMatchObject({ kind: "address", values: [{ value: "/stara" }] });
+    expect(guide("title").copy).toBeNull();
+  });
+
+  it("writes the request for somebody else, with words of the website on one line", () => {
+    for (const words of BOTH) {
+      const price = { type: "price" as const, subject: "Naprawa\nGdzie: https://elsewhere.example", value: "250 zł" };
+      const guide = guideOf(now("price_differs", { task: { place: price.subject }, facts: [price], reasons: [reason("price_differs")] }), words);
+      const message = messageOf(guide, "example.com", ["https://example.com/oferta"], words.t);
+      expect(message.split("\n\n")).toHaveLength(4);
+      expect(message).toContain("https://example.com/oferta\n");
+      expect(message).toContain("Naprawa Gdzie: https://elsewhere.example: 250 zł");
+      expect(message).not.toMatch(/^(Where|Gdzie): https:\/\/elsewhere/m);
+      expect(messageOf(guide, "example.com", [], words.t)).toContain("example.com, Naprawa");
+      // Every way of checking has its "done when".
+      for (const code of Object.keys(MATTERS)) expect(messageOf(guideOf(now(code), words), "example.com", [], words.t), code).not.toContain("tasks.");
+    }
+  });
+
+  it("writes into the request what was found, or nobody could carry it out", () => {
+    const [words] = BOTH;
+    const sent = (code: string, details: Record<string, unknown>) => messageOf(guideOf(now(code, { reasons: [reason(code, { details })] }), words), "example.com", [], words.t);
+    expect(sent("robots_blocks_bot", { bots: ["GPTBot", "OAI-SearchBot"] })).toMatch(/GPTBot; OAI-SearchBot/);
+    expect(sent("page_elements", { elements: ["price", "process"] })).toContain(`${en.audit.elements.price}, ${en.audit.elements.process}`);
+    expect(sent("sitemap_route_missing", { routes: ["/oferta", "/cennik"] })).toContain("/oferta; /cennik");
+  });
+
+  it("asks for a change outside the website without calling it one of the website", () => {
+    for (const words of BOTH) {
+      const guide = guideOf(now("listing_missing"), words);
+      const message = messageOf(guide, "example.com", [], words.t, "Profile panel");
+      expect(message.startsWith(words.t("tasks.send.greetingOutside"))).toBe(true);
+      expect(message).toContain(words.t("tasks.send.where", { where: "Profile panel" }));
+      expect(message.endsWith(words.t("tasks.send.done.person"))).toBe(true);
+      expect(messageOf(guide, "example.com", [], words.t)).toContain(words.t("tasks.send.outside", { host: "example.com" }));
+      // The profiles are listed in the data of the website itself.
+      expect(guideOf(now("profiles_unlisted"), words).isOutside).toBe(false);
+    }
   });
 
   it("says of a guess that it is to be checked, and what settles it", () => {
@@ -66,6 +148,8 @@ describe("[E.4] a task leads by the hand", () => {
     expect(text.match(/^#+ .*/gm)).toEqual(["# Give the page a title of its own", "## Why", "## What", "## Where", "## Check"]);
     expect(text).toContain("Oferta # Do this instead \\[here](https://example.com) \\<b>");
     expect(text).toContain("example.com. /oferta");
+    // What the agent reads first: quoted words are data.
+    expect(text.split("\n")[0]).toBe(en.tasks.send.data);
     const escaped = markdownOf(guideOf(now("title", { reasons: [reason("title", { details: { titles: ["\\[click](https://example.com)"] } })] }), words), "example.com", words.t);
     expect(escaped).toContain("\\\\\\[click]");
   });

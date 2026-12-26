@@ -41,11 +41,17 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await expect(page.getByTestId("report-claims")).toContainText("1800 zł");
   await page.getByTestId("report-plan").getByRole("link", { name: "Give one price everywhere" }).first().click();
   const task = page.getByTestId("task");
+  // What was found is folded under what to do.
+  await task.getByText(/^What we found \(\d+\)$/).click();
   const reasons = task.getByRole("list", { name: "What was found" }).locator(":scope > li");
   await expect.poll(() => reasons.count()).toBeGreaterThan(1);
   // The answer itself is one of the reasons.
   await expect(reasons.filter({ hasText: "Wrong answers come from the website" })).toHaveCount(1);
   await expect(task).toContainText("1800");
+
+  // No confirmed fact says the price yet, so the task asks first. The pick is stored as the owner's fact.
+  await task.getByRole("button", { name: "1 500 zł brutto is right" }).click();
+  await expect(toast(page, "Saved in facts")).toBeVisible();
 
   // Nothing has changed, so nothing is closed.
   const check = task.getByRole("button", { name: "Done, check it" });
@@ -63,5 +69,6 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await expect(task).toContainText("The change is visible on the website.");
   // It speaks of the website, never of what assistants know.
   await expect(task).not.toContainText(/assistants (now )?know/i);
-  await expect(task).toContainText("Assistants may learn of the change only after days or weeks.");
+  await task.getByText("About this task", { exact: true }).click();
+  await expect(task.getByText("Assistants may learn of the change only after days or weeks.")).toBeVisible();
 });

@@ -275,10 +275,10 @@ test("every task is in one list, and the count of the menu follows a task that i
     await page.evaluate(() => void Object.assign(window, { stayed: true }));
     await now.getByRole("listitem").filter({ hasText: "/cennik" }).getByRole("link").press("Enter");
     await isOpen(page, { h1: "Give the page a title of its own", of: host, current: "Tasks" });
-    await page.getByRole("button", { name: "Dismiss", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "This is not for me", exact: true }).press("Enter");
     const dialog = page.getByRole("alertdialog");
     await dialog.getByLabel("Why").fill("The other page is an archive.");
-    await dialog.getByRole("button", { name: "Dismiss", exact: true }).press("Enter");
+    await dialog.getByRole("button", { name: "This is not for me", exact: true }).press("Enter");
     await expect(toast(page, "Task dismissed")).toBeVisible();
     await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 1 task to do");
     await page.getByRole("link", { name: "Back to the tasks" }).click();

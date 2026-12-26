@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { TaskPage, taskTitle } from "@/features/score-report";
+import { choiceOf, TaskPage, taskTitle } from "@/features/score-report";
+import { FactChoice } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { Header } from "../../header";
 import { nextStepOf } from "../../next";
@@ -18,11 +19,12 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   const { id, taskId } = await params;
   // A correction may have changed what the task says.
   const next = await nextStepOf(id);
+  const [choice, search] = await Promise.all([choiceOf(id, taskId), searchParams]);
   return (
     <>
       <Header id={id} />
-      <TaskPage siteId={id} taskId={taskId} nextStep={next} />
-      <SitePage id={id} search={await searchParams} here={`/sites/${id}/tasks/${taskId}`} />
+      <TaskPage siteId={id} taskId={taskId} nextStep={next} search={search} choose={choice && <FactChoice siteId={id} taskId={taskId} choice={choice} />} />
+      <SitePage id={id} search={search} here={`/sites/${id}/tasks/${taskId}`} />
     </>
   );
 }

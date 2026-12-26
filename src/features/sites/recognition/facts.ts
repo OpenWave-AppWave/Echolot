@@ -86,5 +86,22 @@ const change = (siteId: string, id: string, set: Partial<typeof fact.$inferInser
   });
 /** Notes that the owner confirms a fact of the site. */
 export const confirmFact = (siteId: string, memberId: string, id: string) => change(siteId, id, { confirmedAt: new Date(), confirmedBy: memberId }, (one) => one.confirmedAt !== null);
+/**
+ * A person's pick between confirmed facts: the others end wherever the website repeats them, all at once and only while the
+ * picked one still holds, so that two opposite picks cannot end both.
+ */
+export const pickFact = (siteId: string, keep: string[], close: string[]) =>
+  db.transaction(async (tx): Promise<Result> => {
+    // The second of two picks waits here, and then reads what the first has left.
+    await tx.select({ id: fact.id }).from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until))).orderBy(fact.id).for("update");
+    const open = (await openFacts(siteId, tx)).map((row) => row.fact);
+    const kept = open.filter((one) => keep.includes(one.id) && one.confirmedAt);
+    if (!kept.length) return { ok: false, error: "fact_changed" };
+    const [held, ended] = [new Set(kept.map(sameKey)), new Set(open.filter((one) => close.includes(one.id)).map(sameKey))];
+    const ids = open.filter((one) => ended.has(sameKey(one)) && !held.has(sameKey(one))).map((one) => one.id);
+    if (!ids.length) return { ok: false, error: "fact_changed" };
+    await tx.update(fact).set({ until: new Date() }).where(inArray(fact.id, ids));
+    return { ok: true };
+  });
 /** Ends a fact that does not hold. It stays in the history. */
 export const closeFact = (siteId: string, id: string) => change(siteId, id, { until: new Date() });

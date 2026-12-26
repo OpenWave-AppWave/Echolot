@@ -5,6 +5,7 @@ import { Gauge } from "@/components/gauge";
 import { Panel } from "@/components/panel";
 import { FigureLink } from "@/platform/shell/figure-sheet";
 import { partsOf } from "../analysis/figures";
+import { matrixOf, TABLE_ROWS } from "../analysis/matrix";
 import { siteNow } from "../reports";
 import { analysisNow, isRead } from "./now";
 
@@ -63,13 +64,17 @@ export async function QuestionBars({ siteId }: { siteId: string }) {
     .map((parts) => ({ one: parts[0].one, hits: parts.reduce((sum, { hits }) => sum + hits, 0), of: parts.length }))
     .sort((a, b) => b.hits / b.of - a.hits / a.of || a.one.position - b.one.position);
   const here = `/sites/${siteId}/ai`;
+  // The table there has pages: the address names the one with the row.
+  const table = matrixOf(data, ["buying"]).rows;
+  const pageOf = (id: string) => Math.floor(table.findIndex((row) => row.id === id) / TABLE_ROWS) + 1;
+  const rowOf = ({ questionId, platform }: (typeof rows)[number]["one"]) => `${here}${pageOf(questionId) > 1 ? `?page=${pageOf(questionId)}` : ""}#read-${questionId}-${platform}`;
   return (
     <Panel variant="plain" title={t("analysis.overview.title")} description={[t("analysis.overview.recommend"), rows.length > ROWS && t("analysis.overview.weakest", { count: ROWS }), partOf(data, t)].filter(Boolean).join(", ")} data-testid="question-bars">
       <ul className="grid gap-3">
         {rows.slice(-ROWS).map(({ one, hits, of }) => (
           <li key={one.questionId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm">
             {/* The row of this question in the table, where each assistant opens its answers. */}
-            <Link href={`${here}#read-${one.questionId}-${one.platform}`} lang={site.language ?? "und"} className="py-0.5 underline underline-offset-4 [overflow-wrap:anywhere]">{one.question}</Link>
+            <Link href={rowOf(one)} lang={site.language ?? "und"} className="py-0.5 underline underline-offset-4 [overflow-wrap:anywhere]">{one.question}</Link>
             <span className="tabular-nums">{t("analysis.fraction", { hits, of })}</span>
             <Gauge value={hits} of={of} className="col-span-2" />
           </li>
