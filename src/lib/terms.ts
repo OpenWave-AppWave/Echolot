@@ -11,7 +11,8 @@ export const namesMoney = (text: string) => named(CURRENCIES, text) !== null;
 /** From and to; one that is not said is null, and the two are equal for a figure that is exact. */
 export type Span = { low: number | null; high: number | null };
 /** "About 200" can be held against nothing. */
-const VAGUE = /(?<!\p{L})(?:około|ok\.|ca\.?|about|around|approx\p{L}*|circa|etwa|kilka|kilkanaście|several|few)(?!\p{L})|~/iu;
+const ABOUT = "(?<!\\p{L})(?:około|ok\\.|ca\\.?|about|around|approx\\p{L}*|circa|etwa)(?!\\p{L})|~";
+const VAGUE = new RegExp(`${ABOUT}|(?<!\\p{L})(?:kilka|kilkanaście|several|few)(?!\\p{L})`, "iu");
 const FROM = /(?<!\p{L})(?:od|from|ab|starting|ponad|powyżej|over|more than|min\.|minimum)(?!\p{L})|\d\+/iu;
 const TO = /(?<!\p{L})(?:do|up to|bis|max|poniżej|under|less than)(?!\p{L})/iu;
 function spanOf(text: string, numbers: number[]): Span {
@@ -37,9 +38,11 @@ const taxIn = (text: string): Price["tax"] => {
 };
 /** One price in two spellings. A currency only one of them names makes no difference; that they are net or for an hour does. */
 export const isSamePrice = (a: Price, b: Price) => a.amounts.join() === b.amounts.join() && a.low === b.low && a.high === b.high && (a.currency === b.currency || !a.currency || !b.currency) && a.tax === b.tax && a.per === b.per;
+/** Said "about" a figure, it is still that figure: nothing to call wrong. */
+const plain = (text: string) => text.replace(new RegExp(ABOUT, "giu"), "");
 /** Whether two written prices are one. `quote`: the sentence the first one was copied from. */
 export function onePrice(a: string, b: string, quote = a) {
-  const [one, other] = [priceIn(a, quote), priceIn(b)];
+  const [one, other] = [priceIn(plain(a), plain(quote)), priceIn(plain(b))];
   return !!one && !!other && isSamePrice(one, other);
 }
 /** What the value itself says wins; the rest of its sentence speaks only where the value is silent. */
