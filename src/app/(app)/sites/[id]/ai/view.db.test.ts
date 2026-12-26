@@ -42,8 +42,9 @@ const READER = { model: "example/reader", canonical: "example/reader", promptVer
 async function measured({ prices, status = "done" }: { prices?: number; status?: "done" | "waiting" }) {
   const by = await newMember();
   const { id } = await newSite("example.com", { brand: "Serwis Kowalski", city: "Kraków", services: ["Naprawa"], confirmedAt: new Date(), confirmedBy: by });
-  const [set] = await db.insert(questionSet).values({ siteId: id, version: 1, approvedAt: new Date(), approvedBy: by }).returning();
+  const [set] = await db.insert(questionSet).values({ siteId: id, version: 1 }).returning();
   const [one] = await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket: "buying" }).returning();
+  await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "point_zero", status, questionSetId: set.id }).returning();
   const [{ id: answerId }] = await db.insert(answer).values({ siteId: id, runId, questionId: one.id, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "W Krakowie polecam Serwis Kowalski.", language: "pl", answeredAt: new Date() }).returning();
   const read = async (by: string, version: typeof READER, count: number) => {

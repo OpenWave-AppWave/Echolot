@@ -100,6 +100,7 @@ it("the profile waits to be checked as step 2, and once saved the page leads on 
   expect(waiting).toContain("Step 2 of 4: check the profile of the firm");
   expect(waiting).not.toContain('data-testid="next-step"');
   await expect(connections(id)).rejects.toThrow(`/sites/${id}/profile`);
+  await db.delete(site);
   const saved = await html(await ProfilePage(props((await confirmed()).id)));
   expect(saved).toContain("The profile is saved.");
   expect(saved).toMatch(/href="\/sites\/[0-9a-f-]+\/settings"/);
