@@ -1,11 +1,11 @@
 import { gzipSync } from "node:zlib";
 import { asc, desc, eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAgain } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
 import { finding, modelCall, providerCall, rawResponse, run, runScore, site, siteProbe, task, taskDecision, type TaskReason, topic } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
-import { recountOld, rescore } from "./steps";
+import { freshen, recountOld, rescore } from "./steps";
 import { scoring } from "./store";
 
 const deps = { registerOf: async () => ({ isBuilt: false, findings: [] }) };
@@ -119,6 +119,18 @@ describe("[U.2] results counted again after the upgrade", () => {
     await rescore(siteId, deps);
     // The findings were judged anew from what the run stored.
     expect((await db.select({ code: finding.code }).from(finding)).map(({ code }) => code)).not.toContain("google_missing");
+  });
+
+  it("shows the stored result when counting it again fails, and tries at the next view", async () => {
+    const { siteId } = await counted("example.com", []);
+    await db.update(site).set({ correctedAt: at }).where(eq(site.id, siteId));
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    await freshen(siteId, { registerOf: async () => Promise.reject(new Error("a stored sentence")) });
+    expect(said.mock.calls.flat().join()).toContain("Error");
+    expect(said.mock.calls.flat().join()).not.toContain("a stored sentence");
+    expect((await db.select().from(site).where(eq(site.id, siteId)))[0].correctedAt).toEqual(at);
+    expect(await db.$count(runScore)).toBe(1);
+    said.mockRestore();
   });
 
   it("a withdrawn task that is measured again returns with its history", async () => {

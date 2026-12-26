@@ -8,6 +8,7 @@ import { PRICES_READ, readingOf } from "./content/page-reading";
 import { aboutUs, filesHeld, htmlOf, openedPages, pageFactsIn, readingIn } from "./content/steps";
 import { judgedOutside } from "./outside/judge";
 import { probes } from "./outside/kept";
+import { pageFacts } from "./page-facts";
 import { judgedAccess } from "./steps";
 
 // What a run stored, read and judged again with the rules of today. Nothing is asked of anybody, stored answers stay as
@@ -22,11 +23,13 @@ async function readPricesAgain(siteId: string, runId: string) {
   const about = await aboutUs(siteId);
   for (const row of rows) {
     const old = readingIn(row);
-    const visit = row.kind === "firm_content" ? row : pages.find(({ address }) => address === row.address);
+    const isFirm = row.kind === "firm_content";
+    const visit = isFirm ? row : pages.find(({ address }) => address === row.address);
     const html = old && visit ? await htmlOf(visit) : null;
     if (!old || !visit || html === null) continue;
-    const { description, counts } = pageFactsIn(visit)!;
-    const now = readingOf(html, about, { description, h1: counts.h1 });
+    // A competitor's visit keeps only its reading, so the head is taken from the HTML; our register says nothing about them.
+    const { description, counts } = isFirm ? pageFacts(html, row.finalAddress ?? row.address, Buffer.byteLength(html)) : pageFactsIn(visit)!;
+    const now = readingOf(html, isFirm ? { ...about, phones: [], register: [] } : about, { description, h1: counts.h1 });
     const elements = old.elements.map((one) => (one.key === "price" ? now.elements.find(({ key }) => key === "price")! : one));
     await storeFacts(row.id, { ...row.facts, reading: { ...old, pricesRead: now.pricesRead, offers: now.offers, prices: now.prices, elements } });
   }

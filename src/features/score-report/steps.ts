@@ -40,11 +40,21 @@ export async function rescore(siteId: string, deps: Deps) {
   if (store) await db.transaction(store);
 }
 
+/** The name of the error and where it was thrown; its message may hold what was stored. */
+const notCounted = (error: unknown) =>
+  console.error(`a result was not counted again: ${error instanceof Error ? [error.name, ...(error.stack ?? "").split("\n").filter((line) => /^\s+at /.test(line)).slice(0, 5)].join("\n") : "error"}`);
+
 /** Before a result is shown: counts it again when a member corrected something since. */
 export async function freshen(siteId: string, deps: Deps) {
   const [found] = await db.select({ since: site.correctedAt }).from(site).where(eq(site.id, siteId));
   if (!found?.since) return;
-  await rescore(siteId, deps);
+  try {
+    await rescore(siteId, deps);
+  } catch (error) {
+    // Every page of a site waits for this: one reading that fails must not take them all away. The stored result stands.
+    notCounted(error);
+    return;
+  }
   // What was corrected while this counted stays marked.
   await db.update(site).set({ correctedAt: null }).where(and(eq(site.id, siteId), eq(site.correctedAt, found.since)));
 }
@@ -59,7 +69,7 @@ export async function recountOld(deps: Deps) {
       const runId = await lastMeasured(siteId);
       if (runId && (await isOld(runId))) await rescore(siteId, deps);
     } catch (error) {
-      console.error(`a result was not counted again: ${error instanceof Error ? error.name : "error"}`);
+      notCounted(error);
     }
   }
 }
