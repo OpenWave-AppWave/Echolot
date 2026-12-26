@@ -19,7 +19,9 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await expect(page.getByLabel("Address of the website")).toBeFocused();
   await add(page, "http://stary.example/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "kowalski.example" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Firm", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("kowalski.example", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Step 2 of 4: check the profile of the firm")).toBeVisible();
   await expect(notes(page)).toContainText("stary.example leads to kowalski.example.");
   await expect(brand(page)).toHaveValue("Serwis Kowalski");
   await expect(page.getByLabel("Pages that are read")).toHaveValue(/^\/\n[^]*\/cennik/);
@@ -39,11 +41,11 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await page.keyboard.type("Serwis Kowalski Kraków");
   await page.keyboard.press("Enter");
   await expect(toast(page, "The profile is saved")).toBeVisible();
-  // Step 2 opens first, can be skipped, and the way goes on to step 3.
+  // Step 3 opens first, can be skipped, and the way goes on to step 4.
   await expect(page.getByRole("link", { name: "Next: connect data" })).toBeVisible();
-  await expect(page.getByText("Step 2 of 4: connect the site's data from Google, or skip it.")).toBeVisible();
+  await expect(page.getByText("Step 3 of 4: connect the site's data from Google, or skip it.")).toBeVisible();
   await skipData(page);
-  await expect(page.getByText("Step 3 of 4: put together the questions your customers ask.")).toBeVisible();
+  await expect(page.getByText("Step 4 of 4: put together the questions your customers ask.")).toBeVisible();
   // The same address again opens the site.
   await page.goto("/sites/new");
   await page.getByLabel("Address of the website").fill("www.kowalski.example");
@@ -133,22 +135,22 @@ test("the screens of a new site pass axe and never scroll sideways, in both lang
   const first = await newUserPage(browser);
   await connected(first);
   await add(first, "kowalski.example");
-  const unfinished = new URL(first.url());
+  const unfinished = new URL(first.url()).pathname;
   await add(first, "studio.example");
-  const id = new URL(first.url()).searchParams.get("site");
+  const id = new URL(first.url()).pathname.split("/")[2];
   sql(`update site set brand = 'Studio', country = 'PL', language = 'pl', confirmed_at = now() where id = '${id}'`);
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
       await signIn(page, createMember("newscreens"));
-      for (const path of ["/sites/new", unfinished.pathname + unfinished.search, `/sites/new?site=${id}`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/facts`])
+      for (const path of ["/sites/new", unfinished, `/sites/${id}/profile`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/facts`])
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
           const at = `${path} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${path.replace(id!, "id").replace(/[0-9a-f-]{36}/, "unfinished").replace(/\W+/g, "_")}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${path.replace(id, "id").replace(/[0-9a-f-]{36}/, "unfinished").replace(/\W+/g, "_")}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
         }
     }
 });

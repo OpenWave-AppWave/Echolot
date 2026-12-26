@@ -35,7 +35,7 @@ export async function add(page: Page, address: string) {
   await expect(page.getByRole("button", { name: "Save the profile" })).toBeVisible({ timeout: 60_000 });
 }
 
-/** Step 2 of a new site, left for later, up to the questions. */
+/** Step 3 of a new site, left for later, up to the questions. */
 export async function skipData(page: Page) {
   await page.getByRole("link", { name: "Next: connect data" }).click();
   await page.getByRole("button", { name: "Skip and go on to the questions" }).click();
@@ -97,6 +97,15 @@ export function createAuditedSite(host: string) {
   return { siteId, runId, taskId, answerId };
 }
 
+/** A model has read both answers of such a site: the one about the firm gives this many prices that the register speaks against, and the one to a buying question names a source. */
+export const readAudited = ({ siteId, runId, answerId }: ReturnType<typeof createAuditedSite>, wrong: number) =>
+  sql(`
+    with reading as (insert into answer_reading (site_id, answer_id, run_id, model, canonical, prompt_version, made_with, treatment, recommended)
+      select '${siteId}', id, '${runId}', 'example/reader', 'example/reader', 1, 'one', 'described', '[{"name":"Serwis Kowalski","quote":"Serwis Kowalski"}]' from answer where run_id = '${runId}' returning id, answer_id)
+    insert into answer_statement (reading_id, position, type, price_of, quote, value, verdict)
+      select id, i, 'price', 'firm', 'usługa numer ' || i || ' za ' || i + 100 || ' zł', i + 100 || ' zł', case i % 2 when 0 then 'stale' else 'invented' end from reading cross join generate_series(1, ${wrong}) i where answer_id = '${answerId}';
+    insert into answer_source (answer_id, position, url, host, cited) select id, 1, 'https://poradnik.example/ekspresy', 'poradnik.example', true from answer where run_id = '${runId}' and id <> '${answerId}';`);
+
 /** Audit zero of a site, started from its page by keyboard, up to its result. */
 export async function auditZero(page: Page, siteId: string) {
   await page.goto(`/sites/${siteId}`);
@@ -105,7 +114,7 @@ export async function auditZero(page: Page, siteId: string) {
   await expect(dialog).toContainText("It is measured once.");
   await dialog.getByRole("button", { name: "Start audit zero" }).press("Enter");
   await expect(toast(page, "Audit zero has started")).toBeVisible();
-  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
+  await expect(page.getByTestId("next-step")).toContainText("Audit zero is under way");
   await expect(page.getByRole("button", { name: "Start audit zero" })).toBeHidden();
   await ended(siteId);
   return sql(`select id from run where site_id = '${siteId}' and kind = 'point_zero'`);

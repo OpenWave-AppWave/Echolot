@@ -76,7 +76,7 @@ test("[U.4] without a competitor no screen, report or brief speaks of a share, a
   const runId = await auditZero(page, siteId);
   const [report, brief] = [`/sites/${siteId}/runs/${runId}`, `/api/sites/${siteId}/runs/${runId}/brief`];
   const SHARE = /Share of recommendations|Udział w poleceniach/;
-  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
+  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai/said`, "read"], [`/sites/${siteId}/ai/cited`, "read"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
     await page.goto(address);
     await expect(page.getByTestId(shown)).toBeVisible();
     await expect(page.getByRole("main"), address).not.toContainText(SHARE);

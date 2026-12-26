@@ -107,8 +107,8 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop following" }).click();
   await expect(row(page, "serwis ekspresów")).toHaveCount(0);
 
-  // The automatic reading is turned off in the settings, and the screen of the phrases says so.
-  await page.goto(`/sites/${id}/settings`);
+  // The automatic reading is turned off beside its cost, and the screen of the phrases says so.
+  await page.goto(`/sites/${id}/cost`);
   const automatic = page.getByRole("switch", { name: "Read the followed phrases automatically" });
   await expect(automatic).toBeChecked();
   await automatic.focus();
@@ -259,7 +259,7 @@ test("every state reads well in both languages and themes, on a phone and a larg
       f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by) select id, '${unlisted}', 'offer', 'Kraków', 9000002, true, true, (select id from "user" limit 1) from p),
       r as (insert into run (site_id, kind, status) values ('${unlisted}', 'positions', 'done') returning id)
     insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
-  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google`, paused: `/sites/${local}/settings` });
+  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google`, paused: `/sites/${local}/cost` });
   const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows", paused: "readings-card" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {

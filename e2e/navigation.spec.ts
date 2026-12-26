@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import { createMember, createSite, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { createAuditedSite } from "./invented";
+import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, steps, test, toast, wcagViolations } from "./fixtures";
+import { approved, createAuditedSite, readAudited } from "./invented";
 
 // Everything here is put in the database, so that it runs beside the other specs: no tool, no fake server, no finished run.
 const newPrefix = () => `e2e-nav-${randomBytes(4).toString("hex")}`;
@@ -12,6 +12,7 @@ type Locale = (typeof LOOKS)[number][0];
 /** Every item of the menu of a site, with the address after the one of the site. */
 const PAGES = [
   ["", "Overview", "Przegląd"],
+  ["/tasks", "Tasks", "Zadania"],
   ["/ai", "What AI says", "Co mówi AI"],
   ["/google", "Google", "Google"],
   ["/questions", "Questions", "Pytania"],
@@ -22,33 +23,42 @@ const PAGES = [
   ["/cost", "Cost and rhythm", "Koszt i rytm"],
   ["/settings", "Settings", "Ustawienia"],
 ] as const;
+type Pages = readonly (typeof PAGES)[number][];
+const without = (pages: Pages, ...paths: string[]) => pages.filter(([path]) => !paths.includes(path));
+/** While audit zero runs, before it starts, and before the profile is confirmed: only what has something to show. */
+const AUDIT = without(PAGES, "/tasks");
+const CONFIRMED = without(AUDIT, "/ai", "/questions", "/connect");
+const UNCONFIRMED = without(CONFIRMED, "/google", "/traffic", "/facts");
 const said = (locale: Locale, en: string, pl: string) => (locale === "pl-PL" ? pl : en);
 
 /** An item by its label, whatever it says of its count. */
 const item = (page: Page, label: string) => menu(page).getByRole("link", { name: new RegExp(`^${label}(,| \\d|$)`) });
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** The buttons and links that are filled with the colour of the one main action, by what is painted: a link has no variant to ask for. */
-const primaries = (page: Page) =>
-  page.getByRole("main").evaluate((main) => {
-    const probe = main.appendChild(document.createElement("i"));
-    probe.style.background = "var(--primary)";
-    const ink = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    // A chosen cell of a switch has the same ink and is no action.
-    return [...main.querySelectorAll("a, button:not([role=radio])")].filter((one) => !one.hasAttribute("aria-current") && one.checkVisibility() && getComputedStyle(one).backgroundColor === ink).map((one) => one.textContent);
-  });
-/** One h1, the title in the browser and the one current item. */
-async function isOpen(page: Page, { h1, of, current }: { h1: string; of?: string; current: string }) {
+/** One h1, the title in the browser and the one current item, or none for a step of setting up. */
+async function isOpen(page: Page, { h1, of, current }: { h1: string; of?: string; current: string | null }) {
   await expect(page.locator("h1")).toHaveText([h1]);
   await expect(page).toHaveTitle([h1, of, "Echolot"].filter(Boolean).join(", "));
-  await expect(menu(page).locator("[aria-current=page]")).toHaveCount(1);
-  await expect(item(page, current)).toHaveAttribute("aria-current", "page");
+  await expect(menu(page).locator("[aria-current=page]")).toHaveCount(current === null ? 0 : 1);
+  if (current !== null) await expect(item(page, current)).toHaveAttribute("aria-current", "page");
 }
-/** Every page of the site is in the menu once, under its label. */
-async function holdsAll(page: Page, siteId: string, locale: Locale) {
-  await expect(menu(page).getByRole("link")).toHaveCount(PAGES.length);
-  for (const [path, en, pl] of PAGES) await expect(item(page, said(locale, en, pl))).toHaveAttribute("href", `/sites/${siteId}${path}`);
+/** Every one of these pages of the site is in the menu once, under its label, and nothing else is. */
+async function holdsAll(page: Page, siteId: string, locale: Locale, pages: Pages = PAGES) {
+  await expect(menu(page).getByRole("link")).toHaveCount(pages.length);
+  for (const [path, en, pl] of pages) await expect(item(page, said(locale, en, pl))).toHaveAttribute("href", `/sites/${siteId}${path}`);
 }
+
+const isAtMostOne = async (page: Page, at: string) => {
+  const main = await primaries(page);
+  expect(main.length, `${at}: ${main}`).toBeLessThanOrEqual(1);
+};
+const unconfirmed = (host: string) => sql(`insert into site (host, display_url) values ('${host}', 'https://${host}') returning id`);
+/** An audit zero that nobody scored. Of no step, so that no worker takes it up. */
+const pointZero = (siteId: string, status = "done") => sql(`insert into run (site_id, kind, status) values ('${siteId}', 'point_zero', '${status}')`);
+/** Next to the two tasks of an audited site: 30 more to do, two that wait because the content cannot be read, and one that is closed. */
+const manyTasks = (siteId: string, runId: string) =>
+  sql(`update run_score set stages = jsonb_set(jsonb_set(stages, '{2,points}', '0'), '{2,verdict}', '"gap"') where site_id = '${siteId}';
+    insert into task (site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id, state)
+      select '${siteId}', 'title', '/oferta/' || i, case when i in (31, 32) then 4 else 3 end, 'medium', 2, 's', 'us', 'content', 'F5', false, '[]', '${runId}', case i when 33 then 'dismissed' else 'open' end from generate_series(1, 33) i`);
 
 /** A site whose pages name two phone numbers, as a recognition leaves it. */
 function contradictory(host: string) {
@@ -74,12 +84,14 @@ for (const locale of ["en-GB", "pl-PL"] as const)
       const root = `/sites/${siteId}`;
       const page = await newUserPage(browser, { locale });
       await signIn(page, member, { path: root });
-      const [overview, ai] = [PAGES[0], PAGES[1]].map(([, en, pl]) => said(locale, en, pl));
+      const [overview, tasks, ai, settings] = [PAGES[0], PAGES[1], PAGES[2], PAGES[PAGES.length - 1]].map(([, en, pl]) => said(locale, en, pl));
       const nested = [
-        { path: `/tasks/${taskId}`, h1: said(locale, "Give the page a title of its own", "Nadaj podstronie własny tytuł"), current: overview },
+        { path: `/tasks/${taskId}`, h1: said(locale, "Give the page a title of its own", "Nadaj podstronie własny tytuł"), current: tasks },
         { path: `/runs/${runId}`, h1: said(locale, "Audit zero", "Audyt zero"), current: overview },
         { path: "/ai/answers", h1: said(locale, "Answers", "Odpowiedzi"), current: ai },
-        { path: "/ai/names", h1: said(locale, "Is it really your firm?", "Czy na pewno chodzi o Twoją firmę?"), current: ai },
+        { path: "/ai/said", h1: ai, current: ai },
+        { path: "/ai/cited", h1: ai, current: ai },
+        { path: "/profile", h1: said(locale, "Firm", "Firma"), current: settings },
       ];
       // Along the menu, each page from the one before it.
       for (const [path, en, pl] of PAGES) {
@@ -89,14 +101,14 @@ for (const locale of ["en-GB", "pl-PL"] as const)
         await isOpen(page, { h1: label, of: host, current: label });
         await expect(page.getByRole("main").getByText(host, { exact: true }).first()).toBeVisible();
         await holdsAll(page, siteId, locale);
-        expect((await primaries(page)).length, `${label}: ${await primaries(page)}`).toBeLessThanOrEqual(1);
+        await isAtMostOne(page, label);
       }
       // From a page that is not in the menu too.
       for (const [i, { path, h1, current }] of nested.entries()) {
         await page.goto(root + path);
         await isOpen(page, { h1, of: host, current });
         await holdsAll(page, siteId, locale);
-        expect((await primaries(page)).length, `${h1}: ${await primaries(page)}`).toBeLessThanOrEqual(1);
+        await isAtMostOne(page, h1);
         const [to, en, pl] = PAGES[i];
         await item(page, said(locale, en, pl)).press("Enter");
         await expect(page).toHaveURL(new RegExp(`${root}${to}$`));
@@ -115,25 +127,231 @@ for (const locale of ["en-GB", "pl-PL"] as const)
     }
   });
 
-test("[U.9] a site whose profile waits has the same menu, and Connections opens the step that is missing", async ({ browser }) => {
+test("[U.9] while a site is set up the menu has what there is to show, and the steps lead to what is missing", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const prefix = newPrefix();
+  const host = `${prefix}.example`;
+  const REST = "The rest of the menu appears when there is something to show.";
+  try {
+    const siteId = unconfirmed(host);
+    const root = `/sites/${siteId}`;
+    const page = await newUserPage(browser);
+    await signIn(page, createMember("navsetup", "member"), { path: root });
+    const step = (name: string) => steps(page).getByRole("link", { name, exact: true });
+    const states = (...said: RegExp[]) => expect(steps(page).getByRole("listitem")).toHaveText(said);
+    const rest = page.getByText(REST, { exact: true }).filter({ visible: true });
+    for (const [path, label] of UNCONFIRMED) {
+      await item(page, label).press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${root}${path}$`));
+      await isOpen(page, { h1: label, of: host, current: label });
+      await holdsAll(page, siteId, "en-GB", UNCONFIRMED);
+      await states(/^1 ?Website ?done$/, /^2 ?Firm$/, /^3 ?Data$/, /^4 ?Questions$/);
+      await expect(rest).toHaveCount(1);
+      await isAtMostOne(page, label);
+    }
+    // Before the profile is confirmed it is the only step to open.
+    await expect(steps(page).getByRole("link")).toHaveText(["Firm"]);
+    await step("Firm").press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${root}/profile$`));
+    await isOpen(page, { h1: "Firm", of: host, current: null });
+    await expect(step("Firm")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByLabel("Brand", { exact: true })).toBeVisible();
+    await isAtMostOne(page, "the profile");
+    await page.goto(`${root}/connect`);
+    await expect(page).toHaveURL(new RegExp(`${root}/profile$`));
+
+    // Confirmed, and Google waits: that stops nobody from the questions.
+    sql(`update site set brand = 'Example', country = 'PL', language = 'pl', confirmed_at = now() where id = '${siteId}'`);
+    await page.goto(`${root}/profile`);
+    await isOpen(page, { h1: "Firm", of: host, current: null });
+    await expect(page.getByRole("main").getByText("The profile is saved.")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "settings of the site" })).toHaveAttribute("href", `${root}/settings`);
+    expect(await primaries(page)).toEqual(["Next: connect data"]);
+    await states(/^1 ?Website ?done$/, /^2 ?Firm ?done$/, /^3 ?Data$/, /^4 ?Questions$/);
+    for (const [name, path, h1] of [["Questions", "/questions", "Questions"], ["Data", "/connect", "Connections"]]) {
+      await step(name).press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${root}${path}$`));
+      await isOpen(page, { h1, of: host, current: null });
+      await expect(step(name)).toHaveAttribute("aria-current", "page");
+      await holdsAll(page, siteId, "en-GB", CONFIRMED);
+      await isAtMostOne(page, h1);
+    }
+    // The map is one click away from a step, in the menu and in the sentence of the site.
+    for (const from of [menu(page), page.getByTestId("site-status")]) {
+      await page.goto(`${root}/questions`);
+      await from.getByRole("link", { name: "Where the data comes from", exact: true }).click();
+      await isOpen(page, { h1: "Where the data comes from", of: host, current: "Where the data comes from" });
+    }
+    sql(`insert into site_source (site_id, kind, state) values ('${siteId}', 'gsc', 'needs_attention') on conflict (site_id, kind) do update set state = excluded.state`);
+    await page.reload();
+    await expect(steps(page).getByRole("listitem").nth(2)).toHaveText(/^3 ?Data ?needs attention$/);
+
+    // The rail and a phone have no room for the steps, so they stand above the page.
+    await expect(page.getByRole("complementary").getByRole("list", { name: "Steps of adding a site" })).toBeVisible();
+    await expect(steps(page)).toHaveCount(1);
+    const above = page.getByRole("main").getByRole("list", { name: "Steps of adding a site" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(above).toBeVisible();
+    await expect(steps(page)).toHaveCount(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(above).toBeHidden();
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(above).toBeVisible();
+    await expect(steps(page)).toHaveCount(1);
+    await expect(rest).toHaveCount(1);
+
+    // A site that is not added yet has the same steps and no menu to wait for.
+    await page.goto("/sites/new");
+    await states(/^1 ?Website$/, /^2 ?Firm$/, /^3 ?Data$/, /^4 ?Questions$/);
+    await expect(steps(page).locator("[aria-current=step]")).toHaveText(/Website$/);
+    await expect(steps(page).getByRole("link")).toHaveCount(0);
+    await expect(rest).toHaveCount(0);
+  } finally {
+    remove(prefix);
+  }
+});
+
+test("the tasks are in the menu once audit zero came to an end or waits for a person, and until then a sentence says when", async ({ browser }) => {
   test.setTimeout(60_000);
   const prefix = newPrefix();
   const host = `${prefix}.example`;
   try {
-    const siteId = sql(`insert into site (host, display_url) values ('${host}', 'https://${host}') returning id`);
+    // Its questions are approved by a member, so there has to be one.
+    const member = createMember("navaudit", "member");
+    const siteId = approved(host);
+    const root = `/sites/${siteId}`;
+    pointZero(siteId, "queued");
+    sql(`update run set question_set_id = (select id from question_set where site_id = '${siteId}') where site_id = '${siteId}'`);
     const page = await newUserPage(browser);
-    await signIn(page, createMember("navsetup", "member"), { path: `/sites/${siteId}` });
-    for (const [path, label] of PAGES.filter(([path]) => path !== "/connect")) {
-      await item(page, label).press("Enter");
-      await expect(page).toHaveURL(new RegExp(`/sites/${siteId}${path}$`));
-      await isOpen(page, { h1: label, of: host, current: label });
-      await holdsAll(page, siteId, "en-GB");
-      expect((await primaries(page)).length, `${label}: ${await primaries(page)}`).toBeLessThanOrEqual(1);
+    await signIn(page, member, { path: root });
+    const later = page.getByText("Tasks appear here after audit zero.", { exact: true }).filter({ visible: true });
+    for (const status of ["queued", "running", "waiting", "failed", "partial"]) {
+      const isUnderWay = status === "queued" || status === "running";
+      sql(`update run set status = '${status}' where site_id = '${siteId}' and kind = 'point_zero'`);
+      await page.goto(root);
+      await expect(page.locator("h1")).toHaveText(["Overview"]);
+      await holdsAll(page, siteId, "en-GB", isUnderWay ? AUDIT : PAGES);
+      await expect(later, status).toHaveCount(isUnderWay ? 1 : 0);
+      await expect(steps(page), status).toHaveCount(0);
+      await expect(page.getByText("The rest of the menu appears when there is something to show.")).toHaveCount(0);
+      await isAtMostOne(page, status);
+      if (isUnderWay) continue;
+      // Nobody has scored it: no list, no count, and what comes next.
+      await item(page, "Tasks").click();
+      await isOpen(page, { h1: "Tasks", of: host, current: "Tasks" });
+      await expect(page.getByTestId("tasks-before")).toContainText("Tasks appear here once audit zero is scored.");
+      await expect(page.getByTestId("tasks-before").getByTestId("next-step")).toBeVisible();
+      await expect(page.getByTestId("tasks-list")).toHaveCount(0);
+      await isAtMostOne(page, `the tasks, ${status}`);
     }
-    await item(page, "Connections").press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/sites/new\\?site=${siteId}$`));
-    await expect(page.locator("h1")).toHaveText([host]);
-    await expect(page.getByLabel("Brand", { exact: true })).toBeVisible();
+    // One that failed before any answer arrived still shows that nothing was collected.
+    sql(`update run set status = 'failed' where site_id = '${siteId}' and kind = 'point_zero'`);
+    await item(page, "What AI says").click();
+    await page.getByRole("main").getByRole("link", { name: /^Answers: 0 of [1-9]\d*$/ }).click();
+    await expect(page).toHaveURL(new RegExp(`${root}/ai/answers$`));
+    await isOpen(page, { h1: "Answers", of: host, current: "What AI says" });
+  } finally {
+    remove(prefix);
+  }
+});
+
+test("every task is in one list, and the count of the menu follows a task that is dismissed", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const prefix = newPrefix();
+  const host = `${prefix}.example`;
+  try {
+    const member = createMember("navtasks", "member");
+    const { siteId, runId } = createAuditedSite(host);
+    const root = `/sites/${siteId}`;
+    const page = await newUserPage(browser);
+    await signIn(page, member, { path: `${root}/tasks` });
+    const [now, list] = [page.getByTestId("tasks-now"), page.getByTestId("tasks-list")];
+    await expect(now.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByTestId("next-step")).toHaveCount(0);
+    expect(await primaries(page)).toEqual([]);
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 2 tasks to do");
+
+    /** A page that is loaded again forgets this. */
+    await page.evaluate(() => void Object.assign(window, { stayed: true }));
+    await now.getByRole("listitem").filter({ hasText: "/cennik" }).getByRole("link").press("Enter");
+    await isOpen(page, { h1: "Give the page a title of its own", of: host, current: "Tasks" });
+    await page.getByRole("button", { name: "Dismiss", exact: true }).press("Enter");
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByLabel("Why").fill("The other page is an archive.");
+    await dialog.getByRole("button", { name: "Dismiss", exact: true }).press("Enter");
+    await expect(toast(page, "Task dismissed")).toBeVisible();
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 1 task to do");
+    await page.getByRole("link", { name: "Back to the tasks" }).click();
+    await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
+    await expect(now.getByRole("listitem")).toHaveCount(1);
+    await list.getByRole("link", { name: /^Closed/ }).click();
+    await expect(page).toHaveURL(/\?list=closed$/);
+    const closed = list.getByRole("listitem").filter({ hasText: "/cennik" });
+    await expect(closed).toContainText("Dismissed");
+    await expect(closed).toContainText("Reason: The other page is an archive.");
+    expect(await page.evaluate(() => "stayed" in window)).toBe(true);
+
+    // What the menu counts is what stands under Now and in the queue.
+    manyTasks(siteId, runId);
+    await page.goto(root);
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 31 tasks to do");
+    await page.getByRole("main").getByRole("link", { name: "Waiting in the queue: 28." }).click();
+    await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
+    const rows = list.locator(`a[href^="${root}/tasks/"]`);
+    await expect(now.getByRole("listitem")).toHaveCount(3);
+    await expect(rows).toHaveCount(25);
+    await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
+    await expect(rows).toHaveCount(3);
+    await page.goto(root);
+    await page.getByRole("main").getByRole("link", { name: "2 tasks of stages 4 and 5" }).click();
+    await expect(page).toHaveURL(new RegExp(`${root}/tasks\\?list=held$`));
+    await expect(list).toContainText("They wait until the website is in Google and lets the bots in.");
+    await expect(rows).toHaveCount(2);
+  } finally {
+    remove(prefix);
+  }
+});
+
+test("what AI says stands on three pages, and the count of the menu falls with each statement that is judged", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const prefix = newPrefix();
+  const host = `${prefix}.example`;
+  try {
+    const member = createMember("navai", "member");
+    const audited = createAuditedSite(host);
+    readAudited(audited, 27);
+    const root = `/sites/${audited.siteId}`;
+    const page = await newUserPage(browser);
+    await signIn(page, member, { path: root });
+    await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says 27 wrong statements to judge");
+    await item(page, "What AI says").press("Enter");
+    const views = page.getByRole("main").getByRole("navigation", { name: "What AI says" }).getByRole("link");
+    await expect(views).toHaveText(["Whom they recommend", "What they say about the firm", "Whom they cite"]);
+    for (const [i, [path, shown]] of [["/ai/said", "claims"], ["/ai/cited", "domains"], ["/ai", "figures"]].entries()) {
+      const view = views.nth((i + 1) % 3);
+      await view.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${root}${path}$`));
+      await isOpen(page, { h1: "What AI says", of: host, current: "What AI says" });
+      await expect(view).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId(shown)).toBeVisible();
+      await isAtMostOne(page, path);
+    }
+
+    // Every statement that is counted is on one of the pages of the list.
+    await views.nth(1).press("Enter");
+    const claims = page.getByTestId("claims").getByRole("listitem");
+    await expect(claims).toHaveCount(25);
+    await page.evaluate(() => void Object.assign(window, { stayed: true }));
+    await claims.first().getByRole("button", { name: /^Agree: / }).press("Enter");
+    await expect(toast(page, "Saved")).toBeVisible();
+    await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says 26 wrong statements to judge");
+    await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
+    await expect(page).toHaveURL(/\/ai\/said\?claims=2$/);
+    await expect(claims).toHaveCount(2);
+    // The one that was judged went to the end.
+    await expect(claims.last()).toContainText("Decided by");
+    expect(await page.evaluate(() => "stayed" in window)).toBe(true);
   } finally {
     remove(prefix);
   }
@@ -143,7 +361,9 @@ test("addresses from before the menu open the same thing with what they asked fo
   const prefix = newPrefix();
   try {
     const member = createMember("navold", "member");
-    const { siteId, answerId } = createAuditedSite(`${prefix}-answers.example`);
+    const audited = createAuditedSite(`${prefix}-answers.example`);
+    readAudited(audited, 1);
+    const { siteId, answerId } = audited;
     const facts = contradictory(`${prefix}-facts.example`);
     const page = await newUserPage(browser);
     await signIn(page, member, { path: `/sites/${siteId}` });
@@ -164,6 +384,23 @@ test("addresses from before the menu open the same thing with what they asked fo
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/sites/${facts}/facts$`));
     await isOpen(page, { h1: "Facts", of: `${prefix}-facts.example`, current: "Facts" });
+
+    await page.goto(`/sites/${siteId}/ai/names?show=2`);
+    await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/ai/said\\?show=2$`));
+    await expect(page.getByTestId("names")).toContainText("Serwis Kowalski");
+
+    await page.goto(`/sites/${siteId}/ai?figure=domain_answers`);
+    await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/ai/cited\\?figure=domain_answers$`));
+    await expect(page.getByRole("dialog", { name: "Answers with this source" })).toContainText("poradnik.example");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/ai/cited$`));
+    await isOpen(page, { h1: "What AI says", of: `${prefix}-answers.example`, current: "What AI says" });
+
+    const waiting = unconfirmed(`${prefix}-new.example`);
+    await page.goto(`/sites/new?site=${waiting}`);
+    await expect(page).toHaveURL(new RegExp(`/sites/${waiting}/profile$`));
+    await isOpen(page, { h1: "Firm", of: `${prefix}-new.example`, current: null });
   } finally {
     remove(prefix);
   }
@@ -257,14 +494,15 @@ test("the counts of the menu follow what a person does, without loading the page
     await expect(item(page, "Facts")).toHaveAccessibleName("Facts");
     expect(await stayed()).toBe(true);
 
-    // The logs are connected once their sender has called.
+    // The logs are connected once their sender has called. Connections is in the menu once audit zero has begun.
+    pointZero(logs);
     const sender = `insert into log_source (site_id, kind, token_hash, heartbeat_at) values ('${logs}', 'app', '${randomBytes(32).toString("hex")}', now())`;
     sql(sender);
     await page.goto(`/sites/${logs}/connect`);
     await expect(item(page, "Connections")).toHaveAccessibleName("Connections 3 of 4 to connect");
     // Nobody has read this website, which is not the same as no contradiction.
     await expect(item(page, "Facts")).toHaveAccessibleName("Facts");
-    await expect(notKnown).toHaveText("Count not known: Facts");
+    await expect(notKnown).toHaveText("Count not known: Tasks, What AI says, Facts");
     await mark();
     await page.getByTestId("logs-live").getByRole("button", { name: "Withdraw the token" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw the token" }).click();
@@ -274,7 +512,7 @@ test("the counts of the menu follow what a person does, without loading the page
     // Nothing is left to connect, and nothing is said.
     sql(`${sender}; insert into site_source (site_id, kind, state) values ${["gsc", "ga4", "bing"].map((kind) => `('${logs}', '${kind}', 'connected')`).join(", ")} on conflict (site_id, kind) do update set state = 'connected'`);
     await page.goto(`/sites/${logs}/data`);
-    await expect(notKnown).toHaveText("Count not known: Facts");
+    await expect(notKnown).toHaveText("Count not known: Tasks, What AI says, Facts");
     await expect(item(page, "Connections")).toHaveAccessibleName("Connections");
   } finally {
     remove(prefix);
@@ -361,11 +599,12 @@ test("the rail names every page and says a count in words, also one that nobody 
   const prefix = newPrefix();
   try {
     const siteId = createSite(`${prefix}.example`);
+    pointZero(siteId);
     const page = await newUserPage(browser);
     await signIn(page, createMember("navrail", "member"), { path: `/sites/${siteId}` });
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await holdsAll(page, siteId, "en-GB");
-    await expect(item(page, "Facts")).toHaveAccessibleName("Facts, not known how much waits");
+    for (const label of ["Tasks", "What AI says", "Facts"]) await expect(item(page, label)).toHaveAccessibleName(`${label}, not known how much waits`);
     await expect(item(page, "Connections")).toHaveAccessibleName("Connections, 4 of 4 to connect");
     await item(page, "Facts").focus();
     await expect(page.getByRole("tooltip").filter({ hasText: "Facts, not known how much waits" })).toHaveCount(1);
@@ -385,7 +624,7 @@ test("on a phone the menu opens with every page, closes when one is followed, an
     await signIn(page, createMember("navphone", "member"), { path: `/sites/${siteId}` });
     const open = page.getByRole("button", { name: "Menu", exact: true });
     await open.press("Enter");
-    await holdsAll(page, siteId, "en-GB");
+    await holdsAll(page, siteId, "en-GB", CONFIRMED);
     await item(page, "Facts").click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/facts$`));
@@ -420,6 +659,20 @@ test("outside a site the menu holds the sites and the settings of the app, which
   }
 });
 
+/** One h1, nothing wider than the screen at four widths, no violation at two of them and at most one main button. */
+async function fits(page: Page, address: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(address);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await isAtMostOne(page, address);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const at = `${address} at ${width} px`;
+    await expect.poll(() => sideways(page), { message: at }).toBe(0);
+    if (width === 390 || width === 1440) expect(await wcagViolations(page), at).toEqual([]);
+  }
+}
+
 for (const [locale, colorScheme] of LOOKS) {
   test(`the list of two and of forty sites passes axe, never scrolls sideways and has one main button: ${locale}, ${colorScheme}`, async ({ browser }) => {
     test.setTimeout(120_000);
@@ -452,24 +705,33 @@ for (const [locale, colorScheme] of LOOKS) {
   });
 
   test(`every page of a measured site passes axe and never scrolls sideways: ${locale}, ${colorScheme}`, async ({ browser }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(420_000);
     const prefix = newPrefix();
     try {
       const member = createMember("navlooks", "member");
-      const { siteId, runId, taskId } = createAuditedSite(`${prefix}.example`);
+      const audited = createAuditedSite(`${prefix}.example`);
+      const { siteId, runId, taskId } = audited;
+      // Lists of more than one page.
+      readAudited(audited, 27);
+      manyTasks(siteId, runId);
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
       await signIn(page, member, { path: `/sites/${siteId}` });
-      for (const path of [...PAGES.map(([path]) => path), `/tasks/${taskId}`, `/runs/${runId}`, "/ai/answers", "/ai/names", "/no-such-view"]) {
-        await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto(`/sites/${siteId}${path}`);
-        await expect(page.locator("h1")).toHaveCount(1);
-        for (const width of [320, 390, 768, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          const at = `${path || "/"} at ${width} px`;
-          await expect.poll(() => sideways(page), { message: at }).toBe(0);
-          if (width === 390 || width === 1440) expect(await wcagViolations(page), at).toEqual([]);
-        }
-      }
+      for (const path of [...PAGES.map(([path]) => path), `/tasks/${taskId}`, `/runs/${runId}`, "/tasks?list=held", "/tasks?list=closed", "/ai/answers", "/ai/said", "/ai/cited", "/no-such-view"]) await fits(page, `/sites/${siteId}${path}`);
+    } finally {
+      remove(prefix);
+    }
+  });
+
+  test(`the steps of setting up pass axe, never scroll sideways and leave one main button: ${locale}, ${colorScheme}`, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const prefix = newPrefix();
+    try {
+      const [waits, confirmed] = [unconfirmed(`${prefix}-new.example`), createSite(`${prefix}.example`)];
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      await signIn(page, createMember("navsteps", "member"), { path: `/sites/${waits}` });
+      await expect(steps(page).getByRole("listitem")).toHaveText([said(locale, "Website", "Strona"), said(locale, "Firm", "Firma"), said(locale, "Data", "Dane"), said(locale, "Questions", "Pytania")].map((name) => new RegExp(name)));
+      await expect(page.getByText(said(locale, "The rest of the menu appears when there is something to show.", "Reszta menu pojawi się, gdy będzie co pokazać.")).filter({ visible: true })).toHaveCount(1);
+      for (const path of ["/new", `/${waits}`, `/${waits}/profile`, `/${confirmed}`, `/${confirmed}/profile`, `/${confirmed}/connect`, `/${confirmed}/questions`]) await fits(page, `/sites${path}`);
     } finally {
       remove(prefix);
     }
