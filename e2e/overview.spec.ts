@@ -184,7 +184,7 @@ test("[U.11] by what is written on the screen alone: from a figure to an answer,
     await expect(page.getByRole("heading", { level: 1, name: "Wpuść boty w pliku robots.txt" })).toBeVisible();
     await menu(page).getByRole("link", { name: /^Zadania/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Zadania", exact: true })).toBeVisible();
-    await main.getByRole("link", { name: /^Zrobione i odrzucone/ }).click();
+    await main.getByRole("link", { name: /^Zamknięte/ }).click();
     await expect(main.getByRole("listitem").filter({ hasText: "/kontakt" })).toContainText("Podstrona znika w styczniu");
 
     // What left the overview has a place of its own.

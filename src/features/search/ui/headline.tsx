@@ -84,7 +84,7 @@ function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { 
         label={t(`metrics.${figure}.name`)}
         value={of ? t("audit.of", { count: hits, all: of }) : null}
         note={<>
-          <p>{of ? `${newest ? `${day(newest)}. ` : ""}${now.pausedSince ? t("positions.headline.off", { when: day(now.pausedSince) }) : (reference ?? t("positions.headline.noZero"))}` : missing()}</p>
+          <p>{of ? `${newest ? `${day(newest)}. ` : ""}${now.pausedSince ? `${t("positions.headline.off", { when: day(now.pausedSince) })} ` : ""}${now.pausedSince && !sides.length ? "" : (reference ?? t("positions.headline.noZero"))}` : missing()}</p>
           {unlisted && <p data-testid="no-listing">{unlisted}</p>}
           {sides.length > 0 && <p className="flex flex-wrap gap-1 py-1">{sides.map((side) => <DeltaChip key={side} direction={side} verdict={side === "up" ? "better" : "worse"} text={String(changed[side])} verdictText={t(`positions.change.${side}`)} sentence={t(`positions.headline.for.${side}`, { count: changed[side] })} />)}</p>}
           <FigureLink metric={figure} href={`/sites/${siteId}/google?figure=${figure}`} />

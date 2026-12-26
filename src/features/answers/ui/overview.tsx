@@ -40,7 +40,7 @@ export async function AnswerFigures({ siteId }: { siteId: string }) {
         size="lg"
         label={t(`metrics.${name}.name`)}
         value={known && t("analysis.fraction", known)}
-        note={<><span className="block first-letter:uppercase">{[t(`analysis.overview.${said}`), part].filter(Boolean).join(", ")}</span>{isCounted && <FigureLink metric={name} href={`/sites/${siteId}/ai?figure=${name}`} />}</>}
+        note={<><span className="block first-letter:uppercase">{[value.state === "rank" && said === "rank" && t("analysis.fraction", value.fraction), t(`analysis.overview.${said}`), part].filter(Boolean).join(", ")}</span>{isCounted && <FigureLink metric={name} href={`/sites/${siteId}/ai?figure=${name}`} />}</>}
       />
     );
   });

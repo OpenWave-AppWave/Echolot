@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { analysisNow, isRead } from "@/features/answers";
+import { analysisNow, isRead, partsOf } from "@/features/answers";
 import { AT_LIMIT, LIMIT_RAISED } from "@/platform/runs/steps";
 import { bottleneckOf } from "../score";
 import { type Conclusion, conclusionText } from "./conclusion";
@@ -20,6 +20,11 @@ function buyingOf(data: Answers): Conclusion["buying"] {
   if (!isRead(data)) return { state: "unread" };
   if (value.state !== "known") return { state: value.state === "few" ? "few" : "unread" };
   const { read, failed, valid } = data.report.chosen!;
+  // "In none" is a denial: it takes more than one question and more than one assistant to say it (U.1).
+  if (!value.fraction.hits) {
+    const asked = partsOf("answers_recommended", data.report.answers, "searched").map(({ one }) => one);
+    if ([asked.map(({ questionId }) => questionId), asked.map(({ platform }) => platform)].some((all) => new Set(all).size < 2)) return { state: "few" };
+  }
   return { state: "known", ...value.fraction, isPart: read - failed < valid };
 }
 

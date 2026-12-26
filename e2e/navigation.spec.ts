@@ -284,7 +284,7 @@ test("every task is in one list, and the count of the menu follows a task that i
     await page.getByRole("link", { name: "Back to the tasks" }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
     await expect(now.getByRole("listitem")).toHaveCount(1);
-    await list.getByRole("link", { name: /^Done and dismissed/ }).click();
+    await list.getByRole("link", { name: /^Closed/ }).click();
     await expect(page).toHaveURL(/\?list=closed$/);
     const closed = list.getByRole("listitem").filter({ hasText: "/cennik" });
     await expect(closed).toContainText("Dismissed");

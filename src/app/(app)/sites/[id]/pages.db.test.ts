@@ -165,7 +165,8 @@ it("[U.11] the evidence of one stage opens under the figures, by its number or b
 it("without a task the overview says so and has no button that leads on", async () => {
   const { id } = await scored(0, 0);
   const page = await overview(id);
-  expect(conclusion(page)).toContain("in none of 3 buying answers");
+  // One question on one assistant is not enough to say "in none" (U.1).
+  expect(conclusion(page)).toContain("Too few answers to say how often assistants recommend the firm.");
   expect(page).toContain(en.score.empty);
   expect(primary(page)).toHaveLength(0);
 });

@@ -82,7 +82,8 @@ it("[G.2] [G.3] the first screen does not call a reference point zero when a par
   const off = await words(await GoogleFigure({ siteId: id }));
   expect(off).toContain("1 of 2");
   expect(off).toContain(`Automatic readings have been off since ${shown(0)}.`);
-  expect(off).not.toContain("Compared with");
+  // A change for good stands beside it, so what it is compared with stays.
+  expect(off).toContain("Compared with: 2 of 2.");
 });
 
 it("[G.3] [G.6] the tab says value, change, reference and last reading of each phrase, and what Search Console needs", async () => {

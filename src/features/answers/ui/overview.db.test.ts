@@ -45,7 +45,7 @@ it("[U.11] the bars of the questions add up to the figure of recommendations, an
   const text = await figures(siteId);
   expect(text).toContain("Recommendations 4 of 9 answers to buying questions How it is counted");
   // A place needs more answers than these, and is no zero.
-  expect(text).toContain("First place — too few answers to give a place");
+  expect(text).toMatch(/First place — \d+ of \d+, too few answers to give a place/);
   // The day is said once for all of them, with what is missing.
   const measured = words(await AnswersMeasured({ siteId }));
   expect(measured).toContain("Answers of the assistants: point zero, Aug 3, 2026.");

@@ -3358,7 +3358,7 @@
       "label": "Other tasks",
       "queue": "Next in the queue",
       "held": "On hold",
-      "closed": "Done and dismissed",
+      "closed": "Closed",
       "heldWhy": "Stages 4 and 5 wait until the website is in Google and lets bots in.",
       "gone": "No longer seen",
       "before": "Tasks appear here once audit zero is scored.",

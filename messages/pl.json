@@ -3358,7 +3358,7 @@
       "label": "Pozostałe zadania",
       "queue": "Następne w kolejce",
       "held": "Wstrzymane",
-      "closed": "Zrobione i odrzucone",
+      "closed": "Zamknięte",
       "heldWhy": "Etapy 4 i 5 czekają, aż strona będzie w Google i wpuści boty.",
       "gone": "Już niewidoczne",
       "before": "Zadania pojawią się tutaj, gdy audyt zero będzie miał wynik.",
