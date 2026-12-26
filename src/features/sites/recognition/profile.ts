@@ -160,7 +160,8 @@ export async function profileOf(siteId: string) {
         platform: platformOf(html?.text ?? null, technologies?.groups.flatMap(({ names }) => names) ?? []),
         voice: profile?.voice ?? null,
         gender: profile?.gender ?? null,
-        firms: firms.map(({ key }) => key),
+        // Who competes is for a person to say: nobody is chosen in advance.
+        firms: [],
       };
   return {
     site: saved, run: latest ?? null, steps, proposals, pages, firms, otherMarket, values, facts: facts.length, contradictions: findings.length,

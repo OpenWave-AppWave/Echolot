@@ -10,7 +10,7 @@ import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newMember, newSite } from "@/test/sites";
 import { resultsOf } from "./results";
 import { POSITION_STEPS } from "./steps";
-import { attach } from "./topics";
+import { attach, topicsOf } from "./topics";
 import { beforeOf, clicksOf, placesByTopic, positionsOf } from "./view";
 
 const data = await startFake();
@@ -55,7 +55,7 @@ async function follows(siteId: string, text: string, cells: Cell[] = [], { coreK
 }
 const same = (cell: Cell, times: number): Cell[] => Array.from({ length: times }, () => cell);
 const zeroAt = (siteId: string, days: number) => db.insert(run).values({ siteId, kind: "point_zero", status: "done", createdAt: noon(days) });
-const newTopic = async (siteId: string, question: string) => (await db.insert(topic).values({ siteId, question, key: question, subject: "other", source: "phrase", sourceText: question }).returning())[0].id;
+const newTopic = async (siteId: string, question: string) => (await db.insert(topic).values({ siteId, question, key: question, subject: "other", source: "phrase", sourceText: question, scope: "service" }).returning())[0].id;
 const byText = async (siteId: string) => new Map((await positionsOf(siteId))!.phrases.map((one) => [one.text, one]));
 
 const RUN = { tries: 2, firstPauseMs: 1 };
@@ -222,6 +222,11 @@ describe("[D.2] a phrase joins the question it shares a meaning with", () => {
     const row = await follows(id, "przegląd", [], { topicId: one });
     const foreign = await newTopic((await newSite("example.pl")).id, "Obce?");
     expect(await attach(id, row.id, foreign)).toEqual({ ok: false, error: "phrases_changed" });
+    // [U.3] A question set aside is offered to nobody and takes no phrase.
+    const aside = await newTopic(id, "Trzecie?");
+    await db.update(topic).set({ scope: "off_topic" }).where(eq(topic.id, aside));
+    expect((await topicsOf(id)).map(({ question }) => question)).toEqual(["Drugie?", "Pierwsze?"]);
+    expect(await attach(id, row.id, aside)).toEqual({ ok: false, error: "phrases_changed" });
     expect(await attach(id, crypto.randomUUID(), other)).toEqual({ ok: false, error: "phrases_changed" });
     expect(await attach(id, row.id, other)).toEqual({ ok: true });
     data.control(showing({ 2: "/" }));

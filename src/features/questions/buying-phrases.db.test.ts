@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { phrase, question, questionSet, site } from "@/platform/db/schema";
+import { firm, phrase, question, questionSet, site, topic } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { buyingPhrases } from "./buying-phrases";
 
@@ -26,6 +26,20 @@ it("[W4b] takes the phrases of the approved buying questions first, then the one
     { text: "ekspres allegro", intent: "navigational", months: months(700) }, { text: "tanie części", intent: "commercial", months: [] },
   ], ["Serwis ekspresów"]);
   expect(await buyingPhrases(siteId)).toEqual(["serwis ekspresów", "wymiana uszczelek", "naprawa ekspresu", "naprawa ekspresu kraków", "przegląd ekspresu", "przegląd ekspresu kraków"]);
+});
+
+it("[U.3] starts no search of a phrase whose question is set aside, or that names another firm", async () => {
+  const siteId = await firmWith([{ text: "tanie części", intent: "commercial", months: months(900) }, { text: "serwis nowak ekspresy", intent: "commercial", months: months(800) }]);
+  await db.insert(firm).values({ siteId, name: "Serwis Nowak", host: "nowak.example", reason: "seen" });
+  const [{ id: topicId }] = await db.insert(topic).values({ siteId, key: "off", question: "Czy części są tanie?", subject: "other", source: "phrase", sourceText: "x", scope: "off_topic" }).returning();
+  await db.update(phrase).set({ topicId }).where(and(eq(phrase.siteId, siteId), eq(phrase.text, "tanie części")));
+  expect((await buyingPhrases(siteId)).filter((one) => /części|nowak/.test(one))).toEqual([]);
+});
+
+it("[U.3] keeps the search of an approved buying question, whatever is said of its topic since", async () => {
+  const siteId = await firmWith([{ text: "tanie części", intent: "commercial", months: months(900) }], ["tanie części"]);
+  await db.update(topic).set({ scope: null }).where(eq(topic.siteId, siteId));
+  expect((await buyingPhrases(siteId))[0]).toBe("tanie części");
 });
 
 it("[F2.2] gives at most 12, each search once", async () => {

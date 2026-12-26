@@ -1,9 +1,12 @@
+import { and, eq, isNull } from "drizzle-orm";
 import type { getFormatter } from "next-intl/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Figure, FigureRow } from "@/components/figure";
 import { Ledger } from "@/components/ledger";
 import { Panel } from "@/components/panel";
+import { db } from "@/platform/db/client";
+import { firm } from "@/platform/db/schema";
 import { FigureLink, FigureSheet, type Metric } from "@/platform/shell/figure-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,6 +19,9 @@ import type { T } from "./stage-parts";
 
 type Format = Awaited<ReturnType<typeof getFormatter>>;
 const SHOWN = 10;
+
+/** Whether there is anybody to compare with: a firm chosen now, or one that was read in this measurement. */
+export const isCompared = async (siteId: string, now: ContentNow | null) => !!now?.content.firms.length || (await db.$count(firm, and(eq(firm.siteId, siteId), isNull(firm.until)))) > 0;
 
 /** What the pages of competitors that assistants cite have, beside one page of ours. */
 export function Comparison({ now: { content, firms }, nameOf, link, page, headingLevel = 3, t, format }: { now: ContentNow; headingLevel?: 2 | 3; nameOf: (page: ContentPage) => string; link: (address: string) => string; /** The sheet of an own page. */ page: (address: string) => string; t: T; format: Format }) {

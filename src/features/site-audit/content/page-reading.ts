@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { dataBlocks, languageOf, titleOf } from "@/lib/html";
 import { evened, numbersIn, sentencesOf, stands, wordCount, wordsOf } from "@/lib/text";
+import { isSamePrice, priceIn } from "@/lib/terms";
 import type { PageElement } from "./card";
 import { dataOf, isUnseen, type PageData } from "./data";
 import { type LanguageMark, marksIn, praiseIn } from "./language";
-import { amountsSaid, heldAgainst, MONEY_SAID, type Offer, pagePrices, type PagePrice } from "./prices";
+import { amountsSaid, heldAgainst, type Offer, pagePrices, type PagePrice, saysMoney } from "./prices";
 import { type Block, contentOf, type Faq, faqOf, type PageContent, skippedAt } from "./walk";
 
 // Everything code finds on one page. It is stored, so that no screen has to unpack the page again.
@@ -19,7 +20,11 @@ export type Some<T = string> = { count: number; examples: T[] };
 const some = <T>(all: T[], most = SHOWN): Some<T> => ({ count: all.length, examples: all.slice(0, most) });
 
 type OfferSeen = { said: string; name: string | null; state: "agree" | "open" | "differs" | "maybe" | "absent"; /** What people read. */ page: { said: string; sentence: string } | null };
+/** Raised when prices are read another way, so that a run that went on through an upgrade is read again. */
+export const PRICES_READ = 2;
 export type PageReading = {
+  /** Which reading of prices made it; older ones say none. */
+  pricesRead?: number;
   words: number;
   /** The page says more than was read. */
   cut: boolean;
@@ -99,7 +104,7 @@ function elementsOf(page: PageContent, faq: Faq[], prices: PagePrice[], offers: 
   const priceFile = page.files.find(({ address, text: words }) => PRICES.test(`${address} ${words}`));
   const phone = about.phones.find((one) => text.replace(/\D/g, "").includes(one.replace(/\D/g, "").slice(-9)));
   const answered = faq.filter(({ answer }) => answer);
-  const said = page.blocks.flatMap((block) => sentencesOf(block.text)).find((one) => MONEY_SAID.test(one))?.slice(0, 300);
+  const said = page.blocks.flatMap((block) => sentencesOf(block.text)).find(saysMoney)?.slice(0, 300);
   // How long a title is says nothing sure; only its lack does.
   const there = (value: string | null): Pick<PageElement, "state" | "quote"> => ({ state: value ? "present" : "missing", quote: value });
   return [
@@ -130,12 +135,16 @@ export function readingOf(html: string, about: About, head: { description: strin
   // "1 500" and "1500" are one number.
   const joined = (value: string) => value.replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "");
   const isThereJoined = wordsOf(joined(text));
-  const here = about.register.filter(({ value }) => isThere(value) || isThereJoined(joined(value)));
+  const isPriceThere = (value: string) => {
+    const asked = priceIn(value);
+    return !!asked && prices.some((one) => isSamePrice(one, asked));
+  };
+  const here = about.register.filter(({ type, value }) => isThere(value) || isThereJoined(joined(value)) || (type === "price" && isPriceThere(value)));
   const missing = about.register.filter((one) => one.isKnown && one.subject && own.some((service) => stands(service, one.subject!) || stands(one.subject!, service)) && !here.includes(one));
   const covered = new Set(about.register.filter(({ isKnown: known }) => known).flatMap(({ value }) => numbersIn(value)));
   // A phone or a postcode is no claim about the offer.
   // Before the text is cut into sentences: "ul." would end one.
-  const claims = [...new Set(page.blocks.flatMap((block) => sentencesOf(block.text.replace(NOT_A_FIGURE, " "))))].filter((one) => wordCount(one) > 2 && !/@|tel\.|(?:\+?\d{2} ?)?\d{3}[ -]\d{3}[ -]\d{3}|(?<!\d)\d{2}-\d{3}(?!\d)/i.test(one) || MONEY_SAID.test(one));
+  const claims = [...new Set(page.blocks.flatMap((block) => sentencesOf(block.text.replace(NOT_A_FIGURE, " "))))].filter((one) => wordCount(one) > 2 && !/@|tel\.|(?:\+?\d{2} ?)?\d{3}[ -]\d{3}[ -]\d{3}|(?<!\d)\d{2}-\d{3}(?!\d)/i.test(one) || saysMoney(one));
   const uncovered = claims.filter((one) => numbersIn(one).some((number) => !covered.has(number)));
   const figures = claims.filter((one) => numbersIn(one).some((number) => !/^20[0-3]\d$/.test(number)));
   const amounts = amountsSaid(text);
@@ -147,6 +156,7 @@ export function readingOf(html: string, about: About, head: { description: strin
   });
   const years = sentences.filter((sentence) => !FOUNDED.test(sentence)).flatMap((sentence) => [...sentence.matchAll(YEAR)].map(([year]) => ({ year: Number(year), sentence: sentence.slice(0, 300) })));
   return {
+    pricesRead: PRICES_READ,
     words: wordCount(text),
     cut: page.cut,
     language,
@@ -171,7 +181,7 @@ export function readingOf(html: string, about: About, head: { description: strin
     years: years.sort((a, b) => b.year - a.year).slice(0, SHOWN),
     marks: marksIn(page.blocks, language),
     praise: isKnown ? praiseIn(sentences, language).slice(0, SHOWN) : null,
-    prices: { count: prices.length, first: prices[0] ? prices[0].sentence : null, said: sentences.find((one) => MONEY_SAID.test(one))?.slice(0, 300) ?? null },
+    prices: { count: prices.length, first: prices[0] ? prices[0].sentence : null, said: sentences.find(saysMoney)?.slice(0, 300) ?? null },
     figures: figures.length,
     shape: [...new Set(claims.map((one) => createHash("sha256").update(one.replace(/(?<=\S )\p{Lu}[\p{L}-]*/gu, "").toLowerCase()).digest("base64url").slice(0, 8)))].slice(0, 200),
     data: { ...data, offers: data.offers.slice(0, SHOWN), faq: data.faq.slice(0, SHOWN) },

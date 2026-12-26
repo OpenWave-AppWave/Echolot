@@ -49,7 +49,7 @@ async function collect(siteId: string) {
   await executeRun(runId, { questions: QUESTION_STEPS }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
   return Object.fromEntries((await db.select().from(runStep).where(eq(runStep.runId, runId))).map(({ key, status, errorCode }) => [key, errorCode ? `${status} ${errorCode}` : status]));
 }
-const DONE = { read_suggestions: "done", read_demand: "done", read_questions: "done", propose_set: "done" };
+const DONE = { read_suggestions: "done", read_demand: "done", read_questions: "done", sort_questions: "done", propose_set: "done" };
 const phrases = (siteId: string) => db.select().from(phrase).where(eq(phrase.siteId, siteId));
 const draftInput = (draft: NonNullable<Awaited<ReturnType<typeof setsOf>>["draft"]>): DraftInput => ({
   setId: draft.id, seen: draft.editedAt?.toISOString() ?? null,
@@ -231,7 +231,7 @@ describe("the set and a person", () => {
     const { siteId, memberId } = await confirmed();
     await collect(siteId);
     const known = (await phrases(siteId)).find(({ text }) => text === "ile kosztuje naprawa ekspresu")!;
-    const [fromPhrase] = await db.insert(topic).values({ siteId, key: "own", question: known.text, subject: "price", source: "phrase", sourceText: known.text, service: known.service }).returning();
+    const [fromPhrase] = await db.insert(topic).values({ siteId, key: "own", question: known.text, subject: "price", source: "phrase", sourceText: known.text, service: known.service, scope: "service" }).returning();
     const first = draftInput((await setsOf(siteId)).draft!);
     first.questions[first.questions.length - 1] = { questionId: null, topicId: fromPhrase.id, text: fromPhrase.question, basket: "informational", service: null };
     expect(await save(siteId, memberId, first)).toMatchObject({ ok: true });

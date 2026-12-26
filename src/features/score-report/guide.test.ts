@@ -37,6 +37,9 @@ describe("[E.4] a task leads by the hand", () => {
     expect(settledBy(task, [price("Naprawa", "250 zł"), price("naprawa", "250zł"), price("Przegląd", "90 zł")])).toEqual({ fresh: [price("naprawa", "250zł")], question: null });
     expect(settledBy(task, [price("Przegląd", "90 zł")])).toEqual({ fresh: [], question: "missing" });
     expect(settledBy(task, [price("Naprawa", "250 zł"), price("Naprawa", "200 zł")])).toEqual({ fresh: [], question: "several" });
+    // One price in two spellings is one; net and gross are not.
+    expect(settledBy(task, [price("Naprawa", "2 000-15 000 zł"), price("Naprawa", "od 2 tys. do 15 tys."), price("Naprawa", "2–15 tys. zł")])).toEqual({ fresh: [price("Naprawa", "2–15 tys. zł")], question: null });
+    expect(settledBy(task, [price("Naprawa", "200 zł netto"), price("Naprawa", "200 zł brutto")]).question).toBe("several");
     // Without a service nobody knows whose price it is.
     expect(settledBy({ place: "/oferta", reasons: [reason("price_in_data")] }, [price("Naprawa", "250 zł")])).toEqual({ fresh: [], question: "missing" });
 

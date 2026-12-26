@@ -102,6 +102,12 @@ describe("confirming the profile", () => {
     expect(await siteOf("kowalski.example")).toMatchObject({ locationCode: 9000006 });
     expect(await confirmProfile(siteId, MEMBER, { ...INPUT, city: "Atlantyda" })).toEqual({ ok: false, error: "city_unknown" });
   });
+  it("[U.4] ticks no proposed firm for the member", async () => {
+    const { siteId } = await siteWith(firms(3));
+    const profile = (await profileOf(siteId))!;
+    expect(profile.firms).toHaveLength(3);
+    expect(profile.values.firms).toEqual([]);
+  });
   it("[W0.3] keeps the chosen firms with their counts, takes none that was not seen, and closes one that is taken off", async () => {
     const { siteId } = await siteWith(firms(3));
     await confirmProfile(siteId, MEMBER, { ...INPUT, firms: ["firm-0.example", "firm-1.example", "invented.example"] });

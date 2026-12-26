@@ -9,7 +9,7 @@ import { SUBJECTS } from "@/platform/db/question-kinds";
 import { allow } from "@/platform/net/rate-limit";
 import { queue } from "@/platform/runs/queue";
 import { startRun } from "@/platform/runs/start-run";
-import { addCustomerQuestions, approveSet, DRAFT_INPUT, type DraftInput, dropDraft, saveDraft, setSubject, startVersion } from "../sets";
+import { addCustomerQuestions, approveSet, DRAFT_INPUT, type DraftInput, dropDraft, keepQuestion, saveDraft, setSubject, startVersion } from "../sets";
 
 const id = z.uuid();
 const seenAt = z.iso.datetime().nullable();
@@ -84,5 +84,14 @@ export async function subjectAction(siteId: string, topicId: string, subject: st
   return forSite(siteId, async (site) => {
     const [topic, chosen] = [id.safeParse(topicId), z.enum(SUBJECTS).safeParse(subject)];
     return topic.success && chosen.success ? setSubject(site, user.id, topic.data, chosen.data) : { ok: false, error: "topic_gone" };
+  });
+}
+
+/** Brings a question back to the working list. */
+export async function keepAction(siteId: string, topicId: string): Promise<Result> {
+  const { user } = await requireMember();
+  return forSite(siteId, async (site) => {
+    const topic = id.safeParse(topicId);
+    return topic.success ? keepQuestion(site, user.id, topic.data) : { ok: false, error: "topic_gone" };
   });
 }

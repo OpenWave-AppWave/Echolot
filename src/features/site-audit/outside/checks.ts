@@ -4,7 +4,9 @@ import { stands } from "@/lib/text";
 import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import type { BusinessType } from "@/platform/db/schema";
 import type { Check, StageVerdict } from "../checks";
+import { inGoogle, lineOf, nearest, SHOWN_SIGNS, type Sighting, unlessSeen } from "../contradiction";
 import type { CandidateCode, IndexCode, OutsideCode } from "../codes";
+import { ASKED, denies } from "./absence";
 import { isOurs, isSameCity, mainListing, sameName } from "./contacts";
 import type { Listed, Listing, Outside, Part, Result, Results } from "./material";
 import { pageKind, type ResultKind } from "./page-kind";
@@ -37,13 +39,31 @@ function bingCurrent({ inBing }: Outside, say: Say<IndexCode>) {
   say("bing_current", state, "strong", { routes: old.map(({ address }) => address), rawId: old.find(({ reading }) => reading?.rawResponseId)?.reading!.rawResponseId ?? null, details: state === "good" || !differ.length ? {} : { titles: differ.slice(0, SHOWN).map(({ said, today }) => `„${said}” → „${today}”`) } });
 }
 
+/**
+ * Google holds nothing of the website only when its address was searched and answered, two searches with the firm's name
+ * were read whole and do not show it, and no result anywhere is on its host. A search without the name can only show it.
+ */
+function googleMissing(m: Outside, say: Say<IndexCode>) {
+  const searched = [m.site, m.brand, m.brandService];
+  const readings = [...searched, ...(m.phrases ?? []).map(({ got }) => got)];
+  if (readings.some((got) => ownIn(m, got))) return say("google_missing", "good", "strong");
+  const byName = [m.brand, m.brandService];
+  const isDenied = !!m.site?.facts?.organic && !m.site.isPartial && byName.every((got) => denies(got, ASKED.name)) && m.brand!.rawId !== m.brandService!.rawId;
+  // Under another path than the one that was typed it is still our website in Google.
+  const anyPath = m.us.own.map(({ host }) => ({ host, basePath: "" }));
+  const isElsewhere = readings.some((got) => got?.facts?.organic?.some(({ url }) => isOwn(url, anyPath)));
+  // Another firm with our name may be what Google answers the name with.
+  const isShared = !m.site?.facts?.organic?.length && m.strangers.size > 0;
+  const state = isDenied && !isElsewhere && !isShared ? "wrong" : "unknown";
+  const misread = state === "unknown" && (isElsewhere || !!m.site?.isPartial || byName.some((got) => !!got?.facts && !denies(got, ASKED.name)));
+  const tried = [...new Set(searched.flatMap((got) => got?.asked ?? []))];
+  say("google_missing", state, "strong", { rawId: m.site?.rawId ?? null, details: { ...(tried.length && { tried }), ...(misread && { misread: 1 }) } });
+}
+
 /** Stage 1. */
 export function indexChecks(m: Outside): Check<IndexCode>[] {
   const [found, say] = collect<IndexCode>();
-  const asked = [m.site, m.brand, m.brandService];
-  const all = [...asked, ...(m.phrases ?? []).map(({ got }) => got)];
-  if (all.some((got) => ownIn(m, got))) say("google_missing", "good", "strong");
-  else say("google_missing", asked.every((got) => got?.facts?.organic) ? "wrong" : "unknown", "strong", { rawId: m.site?.rawId ?? null });
+  googleMissing(m, say);
 
   for (const [code, isBy] of [["google_title_old", (by: string) => by === "google"], ["cited_title_old", (by: string) => by !== "google"]] as const) {
     const said = (m.titles?.facts?.said ?? []).filter(({ by }) => isBy(by));
@@ -69,7 +89,7 @@ export function indexChecks(m: Outside): Check<IndexCode>[] {
   const bing = m.bing?.facts;
   // With the word of Bing itself nobody buys the reading of somebody else.
   if (bing || !m.inBing) say("bing_seen", bing ? "note" : "unknown", "cheap", { rawId: m.bing?.rawId, details: bing ? { inBing: Number(bing.organic.some(isOurPage(m))) } : {} });
-  return found;
+  return found.map((check) => unlessSeen(check, m.seen));
 }
 
 export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdict; first: IndexCode | null } {
@@ -89,17 +109,23 @@ const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => 
 const idsOf = (listings: Listing[]) => new Set(listings.flatMap(({ id }) => id ?? []));
 const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
 
-export type Place = { phrase: string; /** Null: the phrase was not read. */ got: Results | null; at: Date | null; rawId: string | null; rank: number | null; page: string | null; onMap: boolean | null; isTen: boolean; isHit: boolean };
+export type Place = { phrase: string; /** Null: the phrase was not read. */ got: Results | null; at: Date | null; rawId: string | null; rank: number | null; page: string | null; onMap: boolean | null; isTen: boolean; isHit: boolean; /** The daily reading that shows us better than this one did. */ seen: Sighting | null };
 /** Where the firm stands for each phrase that was to be read. */
 export function placesOn(m: Outside): Place[] {
   const isPlace = isOurPlace(m, idsOf(ourListings(m)));
   return (m.phrases ?? []).map(({ phrase, got }) => {
-    // Without the ordinary results the reading says nothing about our place.
-    const read = got?.facts?.organic ? got.facts : null;
+    // Without the ordinary results, or with too few of them that do not show us, the reading says nothing about our place.
+    const isRead = !!got?.facts?.organic && (!!ownIn(m, got) || !!got.facts.maps?.some(isPlace) || denies(got, ASKED.phrase));
+    const read = isRead ? got!.facts! : null;
     const own = ownIn(m, got);
     const onMap = read?.maps ? read.maps.some(isPlace) || (read.maps.some(({ host }) => leadsToUs(host, m.us.own) === null) ? null : false) : null;
     const rank = own?.rank ?? null;
-    return { phrase, got: read, at: got?.at ?? null, rawId: got?.rawId ?? null, rank, page: own?.url ?? null, onMap, isTen: (rank !== null && rank <= 10) || onMap === true, isHit: (rank !== null && rank <= 5) || onMap === true };
+    // The daily reading of those days counts as well: what it shows, the run has only missed.
+    const daily = nearest(m.seen, phrase);
+    const isTen = (rank !== null && rank <= 10) || onMap === true;
+    const isHit = (rank !== null && rank <= 5) || onMap === true;
+    const [dailyTen, dailyHit] = [!!daily && (!!daily.inPack || (daily.rank != null && daily.rank <= 10)), !!daily && (!!daily.inPack || (daily.rank != null && daily.rank <= 5))];
+    return { phrase, got: read, at: got?.at ?? null, rawId: got?.rawId ?? null, rank, page: own?.url ?? null, onMap, isTen: isTen || dailyTen, isHit: isHit || dailyHit, seen: (!isHit && dailyHit) || (!isTen && dailyTen) ? daily : null };
   });
 }
 
@@ -172,22 +198,34 @@ export function candidateChecks(m: Outside): Check<CandidateCode>[] {
   const read = places.filter(({ got }) => got);
   const { ten: tens, hit: hits, mayHit: unseen } = phraseCounts(places);
   const counts = { chosen: places.length, read: read.length, ten: tens, hit: hits };
-  if (read.length < FEWEST_PHRASES) say("phrases_low", "unknown", "strong", { details: places.length ? counts : {} });
-  else say("phrases_low", hits * 2 >= places.length ? "good" : (hits + unseen) * 2 < places.length ? "wrong" : "unknown", tens ? "medium" : "strong", { details: { ...counts, phrases: read.filter(({ isHit }) => !isHit).map(({ phrase }) => phrase) }, rawId: read.find(({ isHit }) => !isHit)?.rawId ?? null });
+  // A list that older rules took as read, without us: what rested on it was a wrong reading.
+  const misread = (m.phrases ?? []).some(({ got }, i) => got?.facts?.organic && !places[i].got) && { misread: 1 };
+  /** The daily readings that show the firm better than these phrases did: what was held against it was read wrong. */
+  const seenBetter = (some: Place[]): Check["details"] => {
+    const lines = some.flatMap(({ seen }) => (seen ? lineOf(seen) : [])).slice(0, SHOWN_SIGNS);
+    return lines.length ? { contradicted: lines, misread: 1 } : {};
+  };
+  if (read.length < FEWEST_PHRASES) say("phrases_low", "unknown", "strong", { details: places.length ? { ...counts, ...misread } : {} });
+  else {
+    const state = hits * 2 >= places.length ? "good" : (hits + unseen) * 2 < places.length ? "wrong" : "unknown";
+    say("phrases_low", state, tens ? "medium" : "strong", { details: { ...counts, ...(state === "unknown" && misread), phrases: read.filter(({ isHit }) => !isHit).map(({ phrase }) => phrase), ...seenBetter(places) }, rawId: read.find(({ isHit }) => !isHit)?.rawId ?? null });
+  }
 
   // Where the firm already stands in the first ten, its page is of a kind that Google takes.
-  const judged = read.filter(({ rank }) => rank === null || rank > 10).flatMap((one) => {
+  const judged = read.filter(({ rank, seen }) => (rank === null || rank > 10) && !seen).flatMap((one) => {
     const { kind, known } = mainKind(m, one.got!);
     return known >= KNOWN_OF_TEN ? [{ ...one, kind }] : [];
   });
   const kinds = new Set([...m.pages.flatMap(({ kind }) => kind ?? []), ...Object.entries(m.cited?.facts?.kinds ?? {}).flatMap(([kind, many]) => (many ? [kind] : []))]);
   const lacking = judged.filter(({ kind }) => kind && !(ANSWERS[kind] ?? []).some((own) => kinds.has(own)));
-  if (judged.length < FEWEST_JUDGED) say("page_type_mismatch", "unknown", "strong", { details: { judged: judged.length } });
+  // Those a daily reading shows in the first ten are not judged.
+  const dropped = seenBetter(read.filter(({ rank, seen }) => (rank === null || rank > 10) && !!seen));
+  if (judged.length < FEWEST_JUDGED) say("page_type_mismatch", "unknown", "strong", { details: { judged: judged.length, ...misread, ...dropped } });
   else {
     const isWrong = lacking.length * 2 >= judged.length;
     // A page nobody could name may be of the kind that is looked for.
     const isSure = !!m.cited?.facts && !m.cited.facts.partly && !kinds.has("other");
-    say("page_type_mismatch", !isWrong ? "good" : isSure ? "wrong" : "maybe", "strong", { rawId: lacking[0]?.rawId ?? null, details: { judged: judged.length, ...(isWrong && { phrases: lacking.map(({ phrase }) => phrase), kinds: [...new Set(lacking.map(({ kind }) => kind!))] }) } });
+    say("page_type_mismatch", !isWrong ? "good" : isSure ? "wrong" : "maybe", "strong", { rawId: lacking[0]?.rawId ?? null, details: { judged: judged.length, ...dropped, ...(isWrong && { phrases: lacking.map(({ phrase }) => phrase), kinds: [...new Set(lacking.map(({ kind }) => kind!))] }) } });
   }
 
   listingChecks(m, places, isLocal, say);
@@ -197,7 +235,7 @@ export function candidateChecks(m: Outside): Check<CandidateCode>[] {
   const others = [...new Map(firstTen(m.brand?.facts ?? ({ organic: [] } as unknown as Results)).filter((one) => !isOurPage(m)(one) && !AROUND.includes(kindIn(m, one) ?? "offer") && m.us.names.some((name) => stands(name, one.title ?? ""))).map((one) => [one.host, one])).values()];
   const { isRead, ours, named, unsure } = profilesOf(m);
   const strangers = others.filter(({ host }) => m.strangers.has(host));
-  say("name_collision", !names ? "unknown" : strangers.length ? "wrong" : others.length ? "maybe" : "good", "medium", { rawId: m.brand?.rawId, details: others.length ? { hosts: (strangers.length ? strangers : others).map(({ host }) => host) } : {} });
+  say("name_collision", !names ? "unknown" : strangers.length ? "wrong" : others.length ? "maybe" : denies(m.brand, ASKED.name) ? "good" : "unknown", "medium", { rawId: m.brand?.rawId, details: others.length ? { hosts: (strangers.length ? strangers : others).map(({ host }) => host) } : {} });
 
   const lost = ours.filter((one) => !named.includes(one));
   const urls = (all: Result[]) => all.map(({ url }) => url);
@@ -217,7 +255,7 @@ export function candidateChecks(m: Outside): Check<CandidateCode>[] {
   say("links", isInactive ? "access" : clean ? "note" : "unknown", "medium", { rawId: m.clean?.rawId, details: m.clean?.isEmpty ? { known: 0 } : clean ? { [clean.isWhole ? "domains" : "domainsAtLeast"]: clean.domains } : {} });
   const both = m.places?.facts;
   say("link_places", both ? "note" : isInactive && m.us.rivals.filter(({ host }) => host).length > 1 ? "access" : "unknown", "medium", { rawId: m.places?.rawId, details: both?.places.length ? { hosts: both.places.slice(0, SHOWN).map(({ host }) => host), count: both.places.length } : {} });
-  return found;
+  return found.map((check) => unlessSeen(check, m.seen));
 }
 
 function listingChecks(m: Outside, places: Place[], isLocal: boolean, say: Say<CandidateCode>) {
@@ -239,7 +277,8 @@ function listingChecks(m: Outside, places: Place[], isLocal: boolean, say: Say<C
   const isNamed = (title: string | null) => ["same", "spelling"].includes(sameName(title, m.us.names));
   const alike = (m.named?.facts?.listings ?? []).filter((one) => !isOurs(one, m.us) && (mayLead(one.host) || isAtOurs(one)) && isNamed(one.title) && (!isSpelled || !one.city || isSameCity(one.city, m.us.city)));
   const alikeLive = live.some((list) => list?.some(({ title, host }) => mayLead(host) && isNamed(title)));
-  const isSeenWhole = m.named?.facts?.isWhole && m.brand?.facts?.maps && m.brand.facts.panel && places.filter(({ got }) => got?.maps).length >= Math.min(FEWEST_PHRASES, places.length) && places.length > 0;
+  // A map or a panel that never appears anywhere may just not have been read.
+  const isSeenWhole = m.named?.facts?.isWhole && denies(m.brand, ASKED.name) && m.brand!.facts!.maps && m.brand!.facts!.panel && live.some((list) => list?.length) && places.filter(({ got }) => got?.maps).length >= Math.min(FEWEST_PHRASES, places.length) && places.length > 0;
   const rawId = m.named?.rawId ?? null;
   if (all.length) say("listing_missing", "good", strength);
   else if (isOnMap) say("listing_missing", "note", strength, { details: { onMapOnly: 1 }, rawId: m.brand?.rawId });
@@ -274,11 +313,15 @@ export function nowhereOf(m: Outside, checks: Check<CandidateCode>[]): { code: C
   const places = placesOn(m);
   const listing = checks.find(({ code }) => code === "listing_missing")!.state;
   const byName = ownIn(m, m.brand)?.rank ?? null;
+  const daily = nearest(m.seen, m.us.brand);
+  const isFirstTen = (byName !== null && byName <= 10) || (daily?.rank != null && daily.rank <= 10);
+  const isShown = !!m.seen && inGoogle(m.seen).length > 0;
   return [
-    { code: "phrases_low", holds: places.some(({ rank, onMap }) => rank !== null || onMap) ? false : places.length && places.every(({ got, onMap }) => got && onMap === false) ? true : null },
-    { code: "labs_visibility", holds: m.ranked?.facts ? !m.ranked.facts.phrases.length : null },
+    { code: "phrases_low", holds: places.some(({ rank, onMap, isTen }) => rank !== null || onMap || isTen) ? false : places.length && places.every(({ got, onMap }) => got && onMap === false) ? true : null },
+    // A database that knows nothing about the website has not said it is nowhere.
+    { code: "labs_visibility", holds: isShown ? false : m.ranked?.facts && !m.ranked.isEmpty ? !m.ranked.facts.phrases.length : null },
     ...(m.businessType === "local_service" ? [{ code: "listing_missing" as const, holds: listing === "wrong" ? true : listing === "good" || listing === "note" ? false : null }] : []),
-    ...(m.businessType === "personal_brand" ? [{ code: "name_collision" as const, holds: m.brand?.facts?.organic ? byName === null || byName > 10 : null }] : []),
+    ...(m.businessType === "personal_brand" ? [{ code: "name_collision" as const, holds: isFirstTen ? false : denies(m.brand, ASKED.name) ? true : null }] : []),
   ];
 }
 

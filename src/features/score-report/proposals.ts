@@ -1,6 +1,7 @@
 import type { AnswerNow, Report } from "@/features/answers/server";
 import type { Check } from "@/features/site-audit/server";
 import { isOwn, pageOf } from "@/lib/own-address";
+import { compared, onePrice, priceIn } from "@/lib/terms";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
@@ -233,7 +234,14 @@ export function matched(stored: StoredTask[], proposals: Proposal[], services: s
 }
 
 /** What the newest run knows of the checks behind the tasks. */
-export type Now = { checks: Pick<Check<string>, "code" | "state">[]; topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; /** The pages Bing was asked about, each with what is wrong with it there. */ bing: ReadonlyMap<string, (typeof BING_CODES)[number] | null>; proposals: Proposal[] };
+export type Now = {
+  checks: (Pick<Check<string>, "code" | "state"> & Partial<Pick<Check<string>, "details">>)[];
+  topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; /** The pages Bing was asked about, each with what is wrong with it there. */ bing: ReadonlyMap<string, (typeof BING_CODES)[number] | null>; proposals: Proposal[];
+  /** The questions that are set aside, and the answers to them: no task rests on either. */
+  aside: { topics: ReadonlySet<string>; answers: ReadonlySet<string> };
+  /** The first count of a result that older rules read: see READING_VERSION. */
+  isCorrection: boolean;
+};
 /** Whether the reason was looked at again and is gone. What nobody looked at stays. */
 function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   if (code === TOPIC_CODE) return now.topics.get(place) === "yes";
@@ -244,15 +252,65 @@ function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   const state = now.checks.find((one) => one.code === code)?.state;
   return state === "good" || state === "note";
 }
+/** Why a reading was wrong; kept with the decision that withdraws a task, and said in words beside it. */
+export type Cause = "aside" | "contradicted" | "incomplete" | "price";
+/** The findings whose verdict turns on how a price is written, which the recount reads again from the stored pages. */
+const PRICE_CODES = ["price_in_data", "price_only_in_data", "price_in_file"];
+const REGISTER_PRICE_CODES = ["price_differs", "price_to_check", "data_price_differs"];
+/** "what was said / what the register says", where both are one price. */
+const isOnePrice = (line: string) => {
+  const [said, held] = line.split(" / ");
+  return held !== undefined && onePrice(said, held);
+};
+/** Whether the versions the register held against each other are one price as it is read today. */
+function wasOnePrice(code: string, details: Record<string, unknown>) {
+  const [first, ...rest] = sidesOf(details).map(({ value }) => priceIn(value));
+  // The data of a page holds one figure of a price that may be a range.
+  return !!first && rest.length > 0 && rest.every((one) => !!one && (code === "data_price_differs" ? first.amounts.includes(one.amounts[0]) : compared(first, one) === "same"));
+}
+/**
+ * Why a reason that nothing proposes any more rested on a wrong reading, or null: its question is not one of a customer,
+ * another store shows the opposite, or, on the count that corrects older results, its reading was not whole or its price
+ * was one.
+ */
+function misreadOf({ code, details }: TaskReason, place: string, now: Now): Cause | null {
+  if (code === TOPIC_CODE) return now.aside.topics.has(place) ? "aside" : null;
+  const wrong = textsIn(details.wrong);
+  const isWrongPrice = wrong.length > 0 && wrong.every(isOnePrice);
+  if ((SYMPTOM_CODES as readonly string[]).includes(code)) {
+    // Only the first of its answers are kept with the reason: while another answer still shows it, nothing was wrong.
+    const answers = textsIn(details.answers);
+    if (answers.length && answers.every((id) => now.aside.answers.has(id)) && !now.symptoms.find((one) => one.code === code)?.hits) return "aside";
+    return now.isCorrection && code === "facts_old" && isWrongPrice ? "price" : null;
+  }
+  if (REGISTER_PRICE_CODES.includes(code)) return now.isCorrection && wasOnePrice(code, details) ? "price" : null;
+  const check = now.checks.find((one) => one.code === code);
+  if (!check) return null;
+  const isSaid = check.state === "wrong" || check.state === "maybe";
+  // Only signs of the days of the run say that its reading was wrong: see contradiction.ts.
+  if (!isSaid && check.details?.contradicted && check.details.misread) return "contradicted";
+  if (!now.isCorrection) return null;
+  const isPrice =
+    PRICE_CODES.includes(code) ||
+    (code === "page_elements" && textsIn(details.elements).join() === "price") ||
+    // The same check speaks of other facts too, and a member can correct what an answer was said to hold.
+    (code === "answer_from_page" && textsIn(details.types).every((type) => type === "price") && isWrongPrice);
+  if (isPrice) return "price";
+  return !isSaid && check.details?.misread ? "incomplete" : null;
+}
+/** The cause to give with a task that is withdrawn. */
+export const causeOf = ({ reasons, place }: StoredTask, now: Now) => reasons.map((reason) => misreadOf(reason, place, now)).find((cause) => !!cause) ?? null;
 /**
  * What the newest run makes of a stored task. `seen`: take its new reasons. `reopened`: it was done, and was measured again
- * since. `gone`: it leaves the queue. `kept`: nothing changes, also its date.
+ * since. `gone`: it leaves the queue. `withdrawn`: it leaves because it rested on a wrong reading. `kept`: nothing changes,
+ * also its date. What a person closed stays closed.
  */
-export function fateOf(stored: StoredTask, proposal: Proposal | null, now: Now): "seen" | "reopened" | "gone" | "kept" {
+export function fateOf(stored: StoredTask, proposal: Proposal | null, now: Now): "seen" | "reopened" | "gone" | "withdrawn" | "kept" {
   const { matter, place, state, doneAt, reasons } = stored;
   if (state === "dismissed") return "kept";
   if (state === "done") return proposal && doneAt && proposal.reasons.some(({ measuredAt }) => new Date(measuredAt) > doneAt) ? "reopened" : "kept";
   if (proposal) return "seen";
-  const isTakenIn = place !== "" && now.proposals.some((one) => one.matter === matter && one.place === "");
-  return isTakenIn || reasons.every((reason) => isSettled(reason, place, now)) ? "gone" : "kept";
+  if (place !== "" && now.proposals.some((one) => one.matter === matter && one.place === "")) return "gone";
+  if (!reasons.every((reason) => misreadOf(reason, place, now) || isSettled(reason, place, now))) return "kept";
+  return causeOf(stored, now) ? "withdrawn" : "gone";
 }

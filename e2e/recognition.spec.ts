@@ -23,7 +23,8 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await expect(notes(page)).toContainText("stary.example leads to kowalski.example.");
   await expect(brand(page)).toHaveValue("Serwis Kowalski");
   await expect(page.getByLabel("Pages that are read")).toHaveValue(/^\/\n[^]*\/cennik/);
-  await expect(page.getByLabel(/^rywal\.example|^Rywal/)).toBeChecked();
+  // Nobody is a competitor until a member says so.
+  await expect(page.getByLabel(/^rywal\.example|^Rywal/)).not.toBeChecked();
   await expect(page.getByText(/Among the first ten in Google: 2 of 2 searches/).first()).toBeVisible();
 
   // Left halfway: the page of the site and the list lead back.

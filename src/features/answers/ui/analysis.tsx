@@ -152,8 +152,10 @@ export function Amount({ label, value, t, format }: { label: string; value: Valu
 
 /** A figure with the answers it is counted from. Each opens as it was stored. */
 function Counted({ name, data: { figures, report: { answers } }, siteId, back, measured, language, t, format }: { name: FigureName; data: Data; siteId: string; back: string; measured: string; language: string; t: T; format: Format }) {
-  const { searched, memory } = figures.find((one) => one.name === name)!;
-  const sides = ([["searched", searched], ["memory", memory]] as const).filter(([, { state }]) => state !== "apart").map(([side, value]) => ({ side, value, parts: value.state === "none" || value.state === "alone" ? [] : partsOf(name, answers, side).filter(({ of }) => of) }));
+  const shown = figures.find((one) => one.name === name);
+  if (!shown) return null;
+  const { searched, memory } = shown;
+  const sides = ([["searched", searched], ["memory", memory]] as const).filter(([, { state }]) => state !== "apart").map(([side, value]) => ({ side, value, parts: value.state === "none" ? [] : partsOf(name, answers, side).filter(({ of }) => of) }));
   const counted = sides.filter(({ parts }) => parts.length);
   const total = (parts: { of: number }[]) => format.number(parts.reduce((sum, { of }) => sum + of, 0));
   return (
@@ -164,7 +166,7 @@ function Counted({ name, data: { figures, report: { answers } }, siteId, back, m
       measured={measured}
       back={back}
     >
-      {!counted.length && <p className="text-sm text-text-secondary">{t(`analysis.value.${sides.some(({ value }) => value.state === "alone") ? "alone" : "none"}`)}</p>}
+      {!counted.length && <p className="text-sm text-text-secondary">{t("analysis.value.none")}</p>}
       {counted.map(({ side, parts }) => (
         <ul key={side} aria-label={t(`analysis.${side}`)} className="grid">
           {parts.toSorted((a, b) => b.hits / b.of - a.hits / a.of || a.one.position - b.one.position).map(({ one, hits, of }) => (

@@ -2,7 +2,9 @@ import { and, asc, eq, getTableColumns, inArray, ne, sql } from "drizzle-orm";
 import { type BingCopies, bingCopies } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { type BusinessType, OUTSIDE_KINDS, page, providerCall, run, siteLookalike, siteProbe, sourceDomain } from "@/platform/db/schema";
+import type { Seen } from "../contradiction";
 import type { Proof } from "../material";
+import { seenBy } from "../sightings";
 import type { PageFacts } from "../page-facts";
 import type { ProbeFacts } from "../probe";
 import type { HostType } from "./page-kind";
@@ -12,7 +14,7 @@ import type { Titles } from "./titles";
 import { type Surroundings, usOf } from "./us";
 
 /** One reading. `facts` is null when it was refused, and `problem` says why. No row at all is null: nobody asked, or nobody answered. */
-export type Part<T> = { facts: T | null; isEmpty: boolean; problem: string | null; rawId: string | null; at: Date } | null;
+export type Part<T> = { facts: T | null; isEmpty: boolean; problem: string | null; rawId: string | null; at: Date; /** It broke off before all was read. */ isPartial?: boolean; /** What was searched for. */ asked?: string } | null;
 type Own = { host: string; address: string; kind: string | null; facts: PageFacts | null; rawId: string | null };
 export type Listings = { listings: Listing[]; isWhole: boolean };
 export type Category = { category: string | null; radius: number; city: string | null; isWhole: boolean; others: number; reviews: number[] };
@@ -58,16 +60,17 @@ export type Outside = {
   types: Map<string, HostType>;
   /** Websites that a person said are another firm with our name. */
   strangers: Set<string>;
+  seen?: Seen | null;
 };
 
 /** Null when the run asked nothing of this. */
 export async function outsideOf(siteId: string, runId: string) {
   // Of the competitors' pages only whether they were read is said here: what stands on them may be megabytes.
   const facts = sql<Record<string, unknown>>`case when ${siteProbe.kind} = 'firm_page' then '{}'::jsonb else ${siteProbe.facts} end`;
-  const rows = await db.select({ ...getTableColumns(siteProbe), facts }).from(siteProbe).where(and(eq(siteProbe.runId, runId), ne(siteProbe.kind, "firm_file"), inArray(siteProbe.kind, [...OUTSIDE_KINDS, "page"]))).orderBy(asc(siteProbe.at));
+  const rows = await db.select({ ...getTableColumns(siteProbe), facts, state: providerCall.state, endpoint: providerCall.endpoint, parameters: providerCall.parameters }).from(siteProbe).leftJoin(providerCall, eq(providerCall.id, siteProbe.callId)).where(and(eq(siteProbe.runId, runId), ne(siteProbe.kind, "firm_file"), inArray(siteProbe.kind, [...OUTSIDE_KINDS, "page"]))).orderBy(asc(siteProbe.at));
   if (rows.every(({ kind }) => kind === "page")) return null;
   const [ended] = await db.select({ finishedAt: run.finishedAt }).from(run).where(eq(run.id, runId));
-  const about = <T>(row: (typeof rows)[number] | undefined): Part<T> => (row ? { facts: row.problem ? null : (row.facts as T), isEmpty: (row.facts as { state?: string }).state === "empty", problem: row.problem, rawId: row.rawResponseId, at: row.at } : null);
+  const about = <T>(row: (typeof rows)[number] | undefined): Part<T> => (row ? { facts: row.problem ? null : (row.facts as T), isEmpty: (row.facts as { state?: string }).state === "empty", problem: row.problem, rawId: row.rawResponseId, at: row.at, isPartial: row.state === "partial", asked: (row.parameters as { keyword?: string } | null)?.keyword } : null);
   const part = <T>(kind: string, address: string) => about<T>(rows.find((row) => row.kind === kind && row.address === address));
   const each = (kind: string, start: string) => rows.filter((row) => row.kind === kind && row.address.startsWith(start)).map((row) => [row.address.slice(start.length), row] as const);
   const phrases = part<{ phrases: string[] }>("google", "chosen")?.facts?.phrases ?? null;
@@ -75,13 +78,11 @@ export async function outsideOf(siteId: string, runId: string) {
   const shown = [brand, brandService, ...rows.filter(({ kind }) => kind === "phrase").map((row) => about<Results>(row))].flatMap((got) => got?.facts?.organic ?? []);
   const placed = rows.flatMap(({ facts }) => ["maps", "panel", "listings"].flatMap((key) => (facts[key] as { host: string | null }[] | null | undefined) ?? [])).flatMap(({ host }) => host ?? []);
   const hosts = [...new Set([...shown.map(({ host }) => host), ...placed])];
-  const callIds = [...new Set(rows.flatMap(({ callId }) => callId ?? []))];
-  const [us, types, strangers, pages, calls, inBing] = await Promise.all([
+  const [us, types, strangers, pages, inBing] = await Promise.all([
     usOf(siteId),
     hosts.length ? db.select({ host: sourceDomain.host, type: sourceDomain.type, typedBy: sourceDomain.typedBy }).from(sourceDomain).where(inArray(sourceDomain.host, hosts)) : [],
     db.select({ host: siteLookalike.value }).from(siteLookalike).where(and(eq(siteLookalike.siteId, siteId), eq(siteLookalike.kind, "host"))),
     db.select({ id: page.id, kind: page.kind }).from(page).where(eq(page.siteId, siteId)),
-    callIds.length ? db.select({ id: providerCall.id, endpoint: providerCall.endpoint, parameters: providerCall.parameters }).from(providerCall).where(inArray(providerCall.id, callIds)) : [],
     // A run that ended keeps its result, whatever Bing or a person says later.
     bingCopies(siteId, ended?.finishedAt ?? new Date()),
   ]);
@@ -127,11 +128,11 @@ export async function outsideOf(siteId: string, runId: string) {
     }),
     types: new Map(types.map(({ host, type, typedBy }) => [host, { type, typedBy }])),
     strangers: new Set(strangers.map(({ host }) => host)),
+    seen: await seenBy(siteId, runId),
   };
   const proofs = new Map<string, Proof>(rows.flatMap((row) => {
     if (!row.rawResponseId) return [];
-    const call = calls.find(({ id }) => id === row.callId);
-    return [[row.rawResponseId, call ? { tool: call.endpoint, measuredAt: row.at, parameters: call.parameters ?? {} } : { tool: "read_website", measuredAt: row.at, parameters: { url: askedOf(row), status: row.statusCode, final: row.finalAddress, agent: row.agent } }]];
+    return [[row.rawResponseId, row.endpoint ? { tool: row.endpoint, measuredAt: row.at, parameters: row.parameters ?? {} } : { tool: "read_website", measuredAt: row.at, parameters: { url: askedOf(row), status: row.statusCode, final: row.finalAddress, agent: row.agent } }]];
   }));
   for (const { address, reading } of inBing ?? []) if (reading?.rawResponseId) proofs.set(reading.rawResponseId, { tool: "bing_url_info", measuredAt: reading.readAt, parameters: { url: new URL(address, us.site.displayUrl).href } });
   return { outside, proofs };

@@ -1,8 +1,11 @@
-import { and, asc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { EMPTY_WORDS } from "@/lib/html";
 import { db } from "@/platform/db/client";
+import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { type CardCorrection, firm, page, pageCard, providerCall, run, site, siteProbe, topic, topicAnswer, type TopicState } from "@/platform/db/schema";
+import type { Seen } from "../contradiction";
 import type { Proof } from "../material";
+import { seenBy } from "../sightings";
 import type { PageKind } from "@/lib/routes";
 import type { ProbeFacts } from "../probe";
 import { type Card, cardOf, type CheckedCard, type Correction } from "./card";
@@ -34,12 +37,13 @@ export type Content = {
   firms: CitedPage[];
   files: FilesHeld | null;
   answers: AnswersHeld | null;
-  /** Every question that stood in the bank when the run began. Null: it was not read against the pages. */
+  /** Every question that stood in the bank when the run began and is not set aside; one brought back later waits for the next run. Null: it was not read against the pages. */
   topics: TopicNow[];
   crawl: { facts: CrawlFacts; rawId: string | null; at: Date } | null;
   pictures: { id: string; screen: "phone" | "wide"; address: string; at: Date }[];
   /** Whether the whole sitemap was read, and what it names. */
   sitemap: { total: number; partly: boolean; /** Whether it names a page about the firm, and one for the contact. */ about?: boolean; contact?: boolean } | null;
+  seen?: Seen | null;
 };
 
 const middle = (values: (number | null)[]) => {
@@ -69,7 +73,7 @@ export async function contentOfRun(siteId: string, runId: string) {
   ]);
   const of = (kind: Row["kind"]) => rows.filter((row) => row.kind === kind);
   if (!about || !own || !of("content").length) return null;
-  const topics = await db.select({ id: topic.id, question: topic.question, answer: topicAnswer }).from(topic).leftJoin(topicAnswer, and(eq(topicAnswer.topicId, topic.id), eq(topicAnswer.runId, runId))).where(and(eq(topic.siteId, siteId), lte(topic.createdAt, own.at))).orderBy(asc(topic.createdAt), asc(topic.id));
+  const topics = await db.select({ id: topic.id, question: topic.question, answer: topicAnswer }).from(topic).leftJoin(topicAnswer, and(eq(topicAnswer.topicId, topic.id), eq(topicAnswer.runId, runId))).where(and(eq(topic.siteId, siteId), lte(topic.createdAt, own.at), or(isNull(topic.scope), inArray(topic.scope, [...WORKING_SCOPES])), or(isNull(topic.backAt), lte(topic.backAt, own.at), isNotNull(topicAnswer.runId)))).orderBy(asc(topic.createdAt), asc(topic.id));
   const isAnswered = topics.some(({ answer }) => answer);
   const lights = Map.groupBy([...of("lighthouse"), ...of("firm_lighthouse")], ({ address }) => address.slice(address.indexOf(" ") + 1));
   const cardFor = (address: string, pageId: string | null, reading: PageReading | null): ContentPage["card"] => {
@@ -83,6 +87,7 @@ export async function contentOfRun(siteId: string, runId: string) {
   };
   const readingIn = (row: Row | undefined) => (row?.facts as { reading?: PageReading } | undefined)?.reading ?? null;
   const content: Content = {
+    seen: await seenBy(siteId, runId),
     pages: of("page").filter((row) => row.agent === "browser" && row.pageId).map((row): ContentPage => {
       const reading = readingIn(rows.find((one) => one.kind === "content" && one.address === row.address));
       return { id: row.pageId, address: row.address, url: new URL(row.address, about.displayUrl).href, kind: pages.find(({ id }) => id === row.pageId)?.kind ?? "other", status: row.statusCode, problem: row.problem, reading, rawId: row.rawResponseId, card: cardFor(row.address, row.pageId, reading), lighthouse: measuredOf(lights.get(row.address) ?? []), tagManager: (row.facts as Partial<ProbeFacts>).page?.tagManager ?? false };

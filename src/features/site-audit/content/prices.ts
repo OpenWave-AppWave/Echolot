@@ -1,5 +1,5 @@
 import { compared, type Price, priceIn, type Span } from "@/lib/terms";
-import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
+import { evened, inFull, numbersIn, sentencesOf, stands } from "@/lib/text";
 import type { Block } from "./walk";
 
 // One version of the truth: the prices of the structured data and of the files for machines against the prices people read.
@@ -16,9 +16,10 @@ const AFTER = "(?: ?(?:netto|brutto|net|gross|\\+ ?vat))?(?: ?/ ?\\p{L}+\\d?)?";
 const MONEY = new RegExp(`${BEFORE}(?<![\\d.,])(?:(?:${NUMBER})(?: ?(?:${UNIT}))?(?: ?- ?| do | to | bis ))?(?:${NUMBER}) ?(?:${UNIT})(?!\\p{L})${AFTER}|${BEFORE}[$€£] ?(?:${NUMBER})(?: ?- ?[$€£]? ?(?:${NUMBER}))?${AFTER}`, "giu");
 
 /** An amount of money as it is written, also "about 200 zł" and "PLN 200", which are no exact price. */
-export const MONEY_SAID = /(?<![\d.,])\d[\d \u00a0\u202f.,]{0,15} ?(?:zł|PLN|EUR|€|USD|GBP)(?!\p{L})|(?<!\p{L})(?:PLN|EUR|USD|GBP) ?\d|[€$£] ?\d/u;
+const MONEY_SAID = /(?<![\d.,])\d[\d \u00a0\u202f.,]{0,15} ?(?:zł|PLN|EUR|€|USD|GBP)(?!\p{L})|(?<!\p{L})(?:PLN|EUR|USD|GBP) ?\d|[€$£] ?\d/u;
+export const saysMoney = (text: string) => MONEY_SAID.test(inFull(evened(text)));
 /** Every number of the sentences that speak of money. */
-export const amountsSaid = (text: string) => new Set(sentencesOf(text).filter((one) => MONEY_SAID.test(evened(one))).flatMap((one) => numbersIn(evened(one))));
+export const amountsSaid = (text: string) => new Set(sentencesOf(text).filter(saysMoney).flatMap(numbersIn));
 
 // A stranger wrote the text: what one amount is read from, and how many are read, are bounded.
 const AROUND = 500;
@@ -27,7 +28,7 @@ const LONGEST_FILE = 300_000;
 
 /** Every price of a sentence by itself: "przegląd 150 zł, naprawa 200-300 zł" holds two, not one range. */
 export function pricesIn(sentence: string): Price[] {
-  const whole = evened(sentence);
+  const whole = inFull(evened(sentence));
   const found: Price[] = [];
   for (const match of whole.matchAll(MONEY)) {
     const near = whole.length > 2 * AROUND ? whole.slice(Math.max(0, match.index - AROUND), match.index + match[0].length + AROUND) : whole;

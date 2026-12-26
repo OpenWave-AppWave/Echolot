@@ -6,17 +6,19 @@ import { Panel } from "@/components/panel";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { focusContent, settle } from "@/lib/settle";
-import { collectAction, newVersionAction } from "../actions/questions";
+import { collectAction, keepAction, newVersionAction } from "../actions/questions";
 
 /** One press, and the page shows what came of it. */
-function Press({ label, primary = false, act }: { label: string; primary?: boolean; act: () => Promise<{ ok: true } | { ok: false; error: string }> }) {
+function Press({ label, name, small = false, primary = false, act }: { label: string; /** Said to a screen reader where many buttons read alike. */ name?: string; small?: boolean; primary?: boolean; act: () => Promise<{ ok: true } | { ok: false; error: string }> }) {
   const t = useTranslations();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   return (
     <Button
       type="button"
+      size={small ? "sm" : undefined}
       variant={primary ? undefined : "secondary"}
+      aria-label={name}
       pending={pending}
       onClick={() =>
         startTransition(async () => {
@@ -44,6 +46,11 @@ export function CollectAgain({ siteId, effect }: { siteId: string; effect: strin
       <Press label={t("collectAgain")} act={() => collectAction(siteId)} />
     </Panel>
   );
+}
+
+/** A person's word: the question is one of the firm's customers. */
+export function Keep({ siteId, topicId, label, name }: { siteId: string; topicId: string; label: string; name: string }) {
+  return <Press small label={label} name={name} act={() => keepAction(siteId, topicId)} />;
 }
 
 export function NewVersion({ siteId }: { siteId: string }) {

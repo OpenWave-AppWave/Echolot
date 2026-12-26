@@ -6,14 +6,16 @@ import { type Answer, askNow, placesOf, readSerp } from "@/platform/providers/da
 import { ask } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { type Candidate, compose } from "./compose";
-import { demandOf } from "@/platform/db/question-kinds";
+import { demandOf, isSetAside, isWorking, type Scope } from "@/platform/db/question-kinds";
 import { basePhrases, current, demandFor, mainPhrases, phrasesToAsk } from "./demand";
 import { readAiVolume, readPhrases, readSuggestions, readTrend } from "./demand-reads";
 import { type FirmNow, firmNow } from "./firm";
 import { lockSets, nextVersion } from "./locks";
 import { fromPatterns } from "./patterns";
 import { LONGEST } from "./rules";
-import { addTopics, keepPhrases, linkPhrase, type Place, phrasesOf } from "./topics";
+import { type KnownFirm, scopeByRules } from "./scope";
+import { sortQuestions } from "./sort";
+import { addTopics, keepPhrases, knownFirm, linkPhrase, type Place, phrasesOf } from "./topics";
 import { type Material, wordedCandidates, wordingQuestion } from "./wording";
 
 /** Services a customer's words are read for, the most important first. */
@@ -137,42 +139,49 @@ const readQuestions: StepDefinition = {
   },
 };
 
-type Known = Material & { topicId: string | null };
+type Known = Material & { topicId: string | null; /** What a question worded of it takes, when the rules cannot tell about the words. */ scope: Scope | null };
 const MOST_MATERIAL = { phrases: 60, questions: 80 };
 /** What questions customers sent weigh against those found. */
 const FIRST = ["customer", "team", "people_also_ask", "autocomplete", "phrase", "profile"];
 
-/** What the set may be made of: customers' questions first, then the phrases asked most, then the services and the firm itself. */
-async function materialsOf(siteId: string, now: FirmNow, place: Place | null): Promise<{ materials: Known[]; phrases: (typeof phrase.$inferSelect)[] }> {
+/**
+ * What the set may be made of: customers' questions first, then the phrases asked most, then the services and the firm
+ * itself. Nothing that is not on the working list.
+ */
+async function materialsOf(siteId: string, now: FirmNow, place: Place | null, known: KnownFirm): Promise<{ materials: Known[]; phrases: (typeof phrase.$inferSelect)[] }> {
   const phrases = place ? await phrasesOf(siteId, place) : [];
   const topics = await db.select().from(topic).where(eq(topic.siteId, siteId)).orderBy(asc(topic.createdAt), asc(topic.id));
   const demand = (text: string) => demandOf(phrases.find((one) => one.text === text)?.months ?? [])?.median ?? null;
-  const questions = topics.filter(({ source, question: text, service }) => source !== "profile" && source !== "phrase" && text.length <= LONGEST && (!service || now.services.includes(service))).sort((a, b) => FIRST.indexOf(a.source) - FIRST.indexOf(b.source)).slice(0, MOST_MATERIAL.questions);
+  const scopes = new Map(topics.map(({ id, scope }) => [id, scope]));
+  const questions = topics.filter(({ scope, source, question: text, service }) => isWorking(scope) && source !== "profile" && source !== "phrase" && text.length <= LONGEST && (!service || now.services.includes(service))).sort((a, b) => FIRST.indexOf(a.source) - FIRST.indexOf(b.source)).slice(0, MOST_MATERIAL.questions);
   // A phrase put together here is a source only when people search for it.
-  const asked = current(phrases, now).map((one) => ({ ...one, median: demand(one.text) ?? 0 })).filter(({ median, origin }) => median > 0 || origin === "suggested").sort((a, b) => b.median - a.median).slice(0, MOST_MATERIAL.phrases);
+  const asked = current(phrases, now).map((one) => ({ ...one, scope: one.topicId ? (scopes.get(one.topicId) ?? null) : scopeByRules(one.text, "phrase", known), median: demand(one.text) ?? 0 })).filter(({ scope, median, origin }) => isWorking(scope) && (median > 0 || origin === "suggested")).sort((a, b) => b.median - a.median).slice(0, MOST_MATERIAL.phrases);
   return {
     phrases,
     materials: [
-      ...questions.map((one): Known => ({ source: one.source, sourceText: one.question, service: one.service, demand: demand(one.sourceText), topicId: one.id })),
-      ...asked.map((one): Known => ({ source: one.median > 0 ? "phrase" : "autocomplete", sourceText: one.text, service: one.service, demand: one.median || null, topicId: null })),
-      ...[null, ...now.services].map((service): Known => ({ source: "profile", sourceText: service ?? now.brand, service, demand: null, topicId: null })),
+      ...questions.map((one): Known => ({ source: one.source, sourceText: one.question, service: one.service, demand: demand(one.sourceText), topicId: one.id, scope: one.scope })),
+      ...asked.map((one): Known => ({ source: one.median > 0 ? "phrase" : "autocomplete", sourceText: one.text, service: one.service, demand: one.median || null, topicId: null, scope: one.scope })),
+      ...[null, ...now.services].map((service): Known => ({ source: "profile", sourceText: service ?? now.brand, service, demand: null, topicId: null, scope: "kept" })),
     ],
   };
 }
 
 const proposeSet: StepDefinition = {
   key: "propose_set",
-  needs: ["read_questions"],
+  needs: ["sort_questions"],
   units: () => ["set"],
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
     const { firm: now, place } = await start(context);
-    const { materials, phrases } = await materialsOf(siteId, now, place);
+    const known = await knownFirm(siteId, now.language);
+    const { materials, phrases } = await materialsOf(siteId, now, place, known);
     const reading = await wording(materials, now, { siteId, runStepId, unit, signal });
     const topicOf = new Map(materials.flatMap(({ source, sourceText, topicId }) => (topicId ? [[`${source} ${sourceText}`, topicId] as const] : [])));
     const text = [now.brand, ...now.services, now.city ?? ""].join("\n");
     const found = materials.filter(({ source, sourceText }) => sourceText.endsWith("?") && source !== "profile");
-    const worded = reading ? wordedCandidates(reading, materials, text) : [];
+    // The model words no question the rules would set aside.
+    const worded = (reading ? wordedCandidates(reading, materials, text) : []).filter((one) => !isSetAside(scopeByRules(one.text, "phrase", known)));
+    const scopeOf = new Map(materials.map(({ source, sourceText, scope }) => [`${source} ${sourceText}`, scope]));
     const set = compose(
       [
         ...worded,
@@ -189,7 +198,7 @@ const proposeSet: StepDefinition = {
         if (topicId) await tx.update(topic).set({ subject }).where(and(eq(topic.id, topicId), isNull(topic.subjectBy)));
       }
       const fresh = set.filter(({ source, sourceText }) => !topicOf.has(`${source} ${sourceText}`));
-      const added = await addTopics(tx, siteId, now.language, fresh.map((one) => ({ question: one.text, source: one.source, sourceText: one.sourceText, service: one.service })));
+      const added = await addTopics(tx, siteId, now.language, fresh.map((one) => ({ question: one.text, source: one.source, sourceText: one.sourceText, service: one.service, scope: scopeOf.get(`${one.source} ${one.sourceText}`) })));
       const freshId = new Map(fresh.map((one, i) => [one, added[i].id!]));
       for (const [one, id] of freshId) if (one.source !== "profile") await linkPhrase(tx, siteId, one.sourceText, id);
 
@@ -216,4 +225,4 @@ async function wording(materials: Material[], now: FirmNow, asker: Parameters<ty
   }
 }
 
-export const QUESTION_STEPS: StepDefinition[] = [readSuggested, readDemand, readQuestions, proposeSet];
+export const QUESTION_STEPS: StepDefinition[] = [readSuggested, readDemand, readQuestions, sortQuestions(["read_questions"]), proposeSet];

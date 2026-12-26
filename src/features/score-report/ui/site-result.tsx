@@ -36,7 +36,7 @@ const EVIDENCE = { 1: "#index-checks", 2: "#candidate-checks", 3: "#audit-checks
 
 /** The score, what stops the website and at most three things to do. Nothing before the first measurement. */
 export async function SiteResult({ id, search, google }: { id: string; search: Record<string, string | string[] | undefined>; /** The figure of positions, which stands also before the first score. */ google?: ReactNode }) {
-  const [t, format, { timeZone, live, uncounted, scored, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
+  const [t, format, { timeZone, live, uncounted, scored, work, withdrawn }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
   if (!live && !scored && !uncounted) return google;
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
   const stages = live ?? (uncounted ? null : scored?.stages);
@@ -52,6 +52,23 @@ export async function SiteResult({ id, search, google }: { id: string; search: R
       <div className="grid max-w-2xl" data-testid="score">
         <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>
+      {(scored?.recounted || withdrawn.length > 0) && (
+        <div className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" data-testid="recounted">
+          {scored?.recounted && <p>{t("score.recounted", { when: day(scored.recounted) })}</p>}
+          {withdrawn.length > 0 && (
+            <>
+              <p>{t("score.withdrawn")}</p>
+              <ul className="grid gap-1">
+                {withdrawn.map((one) => (
+                  <li key={one.id}>
+                    <Link href={taskPath(id, one.id)} className="inline-flex min-h-6 items-center underline underline-offset-4">{titleOf(one, t)}</Link> <span className="text-muted-foreground">{placeName(one, t)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
       {google}
       {counted && search.figure === "site_score" && <ScoreSheet siteId={id} scored={counted} measured={day(counted.at)} t={t} format={format} />}
       {stages && (

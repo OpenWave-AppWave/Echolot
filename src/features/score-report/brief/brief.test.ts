@@ -145,6 +145,7 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
   it("says when a later run read point zero, and calls competitors named or cited", () => {
     expect(sections.header).not.toContain("read later");
     expect(sectionsOf(fixture({ readLater: today }), wordsFor("en")).header).toContain("The answers of point zero were read later, on December 24, 2026");
+    expect(sectionsOf(fixture({ scored: { stages: STAGES, citedOn: 0, recounted: today } }), wordsFor("en")).header).toContain("on December 24, 2026 counted what was already stored again");
     expect(sections.competitors).toContain("name or cite");
   });
 
@@ -154,6 +155,13 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
     const all = Object.values(sections).join("\n");
     expect(all).not.toMatch(/\b87\b|will (be )?(recommend|cite|rank)|guarantee(d|s)? (that|you)/i);
     expect(sections.competitors).toContain("`Rywal`: `https://rywal.example`");
+  });
+
+  it("[U.4] has no list of competitors when the site has none, and no gap in the numbers", () => {
+    const text = briefOf(fixture({ competitors: null }), wordsFor("en"));
+    expect(text).not.toContain(en.heading.competitors);
+    expect(text.match(/^## \d/gm)).toEqual(["## 1", "## 2", "## 3", "## 4", "## 5", "## 6", "## 7"]);
+    expect(briefOf(fixture({ competitors: [] }), wordsFor("en"))).toContain(en.competitors.none);
   });
 
   it("keeps the order of the queue: prices before structured data", () => {

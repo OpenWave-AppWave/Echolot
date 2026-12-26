@@ -13,7 +13,7 @@ import { contentNow } from "../content/stage";
 import type { Joined } from "../content/steps";
 import { CardSheet } from "./card-sheet";
 import { CheckSheet } from "./check-sheet";
-import { Comparison, Crawl, Pictures, Questions } from "./content-tables";
+import { Comparison, Crawl, isCompared, Pictures, Questions } from "./content-tables";
 import { type AnyCheck, Checks, NotChecked, nothingOf, pageLink, type T, Verdict } from "./stage-parts";
 
 export type ContentNow = NonNullable<Awaited<ReturnType<typeof contentNow>>>;
@@ -28,6 +28,7 @@ export async function ContentStages({ id, joined, search }: { id: string; joined
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(contentNow(id, joined))]);
   // Another stage says that nothing was measured yet.
   if (!now) return null;
+  const compares = await isCompared(id, now);
   const { run, content, understanding, citation, proofs, firms, about } = now;
   const { timeZone, language } = about;
   const address = (to: Record<string, string>) => {
@@ -68,7 +69,7 @@ export async function ContentStages({ id, joined, search }: { id: string; joined
             <Verdict verdict={citation.verdict} lead={{ works: t("audit.citation.lead.works"), partial: t("audit.citation.lead.partial", { first: nameOf(citation.first) }), gap: t("audit.citation.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="citation-verdict" t={t} />
           </div>
         </Panel>
-        <Comparison now={now} nameOf={pageName} link={(path) => address({ card: path })} page={(path) => address({ page: path })} t={t} format={format} />
+        {compares && <Comparison now={now} nameOf={pageName} link={(path) => address({ card: path })} page={(path) => address({ page: path })} t={t} format={format} />}
         <Questions topics={content.topics} pages={content.pages.filter(isRead).length} isAll={shown.all === "questions"} siteId={id} link={linkOf} address={address} opened={search.figure} measured={day(run.createdAt)} language={language} t={t} />
         <Checks checks={citation.checks} id={id} list="citation-checks" stage={t("audit.citation.title")} all="citation" isAll={shown.all === "citation"} address={address} verdict={citation.verdict} help={t("audit.outsideHelp")} t={t} />
         <NotChecked checks={citation.checks} address={address} always={(["firms", "pages"] as const).map((key) => t(`audit.citation.always.${key}`))} missing={missing} testId="citation-not-checked" t={t} />

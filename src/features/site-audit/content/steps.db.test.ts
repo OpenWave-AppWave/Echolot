@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, appSetting, fact, finding, firm, modelCall, page, pageCard, providerCall, providerError, question, questionSet, rawResponse, run, runStep, site, siteProbe, topicAnswer, websiteTurn } from "@/platform/db/schema";
+import { answer, answerSource, appSetting, fact, finding, firm, modelCall, page, pageCard, providerCall, providerError, question, questionSet, rawResponse, run, runStep, site, siteProbe, topic, topicAnswer, websiteTurn } from "@/platform/db/schema";
 import { collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
 import type { StepDefinition } from "@/platform/runs/steps";
@@ -122,6 +122,31 @@ describe("a run reads the content of a website", () => {
       ["Czy sadzicie palmy?", "no", null, null],
     ]);
     expect(await found(runId, "questions_unanswered")).toMatchObject({ receiver: "input" });
+  });
+
+  it("[U.3] reads the pages for working questions alone, and shows no question set aside", async () => {
+    const { siteId, runId } = await started();
+    const added = { siteId, subject: "other" as const, source: "phrase" as const, sourceText: "x", createdAt: new Date(Date.now() - 60_000) };
+    await db.insert(topic).values([{ ...added, key: "off", question: "Jaka będzie pogoda?", scope: "off_topic" as const }, { ...added, key: "new", question: "Czy kopiecie studnie?" }]);
+    await go(runId);
+    const sent = JSON.stringify(models.asked.filter(({ response_format }) => response_format.json_schema.name === "find_answers"));
+    expect(sent).toContain("Czy sadzicie palmy?");
+    expect(sent).not.toMatch(/pogoda|studnie/);
+    // One not sorted yet was not asked about, so it has no state; past results keep it until it is sorted.
+    const { content } = (await contentNow(siteId, joined))!;
+    expect(content.topics.map(({ question: text, state }) => [text, state])).toEqual([["Czy kopiecie studnie?", null], ["Ile kosztuje projekt ogrodu?", "yes"], ["Czy sadzicie palmy?", "no"]]);
+  });
+
+  it("[U.3] does not count a run again over a question brought back after it began", async () => {
+    const { siteId, runId } = await started();
+    await db.insert(topic).values({ siteId, key: "off", question: "Jaka będzie pogoda?", subject: "other", source: "phrase", sourceText: "x", scope: "off_topic", createdAt: new Date(Date.now() - 60_000) });
+    await go(runId);
+    const before = (await contentNow(siteId, joined))!;
+    await db.update(topic).set({ scope: "kept", backAt: new Date() }).where(eq(topic.key, "off"));
+    const after = (await contentNow(siteId, joined))!;
+    expect(after.content.topics).toEqual(before.content.topics);
+    expect(after.content.pages.map(({ card }) => card?.card)).toEqual(before.content.pages.map(({ card }) => card?.card));
+    expect(after.understanding.checks).toEqual(before.understanding.checks);
   });
 
   it("[X.3] finds the wrong amount of an answer on the own page", async () => {

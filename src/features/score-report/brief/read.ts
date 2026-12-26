@@ -41,7 +41,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     tasks,
     scored,
     access: judged.access?.checks ?? null,
-    competitors: (analysis?.report.us.rivals ?? []).filter(({ id }) => cited.has(id)).map(({ name, host: at }) => ({ name, host: at })),
+    competitors: analysis?.report.rivals.length ? analysis.report.rivals.filter(({ id }) => cited.has(id)).map(({ name, host: at }) => ({ name, host: at })) : null,
     gaps: { ...notCheckedOf({ scored, platforms: analysis?.measured.platforms ?? [], answers, connected, read, confirmed }), isAsked: !!analysis },
     done,
   };

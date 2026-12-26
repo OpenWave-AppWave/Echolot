@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AnswerNow, Report } from "@/features/answers/server";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { SYMPTOM_CODES } from "./matters";
-import { fateOf, type Finding, matched, type Now, placeOf, type Proposal, proposalsOf, serviceOf, type Site, type StoredTask, type Symptom, symptomsOf } from "./proposals";
+import { causeOf, fateOf, type Finding, matched, type Now, placeOf, type Proposal, proposalsOf, serviceOf, type Site, type StoredTask, type Symptom, symptomsOf } from "./proposals";
 
 const AT = new Date("2026-12-24T10:00:00Z");
 const LATER = new Date("2026-12-25T10:00:00Z");
@@ -156,7 +156,7 @@ it("[T.3] a question that no page answers is a task of its topic", () => {
 // The life of a task
 
 const stored = ({ matter, place, reasons }: Proposal, more: Partial<StoredTask> = {}): StoredTask => ({ id: "task-1", matter, place, reasons, state: "open", doneAt: null, ...more });
-const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, bing: new Map(), proposals: [], ...more });
+const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, bing: new Map(), proposals: [], aside: { topics: new Set(), answers: new Set() }, isCorrection: false, ...more });
 
 describe("[D.5] a task between two runs", () => {
   it("a dismissed price stays dismissed when its service becomes known, and its row takes the service", () => {
@@ -205,5 +205,81 @@ describe("[D.5] a task between two runs", () => {
     const [task] = of(inData, inRegister);
     const checks = [{ code: "price_in_data", state: "good" as const }];
     expect([fateOf(stored(task), null, now({ checks })), fateOf(stored(task), null, now({ checks, isRegisterRead: true }))]).toEqual(["kept", "gone"]);
+  });
+});
+
+describe("[U.2] a task that rested on a wrong reading", () => {
+  type Check = Now["checks"][number];
+  const task = (code: string, details: Record<string, unknown> = {}) => stored(of(found(code, details))[0]);
+  const fate = (of: StoredTask, check: Check | null, more: Partial<Now> = {}) => fateOf(of, null, now({ checks: check ? [check] : [], ...more }));
+  const unread: Check = { code: "google_missing", state: "unknown", details: { misread: 1 } };
+  const corrected = { isCorrection: true };
+
+  it("leaves with its own word when the recount finds its reading was not whole, and only then", () => {
+    expect(fate(task("google_missing"), unread, corrected)).toBe("withdrawn");
+    expect(fate(task("google_missing"), unread)).toBe("kept");
+    // Only one reading where two are needed is not a wrong one.
+    expect(fate(task("google_missing"), { code: "google_missing", state: "unknown", details: {} }, corrected)).toBe("kept");
+    expect((["wrong", "maybe"] as const).map((state) => fate(task("google_missing"), { ...unread, state }, corrected))).toEqual(["kept", "kept"]);
+    expect(fate(task("google_missing"), null, corrected)).toBe("kept");
+    // Gone the ordinary way, it is not called wrong.
+    expect(fate(task("google_missing"), { code: "google_missing", state: "good" }, corrected)).toBe("gone");
+  });
+  it("leaves when a reading of the same days shows the opposite, and not for what was seen later", () => {
+    const seen = (more: Record<string, unknown>): Check => ({ code: "google_missing", state: "unknown", details: { contradicted: ["x"], ...more } });
+    expect(fate(task("google_missing"), seen({ misread: 1 }))).toBe("withdrawn");
+    // A bot that was served the page days later says nothing against what was read then.
+    const later: Check = { code: "noindex", state: "unknown", details: { contradicted: ["x"] } };
+    expect([fate(task("noindex", { routes: ["/oferta"] }), later), fate(task("noindex", { routes: ["/oferta"] }), later, corrected)]).toEqual(["kept", "kept"]);
+    // Nor does Bing showing a page since it said it does not know it: the task leaves the ordinary way.
+    const bing = of(found("bing_page_unknown", { routes: ["/oferta"] }, { stage: 1 }))[0];
+    expect(fate(stored(bing), null, { bing: new Map([["/oferta", null]]), isCorrection: true })).toBe("gone");
+  });
+  it("a price of the answers leaves only when both its values are one price, another fact only when it was not read", () => {
+    const answer = (wrong: string, types = "price") => stored(of(found("no_https"))[0], { matter: "price_truth", place: "Naprawa", reasons: [{ code: "answer_from_page", stage: 4, details: { wrong: [wrong], types: [types] }, evidence: "confirmed", tool: "read_website", measuredAt: AT.toISOString(), rawResponseId: null }] });
+    const good: Check = { code: "answer_from_page", state: "good" };
+    expect(fate(answer("2–15 tys. zł / 2 000-15 000 zł"), good, corrected)).toBe("withdrawn");
+    expect([fate(answer("200 zł / 250 zł"), good, corrected), fate(answer("600 100 200 / 600 100 300", "phone"), good, corrected)]).toEqual(["gone", "gone"]);
+    expect(fate(answer("200 zł / 250 zł"), { ...good, state: "wrong" }, corrected)).toBe("kept");
+  });
+  it("a price the register held against itself leaves when both spellings are one, and says so", () => {
+    const sides = (code: string, ...values: string[]) => stored(of(found(code, { subject: "naprawa", sides: values.map((value, i) => ({ factId: `${i}`, value, address: `/${i}` })) }))[0]);
+    const one = [sides("price_differs", "od 600 do 1,4 tys. zł", "600-1400 zł"), sides("data_price_differs", "2k-15k PLN", "2000 PLN")];
+    const two = [sides("price_differs", "200 zł", "250 zł"), sides("data_price_differs", "2k-15k PLN", "4000 PLN")];
+    const read = { isRegisterRead: true, isCorrection: true };
+    expect(one.map((task) => fate(task, null, read))).toEqual(["withdrawn", "withdrawn"]);
+    expect(two.map((task) => fate(task, null, read))).toEqual(["gone", "gone"]);
+    expect(causeOf(one[0], now(read))).toBe("price");
+  });
+  it("[U.2] a price that the recount no longer finds there leaves, while another price of the same check stays", () => {
+    const inData = stored(of(found("price_in_data", { prices: ["/oferta: Naprawa ekspresów: 2000 PLN / 2 - 15 PLN"], services: ["Naprawa ekspresów"], at: ["/oferta"], routes: ["/oferta"] }))[0]);
+    const states = (["good", "unknown", "wrong"] as const).map((state) => fate(inData, { code: "price_in_data", state }, corrected));
+    expect(states).toEqual(["withdrawn", "withdrawn", "withdrawn"]);
+    expect(fate(inData, { code: "price_in_data", state: "good" })).toBe("gone");
+    const elements = (all: string[]) => fate(task("page_elements", { elements: all, routes: ["/oferta"] }), { code: "page_elements", state: "good" }, corrected);
+    expect([elements(["price"]), elements(["price", "faq"])]).toEqual(["withdrawn", "gone"]);
+  });
+  it("an old price of the answers that is ours in other words leaves", () => {
+    const old = (wrong: string) => fate(stored(of(found("no_https"))[0], { matter: "reindex", place: "", reasons: [{ code: "facts_old", stage: 1, details: { wrong: [wrong] }, evidence: "confirmed", tool: "answers", measuredAt: AT.toISOString(), rawResponseId: null }] }), null, corrected);
+    expect([old("2–15 tys. zł / 2 000-15 000 zł"), old("200 zł / 250 zł")]).toEqual(["withdrawn", "kept"]);
+  });
+  it("[U.3] leaves when its question is set aside, or all the answers it rests on are to such questions and no other shows it", () => {
+    const [topic] = proposalsOf({ findings: [], symptoms: [], topics: [{ id: "t", question: "Ile zarabia serwisant?", state: "no", missing: null, demand: null, vacant: null, at: AT }] }, SITE);
+    expect(fate(stored(topic), null, { aside: { topics: new Set(["t"]), answers: new Set() } })).toBe("withdrawn");
+    expect(fate(stored(topic), null)).toBe("kept");
+    const symptom = stored(topic, { matter: "name_confused", place: "", reasons: [{ code: "firm_confused", stage: 2, details: { answers: ["a", "b"] }, evidence: "confirmed", tool: "answers", measuredAt: AT.toISOString(), rawResponseId: null }] });
+    const aside = (...answers: string[]) => fate(symptom, null, { aside: { topics: new Set(), answers: new Set(answers) } });
+    expect([aside("a", "b"), aside("a")]).toEqual(["withdrawn", "kept"]);
+    // Only five answers are kept with a reason: one to a customer's question that still shows it holds the task.
+    const still = { code: "firm_confused" as const, stage: 2, state: "unknown" as const, hits: 1, of: 4, details: {}, at: AT };
+    expect(fate(symptom, null, { symptoms: [still], aside: { topics: new Set(), answers: new Set(["a", "b"]) } })).toBe("kept");
+  });
+  it("leaves only when every other reason is gone too, and what a person closed stays", () => {
+    const [both] = of(inData, inRegister);
+    const good: Check = { code: "price_in_data", state: "good" };
+    expect([fate(stored(both), good, corrected), fate(stored(both), good, { ...corrected, isRegisterRead: true })]).toEqual(["kept", "withdrawn"]);
+    const closed = [stored(of(found("google_missing"))[0], { state: "done", doneAt: AT }), stored(of(found("google_missing"))[0], { state: "dismissed" })];
+    expect(closed.map((one) => fate(one, unread, corrected))).toEqual(["kept", "kept"]);
+    expect(fate(stored(of(found("google_missing"))[0], { state: "accepted" }), unread, corrected)).toBe("withdrawn");
   });
 });

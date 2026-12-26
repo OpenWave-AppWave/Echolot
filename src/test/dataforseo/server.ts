@@ -203,9 +203,9 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
     // A website stands for its own name, unless the name belongs to others.
     const named = name !== "google_results" ? undefined : (siteNamed(String(first.keyword)) ?? (data.device === "mobile" ? siteOffering(String(first.keyword)) : undefined));
     if (named?.sharedName) for (const item of items) if (item.type === "organic") item.title = `${named.profile!.brand} w innym mieście`;
-    // Who has no listing is on no map.
+    // Who has no listing is on no map: a map that is shown holds other firms, and there is no panel.
     if (named?.listing === null) {
-      const rest = items.filter(({ type }) => type !== "local_pack" && type !== "knowledge_graph");
+      const rest = items.filter(({ type }) => type !== "knowledge_graph").map((item) => (item.type === "local_pack" ? { ...item, title: "Inny Serwis", domain: "inny-serwis.example", cid: "990" } : item));
       items.splice(0, items.length, ...rest);
       Object.assign(first, { item_types: (first.item_types as string[]).filter((type) => rest.some((one) => one.type === type)), items_count: rest.length });
     }
@@ -216,6 +216,8 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       first.items = [...items, ...others].filter(({ cid }) => cid !== "1000000000000000001" || siteOffering(String(first.keyword))?.listing !== null);
       first.items_count = (first.items as unknown[]).length;
     }
+    // The recorded answer is a short one. For a search of ten it holds all there is, so that it reads as whole.
+    if (name === "google_results" && data.depth === 10) first.se_results_count = items.filter((item) => item.type === "organic").length;
     const [, listed] = /^site:(\S+)$/.exec(String(first.keyword)) ?? [];
     if (listed && name === "google_results") {
       const rows = pagesAt(listed).map(({ url, title }, i) => ({ type: "organic", rank_group: i + 1, rank_absolute: i + 1, domain: listed, url, title }));

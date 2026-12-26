@@ -37,29 +37,42 @@ export function wordsOf(text: string): (words: string) => boolean {
 }
 export const stands = (words: string, text: string) => wordsOf(text)(words);
 
-const AMOUNT_WORDS = /(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)(?:(\s?[-–—]\s?|\sdo\s)(\d{1,3}(?:[.,]\d{1,2})?))?\s?(tys\.|tys(?!\p{L})|tysi(?:ąc|ące|ąca|ęcy)(?!\p{L})|thousand(?!\p{L})|mln(?!\p{L})|milion(?:y|ów|a)?(?!\p{L})|million(?!\p{L}))/giu;
-/** "3–10 tys." is 3000 and 10000: an amount said in words of thousands is the amount. */
-const inFull = (text: string) =>
-  text.replace(AMOUNT_WORDS, (_, first: string, between: string | undefined, second: string | undefined, word: string) => {
-    const times = /^(?:mln|mili)/i.test(word) ? 1_000_000 : 1_000;
-    const full = (one: string) => String(Math.round(Number(one.replace(",", ".")) * times));
-    return second ? `${full(first)}${between}${full(second)}` : full(first);
-  });
+const FIGURE = "(?:\\d{1,3}(?:[ .,]\\d{3}){1,4}(?!\\d)(?:[.,]\\d{1,2}(?!\\d))?|\\d{1,12}(?:[.,]\\d{1,2})?(?!\\d))";
+const TO = "(?: ?- ?| (?:do|to|bis) )";
+const SIGN = "(?:[€$£]|(?<!\\p{L})(?:PLN|EUR|USD|GBP|CZK|CHF))";
+/** "Between 2 and 15" is "from 3 to 10". */
+const BETWEEN = /(?<!\p{L})(?:pomiędzy|między|between) ([€$£]?\d[^\n]{0,30}?) (?:a|and) (?=[€$£]?\d)/giu;
+/** A "k" means thousands only next to a currency: "4k" alone may be a screen. */
+const WITH_K = new RegExp(`(?<![\\d.,])${FIGURE} ?k?(?:${TO}${FIGURE} ?k)? ?(?:zł|${SIGN}(?! ?\\d))|${SIGN} ?${FIGURE} ?k?(?:${TO}${SIGN}? ?${FIGURE} ?k)?(?!\\p{L})`, "giu");
+const AMOUNT_WORDS = new RegExp(`(?<![\\d.,m])(${FIGURE})(?:(${TO})(${FIGURE}))? ?(tys\\.|tys(?!\\p{L})|tysi(?:ąc|ące|ąca|ęcy)(?!\\p{L})|thousand(?!\\p{L})|mln(?!\\p{L})|milion(?:y|ów|a)?(?!\\p{L})|million(?!\\p{L}))`, "giu");
+/** One number in one form: "1 200,50" is "1200.5". */
+function plainNumber(found: string) {
+  const [, whole, part = ""] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(found)!;
+  const digits = whole.replace(/\D/g, "");
+  return `${digits.replace(/^0+(?=\d)/, "")}${part.replace(/0+$/, "") && `.${part.replace(/0+$/, "")}`}`;
+}
+/** An evened text with its amounts written out: "2-15 tys. złotych" is "2000-15000 zł". For reading numbers, never for showing. */
+export const inFull = (text: string) =>
+  text
+    .replace(BETWEEN, "od $1 do ")
+    .replace(WITH_K, (money) => money.replace(/(?<=\d) ?k(?!\p{L})/giu, " tys."))
+    .replace(AMOUNT_WORDS, (_, first: string, between: string | undefined, second: string | undefined, word: string) => {
+      const times = /^(?:mln|mili)/i.test(word) ? 1_000_000 : 1_000;
+      const full = (one: string) => String(Math.round(Number(plainNumber(one)) * times));
+      if (!second) return full(first);
+      // "800 do 1,5 tys.": only the second number is in thousands.
+      return `${Number(plainNumber(first)) < Number(plainNumber(second)) ? full(first) : first}${between}${full(second)}`;
+    })
+    .replace(/(?<=\d ?)zło(?:tych|te|ty)(?!\p{L})/giu, "zł");
 
 /** The numbers of a text in one form: "1 200,50", "1.200,50" and "1200.5" are the same. */
-export function numbersIn(text: string): string[] {
-  return [...inFull(evened(text)).matchAll(/(?<!\d)\d{1,3}(?:[ .,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g)].map(([found]) => {
-    const [, whole, part = ""] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(found)!;
-    const digits = whole.replace(/\D/g, "");
-    return `${digits.replace(/^0+(?=\d)/, "")}${part.replace(/0+$/, "") && `.${part.replace(/0+$/, "")}`}`;
-  });
-}
+export const numbersIn = (text: string): string[] => [...inFull(evened(text)).matchAll(/(?<!\d)\d{1,3}(?:[ .,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g)].map(([found]) => plainNumber(found));
 
-/** The lines and sentences of a page. A short one that only a table or a list shows is a sentence of its own. */
+/** The lines and sentences of a page. A short one that only a table or a list shows is a sentence of its own; "15 tys. PLN" is one. */
 export const sentencesOf = (text: string): string[] =>
   text
     .split(/\n+/)
-    .flatMap((line) => evened(line).split(/(?<=[.!?])\s+(?=[\p{Lu}"'(])/u))
+    .flatMap((line) => evened(line).split(/(?<=[.!?])\s+(?=[\p{Lu}"'(])(?!(?<=tys\.\s+)(?:PLN|EUR|USD|GBP|CZK|CHF)(?!\p{L}))/u))
     .map((sentence) => sentence.trim())
     .filter(Boolean);
 

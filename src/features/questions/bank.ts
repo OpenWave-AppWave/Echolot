@@ -1,4 +1,4 @@
-import { evened } from "@/lib/text";
+import { evened, numbersIn } from "@/lib/text";
 import { questionKey, stems } from "@/lib/phrases";
 
 /** The longest question the app for people takes; one for the set is shorter. */
@@ -11,8 +11,16 @@ export function stillAsks(before: string, after: string): boolean {
 }
 
 const PERSONAL = /[^\s@]{1,64}@[^\s@]{1,190}\.\p{L}{2,}|(?<!\d)\+?\d(?:[ ()./-]{0,3}\d){8,}(?!\d)/u;
+const FIGURE = "(?:\\d{1,3}(?:[ .,]\\d{3})?|\\d{1,2}(?:[ .,]\\d{3}){2}|\\d{1,8})(?:[.,]\\d{1,2})?";
+const CURRENCY = "(?:zł(?:ot\\p{L}{1,3})?|PLN|EUR|USD|GBP|CZK|CHF|[€$£])(?!\\p{L})";
+/** "2 000-15 000 zł" has the figures of a phone number. A range goes up; what does not may be a phone. */
+const AMOUNTS = new RegExp(`(?<!\\d[ ()./-]{0,3})${FIGURE} ?- ?${FIGURE}\\s?${CURRENCY}|(?<!\\p{L})${CURRENCY}\\s?${FIGURE} ?- ?${FIGURE}(?![ ()./-]{0,3}\\d)`, "giu");
+const isRange = (amount: string) => {
+  const [from, to] = numbersIn(amount).map(Number);
+  return from < to;
+};
 /** Whether a text says whose it is: an e-mail address or a phone number. */
-export const isPersonal = (text: string) => PERSONAL.test(text);
+export const isPersonal = (text: string) => PERSONAL.test(text.replace(AMOUNTS, (amount) => (isRange(amount) ? " | " : amount)));
 /** Questions customers asked, one on a line. A line with somebody's address or number is refused: the bank is no place for it. */
 export function pastedQuestions(text: string): { questions: string[]; refused: { line: number; why: "personal" | "too_long" }[] } {
   const questions = new Map<string, string>();

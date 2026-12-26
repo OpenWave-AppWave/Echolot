@@ -1,12 +1,22 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { isReadOld, readAgain } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { MEASUREMENTS, run, site } from "@/platform/db/schema";
+import { MEASUREMENTS, run, runScore, site } from "@/platform/db/schema";
 import type { StepDefinition } from "@/platform/runs/steps";
+import { READING_VERSION } from "./rubric";
 import { type Deps, scoring } from "./store";
 
 /** Runs that measure the website: only they are scored. */
 const measuring = and(inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial"]));
 const lastMeasured = async (siteId: string) => (await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), measuring)).orderBy(desc(run.createdAt)).limit(1))[0]?.id;
+
+/** Older rules counted it, or nothing has counted it yet and they read its pages: a run that went on through an upgrade. */
+const isOld = async (runId: string) => {
+  const [last] = await db.select({ rulesVersion: runScore.rulesVersion }).from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
+  return last ? last.rulesVersion < READING_VERSION : isReadOld(runId);
+};
+/** Before such a run is scored, what it stored is read again. */
+const bringUp = async (siteId: string, runId: string) => void ((await isOld(runId)) && (await readAgain(siteId, runId)));
 
 /** The last step of a run that measures, and of one that reads the answers again: then the last measuring run is scored. */
 export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
@@ -17,6 +27,7 @@ export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
     const [own] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, runId));
     const isMeasured = own?.kind === "trial" || own?.kind === "point_zero";
     const scored = isMeasured ? runId : await lastMeasured(siteId);
+    if (scored) await bringUp(siteId, scored);
     return (scored && (await scoring(siteId, scored, deps, !isMeasured))) || undefined;
   },
 });
@@ -24,6 +35,7 @@ export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
 /** After a member corrected something, the last run says something else. */
 export async function rescore(siteId: string, deps: Deps) {
   const runId = await lastMeasured(siteId);
+  if (runId) await bringUp(siteId, runId);
   const store = runId && (await scoring(siteId, runId, deps));
   if (store) await db.transaction(store);
 }
@@ -35,4 +47,19 @@ export async function freshen(siteId: string, deps: Deps) {
   await rescore(siteId, deps);
   // What was corrected while this counted stays marked.
   await db.update(site).set({ correctedAt: null }).where(and(eq(site.id, siteId), eq(site.correctedAt, found.since)));
+}
+
+/**
+ * After an upgrade: every website whose result older rules counted is counted again from what is stored, and nothing is
+ * asked of any provider. A second time finds nothing to do; one website that fails waits for the next start.
+ */
+export async function recountOld(deps: Deps) {
+  for (const { siteId } of await db.selectDistinct({ siteId: runScore.siteId }).from(runScore).where(lt(runScore.rulesVersion, READING_VERSION))) {
+    try {
+      const runId = await lastMeasured(siteId);
+      if (runId && (await isOld(runId))) await rescore(siteId, deps);
+    } catch (error) {
+      console.error(`a result was not counted again: ${error instanceof Error ? error.name : "error"}`);
+    }
+  }
 }

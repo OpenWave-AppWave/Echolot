@@ -1,12 +1,13 @@
 import { robotsState } from "@/lib/robots";
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, isNotNull, isNull, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import { EMPTY_WORDS } from "@/lib/html";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { siteAddress } from "@/lib/site-address";
 import { wordCount } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, fact, page, pageCard, run, siteProbe, topic, topicAnswer } from "@/platform/db/schema";
+import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { visit } from "@/platform/net/visit-website";
 import { ask, current } from "@/platform/providers/openrouter";
 import { readRaw } from "@/platform/providers/raw-answer";
@@ -28,9 +29,9 @@ export type Joined = { wrongStatements: (siteId: string, runId: string, /** With
 const FIRMS = 3;
 
 type Probe = typeof siteProbe.$inferSelect;
-const pageFactsIn = (row: Probe) => (row.facts as Partial<ProbeFacts>).page ?? null;
+export const pageFactsIn = (row: Probe) => (row.facts as Partial<ProbeFacts>).page ?? null;
 /** The HTML a visit brought, or nothing when it is no longer kept. */
-const htmlOf = async ({ rawResponseId }: Pick<Probe, "rawResponseId">) => ((await readRaw(rawResponseId, 40 * MB)) as { text?: string } | null)?.text ?? null;
+export const htmlOf = async ({ rawResponseId }: Pick<Probe, "rawResponseId">) => ((await readRaw(rawResponseId, 40 * MB)) as { text?: string } | null)?.text ?? null;
 
 /** The studied pages of this run that opened, the home page first. */
 export async function openedPages(runId: string) {
@@ -74,6 +75,37 @@ export async function citedPages(siteId: string, runId: string) {
     .slice(0, FIRMS);
 }
 
+/** The files for machines and the documents, held against the pages of a run. `isGone`: an answer they rest on is no longer kept. */
+export async function filesHeld(runId: string, pages: Awaited<ReturnType<typeof openedPages>>): Promise<{ held: FilesHeld; isGone: boolean }> {
+  let isGone = false;
+  const textIn = async (row: Probe) => {
+    const text = await htmlOf(row);
+    if (text === null) isGone = true;
+    return text;
+  };
+  const [own, markdown, files, read] = await Promise.all([Promise.all(pages.map(async (row) => {
+    const html = await textIn(row);
+    const { blocks } = contentOf(html ?? "");
+    const text = textOf(blocks);
+    return { address: row.address, prices: pagePrices(blocks), said: amountsSaid(text), isRead: html !== null && wordCount(text) >= EMPTY_WORDS };
+  })), probes(runId, "markdown", "accept"), probes(runId, "file"), readPages(runId)]);
+  const isText = (row: Probe) => row.statusCode === 200 && !/html/i.test((row.facts as Partial<ProbeFacts>).headers?.["content-type"] ?? "html");
+  const held: FilesHeld = { files: [], documents: documentsOf(read.filter(({ kind }) => kind === "content").map((row) => ({ address: row.address, reading: readingIn(row)! }))) };
+  held.partly = own.some(({ isRead }) => !isRead);
+  for (const row of [...markdown, ...files.filter(({ address }) => address !== "/robots.txt")].filter(isText)) {
+    const text = await textIn(row);
+    if (!text) continue;
+    const its = own.find(({ address }) => address === row.address);
+    // A page that showed no text has no prices to be held against, and a file about all pages needs all of them.
+    if (its ? !its.isRead : held.partly) continue;
+    const against = its ? [its] : own;
+    const missing = notOnPage(text, against.flatMap(({ prices }) => prices), new Set(against.flatMap(({ said }) => [...said])));
+    // A line of a file about the whole website may speak of a page that was not studied.
+    held.files.push({ address: (row.facts as Partial<ProbeFacts>).asked ?? row.address, rawId: row.rawResponseId, isOfPage: !!its, missing: missing.slice(0, 20), count: missing.length, says: its ? [...new Set(its.prices.flatMap(({ amounts, currency }) => amounts.map((one) => `${one} ${currency ?? ""}`.trim())))].slice(0, 5) : [] });
+  }
+  return { held, isGone };
+}
+
 const readContent = (needs: string[], { wrongStatements, openDisagreements }: Joined): StepDefinition => ({
   key: "read_content",
   needs: [...needs, "probe_site", "visit_cited", "snapshot_firms"],
@@ -111,29 +143,7 @@ const readContent = (needs: string[], { wrongStatements, openDisagreements }: Jo
       const { description, counts } = pageFactsIn(row)!;
       return keep(context, { kind: "content", address: rest, pageId: row.pageId! }, null, { reading: readingOf(html, about, { description, h1: counts.h1 }) });
     }
-    if (what === "files") {
-      const [own, markdown, files, read] = await Promise.all([Promise.all(pages.map(async (row) => {
-        const html = await htmlOf(row);
-        const { blocks } = contentOf(html ?? "");
-        const text = textOf(blocks);
-        return { address: row.address, prices: pagePrices(blocks), said: amountsSaid(text), isRead: html !== null && wordCount(text) >= EMPTY_WORDS };
-      })), probes(runId, "markdown", "accept"), probes(runId, "file"), readPages(runId)]);
-      const isText = (row: Probe) => row.statusCode === 200 && !/html/i.test((row.facts as Partial<ProbeFacts>).headers?.["content-type"] ?? "html");
-      const held: FilesHeld = { files: [], documents: documentsOf(read.filter(({ kind }) => kind === "content").map((row) => ({ address: row.address, reading: readingIn(row)! }))) };
-      held.partly = own.some(({ isRead }) => !isRead);
-      for (const row of [...markdown, ...files.filter(({ address }) => address !== "/robots.txt")].filter(isText)) {
-        const text = await htmlOf(row);
-        if (!text) continue;
-        const its = own.find(({ address }) => address === row.address);
-        // A page that showed no text has no prices to be held against, and a file about all pages needs all of them.
-        if (its ? !its.isRead : held.partly) continue;
-        const against = its ? [its] : own;
-        const missing = notOnPage(text, against.flatMap(({ prices }) => prices), new Set(against.flatMap(({ said }) => [...said])));
-        // A line of a file about the whole website may speak of a page that was not studied.
-        held.files.push({ address: (row.facts as Partial<ProbeFacts>).asked ?? row.address, rawId: row.rawResponseId, isOfPage: !!its, missing: missing.slice(0, 20), count: missing.length, says: its ? [...new Set(its.prices.flatMap(({ amounts, currency }) => amounts.map((one) => `${one} ${currency ?? ""}`.trim())))].slice(0, 5) : [] });
-      }
-      return keep(context, { kind: "content", address: "files" }, null, held);
-    }
+    if (what === "files") return keep(context, { kind: "content", address: "files" }, null, (await filesHeld(runId, pages)).held);
     const [said, us, others, sources, valid, disagreements] = await Promise.all([
       wrongStatements(siteId, runId),
       usOf(siteId),
@@ -162,7 +172,7 @@ const readContent = (needs: string[], { wrongStatements, openDisagreements }: Jo
 });
 
 const hash = (value: string) => createHash("sha256").update(value).digest("base64url").slice(0, 12);
-const readingIn = (row: Probe) => (row.facts as { reading?: PageReading }).reading ?? null;
+export const readingIn = (row: Probe) => (row.facts as { reading?: PageReading }).reading ?? null;
 /** The pages whose text was read, ours and those of competitors. */
 const readPages = async (runId: string) => (await probes(runId, "content", "firm_content")).filter((row) => !row.problem && (readingIn(row)?.words ?? 0) >= EMPTY_WORDS);
 /** The visit that brought the HTML of a page. */
@@ -223,7 +233,9 @@ const findAnswers: StepDefinition = {
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
     const from = (Number(split(unit)[1]) - 1) * TOPICS_AT_ONCE;
-    const topics = (await topicsBefore(context)).slice(from, from + TOPICS_AT_ONCE);
+    // What another unit has answered meanwhile is not asked again.
+    const topics = (await topicsBefore(context)).slice(from, from + TOPICS_AT_ONCE).filter(({ answered }) => !answered);
+    if (!topics.length) return;
     const [rows, { reading }] = await Promise.all([readPages(runId), current()]);
     // Only our own pages: a competitor's sentence never answers for us.
     const own = rows.filter(({ kind }) => kind === "content");
@@ -246,15 +258,22 @@ const findAnswers: StepDefinition = {
         if (judged === "unsaid") unsaid++;
         return judged && judged !== "unsaid" ? [{ ...about, ...judged, ...(judged.state !== "no" && { pageId: at!.row.pageId }) }] : [];
       });
-      if (answers.length) await tx.insert(topicAnswer).values(answers);
+      if (answers.length) await tx.insert(topicAnswer).values(answers).onConflictDoNothing();
       if (answers.length + unsaid < topics.length) return "unusable";
     };
   },
 };
-/** The questions customers have, as they were when the run began: one added meanwhile waits for the next. */
+/**
+ * The working questions of customers, as they were when the run began: one added meanwhile waits for the next. One that
+ * this run has answered keeps its place whatever is said of it since, and one brought back meanwhile waits too, so that
+ * the units do not move under each other.
+ */
 async function topicsBefore({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
   const [own] = await db.select({ at: run.createdAt }).from(run).where(eq(run.id, runId));
-  return db.select({ id: topic.id, question: topic.question }).from(topic).where(and(eq(topic.siteId, siteId), lte(topic.createdAt, own.at))).orderBy(asc(topic.createdAt), asc(topic.id)).limit(200);
+  return db.select({ id: topic.id, question: topic.question, answered: topicAnswer.runId }).from(topic)
+    .leftJoin(topicAnswer, and(eq(topicAnswer.topicId, topic.id), eq(topicAnswer.runId, runId)))
+    .where(and(eq(topic.siteId, siteId), lte(topic.createdAt, own.at), or(and(inArray(topic.scope, [...WORKING_SCOPES]), or(isNull(topic.backAt), lte(topic.backAt, own.at))), isNotNull(topicAnswer.runId))))
+    .orderBy(asc(topic.createdAt), asc(topic.id)).limit(200);
 }
 
 export const readingContent = (after: string[], joined: Joined): StepDefinition[] => [readContent(after, joined), proposeCards, findAnswers];

@@ -5,7 +5,7 @@ import { db, type Tx } from "@/platform/db/client";
 import { fact, FACT_TYPES, finding, page, run, runStep } from "@/platform/db/schema";
 import { factKey } from "./claims";
 import { readingsOf, usable } from "./readings";
-import { ownerQuestions } from "./register";
+import { ownerQuestions, stillDiffers } from "./register";
 
 const text = z.string().trim().min(1).max(500);
 /** The day of the person may have begun before the one of the server. */
@@ -35,7 +35,12 @@ export async function lastRegister(siteId: string) {
   if (!latest) return { readings: [], findings: [], isBuilt: false };
   const [readings, findings, open] = await Promise.all([readingsOf(latest.id), db.select().from(finding).where(eq(finding.runId, latest.id)).orderBy(finding.createdAt), openFacts(siteId)]);
   const holds = new Set<string | null>([null, ...open.map((row) => row.fact.id)]);
-  return { isBuilt: true, readings, findings: findings.filter(({ details }) => (details as { sides: { factId: string | null }[] }).sides.every(({ factId }) => holds.has(factId))) };
+  const facts = open.map(({ fact: one, address }) => ({ ...one, address }));
+  const isHeld = ({ code, details }: (typeof findings)[number]) => {
+    const said = details as Parameters<typeof stillDiffers>[1];
+    return said.sides.every(({ factId }) => holds.has(factId)) && stillDiffers(code, said, facts);
+  };
+  return { isBuilt: true, readings, findings: findings.filter(isHeld) };
 }
 
 /** How many things the website says in two ways; null when nobody has read its facts yet. */

@@ -41,10 +41,10 @@ function sourceOf(fact: BriefFact, { text, day }: Context): { source: string; da
 const instructionOf = ({ site }: BriefData): Instruction => (site.platform === "nextjs" || site.platform === "wordpress" ? site.platform : "neutral");
 
 function header({ data, text, day }: Context) {
-  const { site, zero, today, readLater } = data;
+  const { site, zero, today, readLater, scored } = data;
   return [
     `# ${text.title}`, "", `${site.brand ? `${code(site.brand)}, ` : ""}${code(site.address)}`, "",
-    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), ...(readLater ? ["", text.readLater(day(readLater))] : []), "",
+    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), ...(readLater ? ["", text.readLater(day(readLater))] : []), ...(scored?.recounted ? ["", text.recounted(day(scored.recounted))] : []), "",
     ...text.howToRead.map((one) => `- ${one}`), `- ${text.platform[instructionOf(data)]}`,
   ];
 }
@@ -158,7 +158,7 @@ function access({ text, t, format, day, data }: Context) {
   ];
 }
 
-const competitors = ({ text, data }: Context) => [
+const competitors = ({ text, data }: Context) => !data.competitors ? [] : [
   `## 5. ${text.heading.competitors}`, "",
   ...(!data.competitors.length ? [text.competitors.none] : [text.competitors.help, "", ...data.competitors.map(({ name, host }) => `- ${code(name)}${host ? `: ${code(`https://${host}`)}` : ""}`)]),
 ];
@@ -224,4 +224,5 @@ export function sectionsOf(data: BriefData, words: Words): Record<BriefSection, 
   const context: Context = { ...words, data, text: words.locale.startsWith("pl") ? pl : en, day, facts: sorted(data.register) };
   return Object.fromEntries(BRIEF_SECTIONS.map((key) => [key, MAKE[key](context).join("\n").trim()])) as Record<BriefSection, string>;
 }
-export const briefOf = (data: BriefData, words: Words) => `${Object.values(sectionsOf(data, words)).join("\n\n")}\n`;
+/** A section without content is left out, and the others are numbered without a gap. */
+export const briefOf = (data: BriefData, words: Words) => `${Object.values(sectionsOf(data, words)).filter(Boolean).map((section, i) => section.replace(/^## \d+/, `## ${i}`)).join("\n\n")}\n`;

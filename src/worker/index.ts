@@ -3,6 +3,8 @@ import { PgBoss } from "pg-boss";
 import { planBing, planSubmissions } from "@/features/bing/server";
 import { dropOldHits, lookAfterLogs } from "@/features/bot-logs/server";
 import { hourlyGoogle } from "@/features/google/server";
+import { sortByRules } from "@/features/questions/server";
+import { recountOld } from "@/features/score-report/server";
 import { planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
@@ -15,7 +17,7 @@ import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
 import { checkEnvironment } from "@/platform/start";
 import { react } from "./reactions";
-import { RUNS } from "./runs";
+import { RUNS, SCORING } from "./runs";
 
 // Background work runs here, in the same image as the web app.
 checkEnvironment("worker");
@@ -73,6 +75,15 @@ await boss.work(BOT_LOGS, async () => withoutQueryValues(lookAfterLogs()));
 await boss.schedule(BOT_LOGS, "*/5 * * * *");
 // A new instance takes no log before it has them.
 await boss.send(BOT_LOGS);
+// Once after a start: questions are sorted by today's rules and results that older rules counted are counted again, from
+// what is stored alone.
+const RECOUNT = "recount";
+await boss.createQueue(RECOUNT);
+await boss.work(RECOUNT, async () => {
+  await withoutQueryValues(sortByRules());
+  await withoutQueryValues(recountOld(SCORING));
+});
+await boss.send(RECOUNT);
 console.log("worker ready");
 
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).

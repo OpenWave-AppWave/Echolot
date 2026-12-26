@@ -68,7 +68,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
 
   // A list of others changes every stored answer at once.
   await page.getByRole("link", { name: "Check the names" }).click();
-  await expect(page.getByTestId("names").getByRole("listitem").first()).toContainText("Serwis Kowalski");
+  await expect(page.getByTestId("names").getByRole("listitem").first()).toContainText(/Serwis(?:ie)? Kowalski/);
   await page.getByLabel("Full name of the other firm").fill("Serwis Kowalski");
   await page.getByRole("button", { name: "Add to the list" }).click();
   await expect(page.getByText("This is your own name or website. Only others belong on this list.")).toBeVisible();

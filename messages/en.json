@@ -50,6 +50,7 @@
       "read_suggestions": "Reading Google suggestions",
       "read_demand": "Checking what people search for",
       "read_questions": "Collecting questions from Google",
+      "sort_questions": "Sorting customers’ questions",
       "propose_set": "Putting the set of questions together",
       "prepare_answers": "Choosing places and models",
       "ask_chatgpt": "Asking ChatGPT",
@@ -1058,7 +1059,7 @@
     },
     "share_of_voice": {
       "name": "Share of recommendations",
-      "what": "Recommendations of your firm out of those of your firm and the saved competitors, in buying questions only. Without competitors in the profile there is nothing to compare with."
+      "what": "Recommendations of your firm out of those of your firm and its competitors, in buying questions only. A competitor is a firm chosen in the profile, or one recommended in answers to at least two of these questions."
     },
     "own_cited": {
       "name": "Your website as a source",
@@ -1588,7 +1589,7 @@
     },
     "unknown": "not known",
     "firms": "Competitors",
-    "firmsHelp": "Firms that Google shows for your services. Keep up to 5, none is fine too.",
+    "firmsHelp": "Firms that Google shows for your services. None is ticked for you. Tick those you compete with, up to 5; none is fine too.",
     "noFirms": "Google showed no other firms. Searches checked: {count}. Portals and directories are left out.",
     "firmsNotRead": "Competitors have not been checked yet. That needs the type of business, the country, the language and the services.",
     "reasons": {
@@ -1727,7 +1728,7 @@
     "collectAgain": "Collect questions again",
     "starting": "Starting to collect questions",
     "expect": "Usually up to 3 minutes. You can close this tab and come back later.",
-    "cost": "These are paid reads in DataForSEO and one question to the language model. The cost is in the settings of the tools.",
+    "cost": "These are paid readings in DataForSEO and questions to the language model. You will see the cost in the settings of the tools.",
     "noServices": "First add the services in the settings of the site. The questions are made from them.",
     "toSettings": "Open settings",
     "draft": "Version {version, number}: to approve",
@@ -1795,7 +1796,30 @@
       "rival_in_buying": "{code} has a competitor's name in it. The assistant would get it in the question, and the result would say nothing."
     },
     "bank": "Question bank: {count, number}",
-    "bankHelp": "All questions that were found or added. Those outside the set will help with the content of the website.",
+    "listHelp": {
+      "working": "Questions about the services, the place, the price, the choice and the risk. Those outside the set will help with the content of the website.",
+      "aside": "A customer of the firm would not ask these. No task comes from them. You can bring each one back.",
+      "unsorted": "The language model sorts them the next time the app collects questions or measures. It has to be connected in the settings of the tools. Until then no new task comes from them."
+    },
+    "lists": {
+      "label": "Which questions to show",
+      "working": "On the list",
+      "aside": "Set aside",
+      "unsorted": "Not sorted yet",
+      "none": "There are no questions here."
+    },
+    "asideInDraft": "Set aside: {why}. Remove it from this version, or bring it back in the bank below.",
+    "asideInApproved": "Set aside: {why}. This version still asks it, so that measurements compare.",
+    "scopes": {
+      "personal": "It holds a phone number or an e-mail",
+      "other_firm": "About another firm",
+      "salary": "About pay",
+      "off_topic": "Not about this offer"
+    },
+    "bringBack": "Bring back",
+    "bringBackOf": "Bring back: {question}",
+    "addToList": "Add to the list",
+    "addToListOf": "Add to the list: {question}",
     "bankEmpty": "The bank is empty",
     "bankEmptyHelp": "Questions from Google and those you paste below will appear here.",
     "bankMore": "Show more ({count, number})",
@@ -1947,8 +1971,7 @@
       "few": "Too little data: no buying question has three read answers yet",
       "none": "No data: there is nothing to count",
       "apart": "Does not apply",
-      "rank": "Too few answers to give a place. It takes {answers, number} answers, {cited, number} that cite the website and {platforms, number} assistants.",
-      "alone": "No data: no competitor is saved, so there is nobody to compare with"
+      "rank": "Too few answers to give a place. It takes {answers, number} answers, {cited, number} that cite the website and {platforms, number} assistants."
     },
     "table": "Questions and platforms",
     "tableHelp": "For questions about the firm we count answers that describe it, for the others those that name it. Open a result to see what was read.",
@@ -2224,7 +2247,21 @@
       "bing_panel": "URL Inspection in Bing Webmaster Tools."
     },
     "seen": "What was seen",
+    "stores": {
+      "positions": "Daily positions",
+      "search_console": "Search Console, impressions",
+      "inspection": "Search Console, URL inspection",
+      "ai_answers": "Google AI answer",
+      "bing": "Bing Webmaster Tools",
+      "copilot": "Copilot report",
+      "bots": "Server log, verified bot",
+      "sitemap": "Sitemap",
+      "sitemap_read": "Sitemap downloaded"
+    },
     "details": {
+      "contradicted": "Stored readings that show otherwise",
+      "tried": "Searched for",
+      "misread": "A reading was not whole",
       "status": "Response code",
       "bots": "Which bots",
       "rules": "Rules",
@@ -3081,6 +3118,8 @@
     "title": "The result",
     "name": "Score",
     "unit": "Of 100, measured {when}.",
+    "recounted": "We changed how results are counted and on {when} counted what was already stored again. Nothing was measured anew.",
+    "withdrawn": "These tasks rested on a wrong reading:",
     "comparedLater": "Comparing scores over time comes in a later version. The score compares the website only with itself.",
     "live": "It is counted when the measurement ends.",
     "notCounted": "The measurement of {when} ended without a score. The next measurement gives a new one.",
@@ -3267,6 +3306,14 @@
       "laterBy": "Reported by {who}, checked at the next measurement."
     },
     "gone": "The last measurement no longer sees this. There is nothing to do.",
+    "withdrawn": "This task rested on a wrong reading.",
+    "withdrawnWhy": {
+      "aside": "Its question is set aside: customers do not ask it.",
+      "contradicted": "Another reading from the same days shows the opposite.",
+      "incomplete": "What it rested on was empty or incomplete.",
+      "price": "A price was read wrong because of how it is written."
+    },
+    "whyThen": "What was read then. It no longer holds.",
     "dismissedWhy": "Reason: {reason}",
     "history": "What happened",
     "kind": {
@@ -3274,7 +3321,8 @@
       "done": "Marked as done",
       "dismissed": "Dismissed",
       "reopened": "Back in the queue",
-      "checked": "Checked"
+      "checked": "Checked",
+      "withdrawn": "Withdrawn"
     },
     "by": "{what}, {who}",
     "app": "the app",
@@ -3757,6 +3805,7 @@
     "season": "Searched only in some months: “{phrase}” in {months, number} of {of, number} months, with at most {most, number} searches in one. The median is 0."
   },
   "map": {
+    "aside": "Set aside",
     "title": "Map of questions",
     "held": "Held against the pages in the measurement of {when}.",
     "notHeld": "The questions were not held against the pages yet.",

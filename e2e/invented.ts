@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, signIn, sql } from "./fixtures";
+import { createMember, expect, signIn, sql, toast } from "./fixtures";
 
 // The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
 export const FAKE = "http://127.0.0.1:3009";
@@ -52,7 +52,7 @@ export function approved(host: string) {
   sql(`
     insert into site (id, host, display_url, brand, country, language, time_zone, city, location_code, services, confirmed_at) values ('${siteId}', '${host}', 'https://${host}', 'Serwis Kowalski', 'PL', 'pl', 'Europe/Warsaw', 'Kraków', 9000002, '{naprawa}', now());
     insert into question_set (id, site_id, version) values ('${setId}', '${siteId}', 1);
-    ${QUESTIONS.map(([basket, text], i) => `with t as (insert into topic (site_id, question, key, subject, source, source_text) values ('${siteId}', '${text}', 'k${i}', 'other', 'profile', 'x') returning id)
+    ${QUESTIONS.map(([basket, text], i) => `with t as (insert into topic (site_id, question, key, subject, source, source_text, scope) values ('${siteId}', '${text}', 'k${i}', 'other', 'profile', 'x', 'kept') returning id)
     insert into question (question_set_id, topic_id, position, text, basket, source, source_text) select '${setId}', id, ${i + 1}, '${text}', '${basket}', 'profile', 'x' from t;`).join("\n")}
     update question_set set approved_at = now(), approved_by = (select id from "user" limit 1) where id = '${setId}';`);
   return siteId;
@@ -73,4 +73,18 @@ export function firm(host: string) {
     insert into firm (site_id, name, host, reason) values ('${siteId}', 'Zieleń', 'zielen.example', 'seen'), ('${siteId}', 'Trzeci', 'trzeci.example', 'seen');
     insert into fact (site_id, type, subject, value, source, reference, source_date) values ('${siteId}', 'price', 'Projekt ogrodu', '1 500 zł brutto', 'owner', 'rozmowa', '2026-12-01');`);
   return siteId;
+}
+
+/** Audit zero of a site, started from its page by keyboard, up to its result. */
+export async function auditZero(page: Page, siteId: string) {
+  await page.goto(`/sites/${siteId}`);
+  await page.getByRole("button", { name: "Start audit zero" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("It is measured once.");
+  await dialog.getByRole("button", { name: "Start audit zero" }).press("Enter");
+  await expect(toast(page, "Audit zero has started")).toBeVisible();
+  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
+  await expect(page.getByRole("button", { name: "Start audit zero" })).toBeHidden();
+  await ended(siteId);
+  return sql(`select id from run where site_id = '${siteId}' and kind = 'point_zero'`);
 }

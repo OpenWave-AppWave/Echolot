@@ -3,7 +3,9 @@ import type { Check, JudgedRun, JudgedStage, OnOffer, StageVerdict } from "@/fea
 // How many of three points a stage has. The table below is the only place that says it, and no language model takes part.
 
 /** Raised with every change of what gives points, a word, a weight or a bottleneck: older results keep theirs. */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
+/** The first version that denies nothing on half a reading. What was counted before it is read again from what is stored. */
+export const READING_VERSION = 3;
 export const STAGES = [1, 2, 3, 4, 5] as const;
 export type Stage = (typeof STAGES)[number];
 export type Points = 0 | 1 | 2 | 3;

@@ -21,7 +21,7 @@ import { doNow } from "../queue";
 import type { BriefDeps } from "../brief/data";
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
-import { inOrder, type MapTopic } from "../question-map";
+import { inOrder, type MapTopic, onMap } from "../question-map";
 import { confirmedPanels, connectedSources, mapOf, type OpenTask, plannedTasks, pointZeroOf, readSources, scoredRun, type TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import { summaryOf } from "../summary";
@@ -29,7 +29,7 @@ import { DoneList } from "./done-list";
 import { gapText } from "./gap-text";
 import { codeName, type Format, foundName, placeName, type T, titleOf } from "./guide-text";
 import { PrintButton } from "./print-button";
-import { MARK, oursText } from "./question-map";
+import { MARK, oursText, websiteText } from "./question-map";
 import { missingOf, stepOf, stopOf, taskPath } from "./site-result";
 import { Summary } from "./summary";
 import { STATE } from "./task-page";
@@ -89,7 +89,7 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
         {zero.status === "partial" && <p className="max-w-2xl text-sm" data-testid="partial">{t("report.partial")}</p>}
       </header>
       {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
-      <Score scored={scored} day={day} language={language} t={t} format={format} />
+      <Score scored={scored} day={day} recounted={scored?.recounted ? format.dateTime(scored.recounted, { dateStyle: "long", timeZone: site.timeZone }) : null} language={language} t={t} format={format} />
       {before?.(zero.at)}
       {data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel>}
       <Questions siteId={siteId} map={map} topics={topics} t={t} />
@@ -115,12 +115,13 @@ function evidenceOf({ decided }: StagePoints, language: string | null, t: T, for
   return t("report.evidence", { label: t(`tasks.evidence.${one.state === "wrong" && one.rawId ? "confirmed" : "hypothesis"}`), what: [codeName(one.code, t), detail && `${detail.label}: ${value}`].filter(Boolean).join(", ") });
 }
 
-function Score({ scored, day, language, t, format }: { scored: Scored | null; day: string; language: string | null; t: T; format: Format }) {
+function Score({ scored, day, recounted, language, t, format }: { scored: Scored | null; day: string; recounted: string | null; language: string | null; t: T; format: Format }) {
   return (
     <Panel variant="plain" title={t("report.score")} data-testid="report-score">
       {!scored ? <p className="text-sm">{t("report.noScore")}</p> : (
         <div className="grid gap-6">
           <Figure size="lg" label={t("metrics.site_score.name")} value={scored.score === null ? null : format.number(scored.score)} note={scored.score === null ? t("score.noPoints", { stages: format.list(scored.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`))), when: day }) : t("score.unit", { when: day })} />
+          {recounted && <p className="max-w-2xl text-sm">{t("score.recounted", { when: recounted })}</p>}
           <StageProfile
             label={t("score.stages")}
             steps={scored.stages.map((one) => {
@@ -139,7 +140,7 @@ function Score({ scored, day, language, t, format }: { scored: Scored | null; da
 
 /** Each question of customers that this run held against the pages or put to the assistants. */
 function Questions({ siteId, map, topics, t }: { siteId: string; map: Awaited<ReturnType<typeof mapOf>>; topics: MapTopic[]; t: T }) {
-  const rows = !map ? [] : inOrder(topics.filter(({ id }) => map.answered.has(id) || map.asked.has(id)).map((topic) => ({ ...topic, state: map.answered.get(topic.id)?.state ?? null, asked: map.asked.get(topic.id) ?? null })));
+  const rows = !map ? [] : inOrder(onMap(topics, map.asked).filter(({ id }) => map.answered.has(id) || map.asked.has(id)).map((topic) => ({ ...topic, state: (!topic.aside && map.answered.get(topic.id)?.state) || null, asked: map.asked.get(topic.id) ?? null })));
   return (
     <Panel variant="plain" title={t("map.title")} description={t("report.mapHelp")} data-testid="report-map">
       {!rows.length ? <p className="text-sm">{t("report.noMap")}</p> : (
@@ -160,7 +161,7 @@ function Questions({ siteId, map, topics, t }: { siteId: string; map: Awaited<Re
               return (
                 <TableRow key={one.id}>
                   <TableHead scope="row" className="h-auto min-w-40 py-2 print:min-w-0 align-top font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]"><span lang={map!.about.language ?? undefined}>{one.question}</span></TableHead>
-                  <TableCell className="h-auto py-2 align-top whitespace-normal"><Badge variant={one.state ? MARK[one.state] : "neutral"}>{t(`audit.questions.${one.state ?? "unknown"}`)}</Badge></TableCell>
+                  <TableCell className="h-auto py-2 align-top whitespace-normal"><Badge variant={one.state ? MARK[one.state] : "neutral"}>{websiteText(one, t)}</Badge></TableCell>
                   <TableCell className="h-auto py-2 align-top whitespace-normal">{oursText(one, t)}</TableCell>
                   <TableCell className="h-auto min-w-40 py-2 align-top whitespace-normal [overflow-wrap:anywhere]">{!one.asked ? t("map.notMeasured") : !one.asked.answers.length ? t("audit.noData") : other ? `${other.host}: ${t("audit.of", { count: other.answers, all: one.asked.answers.length })}` : t("audit.nothing")}</TableCell>
                   <TableCell className="h-auto py-2 align-top">{task && task.state !== "dismissed" ? <Link href={taskPath(siteId, task.id)} className="inline-flex min-h-6 items-center underline underline-offset-4">{t(`tasks.state.${task.state}`)}<span className="sr-only">: {one.question}</span></Link> : t("audit.nothing")}</TableCell>

@@ -1,3 +1,4 @@
+import { onePrice } from "@/lib/terms";
 import { loose, numbersIn, wordsOf } from "@/lib/text";
 import type { PriceOwner, Recommended, StatementType, Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { mentions } from "./detect";
@@ -50,7 +51,9 @@ export function checked(read: ReadByModel, text: string, register: RegisterRow[]
     // Every number of a price has to be ours. Elsewhere an answer adds numbers of its own, such as a postcode beside a street
     // or a second time beside the first: only when none is ours, and we have one, does it say something else.
     const isOther = type === "price" ? !numbers.every((one) => known.has(one)) : numbers.length > 0 && known.size > 0 && !numbers.some((one) => known.has(one));
-    return [{ ...about, factId: row.id, verdict: proposed === "correct" && isOther ? "stale" : proposed, unchecked: null }];
+    // One price in two spellings is one price, whatever the model made of it.
+    const isEqual = type === "price" && onePrice(value, row.value, quote);
+    return [{ ...about, factId: row.id, verdict: proposed === "correct" && isOther ? "stale" : proposed === "stale" && isEqual ? "correct" : proposed, unchecked: null }];
   });
   const { treatment, quote } = read.our_firm;
   // Without words of the answer that show it, what stays is what is certain: some statement about the firm, or nothing.

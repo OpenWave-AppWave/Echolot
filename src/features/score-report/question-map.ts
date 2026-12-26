@@ -16,13 +16,17 @@ export type Asked = {
   /** Other websites, by the answers that cite them. */
   instead: { host: string; answers: number }[];
 };
-export type MapTopic = { id: string; question: string; subject: Subject; demand: Demand | null };
+/** `aside`: set aside since, or before: no result of the website is shown for it. */
+export type MapTopic = { id: string; question: string; subject: Subject; demand: Demand | null; aside?: boolean };
 export type MapRow = MapTopic & {
   /** Null: this question was not held against the pages. */
   state: TopicState | null;
   /** Null: the question is not in the set that was measured. */
   asked: Asked | null;
 };
+
+/** A question set aside stays only where the assistants were asked it, so that the count of asked questions stays true. */
+export const onMap = <T extends MapTopic>(topics: T[], asked: ReadonlyMap<string, unknown>) => topics.filter(({ id, aside }) => !aside || asked.has(id));
 
 export function askedOf(basket: Basket, answers: AnswerNow[], own: Report["us"]["own"]): Asked {
   const here = answers.filter(({ basis, outcome }) => basis !== "memory" && outcome.standing !== "refused");
@@ -46,7 +50,7 @@ export const inOrder = <Row extends MapRow>(rows: Row[]) => {
 
 /** Per subject: how many questions the website answers, of those that were held against it. One without any is left out. */
 export function answeredBySubject(rows: MapRow[]) {
-  return [...Map.groupBy(rows, ({ subject }) => subject)].flatMap(([subject, all]) => {
+  return [...Map.groupBy(rows.filter(({ aside }) => !aside), ({ subject }) => subject)].flatMap(([subject, all]) => {
     const checked = all.filter(({ state }) => state);
     return checked.length ? [{ subject, hits: checked.filter(({ state }) => state === "yes").length, of: checked.length, open: all.length - checked.length }] : [];
   });

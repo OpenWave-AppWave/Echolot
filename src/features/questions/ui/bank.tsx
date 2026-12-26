@@ -5,30 +5,55 @@ import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { Panel } from "@/components/panel";
+import { SegmentedControl } from "@/components/segmented-control";
 import { Textarea } from "@/components/textarea";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { settle } from "@/lib/settle";
-import { type Demand, type QuestionSource, type Subject, SUBJECTS } from "@/platform/db/question-kinds";
+import { type Demand, type QuestionSource, type SET_ASIDE_SCOPES, type Subject, SUBJECTS } from "@/platform/db/question-kinds";
 import { pasteAction, subjectAction } from "../actions/questions";
+import { Keep } from "./buttons";
 import { SourceLine } from "./source-line";
 
 export type BankTopic = { id: string; question: string; subject: Subject; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
+/** One that is not on the working list, with why it was set aside. Null: nothing has sorted it yet. */
+export type OutTopic = BankTopic & { scope: (typeof SET_ASIDE_SCOPES)[number] | null };
+const LISTS = ["working", "aside", "unsorted"] as const;
 const AT_ONCE = 20;
 
-/** Every question the app knows. Without `onUse` there is no draft to add one to. */
-export function Bank({ siteId, topics, used, onUse }: { siteId: string; topics: BankTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void }) {
+/** The working list of questions, and on demand those that are not on it. Without `onUse` there is no draft to add one to. */
+export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; topics: BankTopic[]; out: OutTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void }) {
   const t = useTranslations("questions");
   const [shown, setShown] = useState(AT_ONCE);
+  const [chosen, choose] = useState<(typeof LISTS)[number]>("working");
+  const list = out.length ? chosen : "working";
+  const others = { aside: out.filter(({ scope }) => scope), unsorted: out.filter(({ scope }) => !scope) };
+  const listed = list === "working" ? topics : others[list];
   useEffect(() => {
     // The button moves away or is gone: the keyboard goes on from the first question it brought.
     if (shown > AT_ONCE) document.getElementById(`bank-${shown - AT_ONCE}`)?.focus();
   }, [shown]);
   return (
     <>
-      <Panel variant="plain" title={t("bank", { count: topics.length })} description={t("bankHelp")}>
-        {topics.length === 0 ? (
+      <Panel variant="plain" title={t("bank", { count: topics.length })} description={t(`listHelp.${list}`)}>
+        {out.length > 0 && (
+          <div className="pb-2">
+            <SegmentedControl
+              label={t("lists.label")}
+              value={list}
+              // Not the control's own `count`: its muted figure has too little contrast from two digits on.
+              items={LISTS.map((value) => ({ value, label: t("basketTotal", { name: t(`lists.${value}`), count: value === "working" ? topics.length : others[value].length }) }))}
+              onValueChange={(value) => {
+                choose(value as (typeof LISTS)[number]);
+                setShown(AT_ONCE);
+              }}
+            />
+          </div>
+        )}
+        {list !== "working" ? (
+          <Out siteId={siteId} topics={others[list].slice(0, shown)} />
+        ) : topics.length === 0 ? (
           <EmptyState compact headingLevel={3} title={t("bankEmpty")} description={t("bankEmptyHelp")} />
         ) : (
           <ul className="grid" data-testid="bank">
@@ -54,16 +79,37 @@ export function Bank({ siteId, topics, used, onUse }: { siteId: string; topics: 
             ))}
           </ul>
         )}
-        {topics.length > shown && (
+        {listed.length > shown && (
           <div className="pt-4">
             <Button type="button" size="sm" variant="secondary" onClick={() => setShown(shown + AT_ONCE)}>
-              {t("bankMore", { count: topics.length - shown })}
+              {t("bankMore", { count: listed.length - shown })}
             </Button>
           </div>
         )}
       </Panel>
       <Paste siteId={siteId} />
     </>
+  );
+}
+
+function Out({ siteId, topics }: { siteId: string; topics: OutTopic[] }) {
+  const t = useTranslations("questions");
+  if (!topics.length) return <p className="py-3 text-sm text-text-secondary">{t("lists.none")}</p>;
+  return (
+    <ul className="grid" data-testid="bank-out">
+      {topics.map((one, i) => (
+        <li key={one.id} id={`bank-${i}`} tabIndex={-1} className="grid gap-3 border-b border-border py-3 focus-visible:outline-offset-2 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
+          <div className="grid min-w-0 gap-1">
+            <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.question}</p>
+            <SourceLine {...one} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {one.scope && <span className="text-sm text-text-secondary">{t(`scopes.${one.scope}`)}</span>}
+            <Keep siteId={siteId} topicId={one.id} label={t(one.scope ? "bringBack" : "addToList")} name={t(one.scope ? "bringBackOf" : "addToListOf", { question: one.question })} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

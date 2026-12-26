@@ -4,6 +4,7 @@ import { page, SITE_KINDS, siteProbe, siteSource, site } from "@/platform/db/sch
 import { type Bot, BOTS, type Got, type Material } from "./checks";
 import type { ProbeFacts } from "./probe";
 import type { Rendered } from "./rendering";
+import { seenBy } from "./sightings";
 
 type Row = typeof siteProbe.$inferSelect;
 export type Proof = { tool: string; measuredAt: Date; parameters: Record<string, unknown> };
@@ -45,6 +46,7 @@ export async function materialOf(siteId: string, runId: string) {
   const list = (map?.facts as { about?: Omit<NonNullable<Material["sitemap"]>, "got"> } | undefined)?.about ?? { total: 0, listed: [], noise: [], noisy: 0, inner: [], hreflang: false, partly: false };
   const routes = read.map(({ address, kind }) => ({ address, url: new URL(address, about.displayUrl).href, kind, got: got("page", address), facts: pageOf(find("page", address)), plain: rendered("plain", address), js: rendered("js", address), renderedRawId: find("plain", address)?.rawResponseId ?? null, asGptBot: as("GPTBot", address), asBingbot: as("bingbot", address) }));
   const material: Material = {
+    seen: await seenBy(siteId, runId),
     host: about.host,
     platform: about.platform,
     logsConnected: logs?.state === "connected",

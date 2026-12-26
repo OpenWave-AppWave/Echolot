@@ -7,7 +7,7 @@ import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
 import { askedOf } from "./question-map";
 import { doNow, type QueueTask } from "./queue";
-import { type Stage, type StagePoints, STAGES, stagesOf } from "./rubric";
+import { READING_VERSION, type Stage, type StagePoints, STAGES, stagesOf } from "./rubric";
 
 // What the screens show, from what is stored. Nothing here changes anything.
 
@@ -48,7 +48,20 @@ export async function scoredRun(siteId: string, runId?: string) {
   const [last] = await db.select({ row: runScore, at: run.createdAt, kind: run.kind }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(and(eq(runScore.siteId, siteId), runId ? eq(runScore.runId, runId) : undefined)).orderBy(desc(run.createdAt), desc(runScore.version)).limit(1);
   if (!last) return null;
   const { businessType = null, citedOn = 0, notChecked = [], bing = false } = last.row.inputs as { businessType?: BusinessType | null; citedOn?: number; notChecked?: string[]; bing?: boolean };
-  return { runId: last.row.runId, kind: last.kind, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[], businessType, citedOn, notChecked, bing };
+  return { runId: last.row.runId, kind: last.kind, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[], businessType, citedOn, notChecked, bing, recounted: await recountedAt(last.row.runId) };
+}
+
+/** When a result that older rules counted was first counted by today's; null when it never was. */
+async function recountedAt(runId: string) {
+  const versions = await db.select({ rulesVersion: runScore.rulesVersion, at: runScore.at }).from(runScore).where(eq(runScore.runId, runId)).orderBy(asc(runScore.version));
+  return (versions[0] && versions[0].rulesVersion < READING_VERSION && versions.find(({ rulesVersion }) => rulesVersion >= READING_VERSION)?.at) || null;
+}
+
+/** The tasks of this run that are out of the queue because they rested on a wrong reading. */
+async function withdrawnOf(siteId: string, runId: string) {
+  // One that came back and left again for another reason has another moment.
+  const rows = await db.select({ task }).from(taskDecision).innerJoin(task, eq(task.id, taskDecision.taskId)).where(and(eq(task.siteId, siteId), eq(task.lastRunId, runId), eq(taskDecision.kind, "withdrawn"), eq(taskDecision.at, task.goneAt))).orderBy(desc(task.impact), asc(task.createdAt));
+  return rows.map((one) => one.task);
 }
 
 /**
@@ -67,6 +80,7 @@ export async function resultOf(siteId: string) {
   ]);
   return {
     timeZone: about?.timeZone,
+    withdrawn: scored ? await withdrawnOf(siteId, scored.runId) : [],
     live: stages,
     /** The newest measurement that ended, when its score is not there yet. */
     uncounted: ended && ended.id !== scored?.runId ? ended.at : null,

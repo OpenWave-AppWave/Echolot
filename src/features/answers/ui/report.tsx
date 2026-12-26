@@ -39,7 +39,7 @@ export async function ReportAnswers({ data: { figures, measured, report: { chose
           <>
             {chosen.valid > chosen.read - chosen.failed && <p className="max-w-2xl text-sm">{t("report.partlyRead", { done: chosen.read - chosen.failed, total: chosen.valid })}</p>}
             <ul className="grid">
-              {ORDER.map((name) => figures.find((one) => one.name === name)!).map(({ name, searched, memory }) => (
+              {ORDER.flatMap((name) => figures.find((one) => one.name === name) ?? []).map(({ name, searched, memory }) => (
                 <li key={name} className="grid gap-x-6 gap-y-2 break-inside-avoid border-b border-border py-3 @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
                   <div className="grid content-start">
                     <h3 className="text-sm font-medium">{t(`metrics.${name}.name`)}</h3>

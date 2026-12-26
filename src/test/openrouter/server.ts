@@ -127,12 +127,19 @@ function findAnswers(input: string) {
   };
 }
 
+/** No customer of a firm asks about the weather or a recipe; the rest is about its service. */
+function sortQuestions(input: string) {
+  const { questions } = inputIn<{ questions: { number: number; question: string }[] }>(input);
+  return { questions: questions.map(({ number, question }) => ({ number, scope: /pogod|przepis/i.test(question) ? "off_topic" : "service" })) };
+}
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   if (name === "word_questions") return wordQuestions(messages[1].content);
   if (name === "read_answer") return readAnswer(messages[1].content);
   if (name === "propose_card") return proposeCard(messages[1].content);
   if (name === "find_answers") return findAnswers(messages[1].content);
+  if (name === "sort_questions") return sortQuestions(messages[1].content);
   if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(messages[1].content)?.[1] === "poradnik" ? "guide" : null };
   return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
 }

@@ -106,6 +106,8 @@ it("[W8c] a later run changes neither the score nor the question map of point ze
   const before = await report();
   await store(trial, 90);
   expect((await scoredRun(id))!.score).toBe(90);
+  // Never counted by older rules, so nothing says it was counted again.
+  expect((await scoredRun(id))!.recounted).toBeNull();
   expect((await mapOf(id))!.answered.get(topicId)!.missing).toBe("90");
   expect(await report()).toEqual(before);
   expect(before).toMatchObject([{ score: 40, kind: "point_zero" }, { held: { id: zero }, measured: { id: zero } }]);

@@ -18,6 +18,17 @@ const ABOUT: About = {
 const read = (body: string, { head = "<title>Naprawa ekspresów w Krakowie</title>", description = null as string | null, about = ABOUT } = {}) => readingOf(`<!doctype html><html lang="pl"><head>${head}</head><body>${body}</body></html>`, about, { description, h1: 1 });
 
 describe("readingOf", () => {
+  it("knows a price of the register and of the data in another spelling", () => {
+    const about: About = { ...ABOUT, register: [{ id: "price", type: "price", subject: "Naprawa ekspresów", value: "2 000-15 000 zł", isKnown: true }] };
+    const data = { "@type": "Service", name: "Naprawa ekspresów", offers: { "@type": "AggregateOffer", lowPrice: 2000, highPrice: 15000, priceCurrency: "PLN" } };
+    for (const price of ["2–15 tys. zł", "od 2 tys. do 15 tys. zł", "od 2 do 15 tysięcy złotych"]) {
+      const found = read(`<h1>Naprawa ekspresów</h1><p>Naprawa ekspresów kosztuje ${price}.</p>`, { about, head: `<title>Naprawa ekspresów</title><script type="application/ld+json">${JSON.stringify(data)}</script>` });
+      expect(found.facts, price).toEqual({ here: ["price"], missing: { count: 0, examples: [] } });
+      expect(found.elements.find(({ key }) => key === "price")!.state).toBe("present");
+      expect(found.offers.map(({ state }) => state)).toEqual(["agree"]);
+      expect(found.unregistered.count).toBe(0);
+    }
+  });
   it("[F1.4] tells which facts of the register stand on the page and which of its service do not", () => {
     expect(read("<h1>Naprawa ekspresów</h1><p>Naprawa kosztuje od 200 zł.</p>").facts).toEqual({ here: ["price"], missing: { count: 1, examples: [{ id: "time", type: "time", value: "2 dni robocze" }] } });
   });

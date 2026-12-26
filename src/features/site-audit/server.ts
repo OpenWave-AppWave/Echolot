@@ -4,6 +4,7 @@ import { type Joined, readingContent } from "./content/steps";
 
 export { judgeOutside } from "./outside/judge";
 export { outsideSteps } from "./outside/steps";
+export { isReadOld, readAgain } from "./read-again";
 export { auditSteps, LOOK } from "./steps";
 /** Stages 4 and 5: what stands on the pages. `after`: the steps that ask and read the answers. */
 export const contentSteps = (after: string[], joined: Joined) => [...readingContent(after, joined), ...measuringSteps, judgeContent];
@@ -14,3 +15,5 @@ export type { OnOffer } from "./content/checks";
 export { judgedOf, judgedRun, type JudgedRun, type JudgedStage } from "./judged";
 export { type Look, type Recheck, recheck } from "./recheck";
 export { gateOfRun, type RunGate } from "./gate-now";
+export { inBingSince } from "./contradiction";
+export { seenBy } from "./sightings";

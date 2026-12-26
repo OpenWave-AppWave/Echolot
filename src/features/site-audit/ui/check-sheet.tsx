@@ -39,7 +39,7 @@ export function CheckSheet({ check, proof, missing, settledBy, link, timeZone, l
         </Part>
       )}
       {state === "maybe" && <Part title={t("settledTitle")}><p className="text-sm">{settledBy}</p></Part>}
-      {state !== "unknown" && state !== "access" && (
+      {(state !== "unknown" || !!details.contradicted) && state !== "access" && (
         <Part title={t("evidence")}>
           {proof ? (
             <Facts

@@ -107,6 +107,10 @@ describe("[T.1] the bank", () => {
     expect(["600/700/800", "600 - 700 - 800", "+48 (12) 345-67-89", "a@b.pl"].map(isPersonal)).toEqual([true, true, true, true]);
     expect(["lata 2019 - 2020", "od 1000 do 2000 zł", "model 12345678"].map(isPersonal)).toEqual([false, false, false]);
   });
+  it("takes no range of amounts for a phone number, and still sees the number beside it", () => {
+    for (const text of ["Strona za 2 000-15 000 zł?", "2 000 - 15 000\u00a0zł", "2000-15000 PLN", "300 000-500 000 złotych", "€2 000-15 000"]) expect(isPersonal(text), text).toBe(false);
+    for (const text of ["Mam 2 000-15 000 zł, tel. 600 700 800", "2 000-15 000 zł 600 700 800", "600 700 800 zł", "600-700-800 PLN", "PLN 600 700 800", "+48 600 700-800 zł", "22 123-45-67 zł"]) expect(isPersonal(text), text).toBe(true);
+  });
   it("takes one question a line and refuses what says who asked", () => {
     expect(pastedQuestions("1. Czy dojeżdżacie do Wieliczki?\n\n- czy dojeżdżacie do Wieliczki\nPiszcie na jan@example.com\nTel. 600 700 800, ile to kosztuje?\n12\nCzy naprawiacie modele z 2019 roku?")).toEqual({
       questions: ["czy dojeżdżacie do Wieliczki", "Czy naprawiacie modele z 2019 roku?"],

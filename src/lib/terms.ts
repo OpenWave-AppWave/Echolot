@@ -1,4 +1,4 @@
-import { evened, numbersIn } from "./text";
+import { evened, inFull, numbersIn } from "./text";
 
 // What a price, a time and opening hours say, in a form that can be compared. Anything not understood is null, never a guess.
 
@@ -35,13 +35,20 @@ const taxIn = (text: string): Price["tax"] => {
   const [net, gross] = [/\bnett?o\b|\bnet\b|\+ ?vat|excl/i.test(text), /\bbrutto\b|\bgross\b|z vat|incl/i.test(text)];
   return net === gross ? null : net ? "net" : "gross";
 };
+/** One price in two spellings. A currency only one of them names makes no difference; that they are net or for an hour does. */
+export const isSamePrice = (a: Price, b: Price) => a.amounts.join() === b.amounts.join() && a.low === b.low && a.high === b.high && (a.currency === b.currency || !a.currency || !b.currency) && a.tax === b.tax && a.per === b.per;
+/** Whether two written prices are one. `quote`: the sentence the first one was copied from. */
+export function onePrice(a: string, b: string, quote = a) {
+  const [one, other] = [priceIn(a, quote), priceIn(b)];
+  return !!one && !!other && isSamePrice(one, other);
+}
 /** What the value itself says wins; the rest of its sentence speaks only where the value is silent. */
 export function priceIn(value: string, quote = value): Price | null {
   const whole = evened(quote);
   const at = whole.toLowerCase().indexOf(evened(value).toLowerCase());
   // "from" may have stayed outside the value that was copied.
   const before = /(?:^|\s)((?:od|from|ab|do|up to|ponad|powyżej|over|około|ok\.|about) ?)$/i.exec(whole.slice(Math.max(0, at - 12), Math.max(0, at)))?.[1] ?? "";
-  const own = before + evened(value);
+  const own = inFull(before + evened(value));
   if (VAGUE.test(own) || /\d\s?(?:tys|k|mln|thousand|million)(?!\p{L})/iu.test(own) || (/netto|\bnet\b/i.test(own) && /brutto|\bgross\b/i.test(own))) return null;
   // Figures that are no amounts: "/ m2", "/ 2 osoby", "23% VAT", "60 min".
   const amounts = numbersIn(own.replace(new RegExp(`m2|\\d+(?:[.,]\\d+)?\\s?(?:min|h|godz)\\p{L}*|\\d+(?:[.,]\\d+)?\\s?%|(?:/|(?<!\\p{L})(?:za|per|for))\\s?\\d+\\s?(?!${CURRENCY})\\p{L}+`, "giu"), " "));

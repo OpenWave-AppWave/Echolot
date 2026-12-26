@@ -9,6 +9,14 @@ export type Subject = (typeof SUBJECTS)[number];
 /** Where a question comes from. `profile`: made of what the team confirmed about the firm. `customer`: a customer asked it. `team`: typed in by the team. */
 export const QUESTION_SOURCES = ["phrase", "people_also_ask", "autocomplete", "profile", "customer", "team"] as const;
 export type QuestionSource = (typeof QUESTION_SOURCES)[number];
+/** Whether a question is one of the firm's customers: these are worked on, the others are set aside and only shown. */
+export const WORKING_SCOPES = ["service", "place", "price", "choice", "risk", "kept"] as const;
+export const SET_ASIDE_SCOPES = ["personal", "other_firm", "salary", "off_topic"] as const;
+export const SCOPES = [...WORKING_SCOPES, ...SET_ASIDE_SCOPES] as const;
+export type Scope = (typeof SCOPES)[number];
+export const isSetAside = (scope: Scope | null) => (SET_ASIDE_SCOPES as readonly (Scope | null)[]).includes(scope);
+/** Null, not sorted yet, is neither: new work is started by working questions alone. */
+export const isWorking = (scope: Scope | null) => (WORKING_SCOPES as readonly (Scope | null)[]).includes(scope);
 /** Whether the provider gave how often assistants are asked about a phrase. `not_supported`: it has no data for the country and language. */
 export const AI_VOLUME_STATES = ["not_read", "known", "no_data", "not_supported"] as const;
 /** Who worded the proposed questions: the model, or code when no model is connected. */
