@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
@@ -11,7 +11,7 @@ import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { PROMPT_VERSION, readingQuestion } from "./prompt";
 import { knownType, typeQuestion } from "./sources";
-import { isSame, lastMeasuring, type Version } from "./versions";
+import { lastMeasuring, type Version } from "./versions";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
@@ -55,15 +55,10 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   atOnce: 4,
   apart: true,
   async units(context) {
-    const { siteId, runId } = context;
-    const [measured, version] = await Promise.all([measuredBy(context), versionOf(runId)]);
-    const [answers, rows] = await Promise.all([
-      db.select({ id: answer.id, runId: answer.runId, at: run.createdAt }).from(answer).innerJoin(run, eq(run.id, answer.runId)).where(and(eq(answer.siteId, siteId), eq(answer.state, "valid"), inArray(run.kind, [...MEASUREMENTS]))).orderBy(asc(answer.answeredAt), asc(answer.id)),
-      db.select({ answerId: answerReading.answerId, runId: answerReading.runId, model: answerReading.model, promptVersion: answerReading.promptVersion, problem: answerReading.problem }).from(answerReading).where(eq(answerReading.siteId, siteId)),
-    ]);
-    const of = Map.groupBy(rows, ({ answerId }) => answerId);
-    // Older answers are read when this model or prompt has not read them; what this run read stays its work.
-    const wanted = answers.filter(({ id, runId: from, at }) => from === measured.id || (at < measured.createdAt && ((of.get(id) ?? []).some((one) => one.runId === runId) || !(of.get(id) ?? []).some((one) => !one.problem && isSame(one, version)))));
+    const measured = await measuredBy(context);
+    // Older answers are never taken in by themselves, whatever model or prompt read them. What this run read stays its work.
+    const read = db.select({ id: answerReading.answerId }).from(answerReading).where(eq(answerReading.runId, context.runId));
+    const wanted = await db.select({ id: answer.id }).from(answer).where(and(eq(answer.siteId, context.siteId), eq(answer.state, "valid"), or(eq(answer.runId, measured.id), inArray(answer.id, read)))).orderBy(asc(answer.answeredAt), asc(answer.id));
     if (!wanted.length) throw new StepError("skip", "no_answers");
     return wanted.map(({ id }) => id);
   },

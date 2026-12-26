@@ -4,7 +4,6 @@ import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
 
 /** A model and a prompt: two readings are compared only when both are the same. */
 export type Version = { model: string; promptVersion: number };
-export const isSame = (a: Version, b: Version) => a.model === b.model && a.promptVersion === b.promptVersion;
 
 export async function lastMeasuring(siteId: string, before?: Date) {
   const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);

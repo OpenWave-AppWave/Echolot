@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PRICE_OWNERS, STATEMENT_TYPES, TREATMENTS, VERDICTS } from "@/platform/db/answer-kinds";
 import type { Question } from "@/platform/providers/openrouter";
 
-/** A part of the measurement: a change of the instructions or the shape needs a new number, and every stored answer is read again. */
+/** A part of the measurement: a change of the instructions or the shape needs a new number. Answers read under an older one keep their reading. */
 export const PROMPT_VERSION = 1;
 
 const READ = z.object({
