@@ -28,7 +28,7 @@ function useDecide({ siteId, taskId, seen }: Task) {
   };
 }
 
-export function DecideButton({ what, variant = "secondary", ...task }: Task & { what: "accepted" | "done" | "reopened"; variant?: "default" | "secondary" }) {
+export function DecideButton({ what, variant = "secondary", ...task }: Task & { what: "accepted" | "done" | "reopened"; variant?: "default" | "secondary" | "ghost" }) {
   const t = useTranslations("tasks.actions");
   const toast = useToast();
   const decide = useDecide(task);
@@ -40,8 +40,8 @@ export function DecideButton({ what, variant = "secondary", ...task }: Task & { 
   return <Button variant={variant} pending={pending} onClick={press}>{t(({ accepted: "accept", done: "done", reopened: "reopen" } as const)[what])}</Button>;
 }
 
-/** The app reads the website again. It may take a minute; what it saw is stored and stands on the page above the button. */
-export function CheckButton({ siteId, taskId, seen }: Task) {
+/** The app reads the website again. It may take a minute; what it saw is stored and stands on the page under the button. */
+export function CheckButton({ siteId, taskId, seen, variant = "default" }: Task & { variant?: "default" | "secondary" }) {
   const t = useTranslations();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -50,15 +50,16 @@ export function CheckButton({ siteId, taskId, seen }: Task) {
     if (!result.ok) toast({ variant: "error", title: t(`errors.${result.error}`) });
     else if (result.checked.isDone) document.getElementById(TASK_STATE_ID)?.focus();
   });
-  return <Button pending={pending} pendingLabel={t("tasks.checked.checking")} onClick={press}>{t("tasks.checked.button")}</Button>;
+  return <Button variant={variant} pending={pending} pendingLabel={t("tasks.checked.checking")} onClick={press}>{t("tasks.checked.button")}</Button>;
 }
 
-export function DismissTask(task: Task) {
+/** `label`: a button that already says why, which is then written in as the reason. */
+export function DismissTask({ label, ...task }: Task & { label?: string }) {
   const t = useTranslations();
   const decide = useDecide(task);
   const [open, setOpen] = useState(false);
   const isStored = useRef(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(label ?? "");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const change = (next: boolean) => {
@@ -69,7 +70,7 @@ export function DismissTask(task: Task) {
   return (
     <AlertDialog open={open} onOpenChange={change}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost">{t("tasks.actions.dismiss")}</Button>
+        <Button variant={label ? "secondary" : "ghost"} className={label && "h-auto min-h-8 max-w-full py-1 text-left whitespace-normal"}>{label ?? t("tasks.actions.dismiss")}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent
         // The dialog would start at Cancel; here there is something to write first.
@@ -117,15 +118,15 @@ export function DismissTask(task: Task) {
   );
 }
 
-export function CopyTask({ text }: { text: string }) {
+export function CopyTask({ text, label, variant = "secondary" }: { text: string; label: string; variant?: "default" | "secondary" }) {
   const t = useTranslations();
   const toast = useToast();
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       onClick={() => navigator.clipboard.writeText(text).then(() => toast({ title: t("common.copied") }), () => toast({ variant: "error", title: t("common.copyFailed") }))}
     >
-      {t("tasks.actions.copy")}
+      {label}
     </Button>
   );
 }

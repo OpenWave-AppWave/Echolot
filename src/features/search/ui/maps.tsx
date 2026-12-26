@@ -12,7 +12,7 @@ import { aboveOnMap } from "../results";
 import { type Followed, hasNoListing, type Positions, positionsOf } from "../view";
 import { beside, Course, LeftFirstTen, MapsHeadline, referenceText } from "./headline";
 import { PhraseDays } from "./phrase-sheet";
-import { Change, gapText, lastText, spanText, valueText } from "./phrase-table";
+import { Change, gapText, lastText, spanText, TableAbout, UnderPlace, valueText } from "./phrase-table";
 import { type Words, words } from "./words";
 
 const link = "inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]";
@@ -34,6 +34,7 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
         <Course now={now} surface="maps" words={w} />
         <div className="grid grid-cols-1 min-w-0 gap-3">
           <p className="text-sm" data-testid="maps-read">{read} <FigureLink metric="maps_read" href={`${here}?figure=maps_read`} /></p>
+          <TableAbout phrases={phrases} words={w} />
           <Table aria-label={t("positions.maps.title")}>
             <TableHeader>
               <TableRow>
@@ -50,14 +51,7 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
                   </TableHead>
                   <TableCell className="py-2 align-top whitespace-normal">
                     {valueOrNot(one, w)}
-                    <span className="grid justify-items-start gap-0.5 text-xs text-muted-foreground">
-                      {one.span && <span>{spanText(one, w)}</span>}
-                      <Change phrase={one} words={w} />
-                      {one.baseline && <span>{w.baseline(one.baseline)}</span>}
-                      {one.last && <span>{lastText(one, w)}</span>}
-                      {one.gap && <span>{gapText(one, w)}</span>}
-                      {shortNote(one, now.today, w) && <span>{shortNote(one, now.today, w)}</span>}
-                    </span>
+                    <UnderPlace phrase={one} phrases={phrases} words={w} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -129,7 +123,7 @@ async function MapsSheet({ today, phrase: one, back, words: w }: { today: string
     <AddressSheet key={one.id} id={`maps-${one.id}`} list="maps-list" name={one.text} title={one.text} about={[t("positions.maps.title"), one.city, t("positions.phone")].join(" · ")} back={back}>
       <Facts
         items={[
-          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueOrNot(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
+          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueOrNot(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground">{lastText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
           { key: "baseline", label: t("figure.reference"), value: one.baseline ? baseline(one.baseline) : t("positions.reference.none"), wide: true },
           { key: "listing", label: t("positions.maps.listing"), value: one.last?.url ? onMap(one.last.url, found?.ours ?? t("positions.maps.open")) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
         ]}

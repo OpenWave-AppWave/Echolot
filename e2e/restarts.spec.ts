@@ -69,8 +69,11 @@ test("[U.2] after an upgrade a result is counted again for free, and a task that
     await page.getByTestId("tasks-list").getByRole("link", { name: "Get the website into Google" }).press("Enter");
     const task = page.getByTestId("task");
     await expect(task).toContainText("This task rested on a wrong reading. Another reading from the same days shows the opposite.");
+    await task.getByText(/^What happened \(\d+\)$/).click();
     await expect(task.getByText("Withdrawn, the app")).toBeVisible();
-    await expect(task.getByRole("heading", { name: "What", exact: true })).toHaveCount(0);
+    // There is nothing to carry out: nobody is asked who will do it, and nothing is to be marked as done.
+    await expect(task.getByRole("heading", { name: "Who will make the change?" })).toHaveCount(0);
+    await expect(task.getByRole("button", { name: /^(I did it|Done, check it)$/ })).toHaveCount(0);
     expect(await wcagViolations(page)).toEqual([]);
 
     // The check itself shows both readings.

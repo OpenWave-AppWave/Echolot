@@ -3,6 +3,7 @@ export { openDisagreements } from "./recognition/facts";
 export { connectionsLeft, siteMenu, siteNames } from "./menu";
 export { BackgroundStrip } from "./ui/background-strip";
 export { AddSite } from "./ui/add-site";
+export { FactChoice } from "./ui/fact-choice";
 export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";
 export { ProfileStep, SetUp } from "./ui/set-up";

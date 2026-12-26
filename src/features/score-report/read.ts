@@ -117,15 +117,16 @@ export async function closedTasks(siteId: string) {
     .sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0));
 }
 
-/** One task with all that happened to it and the facts a person confirmed; null when the site has no such task. */
+/** One task with all that happened to it, the facts a person confirmed and the Search Console property; null when the site has no such task. */
 export async function taskOf(siteId: string, taskId: string) {
   const [found] = await db.select({ task, site: { host: site.host, basePath: site.basePath, platform: site.platform, language: site.language, timeZone: site.timeZone } }).from(task).innerJoin(site, eq(site.id, task.siteId)).where(and(eq(task.id, taskId), eq(task.siteId, siteId)));
   if (!found) return null;
-  const [decisions, facts] = await Promise.all([
+  const [decisions, facts, [search]] = await Promise.all([
     decisionsOf([taskId]),
-    db.select({ type: fact.type, subject: fact.subject, value: fact.value }).from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until), isNotNull(fact.confirmedAt))),
+    db.select({ id: fact.id, type: fact.type, subject: fact.subject, value: fact.value, page: page.address }).from(fact).leftJoin(page, eq(page.id, fact.pageId)).where(and(eq(fact.siteId, siteId), isNull(fact.until), isNotNull(fact.confirmedAt))).orderBy(asc(fact.since), asc(fact.id)),
+    db.select({ property: googleSource.property }).from(googleSource).where(and(eq(googleSource.siteId, siteId), eq(googleSource.kind, "gsc"))),
   ]);
-  return { ...found, decisions, facts };
+  return { ...found, decisions, facts, property: search?.property ?? null };
 }
 export type TaskNow = NonNullable<Awaited<ReturnType<typeof taskOf>>>;
 

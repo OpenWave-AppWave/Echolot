@@ -72,6 +72,19 @@ From an empty instance to a colleague who is signed in.
 
 Nobody changes their own role or access, so an instance always keeps an admin.
 
+## Do a task
+
+Open a task from "Tasks", or press "Start with task 1". The page shows what was found, then three steps: what to copy (a
+confirmed fact or a question of customers; where nothing is ready, what to change), where to put it, with buttons that open
+the page or the panel, and "Done, check it", which reads the website again. Where the app cannot look, the button is "I did
+it". Under "Who will make the change?", "Somebody else" gives a message ready to send and a longer version for Claude Code;
+a task for a developer opens there.
+
+A task that needs an answer asks first. When two or three versions are known, press the true one: it is saved in the facts
+about the firm, or, when the facts hold several, the others are marked as no longer true. When none is known, answer in
+"Facts". Why the task is there, what was found and what happened are folded under the steps. "This is not for me" takes the
+task out of the queue, and you can restore it.
+
 ## Follow positions in Google
 
 Open the page "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
@@ -82,8 +95,8 @@ services" with a city in the profile) the first 20 phrases of the offer are also
 each of them at each reading (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
-A place appears after seven days with a reading within 28 days, and shows the days it comes from. A phrase opens who is above, which page Google shows and the days behind
-the place; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
+A place appears after seven days with a reading within 28 days. A phrase opens the days it comes from, the last reading, who
+is above and which page Google shows; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
 Google Search Console.
 
 Maps need to know which listing is yours. Put the address of the website in the listing in Google Business Profile, or keep both

@@ -87,13 +87,26 @@ it("[G.2] [G.3] the first screen does not call a reference point zero when a par
   expect(off).toContain("Compared with: 2 of 2.");
 });
 
-it("[G.3] [G.6] the tab says value, change, reference and last reading of each phrase, and what Search Console needs", async () => {
-  const { id } = await followed();
+it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the reference and last reading, and what Search Console needs", async () => {
+  const { id, left, turns } = await followed();
   const text = await words(await Positions({ siteId: id }));
-  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower.*Point zero: 4–10\. Days with a reading: 7 \([^)]+ – [^)]+\)\. Last reading [^:]+: 11–20/);
-  expect(text).toContain(`11–20 Readings from ${shown(6)} to ${shown(0)}`);
-  expect(text).toContain(`(${shown(21)} – ${shown(15)})`);
+  // The table: the place, whether it moved and no more.
+  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower/);
   expect(text).toContain("no lasting change");
+  // Once above the table: the days the places rest on and what a change is counted from.
+  expect(text).toMatch(/Readings from [^.]+\. Changes are counted from point zero\./);
+  expect(text.match(/Readings from/g)).toHaveLength(1);
+  expect(text).not.toMatch(/Days with a reading|Last reading|kowalski\.example\/oferta/);
+  // The rest is in the sheet of the phrase.
+  const sheetOf = async (phrase: string) => {
+    const all = await words(await Positions({ siteId: id, phrase }));
+    return all.slice(all.indexOf(" | "));
+  };
+  const lower = await sheetOf(left);
+  expect(lower).toMatch(/Point zero: 4–10\. Days with a reading: 7 \([^)]+ – [^)]+\)\./);
+  expect(lower).toContain(`11–20 Readings from ${shown(6)} to ${shown(0)} Last reading ${shown(0)}: 11–20`);
+  expect(lower).toContain(`(${shown(21)} – ${shown(15)})`);
+  expect(await sheetOf(turns)).toContain("https://kowalski.example/oferta");
   expect(text).toContain("Impressions and clicks for the phrases need Search Console.");
   expect(text).toContain("50% (1 of 2 phrases)");
   // The filter for phrases that belong to no question, and a service that nobody has.
@@ -109,6 +122,18 @@ it("[G.3] [G.6] the tab says value, change, reference and last reading of each p
   expect(sheet).toMatch(/przegląd ekspresu 7/);
   // A query that Google does not name is no zero.
   expect(sheet).toMatch(/naprawa młynka no data/);
+});
+
+it("[G.3] a cell names a missing reading in a few words, and the sheet gives the reason and the box with the map", async () => {
+  const { id, left, turns } = await followed();
+  await db.update(positionReading).set({ rank: null, url: null, otherUrls: null, depth: null, problem: "partial" }).where(and(eq(positionReading.followedId, turns), eq(positionReading.day, ago(0))));
+  await db.update(positionReading).set({ inPack: true }).where(and(eq(positionReading.followedId, left), eq(positionReading.day, ago(0))));
+  const table = await words(await Positions({ siteId: id }));
+  expect(table).toContain(`No reading on ${shown(0)}`);
+  expect(table).not.toContain(`${shown(0)}: no reading,`);
+  expect(table).not.toContain(en.positions.inPack);
+  expect(await words(await Positions({ siteId: id, phrase: turns }))).toContain(`${shown(0)}: no reading,`);
+  expect(await words(await Positions({ siteId: id, phrase: left }))).toContain(en.positions.inPack);
 });
 
 it("[G.3] the page Google opens with its conclusion: the count, or why there is none, and the sheet has the changes", async () => {
@@ -218,10 +243,13 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   const text = await words(await Maps({ siteId: id }));
   expect(text).toContain("Maps show different firms depending on where the customer stands.");
   expect(text).toMatch(/In the first three on Maps: 1 of 1 phrase\. .*Phrases in the first three of Maps 1 of 1 Point zero: 0 of 1\. How it is counted/);
-  expect(text).toMatch(/przegląd ekspresu Kraków 1–3 .*higher.*Point zero: 4–10/);
+  expect(text).toMatch(/przegląd ekspresu Kraków 1–3 .*higher/);
+  expect(text).not.toMatch(/Days with a reading|Last reading/);
   expect(text).not.toContain("naprawa młynka");
   const sheet = await words(await Maps({ siteId: id, phrase: left }));
   expect(sheet).toContain("A customer in another district may see another order.");
+  expect(sheet).toMatch(/Readings from .* Last reading [^:]+: /);
+  expect(sheet).toMatch(/Point zero: 4–10\. Days with a reading: /);
   expect(sheet).toContain("The stored results are no longer kept.");
   const figure = await words(await Maps({ siteId: id, figure: "maps_first_three" }));
   expect(figure).toContain(en.metrics.maps_first_three.what);

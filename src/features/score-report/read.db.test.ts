@@ -134,7 +134,7 @@ describe("[E.4] the page of a task", () => {
     await db.insert(fact).values([{ ...price, value: "250 zł", confirmedAt: new Date(), confirmedBy: by }, { ...price, value: "200 zł", confirmedAt: new Date(), confirmedBy: by, until: new Date() }]);
     await decide(id, by, { what: "accepted", taskId, seen: null });
     const first = (await taskOf(id, taskId))!;
-    expect(first).toMatchObject({ decisions: [{ kind: "accepted", who: "Ola", by }], facts: [{ value: "250 zł" }] });
+    expect(first).toMatchObject({ decisions: [{ kind: "accepted", who: "Ola", by }], facts: [{ id: expect.any(String), value: "250 zł", page: null }], property: null });
     await decide(id, by, { what: "dismissed", reason: "an archive", taskId, seen: first.decisions[0].id });
     expect((await taskOf(id, taskId))!.decisions).toMatchObject([{ kind: "dismissed", reason: "an archive" }, { kind: "accepted" }]);
   });

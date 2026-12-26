@@ -11,7 +11,7 @@ import { queue } from "@/platform/runs/queue";
 import { allow } from "@/platform/net/rate-limit";
 import { runAgain, startRun } from "@/platform/runs/start-run";
 import { addSite } from "../recognition/add-site";
-import { addFact, closeFact, confirmFact, FACT_INPUT } from "../recognition/facts";
+import { addFact, closeFact, confirmFact, FACT_INPUT, pickFact } from "../recognition/facts";
 import { confirmProfile, PROFILE_INPUT } from "../recognition/profile";
 import { removeSite } from "../remove";
 
@@ -93,6 +93,18 @@ export async function changeFactAction(siteId: string, factId: string, change: "
   const [site, fact, what] = [id.safeParse(siteId), id.safeParse(factId), z.enum(["confirm", "close"]).safeParse(change)];
   if (!site.success || !fact.success || !what.success) return { ok: false, error: "fact_changed" };
   const result = await withoutQueryValues(what.data === "confirm" ? confirmFact(site.data, user.id, fact.data) : closeFact(site.data, fact.data));
+  if (result.ok) await markCorrected(site.data);
+  revalidatePath(`/sites/${site.data}`, "layout");
+  return result;
+}
+
+/** `keep`: the facts that say the picked version; `close`: those that say another. */
+export async function pickFactAction(siteId: string, keep: string[], close: string[]): Promise<Result> {
+  await requireMember();
+  const ids = z.array(z.uuid()).min(1).max(1000);
+  const [site, kept, closed] = [id.safeParse(siteId), ids.safeParse(keep), ids.safeParse(close)];
+  if (!site.success || !kept.success || !closed.success) return { ok: false, error: "fact_changed" };
+  const result = await withoutQueryValues(pickFact(site.data, kept.data, closed.data));
   if (result.ok) await markCorrected(site.data);
   revalidatePath(`/sites/${site.data}`, "layout");
   return result;

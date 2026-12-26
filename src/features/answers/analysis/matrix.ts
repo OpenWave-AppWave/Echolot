@@ -9,6 +9,9 @@ type Data = Pick<Analysis, "measured"> & { report: Pick<Analysis["report"], "ans
 export type Row = Fraction & { id: string; position: number; text: string; basket: Basket; /** One for each column. Null: the platform is not asked. */ cells: (Cell | null)[]; /** Whom the answers recommend most where none of them recommends the firm: a competitor that was chosen or proven, or nobody. */ rival: { name: string; hits: number } | null };
 export type Column = Fraction & { platform: AnswerNow["platform"]; isAsked: boolean };
 
+/** Rows of the table of buying questions on one page. */
+export const TABLE_ROWS = 25;
+
 /** Answers of a field that count neither for nor against: they never came, nobody read them, or nobody can tell whom they mean. */
 export const gapsOf = ({ here, of, missing, none }: Cell) => here.length - of + missing + none;
 
