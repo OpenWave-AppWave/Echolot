@@ -284,7 +284,7 @@ it("[U.7] a statement that the chosen rows do not bear out is asked about once m
   const rowsIn = (one: string) => one.match(/\\"number\\":\d+,\\"type\\":\\"(?:service|price)\\",\\"subject/g)?.length ?? 0;
   for (const one of questionsTo("read_answer")) expect(rowsIn(one)).toBeLessThanOrEqual(60);
   expect(questionsTo("confirm_statement").map(rowsIn)).toEqual([81]);
-  const [call] = await db.select().from(modelCall).where(eq(modelCall.job, "confirm_statement"));
+  const [call] = await db.select().from(modelCall).where(and(eq(modelCall.job, "confirm_statement"), eq(modelCall.siteId, siteId)));
   expect(call).toMatchObject({ state: "done", siteId });
 });
 

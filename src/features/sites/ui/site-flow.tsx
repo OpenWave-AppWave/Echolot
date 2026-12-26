@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/empty-state";
 import { withoutQueryValues } from "@/platform/db/client";
 import type { FlowRow } from "@/platform/runs/flow";
 import { recentEvents } from "@/platform/runs/flow-data";
+import { AT_LIMIT } from "@/platform/runs/steps";
 import { mapRows } from "../map";
 import { eventMark, eventText, flowText, lateTime, siteTime } from "./flow-text";
 import { type Evidence, FlowView } from "./flow-view";
@@ -47,7 +48,7 @@ export async function SiteFlow({ id, estimate }: { id: string; estimate: Estimat
     name: t(`runs.map.work.${step}.name`),
     does: t(`runs.map.work.${step}.does`),
     state: row.state === "off" ? "waiting" : row.state,
-    fact: row.state === "live" || row.state === "late" ? count(row) : undefined,
+    fact: row.state === "live" || row.state === "late" ? count(row) : row.paused && row.code === AT_LIMIT ? t("runs.map.stopped") : undefined,
   }));
   const results: View["results"]["rows"] = map.results.map(({ id: result }) => {
     const base = { id: result, name: t(`runs.map.results.${result}.name`), asks: t(`runs.map.results.${result}.asks`), note: t("runs.map.notCounted") };

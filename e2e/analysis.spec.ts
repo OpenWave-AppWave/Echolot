@@ -28,7 +28,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   const site = await measured();
   await page.goto(`/sites/${site}/ai`);
   await expect(page.getByTestId("read")).toContainText(/\d+ of \d+ answers read\./);
-  await expect(page.getByTestId("read")).toContainText("Read by anthropic/claude-sonnet-5.6, instructions 1.");
+  await expect(page.getByTestId("read")).toContainText("Read by anthropic/claude-sonnet-5.6, instructions 2.");
   await expect(page.getByTestId("read")).toContainText("This is a single measurement.");
   const shot = async (state: string) => {
     expect(await wcagViolations(page), state).toEqual([]);

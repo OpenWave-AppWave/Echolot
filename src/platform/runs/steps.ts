@@ -51,6 +51,8 @@ export class StepError extends Error {
 
 /** The code of a step that spent what its run may spend on language models. It waits for an admin who raises the limit, not for its provider. */
 export const AT_LIMIT = "reading_limit";
+/** The same step once an admin has raised the limit, until the worker takes it up again. */
+export const LIMIT_RAISED = "limit_raised";
 
 export const queueOf = (kind: RunKind) => `run-${kind.replace("_", "-")}`;
 export const DEAD_RUNS = "run-dead";

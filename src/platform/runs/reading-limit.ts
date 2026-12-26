@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AdminStep, Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
 import { appSetting, run, runStep, site } from "@/platform/db/schema";
-import { AT_LIMIT } from "./steps";
+import { AT_LIMIT, LIMIT_RAISED } from "./steps";
 
 /** What the questions of one run to language models may cost at most, in US dollars, until an admin says otherwise. */
 export const DEFAULT_READING_LIMIT = 1;
@@ -31,7 +31,7 @@ export async function raiseReadingLimit({ tx }: AdminStep, { siteId, runId, limi
   const [found] = await tx.select({ limit: run.readingLimit }).from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId))).for("update");
   if (!found) return { ok: false, error: "run_changed" };
   if (!READING_LIMIT.safeParse(limit).success || limit <= Number(found.limit)) return { ok: false, error: "limit_not_higher" };
-  const stopped = await tx.update(runStep).set({ errorCode: "limit_raised" }).where(and(eq(runStep.runId, runId), eq(runStep.status, "waiting"), eq(runStep.errorCode, AT_LIMIT))).returning({ id: runStep.id });
+  const stopped = await tx.update(runStep).set({ errorCode: LIMIT_RAISED }).where(and(eq(runStep.runId, runId), eq(runStep.status, "waiting"), eq(runStep.errorCode, AT_LIMIT))).returning({ id: runStep.id });
   if (!stopped.length) return { ok: false, error: "run_changed" };
   await tx.update(run).set({ readingLimit: String(limit) }).where(eq(run.id, runId));
   return { ok: true };

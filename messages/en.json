@@ -355,7 +355,8 @@
       "queuedHelp": "The map appears when the first step starts.",
       "endedHelp": "The run ended before its first step started.",
       "noData": "Connected, no data yet",
-      "readAt": "Read: {when}"
+      "readAt": "Read: {when}",
+      "stopped": "at the limit"
     },
     "overdue": "Its time has passed: {when}, {run}",
     "goesOn": "{what}. Reason: {reason}. It goes on by itself",
@@ -371,7 +372,8 @@
     "lookedFirst": "Website checked for the first time, changes will show from the next time",
     "missed": "{what}. Did not succeed: {reason}",
     "seeSource": "See the connection",
-    "readAt": "{what}, last read: {when}"
+    "readAt": "{what}, last read: {when}",
+    "seeCost": "See the cost and the limit"
   },
   "site": {
     "tabs": {
@@ -384,7 +386,8 @@
       "ai": "What AI says",
       "google": "Google",
       "traffic": "Traffic and bots",
-      "outOfIndex": "not in Google’s index"
+      "outOfIndex": "not in Google’s index",
+      "cost": "Cost and rhythm"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -970,11 +973,23 @@
     },
     "provider_cost": {
       "name": "Cost this month",
-      "what": "The sum of what the provider charged for each call since the start of the month. For information: Echolot itself never stops work because of cost."
+      "what": "The sum of what the provider charged for each call since the start of the month. For information: this sum stops nothing."
     },
     "provider_run_cost": {
       "name": "Cost of a run",
       "what": "The sum of what the provider charged for the calls of one run."
+    },
+    "model_tokens_in": {
+      "name": "Tokens read",
+      "what": "Pieces of text the language model read, as the provider counts them. Those from the cache are among them."
+    },
+    "model_tokens_out": {
+      "name": "Tokens written",
+      "what": "Pieces of text the language model wrote, with its reasoning, as the provider counts them."
+    },
+    "model_tokens_cached": {
+      "name": "From the cache",
+      "what": "Of the tokens read, those the provider had kept from an earlier request. They cost less."
     },
     "reading_estimate": {
       "name": "Estimated cost of the language model",
@@ -3895,6 +3910,79 @@
     "within": "Reading stops at the limit of {limit}.",
     "unknown": "no data. No model is chosen or its price is not known, and nothing is sent without a price.",
     "nothing": "no data. There is nothing to read yet."
+  },
+  "costs": {
+    "atMost": "The language model reads one measurement for at most {limit}",
+    "atMostHelp": "You see an estimate before the start. At the limit the work stops, everything collected stays, and an admin decides what comes next.",
+    "changeLimit": "Change the limit in the settings",
+    "next": {
+      "point_zero": "Next: audit zero.",
+      "point_zero_when": "A person starts it, on the page Overview.",
+      "cycle": "Next: another measurement with the same questions.",
+      "cycle_when": "It is not planned: the app does not yet start it by itself.",
+      "planned": "Planned for {when}.",
+      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below."
+    },
+    "runs": "What it cost",
+    "runsHelp": "Amounts charged by the providers, in US dollars. Open a row to see each job. Readings of positions in Google are not on this list: the sum of everything is in Settings, Tools.",
+    "run": "Work",
+    "noRuns": "Nothing has been measured yet.",
+    "nothingAsked": "nothing asked",
+    "noData": "no data",
+    "atLeast": "at least {amount}",
+    "pages": "Pages of the list",
+    "newer": "Newer",
+    "older": "Older",
+    "pageOf": "Page {page, number} of {pages, number}",
+    "states": {
+      "stopped": "stopped at the limit",
+      "queued": "in the queue",
+      "running": "under way",
+      "waiting": "waits for a person",
+      "done": "finished",
+      "partial": "finished, incomplete",
+      "failed": "did not succeed"
+    },
+    "sheetAbout": "Started {when}. Tokens are pieces of text the model reads and writes. Those from the cache are part of the ones read and cost less.",
+    "withTotal": "{name}: {cost}",
+    "job": "Job",
+    "calls": "{count, plural, one {# call} other {# calls}}",
+    "jobs": {
+      "read_site": "Reading the website",
+      "word_questions": "Wording the questions",
+      "sort_questions": "Sorting the questions",
+      "read_answer": "Reading the answers",
+      "confirm_statement": "Checking statements against all facts",
+      "classify_source": "Recognising the kind of websites",
+      "propose_card": "Judging the pages",
+      "find_answers": "Looking for answers on the pages"
+    },
+    "stopped": "Stopped at the limit",
+    "stoppedAbout": "Work: {run}",
+    "left": "{what}: {done, number} of {total, number} done, {left, number} left",
+    "spent": "Spent on the language model: {spent}. The limit of this work: {limit}.",
+    "stoppedHelp": "The next question to the model could cost more than what is left. Everything read so far stays. After you raise the limit only the rest is read, and nothing that was paid for is paid again.",
+    "adminRaises": "An admin can raise the limit.",
+    "newLimit": "New limit for this work, in US dollars",
+    "raiseTo": "Raise the limit to {limit} and finish",
+    "raise": "Raise the limit and finish",
+    "raised": "The limit is raised",
+    "raisedHelp": "The work goes on by itself within a minute.",
+    "rhythm": {
+      "title": "How often we measure",
+      "answers": "Answers of the assistants",
+      "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
+      "positions": "Positions in Google",
+      "positions_on": "Once a day, paid.",
+      "positions_off": "Switched off in the settings of the website.",
+      "positions_none": "Once a day, paid, as soon as phrases are approved on the page Google.",
+      "nextTime": "Next time: {when}.",
+      "changes": "Whether the website changed",
+      "changesWhen": "When somebody opens this website in the app. No cost.",
+      "logs": "Visits of bots",
+      "logsWhen": "As the server sends its logs. No cost.",
+      "logsOff": "Not connected. No cost once the server sends its logs."
+    }
   },
   "report": {
     "title": "Audit zero",

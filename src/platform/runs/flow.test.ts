@@ -58,6 +58,14 @@ it("[S.3] a step whose provider asks for time does not claim to work, and the se
   expect(leadingRow(rows)).toBe(rows[0]);
 });
 
+it("[U.5] a step at the limit needs a person until the limit is raised, and then goes on by itself", () => {
+  const row = (errorCode: string) => flowRows(facts({ runs: [run("waiting", [step("read_answers", { status: "waiting", errorCode })])] }), now);
+  expect(row("reading_limit")).toMatchObject([{ state: "attention", paused: true, held: false }]);
+  expect(row("limit_raised")).toMatchObject([{ state: "waiting", paused: false, held: true }]);
+  expect(needsPerson(row("limit_raised"))).toBeNull();
+  expect(leadingRow(row("limit_raised"))).toMatchObject({ id: "read_answers" });
+});
+
 it("[S.3] a run that broke while a provider was paused can be started again", () => {
   const row = (status: "waiting" | "failed") => flowRows(facts({ runs: [run(status, [step("ask", { status: "waiting", errorCode: "no_balance" })])] }), now)[0];
   expect(row("waiting")).toMatchObject({ state: "attention", paused: true, ended: false });

@@ -355,7 +355,8 @@
       "queuedHelp": "Mapa pojawi się, gdy ruszy pierwszy krok.",
       "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok.",
       "noData": "Połączone, danych jeszcze nie ma",
-      "readAt": "Odczyt: {when}"
+      "readAt": "Odczyt: {when}",
+      "stopped": "przy limicie"
     },
     "overdue": "Termin minął: {when}, {run}",
     "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
@@ -371,7 +372,8 @@
     "lookedFirst": "Strona sprawdzona pierwszy raz, zmiany będzie widać od następnego razu",
     "missed": "{what}. Nie udało się: {reason}",
     "seeSource": "Zobacz połączenie",
-    "readAt": "{what}, ostatni odczyt: {when}"
+    "readAt": "{what}, ostatni odczyt: {when}",
+    "seeCost": "Zobacz koszt i limit"
   },
   "site": {
     "tabs": {
@@ -384,7 +386,8 @@
       "ai": "Co mówi AI",
       "google": "Google",
       "traffic": "Ruch i boty",
-      "outOfIndex": "poza indeksem Google"
+      "outOfIndex": "poza indeksem Google",
+      "cost": "Koszt i rytm"
     },
     "businessTypes": {
       "local_service": "usługi lokalne",
@@ -970,11 +973,23 @@
     },
     "provider_cost": {
       "name": "Koszt w tym miesiącu",
-      "what": "Suma kwot, które dostawca pobrał za każde zapytanie od początku miesiąca. To informacja: Echolot sam nie zatrzymuje pracy z powodu kosztu."
+      "what": "Suma kwot, które dostawca pobrał za każde zapytanie od początku miesiąca. To informacja: ta suma niczego nie zatrzymuje."
     },
     "provider_run_cost": {
       "name": "Koszt przebiegu",
       "what": "Suma kwot, które dostawca pobrał za zapytania jednego przebiegu."
+    },
+    "model_tokens_in": {
+      "name": "Tokeny przeczytane",
+      "what": "Kawałki tekstu, które przeczytał model językowy, policzone przez dostawcę. Są wśród nich te z pamięci podręcznej."
+    },
+    "model_tokens_out": {
+      "name": "Tokeny napisane",
+      "what": "Kawałki tekstu, które napisał model językowy, razem z jego rozumowaniem, policzone przez dostawcę."
+    },
+    "model_tokens_cached": {
+      "name": "Z pamięci podręcznej",
+      "what": "Te z przeczytanych tokenów, które dostawca pamiętał z wcześniejszego zapytania. Kosztują mniej."
     },
     "reading_estimate": {
       "name": "Szacowany koszt modelu językowego",
@@ -3895,6 +3910,79 @@
     "within": "Czytanie zatrzyma się przy limicie {limit}.",
     "unknown": "brak danych. Nie wybrano modelu albo jego cena nie jest znana, a bez ceny nic nie wysyłamy.",
     "nothing": "brak danych. Nie ma jeszcze czego czytać."
+  },
+  "costs": {
+    "atMost": "Model językowy czyta jeden pomiar za najwyżej {limit}",
+    "atMostHelp": "Przed startem widzisz szacunek. Przy limicie praca staje, wszystko, co zebrane, zostaje, a administrator decyduje, co dalej.",
+    "changeLimit": "Zmień limit w ustawieniach",
+    "next": {
+      "point_zero": "Następny: audyt zero.",
+      "point_zero_when": "Uruchamia go człowiek, na stronie Przegląd.",
+      "cycle": "Następny: kolejny pomiar z tymi samymi pytaniami.",
+      "cycle_when": "Nie jest zaplanowany: aplikacja jeszcze nie uruchamia go sama.",
+      "planned": "Zaplanowany na {when}.",
+      "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej."
+    },
+    "runs": "Ile to kosztowało",
+    "runsHelp": "Kwoty pobrane przez dostawców, w dolarach. Otwórz wiersz, żeby zobaczyć każde zadanie. Odczytów pozycji w Google nie ma na tej liście: suma wszystkiego jest w Ustawieniach, w zakładce Narzędzia.",
+    "run": "Praca",
+    "noRuns": "Niczego jeszcze nie zmierzono.",
+    "nothingAsked": "bez zapytań",
+    "noData": "brak danych",
+    "atLeast": "co najmniej {amount}",
+    "pages": "Strony listy",
+    "newer": "Nowsze",
+    "older": "Starsze",
+    "pageOf": "Strona {page, number} z {pages, number}",
+    "states": {
+      "stopped": "zatrzymane przy limicie",
+      "queued": "w kolejce",
+      "running": "trwa",
+      "waiting": "czeka na człowieka",
+      "done": "zakończone",
+      "partial": "zakończone, niepełne",
+      "failed": "nie udało się"
+    },
+    "sheetAbout": "Początek: {when}. Tokeny to kawałki tekstu, które model czyta i pisze. Te z pamięci podręcznej są częścią przeczytanych i kosztują mniej.",
+    "withTotal": "{name}: {cost}",
+    "job": "Zadanie",
+    "calls": "{count, plural, one {# zapytanie} few {# zapytania} many {# zapytań} other {# zapytania}}",
+    "jobs": {
+      "read_site": "Czytanie strony",
+      "word_questions": "Układanie pytań",
+      "sort_questions": "Porządkowanie pytań",
+      "read_answer": "Czytanie odpowiedzi",
+      "confirm_statement": "Sprawdzanie zdań z wszystkimi faktami",
+      "classify_source": "Rozpoznawanie rodzaju witryn",
+      "propose_card": "Ocena podstron",
+      "find_answers": "Szukanie odpowiedzi na podstronach"
+    },
+    "stopped": "Zatrzymane przy limicie",
+    "stoppedAbout": "Praca: {run}",
+    "left": "{what}: gotowe {done, number} z {total, number}, zostało {left, number}",
+    "spent": "Wydane na model językowy: {spent}. Limit tej pracy: {limit}.",
+    "stoppedHelp": "Następne pytanie do modelu mogłoby kosztować więcej, niż zostało. Wszystko, co przeczytane, zostaje. Po podniesieniu limitu przeczytamy tylko resztę, a za nic nie zapłacisz drugi raz.",
+    "adminRaises": "Limit może podnieść administrator.",
+    "newLimit": "Nowy limit tej pracy, w dolarach",
+    "raiseTo": "Podnieś limit do {limit} i dokończ",
+    "raise": "Podnieś limit i dokończ",
+    "raised": "Limit podniesiony",
+    "raisedHelp": "Praca ruszy sama w ciągu minuty.",
+    "rhythm": {
+      "title": "Jak często mierzymy",
+      "answers": "Odpowiedzi asystentów",
+      "answersWhen": "Tylko gdy człowiek uruchomi pomiar. Aplikacja jeszcze nie powtarza go sama.",
+      "positions": "Pozycje w Google",
+      "positions_on": "Raz dziennie, płatne.",
+      "positions_off": "Wyłączone w ustawieniach strony.",
+      "positions_none": "Raz dziennie, płatne, gdy zatwierdzisz frazy na stronie Google.",
+      "nextTime": "Następny raz: {when}.",
+      "changes": "Czy strona się zmieniła",
+      "changesWhen": "Gdy ktoś otworzy tę stronę w aplikacji. Bez kosztu.",
+      "logs": "Wizyty botów",
+      "logsWhen": "Na bieżąco, gdy serwer przysyła logi. Bez kosztu.",
+      "logsOff": "Niepodłączone. Bez kosztu, gdy serwer zacznie przysyłać logi."
+    }
   },
   "report": {
     "title": "Audyt zero",

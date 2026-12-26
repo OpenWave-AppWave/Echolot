@@ -96,8 +96,12 @@ page of the site says why, and Settings, Tools has the button "Resume" for when 
 they stopped: what was paid for is not asked again.
 
 Settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
-information and never stops anything; a daily limit can be set in your account at
+information and stops nothing; a daily limit can be set in your account at
 DataForSEO, and a limit on the key at OpenRouter.
+
+Reading one measurement with the language model has a limit of its own, 1.00 US dollar until an admin changes it in Settings,
+Tools. A run that reaches it stops and keeps what it has read. The page "Cost and rhythm" of the site shows what is left, and an
+admin can raise the limit of that run there. It also shows what each earlier run cost, job by job, and how often each source is read.
 
 ## Behind a reverse proxy
 
