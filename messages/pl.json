@@ -4066,7 +4066,7 @@
       "answersWhen": "Tylko gdy człowiek uruchomi pomiar. Aplikacja jeszcze nie powtarza go sama.",
       "positions": "Pozycje w Google",
       "positions_on": "Codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
-      "positions_off": "Wyłączone w ustawieniach strony.",
+      "positions_off": "Wyłączone na stronie „Koszt i rytm”, w części „Automatyczny odczyt fraz”.",
       "positions_none": "Gdy zatwierdzisz frazy na stronie Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "nextTime": "Następny raz: {when}.",
       "changes": "Czy strona się zmieniła",
@@ -4375,7 +4375,7 @@
     "addKey": "Najpierw dodaj klucz Google w ustawieniach narzędzi.",
     "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach aplikacji.",
     "toTools": "Przejdź do narzędzi",
-    "later": "Możesz je połączyć później w ustawieniach strony.",
+    "later": "Możesz je połączyć później na stronie „Połączenia”.",
     "skipOn": "Pomiń i przejdź do pytań",
     "kept": "Dane już zebrane zostają.",
     "disconnected": "Rozłączone. Żeby połączyć ponownie, wybierz usługę i potwierdź.",
@@ -5234,7 +5234,7 @@
       "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
       "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
     },
-    "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich w ustawieniach strony.",
+    "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich na stronie „Koszt i rytm”.",
     "readings": {
       "title": "Automatyczny odczyt fraz",
       "about": "Aplikacja sprawdza śledzone frazy w Google i Mapach codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",

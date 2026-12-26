@@ -537,7 +537,7 @@ too, and its page is kept. A firm that is only in the box with the map has no pl
 is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) and the day of the last reading. An average
 position is never counted.
 
-**Turning it off.** An administrator can switch the automatic reading off for a website, in its settings. Nothing is then ordered
+**Turning it off.** An administrator can switch the automatic reading off for a website, on the page "Cost and rhythm". Nothing is then ordered
 or paid for it by itself, and the screens say since when. A reading under way at that moment orders nothing more; what it had
 ordered is still taken. The time without readings is a gap. Turned on again,
 one reading follows.

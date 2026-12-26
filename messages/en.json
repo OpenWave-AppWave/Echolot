@@ -4066,7 +4066,7 @@
       "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
       "positions": "Positions in Google",
       "positions_on": "Every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
-      "positions_off": "Switched off in the settings of the website.",
+      "positions_off": "Switched off on the page “Cost and rhythm”, under “Automatic reading of phrases”.",
       "positions_none": "After phrases are approved on the page Google: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "nextTime": "Next time: {when}.",
       "changes": "Whether the website changed",
@@ -4375,7 +4375,7 @@
     "addKey": "Add a Google key in the settings of the tools first.",
     "askAdmin": "Ask an admin to add a Google key in the app settings.",
     "toTools": "Go to the tools",
-    "later": "You can connect it later in the settings of the site.",
+    "later": "You can connect it later on the page “Connections”.",
     "skipOn": "Skip and go on to the questions",
     "kept": "What was collected stays.",
     "disconnected": "Disconnected. To connect it again, choose the property and confirm.",
@@ -5234,7 +5234,7 @@
       "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
       "shortDays": "Days of the last {of, number} on which the map was short and did not hold the firm: {count, number}."
     },
-    "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them on in the settings of the website.",
+    "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them back on, on the page “Cost and rhythm”.",
     "readings": {
       "title": "Automatic reading of phrases",
       "about": "The app looks up the followed phrases in Google and Maps every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",
