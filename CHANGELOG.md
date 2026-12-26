@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.3...v0.22.0) (2026-12-26)
+
+
+### Features
+
+* stop reading at a set cost and read answers with smaller requests ([#70](https://github.com/OpenWave-AppWave/Echolot/issues/70)) ([eafc6d5](https://github.com/OpenWave-AppWave/Echolot/commit/eafc6d5dcede4569f827c40950799f3b9813607e))
+
 ## [0.21.3](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.2...v0.21.3) (2026-12-26)
 
 
