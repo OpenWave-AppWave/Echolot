@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.0...v0.21.1) (2026-12-26)
+
+
+### Bug fixes
+
+* claim only what was read ([#63](https://github.com/OpenWave-AppWave/Echolot/issues/63)) ([ab0f9af](https://github.com/OpenWave-AppWave/Echolot/commit/ab0f9af6764ad89a34114bbe46fdef14057cc344))
+
 ## [0.21.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.20.0...v0.21.0) (2026-12-26)
 
 
