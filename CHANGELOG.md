@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.26.0...v0.27.0) (2026-12-26)
+
+
+### Features
+
+* open what AI says and the facts with their point, and draw the rest ([#81](https://github.com/OpenWave-AppWave/Echolot/issues/81)) ([218a6eb](https://github.com/OpenWave-AppWave/Echolot/commit/218a6eb4145e991e3e800a89322e77d422c71033))
+
 ## [0.26.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.25.0...v0.26.0) (2026-12-26)
 
 
