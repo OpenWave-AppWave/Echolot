@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.20.0...v0.21.0) (2026-12-26)
+
+
+### Features
+
+* **search:** switch the daily paid reading of a website off and on ([#61](https://github.com/OpenWave-AppWave/Echolot/issues/61)) ([14fbf2f](https://github.com/OpenWave-AppWave/Echolot/commit/14fbf2ffcd9535eada7c15d8df8f87344873a618))
+
 ## [0.20.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.19.0...v0.20.0) (2026-12-25)
 
 
