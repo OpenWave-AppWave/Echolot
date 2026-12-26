@@ -168,6 +168,49 @@ describe("[U.7] only a part of the register was sent", () => {
     expect(only(owner, [row("wrong", "person", "właściciel", "Anna Kowalska")], []).statements).toMatchObject([{ verdict: "stale", factId: "wrong" }]);
   });
 
+  it("[W5c] what a row says of something else settles nothing: its subject has to stand in the words, and a name has no more words than ours", () => {
+    const rent = row("rent", "price", "Wynajem", "90 zł");
+    const owner = row("owner", "person", "właściciel", "Marek Kowalski");
+    const said = (type: Said["type"], quote: string, value: string, left: RegisterRow[], verdict: Said["verdict"] = "stale") => only({ type, quote, value, verdict, price_of: type === "price" ? "firm" : null }, [row("sent", type, null, "coś innego"), rent], left).statements;
+    expect(said("person", "Serwisantem jest Marek Kowalski", "Marek Kowalski", [owner])).toMatchObject([open]);
+    expect(said("person", "Właścicielem jest Marek Kowalski", "Marek Kowalski", [owner])).toMatchObject([{ verdict: "correct", factId: "owner" }]);
+    expect(said("person", "Właścicielem jest Marek Kowalski junior", "Marek Kowalski junior", [owner])).toMatchObject([open]);
+    expect(said("address", "Biuro mieści się przy ul. Polnej: ul. Polna 5", "ul. Polna 5", [row("store", "address", "Magazyn", "ul. Polna 5")])).toMatchObject([open]);
+    // One word tells the two services apart, and the answer names a third one with it.
+    const priced = [row("check", "price", "Przegląd ekspresu", "250 zł"), row("fix", "price", "Naprawa ekspresu", "300 zł")];
+    expect(said("price", "Przegląd młynka 250 zł", "250 zł", priced, "invented")).toMatchObject([open]);
+    // With every row before it, the word of the model stays.
+    const quote = "Serwisantem jest Marek Kowalski";
+    expect(only({ type: "person", quote, value: "Marek Kowalski", register: 1, verdict: "stale" }, [row("tech", "person", "serwisant", "Jan Nowak"), owner], []).statements).toMatchObject([{ verdict: "stale", factId: "tech" }]);
+  });
+
+  it("[W5c] an old row that is not on the page any more does not take back that a price is out of date", () => {
+    const [now, old] = [row("new", "price", "Przegląd ekspresu", "300 zł"), row("old", "price", "Przegląd ekspresu", "250 zł", false)];
+    const price = { quote: "Przegląd ekspresu kosztuje 250 zł", value: "250 zł", price_of: "firm" } as const;
+    expect(only({ ...price, verdict: "stale" }, [now, old], []).statements).toMatchObject([{ verdict: "stale", factId: "new", unchecked: null }]);
+    expect(only({ ...price, verdict: "stale" }, [now], [old]).statements).toMatchObject([open]);
+    expect(only({ ...price, verdict: "stale" }, [now, old], [{ ...old, id: "again", holds: true }]).statements).toMatchObject([{ verdict: "correct", factId: "again" }]);
+    expect(only({ ...price, register: null, verdict: "invented" }, [now, old], []).statements).toMatchObject([{ verdict: null, unchecked: "page_changed", factId: "old" }]);
+  });
+
+  it("a long price list at one price is checked at once, and which service is meant is left to the model", () => {
+    const list = Array.from({ length: 1500 }, (_, i) => row(`price-${i}`, "price", `Usługa${i} warsztatowa model${i}`, "99 zł"));
+    const quotes = Array.from({ length: 40 }, (_, i) => `Usługa${i} warsztatowa model${i} kosztuje 99 zł`);
+    const said = (rows: RegisterRow[], more: Partial<Said>) => checked(read({ statements: quotes.map((quote, i) => statement({ quote, value: "99 zł", register: i + 1, ...more })) }), quotes.join("\n"), rows.slice(0, 60), null, rows);
+    const started = performance.now();
+    const unclear = said(list, { register: null, verdict: "invented" });
+    expect(unclear.statements).toHaveLength(40);
+    for (const one of unclear.statements) expect(one).toMatchObject(open);
+    const answers = quotes.map((_, i) => ({ number: i + 1, register: i + 1, verdict: "correct" as const }));
+    expect(confirmed(unclear, { statements: answers }, list).statements.map(({ verdict, factId }) => [verdict, factId])).toEqual(quotes.map((_, i) => ["correct", `price-${i}`]));
+    // At prices of their own the rows are compared.
+    const apart = list.map((one, i) => (i < 60 ? one : { ...one, value: `${1000 + i} zł` }));
+    expect(said(apart, { register: null, verdict: "invented" }).statements.every(({ verdict }) => verdict === "correct")).toBe(true);
+    const people = list.map((one, i) => ({ ...one, type: "client", subject: null, value: `Firma${i} Przykład` }));
+    expect(said(people, { type: "client", price_of: null, register: null, verdict: "invented" }).statements).toHaveLength(40);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+
   it("an equal number of something else settles nothing; the same subject and unit do", () => {
     const sent = [row("since", "timeline", null, "od 2011 roku")];
     const warranty = row("warranty", "number", "Gwarancja na naprawę", "12 miesięcy");
