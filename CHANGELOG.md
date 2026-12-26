@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.22.0...v0.23.0) (2026-12-26)
+
+
+### Features
+
+* check a cheaper reading model, read point zero again and read positions less often ([#72](https://github.com/OpenWave-AppWave/Echolot/issues/72)) ([517f37e](https://github.com/OpenWave-AppWave/Echolot/commit/517f37e1f5aca98cf14f7b8277472c731267eab1))
+
 ## [0.22.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.3...v0.22.0) (2026-12-26)
 
 
