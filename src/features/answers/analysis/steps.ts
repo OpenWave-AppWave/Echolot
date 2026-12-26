@@ -13,9 +13,11 @@ import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { mayBeOurs } from "./outcome";
 import { PROMPT_VERSION } from "./prompt";
+import { registerOfZero } from "./judged";
 import { confirmOpen, readAnswer } from "./read-answer";
 import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
 import { APP_UPDATED, lastMeasuring, type Version } from "./versions";
+import { countsForZero, rereadsOf, zeroStanding } from "./zero";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
@@ -24,6 +26,26 @@ async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId
   if (!measured) throw new StepError("skip", "no_answers");
   return measured;
 }
+
+/** A run that reads point zero again, against the facts of its day. */
+const isZeroAgain = ({ parameters }: Pick<StepContext, "parameters">) => parameters.zero === true;
+
+/**
+ * A step of a run that reads answers. While point zero waits for the current model, an analysis is refused before it pays for
+ * anything. `ofToday`: it reads what stands on the web now, which says nothing about the day of point zero.
+ */
+const allowed = (step: StepDefinition, ofToday = false): StepDefinition => ({
+  ...step,
+  async units(context) {
+    if (isZeroAgain(context)) {
+      if (ofToday) throw new StepError("skip", "zero_as_it_was");
+      return step.units(context);
+    }
+    const [own] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, context.runId));
+    if (own?.kind === "analysis" && (await zeroStanding(context.siteId)).state === "due") throw new StepError("final", "zero_reading_due");
+    return step.units(context);
+  },
+});
 
 /** A run reads with one model from its first answer to its last. */
 async function versionOf(runId: string): Promise<Version> {
@@ -42,7 +64,7 @@ function materialOf(context: StepContext, knownIn: KnownIn) {
   const make = async (): Promise<Material> => {
     const us = await usOf(siteId);
     if (!us) throw new StepError("final", "profile_not_confirmed");
-    const known = await knownIn({ siteId, runId });
+    const known = await knownIn(isZeroAgain(context) ? { siteId, ...(await registerOfZero(siteId, await measuredBy(context))) } : { siteId, runId });
     return { us, known, madeWith: fingerprint(us, known) };
   };
   const ready = materials.get(context) ?? make();
@@ -77,10 +99,13 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     // What the register says changes nothing in a reading that was never shown it.
     const madeWith = slim ? "slim" : material.madeWith;
     const { model, promptVersion } = version;
-    const same = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
+    const rereads = isZeroAgain(context) ? await rereadsOf(siteId) : null;
+    const read = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
     // One with statements that were not compared with the whole register is finished when the answers are read again.
-    if (same.some(({ reading: one, open }) => one.madeWith === madeWith && open === null)) return;
-    const unfinished = same.find(({ reading: one }) => one.madeWith === madeWith)?.reading;
+    // For point zero any reading that counts will do: names and the listing changed since, and it would all be paid for again.
+    const same = read.filter(({ reading: one }) => (rereads ? countsForZero(one, found.answer.runId, rereads) && (slim || !one.slim) : one.madeWith === madeWith));
+    if (same.some(({ open }) => slim || open === null)) return;
+    const unfinished = same[0]?.reading;
     const { reading } = await current();
     if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);
     if (reading && reading.id !== model) throw new StepError("final", "reading_model_changed");
@@ -244,5 +269,5 @@ const readMentions: StepDefinition = {
  * it: both belong to another feature, and the worker joins them. `after`: the steps that ask.
  */
 export function readingSteps({ reread, knownIn }: { reread: StepDefinition; knownIn: KnownIn }, after: string[] = []): StepDefinition[] {
-  return [{ ...reread, needs: after }, readAnswers([...after, reread.key], knownIn), typeSources(after), { ...readMentions, needs: after }];
+  return [allowed({ ...reread, needs: after }, true), allowed(readAnswers([...after, reread.key], knownIn)), allowed(typeSources(after)), allowed({ ...readMentions, needs: after }, true)];
 }

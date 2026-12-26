@@ -229,7 +229,9 @@
       "indexnow_not_valid": "IndexNow did not understand the message",
       "readings_off": "the daily reading is switched off",
       "model_not_checked": "check this model first",
-      "model_below_threshold": "it agreed on less than 90% in the check"
+      "model_below_threshold": "it agreed on less than 90% in the check",
+      "zero_as_it_was": "point zero is read with the data of that day",
+      "zero_reading_due": "read point zero with the current model first"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -948,7 +950,8 @@
     "copilot_dates": "The dates can be read in two ways: day first or month first. Nothing was imported. Export a period with a day after the 12th.",
     "copilot_period": "Give the first and the last day of the period. The last one may not be later than today.",
     "check_under_way": "A check is already running.",
-    "check_not_started": "The check did not start: the key is missing or the model is not on the list. Reload the page."
+    "check_not_started": "The check did not start: the key is missing or the model is not on the list. Reload the page.",
+    "zero_reading_due": "Read point zero with the current model first."
   },
   "notFound": {
     "title": "There is no such page",
@@ -2207,7 +2210,17 @@
       "titles": "cited titles: {count}",
       "models": "models: {count}"
     },
-    "barsMore": "Cited websites that are not in the chart: {count, number}."
+    "barsMore": "Cited websites that are not in the chart: {count, number}.",
+    "zero": {
+      "read": "Read point zero again",
+      "body": "The current model reads the stored answers of point zero against the facts of that day. The earlier reading stays.",
+      "waits": "Comparisons wait: the current model and instructions have read {done} of {total} answers of point zero.",
+      "versions": "Two readings of the same answers",
+      "versionsHelp": "A difference may come from the model, not the firm, so we do not count it.",
+      "figure": "Figure",
+      "column": "{model}, instructions {version}, facts of {date}, read {done} of {total}",
+      "noListing": "Without the listing of that day, ratings and review counts are not checked."
+    }
   },
   "audit": {
     "title": "Can bots read the website?",
@@ -3248,7 +3261,8 @@
     "shut": "{count, plural, one {# task} other {# tasks}} of stages 4 and 5 will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
     "emptyHelp": "The last measurement left nothing open. The next one may bring new tasks.",
-    "emptyShut": "The tasks left belong to stages 4 and 5. They will come when the website is in Google and lets the bots in."
+    "emptyShut": "The tasks left belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
+    "readWith": "Counted after a new reading: {model}, instructions {version}."
   },
   "tasks": {
     "back": "Back to the overview",
@@ -4176,6 +4190,7 @@
     "fromMemory": "From memory the models are asked only about the firm.",
     "cameBack": "The table shows how much came back.",
     "readLater": "They were read on {when}, after point zero, and compared with the website of that day.",
+    "readAgain": "They were read again on {when} and compared with the facts of the day of the earlier reading.",
     "done": {
       "title": "Definition of done for the whole project",
       "help": "Verified means the app saw it itself. Everything else stays open, also when it may well be done.",

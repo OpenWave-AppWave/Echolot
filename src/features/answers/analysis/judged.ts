@@ -4,7 +4,7 @@ import { onePrice } from "@/lib/terms";
 import { isTodays, loose, numbersIn } from "@/lib/text";
 import type { LocalBusiness, PriceOwner, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, statementDecision, user } from "@/platform/db/schema";
+import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, siteProposal, statementDecision, user } from "@/platform/db/schema";
 
 import { detect, isNamed } from "./detect";
 import { type Judged, provenIn } from "./figures";
@@ -13,6 +13,7 @@ import { NOT_CONFIRMED } from "./checked";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
 import { type Chosen, isCutByUpdate, lastMeasuring, readFor, readingsOf } from "./versions";
+import { inForce, rereadsOf } from "./zero";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -30,7 +31,7 @@ export type StatementNow = {
   decided: { by: string; at: Date } | null;
 };
 export type AnswerNow = Judged & { id: string; question: string; text: string; sources: (typeof answerSource.$inferSelect)[]; statements: StatementNow[]; quote: string | null; problem: string | null; isUs: boolean | null; answeredAt: Date };
-export type Report = { us: Us; /** The competitors: those a member chose, and those the answers proved. Without any there is no share. */ rivals: Rival[]; chosen: Chosen | null; /** The run read its answers itself. */ isOwn: boolean; answers: AnswerNow[] };
+export type Report = { us: Us; /** The competitors: those a member chose, and those the answers proved. Without any there is no share. */ rivals: Rival[]; chosen: Chosen | null; /** The run read its answers itself. */ isOwn: boolean; /** Point zero speaks from a later reading that a person asked for. */ isReread: boolean; answers: AnswerNow[] };
 
 /** A price a reader called out of date that is the one of the register in another spelling: readings stored before the code compared them. */
 function isCurrent({ type, verdict, value, quote }: typeof answerStatement.$inferSelect, known: { value: string } | null) {
@@ -62,12 +63,14 @@ async function titlesIn(runIds: string[], displayUrl: string) {
 }
 /**
  * Everything that is known about the answers of one run, put together from what is stored. `isAlone`: as the run itself
- * read them and the website, whatever ran later; what a person decided counts either way.
+ * read them and the website, whatever ran later; what a person decided counts either way. A point zero that was read again
+ * speaks from that reading, and with `isOriginal` from the one before.
  */
-export async function reportOf(siteId: string, runId: string, isAlone = false): Promise<Report | null> {
-  const [us, { answers, rows: stored }, [home]] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId))]);
+export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false): Promise<Report | null> {
+  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId) : new Set<string>()]);
   if (!us) return null;
-  if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, answers: [] };
+  const stored = isOriginal ? rows.filter((one) => !rereads.has(one.runId)) : rows;
+  if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, isReread: false, answers: [] };
   const ids = answers.map(({ id }) => id);
   const [questions, sources, rulings] = await Promise.all([
     db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
@@ -81,7 +84,8 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
   const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
   const [isCut, open] = isAlone && stored.length ? await Promise.all([isCutByUpdate(runId), db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED)))]) : [false, []];
   const unfinished = new Set(stored.filter(({ id }) => open.some((one) => one.id === id)));
-  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, isCut });
+  const again = isAlone ? inForce(stored, answers.length, runId, rereads) : null;
+  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, isCut, again });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);
@@ -117,7 +121,15 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
       titles: of.filter(({ cited, title, url }) => cited && title && isOwn(url, us.own)).map(({ url, title }) => (titles.has(pageOf(url)) ? isTodays(title!, titles.get(pageOf(url))!) : null)),
     };
   });
-  return { us, chosen, isOwn: isOwnReading, ...competing(us, judged, answers.flatMap(({ businesses }) => businesses)) };
+  return { us, chosen, isOwn: isOwnReading, isReread: !!again, ...competing(us, judged, answers.flatMap(({ businesses }) => businesses)) };
+}
+
+/** The register that a new reading of point zero is held against: as it stood when the reading before ended, with the pages and the listing which that run read. */
+export async function registerOfZero(siteId: string, zero: typeof run.$inferSelect): Promise<{ runId: string; at: Date; hasListing: boolean }> {
+  const chosen = (await reportOf(siteId, zero.id, true, true))?.chosen;
+  const last = chosen && [...chosen.readings.values()].find(({ readAt }) => readAt.getTime() === chosen.at);
+  const runId = last?.runId ?? zero.id;
+  return { runId, at: last?.readAt ?? zero.finishedAt ?? zero.createdAt, hasListing: (await db.$count(siteProposal, and(eq(siteProposal.siteId, siteId), eq(siteProposal.field, "listing"), eq(siteProposal.runId, runId)))) > 0 };
 }
 
 /** Everything that is known about one answer, in the version its run is reported in. */

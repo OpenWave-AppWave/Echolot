@@ -1,0 +1,18 @@
+import { getTranslations } from "next-intl/server";
+import { withoutQueryValues } from "@/platform/db/client";
+import type { run } from "@/platform/db/schema";
+import { registerOfZero } from "../analysis/judged";
+import type { zeroStanding } from "../analysis/zero";
+import { ReadAnswers } from "./corrections";
+import { ReadingEstimate } from "./estimate";
+
+/** Says that comparisons wait for a new reading of point zero, and lets a person start it. */
+export async function ReadZero({ siteId, zero, standing: { done, total } }: { siteId: string; zero: typeof run.$inferSelect; standing: Awaited<ReturnType<typeof zeroStanding>> }) {
+  const [t, { hasListing }] = await Promise.all([getTranslations("analysis.zero"), withoutQueryValues(registerOfZero(siteId, zero))]);
+  return (
+    <>
+      <p className="max-w-2xl text-sm" data-testid="zero-waits">{t("waits", { done, total })} {!hasListing && t("noListing")}</p>
+      <ReadAnswers siteId={siteId} zero estimate={<ReadingEstimate siteId={siteId} kind="analysis" zero />} />
+    </>
+  );
+}

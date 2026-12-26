@@ -20,6 +20,8 @@ export type BriefData = {
   today: Date;
   /** When a later run read the answers of point zero, which could read none itself. */
   readLater: Date | null;
+  /** That later reading was asked for by a person, against the facts of the first one. */
+  isReread: boolean;
   register: Register;
   /** As they are today, dismissed ones left out. */
   tasks: TaskRow[];

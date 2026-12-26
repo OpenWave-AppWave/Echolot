@@ -17,12 +17,13 @@ export async function lastAnswered(siteId: string, runId?: string) {
   return found ?? null;
 }
 
-type Row = typeof answerReading.$inferSelect;
+export type Row = typeof answerReading.$inferSelect;
+export const versionOf = ({ model, promptVersion }: Row) => `${promptVersion} ${model}`;
 export type Chosen = { version: Version; /** By answer: the newest of this version that could be made. */ readings: Map<string, Row>; /** When the newest of them was made. */ at: number; /** Answers of the run that may be judged, and those of them with a row in this version. */ valid: number; read: number; failed: number };
 
 /** The one version a report of a run speaks from: the newest that covers every answer, or the one that covers most of them. One that failed on more than a tenth counts only with what it read. */
 export function choose(rows: Row[], valid: number): Chosen | null {
-  const versions = [...Map.groupBy(rows, ({ model, promptVersion }) => `${promptVersion} ${model}`).values()].map((of) => {
+  const versions = [...Map.groupBy(rows, versionOf).values()].map((of) => {
     const readings = new Map(of.toSorted((a, b) => Number(!a.problem) - Number(!b.problem) || a.readAt.getTime() - b.readAt.getTime()).map((one) => [one.answerId, one]));
     return { version: { model: of[0].model, promptVersion: of[0].promptVersion }, readings, valid, read: readings.size, failed: [...readings.values()].filter(({ problem }) => problem).length, at: Math.max(...of.map(({ readAt }) => readAt.getTime())) };
   });
@@ -51,7 +52,6 @@ const byTime = (rows: Row[]) => rows.toSorted((a, b) => a.readAt.getTime() - b.r
 /** The version that was the first to read every answer, with its first reading of each. Failures count as in `choose`. Null: none has yet. */
 function firstWhole(rows: Row[], valid: number): Row[] | null {
   const read = new Map<string, Map<string, Row>>();
-  const versionOf = ({ model, promptVersion }: Row) => `${promptVersion} ${model}`;
   const keep = (of: Map<string, Row>, one: Row) => {
     const known = of.get(one.answerId);
     if (!known || known.problem) of.set(one.answerId, one);
@@ -72,18 +72,20 @@ function firstWhole(rows: Row[], valid: number): Row[] | null {
  * What a report of a run speaks from. The version is chosen from everything that is stored, so that a new name never brings
  * an older model back; only then the `outdated` readings leave it. `isAlone`: what the run read itself, where the first
  * later full reading of the same version stands in for an outdated one, and for an `unfinished` one the first that finished
- * it with the same register. `isCut`: once another version has read every answer, all of them come from that one.
+ * it with the same register. `isCut`: once another version has read every answer, all of them come from that one. `again`:
+ * the readings of a point zero that was read again; it speaks from them alone.
  */
-export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated, unfinished = new Set(), isCut = false }: { valid: number; isAlone: boolean; outdated: Set<Row>; /** With statements that were not compared with the whole register. */ unfinished?: Set<Row>; isCut?: boolean }): { chosen: Chosen | null; isOwn: boolean } {
+export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated, unfinished = new Set(), isCut = false, again = null }: { valid: number; isAlone: boolean; outdated: Set<Row>; /** With statements that were not compared with the whole register. */ unfinished?: Set<Row>; isCut?: boolean; again?: Row[] | null }): { chosen: Chosen | null; isOwn: boolean } {
   const own = ownReadings(stored, runId);
-  const whole = isAlone && isCut ? firstWhole(stored, valid) : null;
+  const whole = isAlone ? (again ?? (isCut ? firstWhole(stored, valid) : null)) : null;
   const rows = whole ?? (isAlone ? own.rows : stored);
   const version = choose(rows, valid)?.version;
   const isOfIt = (one: Row) => one.model === version?.model && one.promptVersion === version.promptVersion;
   const full = isAlone ? byTime(stored.filter((one) => isOfIt(one) && !one.slim && !one.problem)) : [];
   const left = rows.filter(isOfIt).flatMap((one) => {
     const later = full.filter(({ answerId, readAt }) => answerId === one.answerId && readAt > one.readAt);
-    if (outdated.has(one)) return later[0] ?? [];
+    // A reading of today's website does not stand in for one of the day of point zero.
+    if (outdated.has(one)) return later.find((other) => !again || again.includes(other)) ?? [];
     return (unfinished.has(one) && later.find((other) => other.madeWith === one.madeWith && !unfinished.has(other))) || one;
   });
   return { chosen: choose(left, valid), isOwn: own.isOwn && !whole };

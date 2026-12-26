@@ -2,10 +2,10 @@ import { eq } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { run, runStep, site } from "@/platform/db/schema";
+import { answer, appSetting, question, questionSet, run, runStep, site } from "@/platform/db/schema";
 import { runAgain } from "@/platform/runs/start-run";
-import { newMember, newSite } from "@/test/sites";
-import { readAnswersAction } from "./answers";
+import { asked, newMember, newSite } from "@/test/sites";
+import { readAnswersAction, readZeroAction } from "./answers";
 
 const now = vi.hoisted(() => ({ member: "", queue: null as unknown }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -26,6 +26,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await boss.stop({ graceful: false });
   await db.delete(site);
+  await db.delete(appSetting).where(eq(appSetting.name, "openrouter"));
   await db.$client.end();
 });
 
@@ -44,4 +45,19 @@ it("[U.5] a member cannot read the rest of a measurement that stands at its limi
 
   await db.update(run).set({ status: "partial" }).where(eq(run.id, zero.id));
   expect(await readAnswersAction(siteId)).toEqual({ ok: true });
+});
+
+it("[L.2] while point zero waits for the current model a member can read only point zero again, and only then", async () => {
+  const { id: siteId } = await newSite("example.com", { confirmedAt: new Date() });
+  const [{ id: questionSetId }] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
+  const [{ id: questionId }] = await db.insert(question).values(await asked(siteId, questionSetId, 1, "Pytanie?")).returning();
+  const [zero] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId }).returning();
+  expect(await readZeroAction(siteId)).toEqual({ ok: false, error: "run_changed" });
+  const value = JSON.stringify({ sealed: null, reading: { id: "example/reader", canonical: "example/reader", reasoning: false, expires: null }, writing: null });
+  await db.insert(appSetting).values({ name: "openrouter", value }).onConflictDoUpdate({ target: appSetting.name, set: { value } });
+  await db.insert(answer).values({ siteId, runId: zero.id, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Odpowiedź.", language: "pl", answeredAt: new Date() });
+  expect(await readAnswersAction(siteId)).toEqual({ ok: false, error: "zero_reading_due" });
+  expect(await readZeroAction(siteId)).toEqual({ ok: true });
+  expect(await db.select({ parameters: run.parameters }).from(run).where(eq(run.kind, "analysis"))).toEqual([{ parameters: { zero: true } }]);
+  expect(await readZeroAction(siteId)).toEqual({ ok: false, error: "run_under_way" });
 });

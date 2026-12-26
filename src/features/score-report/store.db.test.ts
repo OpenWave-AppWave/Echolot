@@ -195,3 +195,33 @@ it("[W8c] a point zero whose slim reading a new name made outdated is counted ag
   await reread(2);
   expect(await scores(runId)).toHaveLength(2);
 });
+
+it("[L.2] [W8c] a new reading of point zero that a person asked for is a new version that names its model; the earlier one stays, and later counts keep to it", async () => {
+  const { siteId, runId, answers } = await measured();
+  await rescore(siteId, register());
+  const [first] = await scores(runId);
+  expect(first.inputs).not.toHaveProperty("readWith");
+  const read = async (minutes: number, of: string[], parameters = {}) => {
+    const at = new Date(Date.now() + minutes * 60_000);
+    const [{ id: later }] = await db.insert(run).values({ siteId, kind: "analysis", status: "done", parameters, createdAt: at }).returning({ id: run.id });
+    for (const answerId of of) await db.insert(answerReading).values({ siteId, answerId, runId: later, model: "example/newer", promptVersion: 2, madeWith: "two", treatment: "described", readAt: at });
+    const store = await scoreStep([], register()).run("score", { siteId, runId: later, runStepId: later, parameters, signal: new AbortController().signal });
+    await db.transaction(async (tx) => void (await store!(tx)));
+  };
+  await read(1, answers.slice(1), { zero: true });
+  expect(await scores(runId)).toEqual([first]);
+  // The run that read the last one ended before it was counted: the next, which had nothing to read, counts it.
+  const [{ id: lost }] = await db.insert(run).values({ siteId, kind: "analysis", status: "failed", parameters: { zero: true } }).returning({ id: run.id });
+  await db.insert(answerReading).values({ siteId, answerId: answers[0], runId: lost, model: "example/newer", promptVersion: 2, madeWith: "two", treatment: "described" });
+  await read(2, [], { zero: true });
+  const readWith = { model: "example/newer", promptVersion: 2 };
+  const versions = await scores(runId);
+  expect(versions).toMatchObject([{ version: 1 }, { version: 2, inputs: { readWith } }]);
+  expect(versions[0]).toEqual(first);
+
+  await read(3, answers);
+  expect(await scores(runId)).toEqual(versions);
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, siteId));
+  await rescore(siteId, register());
+  expect((await scores(runId)).at(-1)).toMatchObject({ version: 3, inputs: { readWith, businessType: "local_service" } });
+});

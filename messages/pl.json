@@ -229,7 +229,9 @@
       "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia",
       "readings_off": "codzienny odczyt jest wyłączony",
       "model_not_checked": "najpierw sprawdź ten model",
-      "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%"
+      "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
+      "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
+      "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -948,7 +950,8 @@
     "copilot_dates": "Te daty można odczytać na dwa sposoby: najpierw dzień albo najpierw miesiąc. Nic nie zaimportowano. Wyeksportuj okres, w którym jest dzień po dwunastym.",
     "copilot_period": "Podaj pierwszy i ostatni dzień okresu. Ostatni nie może być późniejszy niż dzisiaj.",
     "check_under_way": "Sprawdzenie już trwa.",
-    "check_not_started": "Sprawdzenie nie ruszyło: brakuje klucza albo modelu nie ma na liście. Odśwież stronę."
+    "check_not_started": "Sprawdzenie nie ruszyło: brakuje klucza albo modelu nie ma na liście. Odśwież stronę.",
+    "zero_reading_due": "Najpierw przeczytaj punkt zero obecnym modelem."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -2207,7 +2210,17 @@
       "titles": "cytowane tytuły: {count}",
       "models": "modele: {count}"
     },
-    "barsMore": "Cytowane strony poza wykresem: {count, number}."
+    "barsMore": "Cytowane strony poza wykresem: {count, number}.",
+    "zero": {
+      "read": "Przeczytaj punkt zero jeszcze raz",
+      "body": "Obecny model przeczyta zapisane odpowiedzi punktu zero i porówna je z faktami z tamtego dnia. Poprzedni odczyt zostaje.",
+      "waits": "Porównania czekają: obecny model i instrukcja przeczytały {done} z {total} odpowiedzi punktu zero.",
+      "versions": "Dwa odczyty tych samych odpowiedzi",
+      "versionsHelp": "Różnica może wynikać z modelu, nie z firmy, dlatego jej nie liczymy.",
+      "figure": "Wskaźnik",
+      "column": "{model}, instrukcja {version}, fakty z {date}, przeczytane {done} z {total}",
+      "noListing": "Bez wizytówki z tamtego dnia nie sprawdzamy ocen i liczby opinii."
+    }
   },
   "audit": {
     "title": "Czy boty mogą przeczytać stronę?",
@@ -3248,7 +3261,8 @@
     "shut": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5 przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
     "emptyHelp": "Z ostatniego pomiaru nie zostało nic do zrobienia. Następny może przynieść nowe zadania.",
-    "emptyShut": "Zostały zadania z etapów 4 i 5. Pojawią się, gdy strona będzie w Google i wpuści boty."
+    "emptyShut": "Zostały zadania z etapów 4 i 5. Pojawią się, gdy strona będzie w Google i wpuści boty.",
+    "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
@@ -4176,6 +4190,7 @@
     "fromMemory": "Z pamięci modele odpowiadają tylko na pytania o firmę.",
     "cameBack": "Tabela pokazuje, ile odpowiedzi wróciło.",
     "readLater": "Przeczytano je {when}, po punkcie zero, i porównano ze stroną z tego dnia.",
+    "readAgain": "Przeczytano je jeszcze raz {when} i porównano z faktami z dnia poprzedniego odczytu.",
     "done": {
       "title": "Definicja ukończenia całego projektu",
       "help": "Sprawdzone znaczy, że aplikacja widziała to sama. Reszta zostaje otwarta, także wtedy, gdy może być już zrobiona.",

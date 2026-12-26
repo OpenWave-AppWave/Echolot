@@ -70,6 +70,18 @@ async function mentionsOf(siteId: string, runId?: string) {
 }
 export type Mention = Awaited<ReturnType<typeof mentionsOf>>[number];
 
+// Next to nobody a share is always the whole.
+const figuresOf = (report: Report, isZero: boolean) => FIGURES.filter((name) => name !== "share_of_voice" || report.rivals.length).map((name) => ({ name, searched: valueOf(name, "searched", report, isZero), memory: valueOf(name, "memory", report, isZero) }));
+
+/** The two readings of a point zero that was read again, the first one before the one in force, and the day of the facts both rest on. Null: there is one. */
+export async function zeroVersions(siteId: string, runId: string) {
+  const now = await reportOf(siteId, runId, true);
+  if (!now?.isReread || !now.chosen) return null;
+  const before = await reportOf(siteId, runId, true, true);
+  if (!before?.chosen) return null;
+  return { at: new Date(before.chosen.at), versions: [{ chosen: before.chosen, figures: figuresOf(before, true) }, { chosen: now.chosen, figures: figuresOf(now, true) }] };
+}
+
 /**
  * Everything the screen "what the assistants say" shows. Null: nothing was measured, or the profile is not confirmed.
  * `runId`: of this measurement alone, whatever ran after it.
@@ -91,8 +103,7 @@ export async function analysisOf(siteId: string, runId?: string) {
   return {
     measured, report, steps, domains, mentions,
     works: ["queued", "running", "waiting"].includes(now.status),
-    // Next to nobody a share is always the whole.
-    figures: FIGURES.filter((name) => name !== "share_of_voice" || report.rivals.length).map((name) => ({ name, searched: valueOf(name, "searched", report, isZero), memory: valueOf(name, "memory", report, isZero) })),
+    figures: figuresOf(report, isZero),
     claims: claimsOf(answers),
     vacant: vacancies(answers.filter(({ basis }) => sideOf(basis) === "searched")),
   };

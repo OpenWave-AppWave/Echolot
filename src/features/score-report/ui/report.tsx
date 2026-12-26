@@ -269,7 +269,7 @@ function Method({ data, questions, timeZone, t, format }: { data: Analysis | nul
           <h3 className="font-medium">{t("report.how")}</h3>
           <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
           <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
-          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t("report.readLater", { when: readLater })}`}</p>
+          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t(data?.report.isReread ? "report.readAgain" : "report.readLater", { when: readLater })}`}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
         <section className="grid max-w-2xl gap-2" data-testid="engines">

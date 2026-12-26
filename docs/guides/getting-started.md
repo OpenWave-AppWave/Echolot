@@ -110,7 +110,7 @@ with; a new amount holds for the runs that start afterwards. The questions to th
 not under this limit.
 
 **Before a start.** An "Estimated cost of the language model" stands in the dialog that starts audit zero, in the one after
-"Read the answers" or "Read again", and in the one after "Run again" for a run that reads answers. The page "Cost and rhythm"
+"Read the answers", "Read again" or "Read point zero again", and in the one after "Run again" for a run that reads answers. The page "Cost and rhythm"
 shows it for the next measurement. It is counted from the size of the work and the prices of today, without the discount for repeated
 text. It says whether it comes from earlier readings or is a first guess, and warns when it is above the limit. When no model
 is chosen or its price is not known, it says "no data".

@@ -10,6 +10,7 @@ import { allow } from "@/platform/net/rate-limit";
 import { queue } from "@/platform/runs/queue";
 import { startRun } from "@/platform/runs/start-run";
 import { addLookalike, decide, type Decision, DECISION, DOMAIN, dropLookalike, LOOKALIKE, type Lookalike, rule, typeDomain } from "../analysis/decisions";
+import { zeroStanding } from "../analysis/zero";
 
 /** Runs that cost money, for one member in an hour. */
 const PAID_RUNS = 20;
@@ -34,16 +35,28 @@ const correct = <T,>(siteId: string, memberId: string, shape: z.ZodType<T>, sent
     return result;
   });
 
-/** Reads the stored answers, and the website they are compared with. A paid run, so a person starts it only so often. */
-export async function readAnswersAction(siteId: string): Promise<Result> {
-  const { user } = await requireMember();
-  return forSite(siteId, async (site) => {
-    if (!allow(`site-read:${user.id}`, PAID_RUNS, HOUR)) return { ok: false, error: "too_many_attempts" };
+/** A paid run, so a person starts it only so often. While point zero waits for the current model, only point zero may be read. */
+const startReading = (siteId: string, memberId: string, zero: boolean) =>
+  forSite(siteId, async (site) => {
+    if (!allow(`site-read:${memberId}`, PAID_RUNS, HOUR)) return { ok: false, error: "too_many_attempts" };
+    const isDue = (await zeroStanding(site)).state === "due";
+    if (isDue !== zero) return { ok: false, error: isDue ? "zero_reading_due" : "run_changed" };
     const boss = await queue().catch(() => null);
     if (!boss) return { ok: false, error: "queue_unavailable" };
-    const result = await startRun(boss, { siteId: site, kind: "analysis" });
+    const result = await startRun(boss, { siteId: site, kind: "analysis", ...(zero && { parameters: { zero } }) });
     return result.ok ? { ok: true } : result;
   });
+
+/** Reads the stored answers, and the website they are compared with. */
+export async function readAnswersAction(siteId: string): Promise<Result> {
+  const { user } = await requireMember();
+  return startReading(siteId, user.id, false);
+}
+
+/** Reads the answers of point zero with the current model, against the facts of that day. */
+export async function readZeroAction(siteId: string): Promise<Result> {
+  const { user } = await requireMember();
+  return startReading(siteId, user.id, true);
 }
 
 export async function decideAction(siteId: string, decision: Decision): Promise<Result> {

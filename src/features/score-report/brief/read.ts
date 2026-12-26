@@ -37,6 +37,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     zero,
     today,
     readLater,
+    isReread: !!analysis?.report.isReread,
     register,
     tasks,
     scored,

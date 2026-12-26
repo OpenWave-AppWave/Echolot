@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { choose, createMember, expect, measure, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { anew, approved, connected, ended, FAKE, forget } from "./invented";
+import { anew, approved, chooseModel, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
 const RIGHT = "W Krakowie polecam Serwis Kowalski. Przegląd ekspresu kosztuje tam 199 zł. Drugi wybór to Serwis Nowak.";
@@ -122,4 +122,46 @@ test("what the assistants say passes axe and never scrolls sideways, in both lan
         }
       await page.context().close();
     }
+});
+
+test("[L.2] after a change of the model point zero is read again on request, and both readings stand side by side without a difference", async ({ page, browser }) => {
+  test.setTimeout(420_000);
+  await connected(page);
+  const siteId = await measured();
+  sql(`update run set kind = 'point_zero' where site_id = '${siteId}' and kind = 'trial'`);
+  await page.goto(`/sites/${siteId}/ai`);
+  await expect(page.getByTestId("figures")).toBeVisible();
+  await expect(page.getByTestId("zero-waits")).toBeHidden();
+  chooseModel("example/reader-small", "example/reader-small");
+  await page.reload();
+  await expect(page.getByTestId("zero-waits")).toContainText(/have read 0 of \d+ answers of point zero/);
+  await expect(page.getByRole("button", { name: "Read again", exact: true })).toBeHidden();
+  expect(await wcagViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Read point zero again" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("against the facts of that day");
+  await expect(dialog).toContainText("Estimated cost of the language model: about $");
+  await dialog.getByRole("button", { name: "Read point zero again" }).press("Enter");
+  await expect(toast(page, "The reading has started")).toBeVisible();
+  await ended(siteId);
+
+  await page.goto(`/sites/${siteId}`);
+  await expect(page.getByTestId("read-with")).toHaveText("Counted after a new reading: example/reader-small, instructions 2.");
+  for (const locale of ["en-GB", "pl-PL"]) {
+    const other = await newUserPage(browser, { locale, colorScheme: locale === "pl-PL" ? "dark" : "light", reducedMotion: "reduce" });
+    await signIn(other, createMember("zeroversions"));
+    for (const width of [320, 390, 1440]) {
+      await other.setViewportSize({ width, height: 900 });
+      await other.goto(`/sites/${siteId}/ai`);
+      const table = other.getByTestId("zero-versions");
+      await expect(table.getByRole("columnheader")).toHaveCount(3);
+      await expect(table.getByRole("columnheader").nth(1)).toContainText("anthropic/claude-sonnet-5.6");
+      await expect(table.getByRole("columnheader").nth(2)).toContainText("example/reader-small");
+      await expect(table.locator("tbody")).not.toContainText(/[↑↓▲▼]|[+−-]\d/);
+      expect(await other.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
+      if (width !== 320) expect(await wcagViolations(other), `${locale}, ${width} px`).toEqual([]);
+      if (process.env.SHOTS) await other.screenshot({ path: `${process.env.SHOTS}/zero-${width}-${locale}.png`, fullPage: true });
+    }
+    await other.context().close();
+  }
 });

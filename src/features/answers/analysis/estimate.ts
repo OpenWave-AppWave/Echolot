@@ -2,19 +2,19 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
-import { answer, answerReading, answerRuling, answerSource, fact, MEASUREMENTS, page, question, questionSet, run, type RunKind, topic } from "@/platform/db/schema";
+import { answerReading, fact, MEASUREMENTS, page, question, questionSet, run, type RunKind, topic } from "@/platform/db/schema";
 import { current } from "@/platform/providers/openrouter";
 import { AT_ONCE } from "@/platform/runs/joined-units";
 import { estimateReading, type ReadingEstimate, type ReadingPlan } from "@/platform/runs/reading-estimate";
 import { questionsFor } from "../coverage";
 import { usOf } from "./material";
-import { mayBeOurs } from "./outcome";
 import { PROMPT_VERSION } from "./prompt";
 import { MOST_ROWS } from "./rows";
 import { lastAnswered } from "./versions";
+import { answersWith, zeroStanding } from "./zero";
 
-/** `again`: the run that is started once more, with its questions. `isDraft`: the newest questions, approved or not. Otherwise the newest approved ones. */
-export type Of = { siteId: string; kind: RunKind; again?: string; isDraft?: boolean };
+/** `zero`: point zero is read again. `again`: the run that is started once more, with its questions. `isDraft`: the newest questions, approved or not. Otherwise the newest approved ones. */
+export type Of = { siteId: string; kind: RunKind; zero?: boolean; again?: string; isDraft?: boolean };
 /** The kinds of runs in which answers are read. */
 export const readsAnswers = (kind: RunKind) => kind === "analysis" || (MEASUREMENTS as readonly string[]).includes(kind);
 
@@ -26,21 +26,19 @@ const DOMAINS = Math.ceil(100 / AT_ONCE.domains);
 const FIRMS = 3;
 
 /** What the language model will cost in a run of this kind. Null: there is nothing to read or nobody to look for. */
-export async function estimateOf({ siteId, kind, again, isDraft }: Of): Promise<ReadingEstimate | null> {
+export async function estimateOf({ siteId, kind, zero, again, isDraft }: Of): Promise<ReadingEstimate | null> {
   const [us, last, { reading }, register] = await Promise.all([usOf(siteId), lastAnswered(siteId), current(), db.$count(fact, and(eq(fact.siteId, siteId), isNull(fact.until)))]);
   if (!us) return null;
-  const [stored, sources] = last
-    ? await Promise.all([
-        db.select({ id: answer.id, text: answer.text, businesses: answer.businesses, basket: question.basket, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(and(eq(answer.runId, last.id), eq(answer.state, "valid"))),
-        db.select({ answerId: answerSource.answerId, url: answerSource.url, host: answerSource.host, cited: answerSource.cited }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(eq(answer.runId, last.id)),
-      ])
-    : [[], []];
-  const sourcesOf = Map.groupBy(sources, ({ answerId }) => answerId);
-  const known = stored.map((one) => ({ ...one, isNamed: mayBeOurs({ ...one, text: one.text!, sources: sourcesOf.get(one.id) ?? [] }, us) }));
+  const known = last ? await answersWith(us, last.id) : [];
   const about = { siteId, promptVersion: PROMPT_VERSION, length: known.length ? known.reduce((sum, { text }) => sum + text!.length, 0) / known.length : LENGTH, register, sent: MOST_ROWS };
   // It stores the answers and reads none of them.
   if (kind === "cycle") return estimateReading({ ...about, answers: 0, named: 0, isKnown: true, rest: { sort_questions: 1 } });
   if (kind === "analysis") {
+    const [before] = again ? await db.select({ parameters: run.parameters }).from(run).where(eq(run.id, again)) : [];
+    if (zero || before?.parameters.zero === true) {
+      const { unread } = await zeroStanding(siteId);
+      return estimateReading({ ...about, answers: unread.length, named: unread.filter(({ isNamed }) => isNamed).length, isKnown: true, rest: {} });
+    }
     // What was read without the register is not read again. The rest may be: the register can change while the website is read.
     const done = new Set((await db.select({ id: answerReading.answerId }).from(answerReading).where(and(eq(answerReading.siteId, siteId), eq(answerReading.slim, true), isNull(answerReading.problem), eq(answerReading.promptVersion, PROMPT_VERSION), eq(answerReading.model, reading?.id ?? "")))).map(({ id }) => id));
     const open = known.filter(({ id, isNamed }) => isNamed || !done.has(id));
