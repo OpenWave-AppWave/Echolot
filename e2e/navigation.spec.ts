@@ -284,7 +284,7 @@ test("every task is in one list, and the count of the menu follows a task that i
     await page.getByRole("link", { name: "Back to the tasks" }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
     await expect(now.getByRole("listitem")).toHaveCount(1);
-    await list.getByRole("link", { name: /^Closed/ }).click();
+    await list.getByRole("link", { name: /^Done and dismissed/ }).click();
     await expect(page).toHaveURL(/\?list=closed$/);
     const closed = list.getByRole("listitem").filter({ hasText: "/cennik" });
     await expect(closed).toContainText("Dismissed");
@@ -304,9 +304,9 @@ test("every task is in one list, and the count of the menu follows a task that i
     await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
     await expect(rows).toHaveCount(3);
     await page.goto(root);
-    await page.getByRole("main").getByRole("link", { name: "2 tasks of stages 4 and 5" }).click();
+    await page.getByRole("main").getByRole("link", { name: "On hold: 2" }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks\\?list=held$`));
-    await expect(list).toContainText("They wait until the website is in Google and lets the bots in.");
+    await expect(list).toContainText("Stages 4 and 5 wait until the website is in Google and lets bots in.");
     await expect(rows).toHaveCount(2);
   } finally {
     remove(prefix);

@@ -141,8 +141,15 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await page.goto(`/sites/${id}`);
   const figure = page.getByTestId("google-figure");
   await expect(figure).toContainText("3 of 4");
-  await expect(figure).toContainText("Point zero: 3 of 4. Lasting changes: 1 higher, 1 lower. Not counted, without enough readings: 1.");
-  await figure.getByTestId("left-first-ten").getByRole("link", { name: /^naprawa ekspresu/ }).focus();
+  for (const said of ["Point zero: 3 of 4.", "Higher for good: 1.", "Lower for good: 1."]) await expect(figure).toContainText(said);
+  // The figure leads to the page "Google", which has the rest.
+  await figure.getByRole("link", { name: /^How it is counted/ }).press("Enter");
+  await expect(page.getByRole("dialog").getByTestId("figure-rows")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/sites/${id}/google\\?figure=phrases_first_ten$`));
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByTestId("positions-headline")).toContainText("Point zero: 3 of 4. Lasting changes: 1 higher, 1 lower. Not counted, without enough readings: 1.");
+  await page.getByTestId("left-first-ten").getByRole("link", { name: /^naprawa ekspresu/ }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toContainText("lower");
   await page.keyboard.press("Escape");

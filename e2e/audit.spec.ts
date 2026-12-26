@@ -15,7 +15,7 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
   studied(siteId, ["/", "/oferta/masaz"], "wordpress");
   measure("wpis.example", "trial");
   await ended(siteId);
-  await page.goto(`/sites/${siteId}`);
+  await page.goto(`/sites/${siteId}?stage=3`);
   await expect(stage(page).getByRole("heading", { name: NAME })).toBeVisible();
   await expect(page.getByTestId("verdict")).toHaveText("Gap");
   await expect(stage(page)).toContainText("The main obstacle: “Hidden from search results (noindex)”.");
@@ -43,20 +43,23 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
 
   // A borrowed name proves nothing, and the list of what was not checked says so.
   await expect(stage(page).getByRole("row", { name: /^GPTBot/ })).toContainText("no block seen");
+  await stage(page).getByText(/^Show the list: \d+$/).click();
+  await expect(page.getByTestId("not-checked")).toBeVisible();
   await expect(page.getByTestId("not-checked")).toContainText("Visits by real bots. The logs of the server are needed.");
 
   // The website said something else ten minutes ago: coming in finds it.
   sql(`update site_probe set at = at - interval '10 minutes', facts = case when address = '/' and kind = 'page' and agent = 'browser' then jsonb_set(facts, '{page,title}', '"Dawny tytuł"') else facts end where site_id = '${siteId}'; update run set created_at = created_at - interval '10 minutes' where site_id = '${siteId}'`);
-  await page.goto(`/sites/${siteId}`);
-  await expect(page.getByRole("list", { name: "In the background now" })).toContainText("Website checked, 1 change", { timeout: 30_000 });
+  await page.goto(`/sites/${siteId}?stage=3`);
   const changes = page.getByRole("list", { name: "Changes on the website" });
-  await expect(changes).toContainText("The title changed: /");
+  await expect(changes).toContainText("The title changed: /", { timeout: 30_000 });
   await expect(changes).toContainText("Dawny tytuł");
   // The measurement stays on the screen: a look is no measurement.
   await expect(page.getByTestId("verdict")).toHaveText("Gap");
   expect(sql(`select count(*) from run where site_id = '${siteId}' and kind = 'drift'`)).toBe("1");
   await page.reload();
   await expect(changes).toBeVisible();
+  await page.goto(`/sites/${siteId}/data`);
+  await expect(page.getByRole("list", { name: "In the background now" })).toContainText("Website checked, 1 change");
   expect(sql(`select count(*) from run where site_id = '${siteId}' and kind = 'drift'`)).toBe("1");
 });
 
@@ -69,7 +72,7 @@ test("whether bots can read passes axe and never scrolls sideways, in both langu
   studied(siteId, ["/", "/oferta/masaz"], "wordpress");
   for (const host of ["wzor.example", "wpis.example"]) measure(host, "trial");
   await Promise.all([clean, siteId].map((id) => ended(id)));
-  const PAGES = { empty: `/sites/${empty}`, clean: `/sites/${clean}?all=1`, gap: `/sites/${siteId}`, check: `/sites/${siteId}?check=noindex`, page: `/sites/${siteId}?page=%2Foferta%2Fmasaz` };
+  const PAGES = { empty: `/sites/${empty}?stage=3`, clean: `/sites/${clean}?all=1`, gap: `/sites/${siteId}?stage=3`, check: `/sites/${siteId}?check=noindex`, page: `/sites/${siteId}?page=%2Foferta%2Fmasaz` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });

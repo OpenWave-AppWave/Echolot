@@ -60,10 +60,13 @@ test("[U.2] after an upgrade a result is counted again for free, and a task that
 
     await page.goto(`/sites/${siteId}`);
     const recounted = page.getByTestId("recounted");
-    await expect(recounted).toContainText(/We changed how results are counted and on \w+ \d+, \d{4} counted what was already stored again\. Nothing was measured anew\./);
+    await recounted.getByText(/^Counted again on \w+ \d+, \d{4}$/).click();
+    await expect(recounted.getByText(/We changed how results are counted and on \w+ \d+, \d{4} counted what was already stored again\. Nothing was measured anew\./)).toBeVisible();
     await expect(page.getByTestId("do-now")).not.toContainText("Get the website into Google");
     expect(await wcagViolations(page)).toEqual([]);
-    await recounted.getByRole("link", { name: "Get the website into Google" }).press("Enter");
+    // The task is named among the closed ones.
+    await recounted.getByRole("link", { name: /^Withdrawn tasks: [1-9]\d*$/ }).press("Enter");
+    await page.getByTestId("tasks-list").getByRole("link", { name: "Get the website into Google" }).press("Enter");
     const task = page.getByTestId("task");
     await expect(task).toContainText("This task rested on a wrong reading. Another reading from the same days shows the opposite.");
     await expect(task.getByText("Withdrawn, the app")).toBeVisible();

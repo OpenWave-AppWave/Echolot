@@ -567,7 +567,7 @@ another city since, has its own start and is not counted in the headline.
 least three of them, with at least seven days from the first to the last, both counted. Values that are on one side
 of the reference for as long but in more than one range read "lower (higher) than at point zero, still moving". Everything else is "no
 lasting change". A phrase of the offer whose value was in the first ten for that long, and then out of it
-for as long, is named on the overview and on the page "Google".
+for as long, is named on the page "Google".
 
 **The headline** is a count: phrases of the point zero list in the first ten, now and at point zero, such as 12 of 35 and
 8 of 35. Only phrases with both values are in it, and the others are named with the reason. The chart draws the same share for

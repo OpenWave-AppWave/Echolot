@@ -14,7 +14,7 @@ test("@screen:content [W6.G] [R.6] [W7.2] a trial says whether the content can b
   const siteId = firm(HOST);
   measure(HOST, "trial");
   await ended(siteId);
-  await page.goto(`/sites/${siteId}`);
+  await page.goto(`/sites/${siteId}?stage=4`);
 
   const understanding = stage(page, "understanding");
   await expect(page.getByTestId("understanding-verdict")).toHaveText("Partial");
@@ -51,6 +51,7 @@ test("@screen:content [W6.G] [R.6] [W7.2] a trial says whether the content can b
   await expect(sheet).toBeHidden();
   expect(await row.getByRole("cell").nth(1).innerText()).toBe(points);
 
+  await page.goto(`/sites/${siteId}?stage=5`);
   const citation = stage(page, "citation");
   await expect(citation.getByTestId("questions-answered")).toBeVisible();
 });
@@ -66,7 +67,7 @@ test("the last two stages pass axe and never scroll sideways, in both languages 
   sql(`insert into site_probe (id, site_id, run_id, kind, address, firm_id, status_code, facts, at)
     select gen_random_uuid(), p.site_id, p.run_id, 'firm_content', 'https://zielen.example/', f.id, 200, p.facts, now() from site_probe p join firm f on f.site_id = p.site_id and f.host = 'zielen.example'
     where p.site_id = '${siteId}' and p.kind = 'content' and p.address = '/oferta/projekt' on conflict do nothing`);
-  const PAGES = { stages: "", all: "?all=understanding", questions: "?all=questions", check: "?check=price_in_data", card: `?page=${encodeURIComponent("/oferta/projekt")}` };
+  const PAGES = { understanding: "?stage=4", citation: "?stage=5", all: "?all=understanding", questions: "?all=questions", check: "?check=price_in_data", card: `?page=${encodeURIComponent("/oferta/projekt")}` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
@@ -75,8 +76,8 @@ test("the last two stages pass axe and never scroll sideways, in both languages 
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/sites/${siteId}${query}`);
-          await expect(state === "check" || state === "card" ? page.getByRole("dialog") : page.getByTestId("citation-verdict")).toBeVisible();
-          if (state === "stages") await expect(page.getByRole("table", { name: /^(Beside the cited competitors|Porównanie z cytowanymi konkurentami)/ })).toBeVisible();
+          await expect(state === "check" || state === "card" ? page.getByRole("dialog") : page.getByTestId(state === "understanding" || state === "all" ? "understanding-verdict" : "citation-verdict")).toBeVisible();
+          if (state === "citation") await expect(page.getByRole("table", { name: /^(Beside the cited competitors|Porównanie z cytowanymi konkurentami)/ })).toBeVisible();
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);

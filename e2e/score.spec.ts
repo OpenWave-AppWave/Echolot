@@ -31,9 +31,8 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   const siteId = await measured(page);
   await page.goto(`/sites/${siteId}`);
   const sheet = page.getByRole("dialog");
-  // Three sentences, the five stages and one button that leads on.
-  await expect(page.getByTestId("summary")).toContainText("Assistants recommend the firm in 0 of 6 answers");
-  await expect(page.getByTestId("summary")).toContainText("there is nothing to quote");
+  // The conclusion, the five stages and one button that leads on.
+  await expect(page.getByTestId("conclusion")).toContainText("Assistants recommend the firm in none of 6 buying answers.");
   await expect(page.getByTestId("site-result").getByRole("list", { name: "The five stages" })).toBeVisible();
   await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
   await expect(primary(page)).toHaveCount(0);
@@ -46,10 +45,11 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await expect(sheet).toBeHidden();
   await expect(counted).toBeFocused();
 
-  const now = page.getByTestId("do-now").getByRole("listitem");
+  // The first task and the other current ones, without the links to the rest.
+  const now = page.getByTestId("do-now").locator(`a[href^="/sites/${siteId}/tasks/"]`);
   expect(await now.count()).toBeGreaterThan(0);
   expect(await now.count()).toBeLessThanOrEqual(3);
-  await now.first().getByRole("link").press("Enter");
+  await now.first().press("Enter");
   await expect(page.getByTestId("task")).toBeVisible();
   expect(await primary(page).count()).toBeLessThanOrEqual(1);
 
@@ -66,6 +66,12 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(question).toBeFocused();
+
+  // The three sentences stand in the report.
+  await page.goto(`/sites/${siteId}`);
+  await page.getByRole("link", { name: "Get the PDF report" }).press("Enter");
+  await expect(page.getByTestId("summary")).toContainText("Assistants recommend the firm in 0 of 6 answers");
+  await expect(page.getByTestId("summary")).toContainText("there is nothing to quote");
 });
 
 test("[U.4] without a competitor no screen, report or brief speaks of a share, and with one it is there", async ({ page }) => {
@@ -75,8 +81,9 @@ test("[U.4] without a competitor no screen, report or brief speaks of a share, a
   sql(`delete from firm where site_id = '${siteId}'`);
   const runId = await auditZero(page, siteId);
   const [report, brief] = [`/sites/${siteId}/runs/${runId}`, `/api/sites/${siteId}/runs/${runId}/brief`];
+  const stages = ["index", "candidate", "access", "understanding", "citation"].map((name, i) => [`/sites/${siteId}?stage=${i + 1}`, `${name}-stage`]);
   const SHARE = /Share of recommendations|Udział w poleceniach/;
-  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai/said`, "read"], [`/sites/${siteId}/ai/cited`, "read"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
+  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], ...stages, [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai/said`, "read"], [`/sites/${siteId}/ai/cited`, "read"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
     await page.goto(address);
     await expect(page.getByTestId(shown)).toBeVisible();
     await expect(page.getByRole("main"), address).not.toContainText(SHARE);
@@ -99,7 +106,7 @@ test("[W8c] the report prints on A4 in the light theme, without the frame of the
   const page = await newUserPage(browser, { colorScheme: "dark" });
   const siteId = await measured(page);
   await page.goto(`/sites/${siteId}`);
-  await page.getByRole("link", { name: /^Audit zero as a report/ }).press("Enter");
+  await page.getByRole("link", { name: "Get the PDF report" }).press("Enter");
   await expect(page.getByTestId("report")).toBeVisible();
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
   expect(await isDark()).toBe(true);

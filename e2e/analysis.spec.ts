@@ -165,8 +165,8 @@ test("[L.2] after a change of the model point zero is read again on request, and
   await expect(toast(page, "The reading has started")).toBeVisible();
   await ended(siteId);
 
-  await page.goto(`/sites/${siteId}`);
-  await expect(page.getByTestId("read-with")).toHaveText("Counted after a new reading: example/reader-small, instructions 2.");
+  await page.goto(`/sites/${siteId}?figure=site_score`);
+  await expect(page.getByRole("dialog").getByTestId("read-with")).toHaveText("Counted after a new reading: example/reader-small, instructions 2.");
   for (const locale of ["en-GB", "pl-PL"]) {
     const other = await newUserPage(browser, { locale, colorScheme: locale === "pl-PL" ? "dark" : "light", reducedMotion: "reduce" });
     await signIn(other, createMember("zeroversions"));
