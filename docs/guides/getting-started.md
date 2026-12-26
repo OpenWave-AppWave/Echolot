@@ -26,7 +26,8 @@ From an empty instance to a colleague who is signed in.
    questions from customers' e-mails and calls. Questions that a customer of yours would not ask are set aside; the page
    shows them with the reason, and you can bring one back. The list above the button says what still breaks a rule. "Approve and
    start audit zero" freezes the set as version 1 and starts the measurement; "Only approve" leaves the start for later. A
-   later change makes version 2.
+   later change makes version 2. Before the start the dialog says what the language model will cost, about, and the
+   [limit](#what-the-language-model-costs) at which it stops.
    Audit zero is measured once for a site, may take a few hours and uses your DataForSEO and OpenRouter accounts. When it
    ends, the overview shows the result in three sentences, the five stages and the button "Start with task 1". The link
    under the sentences opens the whole report; "Save as PDF" there opens the print of your browser.
@@ -59,7 +60,8 @@ From an empty instance to a colleague who is signed in.
 | Remove a site with everything stored about it | yes | no |
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | Make and withdraw a connect link for the owner of a website, confirm settings looked at by hand | yes | yes |
-| See the state and cost of the tools | yes | yes |
+| See the state and cost of the tools, the reading limit and what each run cost | yes | yes |
+| Set the reading limit, raise it for a stopped run | yes | no |
 | Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 
 Nobody changes their own role or access, so an instance always keeps an admin.
@@ -96,8 +98,39 @@ page of the site says why, and Settings, Tools has the button "Resume" for when 
 they stopped: what was paid for is not asked again.
 
 Settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
-information and never stops anything; a daily limit can be set in your account at
+information and stops nothing; a daily limit can be set in your account at
 DataForSEO, and a limit on the key at OpenRouter.
+
+## What the language model costs
+
+One run may spend at most 1.00 US dollar on the language model. An admin sets another amount, from 0.01 to 1000, in
+Settings, Tools under "Highest cost of the language model in one run". The limit counts every question that one run puts to the model: reading
+answers, and also reading the website, wording and sorting questions and judging pages. A run keeps the limit it started
+with; a new amount holds for the runs that start afterwards. The questions to the assistants are paid to DataForSEO and are
+not under this limit.
+
+**Before a start.** An "Estimated cost of the language model" stands in the dialog that starts audit zero, in the one after
+"Read the answers" or "Read again", and in the one after "Run again" for a run that reads answers. The page "Cost and rhythm"
+shows it for the next measurement. It is counted from the size of the work and the prices of today, without the discount for repeated
+text. It says whether it comes from earlier readings or is a first guess, and warns when it is above the limit. When no model
+is chosen or its price is not known, it says "no data".
+
+**At the limit.** A question is sent only when the most it could cost still fits under the limit, so a run stops before the
+limit is passed, possibly with a part of it unspent. What was read stays, and the steps that do not depend on the stopped one
+go on. The run waits, and the page of the site says why, with the link "See the cost and the limit". While a measurement is under way or
+waits like this, its answers cannot be read in another run: "Read the answers" is refused until the measurement ends.
+
+**To go on.** On the page "Cost and rhythm", the box "Stopped at the limit" shows how much is done and left, what was spent
+and the limit. An admin types a higher amount (twice the old one is proposed) and presses "Raise the limit to … and finish".
+The work goes on by itself within a minute: only the rest is read, and nothing is paid for twice. The new amount holds for
+that run only.
+
+**Cost and rhythm.** This tab of a site also lists what each run cost at DataForSEO and at OpenRouter, the newest first.
+Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
+cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
+of everything is in Settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
+person starts a measurement, approved phrases are read in Google once a day, whether the website changed is looked at when
+somebody opens it, and visits of bots arrive as the server sends its logs.
 
 ## Behind a reverse proxy
 

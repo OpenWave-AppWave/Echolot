@@ -48,7 +48,7 @@ async function started(host: string, { rivals = ["rywal.example", "trzeci.exampl
 }
 const typed: string[] = [];
 let chosen = PHRASES;
-const joined = { buyingPhrases: async () => chosen, typeHost: async (host: string) => async () => void typed.push(host) };
+const joined = { buyingPhrases: async () => chosen, typeHosts: async (seen: { host: string }[]) => async () => void typed.push(...seen.map(({ host }) => host)) };
 const nothing: StepDefinition = { key: "type_sources", units: () => [], run: async () => {} };
 const go = (runId: string) => executeRun(runId, { trial: [nothing, ...auditSteps([]), ...outsideSteps(joined, []), judgeOutside] }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
 const stepsOf = async (runId: string) => Object.fromEntries((await db.select().from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position))).map(({ key, status, errorCode }) => [key, errorCode ? `${status} ${errorCode}` : status]));

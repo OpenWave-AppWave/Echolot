@@ -5,12 +5,12 @@ import { cn } from "cn";
 import { hitClass } from "@/components/ui/control";
 import { mapRows } from "../map";
 import { flowText } from "./flow-text";
-import { rowAction } from "./row-action";
+import { type EstimateOf, rowAction } from "./row-action";
 import { sitePage } from "./site-parts";
 import { STATUS_ID } from "./state";
 
 /** The sentence of a site: what stands still or runs, and beside it what needs a person. The mark pulses while the worker reports. */
-export async function SiteStatus({ id }: { id: string }) {
+export async function SiteStatus({ id, estimate }: { id: string; estimate: EstimateOf }) {
   const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const lead = leadingRow(rows);
@@ -23,7 +23,7 @@ export async function SiteStatus({ id }: { id: string }) {
   // For a screen reader without the counts: it hears that something else runs or happened, not every result.
   const heard = (row: FlowRow) => sentence(row.kind === "step" ? { ...row, total: null, state: row.state === "late" ? "live" : row.state } : row);
   const say = (row: FlowRow) => {
-    const action = rowAction(row, { t, siteId: site.id, admin: user.role === "admin" });
+    const action = rowAction(row, { t, siteId: site.id, admin: user.role === "admin", estimate });
     return (
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className={row.state === "attention" ? "text-destructive" : undefined}>{sentence(row)}</span>

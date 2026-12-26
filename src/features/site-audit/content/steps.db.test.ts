@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, answerSource, appSetting, fact, finding, firm, modelCall, page, pageCard, providerCall, providerError, question, questionSet, rawResponse, run, runStep, site, siteProbe, topic, topicAnswer, websiteTurn } from "@/platform/db/schema";
+import { answer, answerSource, appSetting, fact, finding, firm, modelCall, page, pageCard, providerCall, providerError, question, questionSet, rawResponse, run, runResult, runStep, site, siteProbe, topic, topicAnswer, websiteTurn } from "@/platform/db/schema";
 import { collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
 import type { StepDefinition } from "@/platform/runs/steps";
@@ -135,6 +135,32 @@ describe("a run reads the content of a website", () => {
     // One not sorted yet was not asked about, so it has no state; past results keep it until it is sorted.
     const { content } = (await contentNow(siteId, joined))!;
     expect(content.topics.map(({ question: text, state }) => [text, state])).toEqual([["Czy kopiecie studnie?", null], ["Ile kosztuje projekt ogrodu?", "yes"], ["Czy sadzicie palmy?", "no"]]);
+  });
+
+  it("[U.7] asks about 30 questions at once, after the pages, which stand first and are the same each time", async () => {
+    const { siteId, runId } = await started();
+    const added = { siteId, subject: "other" as const, source: "phrase" as const, sourceText: "x", scope: "service" as const, createdAt: new Date(Date.now() - 60_000) };
+    // Two questions of the set are in the bank already.
+    await db.insert(topic).values(Array.from({ length: 33 }, (_, i) => ({ ...added, key: `k${i}`, question: `Czy robicie rzecz numer ${i}?` })));
+    await go(runId);
+    const sent = models.asked.filter(({ response_format }) => response_format.json_schema.name === "find_answers").map(({ messages }) => messages[1].content as unknown as { text: string; cache_control?: object }[]);
+    expect(sent.map(([, { text }]) => text.match(/"number"/g)!.length).sort()).toEqual([30, 5]);
+    expect(sent[0][0]).toEqual(sent[1][0]);
+    expect(sent[0][0]).toMatchObject({ text: expect.stringContaining('"pages"'), cache_control: { type: "ephemeral" } });
+    expect(await db.$count(topicAnswer, eq(topicAnswer.runId, runId))).toBe(35);
+  });
+
+  it("goes on with the questions of a run begun by the version before, whose units had numbers", async () => {
+    const { siteId, runId } = await started();
+    const steps = await db.select().from(topic).where(eq(topic.siteId, siteId)).orderBy(asc(topic.createdAt), asc(topic.id));
+    const [step] = await db.insert(runStep).values({ runId, position: 99, key: "find_answers", provider: "openrouter", done: 1, total: 2 }).returning();
+    await db.insert(runResult).values({ runStepId: step.id, unit: "topics 1" });
+    await db.insert(topicAnswer).values({ runId, topicId: steps[0].id, state: "no", missing: "x", model: "example/reader-small", promptVersion: 1 });
+    await go(runId);
+    const sent = JSON.stringify(models.asked.filter(({ response_format }) => response_format.json_schema.name === "find_answers"));
+    expect(sent).toContain(steps[1].question);
+    expect(sent).not.toContain(steps[0].question);
+    expect((await db.select().from(runStep).where(eq(runStep.id, step.id)))[0]).toMatchObject({ status: "done", done: 2, total: 2 });
   });
 
   it("[U.3] does not count a run again over a question brought back after it began", async () => {

@@ -10,7 +10,7 @@ import type { Model } from "./request";
  * kept. An error is none and may quote the question.
  */
 export type Verdict = { state: ModelCallState; code: string | null; next: "give" | "pause" | "wait" | "again" | "end"; retryAfterMs?: number | null; answer?: Answered; evidence?: boolean };
-export type Answered = { content: string | null; id: string | null; model: string | null; provider: string | null; tokensIn: number | null; tokensOut: number | null; tokensReasoning: number | null; cost: number | null };
+export type Answered = { content: string | null; id: string | null; model: string | null; provider: string | null; tokensIn: number | null; tokensOut: number | null; tokensReasoning: number | null; tokensCached: number | null; tokensCacheWrite: number | null; cost: number | null };
 
 const text = z.string().max(300).nullish().catch(null);
 const amount = z.number().nonnegative().nullish().catch(null);
@@ -22,7 +22,7 @@ const REPLY = z.looseObject({
   provider: text,
   error: FAILURE.nullish(),
   choices: z.array(z.looseObject({ finish_reason: z.string().nullish(), error: FAILURE.nullish(), message: z.looseObject({ content: z.string().nullish(), refusal: z.string().nullish() }).nullish() })).nullish(),
-  usage: z.looseObject({ prompt_tokens: tokens, completion_tokens: tokens, cost: amount, completion_tokens_details: z.looseObject({ reasoning_tokens: tokens }).nullish().catch(null) }).nullish().catch(null),
+  usage: z.looseObject({ prompt_tokens: tokens, completion_tokens: tokens, cost: amount, prompt_tokens_details: z.looseObject({ cached_tokens: tokens, cache_write_tokens: tokens }).nullish().catch(null), completion_tokens_details: z.looseObject({ reasoning_tokens: tokens }).nullish().catch(null) }).nullish().catch(null),
 });
 
 /** Limits set by whoever owns the key: nothing passes until they are raised or start anew. */
@@ -85,6 +85,8 @@ export function judge({ httpStatus, headers, json }: Pick<Received, "httpStatus"
     tokensIn: usage?.prompt_tokens ?? null,
     tokensOut: usage?.completion_tokens ?? null,
     tokensReasoning: usage?.completion_tokens_details?.reasoning_tokens ?? null,
+    tokensCached: usage?.prompt_tokens_details?.cached_tokens ?? null,
+    tokensCacheWrite: usage?.prompt_tokens_details?.cache_write_tokens ?? null,
     cost: usage?.cost ?? null,
   };
   const failed = (code: string, next: Verdict["next"]): Verdict => ({ state: "failed", code, next, answer, evidence: true });

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { estimateFor } from "@/features/answers";
 import { Questions } from "@/features/questions";
 import { QuestionMap, startAuditAction } from "@/features/score-report";
 import { topicPlaces } from "@/features/search";
@@ -14,7 +15,7 @@ export default async function QuestionsPage({ params, searchParams }: { params: 
   const google = await topicPlaces(id);
   return (
     <>
-      <Questions id={id} search={search} nextStep={await nextStepOf(id)} map={(topics) => <QuestionMap id={id} topics={topics} search={search} google={google} />} startAudit={startAuditAction} />
+      <Questions id={id} search={search} nextStep={await nextStepOf(id)} map={(topics) => <QuestionMap id={id} topics={topics} search={search} google={google} />} startAudit={startAuditAction} estimate={estimateFor({ siteId: id, kind: "point_zero", isDraft: true })} />
       <SitePage id={id} search={search} here={`/sites/${id}/questions`} />
     </>
   );

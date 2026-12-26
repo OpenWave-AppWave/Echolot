@@ -9,9 +9,10 @@ import { answerRuling, answerSource, answerStatement, fact, pageReading, questio
 import { detect, isNamed } from "./detect";
 import { type Judged, provenIn } from "./figures";
 import { type Rival, type Us, usOf } from "./material";
-import { outcomeOf } from "./outcome";
+import { NOT_CONFIRMED } from "./checked";
+import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
-import { choose, type Chosen, lastMeasuring, ownReadings, readingsOf } from "./versions";
+import { type Chosen, isCutByUpdate, lastMeasuring, readFor, readingsOf } from "./versions";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -64,33 +65,40 @@ async function titlesIn(runIds: string[], displayUrl: string) {
  * read them and the website, whatever ran later; what a person decided counts either way.
  */
 export async function reportOf(siteId: string, runId: string, isAlone = false): Promise<Report | null> {
-  const [us, { answers, rows }, [home]] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId))]);
+  const [us, { answers, rows: stored }, [home]] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId))]);
   if (!us) return null;
-  const own = ownReadings(rows, runId);
-  const { isOwn: isOwnReading } = own;
-  const chosen = choose(isAlone ? own.rows : rows, answers.length);
-  if (!answers.length) return { us, rivals: us.rivals, chosen, isOwn: isOwnReading, answers: [] };
+  if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, answers: [] };
   const ids = answers.map(({ id }) => id);
+  const [questions, sources, rulings] = await Promise.all([
+    db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
+    db.select().from(answerSource).where(inArray(answerSource.answerId, ids)).orderBy(asc(answerSource.position)),
+    db.select().from(answerRuling).where(inArray(answerRuling.answerId, ids)),
+  ]);
+  const asked = new Map(questions.map((one) => [one.id, one]));
+  const sourcesBy = Map.groupBy(sources, ({ answerId }) => answerId);
+  const given = new Map(answers.map((one) => [one.id, { text: one.text!, businesses: one.businesses, sources: sourcesBy.get(one.id) ?? [], basket: asked.get(one.questionId)!.basket, isUs: rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null }]));
+  // Nobody looked for the firm in a slim reading. When a new name or a word of a person puts it there, the answer is not read, which is no miss.
+  const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
+  const [isCut, open] = isAlone && stored.length ? await Promise.all([isCutByUpdate(runId), db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED)))]) : [false, []];
+  const unfinished = new Set(stored.filter(({ id }) => open.some((one) => one.id === id)));
+  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, isCut });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);
   const later = newest?.id === runId ? await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"), gt(run.createdAt, newest.createdAt))) : [];
-  const [questions, sources, rulings, decisions, statements, titles] = await Promise.all([
-    db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
-    db.select().from(answerSource).where(inArray(answerSource.answerId, ids)).orderBy(asc(answerSource.position)),
-    db.select().from(answerRuling).where(inArray(answerRuling.answerId, ids)),
+  const [decisions, statements, titles] = await Promise.all([
     db.select({ decision: statementDecision, by: user.name }).from(statementDecision).innerJoin(user, eq(user.id, statementDecision.by)).where(inArray(statementDecision.answerId, ids)),
     // `value` first: Drizzle drops a joined object whose first column is null, and a price may have no subject.
     readings.length ? db.select({ statement: answerStatement, known: { value: fact.value, subject: fact.subject } }).from(answerStatement).leftJoin(fact, eq(fact.id, answerStatement.factId)).where(inArray(answerStatement.readingId, readings.map(({ id }) => id))).orderBy(asc(answerStatement.position)) : [],
     titlesIn([runId, ...later.map(({ id }) => id)], home.displayUrl),
   ]);
-  const asked = new Map(questions.map((one) => [one.id, one]));
-  const [sourcesBy, statementsBy] = [Map.groupBy(sources, ({ answerId }) => answerId), Map.groupBy(statements, ({ statement }) => statement.readingId)];
+  const statementsBy = Map.groupBy(statements, ({ statement }) => statement.readingId);
   const decided = new Map(decisions.map(({ decision, by }) => [`${decision.answerId} ${decision.statement}`, { ...decision, by }]));
   const judged = answers.map((one): AnswerNow => {
     const { text: words, position, basket } = asked.get(one.questionId)!;
+    const about = given.get(one.id)!;
+    const { sources: of, isUs } = about;
     const reading = chosen?.readings.get(one.id);
-    const of = sourcesBy.get(one.id) ?? [];
     const said = (reading ? (statementsBy.get(reading.id) ?? []) : []).map(({ statement, known }): StatementNow => {
       const key = statementKey(statement);
       const word = decided.get(`${one.id} ${key}`);
@@ -98,8 +106,7 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
       const proposed = { priceOf: statement.priceOf, verdict: isCurrent(statement, known) ? ("correct" as const) : statement.verdict, unchecked: statement.unchecked };
       return { key, type, quote, value, known, ...(word ? { priceOf: word.priceOf, verdict: word.verdict, unchecked: word.verdict ? null : "not_ours" } : proposed), decided: word ? { by: word.by, at: word.at } : null };
     });
-    const isUs = rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null;
-    const outcome = outcomeOf({ text: one.text!, businesses: one.businesses, sources: of, basket, isUs, reading: reading?.treatment ? { refused: reading.refused, treatment: reading.treatment, recommended: reading.recommended, verdicts: said.map(({ verdict }) => verdict) } : null }, us);
+    const outcome = outcomeOf({ ...about, reading: reading?.treatment ? { refused: reading.refused, treatment: reading.treatment, recommended: reading.recommended, verdicts: said.map(({ verdict }) => verdict) } : null }, us);
     // Under another firm's name these are another firm's facts.
     const counted = outcome.standing === "ours" ? said : [];
     return {

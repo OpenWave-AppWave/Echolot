@@ -1,4 +1,5 @@
 import type { RunKind, RunStatus, SourceKind, StepStatus } from "@/platform/db/schema";
+import { LIMIT_RAISED } from "./steps";
 
 /** Runs that go on by themselves, often: they are not what happens to a site, so the overview does not follow them. */
 export const ROUTINE: readonly RunKind[] = ["drift", "google", "bing", "positions", "submission"];
@@ -15,7 +16,7 @@ export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }
   | { kind: "source"; source: SourceKind; at: Date | null; code: string | null }
   | ({ kind: "run" } & RunFacts)
-  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its provider asked for time; it goes on by itself. */ held: boolean; /** It did not succeed, and the run is over for good: nobody can do anything about it. */ missed: boolean; /** Its last event. */ at: Date | null } & RunFacts)
+  | ({ kind: "step"; key: string; platform: string | null; done: number; total: number | null; code: string | null; /** Its provider waits for a person. */ paused: boolean; /** Its provider asked for time, or its limit was raised; it goes on by itself. */ held: boolean; /** It did not succeed, and the run is over for good: nobody can do anything about it. */ missed: boolean; /** Its last event. */ at: Date | null } & RunFacts)
   | { kind: "plan"; runKind: RunKind; at: Date }
 );
 
@@ -51,7 +52,7 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
       .filter((step) => underWay || step.status !== "queued" || step.startedAt)
       .map((step): FlowRow => {
         const at = step.lastEventAt ?? step.startedAt;
-        return { id: step.id, kind: "step", state: isOver ? "done" : underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", ...about, paused: underWay && step.status === "waiting", held: held(step), missed: isOver && step.status !== "done", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
+        return { id: step.id, kind: "step", state: isOver ? "done" : underWay || step.status === "done" ? stepState(step, at, alive, now) : "attention", ...about, paused: underWay && step.status === "waiting" && !held(step), held: held(step), missed: isOver && step.status !== "done", key: step.key, platform: step.platform, done: step.done, total: step.total, code: step.errorCode ?? (!underWay && step.status !== "done" ? "interrupted" : null), at };
       });
     const spoken = shown.some((row) => row.state === "live" || row.state === "late" || row.state === "attention" || (row.kind === "step" && row.held));
     if (!spoken && status !== "done" && !isOver) rows.push({ id: runId, kind: "run", state: !underWay ? "attention" : status === "running" && alive ? "live" : "waiting", ...about });
@@ -61,13 +62,13 @@ export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now:
   return rows;
 }
 
-const held = ({ status, errorCode }: FlowStepFacts) => status === "running" && errorCode !== null;
+const held = ({ status, errorCode }: FlowStepFacts) => (status === "running" && errorCode !== null) || (status === "waiting" && errorCode === LIMIT_RAISED);
 
 function stepState(step: FlowStepFacts, lastEvent: Date | null, alive: boolean, now: Date): FlowState {
   const { status, usualGapMs } = step;
   if (status === "done") return "done";
-  // Its provider is paused: it goes on only after somebody acts.
-  if (status === "waiting") return "attention";
+  // Its provider is paused, or the run is at its limit: it goes on only after somebody acts.
+  if (status === "waiting" && !held(step)) return "attention";
   // A failed step can be repeated once the run has ended; until then nobody can do anything about it.
   if (status === "failed" || status === "queued" || held(step) || !alive) return "waiting";
   // Without an earlier run nobody knows what is usual.

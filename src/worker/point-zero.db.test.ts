@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { analysisOf } from "@/features/answers/server";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, appSetting, fact, firm, page, phrase, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, task, websiteTurn } from "@/platform/db/schema";
+import { answer, answerReading, appSetting, fact, firm, page, phrase, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, task, topic, websiteTurn } from "@/platform/db/schema";
 import { collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
@@ -39,7 +39,8 @@ async function toTheEnd(runId: string) {
   return status;
 }
 
-it("[F1.1] a full point zero without any access ends with five verdicts, a score, a bottleneck and dated figures", async () => {
+/** A recognised site with an approved set and a point zero that nobody has begun. */
+async function pointZero(readingLimit?: string) {
   const by = await newMember();
   const { id: siteId } = await newSite("ogrody.example", { brand: "Ogrody Lipa", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 9000002, services: ["Projekt ogrodu", "Nasadzenia"] });
   await db.insert(page).values(["/", "/oferta/projekt", "/oferta/nasadzenia"].map((address) => ({ siteId, address, kind: address === "/" ? ("home" as const) : ("offer" as const), studied: true })));
@@ -50,7 +51,12 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
   for (const [i, basket] of (["brand", "buying"] as const).entries()) await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, basket === "brand" ? "Co wiesz o firmie Ogrody Lipa?" : "Kto w Krakowie zaprojektuje ogród?")), basket });
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
-  const [{ id: runId, createdAt }] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id }).returning();
+  const [{ id: runId, createdAt }] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id, readingLimit }).returning();
+  return { siteId, set, runId, createdAt };
+}
+
+it("[F1.1] a full point zero without any access ends with five verdicts, a score, a bottleneck and dated figures", async () => {
+  const { siteId, set, runId, createdAt } = await pointZero();
 
   const status = await toTheEnd(runId);
   const unfinished = await db.select({ key: runStep.key, error: runStep.errorCode }).from(runStep).where(and(eq(runStep.runId, runId), isNotNull(runStep.errorCode), eq(runStep.status, "failed")));
@@ -75,4 +81,21 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   expect(stored.length).toBeGreaterThan(0);
   expect(stored.every(({ callId }) => callId)).toBe(true);
   expect(await shown()).toEqual(before);
+}, 120_000);
+
+it("[U.5] every step of a point zero that asks a model waits at the limit of the run, and none ends without its answers", async () => {
+  const { siteId, runId } = await pointZero("0.01");
+  await db.insert(topic).values({ siteId, key: "k", question: "Jaka będzie pogoda?", subject: "other", source: "people_also_ask", sourceText: "Jaka będzie pogoda?" });
+  const stopped: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    await executeRun(runId, RUNS, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+    await collectOrders();
+    // Those that wait are ended by hand, so that the ones after them get their turn.
+    const at = and(eq(runStep.runId, runId), eq(runStep.status, "waiting"));
+    stopped.push(...(await db.select().from(runStep).where(at)).map(({ key, errorCode }) => `${key} ${errorCode}`));
+    await db.update(runStep).set({ status: "done", errorCode: null }).where(at);
+  }
+  expect(stopped.sort()).toEqual(["find_answers", "propose_cards", "read_answers", "sort_questions", "type_hosts", "type_sources"].map((key) => `${key} reading_limit`));
+  expect(models.asked).toEqual([]);
+  expect(await db.$count(providerError)).toBe(0);
 }, 120_000);

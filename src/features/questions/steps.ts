@@ -4,7 +4,7 @@ import { db } from "@/platform/db/client";
 import { phrase, question, questionSet, site, topic } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf, readSerp } from "@/platform/providers/dataforseo";
 import { ask } from "@/platform/providers/openrouter";
-import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
+import { AT_LIMIT, type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { type Candidate, compose } from "./compose";
 import { demandOf, isSetAside, isWorking, type Scope } from "@/platform/db/question-kinds";
 import { basePhrases, current, demandFor, mainPhrases, phrasesToAsk } from "./demand";
@@ -215,12 +215,12 @@ const proposeSet: StepDefinition = {
   },
 };
 
-/** Null: no model is connected, or it gave nothing usable. The set is made of patterns then, and says so. */
+/** Null: no model is connected, or it gave nothing usable. The set is made of patterns then, and says so. At the limit of the run it waits. */
 async function wording(materials: Material[], now: FirmNow, asker: Parameters<typeof ask>[1]) {
   try {
     return (await ask(wordingQuestion(materials, now), asker)).result;
   } catch (error) {
-    if (error instanceof StepError && error.kind !== "later" && error.kind !== "retry" && error.code !== "site_gone") return null;
+    if (error instanceof StepError && error.kind !== "later" && error.kind !== "retry" && error.code !== "site_gone" && error.code !== AT_LIMIT) return null;
     throw error;
   }
 }

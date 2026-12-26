@@ -4,6 +4,7 @@ import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
+import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
@@ -15,7 +16,7 @@ import { snapshotFirms, visitCited } from "./visits";
 /** What other features know. The worker joins them: a feature reads no other. */
 export type Joined = {
   buyingPhrases: (siteId: string) => Promise<string[]>;
-  typeHost: (host: string, pages: { url: string; title: string | null }[], context: Pick<StepContext, "siteId" | "runStepId" | "signal">) => Promise<StoreUnit | void>;
+  typeHosts: (seen: { host: string; pages: { url: string; title: string | null }[] }[], context: Pick<StepContext, "siteId" | "runStepId" | "signal">) => Promise<StoreUnit>;
 };
 
 const DAY = 24 * 3600 * 1000;
@@ -269,7 +270,7 @@ const readListing = (after: string[]): StepDefinition => ({
 const HOSTS = 200;
 const FIRST = 10;
 /** Which kind of website stands in the first ten, for the phrases and for the name, where nobody has said it yet. */
-const typeHosts = ({ typeHost }: Joined): StepDefinition => {
+const typeFirst = ({ typeHosts }: Joined): StepDefinition => {
   const found = async ({ siteId, runId }: StepContext) => {
     const us = await usOf(siteId);
     const theirs = us.rivals.flatMap(({ host }) => host ?? []);
@@ -288,12 +289,15 @@ const typeHosts = ({ typeHost }: Joined): StepDefinition => {
       const before = new Set(typed.filter((one) => one.at < at).map(({ host }) => host));
       const hosts = [...new Set(rows.map(({ host }) => host))].filter((host) => !before.has(host)).sort();
       if (!hosts.length) throw new StepError("skip", "all_typed");
-      return hosts.slice(0, HOSTS);
+      return joinedUnits(context, hosts.slice(0, HOSTS), AT_ONCE.domains);
     },
-    run: async (host, context) => typeHost(host, (await found(context)).filter((one) => one.host === host).map(({ url, title }) => ({ url, title })), context),
+    async run(unit, context) {
+      const rows = await found(context);
+      return typeHosts(itemsOf(unit).map((host) => ({ host, pages: rows.filter((one) => one.host === host) })), context);
+    },
   };
 };
 
 /** `asking`: the steps of the run whose answers say which pages the assistants lead to. */
-export const outsideSteps = (joined: Joined, asking: string[]): StepDefinition[] => [readGoogle(joined), readPosition, snapshotFirms, readFirms, readListing(asking), typeHosts(joined), visitCited(asking)];
+export const outsideSteps = (joined: Joined, asking: string[]): StepDefinition[] => [readGoogle(joined), readPosition, snapshotFirms, readFirms, readListing(asking), typeFirst(joined), visitCited(asking)];
 export const OUTSIDE_STEPS = ["read_google", "read_position", "snapshot_firms", "read_firms", "read_listing", "type_hosts", "visit_cited"];

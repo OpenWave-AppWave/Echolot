@@ -10,7 +10,9 @@ export const JOBS = {
   word_questions: { model: "reading", input: 100_000, maxTokens: 16_000 },
   sort_questions: { model: "reading", input: 60_000, maxTokens: 4000 },
   read_answer: { model: "reading", input: 60_000, maxTokens: 8000 },
-  classify_source: { model: "reading", input: 20_000, maxTokens: 4000 },
+  /** What a shortened register left open in one answer, against the whole register. */
+  confirm_statement: { model: "reading", input: 200_000, maxTokens: 4000 },
+  classify_source: { model: "reading", input: 100_000, maxTokens: 4000 },
   propose_card: { model: "reading", input: 200_000, maxTokens: 12_000 },
   find_answers: { model: "reading", input: 200_000, maxTokens: 12_000 },
   explain: { model: "reading", input: 60_000, maxTokens: 8000 },

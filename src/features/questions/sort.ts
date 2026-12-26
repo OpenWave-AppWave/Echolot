@@ -6,18 +6,18 @@ import { db } from "@/platform/db/client";
 import { isSetAside, type Scope, SCOPES } from "@/platform/db/question-kinds";
 import { topic } from "@/platform/db/schema";
 import { ask, type Question } from "@/platform/providers/openrouter";
-import { type StepDefinition, StepError } from "@/platform/runs/steps";
+import { AT_ONCE } from "@/platform/runs/joined-units";
+import { AT_LIMIT, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { firmNow } from "./firm";
 import type { KnownFirm } from "./scope";
 import { knownFirm, sortByRules } from "./topics";
 
-const AT_ONCE = 30;
 const LONGEST_SENT = 500;
 const MOST_OTHERS = 100;
 
 // The model can set a question aside or keep it. Whose number it holds is told by code, and only a person brings one back.
 const SORTED = z.object({
-  questions: z.array(z.object({ number: z.int(), scope: z.enum(SCOPES).exclude(["kept", "personal"]) })).max(AT_ONCE),
+  questions: z.array(z.object({ number: z.int(), scope: z.enum(SCOPES).exclude(["kept", "personal"]) })).max(AT_ONCE.topics),
 });
 
 const sortQuestion = (questions: string[], { brands, services, city, others, heard }: KnownFirm): Question<z.infer<typeof SORTED>> => ({
@@ -41,7 +41,7 @@ const hash = (value: string) => createHash("sha256").update(value).digest("base6
 
 /**
  * Sorts the questions of the bank: by rules, then the undecided by the model. Without a model they wait, the step says it
- * is incomplete, and the run goes on.
+ * is incomplete, and the run goes on. At the limit of the run the step waits instead, so that a higher one finishes it.
  * shortcut: two runs of one site that sort at the same moment both pay; claim the rows when that shows in the costs.
  */
 export const sortQuestions = (needs: string[]): StepDefinition => ({
@@ -57,14 +57,14 @@ export const sortQuestions = (needs: string[]): StepDefinition => ({
     const known = await knownFirm(siteId, now.language);
     const sorted: { id: string; scope: Scope; callId: string }[] = [];
     let isLeft = false;
-    for (let from = 0; from < waiting.length; from += AT_ONCE) {
-      const batch = waiting.slice(from, from + AT_ONCE);
+    for (let from = 0; from < waiting.length; from += AT_ONCE.topics) {
+      const batch = waiting.slice(from, from + AT_ONCE.topics);
       const question = sortQuestion(batch.map((one) => one.question), known);
       try {
         const { result, callId } = await ask(question, { siteId, runStepId, unit: `${unit} ${hash(question.input)}`, signal });
         for (const { number, scope } of result.questions) if (batch[number - 1]) sorted.push({ id: batch[number - 1].id, scope, callId });
       } catch (error) {
-        if (!(error instanceof StepError) || error.kind === "later" || error.kind === "retry" || error.code === "site_gone") throw error;
+        if (!(error instanceof StepError) || error.kind === "later" || error.kind === "retry" || error.code === "site_gone" || error.code === AT_LIMIT) throw error;
         isLeft = true;
         // No model, or it may not be asked: the rest would be refused the same way.
         if (error.kind === "provider") break;

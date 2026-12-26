@@ -1,6 +1,6 @@
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { type modelCall, type providerCall, run, runStep, site } from "@/platform/db/schema";
+import { modelCall, providerCall, run, runStep, site } from "@/platform/db/schema";
 
 /** A table of paid calls. The columns used here have the same names in both, so one stands for the other in the types. */
 type Calls = typeof providerCall | typeof modelCall;
@@ -34,4 +34,31 @@ export async function runCostOf(table: Calls, runId: string): Promise<{ total: s
   const calls = table as typeof providerCall;
   const [row] = await db.select({ ...sums(calls), calls: count(), at: sql`min(${calls.createdAt})`.mapWith(calls.createdAt) }).from(calls).innerJoin(runStep, eq(runStep.id, calls.runStepId)).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.id, runId), counted(calls)));
   return row.calls ? { total: row.cost, complete: row.unknown === 0, at: row.at } : null;
+}
+
+/** A sum, and how many calls it leaves out because nobody knows theirs. `sum` null: none is known. */
+export type Amount = { sum: number | null; unknown: number };
+/** `job`: of a language model its job, of DataForSEO the step of the run that asked. */
+export type JobCost = { runId: string; provider: "dataforseo" | "openrouter"; job: string; platform: string | null; calls: number; cost: Amount; tokens: { in: Amount; out: Amount; cached: Amount } | null };
+
+export const addUp = (amounts: Amount[]): Amount => ({
+  sum: amounts.some(({ sum }) => sum !== null) ? amounts.reduce((all, { sum }) => all + (sum ?? 0), 0) : null,
+  unknown: amounts.reduce((all, { unknown }) => all + unknown, 0),
+});
+
+/** What these runs asked and paid for, by job, in the order it was first asked. A job that asked nothing has no row. */
+export async function runJobsOf(runIds: string[]): Promise<JobCost[]> {
+  if (!runIds.length) return [];
+  // A call that cost nothing used no tokens, so their absence is no gap.
+  const tokens = (column: typeof modelCall.tokensIn | typeof modelCall.tokensOut | typeof modelCall.tokensCached) =>
+    sql<Amount>`json_build_object('sum', sum(${column}), 'unknown', count(*) filter (where ${column} is null and ${modelCall.cost} is distinct from 0 and ${modelCall.state} <> 'released'))`;
+  const cost = (calls: Calls) => sql<Amount>`json_build_object('sum', sum(${calls.cost}), 'unknown', count(*) filter (where ${calls.cost} is null and ${calls.state} <> 'released'))`;
+  const [asked, read] = await Promise.all([
+    db.select({ runId: runStep.runId, job: runStep.key, platform: runStep.platform, calls: count(), cost: cost(providerCall) }).from(providerCall).innerJoin(runStep, eq(runStep.id, providerCall.runStepId)).where(and(inArray(runStep.runId, runIds), counted(providerCall))).groupBy(runStep.runId, runStep.key, runStep.platform).orderBy(sql`min(${runStep.position})`),
+    db.select({ runId: runStep.runId, job: modelCall.job, calls: count(), cost: cost(modelCall), in: tokens(modelCall.tokensIn), out: tokens(modelCall.tokensOut), cached: tokens(modelCall.tokensCached) }).from(modelCall).innerJoin(runStep, eq(runStep.id, modelCall.runStepId)).where(and(inArray(runStep.runId, runIds), counted(modelCall))).groupBy(runStep.runId, modelCall.job).orderBy(sql`min(${modelCall.createdAt})`),
+  ]);
+  return [
+    ...asked.map((one) => ({ ...one, provider: "dataforseo" as const, tokens: null })),
+    ...read.map(({ in: tokensIn, out, cached, ...one }) => ({ ...one, provider: "openrouter" as const, platform: null, tokens: { in: tokensIn, out, cached } })),
+  ];
 }

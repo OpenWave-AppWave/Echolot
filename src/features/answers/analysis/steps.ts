@@ -1,17 +1,21 @@
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
+import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
-import { checked } from "./checked";
+import { type CheckedReading, NOT_CONFIRMED, type Unchecked } from "./checked";
 import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
-import { PROMPT_VERSION, readingQuestion } from "./prompt";
-import { knownType, typeQuestion } from "./sources";
-import { isSame, lastMeasuring, type Version } from "./versions";
+import { mayBeOurs } from "./outcome";
+import { PROMPT_VERSION } from "./prompt";
+import { confirmOpen, readAnswer } from "./read-answer";
+import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
+import { APP_UPDATED, lastMeasuring, type Version } from "./versions";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
@@ -31,21 +35,19 @@ async function versionOf(runId: string): Promise<Version> {
 }
 
 type Material = { us: Us; known: Known; madeWith: string };
-const materials = new WeakMap<StepContext, Map<string, Promise<Material>>>();
-/** What the answers of one run are read with, put together once for each look at the run. */
-function materialOf(context: StepContext, answersOf: { id: string; createdAt: Date }, isNewest: boolean, knownIn: KnownIn) {
-  const ready = materials.get(context) ?? new Map<string, Promise<Material>>();
-  materials.set(context, ready);
+const materials = new WeakMap<StepContext, Promise<Material>>();
+/** What the answers are read with, put together once for each look at the run. */
+function materialOf(context: StepContext, knownIn: KnownIn) {
   const { siteId, runId } = context;
   const make = async (): Promise<Material> => {
     const us = await usOf(siteId);
     if (!us) throw new StepError("final", "profile_not_confirmed");
-    // An old answer is compared with what was true when it was given.
-    const known = await knownIn(isNewest ? { siteId, runId } : { siteId, runId: answersOf.id, at: answersOf.createdAt });
+    const known = await knownIn({ siteId, runId });
     return { us, known, madeWith: fingerprint(us, known) };
   };
-  if (!ready.has(answersOf.id)) ready.set(answersOf.id, make());
-  return ready.get(answersOf.id)!;
+  const ready = materials.get(context) ?? make();
+  materials.set(context, ready);
+  return ready;
 }
 
 const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
@@ -55,41 +57,51 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   atOnce: 4,
   apart: true,
   async units(context) {
-    const { siteId, runId } = context;
-    const [measured, version] = await Promise.all([measuredBy(context), versionOf(runId)]);
-    const [answers, rows] = await Promise.all([
-      db.select({ id: answer.id, runId: answer.runId, at: run.createdAt }).from(answer).innerJoin(run, eq(run.id, answer.runId)).where(and(eq(answer.siteId, siteId), eq(answer.state, "valid"), inArray(run.kind, [...MEASUREMENTS]))).orderBy(asc(answer.answeredAt), asc(answer.id)),
-      db.select({ answerId: answerReading.answerId, runId: answerReading.runId, model: answerReading.model, promptVersion: answerReading.promptVersion, problem: answerReading.problem }).from(answerReading).where(eq(answerReading.siteId, siteId)),
-    ]);
-    const of = Map.groupBy(rows, ({ answerId }) => answerId);
-    // Older answers are read when this model or prompt has not read them; what this run read stays its work.
-    const wanted = answers.filter(({ id, runId: from, at }) => from === measured.id || (at < measured.createdAt && ((of.get(id) ?? []).some((one) => one.runId === runId) || !(of.get(id) ?? []).some((one) => !one.problem && isSame(one, version)))));
+    const measured = await measuredBy(context);
+    // Older answers are never taken in by themselves, whatever model or prompt read them.
+    const wanted = await db.select({ id: answer.id }).from(answer).where(and(eq(answer.siteId, context.siteId), eq(answer.state, "valid"), eq(answer.runId, measured.id))).orderBy(asc(answer.answeredAt), asc(answer.id));
     if (!wanted.length) throw new StepError("skip", "no_answers");
     return wanted.map(({ id }) => id);
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
-    const [[found], measured, version] = await Promise.all([
-      db.select({ answer, question: question.text, run }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).innerJoin(run, eq(run.id, answer.runId)).where(eq(answer.id, unit)),
-      measuredBy(context),
+    const [[found], sources, version] = await Promise.all([
+      db.select({ answer, question, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(eq(answer.id, unit)),
+      db.select().from(answerSource).where(eq(answerSource.answerId, unit)),
       versionOf(runId),
     ]);
-    const isNewest = found.run.id === measured.id;
-    const { us, known, madeWith } = await materialOf(context, found.run, isNewest, knownIn);
+    const material = await materialOf(context, knownIn);
+    const { us, known } = material;
+    const text = found.answer.text!;
+    const slim = !mayBeOurs({ text, businesses: found.answer.businesses, sources, basket: found.question.basket, isUs: found.isUs }, us);
+    // What the register says changes nothing in a reading that was never shown it.
+    const madeWith = slim ? "slim" : material.madeWith;
     const { model, promptVersion } = version;
-    const same = await db.select({ madeWith: answerReading.madeWith }).from(answerReading).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId)));
-    if (same.some((one) => !isNewest || one.madeWith === madeWith)) return;
+    const same = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
+    // One with statements that were not compared with the whole register is finished when the answers are read again.
+    if (same.some(({ reading: one, open }) => one.madeWith === madeWith && open === null)) return;
+    const unfinished = same.find(({ reading: one }) => one.madeWith === madeWith)?.reading;
     const { reading } = await current();
-    if (reading && (reading.id !== model || promptVersion !== PROMPT_VERSION)) throw new StepError("final", "reading_model_changed");
-    const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith };
+    if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);
+    if (reading && reading.id !== model) throw new StepError("final", "reading_model_changed");
+    const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith, slim };
+    const store = ({ statements, ...read }: CheckedReading, modelCallId: string) => async (tx: Tx) => {
+      const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId }).returning({ id: answerReading.id });
+      if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));
+    };
     try {
-      // The unit names what it is read with: a register or a name changed half-way makes another question.
-      const { result, callId } = await ask(readingQuestion({ question: found.question, text: found.answer.text! }, { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs }, known.facts), { siteId, runStepId, unit: `${unit} ${madeWith}`, signal });
-      const { statements, ...read } = checked(result, found.answer.text!, known.facts, known.listing);
-      return async (tx: Tx) => {
-        const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId: callId }).returning({ id: answerReading.id });
-        if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));
-      };
+      // The unit names what it is read with: a register or a name changed half-way, or an update, makes another question.
+      const firm = { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs };
+      const asker = { siteId, runStepId, unit: `${unit} ${madeWith} ${promptVersion}`, signal };
+      if (unfinished) {
+        const said = await db.select().from(answerStatement).where(eq(answerStatement.readingId, unfinished.id)).orderBy(asc(answerStatement.position));
+        const statements = said.map(({ type, quote, value, priceOf, factId, verdict, unchecked }) => ({ type, quote, value, priceOf, factId, verdict, unchecked: unchecked as Unchecked | null }));
+        const { refused, recommended, treatment, quote } = unfinished;
+        const sure = await confirmOpen({ refused, recommended, treatment: treatment!, quote, statements }, { firm, known }, asker);
+        return sure ? store(sure.read, sure.callId) : undefined;
+      }
+      const { read, callId } = await readAnswer({ question: found.question.text, text }, slim ? null : { firm, known }, asker);
+      return store(read, callId);
     } catch (error) {
       if (!(error instanceof StepError) || error.kind !== "unit") throw error;
       return async (tx: Tx) => {
@@ -100,18 +112,43 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   },
 });
 
-/** The pages shown to the model when it says what a domain is. */
-const EXAMPLES = 5;
 const DOMAINS = 200;
+/** No answer to many domains together, which one domain may still get. After any other failure, such as an unknown outcome, the next run asks. */
+const ASKED_ALONE_AFTER = ["wrong_shape", "model_refused", "content_blocked", "answer_cut"];
 
-/** Says once what kind of website a host is, from the pages it was seen with: by rule, and by the model where no rule knows it. */
-export async function typeHost(host: string, pages: { url: string; title: string | null }[], { siteId, runStepId, signal }: Pick<StepContext, "siteId" | "runStepId" | "signal">): Promise<StoreUnit | void> {
-  const [stored] = await db.select().from(sourceDomain).where(eq(sourceDomain.host, host));
-  if (stored) return;
-  const rule = knownType(host);
-  if (rule) return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: rule, typedBy: "rule" }).onConflictDoNothing());
-  const { result, callId } = await ask(typeQuestion(host, pages.slice(0, EXAMPLES)), { siteId, runStepId, unit: host, signal });
-  return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: result.type, typedBy: "model", modelCallId: callId }).onConflictDoNothing());
+/** Says once what kind of website each host is, from the pages it was seen with: by rule, and by the model for all that no rule knows. */
+export async function typeHosts(seen: Seen[], { siteId, runStepId, signal }: Pick<StepContext, "siteId" | "runStepId" | "signal">): Promise<StoreUnit> {
+  const typed = new Set((await db.select({ host: sourceDomain.host }).from(sourceDomain).where(inArray(sourceDomain.host, seen.map(({ host }) => host)))).map(({ host }) => host));
+  const open = seen.filter(({ host }) => !typed.has(host));
+  const rows: (typeof sourceDomain.$inferInsert)[] = open.flatMap(({ host }) => {
+    const type = knownType(host);
+    return type ? [{ host, type, typedBy: "rule" as const }] : [];
+  });
+  /** Gives back those that may be asked alone. */
+  const askFor = async (these: Seen[]): Promise<Seen[]> => {
+    const question = typeQuestion(these);
+    // The unit names what is asked, so that other hosts or an update never meet the answer to another question.
+    const unit = `domains ${createHash("sha256").update(`${question.promptVersion} ${question.input}`).digest("base64url").slice(0, 12)}`;
+    try {
+      const { result, callId } = await ask(question, { siteId, runStepId, unit, signal });
+      const said = new Map(result.domains.map(({ domain, type }) => [domain, type]));
+      rows.push(...these.flatMap(({ host }) => (said.has(host) ? [{ host, type: said.get(host)!, typedBy: "model" as const, modelCallId: callId }] : [])));
+      return these.filter(({ host }) => !said.has(host));
+    } catch (error) {
+      if (!(error instanceof StepError) || error.kind !== "unit") throw error;
+      return ASKED_ALONE_AFTER.includes(error.code) ? these : [];
+    }
+  };
+  const unknown = open.filter(({ host }) => !knownType(host));
+  // What the owner of one website writes must not decide about another one.
+  const alone = unknown.filter((one) => speaksOfOthers(one, unknown));
+  const together = unknown.filter((one) => !alone.includes(one));
+  const left = together.length ? await askFor(together) : [];
+  for (const one of [...(together.length > 1 ? left : []), ...alone]) await askFor([one]);
+  return async (tx) => {
+    if (rows.length) await tx.insert(sourceDomain).values(rows).onConflictDoNothing();
+    if (rows.length < open.length) return "unusable";
+  };
 }
 
 const typeSources = (needs: string[]): StepDefinition => ({
@@ -131,12 +168,13 @@ const typeSources = (needs: string[]): StepDefinition => ({
     const before = new Set(typed.filter(({ at }) => at < own.at).map(({ host }) => host));
     const unknown = [...new Set(hosts.filter(({ url }) => !us || !isOwn(url, us.own)).map(({ host }) => host))].filter((host) => !before.has(host)).sort();
     if (!unknown.length) throw new StepError("skip", "all_typed");
-    return unknown.slice(0, DOMAINS);
+    return joinedUnits(context, unknown.slice(0, DOMAINS), AT_ONCE.domains);
   },
-  async run(host, context) {
+  async run(unit, context) {
     const measured = await measuredBy(context);
-    const pages = await db.selectDistinct({ url: answerSource.url, title: answerSource.title }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, measured.id), eq(answerSource.host, host), eq(answerSource.cited, true))).orderBy(answerSource.url).limit(EXAMPLES);
-    return typeHost(host, pages, context);
+    const hosts = itemsOf(unit);
+    const pages = await db.selectDistinct({ host: answerSource.host, url: answerSource.url, title: answerSource.title }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, measured.id), inArray(answerSource.host, hosts), eq(answerSource.cited, true))).orderBy(answerSource.url, answerSource.title);
+    return typeHosts(hosts.map((host) => ({ host, pages: pages.filter((one) => one.host === host) })), context);
   },
 });
 

@@ -10,6 +10,7 @@ import { allow } from "@/platform/net/rate-limit";
 import { removeLogin } from "@/platform/providers/dataforseo";
 import { removeOauthClient, removeServiceAccount } from "@/platform/providers/google";
 import { removeKey } from "@/platform/providers/openrouter";
+import { READING_LIMIT, saveReadingLimit } from "@/platform/runs/reading-limit";
 import { resumeDataforseo, resumeOpenrouter, saveDataforseo, saveGoogleClient, saveGoogleKey, saveOpenrouter, skipTools } from "../tools";
 import { ownPassword } from "./input";
 
@@ -41,6 +42,16 @@ export async function saveOpenrouterAction(input: { key: string; reading: string
   const key = keyInput.optional().safeParse(input.key || undefined);
   if (!key.success) return { ok: false, error: "tool_refused", detail: "key_refused" } as const;
   const result = await withoutQueryValues(saveOpenrouter({ key: key.data, ...models.data }, signedIn(session), ownPassword.parse(password)));
+  if (result.ok) refresh();
+  return result;
+}
+
+/** What reading one measurement may cost, for the runs that start from now on. */
+export async function saveReadingLimitAction(limit: number): Promise<Result> {
+  const session = await requireAdmin();
+  const parsed = READING_LIMIT.safeParse(limit);
+  if (!parsed.success) return { ok: false, error: "limit_out_of_range" };
+  const result = await withoutQueryValues(adminChange(signedIn(session), { password: null }, (step) => saveReadingLimit(step, parsed.data)));
   if (result.ok) refresh();
   return result;
 }

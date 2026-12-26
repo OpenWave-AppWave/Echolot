@@ -4,15 +4,17 @@ import { isDeepStrictEqual } from "node:util";
 import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { appSetting, modelCall, providerError, rawResponse, site } from "@/platform/db/schema";
+import { appSetting, modelCall, providerError, rawResponse, run, runStep, site } from "@/platform/db/schema";
 import { costsOf, runCostOf } from "@/platform/providers/costs";
 import { pausedProviders, stopProvider } from "@/platform/providers/errors";
 import { TransportError } from "@/platform/providers/http";
 import { readRaw, untilStored } from "@/platform/providers/raw-answer";
-import { StepError } from "@/platform/runs/steps";
+import { AT_LIMIT, StepError } from "@/platform/runs/steps";
+import { mostOf, pricesOf, roomFor } from "./budget";
 import { current, PROVIDER } from "./connection";
 import { ANSWER_MS, postQuestion } from "./http";
 import { type Job, JOBS } from "./jobs";
+import type { Tariff } from "./models";
 import { buildRequest, type Model } from "./request";
 import { strictSchema } from "./schema";
 import { judge, parseResult, type Verdict } from "./verdict";
@@ -20,8 +22,9 @@ import { judge, parseResult, type Verdict } from "./verdict";
 /**
  * What a feature asks. The model, the privacy demands and the limits are not here: the door adds them, so that no question
  * can go out without them. A new `promptVersion` for every change of the instructions or the schema.
+ * `shared`: the part of the input that is the same in many questions of a run. It stands first, so that it can be cached.
  */
-export type Question<T> = { job: Job; promptVersion: number; schema: z.ZodType<T>; instructions: string; input: string };
+export type Question<T> = { job: Job; promptVersion: number; schema: z.ZodType<T>; instructions: string; shared?: string; input: string };
 /** Who asks. A step names itself and its unit, so that after a restart it gets the answer it paid for. */
 export type Asker = { siteId: string | null; signal?: AbortSignal } & ({ runStepId: string; unit: string } | { runStepId?: undefined; unit?: undefined });
 /** `result` is what the model proposed, in the demanded shape. Its text is as little to be trusted as the page it read. */
@@ -34,6 +37,8 @@ const DEAD_CALL_MS = ANSWER_MS + 30_000;
 const TRIES = 3;
 /** The longest wait for one question, all repetitions together. Longer ones give the worker back. */
 const PATIENCE_MS = 60_000;
+/** How often a question that waits for the money of others under way looks whether there is room. */
+const ROOM_MS = 1000;
 /** A provider that asks for more is asked again after this. */
 const LONGEST_RETRY_MS = 24 * 60 * 60_000;
 /** Somebody waits at the form for the tiny question. */
@@ -79,10 +84,9 @@ const CAUSES = ["not_connected", "model_not_chosen"];
 export async function ask<T>(question: Question<T>, asker: Asker): Promise<Reading<T>> {
   const { job, promptVersion, schema, instructions } = question;
   const shape = strictSchema(schema);
-  // A character PostgreSQL and some providers refuse.
-  const input = question.input.replaceAll("\0", "").toWellFormed();
-  if (input.length > JOBS[job].input) throw troubled("unit", "input_too_long");
-  const askKey = createHash("sha256").update(JSON.stringify([job, promptVersion, instructions, input, shape])).digest("base64url");
+  const [input, shared] = [clean(question.input), question.shared === undefined ? undefined : clean(question.shared)];
+  if (input.length + (shared?.length ?? 0) > JOBS[job].input) throw troubled("unit", "input_too_long");
+  const askKey = createHash("sha256").update(JSON.stringify([job, promptVersion, instructions, input, shape, ...(shared === undefined ? [] : [shared])])).digest("base64url");
   const unit = asker.runStepId !== undefined ? { runStepId: asker.runStepId, unit: asker.unit } : null;
   let calls = unit ? await callsOf(unit) : [];
   let patience = PATIENCE_MS;
@@ -99,21 +103,44 @@ export async function ask<T>(question: Question<T>, asker: Asker): Promise<Readi
       await pause(wait, undefined, { signal: asker.signal });
       continue;
     }
-    const reserved = await reserve({ job, promptVersion, modelAsked: model.id, siteId: asker.siteId, ...unit, attempt: next.attempt, askKey });
+    const of = unit ? await runOf(unit.runStepId) : undefined;
+    // Otherwise the refusal is about a key or a model that somebody has replaced meanwhile.
+    const pauseFor = async (code: string) => {
+      const now = await openDoor(job);
+      if (now.key === key && isDeepStrictEqual(now.model, model)) await stopProvider(PROVIDER, code);
+    };
+    const requestWith = (mark: string) => buildRequest({ job, model, schema: shape, instructions, shared, input, mark, session: of?.id, moreRoom: next.moreRoom });
+    let money: Money | undefined;
+    if (of) {
+      const prices = await pricesOf(model.id);
+      if (prices === "unreadable") throw troubled("later", "price_unknown");
+      if (prices === "gone") {
+        await pauseFor("no_private_provider");
+        continue;
+      }
+      money = { runId: of.id, most: mostOf(requestWith(of.mark), prices), prices };
+    }
+    const reserved = await reserve({ job, promptVersion, modelAsked: model.id, siteId: asker.siteId, ...unit, attempt: next.attempt, askKey }, money);
+    if (reserved === "no_room") {
+      if (patience < ROOM_MS) throw troubled("later", "in_queue");
+      patience -= ROOM_MS;
+      await pause(ROOM_MS, undefined, { signal: asker.signal });
+      continue;
+    }
     if (!reserved) throw troubled("later", "in_queue");
-    const { call, verdict, result } = await sendCall(reserved, { key, model, shape, instructions, input, moreRoom: next.moreRoom, schema });
+    const { call, verdict, result } = await sendCall(reserved, { key, model, request: requestWith(of?.mark ?? reserved.id), schema });
     if (call.askKey === null) throw troubled("final", "site_gone");
     // Only what is stored as an answer is given: another process may have ended the request meanwhile.
     if (result && call.state === "done") return { ...about(call), result: result.result, reused: false };
-    if (verdict.next === "pause") {
-      const now = await openDoor(job);
-      // Otherwise the refusal is about a key or a model that somebody has replaced meanwhile.
-      if (now.key === key && isDeepStrictEqual(now.model, model)) return stopProvider(PROVIDER, verdict.code!);
-    }
+    if (verdict.next === "pause") await pauseFor(verdict.code!);
     calls = unit ? await callsOf(unit) : [...calls, call];
   }
 }
 
+/** Without a character that PostgreSQL and some providers refuse. */
+const clean = (text: string) => text.replaceAll("\0", "").toWellFormed();
+/** One mark for the whole run, or no two of its requests would begin the same. */
+const runOf = async (runStepId: string) => (await db.select({ id: run.id, mark: run.requestMark }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(eq(runStep.id, runStepId)))[0];
 const callsOf = ({ runStepId, unit }: { runStepId: string; unit: string }) => db.select().from(modelCall).where(and(eq(modelCall.runStepId, runStepId), eq(modelCall.unit, unit))).orderBy(asc(modelCall.attempt));
 const about = (call: Call) => ({ callId: call.id, rawResponseId: call.rawResponseId, model: call.modelAsked, modelReturned: call.modelReturned!, promptVersion: call.promptVersion, answeredAt: call.settledAt! });
 
@@ -135,30 +162,37 @@ async function heldUntil() {
   return row && { at: row.at!, code: row.code! };
 }
 
-/** Stores a request before it is sent. Null when another process has just stored the same one. */
-const reserve = (values: typeof modelCall.$inferInsert) =>
+/** The most a request may cost, and the run that pays for it. */
+type Money = { runId: string; most: number; prices: Tariff[] };
+/** Stores a request before it is sent, with its money. Nothing when another process has just stored the same one; `no_room` while others hold the money. */
+const reserve = (values: typeof modelCall.$inferInsert, money?: Money) =>
   withoutQueryValues(
     db.transaction(async (tx) => {
       if (values.siteId) {
         const [found] = await tx.select({ id: site.id }).from(site).where(eq(site.id, values.siteId)).for("key share");
         if (!found) throw troubled("final", "site_gone");
       }
-      const [call] = await tx.insert(modelCall).values(values).onConflictDoNothing().returning();
+      if (money) {
+        const room = await roomFor(tx, money.runId, money.most, money.prices);
+        // Names the provider without pausing it: only this run waits, until an admin raises its limit.
+        if (room === "never") throw troubled("provider", AT_LIMIT);
+        if (room === "later") return "no_room";
+      }
+      const [call] = await tx.insert(modelCall).values({ ...values, reserved: money && String(money.most) }).onConflictDoNothing().returning();
       return call as Call | undefined;
     }),
   );
 
-type Sent<T> = { key: string; model: Model; shape: object; instructions: string; input: string; moreRoom: boolean; schema: z.ZodType<T> };
+type Sent<T> = { key: string; model: Model; request: ReturnType<typeof buildRequest>; schema: z.ZodType<T> };
 
 /** Sends one stored request and stores how it ended. The worker's stop does not cut it off: it is already paid. */
-async function sendCall<T>(reserved: Call, { key, model, shape, instructions, input, moreRoom, schema }: Sent<T>): Promise<{ call: Call; verdict: Verdict; result: { result: T } | null }> {
+async function sendCall<T>(reserved: Call, { key, model, request, schema }: Sent<T>): Promise<{ call: Call; verdict: Verdict; result: { result: T } | null }> {
   const startedAt = Date.now();
   let verdict: Verdict;
   let raw: { packed: Buffer; bytes: number } | undefined;
   let result: { result: T } | null = null;
   let statusCode: number | null = null;
   const isCheck = reserved.job === "check";
-  const request = buildRequest({ job: reserved.job as Job, model, schema: shape, instructions, input, mark: reserved.id, moreRoom });
   try {
     const received = await postQuestion(key, request, isCheck ? CHECK_MS : undefined);
     statusCode = received.httpStatus;
@@ -192,7 +226,7 @@ const settle = (id: string, ending: Ending, { answer }: Partial<Verdict> = {}, r
     const cost = answer?.cost ?? (ending.state === "released" ? 0 : null);
     const [after] = await tx
       .update(modelCall)
-      .set({ ...ending, modelReturned: answer?.model, provider: answer?.provider, generationId: removed ? null : answer?.id, tokensIn: answer?.tokensIn, tokensOut: answer?.tokensOut, tokensReasoning: answer?.tokensReasoning, cost: cost === null ? null : String(cost), rawResponseId: kept?.id ?? null, settledAt: new Date() })
+      .set({ ...ending, modelReturned: answer?.model, provider: answer?.provider, generationId: removed ? null : answer?.id, tokensIn: answer?.tokensIn, tokensOut: answer?.tokensOut, tokensReasoning: answer?.tokensReasoning, tokensCached: answer?.tokensCached, tokensCacheWrite: answer?.tokensCacheWrite, cost: cost === null ? null : String(cost), rawResponseId: kept?.id ?? null, settledAt: new Date() })
       .where(eq(modelCall.id, id))
       .returning();
     return after;
@@ -203,8 +237,9 @@ export type ModelCheck = { ok: true } | { ok: false; code: string };
 const READY = z.object({ ok: z.literal(true) });
 /** The tiny question that proves the key, the model and the privacy demands together. Paid, asked once, and pauses nothing. */
 export async function checkModel(key: string, model: Model): Promise<ModelCheck> {
-  const reserved = await reserve({ job: "check", promptVersion: 1, modelAsked: model.id, siteId: null, attempt: 1, askKey: randomUUID() });
-  const { verdict } = await sendCall(reserved!, { key, model, shape: strictSchema(READY), instructions: "Set `ok` to true when the data is the word ready.", input: "ready", moreRoom: false, schema: READY });
+  const reserved = (await reserve({ job: "check", promptVersion: 1, modelAsked: model.id, siteId: null, attempt: 1, askKey: randomUUID() })) as Call;
+  const request = buildRequest({ job: "check", model, schema: strictSchema(READY), instructions: "Set `ok` to true when the data is the word ready.", input: "ready", mark: reserved.id, moreRoom: false });
+  const { verdict } = await sendCall(reserved, { key, model, request, schema: READY });
   return verdict.state === "done" ? { ok: true } : { ok: false, code: verdict.code! };
 }
 

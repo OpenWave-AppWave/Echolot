@@ -27,14 +27,22 @@ const LINKS = /https?:\/\/[^\s)>\]"]+/g;
 export const cites = ({ text, sources }: Pick<Given, "text" | "sources">, isIt: (url: string) => boolean) =>
   sources.some(({ cited, url }) => cited && isIt(url)) || (text.match(LINKS) ?? []).some((url) => isIt(url.replace(/[.,;:!?*'’”»]+$/, "")));
 
-export function outcomeOf({ text, businesses, sources, basket, reading, isUs }: Given, { names, own, notUs }: Firm): Outcome {
+/** Whether a card is that of our firm: by its address first, and by its title. */
+const isOurCard = ({ title, url }: LocalBusiness, { names, own, notUs }: Firm) => (url && notUs.some((host) => isOwn(url, [{ host, basePath: "" }])) ? false : (url && isOwn(url, own)) || isNamed(detect(title, names, true)));
+
+/** Whether an answer may speak of our firm: only then does its reading need the firm and the register. A person's word goes first; without one, a name nobody can place counts as ours here. */
+export const mayBeOurs = ({ text, businesses, sources, basket, isUs }: Omit<Given, "reading">, firm: Firm) =>
+  isUs ?? (detect(text, firm.names, basket === "brand").some(({ why }) => why !== "not_us") || businesses.some((card) => isOurCard(card, firm)) || cites({ text, sources }, (url) => isOwn(url, firm.own)));
+
+export function outcomeOf({ text, businesses, sources, basket, reading, isUs }: Given, firm: Firm): Outcome {
+  const { names, own } = firm;
   const matches = detect(text, names, basket === "brand");
   const cited = cites({ text, sources }, (url) => isOwn(url, own));
   const found = !cited && sources.some((one) => isOwn(one.url, own));
   const isOurName = (name: string) => isNamed(detect(name, names, true));
   // The model may shorten a name that the text writes in full: when every mention is somebody else's, so is the short one.
   const isOthers = matches.length > 0 && matches.every(({ why }) => why === "not_us");
-  const ourCard = ({ title, url }: LocalBusiness) => (url && notUs.some((host) => isOwn(url, [{ host, basePath: "" }])) ? false : (url && isOwn(url, own)) || isOurName(title));
+  const ourCard = (card: LocalBusiness) => isOurCard(card, firm);
   const cards = businesses.filter(({ title }) => !reading?.recommended.some(({ name }) => loose(name) === loose(title)));
   // The cards of local firms stand beside the text and are offered like the rest.
   const list = [...(reading?.recommended.map(({ name }) => name) ?? []), ...cards.map(({ title }) => title)];

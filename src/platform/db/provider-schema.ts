@@ -108,7 +108,7 @@ export type ModelCallState = (typeof MODEL_CALL_STATES)[number];
 export const modelCall = pgTable(
   "model_call",
   {
-    /** Also the mark around the input in the request. */
+    /** Also the mark around the input in the request of a call without a run. */
     id: uuid("id").primaryKey().defaultRandom(),
     job: text("job").notNull(),
     promptVersion: integer("prompt_version").notNull(),
@@ -134,8 +134,13 @@ export const modelCall = pgTable(
     tokensOut: integer("tokens_out"),
     /** Part of `tokens_out`. */
     tokensReasoning: integer("tokens_reasoning"),
+    /** Parts of `tokens_in`: read from the provider's cache, and written to it. Null is "no data", as in every call made before they were kept. */
+    tokensCached: integer("tokens_cached"),
+    tokensCacheWrite: integer("tokens_cache_write"),
     /** In US dollars. Null is "no data", never nothing. */
     cost: numeric("cost"),
+    /** The most it could cost, in US dollars, said before it was sent. */
+    reserved: numeric("reserved"),
     rawResponseId: uuid("raw_response_id").references(() => rawResponse.id, { onDelete: "set null" }),
     durationMs: integer("duration_ms"),
     createdAt: instant("created_at").defaultNow().notNull(),
@@ -150,7 +155,7 @@ export const modelCall = pgTable(
     check("model_call_state_check", sql`${table.state} in (${oneOf(MODEL_CALL_STATES)})`),
     check("model_call_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
     check("model_call_version_check", sql`${table.promptVersion} > 0 and ${table.attempt} > 0`),
-    check("model_call_amounts_check", sql`${table.cost} >= 0 and ${table.tokensIn} >= 0 and ${table.tokensOut} >= 0 and ${table.tokensReasoning} >= 0`),
+    check("model_call_amounts_check", sql`${table.cost} >= 0 and ${table.tokensIn} >= 0 and ${table.tokensOut} >= 0 and ${table.tokensReasoning} >= 0 and ${table.tokensCached} >= 0 and ${table.tokensCacheWrite} >= 0 and ${table.reserved} >= 0`),
     check("model_call_settled_check", sql`(${table.settledAt} is null) = (${table.state} = 'sending')`),
     check("model_call_answer_check", sql`${table.state} <> 'done' or ${table.modelReturned} is not null`),
   ],

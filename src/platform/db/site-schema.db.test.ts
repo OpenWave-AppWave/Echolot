@@ -136,3 +136,13 @@ it("a site is removed with everything under it, frozen questions and events incl
     expect(rows).toEqual([{ siteId: stays, rows: 1 }]);
   }
 });
+
+it("a run has a mark of its own and no limit until one is given, which is above nothing", async () => {
+  const { id: siteId } = await newSite("run-limit.example");
+  const [one, other] = await db.insert(run).values([{ siteId, kind: "analysis" }, { siteId, kind: "positions" }]).returning();
+  expect(one.readingLimit).toBeNull();
+  expect(one.requestMark).not.toBe(other.requestMark);
+  const limit = (readingLimit: string) => refusal(db.update(run).set({ readingLimit }).where(eq(run.id, one.id)));
+  expect(await limit("0")).toBe("run_reading_limit_check");
+  expect(await limit("1.00")).toBe("stored");
+});

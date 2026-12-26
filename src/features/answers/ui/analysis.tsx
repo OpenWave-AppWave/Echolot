@@ -24,6 +24,7 @@ import { siteNow } from "../reports";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { type Corrected, Decide, DomainType, ReadAnswers } from "./corrections";
+import { ReadingEstimate } from "./estimate";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
@@ -62,7 +63,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
         <h2 className="text-base font-medium first-letter:uppercase">{t("answers.run", { kind: t(`runs.kinds.${measured.run.kind}`), when: format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone }) })}</h2>
         <Read data={data} t={t} />
         {held ? <p className="max-w-2xl text-sm">{t("answers.held")}</p> : works && <div className="w-full"><RunProgress steps={steps} starting={t("answers.starting")} expect={t("answers.expect")} /></div>}
-        {!works && answers.length > 0 && <ReadAnswers siteId={id} again={!!chosen} />}
+        {!works && answers.length > 0 && <ReadAnswers siteId={id} again={!!chosen} estimate={<ReadingEstimate siteId={id} kind="analysis" />} />}
       </div>
       {!noReading && (
         <>
@@ -146,6 +147,7 @@ export function Amount({ label, value, t, format }: { label: string; value: Valu
       ) : (
         <span className="text-text-secondary">{t(`analysis.value.${value.state}`)}</span>
       )}
+      {!!value.unconfirmed && <span className="text-text-secondary">{t("analysis.unconfirmed", { count: value.unconfirmed })}</span>}
     </div>
   );
 }

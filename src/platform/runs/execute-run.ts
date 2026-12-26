@@ -5,7 +5,8 @@ import { db, isDatabaseError, type Tx } from "@/platform/db/client";
 import { run, runResult, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { noteProviderError, pausedProviders, pauseProvider } from "@/platform/providers/errors";
 import { appendEvent } from "./events";
-import { type StepContext, type StepDefinition, StepError, type StepRegistry } from "./steps";
+import { readingLimit } from "./reading-limit";
+import { AT_LIMIT, type StepContext, type StepDefinition, StepError, type StepRegistry } from "./steps";
 
 /** Another worker has the run, or it is gone with its site: nothing may be stored any more. */
 class Lost extends Error {}
@@ -27,7 +28,7 @@ export async function executeRun(runId: string, registry: StepRegistry, signal: 
     const steps = await db.select().from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position));
     for (const step of steps) {
       const definition = registry[claimed.kind]?.find(({ key }) => key === step.key);
-      if (step.status === "done" || step.status === "failed") continue;
+      if (step.status === "done" || step.status === "failed" || (step.status === "waiting" && step.errorCode === AT_LIMIT)) continue;
       if (definition?.needs && !(await haveEnded(runId, definition.needs))) continue;
       if (definition) await executeStep(claimed, step, definition, { ...shared, runStepId: step.id }, timing);
       else await endStep(claimed, step, "failed", "step_unknown");
@@ -49,9 +50,11 @@ async function claim(runId: string, registry: StepRegistry): Promise<Claimed | n
       const [before] = await tx.select().from(run).where(eq(run.id, runId)).for("update");
       // A failed one comes back when an admin runs its job again.
       if (!before || !([...UNDER_WAY, "failed"] as string[]).includes(before.status)) return null;
+      // Kept from the first start, so that a new limit of the instance neither frees a run nor stops one.
+      const limit = before.readingLimit ?? String(await readingLimit(tx));
       const [taken] = await tx
         .update(run)
-        .set({ status: "running", lease: before.lease + 1, startedAt: before.startedAt ?? new Date(), finishedAt: null, resumeAt: null })
+        .set({ status: "running", lease: before.lease + 1, startedAt: before.startedAt ?? new Date(), finishedAt: null, resumeAt: null, readingLimit: limit })
         .where(eq(run.id, runId))
         .returning();
       const steps = (registry[taken.kind] ?? []).map(({ key, platform, provider }, position) => ({ runId, position, key, platform, provider }));
@@ -96,6 +99,8 @@ async function executeStep(claimed: Claimed, step: Step, definition: StepDefinit
       await tx.update(runStep).set({ status: "running", total: units.length, errorCode: null, startedAt: step.startedAt ?? new Date(), usualGapMs }).where(eq(runStep.id, step.id));
       if (step.status !== "running") await appendEvent(tx, { siteId, runId, runStepId: step.id, type: "step_started", done: step.done, total: units.length });
     });
+    // What it was before: a step that waits once more says so again.
+    step.status = "running";
     const stored = new Set((await db.select({ unit: runResult.unit }).from(runResult).where(eq(runResult.runStepId, step.id))).map(({ unit }) => unit));
     const missing = units.filter((unit) => !stored.has(unit));
     if (definition.order && missing.length) {

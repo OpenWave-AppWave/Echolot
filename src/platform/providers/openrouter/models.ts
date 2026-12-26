@@ -3,8 +3,10 @@ import { getList } from "./http";
 import { LONGEST_ANSWER, LONGEST_QUESTION } from "./jobs";
 import type { Model } from "./request";
 
-/** Prices in US dollars per million tokens. */
-export type ListedModel = Model & { name: string; priceIn: number; priceOut: number };
+/** What a request with more than `above` tokens of input may cost at most, in US dollars per million tokens. `cacheWrite` is null when nobody gives it. */
+export type Tariff = { above: number; in: number; out: number; cacheWrite: number | null };
+/** `priceIn` and `priceOut` are those of a short request; `tariffs` starts with it and goes on with the longer ones. */
+export type ListedModel = Model & { name: string; priceIn: number; priceOut: number; tariffs: Tariff[] };
 
 /** Proposed when nothing is saved, as long as it is on the list. */
 export const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
@@ -15,8 +17,11 @@ const REST_MS = 60_000;
 
 const list = <T extends z.ZodType>(item: T) => z.object({ data: z.array(z.unknown()).transform((rows) => rows.flatMap((row) => item.safeParse(row).data ?? [])) });
 const price = z.coerce.number().nonnegative();
+/** Another price for longer requests or for some hours. What it does not name costs as usual. */
+const OVERRIDE = z.object({ min_prompt_tokens: price.nullish(), prompt: price.nullish(), completion: price.nullish(), input_cache_write: price.nullish() });
+const PRICING = z.object({ prompt: price, completion: price, input_cache_write: price.nullish(), overrides: z.array(OVERRIDE).nullish() });
 const MODELS = list(z.object({ id: z.string().max(200), canonical_slug: z.string().max(200), name: z.string().max(200), expiration_date: z.string().nullish() }));
-const ENDPOINTS = list(z.object({ model_id: z.string(), supported_parameters: z.array(z.string()), max_completion_tokens: z.number().nullish(), context_length: z.number().nullish(), pricing: z.object({ prompt: price, completion: price }) }));
+const ENDPOINTS = list(z.object({ model_id: z.string(), supported_parameters: z.array(z.string()), max_completion_tokens: z.number().nullish(), context_length: z.number().nullish(), pricing: PRICING }));
 
 /** Kept in the memory of the process: it is no evidence, and a failed reading is not kept. */
 let last: { at: number; models: ListedModel[] } | null = null;
@@ -38,6 +43,18 @@ export async function listModels({ now = false } = {}): Promise<ListedModel[] | 
   return read;
 }
 
+/** The dearest of all places and hours: a request may go to any of them. */
+export function tariffsOf(places: z.infer<typeof PRICING>[]): Tariff[] {
+  const prices = places.flatMap(({ overrides, ...usual }) => [{ ...usual, min_prompt_tokens: 0 }, ...(overrides ?? [])]);
+  return [...new Set(prices.map((one) => one.min_prompt_tokens ?? 0))].sort((a, b) => a - b).map((above) => {
+    const dearest = (of: "prompt" | "completion" | "input_cache_write") => {
+      const known = prices.flatMap((one) => ((one.min_prompt_tokens ?? 0) <= above ? (one[of] ?? []) : []));
+      return known.length ? Math.max(...known) * 1_000_000 : null;
+    };
+    return { above, in: dearest("prompt")!, out: dearest("completion")!, cacheWrite: dearest("input_cache_write") };
+  });
+}
+
 async function readModels(): Promise<ListedModel[] | null> {
   try {
     const [all, private_] = await Promise.all([getList("models?supported_parameters=structured_outputs"), getList("endpoints/zdr")]);
@@ -48,10 +65,10 @@ async function readModels(): Promise<ListedModel[] | null> {
       const at = usable.get(model.id);
       // Variants, "newest of" names and routers would let another model answer.
       if (!at?.some(roomy) || /[:~]|^openrouter\//.test(model.id)) return [];
-      // The dearest of them: a short question may go to any, also to one without room for the longest.
-      const dearest = (of: "prompt" | "completion") => Math.max(...at.map(({ pricing }) => pricing[of])) * 1_000_000;
+      // Of all of them: a short question may go to any, also to one without room for the longest.
+      const tariffs = tariffsOf(at.map(({ pricing }) => pricing));
       const reasoning = at.some(({ supported_parameters: known }) => known.includes("reasoning"));
-      return [{ id: model.id, canonical: model.canonical_slug, name: model.name, reasoning, expires: model.expiration_date ?? null, priceIn: dearest("prompt"), priceOut: dearest("completion") }];
+      return [{ id: model.id, canonical: model.canonical_slug, name: model.name, reasoning, expires: model.expiration_date ?? null, priceIn: tariffs[0].in, priceOut: tariffs[0].out, tariffs }];
     });
     if (!models.length) return null;
     last = { at: Date.now(), models: models.sort((a, b) => a.name.localeCompare(b.name)) };

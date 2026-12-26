@@ -73,7 +73,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["panelConfirmations", panelConfirmation, eq(panelConfirmation.siteId, id)],
   ];
   yield `{"exportedAt":${JSON.stringify(new Date())},"site":${JSON.stringify(found)}`;
-  for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where))}`;
+  // The mark around untrusted text stays unknown to everybody, so that no page can close it.
+  for (const [name, table, where] of parts) yield `,"${name}":${JSON.stringify(await all(table, where), (key, value) => (key === "requestMark" ? undefined : value))}`;
   // The sealed token is a secret and leaves the database for nobody.
   const grant = { id: googleGrant.id, siteId: googleGrant.siteId, email: googleGrant.email, createdAt: googleGrant.createdAt };
   // What could be chosen is not the site's data: it is what an access saw.

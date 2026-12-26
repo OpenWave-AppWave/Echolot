@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { Field } from "@/components/field";
 import { FormMessage } from "@/components/form-message";
 import { useToast } from "@/components/toast";
@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { focusContent, settle } from "@/lib/settle";
 import type { Result } from "@/platform/auth/access";
 import { SOURCE_TYPES, type SourceType, type Verdict, VERDICTS } from "@/platform/db/answer-kinds";
+import { Confirm } from "@/platform/shell/confirm";
 import { addLookalikeAction, decideAction, dropLookalikeAction, readAnswersAction, ruleAction, typeDomainAction } from "../actions/answers";
 
 /** What else rests on such a word of a person: another feature judges it anew. */
@@ -35,14 +36,11 @@ function useCorrection() {
   return { pending, send };
 }
 
-export function ReadAnswers({ siteId, again }: { siteId: string; again: boolean }) {
+export function ReadAnswers({ siteId, again, estimate }: { siteId: string; again: boolean; /** What it will cost, in words. */ estimate: ReactNode }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
-  return (
-    <Button type="button" variant="secondary" pending={pending} onClick={() => send(() => readAnswersAction(siteId), t("readStarted"), focusContent)}>
-      {t(again ? "readAgain" : "read")}
-    </Button>
-  );
+  const name = t(again ? "readAgain" : "read");
+  return <Confirm trigger={<Button type="button" variant="secondary" pending={pending}>{name}</Button>} question={t("readQuestion")} body={<>{t("readBody")}{estimate}</>} yes={name} onYes={() => send(() => readAnswersAction(siteId), t("readStarted"), focusContent)} />;
 }
 
 type Statement = { answerId: string; key: string };

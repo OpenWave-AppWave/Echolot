@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { estimateOf } from "@/features/answers/server";
 import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
 import { questionSet, run, site } from "@/platform/db/schema";
@@ -44,6 +45,11 @@ export async function measure(values: { site?: string; kind?: string }, refuse: 
       return 2;
     }
     questionSetId = zero.questionSetId;
+  }
+  if (kind === "trial") {
+    const estimate = await estimateOf({ siteId: found.id, kind });
+    if (estimate && estimate.usd !== null) console.log(`language model: about ${estimate.usd.toFixed(4)} USD for ${estimate.answers} answers${estimate.isGuess ? ", a first guess" : ""}; ${estimate.usd > estimate.limit ? "above the limit, so the run will stop" : "the run stops"} at ${estimate.limit} USD`);
+    else console.log("language model: no data about the cost");
   }
   const boss = await queue().catch(() => null);
   if (!boss) {

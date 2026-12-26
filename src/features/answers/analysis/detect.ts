@@ -1,4 +1,5 @@
 import { normalized } from "@/lib/normalized";
+import { numbersIn, plain } from "@/lib/text";
 
 // Where an answer names the firm. Code decides it from the text alone, so a corrected name or a new entry of "not to be
 // confused with" counts at once for every stored answer.
@@ -61,10 +62,18 @@ const isOwnWord = (word: string) => /\p{N}|\p{Ll}\p{Lu}|\p{Lu}{2}\p{Ll}/u.test(w
 /** A name that is one word of the dictionary, for all that anybody can tell. */
 export const isOrdinary = (name: string) => wordsIn(name).length < 2 && !isOwnWord(name);
 const withoutAddresses = (text: string) => folded(text).replace(ADDRESS, (found) => " ".repeat(found.length));
-/** Whether any of the words stand in a text, in any form of declension. */
-export function mentions(text: string, ...words: string[]) {
+/** Whether words stand in a text, in any form of declension. The text is prepared once, for many questions about it. */
+export function mentionsIn(text: string): (words: string) => boolean {
   const plain = withoutAddresses(normalized(text));
-  return words.some((one) => placesOf(one, plain).length > 0);
+  return (words) => placesOf(words, plain).length > 0;
+}
+export const mentions = (text: string, ...words: string[]) => words.some(mentionsIn(text));
+/** Whether a word or a number stands in a text, for many of them. The slow search for the forms of a word runs only where it can find one. */
+export function hasIn(text: string): (word: string) => boolean {
+  const [numbers, letters, says] = [numbersIn(text), plain(text), mentionsIn(text)];
+  // A form of a word changes at most its last two letters, and none of a word with a figure.
+  const mayHave = (word: string) => letters.includes(/\p{N}/u.test(word) ? word : word.slice(0, Math.max(2, word.length - 2)));
+  return (word) => (/^\d+$/.test(word) ? numbers.includes(numbersIn(word)[0]) : mayHave(plain(word)) && says(word));
 }
 
 export function detect(given: string, { names, context, notUs }: Names, /** The question or a source is about the firm already. */ isAbout = false): Match[] {

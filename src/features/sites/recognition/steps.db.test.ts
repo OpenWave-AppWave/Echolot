@@ -69,6 +69,14 @@ describe("a website that can be read", () => {
     expect(await db.$count(rawResponse, eq(rawResponse.siteId, siteId))).toBeGreaterThanOrEqual(12);
   });
 
+  it("[U.5] is read by the model only within the limit of the run, and waits there", async () => {
+    const { id: siteId } = await newSite("kowalski.example");
+    const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "recognition", readingLimit: "0.01" }).returning();
+    await execute(runId);
+    expect(await stepsOf(runId)).toEqual({ read_home: "done", read_pages: "done", read_facts: "waiting reading_limit", build_register: "queued", read_market: "queued" });
+    expect(model.asked).toEqual([]);
+  });
+
   it("[W1.2] [W1.6] [C1] [F0.1] has a register of facts with their sentence and page, all of its numbers in it, and nothing made up", async () => {
     const { siteId, runId } = await recognised("kowalski.example");
     const facts = await factsOf(siteId);

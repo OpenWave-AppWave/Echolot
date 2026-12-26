@@ -159,6 +159,9 @@
       "wrong_shape": "the model answered twice in a wrong form, a person has to look at it",
       "model_changed": "a different model answered than the chosen one",
       "input_too_long": "the text is too long to be read as a whole",
+      "reading_limit": "the limit of this run for the language model is used up",
+      "limit_raised": "the limit was raised, the work goes on within a minute",
+      "price_unknown": "the price of the model cannot be read now",
       "model_not_chosen": "no model is chosen",
       "model_unavailable": "this model is not on the list of available ones",
       "models_unreadable": "the list of models cannot be read now",
@@ -196,6 +199,7 @@
       "all_typed": "the kind of every website was known already",
       "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
       "reading_model_changed": "the model was changed during the reading; start the reading again",
+      "reading_app_updated": "the app was updated during the reading; start the reading again",
       "not_tried": "the home page did not answer, so nothing more was asked",
       "no_competitors": "there are no approved competitors",
       "google_revoked": "the access was withdrawn at Google",
@@ -237,6 +241,8 @@
     "workerSilent": "Background work stands still, last sign: {when}",
     "workerNever": "Background work has not started yet",
     "again": "Run again",
+    "againQuestion": "Run it again?",
+    "againBody": "The run starts from the beginning and pays for its questions again.",
     "seeInstance": "See the instance",
     "tellAdmin": "An administrator can repair this",
     "sentence": "{state}: {what}",
@@ -350,7 +356,8 @@
       "queuedHelp": "The map appears when the first step starts.",
       "endedHelp": "The run ended before its first step started.",
       "noData": "Connected, no data yet",
-      "readAt": "Read: {when}"
+      "readAt": "Read: {when}",
+      "stopped": "at the limit"
     },
     "overdue": "Its time has passed: {when}, {run}",
     "goesOn": "{what}. Reason: {reason}. It goes on by itself",
@@ -366,7 +373,8 @@
     "lookedFirst": "Website checked for the first time, changes will show from the next time",
     "missed": "{what}. Did not succeed: {reason}",
     "seeSource": "See the connection",
-    "readAt": "{what}, last read: {when}"
+    "readAt": "{what}, last read: {when}",
+    "seeCost": "See the cost and the limit"
   },
   "site": {
     "tabs": {
@@ -379,7 +387,8 @@
       "ai": "What AI says",
       "google": "Google",
       "traffic": "Traffic and bots",
-      "outOfIndex": "not in Google’s index"
+      "outOfIndex": "not in Google’s index",
+      "cost": "Cost and rhythm"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -856,6 +865,8 @@
     "queue_unavailable": "The queue does not answer. Check the worker and try again.",
     "address_differs": "This is not the address of this site. Type it exactly as in the question.",
     "run_changed": "This run changed in the meantime. Refresh the page.",
+    "limit_not_higher": "This is not above the present limit of the run. Enter a higher amount, up to 1000 USD.",
+    "limit_out_of_range": "Enter an amount from 0.01 to 1000 US dollars.",
     "pause_changed": "The reason of the pause changed in the meantime. Reload the page.",
     "address_invalid": "This is not the address of a website. Enter for example example.com.",
     "host_not_found": "There is no website under this name. Check the spelling.",
@@ -884,6 +895,7 @@
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
     "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "measurement_under_way": "The last measurement of this site has not ended yet, so its answers cannot be read separately. If it stopped at its limit, an admin can raise the limit on the page Cost and rhythm.",
     "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
     "task_gone": "This task no longer exists. Reload the page.",
@@ -963,11 +975,27 @@
     },
     "provider_cost": {
       "name": "Cost this month",
-      "what": "The sum of what the provider charged for each call since the start of the month. For information: Echolot itself never stops work because of cost."
+      "what": "The sum of what the provider charged for each call since the start of the month. For information: this sum stops nothing."
     },
     "provider_run_cost": {
       "name": "Cost of a run",
       "what": "The sum of what the provider charged for the calls of one run."
+    },
+    "model_tokens_in": {
+      "name": "Tokens read",
+      "what": "Pieces of text the language model read, as the provider counts them. Those from the cache are among them."
+    },
+    "model_tokens_out": {
+      "name": "Tokens written",
+      "what": "Pieces of text the language model wrote, with its reasoning, as the provider counts them."
+    },
+    "model_tokens_cached": {
+      "name": "From the cache",
+      "what": "Of the tokens read, those the provider had kept from an earlier request. They cost less."
+    },
+    "reading_estimate": {
+      "name": "Estimated cost of the language model",
+      "what": "What the language model will charge for one run, counted from tokens and the prices of today, without the discount for repeated text. The questions to the assistants are not in it."
     },
     "provider_calls": {
       "name": "Calls",
@@ -1466,6 +1494,13 @@
         "model_changed": "Save the model again or choose another."
       }
     },
+    "readingLimit": {
+      "title": "Highest cost of the language model in one run",
+      "help": "The limit covers every question that one run puts to the language model: reading answers and the website, sorting questions, judging pages. The run stops at this amount. What is done stays, and an admin can raise the limit for that run. A run that has already started keeps its limit.",
+      "field": "At most for one run, in US dollars",
+      "save": "Save the limit",
+      "saved": "Limit saved"
+    },
     "saving": "Checking…",
     "google": {
       "name": "Google",
@@ -1959,6 +1994,8 @@
     "noReference": "This is a single measurement. There will be something to compare it with after the next one.",
     "read": "Read the answers",
     "readAgain": "Read again",
+    "readQuestion": "Start reading?",
+    "readBody": "The language model reads the answers of the last measurement. An answer that was read with the same facts is not paid for again.",
     "readStarted": "The reading has started",
     "figures": "Figures",
     "figuresHelp": "Answers with a web search and answers from a model’s memory are counted separately, because they change at a different pace.",
@@ -1966,6 +2003,7 @@
     "memory": "From memory",
     "fraction": "{hits} of {of}",
     "decidedOf": "of these confirmed by a person: {count}",
+    "unconfirmed": "left out, as not compared with the whole register: {count}",
     "noise": "spread between repetitions: {points} pp",
     "value": {
       "few": "Too little data: no buying question has three read answers yet",
@@ -2032,7 +2070,8 @@
     "unchecked": {
       "no_listing": "There is no listing to compare with.",
       "page_changed": "Your page changed or did not open.",
-      "other_service": "It is unclear which service this price is for."
+      "other_service": "It is unclear which service this price is for.",
+      "not_confirmed": "It could not be compared with the whole register."
     },
     "proposal": "Proposed by the app",
     "decidedBy": "Decided by {name}, {when}",
@@ -3864,6 +3903,90 @@
     "started": "Audit zero has started",
     "approvedAndStarted": "Questions approved, audit zero has started",
     "notStarted": "The questions are approved, but audit zero did not start. {reason} You can start it from this page."
+  },
+  "estimate": {
+    "counting": "Counting the cost…",
+    "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the other work of the model.",
+    "sorting": "about {cost}, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.",
+    "measured": "Counted from earlier readings with this model and these instructions.",
+    "guess": "This is a first guess: there are not enough earlier readings with this model and these instructions.",
+    "above": "That is above the limit of {limit}. The run will stop at the limit, and an admin can then raise it for this run.",
+    "within": "The run stops at the limit of {limit}.",
+    "unknown": "no data. No model is chosen or its price is not known, and nothing is sent without a price.",
+    "nothing": "no data. There is nothing to read yet."
+  },
+  "costs": {
+    "atMost": "The language model costs at most {limit} in one run",
+    "atMostHelp": "You see an estimate before the start. At the limit the work stops, everything collected stays, and an admin decides what comes next.",
+    "changeLimit": "Change the limit in the settings",
+    "next": {
+      "point_zero": "Next: audit zero.",
+      "point_zero_when": "A person starts it, on the page Overview.",
+      "cycle": "Next: another measurement with the same questions.",
+      "cycle_when": "It is not planned: the app does not yet start it by itself.",
+      "planned": "Planned for {when}.",
+      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below."
+    },
+    "runs": "What it cost",
+    "runsHelp": "Amounts charged by the providers, in US dollars. Open a row to see each job. Readings of positions in Google are not on this list: the sum of everything is in Settings, Tools.",
+    "run": "Work",
+    "noRuns": "Nothing has been measured yet.",
+    "nothingAsked": "nothing asked",
+    "noData": "no data",
+    "atLeast": "at least {amount}",
+    "pages": "Pages of the list",
+    "newer": "Newer",
+    "older": "Older",
+    "pageOf": "Page {page, number} of {pages, number}",
+    "states": {
+      "stopped": "stopped at the limit",
+      "queued": "in the queue",
+      "running": "under way",
+      "waiting": "waits for a person",
+      "done": "finished",
+      "partial": "finished, incomplete",
+      "failed": "did not succeed"
+    },
+    "sheetAbout": "Started {when}. Tokens are pieces of text the model reads and writes. Those from the cache are part of the ones read and cost less.",
+    "withTotal": "{name}: {cost}",
+    "job": "Job",
+    "calls": "{count, plural, one {# call} other {# calls}}",
+    "jobs": {
+      "read_site": "Reading the website",
+      "word_questions": "Wording the questions",
+      "sort_questions": "Sorting the questions",
+      "read_answer": "Reading the answers",
+      "confirm_statement": "Checking statements against all facts",
+      "classify_source": "Recognising the kind of websites",
+      "propose_card": "Judging the pages",
+      "find_answers": "Looking for answers on the pages"
+    },
+    "stopped": "Stopped at the limit",
+    "stoppedAbout": "Work: {run}",
+    "left": "{what}: {done, number} of {total, number} done, {left, number} left",
+    "spent": "Spent on the language model: {spent}. The limit of this work: {limit}.",
+    "stoppedHelp": "The next question to the model could cost more than what is left. Everything done so far stays. After you raise the limit only the rest is done, and nothing that was paid for is paid again.",
+    "adminRaises": "An admin can raise the limit.",
+    "newLimit": "New limit for this work, in US dollars",
+    "raiseTo": "Raise the limit to {limit} and finish",
+    "raise": "Raise the limit and finish",
+    "raised": "The limit is raised",
+    "raisedHelp": "The work goes on by itself within a minute.",
+    "rhythm": {
+      "title": "How often we measure",
+      "answers": "Answers of the assistants",
+      "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
+      "positions": "Positions in Google",
+      "positions_on": "Once a day, paid.",
+      "positions_off": "Switched off in the settings of the website.",
+      "positions_none": "Once a day, paid, as soon as phrases are approved on the page Google.",
+      "nextTime": "Next time: {when}.",
+      "changes": "Whether the website changed",
+      "changesWhen": "When somebody opens this website in the app. No cost.",
+      "logs": "Visits of bots",
+      "logsWhen": "As the server sends its logs. No cost.",
+      "logsOff": "Not connected. No cost once the server sends its logs."
+    }
   },
   "report": {
     "title": "Audit zero",
