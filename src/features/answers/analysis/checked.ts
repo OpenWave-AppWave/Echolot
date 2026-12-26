@@ -1,7 +1,7 @@
 import { onePrice } from "@/lib/terms";
-import { loose, numbersIn, plain, wordCount, wordsOf } from "@/lib/text";
+import { loose, numbersIn, wordCount, wordsOf } from "@/lib/text";
 import type { PriceOwner, Recommended, StatementType, Treatment, Verdict } from "@/platform/db/answer-kinds";
-import { mentions, mentionsIn } from "./detect";
+import { hasIn, mentions } from "./detect";
 import type { ConfirmedByModel, ReadByModel, RegisterRow, SlimByModel } from "./prompt";
 import { measuresIn, MOST_ROWS } from "./rows";
 
@@ -125,14 +125,6 @@ function saysSame({ type, value }: About, row: RegisterRow, inValue: (word: stri
 }
 
 const wordsIn = (subject: string) => subject.match(/[\p{L}\p{N}]+/gu) ?? [subject];
-/** Which words stand in a text, prepared once. The "5" of "5 pages" is not in "5 000 zł". */
-function hasIn(text: string): (word: string) => boolean {
-  const [numbers, letters, says] = [numbersIn(text), plain(text), mentionsIn(text)];
-  // A form of a word changes at most its last two letters, and none of a word with a figure. Without the others the slow search for its forms is left out.
-  const mayHave = (word: string) => letters.includes(/\p{N}/u.test(word) ? word : word.slice(0, Math.max(2, word.length - 2)));
-  return (word) => (/^\d+$/.test(word) ? numbers.includes(numbersIn(word)[0]) : mayHave(plain(word)) && says(word));
-}
-
 type KnownRegister = ReturnType<typeof knownOf>;
 /** The register with what the statements of one answer are compared with, worked out once for all of them. */
 function knownOf(rows: RegisterRow[]) {

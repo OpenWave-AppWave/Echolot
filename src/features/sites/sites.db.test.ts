@@ -141,6 +141,8 @@ it("the download holds every record of the site and none of another", async () =
   // What an access saw and could be chosen is not the site's data.
   expect(text).not.toContain("seen.example");
   for (const secret of ["hash-of-the-test", "sealed-token-of-the-test", "sealed-key-of-the-test"]) expect(text).not.toContain(secret);
+  // Nor the mark that closes untrusted text in a request to the model.
+  expect(text).not.toContain("requestMark");
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);

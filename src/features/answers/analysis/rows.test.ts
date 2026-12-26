@@ -38,3 +38,12 @@ it("a long answer and a long register take a moment", () => {
   idsOf("Naprawa ekspresu w Krakowie, 12 miesięcy gwarancji. ".repeat(1000));
   expect(performance.now() - started).toBeLessThan(3000);
 });
+
+it("a long price list of different words takes a moment with a long answer", () => {
+  const word = (n: number) => [...String(n)].map((digit) => "bcdfghklmn"[Number(digit)]).join("a");
+  const register = Array.from({ length: 1600 }, (_, i) => row(`p${i}`, "price", `Usługa ${[1, 2, 3, 4, 5, 6, 7, 8].map((part) => word(i * 10 + part)).join(" ")}`, `${i} zł`));
+  const started = performance.now();
+  rowsFor("Naprawa ekspresu w Krakowie, 12 miesięcy gwarancji. ".repeat(200), register);
+  rowsFor(`${"1".repeat(60_000)} zł`, register);
+  expect(performance.now() - started).toBeLessThan(3000);
+});

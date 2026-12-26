@@ -1,12 +1,12 @@
 import { evened, inFull, numbersIn, plain } from "@/lib/text";
-import { mentionsIn } from "./detect";
+import { hasIn } from "./detect";
 import type { RegisterRow } from "./prompt";
 
 /** The most rows of the register that go with one answer. */
 export const MOST_ROWS = 60;
 
 /** Numbers with what they count, in a form that survives declension: "12 miesięcy" and "12 miesiącami" are "12 mies". */
-export const measuresIn = (text: string) => [...inFull(evened(text)).matchAll(/(\d[\d .,-]*)(\p{L}+)/gu)].map(([, number, unit]) => `${numbersIn(number).at(-1)} ${plain(unit).slice(0, 4)}`);
+export const measuresIn = (text: string) => [...inFull(evened(text)).matchAll(/(\d[\d .,-]{0,40})(\p{L}+)/gu)].map(([, number, unit]) => `${numbersIn(number).at(-1)} ${plain(unit).slice(0, 4)}`);
 
 /** What a row can be recognised by: its numbers, alone and with their units, and its words, names and cities among them. */
 const signsOf = ({ subject, value }: RegisterRow) => {
@@ -21,7 +21,7 @@ const signsOf = ({ subject, value }: RegisterRow) => {
  */
 export function rowsFor(text: string, register: RegisterRow[]): RegisterRow[] {
   if (register.length <= MOST_ROWS) return register;
-  const [says, amounts] = [mentionsIn(text), new Set([...numbersIn(text), ...measuresIn(text)])];
+  const [says, amounts] = [hasIn(text), new Set([...numbersIn(text), ...measuresIn(text)])];
   const signs = register.map(signsOf);
   const counts = new Map<string, number>();
   for (const sign of signs.flat()) counts.set(sign, (counts.get(sign) ?? 0) + 1);
