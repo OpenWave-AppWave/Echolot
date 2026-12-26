@@ -33,8 +33,9 @@ site has in the app, with its path if it has one. Both kinds use the connected D
 calls**. Point zero starts in the app only.
 
 - `trial` asks the newest approved set of questions on every platform and reads the answers. It is refused once point zero
-  is measured or under way. Before it starts, the command prints what the language model will cost, about, and the limit
-  from Settings, Tools at which reading stops.
+  is measured or under way. Before it queues the run, the command prints what the language model will cost, about, and the
+  limit from Settings, Tools at which the run stops, or that there is no data about the cost. See
+  [What the language model costs](../guides/getting-started.md#what-the-language-model-costs).
 - `cycle` asks the questions of point zero again, after it has ended. The answers are stored as they came and nothing else
   happens yet: they are not read, not scored and make no task, and the app shows what it showed before. A question with the
   name of the firm is asked three times at point zero and once in a cycle.
@@ -55,6 +56,9 @@ Lets the model chosen for reading in Settings, Tools read 33 invented answers an
 them: who is recommended and in what order, the facts about the firm and their verdicts, whether the answer speaks of the
 firm, and refusals. Run it before the first measurement and before you change the model. It makes about 33 paid calls to
 OpenRouter and prints what they cost.
+
+It checks the full reading of an answer, with the whole register of facts. It does not check the short reading of an answer
+without the firm, nor the second question about a long register; the last line of a good result says so about the short reading.
 
 | Exit code | Meaning |
 |---|---|

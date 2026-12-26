@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
 import { answer, answerReading, answerRuling, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
-import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
+import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { type CheckedReading, NOT_CONFIRMED, type Unchecked } from "./checked";
 import { isOrdinary } from "./detect";
@@ -35,21 +35,19 @@ async function versionOf(runId: string): Promise<Version> {
 }
 
 type Material = { us: Us; known: Known; madeWith: string };
-const materials = new WeakMap<StepContext, Map<string, Promise<Material>>>();
-/** What the answers of one run are read with, put together once for each look at the run. */
-function materialOf(context: StepContext, answersOf: { id: string; createdAt: Date }, isNewest: boolean, knownIn: KnownIn) {
-  const ready = materials.get(context) ?? new Map<string, Promise<Material>>();
-  materials.set(context, ready);
+const materials = new WeakMap<StepContext, Promise<Material>>();
+/** What the answers are read with, put together once for each look at the run. */
+function materialOf(context: StepContext, knownIn: KnownIn) {
   const { siteId, runId } = context;
   const make = async (): Promise<Material> => {
     const us = await usOf(siteId);
     if (!us) throw new StepError("final", "profile_not_confirmed");
-    // An old answer is compared with what was true when it was given.
-    const known = await knownIn(isNewest ? { siteId, runId } : { siteId, runId: answersOf.id, at: answersOf.createdAt });
+    const known = await knownIn({ siteId, runId });
     return { us, known, madeWith: fingerprint(us, known) };
   };
-  if (!ready.has(answersOf.id)) ready.set(answersOf.id, make());
-  return ready.get(answersOf.id)!;
+  const ready = materials.get(context) ?? make();
+  materials.set(context, ready);
+  return ready;
 }
 
 const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
@@ -60,22 +58,19 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   apart: true,
   async units(context) {
     const measured = await measuredBy(context);
-    // Older answers are never taken in by themselves, whatever model or prompt read them. What this run read stays its work.
-    const read = db.select({ id: answerReading.answerId }).from(answerReading).where(eq(answerReading.runId, context.runId));
-    const wanted = await db.select({ id: answer.id }).from(answer).where(and(eq(answer.siteId, context.siteId), eq(answer.state, "valid"), or(eq(answer.runId, measured.id), inArray(answer.id, read)))).orderBy(asc(answer.answeredAt), asc(answer.id));
+    // Older answers are never taken in by themselves, whatever model or prompt read them.
+    const wanted = await db.select({ id: answer.id }).from(answer).where(and(eq(answer.siteId, context.siteId), eq(answer.state, "valid"), eq(answer.runId, measured.id))).orderBy(asc(answer.answeredAt), asc(answer.id));
     if (!wanted.length) throw new StepError("skip", "no_answers");
     return wanted.map(({ id }) => id);
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
-    const [[found], sources, measured, version] = await Promise.all([
-      db.select({ answer, question, run, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).innerJoin(run, eq(run.id, answer.runId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(eq(answer.id, unit)),
+    const [[found], sources, version] = await Promise.all([
+      db.select({ answer, question, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(eq(answer.id, unit)),
       db.select().from(answerSource).where(eq(answerSource.answerId, unit)),
-      measuredBy(context),
       versionOf(runId),
     ]);
-    const isNewest = found.run.id === measured.id;
-    const material = await materialOf(context, found.run, isNewest, knownIn);
+    const material = await materialOf(context, knownIn);
     const { us, known } = material;
     const text = found.answer.text!;
     const slim = !mayBeOurs({ text, businesses: found.answer.businesses, sources, basket: found.question.basket, isUs: found.isUs }, us);
@@ -84,7 +79,7 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     const { model, promptVersion } = version;
     const same = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
     // One with statements that were not compared with the whole register is finished when the answers are read again.
-    if (same.some(({ reading: one, open }) => (one.madeWith === madeWith && !(isNewest && open !== null)) || (!isNewest && (slim || !one.slim)))) return;
+    if (same.some(({ reading: one, open }) => one.madeWith === madeWith && open === null)) return;
     const unfinished = same.find(({ reading: one }) => one.madeWith === madeWith)?.reading;
     const { reading } = await current();
     if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);
@@ -118,7 +113,6 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
 });
 
 const DOMAINS = 200;
-const DOMAINS_AT_ONCE = 25;
 /** No answer to many domains together, which one domain may still get. After any other failure, such as an unknown outcome, the next run asks. */
 const ASKED_ALONE_AFTER = ["wrong_shape", "model_refused", "content_blocked", "answer_cut"];
 
@@ -174,7 +168,7 @@ const typeSources = (needs: string[]): StepDefinition => ({
     const before = new Set(typed.filter(({ at }) => at < own.at).map(({ host }) => host));
     const unknown = [...new Set(hosts.filter(({ url }) => !us || !isOwn(url, us.own)).map(({ host }) => host))].filter((host) => !before.has(host)).sort();
     if (!unknown.length) throw new StepError("skip", "all_typed");
-    return joinedUnits(context, unknown.slice(0, DOMAINS), DOMAINS_AT_ONCE);
+    return joinedUnits(context, unknown.slice(0, DOMAINS), AT_ONCE.domains);
   },
   async run(unit, context) {
     const measured = await measuredBy(context);

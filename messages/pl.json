@@ -159,7 +159,7 @@
       "wrong_shape": "model dwa razy odpowiedział w złej postaci, musi to sprawdzić człowiek",
       "model_changed": "odpowiedział inny model niż wybrany",
       "input_too_long": "tekst jest za długi, żeby przeczytać go w całości",
-      "reading_limit": "wykorzystany limit kosztu czytania w tym przebiegu",
+      "reading_limit": "wykorzystany limit kosztu modelu językowego w tym przebiegu",
       "limit_raised": "limit podniesiony, praca ruszy w ciągu minuty",
       "price_unknown": "nie da się teraz wczytać ceny modelu",
       "model_not_chosen": "nie wybrano modelu",
@@ -995,7 +995,7 @@
     },
     "reading_estimate": {
       "name": "Szacowany koszt modelu językowego",
-      "what": "Tyle model językowy pobierze za jedno czytanie. Liczymy to z tokenów i dzisiejszych cen, bez zniżki za powtarzany tekst. Nie ma tu pytań do asystentów."
+      "what": "Tyle model językowy pobierze za jeden przebieg. Liczymy to z tokenów i dzisiejszych cen, bez zniżki za powtarzany tekst. Nie ma tu pytań do asystentów."
     },
     "provider_calls": {
       "name": "Zapytania",
@@ -1495,9 +1495,9 @@
       }
     },
     "readingLimit": {
-      "title": "Najwyżej za jedno czytanie",
-      "help": "Czytanie pomiaru modelem językowym zatrzyma się przy tej kwocie. To, co przeczytane, zostaje, a administrator może podnieść limit dla tego przebiegu. Przebieg, który już ruszył, zachowuje swój limit.",
-      "field": "Najwyżej za jedno czytanie, w dolarach",
+      "title": "Najwyższy koszt modelu językowego w jednym przebiegu",
+      "help": "Limit obejmuje wszystkie zapytania do modelu językowego w jednym przebiegu: czytanie odpowiedzi i strony, porządkowanie pytań, ocenę podstron. Przy tej kwocie przebieg się zatrzyma. To, co gotowe, zostaje, a administrator może podnieść limit dla tego przebiegu. Przebieg, który już ruszył, zachowuje swój limit.",
+      "field": "Najwyżej za jeden przebieg, w dolarach",
       "save": "Zapisz limit",
       "saved": "Limit zapisany"
     },
@@ -3906,17 +3906,17 @@
   },
   "estimate": {
     "counting": "Liczymy koszt…",
-    "about": "około {cost} za {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} i resztę czytania.",
+    "about": "około {cost} za {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} i pozostałą pracę modelu.",
     "sorting": "około {cost}, tylko za posortowanie nowych pytań klientów. Taki pomiar zapisuje odpowiedzi i ich nie czyta.",
     "measured": "Policzone z wcześniejszych czytań tym modelem i tą instrukcją.",
     "guess": "To pierwsze przybliżenie: za mało jest wcześniejszych czytań tym modelem i tą instrukcją.",
-    "above": "To więcej niż limit {limit}. Czytanie zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",
-    "within": "Czytanie zatrzyma się przy limicie {limit}.",
+    "above": "To więcej niż limit {limit}. Przebieg zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",
+    "within": "Przebieg zatrzyma się przy limicie {limit}.",
     "unknown": "brak danych. Nie wybrano modelu albo jego cena nie jest znana, a bez ceny nic nie wysyłamy.",
     "nothing": "brak danych. Nie ma jeszcze czego czytać."
   },
   "costs": {
-    "atMost": "Model językowy czyta jeden pomiar za najwyżej {limit}",
+    "atMost": "Model językowy kosztuje w jednym przebiegu najwyżej {limit}",
     "atMostHelp": "Przed startem widzisz szacunek. Przy limicie praca staje, wszystko, co zebrane, zostaje, a administrator decyduje, co dalej.",
     "changeLimit": "Zmień limit w ustawieniach",
     "next": {
@@ -3965,7 +3965,7 @@
     "stoppedAbout": "Praca: {run}",
     "left": "{what}: gotowe {done, number} z {total, number}, zostało {left, number}",
     "spent": "Wydane na model językowy: {spent}. Limit tej pracy: {limit}.",
-    "stoppedHelp": "Następne pytanie do modelu mogłoby kosztować więcej, niż zostało. Wszystko, co przeczytane, zostaje. Po podniesieniu limitu przeczytamy tylko resztę, a za nic nie zapłacisz drugi raz.",
+    "stoppedHelp": "Następne pytanie do modelu mogłoby kosztować więcej, niż zostało. Wszystko, co gotowe, zostaje. Po podniesieniu limitu zrobimy tylko resztę, a za nic nie zapłacisz drugi raz.",
     "adminRaises": "Limit może podnieść administrator.",
     "newLimit": "Nowy limit tej pracy, w dolarach",
     "raiseTo": "Podnieś limit do {limit} i dokończ",

@@ -3,6 +3,8 @@ import { db } from "@/platform/db/client";
 import { runResult } from "@/platform/db/schema";
 import type { StepContext } from "./steps";
 
+/** How many items one request asks about together, in the steps and in the estimate of their cost. */
+export const AT_ONCE = { topics: 30, domains: 25 } as const;
 /** A name of a unit stands in an index, which takes 2,704 bytes. */
 const LONGEST_NAME = 2000;
 

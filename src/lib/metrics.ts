@@ -61,7 +61,7 @@ export const METRICS = {
   model_tokens_in: { unit: "count", source: "provider", rhythm: "call" },
   model_tokens_out: { unit: "count", source: "provider", rhythm: "call" },
   model_tokens_cached: { unit: "count", source: "provider", rhythm: "call" },
-  /** What a language model will cost for one reading: tokens of earlier requests at the prices of today, without the cache. */
+  /** What a language model will cost for one run: tokens of earlier requests at the prices of today, without the cache. */
   reading_estimate: { unit: "usd", source: "provider", rhythm: "reading" },
   /** What a key may still spend before the limit set on it; not the balance of the account. */
   key_limit_left: { unit: "usd", source: "provider", rhythm: "call" },

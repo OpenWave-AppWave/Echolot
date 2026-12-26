@@ -5,7 +5,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { readingLimit } from "@/platform/runs/reading-limit";
 import { ReadingLimitForm } from "./reading-limit-form";
 
-/** The most that reading one measurement may cost. Everybody sees it; only an admin changes it. */
+/** The most that the language model may cost in one run. Everybody sees it; only an admin changes it. */
 export async function ReadingLimit({ admin }: { admin: boolean }) {
   const [t, format, limit] = await Promise.all([getTranslations("tools.readingLimit"), getFormatter(), withoutQueryValues(readingLimit())]);
   return (

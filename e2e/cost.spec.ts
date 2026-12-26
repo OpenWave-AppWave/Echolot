@@ -76,7 +76,7 @@ test("[U.16] the map stands on its page with the stopped reading, a click opens 
     const compare = map.getByRole("button", { name: /^\s*\d*\s*Compare/ });
     await expect(compare).toContainText("needs you: at the limit");
     await compare.click();
-    await expect(page.getByRole("dialog", { name: "Compare" })).toContainText("Needs you: Reading the answers, 120 of 309. Reason: the limit for reading in this run is used up");
+    await expect(page.getByRole("dialog", { name: "Compare" })).toContainText("Needs you: Reading the answers, 120 of 309. Reason: the limit of this run for the language model is used up");
     await page.keyboard.press("Escape");
     await expect(compare).toBeFocused();
 

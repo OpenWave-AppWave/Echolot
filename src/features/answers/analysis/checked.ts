@@ -85,11 +85,11 @@ function judged({ type, quote, value: short, price_of, register: number, verdict
 
 type About = Pick<Statement, "type" | "quote" | "value">;
 /** What becomes of a proposed verdict next to the row it speaks of. */
-function against({ type, quote, value }: About, row: RegisterRow, proposed: Verdict, { tells }: KnownRegister): Pick<Statement, "verdict" | "unchecked"> {
+function against({ type, quote, value }: About, row: RegisterRow, proposed: Verdict, known: KnownRegister): Pick<Statement, "verdict" | "unchecked"> {
   // The register may be the old one of the two: its sentence is not on the page any more, or the page did not open.
   if (!row.holds) return { verdict: null, unchecked: "page_changed" };
   // The same amount for another service is not a right answer.
-  if (type === "price" && row.subject && !tells(quote, row.subject)) return { verdict: null, unchecked: "other_service" };
+  if (type === "price" && row.subject && !known.of(type).tells(quote, row.subject)) return { verdict: null, unchecked: "other_service" };
   const ours = new Set(numbersIn(`${row.value} ${row.subject ?? ""}`));
   const numbers = numbersIn(value);
   // Every number of a price has to be ours. Elsewhere an answer adds numbers of its own, such as a postcode beside a street
@@ -104,15 +104,15 @@ const NAMES = ["name", "person", "client"];
 /** Kinds whose figures mean nothing without what they are about: "12 months" may be a warranty or a lease. */
 const FIGURES = ["number", "timeline", "hours"];
 /** The rows of which code alone can tell that they say what the answer says. An equal number is not enough; what stays unclear is for the model to compare. */
-function sameRows(about: About, { rows, tells }: KnownRegister): RegisterRow[] {
+function sameRows(about: About, { rows, of }: KnownRegister): RegisterRow[] {
   const { type, quote, value } = about;
   const [inQuote, inValue] = [hasIn(quote), hasIn(value)];
   // The same words about something else, such as another person's role, are not the same.
-  const isAbout = ({ subject }: RegisterRow) => !subject || wordsIn(subject).every(inQuote);
-  if (type !== "price") return rows.filter((row) => row.type === type && isAbout(row) && saysSame(about, row, inValue));
+  const isAbout = ({ subject }: RegisterRow) => (!subject || wordsIn(subject).every(inQuote)) && of(type).isOnly(quote, subject);
+  if (type !== "price") return rows.filter((row) => row.type === type && saysSame(about, row, inValue) && isAbout(row));
   const equal = rows.filter((row) => row.type === "price" && row.subject && onePrice(value, row.value, quote));
   // shortcut: among more services at one price code does not look for the one that is meant, the model does; needs an index of services by word.
-  return equal.length > MOST_ROWS ? [] : equal.filter((row) => isAbout(row) && tells(quote, row.subject!));
+  return equal.length > MOST_ROWS ? [] : equal.filter(isAbout);
 }
 function saysSame({ type, value }: About, row: RegisterRow, inValue: (word: string) => boolean) {
   // A name with a year, a number or any other word is more than the name.
@@ -136,27 +136,50 @@ function hasIn(text: string): (word: string) => boolean {
 type KnownRegister = ReturnType<typeof knownOf>;
 /** The register with what the statements of one answer are compared with, worked out once for all of them. */
 function knownOf(rows: RegisterRow[]) {
-  const services = [...new Set(rows.flatMap(({ type, subject }) => (type === "price" && subject ? [subject] : [])))].map((subject) => ({ name: loose(subject), has: hasIn(subject) }));
-  const words = [...new Set(rows.flatMap(({ type, subject }) => (type === "price" && subject ? wordsIn(subject) : [])))];
-  const quotes = new Map<string, { has: (word: string) => boolean; named: string[] }>();
-  /**
-   * Whether the words name this service and no other one with a price. Every word and number that tells it from the others
-   * has to stand there: "package" alone says nothing about which of the packages is meant.
-   */
-  function tells(quote: string, ours: string) {
+  const kinds = new Map<string, ReturnType<typeof subjectsOf>>();
+  /** What the rows of one type are about. */
+  const of = (type: string) => {
+    const ready = kinds.get(type) ?? subjectsOf([...new Set(rows.flatMap((row) => (row.type === type && row.subject ? [row.subject] : [])))]);
+    kinds.set(type, ready);
+    return ready;
+  };
+  return { rows, of };
+}
+
+/** Tells the subjects of one type apart by their words: services with a price, roles of people, what hours or a number are of. */
+function subjectsOf(names: string[]) {
+  const subjects = names.map((subject) => ({ name: loose(subject), words: wordsIn(subject), has: hasIn(subject) }));
+  const words = [...new Set(subjects.flatMap((one) => one.words))];
+  const quotes = new Map<string, { has: (word: string) => boolean; named: string[]; /** Subjects that stand there whole. */ whole: string[] }>();
+  function look(quote: string) {
     let said = quotes.get(quote);
     if (!said) {
       const has = hasIn(quote);
-      quotes.set(quote, (said = { has, named: words.filter(has) }));
+      const named = words.filter(has);
+      const inQuote = new Set(named);
+      quotes.set(quote, (said = { has, named, whole: subjects.filter((one) => one.words.every((word) => inQuote.has(word))).map(({ name }) => name) }));
     }
+    return said;
+  }
+  /**
+   * Whether the words name this subject and no other one of its type. Every word and number that tells it from the others
+   * has to stand there: "package" alone says nothing about which of the packages is meant.
+   */
+  function tells(quote: string, ours: string) {
+    const said = look(quote);
     const [name, all, inOurs] = [loose(ours), wordsIn(ours), hasIn(ours)];
-    // For another service any word is enough: answers shorten names.
+    // For another subject any word is enough: answers shorten names.
     if (!said.named.every(inOurs)) return false;
-    // shortcut: a service the register does not have is not noticed, when its name shares the telling word; needs the full list of services.
-    const own = all.filter((word) => !services.some((other) => other.name !== name && other.has(word)));
+    // shortcut: a subject the register does not have is not noticed, when its name shares the telling word; needs the full list of subjects.
+    const own = all.filter((word) => !subjects.some((other) => other.name !== name && other.has(word)));
     return (own.length ? own : all).every(said.has);
   }
-  return { rows, tells };
+  /**
+   * Whether code may settle what the words say of this subject. Not when they name another one too, also one whose name is a
+   * part of ours: who has which role, or which number belongs to what, is for the model to read.
+   */
+  const isOnly = (quote: string, ours: string | null) => (ours ? tells(quote, ours) && look(quote).whole.every((name) => name === loose(ours)) : !look(quote).named.length);
+  return { tells, isOnly };
 }
 
 /** The website cannot tell what its reviews say: the listing can. */

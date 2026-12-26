@@ -37,14 +37,17 @@ const LONGEST_TITLE = 200;
 export type Seen = { host: string; pages: { url: string; title: string | null }[] };
 const shownOf = ({ pages }: Seen) => pages.slice(0, EXAMPLES).map(({ url, title }) => ({ url: url.slice(0, LONGEST_URL), title: title?.slice(0, LONGEST_TITLE) ?? null }));
 
-const TYPE_WORDS = new RegExp(SOURCE_TYPES.join("|").replace("_", "[ _-]?"));
+/** The types as titles write them, in English and by the stems of the Polish words. */
+const TYPE_WORDS = new RegExp([...SOURCE_TYPES.map((type) => type.replace("_", "[ _-]?")), "konkuren", "katalog", "opini", "recenzj", "poradnik", "cennik", "wizytówk"].join("|"));
 /**
- * Whether the pages of a domain, as the model is shown them, name another of these domains or a type: then it is asked alone.
+ * Whether the pages of a domain, as the model is shown them, name another of these domains, or their titles a type: then it is asked alone. An
+ * address says "forum" or "ranking" of itself, and decides about nobody else.
  * shortcut: a title that speaks of the others in different words is not noticed; ask every domain alone when that happens.
  */
 export function speaksOfOthers(seen: Seen, among: Seen[]) {
-  const text = shownOf(seen).map(({ url, title }) => `${url} ${title ?? ""}`).join(" ").toLowerCase().replaceAll(seen.host, " ");
-  return TYPE_WORDS.test(text) || among.some(({ host }) => host !== seen.host && text.includes(host));
+  const textOf = (parts: (string | null)[]) => parts.join(" ").toLowerCase().replaceAll(seen.host, " ");
+  const [titles, text] = [textOf(shownOf(seen).map(({ title }) => title)), textOf(shownOf(seen).flatMap(({ url, title }) => [url, title]))];
+  return TYPE_WORDS.test(titles) || among.some(({ host }) => host !== seen.host && text.includes(host));
 }
 
 const TYPED = z.object({

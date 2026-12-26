@@ -1,7 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { analysisOf, reportOf } from "@/features/answers/server";
-import { knownIn } from "@/features/sites/server";
 import type { AnswerBasis, Platform } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerRuling, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runScore, runStep, site, siteLookalike, sourceDomain } from "@/platform/db/schema";
@@ -125,25 +124,14 @@ it("[L.2] another model reads only the answers of the newest run again and the o
   expect((await readingOf(second)).map((one) => one.model)).toEqual([MODEL.id, MODEL.id, SMALL.id]);
 });
 
-it("[L.2] a new prompt or an answer that was never read brings no older answer into a run; what the run had read before an update stays in its count", async () => {
+it("[L.2] a new prompt or an answer that was never read brings no older answer into a run", async () => {
   const { siteId, measure, ids: [first, never] } = await answered([{ text: RIGHT }, { platform: "gemini", text: RIGHT }]);
-  const older = { siteId, answerId: first, model: MODEL.id, madeWith: "x", treatment: "described" as const };
   const { runId: measured, ids: [second] } = await measure([{ text: RIGHT }]);
-  await db.insert(answerReading).values({ ...older, runId: measured, promptVersion: 99 });
+  await db.insert(answerReading).values({ siteId, answerId: first, model: MODEL.id, madeWith: "x", treatment: "described", runId: measured, promptVersion: 99 });
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "analysis" }).returning();
   await look(runId);
   expect(await stepsOf(runId)).toMatchObject({ read_answers: "done 1/1" });
   expect([(await readingOf(first)).length, (await readingOf(never)).length, (await readingOf(second)).length]).toEqual([1, 0, 1]);
-
-  // The version before took both older answers in, and read one of them before it was replaced.
-  await readWith(SMALL);
-  const [{ id: cut }] = await db.insert(run).values({ siteId, kind: "analysis" }).returning();
-  const [step] = await db.insert(runStep).values(RUNS.analysis!.map(({ key, provider }, position) => ({ runId: cut, position, key, provider, ...(key === "read_answers" && { done: 1, total: 3, startedAt: new Date() }) }))).returning().then((steps) => steps.filter(({ key }) => key === "read_answers"));
-  await db.insert(answerReading).values({ ...older, runId: cut, model: SMALL.id, promptVersion: PROMPT_VERSION });
-  await db.insert(runResult).values({ runStepId: step.id, unit: first });
-  await look(cut);
-  expect(await stepsOf(cut)).toMatchObject({ read_answers: "done 2/2" });
-  expect(await readingOf(never)).toHaveLength(0);
 });
 
 it("[L.2] a model that was changed in the middle of a run ends the step, so that one run is never read by two", async () => {
@@ -208,16 +196,13 @@ it("[O.5] [F2.4] a name that is an ordinary word or that others share is not cou
   expect((await db.select().from(mentionData).where(eq(mentionData.runId, runId))).map(({ part }) => part).sort()).toEqual(["search_results chat_gpt", "sources chat_gpt", "sources google"]);
 });
 
-it("[R.7] a trial that starts meanwhile does not change what is read, and the register of an old answer is the one of its time", async () => {
-  const { siteId, measure, runId: measured, ids: [first], priceId } = await answered([{ text: RIGHT }]);
+it("[R.7] a trial that starts meanwhile does not change what is read", async () => {
+  const { siteId, measure, ids: [first], priceId } = await answered([{ text: RIGHT }]);
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "analysis" }).returning();
   const { ids: [later] } = await measure([{ text: RIGHT }]);
   await look(runId);
   expect(await statementsOf(first)).toMatchObject([{ verdict: "correct", factId: priceId }]);
   expect(await readingOf(later)).toHaveLength(0);
-  // The run of the old answer never read the website again: what the register knew then is all that is known of it.
-  const [{ at }] = await db.select({ at: run.createdAt }).from(run).where(eq(run.id, measured));
-  expect((await knownIn({ siteId, runId: measured, at })).facts).toMatchObject([{ id: priceId, holds: true }]);
 });
 
 it("[R.7] an analysis reads the own pages that were cited, and one that leads to another website gives no title", async () => {

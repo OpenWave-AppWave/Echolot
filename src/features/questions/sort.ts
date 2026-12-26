@@ -6,18 +6,18 @@ import { db } from "@/platform/db/client";
 import { isSetAside, type Scope, SCOPES } from "@/platform/db/question-kinds";
 import { topic } from "@/platform/db/schema";
 import { ask, type Question } from "@/platform/providers/openrouter";
+import { AT_ONCE } from "@/platform/runs/joined-units";
 import { AT_LIMIT, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { firmNow } from "./firm";
 import type { KnownFirm } from "./scope";
 import { knownFirm, sortByRules } from "./topics";
 
-const AT_ONCE = 30;
 const LONGEST_SENT = 500;
 const MOST_OTHERS = 100;
 
 // The model can set a question aside or keep it. Whose number it holds is told by code, and only a person brings one back.
 const SORTED = z.object({
-  questions: z.array(z.object({ number: z.int(), scope: z.enum(SCOPES).exclude(["kept", "personal"]) })).max(AT_ONCE),
+  questions: z.array(z.object({ number: z.int(), scope: z.enum(SCOPES).exclude(["kept", "personal"]) })).max(AT_ONCE.topics),
 });
 
 const sortQuestion = (questions: string[], { brands, services, city, others, heard }: KnownFirm): Question<z.infer<typeof SORTED>> => ({
@@ -57,8 +57,8 @@ export const sortQuestions = (needs: string[]): StepDefinition => ({
     const known = await knownFirm(siteId, now.language);
     const sorted: { id: string; scope: Scope; callId: string }[] = [];
     let isLeft = false;
-    for (let from = 0; from < waiting.length; from += AT_ONCE) {
-      const batch = waiting.slice(from, from + AT_ONCE);
+    for (let from = 0; from < waiting.length; from += AT_ONCE.topics) {
+      const batch = waiting.slice(from, from + AT_ONCE.topics);
       const question = sortQuestion(batch.map((one) => one.question), known);
       try {
         const { result, callId } = await ask(question, { siteId, runStepId, unit: `${unit} ${hash(question.input)}`, signal });

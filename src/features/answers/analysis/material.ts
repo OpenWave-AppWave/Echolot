@@ -10,7 +10,7 @@ import type { RegisterRow } from "./prompt";
 
 export type Known = { facts: RegisterRow[]; listing: Listing };
 /** What another feature knows of the site as one run saw it; the worker joins the two. */
-export type KnownIn = (of: { siteId: string; runId: string; at?: Date }) => Promise<Known>;
+export type KnownIn = (of: { siteId: string; runId: string }) => Promise<Known>;
 
 export type Rival = { id: string; name: string; host: string | null };
 export type Us = Firm & { brand: string; host: string; city: string | null; country: string; language: string; services: string[]; /** Those a member chose. */ rivals: Rival[] };

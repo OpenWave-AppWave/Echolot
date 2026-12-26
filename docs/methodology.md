@@ -79,14 +79,39 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Code finds the firm's name in an answer, in every form of Polish declension. A name that is an ordinary word counts only
   when it is written as a name and the city or a service stands near it. A list of firms "not to be confused with" takes
   their mentions out of every stored answer at once.
-- A language model reads each answer once: who is recommended, how the firm is treated and what is said about it. A name or
+- A language model reads each answer: who is recommended, how the firm is treated and what is said about it. A name or
   a quote that does not stand in the answer is dropped. The model and the version of its instructions are kept with the
   reading; readings of two versions are never put side by side.
+- An answer in which nothing speaks of the firm is read without the register of facts: the model is not told who asks, and
+  lists only whom the answer recommends and which amounts it gives. Code decides which answers these are: no name of the
+  firm, no card of it and no link to its website, in the text or among the cited sources. A name that nobody can place
+  counts as the firm's here, and a person's word that an answer is or is not about the firm goes first. When a new name or
+  such a word later makes the answer the firm's, it counts as not read until it is read in full.
+- A register of up to 60 rows goes to the model whole. From a longer one go at most 60 rows: one of every type of fact,
+  then those that share numbers and words with the answer.
+- Older answers are never read again by themselves, also after a change of the model or of its instructions. When a person
+  starts the reading again, it reads the answers of the newest measurement only, and an answer already read with the same
+  model, instructions and facts is not paid for again.
+- One request asks about up to 25 websites of a kind that code does not know, or about up to 30 questions of customers, when
+  they are sorted or looked for on the pages. A website that the model leaves out of its answer, or that was in a request
+  it refused or answered in a wrong form, is asked about alone. So is one whose titles name a type of website, such as
+  "ranking" or "opinie", or whose titles or addresses name another of the websites asked about: what one owner writes must not
+  decide about another website.
 - An answer that says it does not know the firm is not a presence. A warning is not a recommendation. A website named only as
   a source is not a mention of the firm. A refusal, an unread answer and a name nobody can place are counted apart.
 - A statement is compared with the register of facts, after the pages behind it were read again. It is correct, out of
   date, incomplete, not on the pages that were read, or about another firm. "Correct" needs the same numbers. Without
   something to compare it with there is no verdict. Ratings and reviews are compared with the listing in Google.
+- "Invented" and "out of date" are said only after the whole register was looked through. Code looks first for a row that
+  says the same, such as the same amount and terms for a service that the words name. When it finds none and the model saw
+  only a part of the register, the model is asked about that statement with every row. Without a clear answer the statement
+  gets no verdict: "It could not be compared with the whole register." A row whose sentence is no longer on the page takes
+  "invented" away and leaves the statement without a verdict; it never proves "out of date".
+- Code settles a statement by itself only when its words name the subject of that row and of no other row of the same type.
+  When one sentence speaks of two people, two services or two sets of hours, the verdict of the model stays.
+- Statements that were not compared with the whole register are left out of the figure of correct facts, and their number
+  stands beside it. The next reading that a person starts asks about them again, and only about them when nothing else changed.
+- No answers are read separately while a measurement of the site is under way, also when it waits at its limit.
 - Every verdict is a proposal. A person confirms or changes it, and their word stays when another model reads the answer.
 - Answers with a web search and answers from a model's memory are counted apart and never added up.
 - Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
@@ -98,7 +123,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - A first place is a figure only from 30 answers, 3 that cite the website and 2 assistants. Below that the raw counts stand
   with the reason. "How it is counted" next to a figure opens its meaning, unit, date and the stored rows behind it.
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
-- Before a model reads real answers, `model check` compares it with a person on 33 invented ones.
+- Before a model reads real answers, `model check` compares it with a person on 33 invented ones. It checks the full reading with
+  the whole register. The short reading of an answer without the firm and the second question about a long register are not checked.
 
 ## Whether search engines hold the website
 
@@ -266,7 +292,12 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   belongs to, with its points at point zero, and promises no result.
 - Every figure of the report comes from that one run: its answers, its reading of them, the titles it read and its score.
   A later reading, also by another model, changes none of them; a correction by a person is counted in, and the score is then counted with the register and the kinds of cited websites as they are stored at that moment. Only when point zero
-  could read none of its answers does the first later run that reads them speak for it.
+  could read none of its answers does the first later run that reads them speak for it. The same holds for one answer that
+  was read without the register and has since become the firm's: the first later full reading with the same model and
+  instructions stands in for it, and the score is counted again. A reading that left statements open is replaced in the same way by the
+  first one that finished it with the same register. When an update of the app with new instructions cuts off the reading of
+  point zero, the rest is not read by itself: the report speaks from what was read until a later reading, started by a
+  person, has read all the answers, and from then on from that reading.
   The plan shows the tasks as they are on the day you open it, without the dismissed ones.
 - The plan has three horizons: up to 2 weeks for changes with a real impact and little work, up to 6 weeks for the rest,
   and ongoing work such as reviews and places on other websites. Data of a page that still lacks its prices or facts wait.

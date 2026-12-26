@@ -48,7 +48,7 @@ export async function measure(values: { site?: string; kind?: string }, refuse: 
   }
   if (kind === "trial") {
     const estimate = await estimateOf({ siteId: found.id, kind });
-    if (estimate && estimate.usd !== null) console.log(`language model: about ${estimate.usd.toFixed(4)} USD for ${estimate.answers} answers${estimate.isGuess ? ", a first guess" : ""}; ${estimate.usd > estimate.limit ? "above the limit, so reading will stop" : "reading stops"} at ${estimate.limit} USD`);
+    if (estimate && estimate.usd !== null) console.log(`language model: about ${estimate.usd.toFixed(4)} USD for ${estimate.answers} answers${estimate.isGuess ? ", a first guess" : ""}; ${estimate.usd > estimate.limit ? "above the limit, so the run will stop" : "the run stops"} at ${estimate.limit} USD`);
     else console.log("language model: no data about the cost");
   }
   const boss = await queue().catch(() => null);

@@ -4,7 +4,7 @@ import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
-import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
+import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
@@ -268,7 +268,6 @@ const readListing = (after: string[]): StepDefinition => ({
 });
 
 const HOSTS = 200;
-const HOSTS_AT_ONCE = 25;
 const FIRST = 10;
 /** Which kind of website stands in the first ten, for the phrases and for the name, where nobody has said it yet. */
 const typeFirst = ({ typeHosts }: Joined): StepDefinition => {
@@ -290,7 +289,7 @@ const typeFirst = ({ typeHosts }: Joined): StepDefinition => {
       const before = new Set(typed.filter((one) => one.at < at).map(({ host }) => host));
       const hosts = [...new Set(rows.map(({ host }) => host))].filter((host) => !before.has(host)).sort();
       if (!hosts.length) throw new StepError("skip", "all_typed");
-      return joinedUnits(context, hosts.slice(0, HOSTS), HOSTS_AT_ONCE);
+      return joinedUnits(context, hosts.slice(0, HOSTS), AT_ONCE.domains);
     },
     async run(unit, context) {
       const rows = await found(context);

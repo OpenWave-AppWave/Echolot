@@ -116,7 +116,7 @@ it("[U.5] says before the start that it is above the limit, and no data when nob
   const of = await siteWith(MIXED);
   for (let i = 0; i < 20; i++) await read(of, i, { slim: i >= 10 });
   const shown = () => words({ siteId: of.siteId, kind: "point_zero", isDraft: true });
-  expect(await shown()).toContain("Estimated cost of the language model: about $0.049 for 45 answers and the rest of the reading. Counted from earlier readings with this model and these instructions. Reading stops at the limit of $1.00.");
+  expect(await shown()).toContain("Estimated cost of the language model: about $0.049 for 45 answers and the other work of the model. Counted from earlier readings with this model and these instructions. The run stops at the limit of $1.00.");
   await set("reading_limit", "0.04");
   expect(await shown()).toContain("That is above the limit of $0.04.");
   await readWith({ ...CHEAP, id: "example/gone" });
@@ -133,5 +133,5 @@ it("[U.5] a cycle reads no answers, so only the sorting of questions is estimate
   expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 0, isGuess: false, usd: expect.closeTo(0.015, 9) });
   const text = await words({ siteId: of.siteId, kind: "cycle" });
   expect(text).toContain("about $0.015, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.");
-  expect(text).not.toMatch(/0 answers|rest of the reading|Reading stops/);
+  expect(text).not.toMatch(/0 answers|other work of the model|The run stops/);
 });

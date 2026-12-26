@@ -220,6 +220,36 @@ describe("[U.7] only a part of the register was sent", () => {
     expect(said("gwarancja na naprawę: 12 miesiącami", "12 miesiącami")).toMatchObject([{ verdict: "correct", factId: "warranty" }]);
   });
 
+  /** The answer gives one subject what the register says of the other one. */
+  const SWAPPED = [
+    { type: "person", quote: "Właścicielem jest Jan Nowak, a serwisantem Anna Kowalska", value: "Jan Nowak", rows: [row("ours", "person", "właściciel", "Anna Kowalska"), row("other", "person", "serwisant", "Jan Nowak")] },
+    { type: "number", quote: "Gwarancja na naprawę to 24 miesiące, a na części 12 miesięcy", value: "24 miesiące", rows: [row("ours", "number", "Gwarancja na naprawę", "12 miesięcy"), row("other", "number", "Gwarancja na części", "24 miesiące")] },
+    { type: "hours", quote: "Serwis czynny 9-17, biuro 8-16", value: "9-17", rows: [row("ours", "hours", "Serwis", "8-16"), row("other", "hours", "Biuro", "9-17")] },
+    // One subject is a part of the other.
+    { type: "person", quote: "Kierownikiem jest Jan Nowak, a kierownikiem serwisu Anna Kowalska", value: "Jan Nowak", rows: [row("ours", "person", "kierownik", "Anna Kowalska"), row("other", "person", "kierownik serwisu", "Jan Nowak")] },
+  ] as const;
+  it.each(SWAPPED)("[W5c] what the answer gives to another subject is never settled by code: $type, $value", ({ type, quote, value, rows }) => {
+    const said = { type, quote, value };
+    const all = [...rows];
+    // With every row before it, the word of the model stays.
+    expect(only({ ...said, register: 1, verdict: "stale" }, all, []).statements).toMatchObject([{ verdict: "stale", factId: "ours" }]);
+    // With a part of them it stays open, also when the row that misleads was sent.
+    const extra = [row("x", "service", null, "Serwis")];
+    expect(only({ ...said, register: 1, verdict: "stale" }, all, extra).statements).toMatchObject([open]);
+    const first = only({ ...said, register: null, verdict: "invented" }, extra, all);
+    expect(first.statements).toMatchObject([open]);
+    // The question about the whole register is not overruled either.
+    const register = [...extra, ...all];
+    expect(confirmed(first, { statements: [{ number: 1, register: 2, verdict: "stale" }] }, register).statements).toMatchObject([{ verdict: "stale", factId: "ours" }]);
+  });
+
+  it("[W5c] a row without a subject settles nothing when the words name the subject of another one", () => {
+    const rows = [row("owner", "person", "właściciel", "Anna Kowalska"), row("any", "person", null, "Jan Nowak")];
+    const said = (quote: string) => only({ type: "person", quote, value: "Jan Nowak", register: 1, verdict: "stale" }, rows, []).statements;
+    expect(said("Właścicielem jest Jan Nowak")).toMatchObject([{ verdict: "stale", factId: "owner" }]);
+    expect(said("Pracuje tam Jan Nowak")).toMatchObject([{ verdict: "correct", factId: "any" }]);
+  });
+
   it("what stays open is asked about once more, and without a clear word it has no verdict", () => {
     const sent = [row("since", "timeline", null, "od 2011 roku")];
     const all = [...sent, row("team", "number", "Zespół", "15 pracowników")];

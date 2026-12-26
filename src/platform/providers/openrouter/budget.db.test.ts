@@ -54,8 +54,8 @@ async function most() {
 }
 
 it("[U.5] the most a request may cost follows the price of its length, with all of it written to the cache", () => {
-  const short = { above: 0, in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.13 };
-  const long = { above: 100_000, in: 0.5, out: 2.5, cacheRead: null, cacheWrite: null };
+  const short = { above: 0, in: 0.1, out: 0.5, cacheWrite: 0.13 };
+  const long = { above: 100_000, in: 0.5, out: 2.5, cacheWrite: null };
   expect(mostFor([short, long], 100_000, 1000)).toBeCloseTo(0.0135, 9);
   expect(mostFor([short, long], 100_001, 1000)).toBeCloseTo((100_001 * 0.625 + 2500) / 1_000_000, 9);
 });

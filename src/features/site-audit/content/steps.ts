@@ -11,7 +11,7 @@ import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { visit } from "@/platform/net/visit-website";
 import { ask, current } from "@/platform/providers/openrouter";
 import { readRaw } from "@/platform/providers/raw-answer";
-import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
+import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { keep, MB, probes, split } from "../outside/kept";
 import { usOf } from "../outside/us";
@@ -218,7 +218,6 @@ const proposeCards: StepDefinition = {
 /** The question to the model takes 200 000 characters with everything around the text, and quotes double when they are written down. */
 const CARD_CHARACTERS = 90_000;
 
-const TOPICS_AT_ONCE = 30;
 const findAnswers: StepDefinition = {
   key: "find_answers",
   provider: "openrouter",
@@ -230,7 +229,7 @@ const findAnswers: StepDefinition = {
     const own = (await readPages(context.runId)).filter(({ kind }) => kind === "content");
     if (!topics.length || !own.length) throw new StepError("skip", "nothing_to_read");
     // A run begun before an update has units named by their number, which do not say what they answered: the rows do.
-    return joinedUnits(context, topics.filter(({ answered }) => !answered).map(({ id }) => id), TOPICS_AT_ONCE);
+    return joinedUnits(context, topics.filter(({ answered }) => !answered).map(({ id }) => id), AT_ONCE.topics);
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;

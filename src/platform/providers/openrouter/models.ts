@@ -3,8 +3,8 @@ import { getList } from "./http";
 import { LONGEST_ANSWER, LONGEST_QUESTION } from "./jobs";
 import type { Model } from "./request";
 
-/** What a request with more than `above` tokens of input may cost at most, in US dollars per million tokens. The cache prices are null when nobody gives them. */
-export type Tariff = { above: number; in: number; out: number; cacheRead: number | null; cacheWrite: number | null };
+/** What a request with more than `above` tokens of input may cost at most, in US dollars per million tokens. `cacheWrite` is null when nobody gives it. */
+export type Tariff = { above: number; in: number; out: number; cacheWrite: number | null };
 /** `priceIn` and `priceOut` are those of a short request; `tariffs` starts with it and goes on with the longer ones. */
 export type ListedModel = Model & { name: string; priceIn: number; priceOut: number; tariffs: Tariff[] };
 
@@ -17,10 +17,9 @@ const REST_MS = 60_000;
 
 const list = <T extends z.ZodType>(item: T) => z.object({ data: z.array(z.unknown()).transform((rows) => rows.flatMap((row) => item.safeParse(row).data ?? [])) });
 const price = z.coerce.number().nonnegative();
-const CACHE = { input_cache_read: price.nullish(), input_cache_write: price.nullish() };
 /** Another price for longer requests or for some hours. What it does not name costs as usual. */
-const OVERRIDE = z.object({ min_prompt_tokens: price.nullish(), prompt: price.nullish(), completion: price.nullish(), ...CACHE });
-const PRICING = z.object({ prompt: price, completion: price, ...CACHE, overrides: z.array(OVERRIDE).nullish() });
+const OVERRIDE = z.object({ min_prompt_tokens: price.nullish(), prompt: price.nullish(), completion: price.nullish(), input_cache_write: price.nullish() });
+const PRICING = z.object({ prompt: price, completion: price, input_cache_write: price.nullish(), overrides: z.array(OVERRIDE).nullish() });
 const MODELS = list(z.object({ id: z.string().max(200), canonical_slug: z.string().max(200), name: z.string().max(200), expiration_date: z.string().nullish() }));
 const ENDPOINTS = list(z.object({ model_id: z.string(), supported_parameters: z.array(z.string()), max_completion_tokens: z.number().nullish(), context_length: z.number().nullish(), pricing: PRICING }));
 
@@ -48,11 +47,11 @@ export async function listModels({ now = false } = {}): Promise<ListedModel[] | 
 export function tariffsOf(places: z.infer<typeof PRICING>[]): Tariff[] {
   const prices = places.flatMap(({ overrides, ...usual }) => [{ ...usual, min_prompt_tokens: 0 }, ...(overrides ?? [])]);
   return [...new Set(prices.map((one) => one.min_prompt_tokens ?? 0))].sort((a, b) => a - b).map((above) => {
-    const dearest = (of: "prompt" | "completion" | keyof typeof CACHE) => {
+    const dearest = (of: "prompt" | "completion" | "input_cache_write") => {
       const known = prices.flatMap((one) => ((one.min_prompt_tokens ?? 0) <= above ? (one[of] ?? []) : []));
       return known.length ? Math.max(...known) * 1_000_000 : null;
     };
-    return { above, in: dearest("prompt")!, out: dearest("completion")!, cacheRead: dearest("input_cache_read"), cacheWrite: dearest("input_cache_write") };
+    return { above, in: dearest("prompt")!, out: dearest("completion")!, cacheWrite: dearest("input_cache_write") };
   });
 }
 

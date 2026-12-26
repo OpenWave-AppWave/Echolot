@@ -4,6 +4,7 @@ import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { answer, answerReading, answerRuling, answerSource, fact, MEASUREMENTS, page, question, questionSet, run, type RunKind, topic } from "@/platform/db/schema";
 import { current } from "@/platform/providers/openrouter";
+import { AT_ONCE } from "@/platform/runs/joined-units";
 import { estimateReading, type ReadingEstimate, type ReadingPlan } from "@/platform/runs/reading-estimate";
 import { questionsFor } from "../coverage";
 import { usOf } from "./material";
@@ -20,10 +21,9 @@ export const readsAnswers = (kind: RunKind) => kind === "analysis" || (MEASUREME
 /** The first guesses: a usual answer, and how many answers name the firm. A question about it does so nearly always. */
 const LENGTH = 3000;
 const NAMED = { brand: 1, buying: 0.3, informational: 0.3 };
-/** Requests about up to 25 unknown domains, pages of competitors, and questions in one request. */
-const DOMAINS = 4;
+/** Requests about unknown domains when a measurement brings a hundred of them, and pages of competitors. */
+const DOMAINS = Math.ceil(100 / AT_ONCE.domains);
 const FIRMS = 3;
-const TOPICS_AT_ONCE = 30;
 
 /** What the language model will cost in a run of this kind. Null: there is nothing to read or nobody to look for. */
 export async function estimateOf({ siteId, kind, again, isDraft }: Of): Promise<ReadingEstimate | null> {
@@ -64,7 +64,7 @@ export async function estimateOf({ siteId, kind, again, isDraft }: Of): Promise<
     answers: planned.length,
     named: Math.round(planned.reduce((sum, { basket }) => sum + (shares[basket] ?? NAMED[basket]), 0)),
     isKnown: planned.every(({ basket }) => shares[basket] !== null),
-    rest: { sort_questions: 1, classify_source: DOMAINS, propose_card: pages + FIRMS, find_answers: Math.ceil(topics / TOPICS_AT_ONCE) },
+    rest: { sort_questions: 1, classify_source: DOMAINS, propose_card: pages + FIRMS, find_answers: Math.ceil(topics / AT_ONCE.topics) },
   };
   return planned.length ? estimateReading(plan) : null;
 }

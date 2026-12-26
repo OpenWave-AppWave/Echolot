@@ -17,7 +17,7 @@ it("[L.1] offers only models with a strict schema, no retention, a name of their
   // Left out: a free variant, a router, one that keeps data, one with a loose shape, one with short answers, one that reads little, a broken row.
   expect(models?.map(({ id }) => id)).toEqual([CHEAP.id, MODEL.id, "example/reader-leaving", SMALL.id]);
   // The price is of the dearest place that may answer; the one without a strict schema does not count.
-  expect(models?.[1]).toEqual({ ...MODEL, name: "Anthropic: Claude Sonnet 5.6", priceIn: 2, priceOut: 10, tariffs: [{ above: 0, in: 2, out: 10, cacheRead: null, cacheWrite: null }] });
+  expect(models?.[1]).toEqual({ ...MODEL, name: "Anthropic: Claude Sonnet 5.6", priceIn: 2, priceOut: 10, tariffs: [{ above: 0, in: 2, out: 10, cacheWrite: null }] });
   expect(models?.[2].expires).toBe("2027-01-31");
   // Its second place has too little room for the longest answer, but a short question may go there.
   expect(models?.[3]).toMatchObject({ priceIn: 0.3, priceOut: 1.2 });
@@ -45,8 +45,8 @@ it("a longer request has its own price, and the cache its own", async () => {
   const [cheap] = (await listModels())!;
   const rounded = cheap.tariffs.map((one) => Object.fromEntries(Object.entries(one).map(([name, value]) => [name, Number(value!.toFixed(6))])));
   expect(rounded).toEqual([
-    { above: 0, in: 0.1, out: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
-    { above: 100_000, in: 0.5, out: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
+    { above: 0, in: 0.1, out: 0.5, cacheWrite: 0.125 },
+    { above: 100_000, in: 0.5, out: 2.5, cacheWrite: 0.625 },
   ]);
   expect(cheap).toMatchObject({ priceIn: cheap.tariffs[0].in, priceOut: cheap.tariffs[0].out });
 });
@@ -58,8 +58,8 @@ it("a price is the dearest of every place and hour, and what an override does no
     { prompt: 1.5 * million, completion: 3 * million, input_cache_write: 3 * million, overrides: [{ min_prompt_tokens: 100_000, prompt: 5 * million }] },
   ];
   expect(tariffsOf(places)).toEqual([
-    { above: 0, in: 2, out: 4, cacheRead: null, cacheWrite: 3 },
-    { above: 100_000, in: 5, out: 4, cacheRead: null, cacheWrite: 3 },
-    { above: 200_000, in: 5, out: 9, cacheRead: null, cacheWrite: 3 },
+    { above: 0, in: 2, out: 4, cacheWrite: 3 },
+    { above: 100_000, in: 5, out: 4, cacheWrite: 3 },
+    { above: 200_000, in: 5, out: 9, cacheWrite: 3 },
   ]);
 });

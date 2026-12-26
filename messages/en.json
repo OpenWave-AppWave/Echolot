@@ -159,7 +159,7 @@
       "wrong_shape": "the model answered twice in a wrong form, a person has to look at it",
       "model_changed": "a different model answered than the chosen one",
       "input_too_long": "the text is too long to be read as a whole",
-      "reading_limit": "the limit for reading in this run is used up",
+      "reading_limit": "the limit of this run for the language model is used up",
       "limit_raised": "the limit was raised, the work goes on within a minute",
       "price_unknown": "the price of the model cannot be read now",
       "model_not_chosen": "no model is chosen",
@@ -995,7 +995,7 @@
     },
     "reading_estimate": {
       "name": "Estimated cost of the language model",
-      "what": "What the language model will charge for one reading, counted from tokens and the prices of today, without the discount for repeated text. The questions to the assistants are not in it."
+      "what": "What the language model will charge for one run, counted from tokens and the prices of today, without the discount for repeated text. The questions to the assistants are not in it."
     },
     "provider_calls": {
       "name": "Calls",
@@ -1495,9 +1495,9 @@
       }
     },
     "readingLimit": {
-      "title": "Highest cost of one reading",
-      "help": "Reading a measurement with the language model stops at this amount. What is read stays, and an admin can raise the limit for that run. A run that has already started keeps its limit.",
-      "field": "At most for one reading, in US dollars",
+      "title": "Highest cost of the language model in one run",
+      "help": "The limit covers every question that one run puts to the language model: reading answers and the website, sorting questions, judging pages. The run stops at this amount. What is done stays, and an admin can raise the limit for that run. A run that has already started keeps its limit.",
+      "field": "At most for one run, in US dollars",
       "save": "Save the limit",
       "saved": "Limit saved"
     },
@@ -3906,17 +3906,17 @@
   },
   "estimate": {
     "counting": "Counting the cost…",
-    "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the rest of the reading.",
+    "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the other work of the model.",
     "sorting": "about {cost}, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.",
     "measured": "Counted from earlier readings with this model and these instructions.",
     "guess": "This is a first guess: there are not enough earlier readings with this model and these instructions.",
-    "above": "That is above the limit of {limit}. Reading will stop at the limit, and an admin can then raise it for this run.",
-    "within": "Reading stops at the limit of {limit}.",
+    "above": "That is above the limit of {limit}. The run will stop at the limit, and an admin can then raise it for this run.",
+    "within": "The run stops at the limit of {limit}.",
     "unknown": "no data. No model is chosen or its price is not known, and nothing is sent without a price.",
     "nothing": "no data. There is nothing to read yet."
   },
   "costs": {
-    "atMost": "The language model reads one measurement for at most {limit}",
+    "atMost": "The language model costs at most {limit} in one run",
     "atMostHelp": "You see an estimate before the start. At the limit the work stops, everything collected stays, and an admin decides what comes next.",
     "changeLimit": "Change the limit in the settings",
     "next": {
@@ -3965,7 +3965,7 @@
     "stoppedAbout": "Work: {run}",
     "left": "{what}: {done, number} of {total, number} done, {left, number} left",
     "spent": "Spent on the language model: {spent}. The limit of this work: {limit}.",
-    "stoppedHelp": "The next question to the model could cost more than what is left. Everything read so far stays. After you raise the limit only the rest is read, and nothing that was paid for is paid again.",
+    "stoppedHelp": "The next question to the model could cost more than what is left. Everything done so far stays. After you raise the limit only the rest is done, and nothing that was paid for is paid again.",
     "adminRaises": "An admin can raise the limit.",
     "newLimit": "New limit for this work, in US dollars",
     "raiseTo": "Raise the limit to {limit} and finish",
