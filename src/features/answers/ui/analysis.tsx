@@ -18,7 +18,8 @@ import { BASKETS, code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
 import { RunProgress } from "@/platform/shell/run-progress";
 import { type FigureName, FIGURES, partsOf, RANK_NEEDS } from "../analysis/figures";
-import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, type Value } from "../analysis/page";
+import { type Analysis as Data, analysisOf, cellOf, type Claim, type Mention, type Value, zeroVersions } from "../analysis/page";
+import { zeroStanding } from "../analysis/zero";
 import { ASKING } from "../platforms";
 import { siteNow } from "../reports";
 import { AddressSheet } from "@/platform/shell/address-sheet";
@@ -26,6 +27,7 @@ import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { type Corrected, Decide, DomainType, ReadAnswers } from "./corrections";
 import { ReadingEstimate } from "./estimate";
 import { DecidedBy, Reading, Said, VerdictBadge, Why } from "./reading";
+import { ReadZero } from "./read-zero";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
 export type Format = Awaited<ReturnType<typeof getFormatter>>;
@@ -55,6 +57,8 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
   const opened = asked && cellOf(answers, measured, asked.question, asked.platform).here;
   const counted = z.enum(FIGURES).safeParse(search.figure).data;
   const held = works && steps.some(({ status }) => status === "waiting");
+  // Not while something runs: the page is drawn again with every result, and each of these goes through all the answers once more.
+  const [zero, standing] = measured.run.kind === "point_zero" && !works ? await withoutQueryValues(Promise.all([zeroVersions(id, measured.run.id), zeroStanding(id)])) : [null, null];
   const noReading = !chosen || chosen.read === chosen.failed;
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
@@ -63,7 +67,8 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
         <h2 className="text-base font-medium first-letter:uppercase">{t("answers.run", { kind: t(`runs.kinds.${measured.run.kind}`), when: format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone }) })}</h2>
         <Read data={data} t={t} />
         {held ? <p className="max-w-2xl text-sm">{t("answers.held")}</p> : works && <div className="w-full"><RunProgress steps={steps} starting={t("answers.starting")} expect={t("answers.expect")} /></div>}
-        {!works && answers.length > 0 && <ReadAnswers siteId={id} again={!!chosen} estimate={<ReadingEstimate siteId={id} kind="analysis" />} />}
+        {!works && answers.length > 0 && standing?.state !== "due" && <ReadAnswers siteId={id} again={!!chosen} estimate={<ReadingEstimate siteId={id} kind="analysis" />} />}
+        {(standing?.state === "due" || standing?.state === "partial") && <ReadZero siteId={id} zero={measured.run} standing={standing} />}
       </div>
       {!noReading && (
         <>
@@ -82,6 +87,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
               ))}
             </ul>
           </Panel>
+          {zero && <ZeroVersions zero={zero} timeZone={timeZone} t={t} format={format} />}
           {([false, true] as const).map((memory) => <Questions key={`${memory}`} data={data} memory={memory} here={here} language={language} t={t} />)}
           <Claims claims={data.claims} siteId={id} language={language} timeZone={timeZone} t={t} />
           <Vacant free={data.vacant} answers={answers} language={language} t={t} />
@@ -149,6 +155,35 @@ export function Amount({ label, value, t, format }: { label: string; value: Valu
       )}
       {!!value.unconfirmed && <span className="text-text-secondary">{t("analysis.unconfirmed", { count: value.unconfirmed })}</span>}
     </div>
+  );
+}
+
+/** Two readings of the same answers of point zero, side by side. What differs may be the model, so nothing is counted from it. */
+function ZeroVersions({ zero: { at, versions }, timeZone, t, format }: { zero: NonNullable<Awaited<ReturnType<typeof zeroVersions>>>; timeZone: string; t: T; format: Format }) {
+  const rows = FIGURES.map((name) => ({ name, of: versions.map(({ figures }) => figures.find((one) => one.name === name)) })).filter(({ of }) => of.some(Boolean));
+  return (
+    <Panel variant="plain" title={t("analysis.zero.versions")} description={t("analysis.zero.versionsHelp")}>
+      <Table aria-label={t("analysis.zero.versions")} data-testid="zero-versions">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="min-w-24">{t("analysis.zero.figure")}</TableHead>
+            {versions.map(({ chosen: { version, read, failed, valid } }, i) => <TableHead key={i} className="h-auto min-w-32 py-2 whitespace-normal [overflow-wrap:anywhere]">{t("analysis.zero.column", { model: version.canonical ?? version.model, version: version.promptVersion, date: format.dateTime(at, { dateStyle: "long", timeZone }), done: read - failed, total: valid })}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map(({ name, of }) => (
+            <TableRow key={name}>
+              <TableHead scope="row" className="h-auto py-2 align-top text-sm whitespace-normal text-foreground">{t(`metrics.${name}.name`)}</TableHead>
+              {of.map((one, i) => (
+                <TableCell key={i} className="h-auto py-2 align-top whitespace-normal">
+                  <div className="grid gap-2">{!one ? <span className="text-text-secondary">{t("tools.noData")}</span> : (["searched", "memory"] as const).filter((side) => one[side].state !== "apart").map((side) => <Amount key={side} label={t(`analysis.${side}`)} value={one[side]} t={t} format={format} />)}</div>
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Panel>
   );
 }
 

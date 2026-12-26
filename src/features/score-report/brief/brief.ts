@@ -41,10 +41,10 @@ function sourceOf(fact: BriefFact, { text, day }: Context): { source: string; da
 const instructionOf = ({ site }: BriefData): Instruction => (site.platform === "nextjs" || site.platform === "wordpress" ? site.platform : "neutral");
 
 function header({ data, text, day }: Context) {
-  const { site, zero, today, readLater, scored } = data;
+  const { site, zero, today, readLater, isReread, scored } = data;
   return [
     `# ${text.title}`, "", `${site.brand ? `${code(site.brand)}, ` : ""}${code(site.address)}`, "",
-    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), ...(readLater ? ["", text.readLater(day(readLater))] : []), ...(scored?.recounted ? ["", text.recounted(day(scored.recounted))] : []), "",
+    text.dates({ zero: day(zero.at), today: day(today) }), ...(zero.status === "partial" ? ["", text.partial] : []), ...(readLater ? ["", text[isReread ? "readAgain" : "readLater"](day(readLater))] : []), ...(scored?.recounted ? ["", text.recounted(day(scored.recounted))] : []), "",
     ...text.howToRead.map((one) => `- ${one}`), `- ${text.platform[instructionOf(data)]}`,
   ];
 }

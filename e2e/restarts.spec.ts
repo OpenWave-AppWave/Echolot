@@ -72,7 +72,7 @@ test("[U.2] after an upgrade a result is counted again for free, and a task that
 
     // The check itself shows both readings.
     await page.goto(`/sites/${siteId}?check=google_missing`);
-    await expect(page.getByRole("dialog")).toContainText(/Daily positions, .*projekt ogrodu kraków/);
+    await expect(page.getByRole("dialog")).toContainText(/Positions in Google, .*projekt ogrodu kraków/);
     await page.goto(`/sites/${siteId}/runs/${runId}`);
     await expect(page.getByTestId("report-score")).toContainText("We changed how results are counted");
   } finally {

@@ -1,9 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { loose, numbersIn, sentencesOf } from "@/lib/text";
-import { checked } from "./checked";
+import { checked, confirmed, isOpen } from "./checked";
 import { LABELLED, type Labelled, LISTING, REGISTER } from "./labelled";
-import { agreement, JOBS } from "./model-check";
+import { agreement, isSlim, JOBS } from "./model-check";
 import type { ReadByModel } from "./prompt";
+import { MOST_ROWS, rowsFor } from "./rows";
 
 vi.mock("@/platform/db/client", () => ({ db: {} }));
 
@@ -16,11 +17,20 @@ const perfect = ({ text, refused, recommended, treatment, statements }: Labelled
   statements: statements.map(({ has, verdict }) => {
     const quote = sentence(text, has);
     const type = quote.includes("ocenę") ? "rating" : quote.includes("opinii") ? "reviews" : quote.includes("rynku od") || quote.includes("od 2011") || quote.includes("1998") ? "timeline" : quote.includes("ulicy") ? "address" : quote.includes("gwarancji") || quote.includes("zatrudnia") ? "number" : "price";
-    const register = REGISTER.findIndex((row) => row.type === type && (type !== "price" || quote.toLowerCase().includes(row.subject!.slice(0, 6).toLowerCase()))) + 1 || null;
+    const register = rowsFor(text, REGISTER).findIndex((row) => row.type === type && (type !== "price" || quote.toLowerCase().includes(row.subject!.slice(0, 6).toLowerCase()))) + 1 || null;
     return { type, quote, value: has, price_of: type !== "price" ? null : verdict ? "firm" : "market", register, verdict: verdict ?? "correct" };
   }),
 });
-const scoreOf = (label: Labelled, read: ReadByModel) => agreement(label, checked(read, label.text, REGISTER, LISTING));
+/** As a run reads: with the rows chosen for the answer, and what they leave open against all of them. */
+const scoreOf = (label: Labelled, read: ReadByModel) => {
+  const first = checked(read, label.text, rowsFor(label.text, REGISTER), LISTING, REGISTER);
+  const open = first.statements.filter(isOpen).map(({ quote }, i) => {
+    const said = read.statements.find((one) => one.quote === quote)!;
+    const row = REGISTER.findIndex(({ type, subject }) => type === said.type && (type !== "price" || quote.toLowerCase().includes(subject!.slice(0, 6).toLowerCase()))) + 1;
+    return { number: i + 1, register: said.verdict === "invented" ? null : row, verdict: said.verdict as "stale" };
+  });
+  return agreement(label, confirmed(first, { statements: open }, REGISTER));
+};
 
 it("[L.3] the labels stand in their answers, and a model that reads like the person agrees on all of them", () => {
   expect(LABELLED).toHaveLength(33);
@@ -43,4 +53,14 @@ it("[L.3] another order, a figure nobody saw, a wrong verdict and an answer that
   const market = LABELLED.at(-3)!;
   expect(scoreOf({ ...market, statements: [] }, perfect(market)).facts).toEqual({ agreed: 0, of: 1 });
   expect(agreement(ranked, null)).toMatchObject({ recommended: { agreed: 0 }, firm: { agreed: 0 }, refusal: { agreed: 0 } });
+});
+
+it("[L.3] the labels go the way a run goes: only part of the register, some without the firm, and some asked about again", () => {
+  expect(REGISTER.length).toBeGreaterThan(MOST_ROWS);
+  for (const { text } of LABELLED) expect(rowsFor(text, REGISTER).length).toBeLessThanOrEqual(MOST_ROWS);
+  // Those that name the firm, its other name or its address are read in full.
+  expect(LABELLED.filter(isSlim)).toEqual(LABELLED.filter(({ text }) => !/kowalski/i.test(text)));
+  expect(LABELLED.filter(isSlim)).toHaveLength(10);
+  const asked = LABELLED.filter((label) => !isSlim(label) && checked(perfect(label), label.text, rowsFor(label.text, REGISTER), LISTING, REGISTER).statements.some(isOpen));
+  expect(asked.map(({ statements }) => statements[0].has)).toEqual(["180", "90", "2005", "45"]);
 });

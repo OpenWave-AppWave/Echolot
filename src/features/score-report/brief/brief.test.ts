@@ -32,6 +32,7 @@ function fixture(more: Partial<BriefData> = {}): BriefData {
     zero: { at, status: "done" },
     today,
     readLater: null,
+    isReread: false,
     register: {
       facts: [
         fact("confirmed"),
@@ -145,6 +146,7 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
   it("says when a later run read point zero, and calls competitors named or cited", () => {
     expect(sections.header).not.toContain("read later");
     expect(sectionsOf(fixture({ readLater: today }), wordsFor("en")).header).toContain("The answers of point zero were read later, on December 24, 2026");
+    expect(sectionsOf(fixture({ readLater: today, isReread: true }), wordsFor("en")).header).toContain("read again on December 24, 2026 and compared with the facts of the day of the earlier reading");
     expect(sectionsOf(fixture({ scored: { stages: STAGES, citedOn: 0, recounted: today } }), wordsFor("en")).header).toContain("on December 24, 2026 counted what was already stored again");
     expect(sections.competitors).toContain("name or cite");
   });

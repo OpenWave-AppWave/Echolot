@@ -15,6 +15,8 @@ export const about = ({ origin, service }: { origin: Followed["origin"]; service
 export const gapText = ({ gap }: Followed, { t, day }: Words) => gap && t(gap.surface === "maps" && gap.problem === "cut_short" ? "positions.maps.shortGap" : gap.depth === null ? "positions.gap" : "positions.gapDepth", { when: day(gap.day), reason: reasonText(t, gap.problem!), depth: gap.depth ?? 0 });
 /** The value of a phrase, or why it has none. */
 export const valueText = ({ value, read, collected }: Followed, { t, place }: Words) => (value ? place(value) : t(read.length < DAYS_NEEDED ? "positions.collected" : "positions.few", { count: collected, of: DAYS_NEEDED }));
+/** The days the value rests on. */
+export const spanText = ({ span }: Followed, { t, day }: Words) => span && t("positions.span", { from: day(span.from), to: day(span.to) });
 export const lastText = ({ last }: Followed, { t, day, place, reading }: Words) => last && t("positions.lastRead", { when: day(last.day), place: last.rank === null ? reading(last) : place(rangeOf(last.rank)) });
 
 /** Whether the phrase moved for good. Only a lasting change is called higher or lower with a mark. */
@@ -51,6 +53,7 @@ export function PhraseTable({ siteId, phrases, clicks, href, figureHref, words: 
             <TableCell className="py-2 align-top whitespace-normal">
               {one.last || one.gap ? valueText(one, w) : t("positions.notYet")}
               <span className="grid justify-items-start gap-0.5 text-xs text-muted-foreground">
+                {one.span && <span>{spanText(one, w)}</span>}
                 <Change phrase={one} words={w} />
                 {one.baseline && <span>{baseline(one.baseline)}</span>}
                 {one.last && <span>{lastText(one, w)}</span>}

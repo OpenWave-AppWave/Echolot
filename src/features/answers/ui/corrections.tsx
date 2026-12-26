@@ -12,7 +12,7 @@ import { focusContent, settle } from "@/lib/settle";
 import type { Result } from "@/platform/auth/access";
 import { SOURCE_TYPES, type SourceType, type Verdict, VERDICTS } from "@/platform/db/answer-kinds";
 import { Confirm } from "@/platform/shell/confirm";
-import { addLookalikeAction, decideAction, dropLookalikeAction, readAnswersAction, ruleAction, typeDomainAction } from "../actions/answers";
+import { addLookalikeAction, decideAction, dropLookalikeAction, readAnswersAction, readZeroAction, ruleAction, typeDomainAction } from "../actions/answers";
 
 /** What else rests on such a word of a person: another feature judges it anew. */
 export type Corrected = (siteId: string) => Promise<Result>;
@@ -36,11 +36,11 @@ function useCorrection() {
   return { pending, send };
 }
 
-export function ReadAnswers({ siteId, again, estimate }: { siteId: string; again: boolean; /** What it will cost, in words. */ estimate: ReactNode }) {
+export function ReadAnswers({ siteId, again = false, zero = false, estimate }: { siteId: string; again?: boolean; /** Point zero, with the facts of its day. */ zero?: boolean; /** What it will cost, in words. */ estimate: ReactNode }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
-  const name = t(again ? "readAgain" : "read");
-  return <Confirm trigger={<Button type="button" variant="secondary" pending={pending}>{name}</Button>} question={t("readQuestion")} body={<>{t("readBody")}{estimate}</>} yes={name} onYes={() => send(() => readAnswersAction(siteId), t("readStarted"), focusContent)} />;
+  const name = t(zero ? "zero.read" : again ? "readAgain" : "read");
+  return <Confirm trigger={<Button type="button" variant="secondary" pending={pending}>{name}</Button>} question={t("readQuestion")} body={<>{t(zero ? "zero.body" : "readBody")}{estimate}</>} yes={name} onYes={() => send(() => (zero ? readZeroAction : readAnswersAction)(siteId), t("readStarted"), focusContent)} />;
 }
 
 type Statement = { answerId: string; key: string };

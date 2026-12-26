@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { PgBoss } from "pg-boss";
+import { CHECK_SECONDS, MODEL_CHECK, runCheck } from "@/features/answers/server";
 import { planBing, planSubmissions } from "@/features/bing/server";
 import { dropOldHits, lookAfterLogs } from "@/features/bot-logs/server";
 import { hourlyGoogle } from "@/features/google/server";
@@ -39,6 +40,9 @@ for (const kind of Object.keys(RUNS) as RunKind[]) {
   await boss.updateQueue(queue, RUN_QUEUE);
   await boss.work<{ runId: string }>(queue, { localConcurrency: 4 }, async ([job]) => withoutQueryValues(executeRun(job.data.runId, RUNS, AbortSignal.any([job.signal, stopping.signal]))));
 }
+// A comparison of a model with a person, started in the settings. It is paid, so nobody but a person starts it again.
+await boss.createQueue(MODEL_CHECK, { retryLimit: 0, expireInSeconds: CHECK_SECONDS });
+await boss.work<{ id: string }>(MODEL_CHECK, async ([job]) => void (await withoutQueryValues(runCheck(job.data.id, AbortSignal.any([job.signal, stopping.signal])))));
 const RETENTION = "retention";
 await boss.createQueue(RETENTION);
 await boss.work(RETENTION, async () => {
@@ -55,7 +59,7 @@ const GOOGLE_ACCESS = "google-access";
 await boss.createQueue(GOOGLE_ACCESS);
 await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(hourlyGoogle()));
 await boss.schedule(GOOGLE_ACCESS, "17 * * * *");
-// Plans the daily reading of the phrases that are followed.
+// Plans the next reading of the phrases that are followed.
 const POSITIONS = "positions";
 await boss.createQueue(POSITIONS);
 await boss.work(POSITIONS, async () => withoutQueryValues(planPositions()));

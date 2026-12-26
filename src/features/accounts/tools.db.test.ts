@@ -2,13 +2,14 @@ import { generateKeyPairSync } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { accountEvent, appSetting, modelCall, providerCall, providerError } from "@/platform/db/schema";
+import { accountEvent, appSetting, modelCall, modelCheck, providerCall, providerError } from "@/platform/db/schema";
 import { connection, monthCosts, removeLogin, resume } from "@/platform/providers/dataforseo";
 import * as openrouter from "@/platform/providers/openrouter";
 import { readingLimit, saveReadingLimit } from "@/platform/runs/reading-limit";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
 import { FAKE_CLIENT, startFakeGoogle } from "@/test/google/server";
+import { passedCheck } from "@/test/model-check";
 import { newSite } from "@/test/sites";
 import { googleConnection, removeOauthClient, removeServiceAccount } from "@/platform/providers/google";
 import { must, person, signedIn, step } from "./fixtures";
@@ -29,6 +30,7 @@ beforeEach(async () => {
   google.control({ reset: true });
   await db.delete(providerError);
   await db.delete(appSetting);
+  await db.delete(modelCheck);
 });
 afterAll(async () => {
   // Every run of another file would start with it.
@@ -148,9 +150,12 @@ it("the costs of 100,000 calls are counted in under a second", async () => {
 });
 
 const choice = { reading: MODEL.id, writing: null };
+/** Another dated name of the same model. */
+const RENAMED = "anthropic/claude-sonnet-5.6-20270101";
 
 it("[K.1] stores a key and models that answer, the key sealed, and tells who did it; work that stood still goes on", async () => {
   const admin = await person("admin");
+  await passedCheck(MODEL);
   await db.insert(providerError).values({ provider: "openrouter", code: "not_connected", pausedAt: new Date() });
   must(await saveOpenrouter({ key: FAKE_KEY, ...choice, writing: SMALL.id }, await signedIn(admin), admin.password));
   expect(await toolsWait()).toBe(false);
@@ -169,8 +174,10 @@ it("[K.1] a refused key or model, a member and a wrong own password store nothin
   expect(await saveOpenrouter(choice, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "not_connected" });
   expect(await saveOpenrouter({ key: "invented-wrong", ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "key_refused" });
   expect(await saveOpenrouter({ key: FAKE_KEY, reading: "example/keeps-data", writing: null }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "model_unavailable", model: "example/keeps-data" });
+  expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "model_not_checked", model: MODEL.id });
   // Nothing was paid so far.
   expect(models.asked).toEqual([]);
+  await passedCheck(MODEL);
   models.control({ replies: [{ status: 503 }] });
   expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, by, admin.password)).toEqual({ ok: false, error: "tool_refused", detail: "no_private_provider", model: MODEL.id });
   expect(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(member), member.password)).toEqual({ ok: false, error: "unauthorized" });
@@ -184,6 +191,8 @@ it("[K.1] a refused key or model, a member and a wrong own password store nothin
 
 it("[K.1] a model alone is changed without the password and is asked first; the key stays", async () => {
   const admin = await person("admin");
+  await passedCheck(MODEL);
+  await passedCheck(SMALL);
   must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
   must(await saveOpenrouter({ reading: SMALL.id, writing: null }, await signedIn(admin), ""));
   expect((await openrouter.current())).toMatchObject({ key: FAKE_KEY, reading: SMALL });
@@ -196,6 +205,7 @@ it("[K.1] a model alone is changed without the password and is asked first; the 
 
 it("[K.2] removing forgets the key, keeps the models, and does not bring the first screen back", async () => {
   const admin = await person("admin");
+  await passedCheck(MODEL);
   must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
   must(await step(admin, openrouter.removeKey));
   expect(await openrouter.connection()).toMatchObject({ from: null, stored: { key: false }, reading: MODEL });
@@ -206,6 +216,7 @@ it("[K.2] removing forgets the key, keeps the models, and does not bring the fir
 
 it("[S.3] resuming the model checks the key, its limit and the name of the model first, for free", async () => {
   const admin = await person("admin");
+  await passedCheck(MODEL);
   must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
   models.control({ reset: true, left: 0 });
   await db.insert(providerError).values({ provider: "openrouter", code: "key_limit", pausedAt: new Date() });
@@ -213,7 +224,7 @@ it("[S.3] resuming the model checks the key, its limit and the name of the model
   expect(await resumed("key_limit")).toMatchObject({ detail: "key_limit" });
   models.control({ keyStatus: 401 });
   expect(await resumed("key_limit")).toMatchObject({ detail: "key_refused" });
-  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  models.control({ canonical: RENAMED });
   expect(await resumed("key_limit")).toMatchObject({ detail: "model_changed", model: MODEL.id });
   models.control({});
   expect(await resumed("no_credits")).toEqual({ ok: false, error: "pause_changed" });
@@ -225,16 +236,82 @@ it("[S.3] resuming the model checks the key, its limit and the name of the model
 
 it("[L.1] a model that another one answers for is not resumed but saved again, and then works under its new name", async () => {
   const admin = await person("admin");
+  await passedCheck(MODEL);
   must(await saveOpenrouter({ key: FAKE_KEY, ...choice }, await signedIn(admin), admin.password));
-  models.control({ canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  models.control({ canonical: RENAMED });
   await db.insert(providerError).values({ provider: "openrouter", code: "model_changed", pausedAt: new Date() });
   expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_changed" });
+  // Under another dated name it is another model, so it is checked anew.
+  expect(await saveOpenrouter(choice, await signedIn(admin), "")).toMatchObject({ detail: "model_not_checked" });
+  await passedCheck({ ...MODEL, canonical: RENAMED });
   must(await saveOpenrouter(choice, await signedIn(admin), ""));
-  expect(await openrouter.connection()).toMatchObject({ reading: { canonical: "anthropic/claude-sonnet-5.6-20270101" }, paused: null });
+  expect(await openrouter.connection()).toMatchObject({ reading: { canonical: RENAMED }, paused: null });
   // One that left the list has to be replaced.
   await db.update(appSetting).set({ value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) }).where(eq(appSetting.name, "openrouter"));
   vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
   expect(await resumeOpenrouter(await signedIn(admin), "model_changed")).toMatchObject({ detail: "model_unavailable", model: "example/left" });
+});
+
+it("[L.3] a model is saved for reading only when its newest check with today's instructions found enough agreement", async () => {
+  const by = await signedIn(await person("admin"));
+  vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+  const save = (reading: string, writing: string | null = null) => saveOpenrouter({ reading, writing }, by, "");
+  await passedCheck(MODEL, { promptVersion: 1 });
+  await passedCheck(MODEL, { state: "failed", code: "no_credits", enough: null, result: null });
+  await passedCheck(SMALL);
+  expect(await save(MODEL.id)).toMatchObject({ detail: "model_not_checked", model: MODEL.id });
+  await passedCheck(MODEL, { startedAt: new Date(Date.now() - 60_000) });
+  await passedCheck(MODEL, { enough: false });
+  expect(await save(MODEL.id)).toEqual({ ok: false, error: "tool_refused", detail: "model_below_threshold", model: MODEL.id });
+  expect(models.asked).toEqual([]);
+  // The writing model reads nothing that is counted.
+  must(await save(SMALL.id, MODEL.id));
+  // One that was saved before there were checks goes on working.
+  await db.delete(modelCheck);
+  must(await save(SMALL.id));
+  expect(await openrouter.current()).toMatchObject({ reading: SMALL, writing: null });
+});
+
+it("[K.1] the key is saved alone, without a paid question; then a model is checked and saved, and another key keeps it", async () => {
+  const admin = await person("admin");
+  const by = await signedIn(admin);
+  expect(await saveOpenrouter({ reading: null, writing: null }, by, "")).toMatchObject({ detail: "model_not_chosen" });
+  expect(await saveOpenrouter({ key: "invented-wrong", reading: null, writing: null }, by, admin.password)).toMatchObject({ detail: "key_refused" });
+  expect(await saveOpenrouter({ key: FAKE_KEY, reading: null, writing: null }, by, "not mine")).toMatchObject({ error: "wrong_password" });
+  must(await saveOpenrouter({ key: FAKE_KEY, reading: null, writing: null }, by, admin.password));
+  expect(await openrouter.connection()).toMatchObject({ from: "settings", reading: null, writing: null });
+  expect(models.asked).toEqual([]);
+  await passedCheck(MODEL);
+  must(await saveOpenrouter({ ...choice, writing: SMALL.id }, by, ""));
+  must(await saveOpenrouter({ key: FAKE_KEY, reading: null, writing: null }, by, admin.password));
+  expect(await openrouter.current()).toMatchObject({ key: FAKE_KEY, reading: MODEL, writing: SMALL });
+});
+
+it("[K.1] a model saved while another key is checked is kept", async () => {
+  const admin = await person("admin");
+  const by = await signedIn(admin);
+  await db.insert(appSetting).values({ name: "openrouter", value: JSON.stringify({ sealed: null, reading: MODEL, writing: null }) });
+  models.control({ reset: true, slowKeyMs: 500 });
+  const saving = saveOpenrouter({ key: FAKE_KEY, reading: null, writing: null }, by, admin.password);
+  await vi.waitFor(() => expect(models.paths).toContain("/api/v1/key"));
+  must(await step<object>(admin, async (s) => {
+    await openrouter.saveConnection(s, { reading: SMALL, writing: MODEL });
+    return { ok: true };
+  }, { password: null }));
+  must(await saving);
+  expect(await openrouter.current()).toMatchObject({ key: FAKE_KEY, reading: SMALL, writing: MODEL });
+});
+
+it("[L.3] a saved model that is gone is replaced by one that was checked, and the work goes on", async () => {
+  const admin = await person("admin");
+  await db.insert(appSetting).values({ name: "openrouter", value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) });
+  await db.insert(providerError).values({ provider: "openrouter", code: "no_private_provider", pausedAt: new Date() });
+  vi.stubEnv("OPENROUTER_API_KEY", FAKE_KEY);
+  const by = await signedIn(admin);
+  expect(await saveOpenrouter({ reading: SMALL.id, writing: null }, by, "")).toMatchObject({ detail: "model_not_checked" });
+  await passedCheck(SMALL);
+  must(await saveOpenrouter({ reading: SMALL.id, writing: null }, by, ""));
+  expect(await openrouter.connection()).toMatchObject({ reading: SMALL, paused: null });
 });
 
 it("[K.1] the Google key and client are checked for free, stored sealed, and only the address is told", async () => {

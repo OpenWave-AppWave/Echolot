@@ -5,6 +5,9 @@ import type { Known } from "./material";
 import { type AboutFirm, confirmQuestion, readingQuestion, slimQuestion } from "./prompt";
 import { rowsFor } from "./rows";
 
+/** Troubles of the provider, repeated enough: no word about how a model reads. */
+export const NOT_THE_MODEL = ["not_sent", "too_many", "provider_error", "rate_refused"];
+
 type About = { firm: AboutFirm; known: Known };
 /** Asks once more about the open statements of a reading, with the whole register. Null: there was no good answer, and they stay without a verdict. */
 export async function confirmOpen(read: CheckedReading, { firm, known: { facts } }: About, asker: Asker): Promise<{ callId: string; read: CheckedReading } | null> {
@@ -12,8 +15,8 @@ export async function confirmOpen(read: CheckedReading, { firm, known: { facts }
     const { result, callId } = await ask(confirmQuestion(firm, facts, read.statements.filter(isOpen)), asker.runStepId === undefined ? asker : { ...asker, unit: `${asker.unit} all` });
     return { callId, read: confirmed(read, result, facts) };
   } catch (error) {
-    // The answer is read all the same.
-    if (!(error instanceof StepError) || error.kind !== "unit") throw error;
+    // The answer is read all the same. In a check of a model it would count as a mistake of the model.
+    if (!(error instanceof StepError) || error.kind !== "unit" || (asker.trying && NOT_THE_MODEL.includes(error.code))) throw error;
     return null;
   }
 }

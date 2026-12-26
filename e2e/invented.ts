@@ -6,6 +6,9 @@ export const FAKE = "http://127.0.0.1:3009";
 const HOSTS = ["ogrody.example", "kowalski.example", "skrypt.example", "brama.example", "bezmapy.example", "studio.example", "zgubiona.example", "wzor.example", "wpis.example"];
 export const forget = () => sql(`delete from site where host in (${HOSTS.map((host) => `'${host}'`).join(", ")}); delete from source_domain where host like '%.example'; delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter'); delete from provider_error where provider in ('dataforseo', 'openrouter')`);
 
+/** A model saved for reading, without the paid check that the screen asks for first. */
+export const chooseModel = (id: string, canonical: string) => sql(`update app_setting set value = jsonb_set(value::jsonb, '{reading}', '${JSON.stringify({ id, canonical, reasoning: true, expires: null })}')::text where name = 'openrouter'`);
+
 /** Both tools connected, as an admin does it on the screen. */
 export async function connected(page: Page) {
   const admin = createMember("recognition");
@@ -21,6 +24,7 @@ export async function connected(page: Page) {
   await model.getByLabel("Your Echolot password").fill(admin.password);
   await model.getByRole("button", { name: "Check and save" }).click();
   await expect(model.getByRole("button", { name: "Change: OpenRouter" })).toBeVisible();
+  chooseModel("anthropic/claude-sonnet-5.6", "anthropic/claude-sonnet-5.6-20261221");
 }
 
 /** An address, read until its profile can be saved. */

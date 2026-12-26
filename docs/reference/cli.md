@@ -52,18 +52,20 @@ calls**. Point zero starts in the app only.
 node cli.mjs model check
 ```
 
-Lets the model chosen for reading in Settings, Tools read 33 invented answers and compares it with what a person read in
+Lets the model saved for reading in Settings, Tools read 33 invented answers and compares it with what a person read in
 them: who is recommended and in what order, the facts about the firm and their verdicts, whether the answer speaks of the
-firm, and refusals. Run it before the first measurement and before you change the model. It makes about 33 paid calls to
-OpenRouter and prints what they cost.
+firm, and refusals. It makes about 40 paid calls to OpenRouter and prints what they cost.
 
-It checks the full reading of an answer, with the whole register of facts. It does not check the short reading of an answer
-without the firm, nor the second question about a long register; the last line of a good result says so about the short reading.
+The answers are read the way a measurement reads them: those that do not name the firm without its facts, the others with a
+part of the register, and what that part leaves open is asked about once more with the whole register.
+
+"Check of the reading model" in Settings, Tools makes the same check for any model on the list, also before it is saved, and
+shows the newest result. One check runs at a time.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | At least 90% agreement on recommendations and on facts |
-| 1 | The check did not finish: no connection, no model chosen, no credit |
+| 1 | The check did not finish: no connection, no model chosen, no credit, or another check is under way |
 | 2 | The agreement is lower: do not use this model |
 
 ## Nobody can sign in as an admin

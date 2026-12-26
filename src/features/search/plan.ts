@@ -1,24 +1,51 @@
-import { and, count, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNotNull, isNull, min, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
-import { followedPhrase, phrase, run, runPlan, site } from "@/platform/db/schema";
+import { followedPhrase, phrase, positionReading, run, site, siteChange } from "@/platform/db/schema";
 import { planRun } from "@/platform/runs/start-run";
 import { StepError } from "@/platform/runs/steps";
 import { placeOf } from "./place";
 
 const FROM = "06:00";
 
-/** The hourly look: every site with phrases to follow has its next reading planned, one a day, from six in the morning where the site is. */
+/** Readings are daily for so many days from the first one of the site, and for so many after a change on the website. */
+const DAILY_DAYS = 7;
+const MONDAY_AND_THURSDAY = [1, 4];
+
+/** The first day from `from` on which positions are read. `first`: the day of the first reading of the site; `changes`: the days its pages changed. */
+export function readingDay(from: string, first: string | null, changes: string[]): string {
+  const isDue = (day: string) =>
+    !first || day < addDays(first, DAILY_DAYS) || changes.some((at) => day > at && day <= addDays(at, DAILY_DAYS)) || MONDAY_AND_THURSDAY.includes(new Date(`${day}T12:00:00Z`).getUTCDay());
+  let day = from;
+  while (!isDue(day)) day = addDays(day, 1);
+  return day;
+}
+
+/** The day of the first reading of a site, in Google or in Maps. */
+export async function firstDayOf(siteId: string) {
+  const [{ first }] = await db.select({ first: min(positionReading.day) }).from(positionReading).where(and(eq(positionReading.siteId, siteId), isNull(positionReading.problem)));
+  return first;
+}
+
+/**
+ * The hourly look: every site with phrases to follow has its next reading planned, at most one a day, from six in the morning
+ * where the site is. Of two times the earlier stays, so a change on the website brings a planned reading forward.
+ */
 export async function planPositions(now = new Date()) {
   await followTheFirm();
   const active = db.select({ id: followedPhrase.siteId }).from(followedPhrase).where(isNull(followedPhrase.endedAt));
-  const planned = db.select({ id: runPlan.siteId }).from(runPlan).where(eq(runPlan.kind, "positions"));
-  const sites = await db.select({ id: site.id, zone: site.timeZone }).from(site).where(and(inArray(site.id, active), sql`${site.id} not in ${planned}`));
+  const sites = await db.select({ id: site.id, zone: site.timeZone }).from(site).where(inArray(site.id, active));
   for (const { id, zone } of sites) {
     const today = dayIn(now, zone);
-    const [{ runs }] = await db.select({ runs: count() }).from(run).where(and(eq(run.siteId, id), eq(run.kind, "positions"), gte(run.createdAt, localInstant(today, "00:00", zone))));
-    const morning = localInstant(runs ? addDays(today, 1) : today, FROM, zone);
+    const [[{ runs }], first, changes] = await Promise.all([
+      db.select({ runs: count() }).from(run).where(and(eq(run.siteId, id), eq(run.kind, "positions"), gte(run.createdAt, localInstant(today, "00:00", zone)))),
+      firstDayOf(id),
+      // One day more than counts, and one for the hours of the zone.
+      db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)))),
+    ]);
+    const day = readingDay(runs ? addDays(today, 1) : today, first, changes.map(({ at }) => dayIn(at, zone)));
+    const morning = localInstant(day, FROM, zone);
     await planRun(db, id, "positions", morning > now ? morning : now);
   }
 }

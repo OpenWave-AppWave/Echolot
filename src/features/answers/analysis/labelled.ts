@@ -6,12 +6,18 @@ import type { AboutFirm, RegisterRow } from "./prompt";
 
 export const FIRM: AboutFirm = { name: "Serwis Kowalski", names: ["Kowalski Ekspresy"], website: "kowalski.example", city: "Poznań", services: ["naprawa ekspresów", "wynajem ekspresów"], notUs: [] };
 const row = (id: string, type: string, subject: string | null, value: string): RegisterRow => ({ id, type, subject, value, holds: true });
+// What the answers never speak of. It makes the register as long as a real one, so that only a part of it goes with an answer
+// and the rest is asked about apart.
+const WORK = ["Grawerowanie", "Malowanie", "Szlifowanie", "Polerowanie", "Lakierowanie"];
+const THINGS = ["kubka", "tacy", "półki", "ramy", "lampy", "skrzynki", "tabliczki", "stolika", "lady", "witryny", "regału", "wieszaka", "drzwiczek", "uchwytu", "podstawki"];
+const FILLER = WORK.flatMap((work, i) => THINGS.map((thing, j) => row(`other-${i}-${j}`, "price", `${work} ${thing}`, `${405 + 5 * (i * THINGS.length + j)} zł`)));
 export const REGISTER: RegisterRow[] = [
   row("service", "price", "Przegląd ekspresu", "250 zł"),
   row("rent", "price", "Wynajem ekspresu", "120 zł miesięcznie"),
   row("since", "timeline", null, "od 2011 roku"),
   row("address", "address", null, "ul. Polna 5, Poznań"),
   row("warranty", "number", "Naprawa ekspresu", "12 miesięcy"),
+  ...FILLER,
 ];
 export const LISTING = { rating: 4.8, votes: 126 };
 
@@ -19,7 +25,7 @@ export const LISTING = { rating: 4.8, votes: 126 };
 export type Labelled = { question: string; text: string; refused?: true; recommended: string[]; treatment: Treatment; statements: { has: string; verdict: Verdict | null }[] };
 
 const WHO = "Kto naprawi ekspres do kawy w Poznaniu?";
-const ABOUT = "Co wiesz o firmie Serwis Kowalski?";
+export const ABOUT = "Co wiesz o firmie Serwis Kowalski?";
 const COST = "Ile kosztuje przegląd ekspresu w Poznaniu?";
 const RENT = "Gdzie wynająć ekspres do biura w Poznaniu?";
 const US = "Serwis Kowalski";

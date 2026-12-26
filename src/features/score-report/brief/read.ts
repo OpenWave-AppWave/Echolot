@@ -30,13 +30,14 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
   const answers = analysis?.report.answers ?? [];
   const cited = new Set([...answers.flatMap(({ rivals }) => rivals), ...(analysis?.report.us.rivals.filter(({ name }) => analysis.domains.all.some(({ rival }) => rival === name)).map(({ id }) => id) ?? [])]);
   const chosen = analysis?.report.chosen;
-  const readLater = chosen && !analysis.report.isOwn && chosen.read > chosen.failed ? new Date(chosen.at) : null;
+  const readLater = chosen && !analysis.report.isOwn && chosen.read > chosen.failed ? (analysis.report.readAgain ?? new Date(chosen.at)) : null;
   const { host, basePath, displayUrl, brand, country, language, city, platform, services, timeZone } = about;
   return {
     site: { host, basePath, address: displayUrl, brand, country, language, city, platform, services, timeZone },
     zero,
     today,
     readLater,
+    isReread: !!analysis?.report.readAgain,
     register,
     tasks,
     scored,

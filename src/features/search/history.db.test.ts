@@ -76,21 +76,39 @@ const showing = (ours: Record<number, string> = {}, others = "inny", more: objec
 };
 
 describe("[G.3] what the screens say of the stored days", () => {
-  it("counts the list of point zero against the seven days before it, and names every phrase it leaves out", async () => {
+  it("counts the list of point zero against the readings before it, and names every phrase it leaves out", async () => {
     const id = await newFirm();
     await zeroAt(id, 14);
     // Seven days before point zero, the day of it, and fourteen since.
     await follows(id, "spadła", [...same(5, 7), ...same(15, 15)]);
     await follows(id, "weszła", [...same(15, 7), ...same(2, 15)]);
-    await follows(id, "luki", [...same(5, 7), ...same("gap", 12), 5, 5, 5]);
+    await follows(id, "luki", [...same(5, 3), ...same("gap", 16), 5, 5, 5]);
     await follows(id, "dodana", same(3, 9), { core: false, addedAt: noon(8) });
     const now = (await positionsOf(id))!;
     expect(now.headline).toMatchObject({ hits: 1, of: 2, few: 1, moved: 0, later: 1, before: { hits: 1, first: 0 }, up: 1, down: 1 });
     const at = await byText(id);
-    expect(at.get("spadła")).toMatchObject({ value: "11-20", baseline: { kind: "zero", place: "4-10", days: 7 }, verdict: { state: "changed", side: "down" }, isFixed: true });
-    expect(at.get("luki")).toMatchObject({ value: null, collected: 3, verdict: null, last: { day: ago(0) } });
+    expect(at.get("spadła")).toMatchObject({ value: "11-20", span: { from: ago(6), to: ago(0) }, baseline: { kind: "zero", place: "4-10", days: 7 }, verdict: { state: "changed", side: "down" }, isFixed: true });
+    expect(at.get("luki")).toMatchObject({ value: null, span: null, collected: 6, verdict: null, last: { day: ago(0) } });
     // Its own start, not point zero.
     expect(at.get("dodana")).toMatchObject({ value: "1-3", baseline: { kind: "first" }, verdict: { state: "same" }, isFixed: false });
+  });
+
+  it("[U.8] days on which nothing was due are left out of the chart; a due one without a row stays as a gap, also in the seven days after a change", async () => {
+    // A Monday, so that Monday and Thursday are 0, 4, 7, 11, 14 and 18 days ago.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T12:00:00Z") });
+    try {
+      const id = await newFirm();
+      const { id: followedId } = await follows(id, "przegląd");
+      const about = { followedId, siteId: id, surface: "google" as const };
+      const read = [39, 35, 32, 28, 25, 21, 18, 9, 8, 4, 3, 0].map((days) => ({ ...about, day: ago(days), rank: 5, url: "https://kowalski.example/", depth: 20 }));
+      await db.insert(positionReading).values([...read, { ...about, day: ago(14), problem: "partial" }]);
+      await db.insert(siteChange).values({ siteId: id, at: noon(10), field: "title", before: "a", after: "b", planned: false });
+      const course = (await positionsOf(id))!.course.map(({ day, isRead }) => [day, isRead]);
+      const [readOn, gaps] = [[18, 9, 8, 4, 3, 0], [14, 11, 7, 6, 5]];
+      expect(course).toEqual([...readOn, ...gaps].sort((a, b) => b - a).map((days) => [ago(days), readOn.includes(days)]));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("before point zero there is a count and nothing to compare it with", async () => {

@@ -32,6 +32,7 @@ async function words(screen: ReactNode) {
 }
 const ago = (days: number) => addDays(dayIn(new Date(), ZONE), -days);
 const noon = (days: number) => localInstant(ago(days), "12:00", ZONE);
+const shown = (days: number) => new Date(`${ago(days)}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const isOffer = (address: string) => new URL(address).pathname === "/oferta";
 
 /** Two phrases read for 22 days with point zero in between: one left the first ten, one shows two pages in turn. */
@@ -67,7 +68,9 @@ it("[G.3] the first screen counts the phrases beside point zero and names the on
 it("[G.3] [G.6] the tab says value, change, reference and last reading of each phrase, and what Search Console needs", async () => {
   const { id } = await followed();
   const text = await words(await Positions({ siteId: id }));
-  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower.*Point zero: 4–10\. Days with a reading: 7\. Last reading [^:]+: 11–20/);
+  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower.*Point zero: 4–10\. Days with a reading: 7 \([^)]+ – [^)]+\)\. Last reading [^:]+: 11–20/);
+  expect(text).toContain(`11–20 Readings from ${shown(6)} to ${shown(0)}`);
+  expect(text).toContain(`(${shown(21)} – ${shown(15)})`);
   expect(text).toContain("no lasting change");
   expect(text).toContain("Impressions and clicks for the phrases need Search Console.");
   expect(text).toContain("50% (1 of 2 phrases)");
@@ -95,14 +98,23 @@ it("[G.4] [D.2] a phrase opens its days, its two pages, what is not known, and t
   expect(sheet).toContain("The stored results are no longer kept.");
   expect(sheet).toContain("no question assigned");
   expect(sheet.match(/ place 2 yes/g)).toHaveLength(7);
-  expect(sheet.match(/ place 2 no/g)).toHaveLength(7);
+  expect(sheet.match(/ place 2 no/g)).toHaveLength(15);
   expect(await words(await Positions({ siteId: id, phrase: left }))).toContain("Ile kosztuje przegląd?");
+});
+
+it("[G.2] a phrase read on Monday is not called unread on Tuesday", async () => {
+  const { id } = await followed();
+  await db.delete(positionReading).where(eq(positionReading.day, ago(0)));
+  const figure = await words(await Positions({ siteId: id, figure: "phrases_read" }));
+  expect(figure).toContain("Read today: 0 of 2.");
+  expect(figure).not.toContain("Not read yet.");
 });
 
 it("[G.3] the report has the phrases by range, and the sheet of a page those that show it", async () => {
   const { id } = await followed();
   const report = await words(await PositionsBefore({ siteId: id, at: noon(14) }));
   expect(report).toMatch(/1–3 1 of 2 \d.*4–10 1 of 2 \d.*11–20 0 of 2/);
+  expect(report).toContain(`in the 28 days before point zero: ${shown(21)} – ${shown(15)}.`);
   const offer = await words(await PagePhrases({ siteId: id, isPage: isOffer }));
   expect(offer).toMatch(/naprawa młynka : 1–3 .*Two of our pages compete for this phrase\./);
   expect(offer).not.toContain("przegląd ekspresu");

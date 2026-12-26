@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lte } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { isOwn, ownOf, pageOf } from "@/lib/own-address";
 import { wordsOf } from "@/lib/text";
 import { db } from "@/platform/db/client";
@@ -7,15 +7,15 @@ import { askNow, isEmpty } from "@/platform/providers/dataforseo";
 import type { StepDefinition } from "@/platform/runs/steps";
 import { factKey } from "./claims";
 import { readListings } from "./market-reads";
-import { proposalsOf, propose } from "./proposal";
+import { proposalsOf, propose, proposedBy } from "./proposal";
 import { contentOf, hasScriptedFacts, keepText, keepVisit, packed, readingsOf, readText, siteOf } from "./readings";
 import { visit } from "@/platform/net/visit-website";
 
 /** Own pages that the answers name and the register does not know: only their titles are wanted. */
 const CITED_PAGES = 30;
 
-/** The facts that hold now. */
-const factsOf = (siteId: string) => db.select({ fact, address: page.address }).from(fact).leftJoin(page, eq(page.id, fact.pageId)).where(and(eq(fact.siteId, siteId), isNull(fact.until))).orderBy(fact.since, fact.id);
+/** The facts that hold now, or held at that moment. */
+const factsOf = (siteId: string, at?: Date) => db.select({ fact, address: page.address }).from(fact).leftJoin(page, eq(page.id, fact.pageId)).where(and(eq(fact.siteId, siteId), at ? and(lte(fact.since, at), or(isNull(fact.until), gt(fact.until, at))) : isNull(fact.until))).orderBy(fact.since, fact.id);
 
 /** The pages of the site that the newest answers rest on, by path: those of the run itself, or of the last one that asked before it. */
 async function citedPages(runId: string, home: typeof site.$inferSelect) {
@@ -73,9 +73,9 @@ export const REREAD: StepDefinition = {
 
 type KnownFact = { id: string; type: (typeof fact.$inferSelect)["type"]; subject: string | null; value: string; /** Its sentence was found again in this run, or it is not the website's to say. */ holds: boolean };
 
-/** The register and the listing as they stand in one run, each fact once. */
-export async function knownIn({ siteId, runId }: { siteId: string; runId: string }): Promise<{ facts: KnownFact[]; listing: { rating: number | null; votes: number | null } | null }> {
-  const [rows, readings, { listing }] = await Promise.all([factsOf(siteId), readingsOf(runId), proposalsOf(siteId)]);
+/** The register and the listing as they stand in one run, each fact once. `at`: as they stood then, with the listing only while it is still the one of that run. */
+export async function knownIn({ siteId, runId, at }: { siteId: string; runId: string; at?: Date }): Promise<{ facts: KnownFact[]; listing: { rating: number | null; votes: number | null } | null }> {
+  const [rows, readings, { listing }, listedBy] = await Promise.all([factsOf(siteId, at), readingsOf(runId), proposalsOf(siteId), proposedBy(db, siteId, "listing")]);
   const saidOn = new Map((await Promise.all(readings.map(contentOf))).flatMap((one) => (one ? [[one.page.id, wordsOf(one.said)] as const] : [])));
   const holds = ({ source, pageId, quote }: typeof fact.$inferSelect) => source !== "site" || (saidOn.get(pageId!)?.(quote!) ?? false);
   const facts = [...Map.groupBy(rows, (row) => factKey(row.fact)).values()].map((same) => {
@@ -83,6 +83,6 @@ export async function knownIn({ siteId, runId }: { siteId: string; runId: string
     return { id: one.fact.id, type: one.fact.type, subject: one.fact.subject, value: one.fact.value, holds: holds(one.fact) };
   });
   // Two listings of one website are two places, and an answer does not say which it speaks of.
-  const own = listing?.found.length === 1 ? listing.found[0] : null;
+  const own = listing?.found.length === 1 && (!at || listedBy === runId) ? listing.found[0] : null;
   return { facts, listing: own && { rating: own.rating, votes: own.votes } };
 }

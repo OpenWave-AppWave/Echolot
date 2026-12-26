@@ -15,7 +15,7 @@ From an empty instance to a colleague who is signed in.
    source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
    encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
    that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
-   form at a provider that keeps nothing; saving asks the chosen one a tiny question, which costs a fraction of a cent. You can skip this and do it later in Settings, Tools; only measurements that need
+   form at a provider that keeps nothing; before one is saved for reading, "Check the model" compares it with a person on invented answers (about 40 paid requests), and saving asks it a tiny question. You can skip this and do it later in Settings, Tools; only measurements that need
    the tool wait for it. [Connect the tools](connect-tools.md) goes through each of them step by step, Google too.
 5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
@@ -35,7 +35,7 @@ From an empty instance to a colleague who is signed in.
    trial gives a score and proposes no tasks. The tab "Answers" shows what came back, word for word.
    The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
-   say which mentions are of another firm. Run [`model check`](../reference/cli.md#model-check) once before you rely on it.
+   say which mentions are of another firm. The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
    shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what
@@ -70,12 +70,13 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
 inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
-zone. Each phrase is one paid question to DataForSEO a day. For a firm with customers in one city ("local
-services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question each a
-day (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
+zone: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Each phrase
+is one paid question to DataForSEO at each reading. For a firm with customers in one city ("local
+services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question for
+each of them at each reading (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
-A place appears after seven days with a reading. A phrase opens who is above, which page Google shows and the days behind
+A place appears after seven days with a reading within 28 days, and shows the days it comes from. A phrase opens who is above, which page Google shows and the days behind
 the place; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
 Google Search Console.
 
@@ -110,7 +111,7 @@ with; a new amount holds for the runs that start afterwards. The questions to th
 not under this limit.
 
 **Before a start.** An "Estimated cost of the language model" stands in the dialog that starts audit zero, in the one after
-"Read the answers" or "Read again", and in the one after "Run again" for a run that reads answers. The page "Cost and rhythm"
+"Read the answers", "Read again" or "Read point zero again", and in the one after "Run again" for a run that reads answers. The page "Cost and rhythm"
 shows it for the next measurement. It is counted from the size of the work and the prices of today, without the discount for repeated
 text. It says whether it comes from earlier readings or is a first guess, and warns when it is above the limit. When no model
 is chosen or its price is not known, it says "no data".
@@ -129,7 +130,7 @@ that run only.
 Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
 cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
 of everything is in Settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
-person starts a measurement, approved phrases are read in Google once a day, whether the website changed is looked at when
+person starts a measurement, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at when
 somebody opens it, and visits of bots arrive as the server sends its logs.
 
 ## Behind a reverse proxy

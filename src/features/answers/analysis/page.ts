@@ -10,6 +10,8 @@ import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepet
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
+import { versionOf } from "./versions";
+import { rereadsOf } from "./zero";
 
 /** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. `rank`: too few answers to speak of a place. */
 export type Value = ({ state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "rank"; fraction: Fraction; cited: number; platforms: number } | { state: "few" | "none" | "apart" }) & { /** Statements about the firm that are left out: they were not compared with the whole register. */ unconfirmed?: number };
@@ -70,6 +72,20 @@ async function mentionsOf(siteId: string, runId?: string) {
 }
 export type Mention = Awaited<ReturnType<typeof mentionsOf>>[number];
 
+// Next to nobody a share is always the whole.
+const figuresOf = (report: Report, isZero: boolean) => FIGURES.filter((name) => name !== "share_of_voice" || report.rivals.length).map((name) => ({ name, searched: valueOf(name, "searched", report, isZero), memory: valueOf(name, "memory", report, isZero) }));
+
+/** The two readings of a point zero that was read again, the first one before the one in force, and the day of the facts both rest on. Null: there is one. */
+export async function zeroVersions(siteId: string, runId: string) {
+  if (!(await rereadsOf(siteId, runId)).size) return null;
+  const now = await reportOf(siteId, runId, true);
+  if (!now?.isReread || !now.chosen) return null;
+  const before = await reportOf(siteId, runId, true, true);
+  // The same model again, for what was missing or after another one, is no second version.
+  if (!before?.chosen || versionOf(before.chosen.version) === versionOf(now.chosen.version)) return null;
+  return { at: new Date(before.chosen.at), versions: [{ chosen: before.chosen, figures: figuresOf(before, true) }, { chosen: now.chosen, figures: figuresOf(now, true) }] };
+}
+
 /**
  * Everything the screen "what the assistants say" shows. Null: nothing was measured, or the profile is not confirmed.
  * `runId`: of this measurement alone, whatever ran after it.
@@ -91,8 +107,7 @@ export async function analysisOf(siteId: string, runId?: string) {
   return {
     measured, report, steps, domains, mentions,
     works: ["queued", "running", "waiting"].includes(now.status),
-    // Next to nobody a share is always the whole.
-    figures: FIGURES.filter((name) => name !== "share_of_voice" || report.rivals.length).map((name) => ({ name, searched: valueOf(name, "searched", report, isZero), memory: valueOf(name, "memory", report, isZero) })),
+    figures: figuresOf(report, isZero),
     claims: claimsOf(answers),
     vacant: vacancies(answers.filter(({ basis }) => sideOf(basis) === "searched")),
   };

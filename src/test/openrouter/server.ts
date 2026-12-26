@@ -40,13 +40,15 @@ export type Behaviour = {
   replies?: Reply[];
   /** For every question that has no reply of its own. */
   always?: Reply;
+  /** For every question of one job. */
+  only?: { job: string; reply: Reply };
   /** What is left on the key; null means no limit. */
   left?: number | null;
   /** The status of the free check of the key, its delay, and lists that cannot be read. */
   keyStatus?: number;
   slowKeyMs?: number;
   noLists?: boolean;
-  /** Another dated name of the default model. */
+  /** Another dated name of the Sonnet model. */
   canonical?: string;
   /** The part of a question up to its last `cache_control` is kept and read again. */
   caches?: boolean;
@@ -275,7 +277,7 @@ export function fakeModels() {
     if (path !== "/api/v1/chat/completions") return error(404);
     const question = JSON.parse(text) as Asked;
     asked.push(question);
-    const reply = behaviour.replies?.shift() ?? behaviour.always ?? {};
+    const reply = behaviour.replies?.shift() ?? (behaviour.only?.job === question.response_format.json_schema.name ? behaviour.only.reply : behaviour.always) ?? {};
     if (reply.slowMs) await new Promise((done) => setTimeout(done, reply.slowMs));
     if (refused) return error(401);
     if (reply.breaks === "after") return void request.socket.destroy();

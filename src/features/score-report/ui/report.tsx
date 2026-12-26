@@ -260,7 +260,7 @@ function Method({ data, questions, timeZone, t, format }: { data: Analysis | nul
   // Only what came back is said to have been collected.
   const collected = [platforms.some(({ valid }) => valid) && "answers", isDone("read_google") && "results", isDone("crawl_site") && "walk"].filter((one) => one !== false);
   // Point zero nobody could read speaks through a later reading, which compared it with the website of its own day.
-  const readLater = data && !data.report.isOwn && chosen && read ? format.dateTime(new Date(chosen.at), { dateStyle: "long", timeZone }) : null;
+  const readLater = data && !data.report.isOwn && chosen && read ? format.dateTime(data.report.readAgain ?? new Date(chosen.at), { dateStyle: "long", timeZone }) : null;
   const limits = ["once", "place", "databases", isDone("probe_site") && "bots", read > 0 && "model"].filter((one) => one !== false);
   return (
     <Panel variant="plain" title={t("report.method")} data-testid="report-method">
@@ -269,7 +269,7 @@ function Method({ data, questions, timeZone, t, format }: { data: Analysis | nul
           <h3 className="font-medium">{t("report.how")}</h3>
           <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
           <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
-          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t("report.readLater", { when: readLater })}`}</p>
+          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t(data?.report.readAgain ? "report.readAgain" : "report.readLater", { when: readLater })}`}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
         <section className="grid max-w-2xl gap-2" data-testid="engines">

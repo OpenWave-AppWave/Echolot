@@ -75,11 +75,11 @@ export async function checkKey(key: string, timeoutMs: number): Promise<KeyCheck
   return { ok: true, left: read.data.limit_remaining };
 }
 
-/** Stores what was just checked. `key` undefined: the stored one stays. Work that stood still goes on. */
-export async function saveConnection(step: AdminStep, { key, reading, writing }: Models & { key?: string }) {
+/** Stores what was just checked. What is left out stays as it is stored at that moment. Work that stood still goes on. */
+export async function saveConnection(step: AdminStep, { key, ...models }: Partial<Models> & { key?: string }) {
   const [row] = await step.tx.select({ value: appSetting.value }).from(appSetting).where(eq(appSetting.name, PROVIDER)).for("update");
   const before = row ? (JSON.parse(row.value) as Stored) : null;
-  const next: Stored = { sealed: key ? encryptSecret(key, binding()) : (before?.sealed ?? null), reading, writing };
+  const next: Stored = { reading: null, writing: null, ...before, ...models, sealed: key ? encryptSecret(key, binding()) : (before?.sealed ?? null) };
   const values = { value: JSON.stringify(next), updatedById: step.id, updatedAt: new Date() };
   await step.tx.insert(appSetting).values({ name: PROVIDER, ...values }).onConflictDoUpdate({ target: appSetting.name, set: values });
   await step.tx.insert(accountEvent).values({ type: "tool_saved", actorId: step.id, detail: PROVIDER });

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { isTodays } from "@/lib/text";
-import { choose, readFor } from "./versions";
+import { choose } from "./versions";
+import { readFor } from "./zero";
 
 type Row = Parameters<typeof choose>[0][number];
 const rows = (model: string, day: number, count: number, failed = 0) => Array.from({ length: count }, (_, i) => ({ id: `${model} ${i}`, answerId: `${i}`, model, promptVersion: 1, problem: i < failed ? "wrong_shape" : null, readAt: new Date(2026, 11, day) }) as Row);
@@ -42,22 +43,6 @@ it("[U.7] a run alone takes the first later full reading of its own version for 
   expect(read(...others)).toMatchObject({ read: 1, valid: 2 });
   const found = read(...others, later("second", 4), later("first", 3), later("answered", 3, { answerId: answered.answerId }));
   expect([own, answered].map(({ answerId }) => found.readings.get(answerId)!.runId)).toEqual(["first", "own"]);
-});
-
-it("[U.7] a point zero cut by an update speaks from the first version that read all of its answers, and never from two", () => {
-  const made = (runId: string, day: number, model: string, count: number, failed = 0) => rows(model, day, count, failed).map((one) => ({ ...one, id: `${runId} ${one.id}`, runId, promptVersion: runId === "own" ? 1 : 2 }));
-  const own = made("own", 1, "reader", 4);
-  const read = (stored: Row[], isCut = true) => {
-    const { chosen, isOwn } = readFor(stored, "own", { valid: 10, isAlone: true, outdated: new Set(), isCut });
-    return [chosen!.read, isOwn, ...new Set([...chosen!.readings.values()].map(({ runId }) => runId))];
-  };
-  const [part, broken] = [made("part", 2, "other", 9), made("broken", 3, "third", 10, 2)];
-  expect(read([...own, ...part, ...broken])).toEqual([4, true, "own"]);
-  const whole = [...own, ...part, ...broken, ...made("whole", 4, "reader", 10, 1)];
-  expect(read(whole)).toEqual([10, false, "whole"]);
-  // Neither another reading nor another model that comes later moves it.
-  expect(read([...whole, ...made("again", 5, "reader", 10).slice(1), ...made("newer", 6, "newer", 10), ...made("rest", 6, "other", 10)])).toEqual([10, false, "whole"]);
-  expect(read(whole, false)).toEqual([4, true, "own"]);
 });
 
 it("[U.7] a run alone takes over a reading that was finished later, only with the same register", () => {

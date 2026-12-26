@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, customType, index, integer, jsonb, numeric, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { instant, oneOf } from "./auth-schema";
+import { instant, oneOf, user } from "./auth-schema";
 import { runStep, site } from "./site-schema";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -158,5 +158,43 @@ export const modelCall = pgTable(
     check("model_call_amounts_check", sql`${table.cost} >= 0 and ${table.tokensIn} >= 0 and ${table.tokensOut} >= 0 and ${table.tokensReasoning} >= 0 and ${table.tokensCached} >= 0 and ${table.tokensCacheWrite} >= 0 and ${table.reserved} >= 0`),
     check("model_call_settled_check", sql`(${table.settledAt} is null) = (${table.state} = 'sending')`),
     check("model_call_answer_check", sql`${table.state} <> 'done' or ${table.modelReturned} is not null`),
+  ],
+);
+
+export const MODEL_CHECK_STATES = ["running", "done", "failed"] as const;
+/** `scores`: for each job how many things a person and the model agree on. `differences`: the answers where they do not. */
+export type ModelCheckResult = {
+  scores: { job: string; agreed: number; of: number; enough: boolean }[];
+  differences: { number: number; jobs: string[]; problem: string | null }[];
+};
+/** One comparison of a model with a person on invented answers. A model is saved for reading only when its newest one, with the instructions of today, found enough agreement. */
+export const modelCheck = pgTable(
+  "model_check",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    model: text("model").notNull(),
+    /** The dated name: another one is another model. */
+    canonical: text("canonical").notNull(),
+    promptVersion: integer("prompt_version").notNull(),
+    state: text("state", { enum: MODEL_CHECK_STATES }).default("running").notNull(),
+    /** Why it did not end: the app's own short name. */
+    code: text("code"),
+    /** Null until it is done. */
+    enough: boolean("enough"),
+    result: jsonb("result").$type<ModelCheckResult>(),
+    /** In US dollars. Null is "no data", never nothing. */
+    cost: numeric("cost"),
+    /** Null from the command line. */
+    startedBy: text("started_by").references(() => user.id, { onDelete: "set null" }),
+    startedAt: instant("started_at").defaultNow().notNull(),
+    endedAt: instant("ended_at"),
+  },
+  (table) => [
+    // One at a time in the whole instance.
+    uniqueIndex("model_check_running_idx").on(table.state).where(sql`state = 'running'`),
+    check("model_check_state_check", sql`${table.state} in (${oneOf(MODEL_CHECK_STATES)})`),
+    check("model_check_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
+    check("model_check_done_check", sql`(${table.state} = 'done') = (${table.enough} is not null and ${table.result} is not null)`),
+    check("model_check_ended_check", sql`(${table.state} = 'running') = (${table.endedAt} is null)`),
   ],
 );

@@ -14,9 +14,11 @@ type Models = { reading: string; writing: string };
 type Props = {
   /** Still on its way when the form is already there. Null: the list cannot be read now. */
   options: Promise<Option[] | null>;
-  /** Saved or proposed. `writing` null: the same as for reading. */
-  reading: string;
+  /** Saved. `writing` null: the same as for reading. */
+  reading: string | null;
   writing: string | null;
+  /** For reading, while nothing is saved. */
+  proposed: string;
   /** Where the key in use comes from; null when there is none. */
   from: "server" | "settings" | null;
 };
@@ -32,27 +34,33 @@ export function OpenrouterConnection({ saved, removable, attention, ...props }: 
 
 const SAME = "same";
 
-function KeyForm({ options, from, reading, writing, ...form }: Props & Pick<Parameters<typeof ToolForm>[0], "done" | "cancel">) {
+function KeyForm({ options, from, reading, writing, proposed, ...form }: Props & Pick<Parameters<typeof ToolForm>[0], "done" | "cancel">) {
   const t = useTranslations("tools.openrouter");
   const [key, setKey] = useState("");
-  const [models, setModels] = useState<Models>({ reading, writing: writing ?? SAME });
-  const save = (own: string) => saveOpenrouterAction({ key, reading: models.reading, writing: models.writing === SAME ? null : models.writing }, own);
+  const [models, setModels] = useState<Models>({ reading: reading ?? proposed, writing: writing ?? SAME });
+  // A new key is saved alone: a model is checked with the key in use, so one that cannot be saved must not hold it up.
+  const withModels = from !== null && !key;
+  const save = (own: string) => saveOpenrouterAction(withModels ? { key, reading: models.reading, writing: models.writing === SAME ? null : models.writing } : { key, reading: null, writing: null }, own);
   return (
     <ToolForm tool="openrouter" secret={from === null || key !== ""} save={save} {...form}>
       {from !== "server" && <Field id="openrouter-key" type="password" label={t("key")} help={t(from ? "keyKept" : "keyHelp")} required={from === null} maxLength={254} autoComplete="new-password" value={key} onChange={(event) => setKey(event.target.value)} />}
-      <Suspense
-        fallback={(["reading", "writing"] as const).map((name) => (
-          <div key={name} className="grid gap-1.5">
-            <p className="text-sm font-medium">{t(name)}</p>
-            <Skeleton className="my-1 h-8" />
-            <p role="status" className="text-xs text-muted-foreground">
-              {name === "reading" && t("loadingList")}
-            </p>
-          </div>
-        ))}
-      >
-        <ModelFields options={options} known={[reading, writing]} models={models} onChange={setModels} />
-      </Suspense>
+      {withModels ? (
+        <Suspense
+          fallback={(["reading", "writing"] as const).map((name) => (
+            <div key={name} className="grid gap-1.5">
+              <p className="text-sm font-medium">{t(name)}</p>
+              <Skeleton className="my-1 h-8" />
+              <p role="status" className="text-xs text-muted-foreground">
+                {name === "reading" && t("loadingList")}
+              </p>
+            </div>
+          ))}
+        >
+          <ModelFields options={options} known={[reading, writing]} models={models} onChange={setModels} />
+        </Suspense>
+      ) : (
+        <p className="text-sm text-text-secondary @lg/main:col-span-2">{t(reading ? "keyAlone" : "keyFirst")}</p>
+      )}
     </ToolForm>
   );
 }

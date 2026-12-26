@@ -15,6 +15,9 @@ export const ANSWER_BASES = ["searched", "unnamed", "memory"] as const;
 export type AnswerBasis = (typeof ANSWER_BASES)[number];
 export type LocalBusiness = { title: string; url: string | null; rating: number | null; votes: number | null };
 
+/** The instructions a model reads answers by. A change of them or of the shape needs a new number: a model is checked and answers are compared per number. */
+export const READING_PROMPT = 2;
+
 /** What a statement about the firm is worth next to the register. */
 export const VERDICTS = ["correct", "stale", "incomplete", "invented", "collision"] as const;
 export type Verdict = (typeof VERDICTS)[number];

@@ -87,7 +87,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.reload();
   await expect(page.getByTestId("phrases-read")).toContainText("Read today: 2 of 4.");
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("1–3");
-  await expect(row(page, "naprawa ekspresu kraków")).toContainText("In the last two weeks, read on 1 of the 7 days needed.");
+  await expect(row(page, "naprawa ekspresu kraków")).toContainText("In the last 28 days, read on 1 of the 7 days needed.");
   // Three places were read and the website is in none: that is not "not found".
   await expect(row(page, "młynek do kawy")).toContainText("no reading, the answer ended before place 20. Places read: 3.");
   await expect(row(page, "młynek do kawy")).not.toContainText("21+");
@@ -107,15 +107,15 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop following" }).click();
   await expect(row(page, "serwis ekspresów")).toHaveCount(0);
 
-  // The daily reading is turned off in the settings, and the screen of the phrases says so.
+  // The automatic reading is turned off in the settings, and the screen of the phrases says so.
   await page.goto(`/sites/${id}/settings`);
-  const daily = page.getByRole("switch", { name: "Read the followed phrases every day" });
-  await expect(daily).toBeChecked();
-  await daily.focus();
+  const automatic = page.getByRole("switch", { name: "Read the followed phrases automatically" });
+  await expect(automatic).toBeChecked();
+  await automatic.focus();
   await page.keyboard.press("Space");
   await expect(page.getByTestId("readings-card")).toContainText("have been off since");
   await page.goto(`/sites/${id}/google`);
-  await expect(page.getByTestId("positions-headline")).toContainText("Automatic daily readings have been off since");
+  await expect(page.getByTestId("positions-headline")).toContainText("Automatic readings have been off since");
 
   sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done')`);
   await page.reload();
@@ -149,7 +149,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(page.getByTestId("positions-headline")).toContainText("3 of 4");
-  await expect(row(page, "przegląd ekspresu")).toContainText("In the last two weeks, read on 3 of the 7 days needed.");
+  await expect(row(page, "przegląd ekspresu")).toContainText("In the last 28 days, read on 3 of the 7 days needed.");
   await expect(row(page, "młynek do kawy")).toContainText("35,000");
   await expect(row(page, "dostawa kawy")).toContainText("no data");
   await expect(row(page, "dostawa kawy")).toContainText("no lasting change");
@@ -207,7 +207,7 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await expect(maps.getByRole("rowheader")).toHaveCount(4);
   await expect(page.getByTestId("maps-read")).toContainText("Read today: 4 of 4.");
   const found = maps.getByRole("row").filter({ hasText: "naprawa ekspresu kraków" });
-  await expect(found).toContainText("In the last two weeks, read on 1 of the 7 days needed.");
+  await expect(found).toContainText("In the last 28 days, read on 1 of the 7 days needed.");
   await expect(found).toContainText("1–3");
   await found.getByRole("link", { name: "naprawa ekspresu kraków" }).focus();
   await page.keyboard.press("Enter");

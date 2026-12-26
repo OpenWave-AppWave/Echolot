@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { CHEAP, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
-import { forgetModels, listModels, tariffsOf } from "./models";
+import { DEFAULT_MODEL, forgetModels, listModels, tariffsOf } from "./models";
 
 const fake = await startFakeModels();
 vi.stubEnv("OPENROUTER_TEST_URL", fake.url);
@@ -16,6 +16,7 @@ it("[L.1] offers only models with a strict schema, no retention, a name of their
   const models = await listModels();
   // Left out: a free variant, a router, one that keeps data, one with a loose shape, one with short answers, one that reads little, a broken row.
   expect(models?.map(({ id }) => id)).toEqual([CHEAP.id, MODEL.id, "example/reader-leaving", SMALL.id]);
+  expect(DEFAULT_MODEL).toBe(CHEAP.id);
   // The price is of the dearest place that may answer; the one without a strict schema does not count.
   expect(models?.[1]).toEqual({ ...MODEL, name: "Anthropic: Claude Sonnet 5.6", priceIn: 2, priceOut: 10, tariffs: [{ above: 0, in: 2, out: 10, cacheWrite: null }] });
   expect(models?.[2].expires).toBe("2027-01-31");

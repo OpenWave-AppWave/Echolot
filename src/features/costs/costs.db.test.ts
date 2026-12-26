@@ -85,7 +85,7 @@ it("[U.5] the next measurement stands with its estimate, and what is not planned
   expect(before).toContain("Next: audit zero.");
   expect(before).toContain("[estimate of point_zero]");
   expect(before).toContain("Nothing has been measured yet.");
-  expect(before).toContain("as soon as phrases are approved");
+  expect(before).toContain("After phrases are approved on the page Google: every day for the first 7 days");
   await db.insert(run).values({ siteId, kind: "point_zero", status: "done" });
   const after = await words(siteId);
   expect(after).toContain("[estimate of cycle]");

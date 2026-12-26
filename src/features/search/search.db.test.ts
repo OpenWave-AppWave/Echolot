@@ -1,8 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { addDays, dayIn } from "@/lib/days";
-import { localInstant } from "@/lib/local-time";
+import { dayIn } from "@/lib/days";
 import { db } from "@/platform/db/client";
 import { followedPhrase, googleSource, phrase, positionReading, providerCall, providerError, run, runPlan, runStep, searchRow, site } from "@/platform/db/schema";
 import { askNow, collectOrders } from "@/platform/providers/dataforseo";
@@ -270,28 +269,7 @@ describe("[G.2] every phrase is read once a day", () => {
   });
 });
 
-describe("[G.2] the daily reading is planned", () => {
-  const planned = async (siteId: string) => (await db.select().from(runPlan).where(eq(runPlan.siteId, siteId)))[0]?.startsAt;
-  it("at six where the site is, at once when that has passed, and once a day", async () => {
-    const firm = await following(["przegląd"], { timeZone: "Europe/Warsaw" });
-    const today = dayIn(new Date(), firm.timeZone);
-    const at = (day: string, time: string) => localInstant(day, time, firm.timeZone);
-    const plan = async (now: Date) => {
-      await db.delete(runPlan);
-      await planPositions(now);
-      return planned(firm.id);
-    };
-    expect(await plan(at(today, "03:00"))).toEqual(at(today, "06:00"));
-    expect(await plan(at(today, "09:30"))).toEqual(at(today, "09:30"));
-    // What is planned already stays.
-    await planPositions(at(today, "10:30"));
-    expect(await planned(firm.id)).toEqual(at(today, "09:30"));
-    await started(firm.id, at(today, "09:30"));
-    expect(await plan(at(today, "10:30"))).toEqual(at(addDays(today, 1), "06:00"));
-    await stopFollowing(firm.id, (await followed(firm.id))[0].id);
-    expect(await plan(at(today, "10:30"))).toBeUndefined();
-  });
-
+describe("[G.2] the next reading is planned", () => {
   it("a firm that moved starts a new history in its new place, and the old one stays", async () => {
     const firm = await following(["przegląd"]);
     data.control(showing(20, 2));

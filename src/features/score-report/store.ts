@@ -100,8 +100,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   return {
     about,
     isZero: own.kind === "point_zero",
-    readBy: new Set([...(report?.chosen?.readings.values() ?? [])].map((one) => one.runId)),
-    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access") } },
+    readBy: report?.readBy ?? new Set<string>(),
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
     proposals,
     now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
@@ -124,8 +124,9 @@ export async function scoring(siteId: string, runId: string, deps: Deps, rereadB
     // Read under the lock: another step may have scored this run while this one counted.
     const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));
-    // A point zero that was counted from a reading keeps that score, whoever reads its answers again. Only a reading that stands in for one of its own changes it.
-    if (!same && !(rereadBy && isZero && before?.inputs.isRead && !readBy.has(rereadBy))) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
+    const isReadAnew = !isDeepStrictEqual(before?.inputs.readWith, result.inputs.readWith);
+    // A point zero that was counted from a reading keeps that score, whoever reads its answers again. Only a reading that stands in for one of its own changes it, or a whole one that a person asked for.
+    if (!same && !(rereadBy && isZero && !isReadAnew && before?.inputs.isRead && !readBy.has(rereadBy))) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
     const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"))).orderBy(desc(run.createdAt)).limit(1);
     const isCorrection = !!before && before.rulesVersion < READING_VERSION;
     if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, { ...now, isCorrection });

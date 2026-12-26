@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/checkbox";
 import { settle } from "@/lib/settle";
 import { autoReadingsAction } from "../actions/readings";
 
-/** On: the followed phrases are read every day, and each reading is paid. */
+/** On: the followed phrases are read by themselves, and each reading is paid. */
 export function ReadingsSwitch({ siteId, on }: { siteId: string; on: boolean }) {
   const t = useTranslations();
   const toast = useToast();

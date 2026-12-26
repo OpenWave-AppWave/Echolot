@@ -61,9 +61,10 @@ export async function SiteFlow({ id, estimate }: { id: string; estimate: Estimat
     const facts = [...from.map((one) => one.kind === "step" && one.missed ? flowText(one, words) : t("runs.sentence", { state: isEmpty(one) ? t("runs.map.noData") : t(`runs.states.${one.state}`), what: flowText(one, words) })), ...(next ? [flowText(next, words)] : [])];
     return [row.id, { name: row.name, about, facts, events: events.map((event) => ({ id: `${event.id}`, at: event.at.toISOString(), time: siteTime(event.at, words), marker: eventMark(event), title: eventText(event, words) })) }];
   };
+  const isPlanned = rows.some((row) => row.kind === "plan" && row.runKind === "positions");
   const under = (ids: string[]) => map.sources.filter(({ id }) => ids.includes(id));
   const opened = await Promise.all([
-    ...sources.map((row, i) => evidence(row, row.gives, map.sources[i].stepIds, map.sources[i].all)),
+    ...sources.map((row, i) => evidence(row, row.id === "google" && isPlanned ? `${row.gives}. ${t("runs.map.positionsRhythm")}` : row.gives, map.sources[i].stepIds, map.sources[i].all)),
     ...work.map((row, i) => evidence(row, row.does, map.work[i].stepIds, [map.work[i].row])),
     ...results.map((row, i) => evidence(row, row.asks, under(map.results[i].restsOn).flatMap(({ stepIds }) => stepIds), under(map.results[i].restsOn).map((source) => source.row))),
   ]);

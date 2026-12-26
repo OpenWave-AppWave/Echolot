@@ -147,7 +147,7 @@ export const METRICS = {
   page_in_google: { unit: "share", source: "google", rhythm: "cycle" },
   /** Of the phrases that are followed: those read today. */
   phrases_read: { unit: "share", source: "google", rhythm: "day" },
-  /** Of one phrase, among the ordinary results on a phone, down to the 20th: the median of seven days, as a range. It is never made into an average. */
+  /** Of one phrase, among the ordinary results on a phone, down to the 20th: the median of seven readings, as a range. It is never made into an average. */
   phrase_position: { unit: "place", source: "google", rhythm: "day", minimum: 7 },
   /** Of the phrases of the list of point zero: those with that median among the first ten. */
   phrases_first_ten: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
@@ -181,3 +181,6 @@ export const METRICS = {
 export const usd = { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;
 /** An amount in words. What is too small for four digits is not shown as nothing. */
 export const money = (format: { number: (value: number, options: typeof usd) => string }, amount: number) => (amount > 0 && amount < 0.0001 ? `< ${format.number(0.0001, usd)}` : format.number(amount, usd));
+/** Models to choose from, each with its prices for a million tokens in and out. */
+export const modelOptions = (format: { number: (value: number, options: Partial<typeof usd>) => string }, models: { id: string; name: string; priceIn: number; priceOut: number }[]) =>
+  models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${format.number(priceIn, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} / ${format.number(priceOut, usd)}` }));

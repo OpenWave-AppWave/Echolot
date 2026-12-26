@@ -17,6 +17,7 @@ export const pl: BriefText = {
   heading: { facts: "Rejestr faktów", questions: "Pytania do właściciela", queue: "Kolejka pracy", access: "Etap 3 w punkcie zero: czy boty pobiorą strony", competitors: "Konkurenci wymieniani albo cytowani w odpowiedziach", phases: "Fazy playbooka dla tej pracy", notChecked: "Czego nie sprawdziliśmy", antiPatterns: "Czego nie robić" },
   dates: ({ zero, today }) => `Punkt zero zmierzono ${zero}. Fakty i zadania pokazujemy w stanie na ${today}.`,
   readLater: (date) => `Odpowiedzi z punktu zero przeczytano później, ${date}, i porównano ze stroną z tamtego dnia.`,
+  readAgain: (date) => `Odpowiedzi z punktu zero przeczytano jeszcze raz ${date} i porównano z faktami z dnia poprzedniego odczytu.`,
   recounted: (date) => `Zmieniliśmy sposób liczenia i ${date} policzyliśmy od nowa to, co było już zapisane. Niczego nie mierzyliśmy ponownie.`,
   partial: "Pomiar w punkcie zero jest niepełny.",
   facts: {
