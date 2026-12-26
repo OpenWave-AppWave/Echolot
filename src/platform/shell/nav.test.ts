@@ -53,7 +53,8 @@ describe("the menu of a site", () => {
     ["/tasks/two", "Tasks"],
     ["/ai", "What AI says"],
     ["/ai/answers", "What AI says"],
-    ["/ai/names", "What AI says"],
+    ["/ai/said", "What AI says"],
+    ["/ai/cited", "What AI says"],
     ["/google", "Google"],
     ["/facts", "Facts"],
     ["/connect", "Connections"],
@@ -87,7 +88,7 @@ describe("the menu of a site", () => {
 });
 
 describe("the count of an item", () => {
-  const counts = { tasks: 5, traffic: 2, facts: 0, connections: 3 };
+  const counts = { tasks: 5, ai: 47, traffic: 2, facts: 0, connections: 3 };
   const say = (locale: "en" | "pl") => createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en), namespace: "nav" });
 
   it("says what waits, and nothing when nothing does", () => {
@@ -97,6 +98,8 @@ describe("the count of an item", () => {
     expect(countOf("traffic", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 badane podstrony poza indeksem Google" });
     expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks to do" });
     expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań do zrobienia" });
+    expect(countOf("ai", counts, say("en"))).toEqual({ count: 47, countLabel: "47 wrong statements to judge" });
+    expect(countOf("ai", counts, say("pl"))).toEqual({ count: 47, countLabel: "47 błędnych informacji do oceny" });
     expect(countOf("facts", counts, say("en"))).toEqual({});
     expect(countOf(undefined, counts, say("en"))).toEqual({});
     expect(countOf("facts", undefined, say("en"))).toEqual({});
@@ -107,8 +110,8 @@ describe("the count of an item", () => {
     expect(countOf("facts", { ...counts, facts: undefined }, say("pl"))).toEqual({ countLabel: "nie wiadomo, ile czeka" });
   });
 
-  it("only pages out of the index need attention", () => {
-    expect(menu("en").flatMap(({ items }) => items).filter(({ countTone }) => countTone).map(({ counted }) => counted)).toEqual(["traffic"]);
+  it("only wrong statements and pages out of the index need attention", () => {
+    expect(menu("en").flatMap(({ items }) => items).filter(({ countTone }) => countTone).map(({ counted }) => counted)).toEqual(["ai", "traffic"]);
   });
 });
 

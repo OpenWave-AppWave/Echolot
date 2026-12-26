@@ -604,6 +604,7 @@
     "changeSite": "Switch site: {name}",
     "counts": {
       "tasks": "{count, plural, one {# task} other {# tasks}} to do",
+      "ai": "{count, plural, one {# wrong statement} other {# wrong statements}} to judge",
       "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
       "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
       "connections": "{count} of {all} to connect"
@@ -2049,6 +2050,11 @@
     "noMemory": "Perplexity always searches the web, so it has no answer from memory."
   },
   "analysis": {
+    "views": {
+      "recommended": "Whom they recommend",
+      "said": "What they say about the firm",
+      "cited": "Whom they cite"
+    },
     "emptyTitle": "There is nothing to read yet",
     "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
     "noAnswers": "No usable answer has arrived yet.",
@@ -2159,7 +2165,6 @@
     "claims": "Facts to check",
     "claimsHelp": "What the assistants say about the firm next to the register of facts. The app proposes a verdict and you confirm or change it. The most urgent come first.",
     "noClaims": "No answer that was read states a fact about your firm.",
-    "claimsMore": "Others: {count}. They will appear as you decide the ones above.",
     "saidIn": "Answers: {count} ({platforms})",
     "vacant": "Free places",
     "vacantHelp": "Buying questions in which at least one answer recommends nobody. Those with the most room come first.",
@@ -2201,10 +2206,6 @@
       "empty": "The database has nothing on this.",
       "not_supported": "The database does not cover this country or language."
     },
-    "names": "Is it really your firm?",
-    "namesHelp": "See which words in the answers were taken for your name, and list the firms it must not be confused with.",
-    "toNames": "Check the names",
-    "back": "Back to the results",
     "found": "The name in the answers",
     "foundHelp": "First the answers in which it is unclear who is meant. Your decision changes the figures at once.",
     "foundEmpty": "No answer holds the firm’s name",
@@ -3556,7 +3557,7 @@
         "title": "Set the firm apart from others of the same name",
         "why": "Other firms use this name, and an assistant may take one for another.",
         "what": "Write the full name next to the city and the service wherever the firm appears.",
-        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the page What AI says."
+        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the page What AI says, under What they say about the firm."
       },
       "profiles": {
         "title": "Show which profiles belong to the firm",

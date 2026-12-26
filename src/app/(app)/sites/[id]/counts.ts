@@ -1,3 +1,4 @@
+import { openWrong } from "@/features/answers";
 import { openTasks } from "@/features/score-report";
 import { connectionsLeft, openDisagreements } from "@/features/sites";
 import { withoutQueryValues } from "@/platform/db/client";
@@ -22,6 +23,6 @@ const tasksNow = async (id: string) => {
 
 /** What waits under the items of the menu. */
 export async function siteCounts(id: string): Promise<Counts> {
-  const [tasks, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
-  return { tasks, traffic, facts, connections };
+  const [tasks, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("ai", openWrong(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
+  return { tasks, ai, traffic, facts, connections };
 }

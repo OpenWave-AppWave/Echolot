@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/sites/:id/answers", destination: "/sites/:id/ai/answers", permanent: false },
       { source: "/sites/:id/settings/facts", destination: "/sites/:id/facts", permanent: false },
+      { source: "/sites/:id/ai/names", destination: "/sites/:id/ai/said", permanent: false },
+      { source: "/sites/:id/ai", has: [{ type: "query", key: "figure", value: "domain_answers" }], destination: "/sites/:id/ai/cited", permanent: false },
     ];
   },
   async headers() {

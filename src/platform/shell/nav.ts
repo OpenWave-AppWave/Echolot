@@ -7,7 +7,7 @@ export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHori
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
 /** How much waits under an item. Undefined: nobody knows, which is not zero. */
-export type Counts = { tasks: number | undefined; traffic: number | undefined; facts: number | undefined; connections: number | undefined };
+export type Counts = { tasks: number | undefined; ai: number | undefined; traffic: number | undefined; facts: number | undefined; connections: number | undefined };
 export type MenuItem = Pick<NavItem, "href" | "label" | "exact" | "also" | "countTone"> & { icon: keyof typeof NAV_ICONS; counted?: keyof Counts };
 export type Menu = {
   nav: { label?: string; items: MenuItem[] }[];
@@ -49,7 +49,7 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
     {
       label: t("nav.groups.evidence"),
       items: [
-        ...only(isMeasured, { href: `${root}/ai`, label: t("site.tabs.ai"), icon: "ai" }),
+        ...only(isMeasured, { href: `${root}/ai`, label: t("site.tabs.ai"), icon: "ai", counted: "ai", countTone: "attention" }),
         ...only(isConfirmed, { href: `${root}/google`, label: t("site.tabs.google"), icon: "google" }),
         // Until then the questions and the connections are steps of setting up.
         ...only(isSetUp, { href: `${root}/questions`, label: t("site.tabs.questions"), icon: "questions" }),

@@ -98,7 +98,7 @@ it("[M.2] [M.3] a figure opens its meaning, unit, what it is counted from, its d
   const { id } = await measured();
   const score = await words(await SiteResult({ id, search: { figure: "site_score" } }));
   for (const said of [en.metrics.site_score.what, "Value 83 of 100", "Unit points", "Counted from five stages", "Measured", en.score.comparedLater, "8.3 of 25", "20 of 20"]) expect(score, said).toContain(said);
-  const cited = await words(await Analysis({ id, search: { figure: "own_cited" }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
+  const cited = await words(await Analysis({ id, view: "recommended", search: { figure: "own_cited" }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
   const dialog = cited.slice(cited.indexOf(" | "));
   for (const said of [en.metrics.own_cited.what, "1 of 3", "Unit a share: how many of how many", "answers: 3", en.analysis.noReference]) expect(dialog, said).toContain(said);
   expect(dialog.match(/P01 Kto naprawi ekspres\?/g)).toHaveLength(3);
@@ -106,11 +106,11 @@ it("[M.2] [M.3] a figure opens its meaning, unit, what it is counted from, its d
 
 it("[O.4] a first place from three answers is no headline: the raw counts stand with the reason", async () => {
   const { id } = await measured();
-  const text = await words(await Analysis({ id, search: {}, nextStep: null, corrected: async () => ({ ok: true }) as never }));
+  const text = await words(await Analysis({ id, view: "recommended", search: {}, nextStep: null, corrected: async () => ({ ok: true }) as never }));
   expect(text).toContain("Too few answers to give a place. It takes 30 answers, 3 that cite the website and 2 assistants. So far first in 3 of 3 answers. Answers that cite the website: 1. Assistants: 1.");
 });
 
-const analysis = async (id: string, figure?: string) => words(await Analysis({ id, search: { figure }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
+const analysis = async (id: string, figure?: string) => words(await Analysis({ id, view: figure === "domain_answers" ? "cited" : "recommended", search: { figure }, nextStep: null, corrected: async () => ({ ok: true }) as never }));
 const opened = (text: string) => text.slice(text.indexOf(" | "));
 
 it("[D.6] a page that was not measured yet, could not be read, and is not studied are three things", async () => {
