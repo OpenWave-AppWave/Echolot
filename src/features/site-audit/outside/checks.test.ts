@@ -14,7 +14,7 @@ const at = new Date("2026-12-24T10:00:00Z");
 const part = <T,>(facts: T, more: object = {}): NonNullable<Part<T>> => ({ facts, isEmpty: false, problem: null, rawId: "raw", at, ...more });
 const refused = (problem: string): NonNullable<Part<never>> => ({ facts: null, isEmpty: false, problem, rawId: null, at });
 const hit = (rank: number, url: string, title: string | null = null, text: string | null = null): Result => ({ rank, url, host: new URL(url).host.replace(/^www\./, ""), title, text });
-const results = (organic: Result[] | null, more: Partial<Results> = {}): Results => ({ total: 10, organic, overview: false, sources: [], maps: [], panel: [], questions: [], ...more });
+const results = (organic: Result[] | null, more: Partial<Results> = {}): Results => ({ total: organic?.length ?? null, organic, overview: false, sources: [], maps: [], panel: [], questions: [], ...more });
 /** Ten results of other firms' offers. */
 const offers = (without: number[] = []) => Array.from({ length: 10 }, (_, i) => i + 1).filter((rank) => !without.includes(rank)).map((rank) => hit(rank, `https://firma${rank}.example/oferta`));
 const listing = (more: Partial<Listing> = {}): Listing => ({ id: "1", title: "Wzór", host: "wzor.example", phone: "+48 123 456 789", street: "Długa 5", city: "Kraków", category: "Serwis", categoryId: "serwis", more: [], at: [50, 20], rating: 4.8, reviews: 60, hasDescription: true, hasHours: true, isClaimed: true, ...more });
@@ -33,7 +33,7 @@ const good = (more: Partial<Outside> = {}): Outside => ({
   us: { own: [{ host: "wzor.example", basePath: "" }], names: ["Wzór"], phones: ["123456789"], addresses: ["ul. Długa 5, Kraków"], city: "Kraków", brand: "Wzór", country: "PL", language: "pl", rivals: [], site: {} as Outside["us"]["site"] },
   businessType: "local_service",
   phrases: phrases(times(8, own(3))),
-  brand: part(results([hit(1, "https://wzor.example/", "Wzór")])), brandService: part(results([hit(1, "https://wzor.example/", "Wzór")])), site: part(results([hit(1, "https://wzor.example/", "Wzór")], { total: 7 })), bing: part({ organic: [] }), inBing: null,
+  brand: part(results([hit(1, "https://wzor.example/", "Wzór")], { maps: [{ title: "Inna firma", host: "inny.example", cid: "1" }] })), brandService: part(results([hit(1, "https://wzor.example/", "Wzór")])), site: part(results([hit(1, "https://wzor.example/", "Wzór")], { total: 7 })), bing: part({ organic: [] }), inBing: null,
   titles: part({ said: [said("current")], named: 1 }), cited: cited(), visits: [], pages: [site()],
   own: listings(listing()), named: listings(listing()), category: around([10, 20, 30, 40, 50]),
   rank: part({}), ranked: part({ phrases: [] }), strongest: null, traffic: null, gaps: [], summary: null, clean: null, gained: null, lost: null, anchors: null, ranks: null, spam: null, places: null, mentions: null, trend: null, films: [], firms: [], types: new Map(), strangers: new Set(), ...more,
@@ -73,7 +73,7 @@ describe("[W4c] [W4.G] stage 1", () => {
   });
   it("is a gap only when all three questions were answered and none shows the website", () => {
     const none = part(results([hit(1, "https://inny.example/")]));
-    const nowhere = { site: part(results([])), brand: none, brandService: none, phrases: phrases(times(8, results(offers()))) };
+    const nowhere = { site: part(results([])), brand: none, brandService: part(none.facts!, { rawId: "raw-2" }), phrases: phrases(times(8, results(offers()))) };
     expect(first(good(nowhere))).toEqual({ verdict: "gap", first: "google_missing" });
     expect(first(good({ ...nowhere, brand: null }))).toEqual({ verdict: null, first: null });
     expect(first(good({ ...nowhere, brand: part(results(null)) }))).toEqual({ verdict: null, first: null });
@@ -106,8 +106,79 @@ describe("[W4c] [W4.G] stage 1", () => {
   });
 });
 
+describe("[U.1] Google holds nothing of a website only when two searches with its name were read whole", () => {
+  const other = [hit(1, "https://inny.example/")];
+  /** A website Google does not know: its address is answered with nothing, its name with other firms. */
+  const unknown = (more: Partial<Outside> = {}) => good({ site: part(results([]), { asked: "site:wzor.example" }), brand: part(results(other), { asked: "Wzór" }), brandService: part(results(other), { rawId: "raw-2", asked: "Wzór Serwis" }), phrases: phrases(times(8, results(offers()))), ...more });
+  const missing = (m: Outside) => index(m).google_missing;
+  const empty = part(results([], { total: null }), { isEmpty: true });
+
+  it("says so for a website nobody shows, with what was searched", () => {
+    expect(missing(unknown())).toMatchObject({ state: "wrong", details: { tried: ["site:wzor.example", "Wzór", "Wzór Serwis"] } });
+    expect(missing(unknown()).details).not.toHaveProperty("misread");
+    expect(first(unknown())).toEqual({ verdict: "gap", first: "google_missing" });
+  });
+  it.each<[string, Partial<Outside>]>([
+    ["every answer came empty", { brand: empty, brandService: { ...empty, rawId: "raw-2" } }],
+    ["an answer had no ordinary results", { brand: part(results(null)) }],
+    ["an answer broke off", { brand: part(results(offers()), { isPartial: true }) }],
+    ["an answer ends far short of what Google holds", { brandService: part(results(other, { total: 900 }), { rawId: "raw-2" }) }],
+    ["the address search broke off", { site: part(results([]), { isPartial: true }) }],
+    ["a page of a subdomain is shown", { phrases: phrases([results([hit(14, "https://sklep.wzor.example/")])]) }],
+  ])("is not known, and was misread, when %s", (_, more) => {
+    expect(missing(unknown(more))).toMatchObject({ state: _ === "a page of a subdomain is shown" ? "good" : "unknown" });
+    if (missing(unknown(more)).state === "unknown") expect(missing(unknown(more)).details).toHaveProperty("misread");
+  });
+  it.each([["www", "https://www.wzor.example/"], ["a language folder", "https://wzor.example/en/oferta"], ["a tracking parameter", "https://wzor.example/?utm_source=x"]])("is there when a result is under %s", (_, url) => {
+    expect(missing(unknown({ brand: part(results([hit(9, url)])) })).state).toBe("good");
+  });
+  it("is not known when the website shows outside the typed path, or another firm has the name and the address is empty", () => {
+    const under = unknown({ brand: part(results([hit(1, "https://wzor.example/inny-dzial")])) });
+    expect(missing({ ...under, us: { ...under.us, own: [{ host: "wzor.example", basePath: "/pl" }] } })).toMatchObject({ state: "unknown", details: { misread: 1 } });
+    expect(missing(unknown({ strangers: new Set(["wzor-meble.example"]) })).state).toBe("unknown");
+  });
+  it("needs two different questions: one answer asked twice denies nothing, and is no misreading", () => {
+    const once = missing(unknown({ brandService: part(results(other)) }));
+    expect(once.state).toBe("unknown");
+    expect(once.details).not.toHaveProperty("misread");
+  });
+  it("a phrase without the name never denies, and a short one that does not show us was not read", () => {
+    expect(missing(unknown({ brand: null })).state).toBe("unknown");
+    const [short, shows] = placesOn(good({ phrases: phrases([results([hit(1, "https://inny.example/")], { total: 500 }), results([hit(2, "https://wzor.example/")], { total: 500 })]) }));
+    expect([short.got, shows.rank]).toEqual([null, 2]);
+    expect(candidateChecks(good({ phrases: phrases([results([hit(1, "https://inny.example/")], { total: 500 })]) })).find(({ code }) => code === "phrases_low")!.details).toHaveProperty("misread");
+  });
+  it("another firm with the name, a listing and a database are denied only by what was read", () => {
+    const short = { brand: part(results([hit(1, "https://inny.example/")], { total: 500 })) };
+    expect(candidate(good(short)).name_collision.state).toBe("unknown");
+    // No map and no panel anywhere may be a block that was not read.
+    expect(candidate(good({ own: listings(), named: listings(), brand: part(results([hit(1, "https://wzor.example/", "Wzór")])) })).listing_missing.state).toBe("maybe");
+    expect(nowhereOf(good(), candidateChecks(good())).find((one) => one.code === "labs_visibility")).toMatchObject({ holds: true });
+    const bare = good({ ranked: part({ phrases: [] }, { isEmpty: true }) });
+    expect(nowhereOf(bare, candidateChecks(bare)).find((one) => one.code === "labs_visibility")).toMatchObject({ holds: null });
+  });
+});
+
+describe("[U.2] what else is stored about the website", () => {
+  const at = new Date("2026-12-10T10:00:00Z"), seen = (...all: NonNullable<Outside["seen"]>["all"]) => ({ host: "wzor.example", from: at, until: at, all });
+  it("indexing is not denied next to impressions in Search Console, and the listing of the run stays", () => {
+    const m = good({ site: part(results([]), { asked: "site:wzor.example" }), brand: part(results([hit(1, "https://inny.example/")])), brandService: part(results([hit(1, "https://inny.example/")]), { rawId: "raw-2" }), phrases: phrases(times(8, results(offers()))) });
+    const shown = { ...m, seen: seen({ store: "search_console", at, url: "https://wzor.example/o-nas" }) };
+    expect(index(m).google_missing.state).toBe("wrong");
+    expect(index(shown).google_missing).toMatchObject({ state: "unknown", details: { contradicted: [`search_console|${at.toISOString()}|https://wzor.example/o-nas`] } }); expect(first(shown).first).not.toBe("google_missing");
+  });
+  it("a phrase counts as taken when the daily reading of those days shows the website", () => {
+    const low = good({ phrases: phrases([...times(3, own(2)), ...times(5, results(offers()))]) });
+    expect(candidate(low).phrases_low.state).toBe("wrong");
+    const daily = candidate(low).phrases_low.details.phrases as string[];
+    const shown = candidate({ ...low, seen: seen({ store: "positions", at, phrase: daily[0], rank: 2, url: "https://wzor.example/" }) }).phrases_low;
+    expect(shown).toMatchObject({ state: "good", details: { contradicted: [`positions|${at.toISOString()}|${daily[0]} — https://wzor.example/`] } });
+    expect(shown.details.phrases).not.toContain(daily[0]);
+  });
+});
+
 describe("[W4.G] the verdict of stage 2 by the kind of firm", () => {
-  const nowhere = { phrases: phrases(times(8, results(offers()))), ranked: part({ phrases: [] }), brand: part(results([hit(1, "https://inny.example/")])), brandService: part(results([])), own: listings(), named: listings() };
+  const nowhere = { phrases: phrases(times(8, results(offers()))), ranked: part({ phrases: [] }), brand: part(results([hit(1, "https://inny.example/")], { maps: [{ title: "Inna firma", host: "inny.example", cid: "1" }] })), brandService: part(results([])), own: listings(), named: listings() };
   const seen = { ...nowhere, own: listings(listing()), named: listings(listing()) };
   const linked = [site({ profiles: ["https://linkedin.com/in/wzor"] })];
   const profile = part(results([hit(1, "https://wzor.example/", "Wzór"), hit(2, "https://linkedin.com/in/wzor", "Wzór")]));
@@ -171,8 +242,7 @@ describe("[W4b] [F2.2] places and kinds of pages", () => {
   });
   it("a block that was not read is not said to be empty", () => {
     const [unread, unknownMap] = placesOn(good({ phrases: phrases([results(null), results(offers(), { maps: null })]) }));
-    expect(unread).toMatchObject({ got: null, rank: null });
-    expect(unknownMap).toMatchObject({ onMap: null, rank: null, isHit: false });
+    expect([unread, unknownMap]).toMatchObject([{ got: null, rank: null }, { onMap: null, rank: null, isHit: false }]);
   });
   const lists = results([...Array.from({ length: 4 }, (_, i) => hit(i + 1, `https://lista${i}.example/ranking-serwisow`)), ...Array.from({ length: 4 }, (_, i) => hit(i + 5, `https://katalog${i}.example/`)), hit(9, "https://firma.example/oferta"), hit(10, "https://firma2.example/oferta")]);
   const types = new Map<string, HostType>(Array.from({ length: 4 }, (_, i) => [`katalog${i}.example`, { type: "directory", typedBy: "model" }]));
@@ -180,17 +250,15 @@ describe("[W4b] [F2.2] places and kinds of pages", () => {
     const m = good({ phrases: phrases(times(8, lists)), types });
     expect(mainKind(m, lists)).toEqual({ kind: "list", known: 10 });
     expect(candidate(m).page_type_mismatch).toMatchObject({ state: "wrong", details: { judged: 8, kinds: ["list"] } });
-    // With a post there is a page that could stand there, and a page nobody could name may be one.
-    expect(candidate(good({ phrases: phrases(times(8, lists)), types, cited: cited({ kinds: { offer: 2, post: 1 } }) })).page_type_mismatch.state).toBe("good");
+    expect(candidate(good({ phrases: phrases(times(8, lists)), types, cited: cited({ kinds: { offer: 2, post: 1 } }) })).page_type_mismatch.state).toBe("good"); // With a post there is a page that could stand there, and a page nobody could name may be one.
     expect(candidate(good({ phrases: phrases(times(8, lists)), types, cited: cited({ kinds: { other: 1 } }) })).page_type_mismatch.state).toBe("maybe");
     expect(candidate(good({ phrases: phrases(times(8, lists)), types, cited: cited({ partly: true }) })).page_type_mismatch.state).toBe("maybe");
   });
   it("a phrase where the firm already stands is not judged, and four are needed", () => {
     const there = results([hit(1, "https://wzor.example/"), ...lists.organic!.slice(1)]);
     expect(candidate(good({ phrases: phrases([...times(5, there), ...times(3, lists)]), types })).page_type_mismatch).toMatchObject({ state: "unknown", details: { judged: 3 } });
-    // Without the kinds of the hosts nobody knows what the ten are made of.
-    expect(candidate(good({ phrases: phrases(times(8, lists)) })).page_type_mismatch.state).toBe("good");
-    expect(candidate(good({ phrases: phrases(times(8, results(lists.organic!.slice(4, 8)))) })).page_type_mismatch.state).toBe("unknown");
+    const daily = { host: "wzor.example", from: new Date(), until: null, all: [{ store: "positions" as const, at: new Date(), phrase: "fraza 1", rank: 3, url: "https://wzor.example/" }] }; // [U.2] One that a daily reading of those days shows in the first ten is not judged, and the check says why.
+    expect(candidate(good({ phrases: phrases([...times(4, lists), ...times(4, there)]), types, seen: daily })).page_type_mismatch).toMatchObject({ state: "unknown", details: { judged: 3, misread: 1, contradicted: [expect.stringContaining("fraza 1")] } });
   });
 });
 
@@ -315,7 +383,9 @@ it("[W8a] counts the phrases in the first ten and those that may still be there"
 it("[W8a] says of each place whether the firm is missing there, or that nobody read it", () => {
   const holds = (more: Partial<Outside>) => { const m = good(more); return Object.fromEntries(nowhereOf(m, candidateChecks(m)).map((one) => [one.code, one.holds])); };
   expect(holds({})).toEqual({ phrases_low: false, labs_visibility: true, listing_missing: false });
-  const nowhere = { phrases: phrases(times(8, results(offers()))), brand: part(results([])), own: listings(), named: listings() };
+  const nowhere = { phrases: phrases(times(8, results(offers()))), brand: part(results([hit(1, "https://inny.example/")], { maps: [{ title: "Inna firma", host: "inny.example", cid: "1" }] })), own: listings(), named: listings() };
+  // An empty answer to the name says nothing about a listing.
+  expect(holds({ ...nowhere, brand: part(results([])) })).toEqual({ phrases_low: true, labs_visibility: true, listing_missing: null });
   expect(holds(nowhere)).toEqual({ phrases_low: true, labs_visibility: true, listing_missing: true });
   expect(holds({ ...nowhere, ranked: null, own: null, phrases: phrases([...times(8, results(offers())), null]) })).toEqual({ phrases_low: null, labs_visibility: null, listing_missing: null });
   expect(holds({ ...nowhere, businessType: "personal_brand", brand: null })).toEqual({ phrases_low: true, labs_visibility: true, name_collision: null });

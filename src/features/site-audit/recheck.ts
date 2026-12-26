@@ -67,6 +67,8 @@ export async function recheck(siteId: string, look: Look): Promise<Recheck | nul
   ]);
   const found = about && last && (await materialOf(siteId, last.id));
   if (!found?.material.routes.length) return null;
+  // A look made now is overruled by nothing that was stored before it.
+  found.material.seen = null;
   const signal = AbortSignal.timeout(READING_MS);
   const base: Base = { siteId, runId: last.id, about, material: found.material, signal };
   const url = look.kind === "page" ? URL.parse(look.address, about.displayUrl)?.href : homeOf(found.material).url;
@@ -111,7 +113,7 @@ async function pageAgain({ siteId, runId, about, material, signal }: Base, addre
   const isIn = old ? material.routes.map((one) => (one === old ? route : one)) : [...material.routes, route];
   const pairs: [Check<string>[], Check<string>[]][] = [[checksOf({ ...material, routes: isIn }), checksOf({ ...material, routes: [route] })]];
   if (outside) {
-    const { outside: m } = outside;
+    const m = { ...outside.outside, seen: null };
     const again = { url: at.url, status: got.status, moved: got.hops.length > 0, isStudied: !!old, rawId: null };
     const judged = (cited: typeof m.cited) => indexChecks({ ...m, cited, visits: [...m.visits.filter((one) => !isIt(one.url)), again] }).filter(({ code }) => code === "cited_gone");
     pairs.push([judged(m.cited), judged(m.cited?.facts ? { ...m.cited, facts: { ...m.cited.facts, isCapped: false, named: m.cited.facts.named.filter((one) => isIt(one.url)) } } : m.cited)]);
@@ -119,7 +121,7 @@ async function pageAgain({ siteId, runId, about, material, signal }: Base, addre
 
   let [offers, statements]: [Recheck["offers"], Recheck["statements"]] = [[], []];
   if (content) {
-    const m = content.content;
+    const m = { ...content.content, seen: null };
     const html = isPage ? reading.answer!.text : null;
     const read = html === null ? null : readingOf(html, await aboutUs(siteId), { description: facts.page!.description, h1: facts.page!.counts.h1 });
     const before = m.pages.find((one) => isIt(one.url));
@@ -174,7 +176,7 @@ async function filesAgain({ siteId, runId, about, material, signal }: Base, kind
   const unlisted = cited?.facts?.unlisted.filter((url) => !listed.has(pageOf(url)) && !listed.has(pageOf(canonicalOf(url) ?? "")));
   const checks = [
     ...checksOf({ ...read, sitemap: { got, ...sitemapFacts(found, routes, about.host) } }),
-    ...(cited?.facts ? indexChecks({ ...outside!, cited: { ...cited, facts: { ...cited.facts, total: found.addresses.length, partly: found.partly || !found.addresses.length, unlisted: unlisted! } } }) : []),
+    ...(cited?.facts ? indexChecks({ ...outside!, seen: null, cited: { ...cited, facts: { ...cited.facts, total: found.addresses.length, partly: found.partly || !found.addresses.length, unlisted: unlisted! } } }) : []),
   ];
   return { main: got, readings: [robots, ...files], proof: main, checks: checks.filter(({ code }) => SITEMAP_CODES.includes(code)) };
 }

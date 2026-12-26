@@ -3,6 +3,7 @@ import { siteAddress } from "@/lib/site-address";
 import type { AuditCode } from "./codes";
 import type { Directives, PageFacts } from "./page-facts";
 import { compareRendering, isConsent, type Outcome, type Rendered } from "./rendering";
+import { type Seen, unlessSeen } from "./contradiction";
 
 /** How a bot reads robots.txt. `visit`: it comes when a person asks, and may pass the file over. */
 export const BOTS = [
@@ -33,6 +34,8 @@ export type Material = {
   files: { path: string; got: Got }[];
   markdown: { address: string; got: Got }[];
   copies: { hosts: string[]; rawId: string | null } | null;
+  /** What else is stored about the website: nothing is said to be broken against it. */
+  seen?: Seen | null;
 };
 
 /** `wrong`: a finding. `maybe`: it fits what was seen, and `confirmedBy` says what would settle it. `access`: only somebody inside can tell. */
@@ -251,7 +254,7 @@ export function checksOf(m: Material): Check[] {
   const there = ({ status, headers }: Got) => status === 200 && !/text\/html/i.test(headers["content-type"] ?? "");
   say("llms", answered.length ? "note" : "unknown", "cheap", { details: answered.length ? { files: answered.filter(({ got }) => there(got)).map(({ path }) => path) } : {} });
   say("markdown", m.markdown.some(({ got }) => got.status !== null) ? "note" : "unknown", "cheap", { routes: [...new Set(m.markdown.filter(({ got }) => there(got)).map(({ address }) => address))] });
-  return found.map((check) => ({ ...check, rawId: check.rawId ?? null }));
+  return found.map((check) => unlessSeen({ ...check, rawId: check.rawId ?? null }, m.seen));
 }
 
 /** An address only its developer can open, or a preview of the hosting provider. */
@@ -309,7 +312,7 @@ export function verdictOf(m: Material, checks: Check[]): { verdict: StageVerdict
     ["page_status", onHome("page_status")],
     ["robots_unreadable", is("robots_unreadable") && checks.find((one) => one.code === "robots_unreadable")!.strength === "strong"],
     ["robots_blocks_bot", search.every((bot) => closed.has(bot)) && banned.length > 0], ["bot_refused", search.every((bot) => closed.has(bot))],
-    ["noindex", isOutOfSearch], ["page_empty", onHome("page_empty")], ["same_everywhere", is("same_everywhere")],
+    ["noindex", isOutOfSearch && onHome("noindex")], ["page_empty", onHome("page_empty")], ["same_everywhere", is("same_everywhere")],
   ];
   const gap = gaps.find(([, holds]) => holds);
   if (gap) return { verdict: "gap", first: gap[0] };

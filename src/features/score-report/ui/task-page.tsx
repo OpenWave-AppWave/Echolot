@@ -17,7 +17,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
 import type { Checked } from "../check";
 import { canLook, checkOf } from "../matters";
-import { placeOf } from "../proposals";
+import { type Cause, placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
 import { foundName, guideOf, markdownOf, titleOf, type Words } from "./guide-text";
 import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
@@ -48,6 +48,8 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
     return page.startsWith("/") ? <Link href={`/sites/${siteId}/tasks/${taskId}?${new URLSearchParams({ page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link> : null;
   };
   const isOpen = !task.goneAt && (task.state === "open" || task.state === "accepted");
+  // There is nothing to do about a task that rested on a wrong reading, so it gives no instructions.
+  const isWithdrawn = !!withdrawalOf(now);
   const act = { siteId, taskId, seen: decisions[0]?.id ?? null };
   const looks = task.reasons.some(canLook);
   const checked = decisions.find(({ kind }) => kind === "checked");
@@ -66,26 +68,26 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
           </ul>
         </div>
         <div id={TASK_STATE_ID} tabIndex={-1} className="grid justify-items-start gap-2 text-sm" data-testid="task-state">
-          <Badge variant={STATE[task.state]}>{t(`tasks.state.${task.state}`)}</Badge>
+          <Badge variant={isWithdrawn ? "neutral" : STATE[task.state]}>{isWithdrawn ? t("tasks.kind.withdrawn") : t(`tasks.state.${task.state}`)}</Badge>
           <StateText now={now} userId={user.id} words={words} />
         </div>
         <div className="flex flex-wrap gap-2">
           {isOpen && task.state === "open" && <DecideButton {...act} what="accepted" />}
-          <CopyTask text={markdownOf(guide, site.host + site.basePath, t)} />
+          {!isWithdrawn && <CopyTask text={markdownOf(guide, site.host + site.basePath, t)} />}
           {isOpen && <DismissTask {...act} />}
           {!isOpen && !task.goneAt && <DecideButton {...act} what="reopened" />}
         </div>
         {!isOpen && nextStep}
       </header>
 
-      <Panel variant="plain" title={t("tasks.why")}>
+      <Panel variant="plain" title={t(isWithdrawn ? "tasks.whyThen" : "tasks.why")}>
         <div className="grid min-w-0 gap-6 text-sm">
-          <p className="max-w-2xl">{guide.why}</p>
+          {!isWithdrawn && <p className="max-w-2xl">{guide.why}</p>}
           <ul aria-label={t("tasks.reasons")} className="grid min-w-0 gap-6">
             {guide.reasons.map((one) => (
               <li key={one.key} className="grid min-w-0 gap-3 border-t border-border pt-4 [overflow-wrap:anywhere]">
                 <div className="grid gap-1">
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{one.name}</span><Badge variant={one.isGuess ? "warning" : "neutral"}>{one.evidence}</Badge></p>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{one.name}</span>{!isWithdrawn && <Badge variant={one.isGuess ? "warning" : "neutral"}>{one.evidence}</Badge>}</p>
                   {one.what && <p className="max-w-2xl text-text-secondary">{one.what}</p>}
                 </div>
                 {(one.details.length > 0 || one.pages.length > 0) && <Facts items={[...one.details, ...(one.pages.length ? [{ key: "pages", label: t("audit.pagesTitle"), value: one.pages }] : [])].map((each) => ({ ...factOf(each), ...(each.key === "pages" && { value: <ul className="grid gap-1">{one.pages.map((address) => <li key={address}>{pageName(address) ?? address}</li>)}</ul> }) }))} />}
@@ -96,6 +98,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
         </div>
       </Panel>
 
+      {!isWithdrawn && <>
       <Panel variant="plain" title={t("tasks.what")}>
         <div className="grid min-w-0 gap-5 text-sm">
           {guide.guess && <p className="max-w-2xl">{guide.guess}</p>}
@@ -141,6 +144,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
           <p className="max-w-2xl text-xs text-muted-foreground">{t("tasks.checkLater")}</p>
         </div>
       </Panel>
+      </>}
 
       {decisions.length > 0 && (
         <Panel variant="plain" title={t("tasks.history")}>
@@ -152,7 +156,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
               time: format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: site.timeZone }),
               marker: kind === "done" ? "success" : "neutral",
               title: t("tasks.by", { what: t(`tasks.kind.${kind}`), who: who ?? t(by ? "tasks.someone" : "tasks.app") }),
-              comment: reason ?? undefined,
+              comment: (kind === "withdrawn" && reason ? t(`tasks.withdrawnWhy.${reason as Cause}`) : reason) ?? undefined,
             }))}
           />
         </Panel>
@@ -163,8 +167,13 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
 
 const factOf = ({ key, label, value, lang }: { key: string; label: string; value: string | string[]; lang?: string }) => ({ key, label, wide: Array.isArray(value), value: Array.isArray(value) ? <ul className="grid gap-1" lang={lang}>{value.map((one, i) => <li key={`${one} ${i}`}>{one}</li>)}</ul> : value });
 
+/** The decision that took the task out of the queue as it is now, when it was withdrawn: they have one moment. */
+const withdrawalOf = ({ task, decisions }: Pick<TaskNow, "task" | "decisions">) => decisions.find(({ kind, at }) => kind === "withdrawn" && at.getTime() === task.goneAt?.getTime());
+
 /** Why the task is in its state, when there is something to say. */
 function StateText({ now: { task, decisions }, userId, words: { t } }: { now: TaskNow; userId: string; words: Words }) {
+  const withdrawal = withdrawalOf({ task, decisions });
+  if (withdrawal) return <p className="max-w-2xl">{t("tasks.withdrawn")}{withdrawal.reason && ` ${t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}`}</p>;
   if (task.goneAt) return <p>{t("tasks.gone")}</p>;
   if (task.state === "dismissed") return <p className="max-w-2xl [overflow-wrap:anywhere]">{t("tasks.dismissedWhy", { reason: decisions.find(({ kind }) => kind === "dismissed")?.reason ?? "–" })}</p>;
   if (task.state !== "done") return null;

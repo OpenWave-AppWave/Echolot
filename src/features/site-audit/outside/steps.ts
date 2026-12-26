@@ -5,6 +5,7 @@ import { db } from "@/platform/db/client";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
+import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
 import { type About, keep, probes, split } from "./kept";
 import { type Listing, readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
@@ -65,11 +66,12 @@ const readGoogle = ({ buyingPhrases }: Joined): StepDefinition => ({
     }
     if (unit.startsWith("phrase ")) {
       const [, keyword] = split(unit);
-      const got = await askNow({ endpoint: "google_results", params: { keyword, ...place, device: "mobile", depth: 20, load_async_ai_overview: true, people_also_ask_click_depth: 2 }, rhythm: "monthly" }, asker);
+      const got = await askNow({ endpoint: "google_results", params: { keyword, ...place, device: "mobile", depth: ASKED.phrase, load_async_ai_overview: true, people_also_ask_click_depth: 2 }, rhythm: "monthly" }, asker);
       return keep(context, { kind: "phrase", address: keyword }, got, readResults(got));
     }
-    const keyword = unit === "site" ? `site:${us.site.host}${us.site.basePath}` : unit === "brand" ? us.brand : [us.brand, us.site.services[0]].filter(Boolean).join(" ");
-    const got = await askNow({ endpoint: "google_results", params: { keyword, ...place, device: "desktop", depth: unit === "site" ? 30 : 10, load_async_ai_overview: false }, rhythm: "monthly" }, asker);
+    // A second search that holds the name is never the first one again: a website is denied only by two questions.
+    const keyword = unit === "site" ? `site:${us.site.host}${us.site.basePath}` : unit === "brand" ? us.brand : `${us.brand} ${us.site.services[0] || us.city || nameOf(us.site.host)}`;
+    const got = await askNow({ endpoint: "google_results", params: { keyword, ...place, device: "desktop", depth: unit === "site" ? ASKED.site : ASKED.name, load_async_ai_overview: false }, rhythm: "monthly" }, asker);
     return keep(context, { kind: "google", address: unit }, got, readResults(got));
   },
 });

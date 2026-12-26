@@ -1,14 +1,16 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
-import { isOwn, pageOf } from "@/lib/own-address";
+import { isOwn, type Own, pageOf } from "@/lib/own-address";
+import { onePrice } from "@/lib/terms";
 import { isTodays, loose, numbersIn } from "@/lib/text";
-import type { PriceOwner, Verdict } from "@/platform/db/answer-kinds";
+import type { LocalBusiness, PriceOwner, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, statementDecision, user } from "@/platform/db/schema";
 
 import { detect, isNamed } from "./detect";
-import type { Judged } from "./figures";
-import { type Us, usOf } from "./material";
+import { type Judged, provenIn } from "./figures";
+import { type Rival, type Us, usOf } from "./material";
 import { outcomeOf } from "./outcome";
+import { isPortal } from "./sources";
 import { choose, type Chosen, lastMeasuring, ownReadings, readingsOf } from "./versions";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
@@ -27,7 +29,30 @@ export type StatementNow = {
   decided: { by: string; at: Date } | null;
 };
 export type AnswerNow = Judged & { id: string; question: string; text: string; sources: (typeof answerSource.$inferSelect)[]; statements: StatementNow[]; quote: string | null; problem: string | null; isUs: boolean | null; answeredAt: Date };
-export type Report = { us: Us; chosen: Chosen | null; /** The run read its answers itself. */ isOwn: boolean; answers: AnswerNow[] };
+export type Report = { us: Us; /** The competitors: those a member chose, and those the answers proved. Without any there is no share. */ rivals: Rival[]; chosen: Chosen | null; /** The run read its answers itself. */ isOwn: boolean; answers: AnswerNow[] };
+
+/** A price a reader called out of date that is the one of the register in another spelling: readings stored before the code compared them. */
+function isCurrent({ type, verdict, value, quote }: typeof answerStatement.$inferSelect, known: { value: string } | null) {
+  if (type !== "price" || verdict !== "stale" || !known) return false;
+  return onePrice(value, known.value, quote);
+}
+
+const ownOfRival = ({ host }: Rival): Own => (host ? [{ host, basePath: "" }] : []);
+/** Whether a recommended name is that of a chosen competitor. One seen only in Google is saved under its address. */
+const isRival = (rival: Rival, name: string) =>
+  isNamed(detect(name, { names: [rival.name], context: [], notUs: [] }, true)) || isOwn(name, ownOfRival(rival)) || (!!rival.host && loose(name) === loose(rival.host.split(".")[0]));
+
+/** The chosen competitors with those the answers prove, and every answer with all of them that it recommends. `cards`: of all these answers. */
+export function competing<One extends Judged>({ own, names, rivals }: Pick<Us, "own" | "names" | "rivals">, answers: One[], cards: LocalBusiness[]): { rivals: Rival[]; answers: One[] } {
+  // A card says by its address whose firm it is, whatever the title.
+  const isCardOf = (name: string, of: Own) => cards.some(({ title, url }) => url && loose(title) === loose(name) && isOwn(url, of));
+  const isKnown = (name: string) => isPortal(name) || isOwn(name, own) || isNamed(detect(name, names, true)) || isCardOf(name, own) || rivals.some((rival) => isRival(rival, name) || isCardOf(name, ownOfRival(rival)));
+  const proven = provenIn(answers, isKnown).map((one): Rival => ({ ...one, host: null }));
+  return {
+    rivals: [...rivals, ...proven],
+    answers: answers.map((one) => ({ ...one, rivals: [...one.rivals, ...proven.filter(({ id }) => one.outcome.list.some((name) => loose(name) === id)).map(({ id }) => id)] })),
+  };
+}
 
 /** Titles of the site's pages as one run read them. The website writes its name after some and an assistant cuts the long ones. */
 async function titlesIn(runIds: string[], displayUrl: string) {
@@ -44,7 +69,7 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
   const own = ownReadings(rows, runId);
   const { isOwn: isOwnReading } = own;
   const chosen = choose(isAlone ? own.rows : rows, answers.length);
-  if (!answers.length) return { us, chosen, isOwn: isOwnReading, answers: [] };
+  if (!answers.length) return { us, rivals: us.rivals, chosen, isOwn: isOwnReading, answers: [] };
   const ids = answers.map(({ id }) => id);
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
@@ -55,40 +80,37 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
     db.select().from(answerSource).where(inArray(answerSource.answerId, ids)).orderBy(asc(answerSource.position)),
     db.select().from(answerRuling).where(inArray(answerRuling.answerId, ids)),
     db.select({ decision: statementDecision, by: user.name }).from(statementDecision).innerJoin(user, eq(user.id, statementDecision.by)).where(inArray(statementDecision.answerId, ids)),
-    readings.length ? db.select({ statement: answerStatement, known: { subject: fact.subject, value: fact.value } }).from(answerStatement).leftJoin(fact, eq(fact.id, answerStatement.factId)).where(inArray(answerStatement.readingId, readings.map(({ id }) => id))).orderBy(asc(answerStatement.position)) : [],
+    // `value` first: Drizzle drops a joined object whose first column is null, and a price may have no subject.
+    readings.length ? db.select({ statement: answerStatement, known: { value: fact.value, subject: fact.subject } }).from(answerStatement).leftJoin(fact, eq(fact.id, answerStatement.factId)).where(inArray(answerStatement.readingId, readings.map(({ id }) => id))).orderBy(asc(answerStatement.position)) : [],
     titlesIn([runId, ...later.map(({ id }) => id)], home.displayUrl),
   ]);
   const asked = new Map(questions.map((one) => [one.id, one]));
   const [sourcesBy, statementsBy] = [Map.groupBy(sources, ({ answerId }) => answerId), Map.groupBy(statements, ({ statement }) => statement.readingId)];
   const decided = new Map(decisions.map(({ decision, by }) => [`${decision.answerId} ${decision.statement}`, { ...decision, by }]));
-  return {
-    us,
-    chosen,
-    isOwn: isOwnReading,
-    answers: answers.map((one): AnswerNow => {
-      const { text: words, position, basket } = asked.get(one.questionId)!;
-      const reading = chosen?.readings.get(one.id);
-      const of = sourcesBy.get(one.id) ?? [];
-      const said = (reading ? (statementsBy.get(reading.id) ?? []) : []).map(({ statement, known }): StatementNow => {
-        const key = statementKey(statement);
-        const word = decided.get(`${one.id} ${key}`);
-        const { type, quote, value } = statement;
-        const proposed = { priceOf: statement.priceOf, verdict: statement.verdict, unchecked: statement.unchecked };
-        return { key, type, quote, value, known, ...(word ? { priceOf: word.priceOf, verdict: word.verdict, unchecked: word.verdict ? null : "not_ours" } : proposed), decided: word ? { by: word.by, at: word.at } : null };
-      });
-      const isUs = rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null;
-      const outcome = outcomeOf({ text: one.text!, businesses: one.businesses, sources: of, basket, isUs, reading: reading?.treatment ? { refused: reading.refused, treatment: reading.treatment, recommended: reading.recommended, verdicts: said.map(({ verdict }) => verdict) } : null }, us);
-      // Under another firm's name these are another firm's facts.
-      const counted = outcome.standing === "ours" ? said : [];
-      return {
-        id: one.id, question: words, position, basket, questionId: one.questionId, platform: one.platform, repetition: one.repetition, basis: one.basis!, text: one.text!, answeredAt: one.answeredAt,
-        outcome, isUs, quote: reading?.quote ?? null, problem: reading?.problem ?? null, sources: of, statements: said,
-        rivals: us.rivals.filter(({ name, host }) => outcome.list.some((other) => isNamed(detect(other, { names: [name], context: [], notUs: [] }, true))) || (host && one.businesses.some(({ url }) => url && isOwn(url, [{ host, basePath: "" }])))).map(({ id }) => id),
-        verdicts: counted.map(({ verdict, decided: word }) => ({ verdict, decided: !!word })),
-        titles: of.filter(({ cited, title, url }) => cited && title && isOwn(url, us.own)).map(({ url, title }) => (titles.has(pageOf(url)) ? isTodays(title!, titles.get(pageOf(url))!) : null)),
-      };
-    }),
-  };
+  const judged = answers.map((one): AnswerNow => {
+    const { text: words, position, basket } = asked.get(one.questionId)!;
+    const reading = chosen?.readings.get(one.id);
+    const of = sourcesBy.get(one.id) ?? [];
+    const said = (reading ? (statementsBy.get(reading.id) ?? []) : []).map(({ statement, known }): StatementNow => {
+      const key = statementKey(statement);
+      const word = decided.get(`${one.id} ${key}`);
+      const { type, quote, value } = statement;
+      const proposed = { priceOf: statement.priceOf, verdict: isCurrent(statement, known) ? ("correct" as const) : statement.verdict, unchecked: statement.unchecked };
+      return { key, type, quote, value, known, ...(word ? { priceOf: word.priceOf, verdict: word.verdict, unchecked: word.verdict ? null : "not_ours" } : proposed), decided: word ? { by: word.by, at: word.at } : null };
+    });
+    const isUs = rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null;
+    const outcome = outcomeOf({ text: one.text!, businesses: one.businesses, sources: of, basket, isUs, reading: reading?.treatment ? { refused: reading.refused, treatment: reading.treatment, recommended: reading.recommended, verdicts: said.map(({ verdict }) => verdict) } : null }, us);
+    // Under another firm's name these are another firm's facts.
+    const counted = outcome.standing === "ours" ? said : [];
+    return {
+      id: one.id, question: words, position, basket, questionId: one.questionId, platform: one.platform, repetition: one.repetition, basis: one.basis!, text: one.text!, answeredAt: one.answeredAt,
+      outcome, isUs, quote: reading?.quote ?? null, problem: reading?.problem ?? null, sources: of, statements: said,
+      rivals: us.rivals.filter((rival) => outcome.list.some((name) => isRival(rival, name)) || one.businesses.some(({ url }) => url && isOwn(url, ownOfRival(rival)))).map(({ id }) => id),
+      verdicts: counted.map(({ verdict, decided: word }) => ({ verdict, decided: !!word })),
+      titles: of.filter(({ cited, title, url }) => cited && title && isOwn(url, us.own)).map(({ url, title }) => (titles.has(pageOf(url)) ? isTodays(title!, titles.get(pageOf(url))!) : null)),
+    };
+  });
+  return { us, chosen, isOwn: isOwnReading, ...competing(us, judged, answers.flatMap(({ businesses }) => businesses)) };
 }
 
 /** Everything that is known about one answer, in the version its run is reported in. */

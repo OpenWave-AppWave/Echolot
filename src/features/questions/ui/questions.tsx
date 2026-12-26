@@ -12,7 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "@/lib/metrics";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { BASKETS, code } from "@/platform/db/question-kinds";
+import { BASKETS, code, isSetAside, isWorking } from "@/platform/db/question-kinds";
 import { run, runStep } from "@/platform/db/schema";
 import { nextStep as stepOf } from "@/platform/runs/path";
 import { alreadyMeasured } from "@/platform/runs/start-run";
@@ -24,7 +24,7 @@ import { firmNow } from "../firm";
 import { type Offer, leads, offersOf } from "../offer";
 import { setsOf, type SetWithQuestions, topicsOf } from "../sets";
 import { phrasesOf } from "../topics";
-import { Bank, type BankTopic } from "./bank";
+import { Bank, type BankTopic, type OutTopic } from "./bank";
 import { Collect, CollectAgain, NewVersion } from "./buttons";
 import { Editor } from "./editor";
 import { SourceLine } from "./source-line";
@@ -33,7 +33,7 @@ const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
 /** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, search, nextStep, map, startAudit }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: BankTopic[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]> }) {
+export async function Questions({ id, search, nextStep, map, startAudit }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: (BankTopic & { aside: boolean })[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]> }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
@@ -49,7 +49,10 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
   const works = Boolean(last && (last.status === "queued" || last.status === "running" || last.status === "waiting"));
   // A step that waits needs a person: a tool is not connected or was stopped.
   const held = works && steps.some(({ status }) => status === "waiting");
-  const bank = topics.map((one): BankTopic => ({ id: one.id, question: one.question, subject: one.subject, service: one.service, source: one.source, sourceText: one.sourceText, demand: demandFor(one, phrases) }));
+  const all = topics.map((one) => ({ id: one.id, question: one.question, subject: one.subject, service: one.service, source: one.source, sourceText: one.sourceText, demand: demandFor(one, phrases), scope: one.scope }));
+  // Work starts from the working list; what was measured before is shown until a question is set aside.
+  const bank: BankTopic[] = all.filter(({ scope }) => isWorking(scope));
+  const out = all.filter(({ scope }) => !isWorking(scope)) as OutTopic[];
   const none = firm.services.length === 0;
   const { number, of } = stepOf({ confirmedAt: new Date(), questionsApproved: false, dataSettled: true });
   return (
@@ -76,6 +79,7 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
           siteId={id}
           firm={{ brands: firm.brands, services: firm.services, competitors: firm.competitors, language: firm.language }}
           topics={bank}
+          out={out}
           works={works}
           startAudit={isMeasured ? null : startAudit}
           set={{
@@ -84,9 +88,9 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
           }}
         />
       )}
-      {!draft && approved && map(bank)}
-      {!draft && approved && <Approved set={approved} siteId={id} timeZone={firm.timeZone} />}
-      {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
+      {!draft && approved && map(all.map((one) => ({ ...one, aside: isSetAside(one.scope) })))}
+      {!draft && approved && <Approved set={approved} out={out} siteId={id} timeZone={firm.timeZone} />}
+      {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} out={out} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
       <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={`/sites/${id}/questions`} opened={search.figure} />
       <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
       {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
@@ -94,7 +98,7 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
   );
 }
 
-function Approved({ set, siteId, timeZone }: { set: SetWithQuestions; siteId: string; timeZone: string }) {
+function Approved({ set, out, siteId, timeZone }: { set: SetWithQuestions; out: OutTopic[]; siteId: string; timeZone: string }) {
   const [t, format] = [useTranslations("questions"), useFormatter()];
   return (
     <div className="grid min-w-0 gap-8" data-testid="approved">
@@ -115,6 +119,7 @@ function Approved({ set, siteId, timeZone }: { set: SetWithQuestions; siteId: st
                   <div className="grid gap-1">
                     <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.text}</p>
                     <SourceLine {...one} />
+                    {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
                   </div>
                 </li>
               ))}

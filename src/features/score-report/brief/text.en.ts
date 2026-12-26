@@ -17,6 +17,7 @@ export const en: BriefText = {
   heading: { facts: "Register of facts", questions: "Questions to the owner", queue: "Work queue", access: "Stage 3 at point zero: can bots fetch the pages", competitors: "Competitors the answers name or cite", phases: "Phases of the playbook for this work", notChecked: "What we did not check", antiPatterns: "What not to do" },
   dates: ({ zero, today }) => `Point zero was measured on ${zero}. The facts and the tasks are as they are on ${today}.`,
   readLater: (date) => `The answers of point zero were read later, on ${date}, and compared with the website of that day.`,
+  recounted: (date) => `We changed how results are counted and on ${date} counted what was already stored again. Nothing was measured anew.`,
   partial: "The measurement at point zero is incomplete.",
   facts: {
     help: (today) => `Confirmed facts that nothing contradicts, as of ${today}.`,

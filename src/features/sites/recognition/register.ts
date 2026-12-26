@@ -122,6 +122,19 @@ export function dataDiffers(data: Record<string, unknown>[], facts: RegisterFact
 }
 
 /**
+ * Whether a contradiction about a price that a run stored is one as prices are read today. Older code could read one price
+ * as two; nothing is stored again for it, the finding is only not shown. Every other contradiction stands.
+ */
+export function stillDiffers(code: string, { subject, sides }: { subject: string | null; sides: { factId: string | null; value: string }[] }, facts: (RegisterFact & { pageId: string | null })[]): boolean {
+  const held = sides.flatMap(({ factId }) => facts.find(({ id }) => id === factId) ?? []);
+  if (code === "price_differs" || code === "price_to_check") return contradictions(held).length > 0;
+  if (code !== "data_price_differs") return true;
+  const [price, priceCurrency] = sides[1].value.split(" ");
+  // The page may say the same price twice; its data is held against every one of them. A net one was only kept when the data was net.
+  return dataDiffers([{ name: subject, price, priceCurrency, valueAddedTaxIncluded: false }], facts.filter(({ pageId }) => pageId === held[0]?.pageId)).length > 0;
+}
+
+/**
  * The questions to the owner in the order of the source: name and face, services, prices, time, area, difference, refusals,
  * clients, education, contact, reviews, profiles; then the two the audit asks for, the course of the work and its terms.
  */

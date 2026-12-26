@@ -38,7 +38,7 @@ it("[L.3] another order, a figure nobody saw, a wrong verdict and an answer that
   const read = perfect(ranked);
   expect(scoreOf(ranked, { ...read, recommended: read.recommended.toReversed() }).recommended).toEqual({ agreed: 0, of: 1 });
   const price = perfect(priced);
-  expect(scoreOf(priced, { ...price, statements: price.statements.map((one) => ({ ...one, verdict: "stale" })) }).facts).toEqual({ agreed: 0, of: 1 });
+  expect(scoreOf(priced, { ...price, statements: price.statements.map((one) => ({ ...one, verdict: "incomplete" })) }).facts).toEqual({ agreed: 0, of: 1 });
   expect(scoreOf(priced, { ...price, statements: [] }).facts).toEqual({ agreed: 0, of: 1 });
   const market = LABELLED.at(-3)!;
   expect(scoreOf({ ...market, statements: [] }, perfect(market)).facts).toEqual({ agreed: 0, of: 1 });

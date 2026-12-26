@@ -3,14 +3,15 @@ import { z } from "zod";
 import { evened } from "@/lib/text";
 import type { Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { BASKETS, SUBJECTS } from "@/platform/db/question-kinds";
+import { markCorrected } from "@/platform/db/corrected";
+import { BASKETS, isSetAside, SUBJECTS, WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { question, questionSet, site, topic } from "@/platform/db/schema";
 import { isPersonal, pastedQuestions, stillAsks } from "./bank";
 import { firmNow } from "./firm";
 import { lockSets, nextVersion } from "./locks";
 import { brokenRules, SIZE } from "./rules";
 import { demandFor } from "./demand";
-import { addTopics, phrasesOf } from "./topics";
+import { addTopics, backAt, phrasesOf } from "./topics";
 
 /** A row of the draft as a person leaves it. `questionId`: one that is there; `topicId`: one taken from the bank; neither: typed in now. */
 export const DRAFT_INPUT = z.object({
@@ -46,7 +47,7 @@ export const saveDraft = (siteId: string, memberId: string, { setId, seen, quest
     if (!now) return { ok: false, error: "profile_not_confirmed" };
     const before = new Map((await inSet(tx, setId)).map((one) => [one.id, one]));
     const wanted = questions.flatMap(({ topicId }) => topicId ?? []);
-    const topics = new Map(wanted.length ? (await tx.select().from(topic).where(and(eq(topic.siteId, siteId), inArray(topic.id, wanted)))).map((one) => [one.id, one] as const) : []);
+    const topics = new Map(wanted.length ? (await tx.select().from(topic).where(and(eq(topic.siteId, siteId), inArray(topic.id, wanted), inArray(topic.scope, [...WORKING_SCOPES])))).map((one) => [one.id, one] as const) : []);
     const phrases = topics.size ? await phrasesOf(siteId, now, tx) : [];
     // Reworded into another question, it is no longer what the source asked.
     const oldOf = (one: (typeof questions)[number]) => { const old = one.questionId ? before.get(one.questionId) : undefined; return old && (stillAsks(old.text, one.text) || stillAsks(old.sourceText, one.text)) ? old : undefined; };
@@ -124,6 +125,14 @@ export async function setSubject(siteId: string, memberId: string, topicId: stri
   return changed ? { ok: true } : { ok: false, error: "topic_gone" };
 }
 
+/** A member's word: the question is worked on, and no rule and no model sets it aside again. */
+export async function keepQuestion(siteId: string, memberId: string, topicId: string): Promise<Result> {
+  const [changed] = await db.update(topic).set({ scope: "kept", scopeBy: memberId, backAt }).where(and(eq(topic.id, topicId), eq(topic.siteId, siteId))).returning({ id: topic.id });
+  if (!changed) return { ok: false, error: "topic_gone" };
+  await markCorrected(siteId);
+  return { ok: true };
+}
+
 /** The draft, the last approved set, and what the bank holds. */
 export async function setsOf(siteId: string) {
   const sets = await db.select().from(questionSet).where(eq(questionSet.siteId, siteId)).orderBy(desc(questionSet.version));
@@ -132,11 +141,15 @@ export async function setsOf(siteId: string) {
   return { draft, approved };
 }
 export type SetWithQuestions = NonNullable<Awaited<ReturnType<typeof setsOf>>["draft"]>;
-/** The questions of customers a site knows, each with the demand of the phrase it was made of. */
+/**
+ * The questions of customers a result is shown with, each with the demand of the phrase it was made of. `aside`: a result
+ * shows it only where the assistants were asked it.
+ */
 export async function bankOf(siteId: string) {
   const now = await firmNow(siteId);
   if (!now) return [];
   const [topics, phrases] = await Promise.all([topicsOf(siteId), phrasesOf(siteId, now)]);
-  return topics.map((one) => ({ id: one.id, question: one.question, subject: one.subject, demand: demandFor(one, phrases) }));
+  return topics.map((one) => ({ id: one.id, question: one.question, subject: one.subject, demand: demandFor(one, phrases), aside: isSetAside(one.scope) }));
 }
+/** Every question, also those set aside and not sorted yet. */
 export const topicsOf = (siteId: string) => db.select().from(topic).where(eq(topic.siteId, siteId)).orderBy(sql`array_position(array['customer','team','people_also_ask','autocomplete','phrase','profile'], ${topic.source})`, desc(topic.createdAt), asc(topic.id));

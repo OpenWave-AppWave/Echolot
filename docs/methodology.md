@@ -23,7 +23,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Two different prices, times, opening hours or phone numbers for one thing are a contradiction and are shown side by side.
 - "Not on the website" is said only when every page that should have been read was read.
 - What a language model proposes about the firm is a proposal until a person confirms it.
-- Competitors are the firms that Google shows for the services, with the count of searches where each one appeared.
+- The firms that Google shows for the services are proposed as competitors, with the count of searches where each one
+  appeared. None is ticked in advance: a member chooses.
 
 ## Which questions are asked
 
@@ -39,6 +40,13 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - The volume of questions to assistants is an estimate by the data provider. Where it has none for a country, the page says
   so; the number of another country is never shown.
 - Questions outside the set stay in a bank. Two forms of one question are one entry.
+- The bank's list holds only what a customer would ask before buying: about a service, the place, the price, the choice or
+  the risk. A question with a phone number or an e-mail address, one that asks what somebody earns, one that names a firm
+  on record as a competitor, and one that has nothing to do with the firm are set aside. Code decides what it can; the
+  reading model sorts the rest, 30 to a request. A question nobody has sorted yet starts no new work.
+- A set-aside question is shown with its reason and a member can bring it back. It starts no new work, and a task that rested
+  only on it is withdrawn. One that assistants were already asked stays in that report, labelled, outside the counts for the
+  website.
 - Services stand in the order of demand, each by the median of its most searched phrase. The price of a click stands beside
   it and only settles a tie. A median of 0 with searches in some months is called seasonal. One is called unsearched only
   when every month of every phrase is 0; when a phrase has no count, there is no data.
@@ -82,7 +90,11 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Every verdict is a proposal. A person confirms or changes it, and their word stays when another model reads the answer.
 - Answers with a web search and answers from a model's memory are counted apart and never added up.
 - Every figure is a count and what it is counted from. A figure about buying questions is shown only when some question has
-  three read answers. The share of recommendations needs a competitor to compare with.
+  three read answers.
+- A competitor is a firm that a member chose, or one that the answers recommend in at least two different buying questions
+  and that is neither ours nor a portal. Without one there is no share of recommendations on the screen, in the report or in
+  the gate, and the agent brief has no list of competitors. A comparison of pages needs a chosen firm.
+- A price that a model calls out of date counts as correct when its amounts and terms equal those of the register.
 - A first place is a figure only from 30 answers, 3 that cite the website and 2 assistants. Below that the raw counts stand
   with the reason. "How it is counted" next to a figure opens its meaning, unit, date and the stored rows behind it.
 - The provider's database of mentions counts words in answers it once collected. It stands apart and is in no figure.
@@ -90,8 +102,15 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 
 ## Whether search engines hold the website
 
-- Google is asked for the website by its address and by the name of the firm, alone and with its main service. Only when all
-  three show nothing of it is it called missing. The number of results that Google gives is an estimate and proves nothing.
+- Google is asked for the website by its address and by the name of the firm, alone and with its main service or city. It is
+  called missing only when none of them shows it, both searches with the name were answered in full and the address search
+  did not break off. An empty or half answer is "not known", never "not there". The number of results that Google gives is
+  an estimate and proves nothing.
+- A finding that something is missing or broken does not stand against a stored reading that shows the opposite: a daily
+  position, impressions or an inspection in Search Console, a source of a Google AI answer, Bing, a Copilot report, a
+  verified visit of a bot, a sitemap that was downloaded. The check is then "not known" and names the readings. What the app
+  saw on the website itself is overruled only by something that happened later. "Done, check it" reads the website now and
+  takes no stored reading for it.
 - Titles shown by Google and by assistants are compared with the pages as they are now. A title is old only when it holds a
   word that stands nowhere on the page any more. A title that Google made of words from the page is no flaw.
   Where a script fills in the page, or the page was first read after the title was, there is no verdict on it.
@@ -111,7 +130,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Up to 12 buying phrases are read once in Google on a phone, in the firm's city. A place is shown as a range, because it
   changes from day to day. With fewer than 8 phrases read there is no verdict.
 - The verdict depends on the kind of firm. It works when at least half of the chosen phrases show the firm among the first
-  five results or on the map. A local firm also needs one listing with at least the median number of reviews. A personal
+  five results or on the map. The daily reading of a phrase from the days around the run counts as well. A local firm also needs one listing with at least the median number of reviews. A personal
   brand also needs a profile that its website names.
 - What fills the first ten is told by the address, the title and the kind of the website. A model is asked only about
   websites that code cannot place, and a person can correct it.
@@ -215,7 +234,7 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
 - A check that could not be read is taken at its worst and at its best. A stage has points only when both give the same,
   and the score exists only when every stage has points. A missing reading is never counted as zero.
 - At the first stage a website that is current in Google has its two points. What nobody could see in Bing, or in answers that
-  do not cite the website, keeps only the third point away and is called "not checked", not a flaw. This is version 2 of the
+  do not cite the website, keeps only the third point away and is called "not checked", not a flaw. This came with version 2 of the
   rules; a score keeps the version it was counted with.
 - The words follow the points at both ends: 0 points reads "gap", also when the cause is broken structured data.
 - The bottleneck is the lowest stage counted from the top. While a lower stage could still be hidden in what was not
@@ -226,7 +245,13 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
   Cheap changes stand last. While the first or third stage has no points at all, work on the fourth and fifth waits.
 - "Done, check it" reads one page again and answers for that page only. It never changes a score: the next measurement
   does. What the app cannot see it takes on your word and says so.
-- A task leaves the list only when its check came out fine. What could not be read keeps the task with its old date.
+- A task leaves the list only when its check came out fine, or when it rested on a wrong reading: its question is set
+  aside, a reading from the same days shows the opposite, or a recount finds that the old reading was empty, incomplete or
+  wrong about a price. The last kind is withdrawn: it stays in the history with that cause and gives no instructions. What
+  could not be read keeps the task with its old date, and so does a finding that only a later sign speaks against, such as
+  a later visit of a bot: the website may have been mended since.
+- When the rules of reading change, stored results are counted again from what is stored; nothing is measured anew and no
+  provider is asked. The result, the report and the brief say the day it was counted again. The earlier score stays stored.
 
 ## Audit zero and its report
 
@@ -256,12 +281,12 @@ condition to be seen; a missing step, a partial measurement or an unknown part n
 ### The agent brief
 
 "Agent brief (.md)" on the report gives one file for whoever works on the website. It holds the register of facts with their
-sources, the questions for the owner, the queue of tasks, what stage 3 found at point zero, the competitors the answers cite
-(names and addresses only), the phases of the work with prompts for five reviewers and for QA, what not to do and what was
-not checked. Only a confirmed fact that nothing contradicts is stated; every other one is a question. Words taken from a
-website or an answer are marked as data, not instructions. The instructions follow the platform chosen in the profile of the
-site (Next.js or WordPress, otherwise general); it is never guessed. Figures come from point zero; facts and tasks are those
-of the day of the download.
+sources, the questions for the owner, the queue of tasks, what stage 3 found at point zero, the competitors the answers name
+or cite, if there are any (names and addresses only), the phases of the work with prompts for five reviewers and for QA, what
+not to do and what was not checked. Only a confirmed fact that nothing contradicts is stated; every other one is a question. Words
+taken from a website or an answer are marked as data, not instructions. The instructions follow the platform chosen in the
+profile of the site (Next.js or WordPress, otherwise general); it is never guessed. Figures come from point zero; facts and
+tasks are those of the day of the download.
 
 ## Where the assistants search
 

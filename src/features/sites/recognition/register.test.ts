@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { type Claim, checkedClaims, checkedProfile, factKey, inStructuredData, numbersLeft } from "./claims";
-import { type Competition, competitorsOf, isPortal } from "./competitors";
-import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, type RegisterFact } from "./register";
+import { type Competition, competitorsOf } from "./competitors";
+import { contradictions, dataDiffers, OWNER_QUESTIONS, ownerQuestions, type RegisterFact, stillDiffers } from "./register";
 import { hoursIn, priceIn, timeIn } from "@/lib/terms";
 import { sentencesOf } from "@/lib/text";
+import { isPortal } from "@/lib/portals";
 
 const PAGE = "Serwis Kowalski\nLogo\nLogo od 1 200 zł netto.\nZadzwoń: +48 123 456 789\nPracujemy od 2011 roku.\nNaprawiliśmy 3 400 ekspresów i 12 młynków.";
 const claim = (values: Partial<Claim>): Claim => ({ type: "price", subject: "Logo", value: "od 1 200 zł netto", quote: "Logo od 1 200 zł netto.", ...values });
@@ -124,6 +125,19 @@ describe("[W1.3] contradictions", () => {
     const facts = [fact({}), fact({ type: "phone", subject: null, value: "+48 123 456 789" })];
     expect(dataDiffers([{ telephone: "123456789", name: "Logo", offers: [{ price: "1200.00", priceCurrency: "PLN" }] }], facts)).toEqual([]);
     expect(dataDiffers([{ telephone: "987654321", name: "Logo", offers: [{ price: 900, priceCurrency: "PLN" }] }], facts).map(({ code, said }) => [code, said])).toEqual([["phone_differs", "987654321"], ["price_differs", "900 PLN"]]);
+  });
+  it("[U.4] one price in several spellings is no contradiction", () => {
+    for (const value of ["2 000-15 000 zł", "od 2 do 15 tys. zł", "2 000,00-15 000,00 złotych"]) expect(codes({ value: "od 2000 do 15 000 zł" }, { value, address: "/cennik" }), value).toEqual([]);
+    expect(codes({ value: "2–15 tys. zł" }, { value: "5 000-20 000 zł", address: "/cennik" })).toEqual(["price_differs"]);
+  });
+  it("[U.5] a stored price contradiction that older code saw in one price is one no longer", () => {
+    const held = (value: string, address: string, pageId = address) => ({ ...fact({ value, address }), pageId });
+    const still = (code: string, facts: ReturnType<typeof held>[], said: string[] = []) => stillDiffers(code, { subject: "Logo", sides: [...facts.map(({ id, value }) => ({ factId: id, value })), ...said.map((value) => ({ factId: null, value }))] }, facts);
+    expect(still("price_differs", [held("od 600 do 1,4 tys. zł", "/"), held("600-1400 zł", "/cennik")])).toBe(false);
+    expect(still("price_differs", [held("200 zł", "/"), held("250 zł", "/cennik")])).toBe(true);
+    expect(still("data_price_differs", [held("2k-15k PLN", "/")], ["2000 PLN"])).toBe(false);
+    expect(still("data_price_differs", [held("2k-15k PLN", "/")], ["4000 PLN"])).toBe(true);
+    expect(still("time_differs", [])).toBe(true);
   });
   it("prices are read with their terms", () => expect(priceIn("od 100 do 150 zł/h netto")).toEqual({ amounts: ["100", "150"], low: 100, high: 150, currency: "PLN", tax: "net", per: "hour" }));
 });

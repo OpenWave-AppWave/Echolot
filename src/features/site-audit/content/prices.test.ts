@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heldAgainst, notOnPage, numberOf, type Offer, pagePrices, pricesIn } from "./prices";
+import { amountsSaid, heldAgainst, notOnPage, numberOf, type Offer, pagePrices, pricesIn, saysMoney } from "./prices";
 
 const offer = (name: string | null, low: number | null, high: number | null = low, more: Partial<Offer> = {}): Offer => ({ name, low, high, currency: "PLN", tax: null, per: null, said: "", ...more });
 const page = (...lines: string[]) => pagePrices(lines.map((text) => (text.startsWith("# ") ? { kind: "heading" as const, level: 2, text: text.slice(2) } : { kind: "text" as const, text })));
@@ -9,6 +9,14 @@ describe("pricesIn", () => {
     expect(pricesIn("Przegląd 150 zł, naprawa od 200 do 300 zł netto, dojazd od 1 200,50 zł").map(({ low, high, tax }) => [low, high, tax])).toEqual([[150, 150, "net"], [200, 300, "net"], [1200.5, null, "net"]]);
     expect(pricesIn("200–300 zł/h").map(({ low, high, per }) => [low, high, per])).toEqual([[200, 300, "hour"]]);
     expect(pricesIn("from €49 to start, $1,200 a year").map(({ low, currency }) => [low, currency])).toEqual([[49, "EUR"], [1200, "USD"]]);
+  });
+  it.each(["2 000-15 000 zł", "2–15 tys. zł", "od 2 do 15 tys. zł", "od 2 tys. do 15 tys. PLN", "2 000,00–15 000,00 złotych"])("reads %j as one price", (price) => {
+    const text = `Strona kosztuje ${price} netto.`;
+    expect(pricesIn(text)).toEqual([{ amounts: ["2000", "15000"], low: 2000, high: 15000, currency: "PLN", tax: "net", per: null }]);
+    expect(saysMoney(text)).toBe(true);
+    expect([...amountsSaid(text)]).toEqual(["2000", "15000"]);
+    expect(notOnPage(text, page("Strona 2 000-15 000 zł"))).toEqual([]);
+    expect(notOnPage("Strona 2 000-15 000 zł", page(text))).toEqual([]);
   });
   it("finds none where no money is named", () => expect(pricesIn("Od 2011 roku, 312 opinii, 24 h, tel. 600 100 200")).toEqual([]));
 });

@@ -23,10 +23,11 @@ export type BriefData = {
   register: Register;
   /** As they are today, dismissed ones left out. */
   tasks: TaskRow[];
-  scored: (Around & { stages: StagePoints[] }) | null;
+  scored: (Around & { stages: StagePoints[]; /** When the result was counted again by new rules. */ recounted?: Date | null }) | null;
   /** The checks of stage 3 of point zero; null when it stored nothing. */
   access: Check<string>[] | null;
-  competitors: { name: string; host: string | null }[];
+  /** Those the answers name or cite; null when the site has no competitor. */
+  competitors: { name: string; host: string | null }[] | null;
   gaps: ReturnType<typeof notCheckedOf> & { isAsked: boolean };
   done: DoneRow[];
 };

@@ -8,14 +8,14 @@ type Format = Awaited<ReturnType<typeof getFormatter>>;
 export type Detail = { key: string; label: string; value: string | string[]; /** Its words are those of the website, or of the tool. */ lang?: string };
 
 /** Amounts and words of the website, in its own language. */
-const IN_LANGUAGE = ["headings", "phrases", "titles", "gone", "sentences"];
+const IN_LANGUAGE = ["headings", "phrases", "titles", "gone", "sentences", "tried"];
 /** Details whose values are codes with a text of their own. */
 const CODED = { elements: "elements", proposed: "elements", features: "features", pagesMissing: "ownPages", lacks: "ownPages" } as const;
 const YES = ["bingbot", "inBing", "onMapOnly", "mixed"];
 /** Good for something found, not for nothing found: the screen says what and how often. */
 export const COUNTED = ["own_cited", "ahead_of_cited"];
 /** Not shown: the first says how the page answered, `routes` has a place of its own, the rest tell the queue which service and page a line is about. */
-const HIDDEN = ["status", "services", "types", "at", "routes", "settledBy"];
+const HIDDEN = ["status", "services", "types", "at", "routes", "settledBy", "misread"];
 
 /** What a check has seen, as it stores it. `language`: the one of the website. */
 export function detailsIn({ code, details }: { code: string; details: Record<string, unknown> }, { t: root, format, language }: { t: T; format: Format; language: string | null }): Detail[] {
@@ -30,6 +30,11 @@ export function detailsIn({ code, details }: { code: string; details: Record<str
   };
   /** Amounts of money in the way of the person's language; titles of the page tool by their own names. */
   const worded = (key: string, one: string) => {
+    if (key === "contradicted") {
+      // `store|moment|what it shows`, as the rule about opposite readings keeps it.
+      const [store, at, ...shown] = one.split("|");
+      return `${t(`stores.${store}`)}, ${format.dateTime(new Date(at), { dateStyle: "medium" })}: ${shown.join("|")}`;
+    }
     if (key === "prices") return one.replace(/(?<![\w./-])\d+(?:\.\d+)?(?= [A-Z]{3}\b)/g, (amount) => format.number(Number(amount)));
     return code === "meta_guidance" ? one.replace(/^(title|description):/, (_, name: string) => `${t(`pageSheet.${name}`)}:`) : wordOf(key, one);
   };

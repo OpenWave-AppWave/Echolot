@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Treatment, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, fact, mentionData, page, pageReading, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, answerStatement, fact, firm, mentionData, page, pageReading, question, questionSet, run, site, siteProbe, sourceDomain, statementDecision } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { addLookalike, decide, dropLookalike, rule, typeDomain } from "./decisions";
 import { lastAnswered } from "./versions";
@@ -56,6 +56,21 @@ it("[R.7] a person judges a statement once for all answers that make it, and tak
   expect(await decide(siteId, by, { statements: claim.in, verdict: "proposed" })).toEqual({ ok: true });
   expect(await db.$count(statementDecision)).toBe(0);
   expect(await figureOf(siteId, "facts_correct")).toMatchObject({ fraction: { hits: 0, of: 2 } });
+});
+
+it("[U.4] a share is among the figures only next to a competitor", async () => {
+  const { siteId } = await read("alone.example", [OURS]);
+  const names = async () => (await analysisOf(siteId))!.figures.map(({ name }) => name);
+  expect(await names()).not.toContain("share_of_voice");
+  await db.insert(firm).values({ siteId, name: "Serwis Nowak", host: "serwis-nowak.example", reason: "seen" });
+  expect(await names()).toContain("share_of_voice");
+});
+
+it("[S.6] a stored verdict of an old price is read as correct when the register has the same amount", async () => {
+  const { siteId } = await read("equal.example", [OURS]);
+  const [known] = await db.insert(fact).values({ siteId, type: "price", value: "199,00 PLN", source: "owner", reference: "email", sourceDate: "2026-12-20" }).returning();
+  await db.update(answerStatement).set({ factId: known.id });
+  expect((await analysisOf(siteId))!.claims[0]).toMatchObject({ value: "199 zł", verdict: "correct", decided: null });
 });
 
 it("[R.14] nobody decides about an answer of another site or a statement that is not there", async () => {

@@ -1,4 +1,5 @@
 import { METRICS } from "@/lib/metrics";
+import { loose } from "@/lib/text";
 import type { AnswerBasis, Platform, Verdict } from "@/platform/db/answer-kinds";
 import { type Outcome, type Side, sideOf } from "./outcome";
 
@@ -11,7 +12,7 @@ export type Judged = {
   repetition: number;
   basis: AnswerBasis;
   outcome: Outcome;
-  /** The competitors of the site that it recommends. */
+  /** The competitors that it recommends, chosen and proven. */
   rivals: string[];
   /** Verdicts on facts about the firm, with those a person decided. */
   verdicts: { verdict: Verdict | null; decided: boolean }[];
@@ -31,6 +32,17 @@ const isRead = ({ outcome }: Judged) => outcome.standing !== "unread" && outcome
 /** Answers of which it is known whether they speak of the firm. A name nobody can place is neither a hit nor a miss. */
 const isPlain = (one: Judged) => isRead(one) && one.outcome.standing !== "uncertain";
 const isOurs = ({ outcome }: Judged) => outcome.standing === "ours";
+
+/** Buying questions whose answers have to recommend a firm nobody chose before it counts as a competitor. */
+const PROVEN_BY = 2;
+/**
+ * Firms that the answers themselves prove to be competitors. `isKnown`: names that are ours, a chosen competitor's or a portal's.
+ * shortcut: a name written in two ways is two names, so a firm may stay unproven; needs names matched to firms.
+ */
+export function provenIn(answers: Judged[], isKnown: (name: string) => boolean): { id: string; name: string }[] {
+  const named = answers.filter((one) => one.basket === "buying" && isRead(one)).flatMap(({ questionId, outcome }) => outcome.list.map((name) => ({ questionId, name })));
+  return [...Map.groupBy(named, ({ name }) => loose(name))].flatMap(([id, of]) => (id && new Set(of.map(({ questionId }) => questionId)).size >= PROVEN_BY && !isKnown(of[0].name) ? [{ id, name: of[0].name }] : []));
+}
 
 /** The rows a figure is counted from: the answers that count, each with what it adds. The sum of them is the figure. */
 export function partsOf<One extends Judged>(name: FigureName, answers: One[], side: Side): Part<One>[] {

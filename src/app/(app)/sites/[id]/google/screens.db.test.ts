@@ -38,7 +38,7 @@ const isOffer = (address: string) => new URL(address).pathname === "/oferta";
 async function followed() {
   const addedBy = await newMember();
   const { id } = await newSite("kowalski.example", { confirmedAt: new Date(), confirmedBy: addedBy, city: "Kraków", locationCode: 1011367 });
-  const [{ id: topicId }] = await db.insert(topic).values({ siteId: id, question: "Ile kosztuje przegląd?", key: "a", subject: "price", source: "phrase", sourceText: "a" }).returning();
+  const [{ id: topicId }] = await db.insert(topic).values({ siteId: id, question: "Ile kosztuje przegląd?", key: "a", subject: "price", source: "phrase", sourceText: "a", scope: "price" }).returning();
   const texts = [{ text: "przegląd ekspresu", topicId }, { text: "naprawa młynka", topicId: null }];
   const phrases = await db.insert(phrase).values(texts.map((one) => ({ ...one, siteId: id, country: "PL", language: "pl", origin: "idea" as const, service: one.topicId && "przegląd" }))).returning();
   const rows = await db.insert(followedPhrase).values(phrases.map((one) => ({ phraseId: one.id, siteId: id, purpose: "offer" as const, city: "Kraków", locationCode: 1011367, core: true, onMaps: false, addedBy, addedAt: noon(300) }))).returning();

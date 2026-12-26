@@ -2,6 +2,7 @@ import { EMPTY_WORDS } from "@/lib/html";
 import { MEASURED_OFFERS } from "./limits";
 import type { Check, StageVerdict } from "../checks";
 import type { CitationCode, ContentCode, UnderstandingCode } from "../codes";
+import { unlessSeen } from "../contradiction";
 import type { Content, ContentPage } from "./material";
 import { siteChecks } from "./site-checks";
 
@@ -85,7 +86,7 @@ export function understandingChecks(m: Content): Check<UnderstandingCode>[] {
   dataChecks(m, read, say, each);
   priceChecks(m, read, say);
   siteChecks(m, read, say, each);
-  return found;
+  return found.map((check) => unlessSeen(check, m.seen));
 }
 /** Audits without which a person with a screen reader or weak sight cannot use the page. */
 const CRITICAL = /^(?:button-name|link-name|label|select-name|input-button-name|color-contrast|image-alt|html-has-lang)$/;

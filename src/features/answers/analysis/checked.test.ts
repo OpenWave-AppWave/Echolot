@@ -130,3 +130,13 @@ it("[S.6] a term or an address said with more numbers than ours is not out of da
   expect(judged("ul. Polna 147E/1, 93-611 Łódź", 3)).toBe("correct");
   expect(judged("10 dni", 1)).toBe("stale");
 });
+
+it("[W5c] a price equal to ours in another spelling is right, whatever the model proposed", () => {
+  const judged = (value: string, ours: string, verdict: Said["verdict"] = "stale") => {
+    const quote = `Naprawa kosztuje ${value}`;
+    return checked(read({ statements: [statement({ quote, value, verdict })] }), quote, [{ id: "price", type: "price", subject: null, value: ours, holds: true }], null).statements[0].verdict;
+  };
+  for (const value of ["2–15 tys. zł", "od 2 do 15 tys. zł", "od 2 tys. do 15 tys.", "2 000,00-15 000,00 złotych"]) for (const verdict of ["stale", "correct"] as const) expect(judged(value, "2 000-15 000 zł", verdict), value).toBe("correct");
+  expect([judged("2–18 tys. zł", "2 000-15 000 zł"), judged("200 zł brutto", "200 zł netto"), judged("200 zł", "od 200 zł")]).toEqual(["stale", "stale", "stale"]);
+  expect(judged("2–15 tys. zł", "2 000-15 000 zł", "incomplete")).toBe("incomplete");
+});

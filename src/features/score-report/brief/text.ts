@@ -18,6 +18,7 @@ export type BriefText = {
   dates: (values: { zero: string; today: string }) => string;
   partial: string;
   readLater: (date: string) => string;
+  recounted: (date: string) => string;
   facts: { help: (today: string) => string; none: string; allDisputed: string; columns: [string, string, string, string, string]; website: (address: string, date: string) => string; owner: (reference: string, date: string) => string; document: (reference: string, date: string) => string };
   questions: { disagree: string; unconfirmed: string; missing: string; tasks: string; gone: string; none: string; confirmed: (date: string) => string; differs: (name: string) => string; isItRight: (value: string, source: string) => string; owner: Record<OwnerQuestion["key"], string> };
   queue: { help: (today: string) => string; noScore: string; place: string; state: string; found: string; values: string; fresh: string; ask: string; guess: string };

@@ -1,7 +1,7 @@
 import { languageOf, structuredData, unescaped } from "@/lib/html";
 import { siteAddress } from "@/lib/site-address";
 import { marksOf, tagsIn } from "@/lib/tags";
-import { evened, numbersIn, wordCount } from "@/lib/text";
+import { evened, inFull, numbersIn, wordCount } from "@/lib/text";
 
 // What the HTML of a page says to a machine. A stranger wrote it, so it is walked once from the first sign to the last.
 
@@ -24,7 +24,7 @@ export function directivesIn(header: string | string[] | undefined): Directives[
 
 const AMOUNT = /(?:[$€£]\s?\d[\d .,]{0,14}|\d[\d .,]{0,14}\s?(?:zł|pln|eur|usd|gbp|chf|czk|kč|€|\$|£)(?![\p{L}\p{N}]))/giu;
 /** The amounts of a text, each once and in one form. */
-export const amountsIn = (text: string) => [...new Set([...evened(text).matchAll(AMOUNT)].map(([found]) => `${numbersIn(found)[0]} ${found.replace(/[\d\s.,]/g, "").toLowerCase().replace("zł", "pln").replace("€", "eur").replace("$", "usd").replace("£", "gbp")}`))];
+export const amountsIn = (text: string) => [...new Set([...inFull(evened(text)).matchAll(AMOUNT)].map(([found]) => `${numbersIn(found)[0]} ${found.replace(/[\d\s.,]/g, "").toLowerCase().replace("zł", "pln").replace("€", "eur").replace("$", "usd").replace("£", "gbp")}`))];
 
 type Head = { title: string | null; description: string | null; canonical: string | null };
 export type PageFacts = {

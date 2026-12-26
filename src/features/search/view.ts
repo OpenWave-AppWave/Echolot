@@ -1,7 +1,8 @@
-import { and, asc, between, desc, eq, isNotNull, isNull, max, min, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, isNotNull, isNull, max, min, ne, notInArray, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
+import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { isHeld } from "@/platform/db/google-schema";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
 import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf } from "./history";
@@ -20,7 +21,7 @@ async function historyOf(siteId: string, surface: Surface) {
   const [rows, readings, [zero], changes] = await Promise.all([
     db
       .select({ id: followedPhrase.id, phraseId: followedPhrase.phraseId, text: phrase.text, origin: phrase.origin, service: phrase.service, purpose: followedPhrase.purpose, city: followedPhrase.city, core: followedPhrase.core, addedAt: followedPhrase.addedAt, endedAt: followedPhrase.endedAt, topicId: topic.id, topic: topic.question })
-      .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).leftJoin(topic, eq(topic.id, phrase.topicId))
+      .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).leftJoin(topic, and(eq(topic.id, phrase.topicId), or(isNull(topic.scope), inArray(topic.scope, [...WORKING_SCOPES]))))
       .where(and(eq(followedPhrase.siteId, siteId), surface === "maps" ? ON_MAPS : undefined)).orderBy(desc(followedPhrase.purpose), asc(phrase.text)),
     // shortcut: every day of every phrase is read; about 70 000 rows a year for 200 phrases, take the last weeks and the first ones apart then.
     db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, surface))).orderBy(asc(positionReading.day)),

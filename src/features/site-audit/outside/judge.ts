@@ -13,7 +13,7 @@ const STAGES = { index: { stage: 1, codes: INDEX_CODES, checksOf: indexChecks },
 type Part = keyof typeof STAGES;
 
 /** The findings of one stage from what the run stored, in place of those it had. */
-async function judged(part: Part, siteId: string, runId: string) {
+export async function judgedOutside(part: Part, siteId: string, runId: string) {
   const found = await outsideOf(siteId, runId);
   if (!found) throw new StepError("final", "site_not_read");
   const { stage, codes, checksOf } = STAGES[part];
@@ -24,7 +24,7 @@ async function judged(part: Part, siteId: string, runId: string) {
   };
 }
 
-export const judgeOutside: StepDefinition = { key: "judge_outside", needs: OUTSIDE_STEPS, units: () => Object.keys(STAGES), run: (part, { siteId, runId }) => judged(part as Part, siteId, runId) };
+export const judgeOutside: StepDefinition = { key: "judge_outside", needs: OUTSIDE_STEPS, units: () => Object.keys(STAGES), run: (part, { siteId, runId }) => judgedOutside(part as Part, siteId, runId) };
 
 /** After a person said what kind of website a host is, the last finished run is judged anew. Nothing is measured again. */
 export async function judgeAgain(siteId: string) {
@@ -35,7 +35,7 @@ export async function judgeAgain(siteId: string) {
   const mine = line.then(() =>
     db.transaction(async (tx) => {
       await tx.select({ id: run.id }).from(run).where(eq(run.id, last.id)).for("no key update");
-      await (await judged("candidate", siteId, last.id))(tx);
+      await (await judgedOutside("candidate", siteId, last.id))(tx);
     }),
   );
   line = mine.catch(() => {});

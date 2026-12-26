@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { check, doublePrecision, index, integer, jsonb, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
-import { providerCall } from "./provider-schema";
-import { AI_VOLUME_STATES, BASKETS, type Demand, type Month, PHRASE_ORIGINS, QUESTION_SOURCES, SUBJECTS, WORDED_BY } from "./question-kinds";
+import { modelCall, providerCall } from "./provider-schema";
+import { AI_VOLUME_STATES, BASKETS, type Demand, type Month, PHRASE_ORIGINS, QUESTION_SOURCES, SCOPES, SUBJECTS, WORDED_BY } from "./question-kinds";
 import { run, site } from "./site-schema";
 
 // What customers ask, what they type, and the sets of questions that are measured.
@@ -28,6 +28,13 @@ export const topic = pgTable(
     /** What it was found as or made of. */
     sourceText: text("source_text").notNull(),
     service: text("service"),
+    /** Null: not sorted yet, so it starts no new work. */
+    scope: text("scope", { enum: SCOPES }),
+    /** Set: a person said it, and neither a rule nor the model changes it. */
+    scopeBy: text("scope_by").references(() => user.id),
+    scopeCallId: uuid("scope_call_id").references(() => modelCall.id, { onDelete: "set null" }),
+    /** When it last left those set aside: a run that began before is not counted over it. */
+    backAt: instant("back_at"),
     callId: callId(),
     addedBy: text("added_by").references(() => user.id),
     createdAt: createdAt(),
@@ -37,6 +44,7 @@ export const topic = pgTable(
     check("topic_question_check", sql`length(${table.question}) between 1 and 2000`),
     check("topic_subject_check", sql`${table.subject} in (${oneOf(SUBJECTS)})`),
     check("topic_source_check", sql`${table.source} in (${oneOf(QUESTION_SOURCES)}) and length(trim(${table.sourceText})) > 0`),
+    check("topic_scope_check", sql`${table.scope} in (${oneOf(SCOPES)})`),
     check("topic_added_check", sql`(${table.source} in ('customer', 'team')) = (${table.addedBy} is not null)`),
   ],
 );

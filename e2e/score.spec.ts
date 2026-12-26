@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { anew, connected, ended, firm, forget } from "./invented";
+import { createMember, expect, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { anew, auditZero, connected, firm, forget } from "./invented";
 
 const HOST = "ogrody.example";
 const primary = (page: Page) => page.locator('[data-slot="button"][data-variant="default"]:visible');
@@ -18,19 +18,11 @@ const readGoogle = (siteId: string) =>
     insert into analytics_row (site_id, day, report, sessions) select '${siteId}', current_date - n, 'all', 20 from generate_series(1, 60) n;
     insert into analytics_row (site_id, day, report, source, page, sessions) select '${siteId}', current_date - n, 'ai', 'chatgpt.com', '/cennik', 2 from generate_series(1, 60) n;`);
 
-/** A site after its audit zero, started from its page by keyboard: a score, a queue of tasks and a map of questions. */
+/** A site after its audit zero: a score, a queue of tasks and a map of questions. */
 async function measured(page: Page) {
   await connected(page);
   const siteId = firm(HOST);
-  await page.goto(`/sites/${siteId}`);
-  await page.getByRole("button", { name: "Start audit zero" }).press("Enter");
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("It is measured once.");
-  await dialog.getByRole("button", { name: "Start audit zero" }).press("Enter");
-  await expect(toast(page, "Audit zero has started")).toBeVisible();
-  await expect(page.getByTestId("next-step")).toContainText("audit zero is under way");
-  await expect(page.getByRole("button", { name: "Start audit zero" })).toBeHidden();
-  await ended(siteId);
+  await auditZero(page, siteId);
   return siteId;
 }
 
@@ -74,6 +66,32 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(question).toBeFocused();
+});
+
+test("[U.4] without a competitor no screen, report or brief speaks of a share, and with one it is there", async ({ page }) => {
+  test.setTimeout(420_000);
+  await connected(page);
+  const siteId = firm(HOST);
+  sql(`delete from firm where site_id = '${siteId}'`);
+  const runId = await auditZero(page, siteId);
+  const [report, brief] = [`/sites/${siteId}/runs/${runId}`, `/api/sites/${siteId}/runs/${runId}/brief`];
+  const SHARE = /Share of recommendations|Udział w poleceniach/;
+  for (const [address, shown] of [[`/sites/${siteId}`, "site-result"], [`/sites/${siteId}/ai`, "figures"], [`/sites/${siteId}/ai?figure=share_of_voice`, "figures"], [`/sites/${siteId}/questions`, "question-map"], [report, "report-answers"]]) {
+    await page.goto(address);
+    await expect(page.getByTestId(shown)).toBeVisible();
+    await expect(page.getByRole("main"), address).not.toContainText(SHARE);
+    await expect(page.getByText("Beside the cited competitors"), address).toHaveCount(0);
+  }
+  const text = async () => (await page.request.get(brief)).text();
+  expect(await text()).toContain("ogrody.example");
+  expect(await text()).not.toMatch(SHARE);
+
+  // A member chooses one: the same stored answers have a share now.
+  sql(`insert into firm (site_id, name, host, reason) values ('${siteId}', 'Zieleń', 'zielen.example', 'seen')`);
+  for (const address of [`/sites/${siteId}/ai`, report]) {
+    await page.goto(address);
+    await expect(page.getByRole("main"), address).toContainText(SHARE);
+  }
 });
 
 test("[W8c] the report prints on A4 in the light theme, without the frame of the app and with nothing cut", async ({ browser }) => {

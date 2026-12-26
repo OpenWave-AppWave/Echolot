@@ -1,3 +1,4 @@
+import { onePrice } from "@/lib/terms";
 import { loose } from "@/lib/text";
 import { FACT_TYPES, type FactType } from "@/platform/db/fact-types";
 import type { TaskReason } from "@/platform/db/schema";
@@ -23,6 +24,11 @@ function wantedBy(place: string, { code, details }: TaskReason): { type: FactTyp
   return [{ type, subject: type === "price" || type === "timeline" ? (isService ? place : ((details.subject as string | null | undefined) ?? listOf(details.services)[0] ?? null)) : null }];
 }
 
+/** Two spellings of one value, such as "2-15 tys. zł" and "2 000-15 000 zł". */
+function isSameValue(a: Known, b: Known) {
+  return loose(a.value) === loose(b.value) || (a.type === "price" && onePrice(a.value, b.value));
+}
+
 export type Settled = { /** Ready to copy. */ fresh: Known[]; /** `missing`: no confirmed fact says it. `several`: more than one does. Null: nothing to ask. */ question: "missing" | "several" | null };
 export function settledBy({ place, reasons }: { place: string; reasons: TaskReason[] }, facts: Known[]): Settled {
   const wanted = new Map(reasons.flatMap((one) => wantedBy(place, one)).map((one) => [`${one.type} ${loose(one.subject ?? "")}`, one]));
@@ -32,7 +38,7 @@ export function settledBy({ place, reasons }: { place: string; reasons: TaskReas
     // A price that names no service answers nothing.
     const needsSubject = type === "price" || type === "timeline";
     const its = facts.filter((one) => one.type === type && (needsSubject ? subject !== null && loose(one.subject ?? "") === loose(subject) : true));
-    const values = [...new Map(its.map((one) => [loose(one.value), one])).values()];
+    const values = its.filter((one, i) => !its.slice(i + 1).some((later) => isSameValue(one, later)));
     if (values.length === 1) fresh.push(values[0]);
     else open.add(values.length ? "several" : "missing");
   }

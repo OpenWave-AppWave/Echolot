@@ -50,6 +50,7 @@
       "read_suggestions": "Czytanie podpowiedzi Google",
       "read_demand": "Sprawdzanie, czego ludzie szukają",
       "read_questions": "Zbieranie pytań z Google",
+      "sort_questions": "Sortowanie pytań klientów",
       "propose_set": "Układanie zestawu pytań",
       "prepare_answers": "Wybór miejsc i modeli",
       "ask_chatgpt": "Pytania: ChatGPT",
@@ -1058,7 +1059,7 @@
     },
     "share_of_voice": {
       "name": "Udział w poleceniach",
-      "what": "Polecenia Twojej firmy spośród poleceń Twojej firmy i zapisanych konkurentów, tylko w pytaniach zakupowych. Bez konkurentów w profilu nie ma z czym porównać."
+      "what": "Ile z poleceń Twojej firmy i konkurentów przypada na Twoją firmę, tylko w pytaniach zakupowych. Konkurent to firma wybrana w profilu albo polecana w odpowiedziach na co najmniej dwa z tych pytań."
     },
     "own_cited": {
       "name": "Twoja strona jako źródło",
@@ -1588,7 +1589,7 @@
     },
     "unknown": "nie wiadomo",
     "firms": "Konkurenci",
-    "firmsHelp": "Firmy, które Google pokazuje na Twoje usługi. Zostaw najwyżej 5, może nie być żadnej.",
+    "firmsHelp": "Firmy, które Google pokazuje na Twoje usługi. Żadnej nie zaznaczamy za Ciebie. Zaznacz te, z którymi konkurujesz, najwyżej 5. Może nie być żadnej.",
     "noFirms": "Google nie pokazał innych firm. Sprawdzone wyszukiwania: {count}. Portali i katalogów tu nie ma.",
     "firmsNotRead": "Konkurentów jeszcze nie sprawdzono. Do tego potrzebne są rodzaj działalności, kraj, język i usługi.",
     "reasons": {
@@ -1727,7 +1728,7 @@
     "collectAgain": "Zbierz pytania jeszcze raz",
     "starting": "Zaczynamy zbierać pytania",
     "expect": "Zwykle do 3 minut. Możesz zamknąć tę kartę i wrócić później.",
-    "cost": "To płatne odczyty w DataForSEO i jedno zapytanie do modelu językowego. Koszt zobaczysz w ustawieniach narzędzi.",
+    "cost": "To płatne odczyty w DataForSEO i zapytania do modelu językowego. Koszt zobaczysz w ustawieniach narzędzi.",
     "noServices": "Najpierw dodaj usługi w ustawieniach strony. Z nich powstają pytania.",
     "toSettings": "Otwórz ustawienia",
     "draft": "Wersja {version, number}: do zatwierdzenia",
@@ -1795,7 +1796,30 @@
       "rival_in_buying": "{code} zawiera nazwę konkurenta. Asystent dostałby go w pytaniu i wynik niczego by nie powiedział."
     },
     "bank": "Bank pytań: {count, number}",
-    "bankHelp": "Wszystkie znalezione i dodane pytania. Te spoza zestawu przydadzą się przy treściach na stronę.",
+    "listHelp": {
+      "working": "Pytania o usługi, miejsce, cenę, wybór i ryzyko. Te spoza zestawu przydadzą się przy treściach na stronę.",
+      "aside": "Klient firmy by o to nie zapytał. Nie powstają z nich zadania. Każde możesz przywrócić.",
+      "unsorted": "Model językowy posortuje je przy następnym zbieraniu pytań albo pomiarze. Musi być podłączony w ustawieniach narzędzi. Do tego czasu nie powstają z nich nowe zadania."
+    },
+    "lists": {
+      "label": "Które pytania pokazać",
+      "working": "Na liście",
+      "aside": "Odłożone",
+      "unsorted": "Nieposortowane",
+      "none": "Nie ma tu pytań."
+    },
+    "asideInDraft": "Odłożone: {why}. Usuń je z tej wersji albo przywróć w banku niżej.",
+    "asideInApproved": "Odłożone: {why}. W tej wersji nadal je zadajemy, żeby pomiary dało się porównać.",
+    "scopes": {
+      "personal": "Jest w nim telefon albo e-mail",
+      "other_firm": "Dotyczy innej firmy",
+      "salary": "Dotyczy zarobków",
+      "off_topic": "Nie dotyczy tej oferty"
+    },
+    "bringBack": "Przywróć",
+    "bringBackOf": "Przywróć: {question}",
+    "addToList": "Dodaj do listy",
+    "addToListOf": "Dodaj do listy: {question}",
     "bankEmpty": "Bank jest pusty",
     "bankEmptyHelp": "Pojawią się tu pytania z Google i te, które wkleisz niżej.",
     "bankMore": "Pokaż kolejne ({count, number})",
@@ -1947,8 +1971,7 @@
       "few": "Za mało danych: żadne pytanie zakupowe nie ma jeszcze trzech przeczytanych odpowiedzi",
       "none": "Brak danych: nie ma czego policzyć",
       "apart": "Nie dotyczy",
-      "rank": "Za mało odpowiedzi, żeby podać pozycję. Potrzeba: odpowiedzi {answers, number}, w tym cytujących stronę {cited, number}, i asystentów {platforms, number}.",
-      "alone": "Brak danych: nie zapisano żadnego konkurenta, więc nie ma z kim porównać"
+      "rank": "Za mało odpowiedzi, żeby podać pozycję. Potrzeba: odpowiedzi {answers, number}, w tym cytujących stronę {cited, number}, i asystentów {platforms, number}."
     },
     "table": "Pytania i platformy",
     "tableHelp": "Przy pytaniach o firmę liczymy odpowiedzi, które ją opisują, przy pozostałych te, które ją wymieniają. Otwórz wynik, żeby zobaczyć, co przeczytaliśmy.",
@@ -2224,7 +2247,21 @@
       "bing_panel": "Inspekcja adresów URL w Bing Webmaster Tools."
     },
     "seen": "Co widać",
+    "stores": {
+      "positions": "Codzienne pozycje",
+      "search_console": "Search Console, wyświetlenia",
+      "inspection": "Search Console, sprawdzenie adresu",
+      "ai_answers": "Odpowiedź AI w Google",
+      "bing": "Bing Webmaster Tools",
+      "copilot": "Raport Copilota",
+      "bots": "Dziennik serwera, potwierdzony bot",
+      "sitemap": "Mapa strony",
+      "sitemap_read": "Pobranie mapy strony"
+    },
     "details": {
+      "contradicted": "Zapisane odczyty, które mówią co innego",
+      "tried": "Wyszukiwane",
+      "misread": "Odczyt był niepełny",
       "status": "Kod odpowiedzi",
       "bots": "Których botów dotyczy",
       "rules": "Reguły",
@@ -3081,6 +3118,8 @@
     "title": "Wynik",
     "name": "Wynik strony",
     "unit": "Na 100, zmierzone {when}.",
+    "recounted": "Zmieniliśmy sposób liczenia i {when} policzyliśmy od nowa to, co było już zapisane. Niczego nie mierzyliśmy ponownie.",
+    "withdrawn": "Te zadania były oparte na błędnym odczycie:",
     "comparedLater": "Porównanie wyników w czasie pojawi się w późniejszej wersji. Wynik porównuje stronę tylko z nią samą.",
     "live": "Policzymy go, gdy pomiar się skończy.",
     "notCounted": "Pomiar z {when} skończył się bez wyniku. Następny pomiar da nowy wynik.",
@@ -3267,6 +3306,14 @@
       "laterBy": "Zgłasza to {who}, sprawdzi to następny pomiar."
     },
     "gone": "Ostatni pomiar już tego nie widzi. Nie trzeba nic robić.",
+    "withdrawn": "To zadanie było oparte na błędnym odczycie.",
+    "withdrawnWhy": {
+      "aside": "Jego pytanie jest odłożone: klienci go nie zadają.",
+      "contradicted": "Inny odczyt z tych samych dni pokazuje coś przeciwnego.",
+      "incomplete": "Odczyt, na którym się opierało, był pusty albo niepełny.",
+      "price": "Źle odczytaliśmy cenę z powodu sposobu jej zapisu."
+    },
+    "whyThen": "Co wtedy odczytaliśmy. To już nieaktualne.",
     "dismissedWhy": "Powód: {reason}",
     "history": "Co się działo",
     "kind": {
@@ -3274,7 +3321,8 @@
       "done": "Oznaczone jako zrobione",
       "dismissed": "Odrzucone",
       "reopened": "Z powrotem w kolejce",
-      "checked": "Sprawdzone"
+      "checked": "Sprawdzone",
+      "withdrawn": "Wycofane"
     },
     "by": "{what}, {who}",
     "app": "aplikacja",
@@ -3757,6 +3805,7 @@
     "season": "Szukana tylko w części miesięcy: „{phrase}” w {months, number} z {of, number}, najwyżej {most, number} wyszukiwań w miesiącu. Mediana wynosi 0."
   },
   "map": {
+    "aside": "Odłożone",
     "title": "Mapa pytań",
     "held": "Z podstronami porównał je pomiar z {when}.",
     "notHeld": "Pytań nie porównano jeszcze z podstronami.",

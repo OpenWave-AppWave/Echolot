@@ -1,15 +1,16 @@
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import { figure, reportOf, vacancies, wrongIn } from "@/features/answers/server";
-import { type Check, judgedRun } from "@/features/site-audit/server";
+import { type Check, inBingSince, judgedRun, seenBy } from "@/features/site-audit/server";
 import { isOwn } from "@/lib/own-address";
 import { BING_HOLDS_MS, type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
-import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision } from "@/platform/db/schema";
+import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision, topic } from "@/platform/db/schema";
+import { isSetAside } from "@/platform/db/question-kinds";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
 import type { BING_CODES } from "./matters";
-import { fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
-import { RULES_VERSION, stagesOf } from "./rubric";
+import { causeOf, fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import { READING_VERSION, RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
 
 // One derivation of a run: its score, and the work that follows from it. Everything is counted from what is stored.
@@ -28,7 +29,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [report, register, pages, firms, stored, asked, [set], questions, bing] = await Promise.all([
+  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes] = await Promise.all([
     // Every later result is compared with point zero, so a later reading does not move it.
     reportOf(siteId, runId, own.kind === "point_zero"),
     registerOf(siteId),
@@ -39,6 +40,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     own.questionSetId ? db.select().from(questionSet).where(eq(questionSet.id, own.questionSetId)) : [],
     own.questionSetId ? db.select().from(question).where(eq(question.questionSetId, own.questionSetId)) : [],
     bingPagesOf(siteId),
+    seenBy(siteId, runId),
+    db.select({ id: topic.id, scope: topic.scope }).from(topic).where(eq(topic.siteId, siteId)),
   ]);
   const answers = report?.answers ?? [];
   // Members may have corrected a statement or the register since the run held them against the pages.
@@ -51,7 +54,11 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const stages = stagesOf(judged);
   const checks = [judged.index, judged.candidate, judged.access, judged.understanding, judged.citation].flatMap((one): Check<string>[] => one?.checks ?? []);
   const refused = ["robots_blocks_bot", "bot_refused"].map((code) => judged.access?.checks.find((one) => one.code === code)?.state);
-  const symptoms = report ? symptomsOf(report, types, refused.includes("wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
+  // A question that is set aside makes no work: neither by itself nor through the answers to it.
+  const asideTopics = new Set(scopes.filter(({ scope }) => isSetAside(scope)).map(({ id }) => id));
+  const asideQuestions = new Set(questions.filter(({ topicId }) => topicId && asideTopics.has(topicId)).map(({ id }) => id));
+  const asideAnswers = new Set(answers.filter(({ questionId }) => asideQuestions.has(questionId)).map(({ id }) => id));
+  const symptoms = report ? symptomsOf({ us: report.us, answers: answers.filter(({ id }) => !asideAnswers.has(id)) }, types, refused.includes("wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
   const vacant = new Map(vacancies(answers).map(({ questionId, hits, of }) => [questionId, { hits, of }]));
   const topics: UnansweredTopic[] = (content?.topics ?? []).map((one) => {
     const its = questions.find(({ topicId }) => topicId === one.id);
@@ -64,13 +71,14 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     return now && one.code === "answer_from_page" ? [{ ...one, details: { ...now.details, routes: now.routes }, evidence: now.state === "maybe" ? ("hypothesis" as const) : one.evidence }] : [one];
   });
   // A word of Bing that nobody has renewed, after a disconnect or a lost key, says nothing any more: its task leaves.
-  const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: Date.now() - one.readAt.getTime() < BING_HOLDS_MS ? (({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null) : null }] : []));
+  // Nor does one against which Bing or Copilot showed the page since, or its bot was served it.
+  const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: Date.now() - one.readAt.getTime() < BING_HOLDS_MS && !(seen && inBingSince(seen, one.address, one.readAt).length) ? (({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null) : null }] : []));
   const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing)], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
   const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;
   const excuses: Partial<Record<(typeof GATE_METRICS)[number], MetricExcuse>> = {
-    ...(!firms.length && { share_of_voice: "no_competitors" }),
+    ...(!report?.rivals.length && { share_of_voice: "no_competitors" }),
     ...(!answers.some(({ verdicts }) => verdicts.length) && { facts_correct: "no_statements" }),
     ...(!answers.some(({ titles }) => titles.length) && { titles_fresh: "nothing_cited" }),
     ...(!asked.some(({ platform }) => platform.endsWith("_memory")) && { models_remember: "not_supported" }),
@@ -94,7 +102,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     isZero: own.kind === "point_zero",
     result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access") } },
     proposals,
-    now: { checks, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
+    now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
 }
 
@@ -106,7 +114,8 @@ export async function scoring(siteId: string, runId: string, deps: Deps, isRerea
   const { about, isZero, result, proposals, now } = derived;
   return async (tx) => {
     // Two steps of one site never weave their tasks together.
-    await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("update");
+    // Not "for update": who holds the run and writes a finding needs the key of the site, and would wait for us as we wait.
+    await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("no key update");
     // A count of this run that began later has seen more, also when it was stored first.
     const [counted] = await tx.select({ scoredFrom: run.scoredFrom }).from(run).where(eq(run.id, runId));
     if (!counted || (counted.scoredFrom && counted.scoredFrom > began)) return;
@@ -117,7 +126,8 @@ export async function scoring(siteId: string, runId: string, deps: Deps, isRerea
     // A point zero that was counted from a reading keeps that score, whoever reads its answers again.
     if (!same && !(isReread && isZero && before?.inputs.isRead)) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
     const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"))).orderBy(desc(run.createdAt)).limit(1);
-    if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, now);
+    const isCorrection = !!before && before.rulesVersion < READING_VERSION;
+    if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, { ...now, isCorrection });
   };
 }
 
@@ -135,6 +145,11 @@ async function keep(tx: Tx, siteId: string, runId: string, services: string[], p
     if (fate === "reopened") await tx.insert(taskDecision).values({ taskId: known.id, kind: "reopened" });
   }
   const taken = new Set(pairs.flatMap(({ stored: known }) => known?.id ?? []));
-  const gone = stored.filter((one) => !taken.has(one.id) && !one.goneAt && fateOf(one, null, now) === "gone").map(({ id }) => id);
-  if (gone.length) await tx.update(task).set({ goneAt: new Date(), lastRunId: runId }).where(inArray(task.id, gone));
+  const left = stored.filter((one) => !taken.has(one.id) && !one.goneAt).map((one) => ({ one, id: one.id, fate: fateOf(one, null, now) })).filter(({ fate }) => fate !== "kept");
+  if (!left.length) return;
+  // The history says when it was withdrawn: the same moment as the one it left at.
+  const at = new Date();
+  await tx.update(task).set({ goneAt: at, lastRunId: runId }).where(inArray(task.id, left.map(({ id }) => id)));
+  const withdrawn = left.filter(({ fate }) => fate === "withdrawn");
+  if (withdrawn.length) await tx.insert(taskDecision).values(withdrawn.map(({ one }) => ({ taskId: one.id, kind: "withdrawn" as const, reason: causeOf(one, now), at })));
 }

@@ -1,14 +1,16 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { pageOf } from "@/lib/own-address";
 import type { Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
+import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { followedPhrase, phrase, providerCall, topic } from "@/platform/db/schema";
 import { readSerp } from "@/platform/providers/dataforseo";
 import { FIRST_TEN } from "./history";
 import { stored } from "./results";
 
 // Which question of customers a followed phrase belongs to. The app joins one only to a topic that exists, by what the two
-// share, and only when it has none; a person can move it. No topic is opened here.
+// share, and only when it has none; a person can move it. No topic is opened here, and only a working one is joined.
+const WORKING = inArray(topic.scope, [...WORKING_SCOPES]);
 
 /** How many addresses of the first ten two phrases have in common when they mean the same. */
 const SHARED = 3;
@@ -41,7 +43,7 @@ export async function topicsToJoin(siteId: string): Promise<{ phraseId: string; 
   const place = { id: phrase.id, text: phrase.text, core: phrase.coreKeyword, country: phrase.country, language: phrase.language, topicId: phrase.topicId };
   const [without, known] = await Promise.all([
     db.select({ ...place, location: followedPhrase.locationCode }).from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).where(and(eq(followedPhrase.siteId, siteId), isNull(followedPhrase.endedAt), isNull(phrase.topicId))).orderBy(asc(phrase.text)),
-    db.select(place).from(phrase).where(and(eq(phrase.siteId, siteId), isNotNull(phrase.topicId))).orderBy(asc(phrase.text)),
+    db.select(place).from(phrase).innerJoin(topic, eq(topic.id, phrase.topicId)).where(and(eq(phrase.siteId, siteId), WORKING)).orderBy(asc(phrase.text)),
   ]);
   if (!without.length || !known.length) return [];
   /** Read once, however many phrases are held against it. */
@@ -73,10 +75,10 @@ export async function attach(siteId: string, followedId: string, topicId: string
   const chosen = db.select({ id: followedPhrase.phraseId }).from(followedPhrase).where(and(eq(followedPhrase.id, followedId), eq(followedPhrase.siteId, siteId)));
   const changed = await db.transaction(async (tx) => {
     // Held, so that the topic is not removed between the look and the change.
-    const [found] = await tx.select({ id: topic.id }).from(topic).where(and(eq(topic.id, topicId), eq(topic.siteId, siteId))).for("key share");
+    const [found] = await tx.select({ id: topic.id }).from(topic).where(and(eq(topic.id, topicId), eq(topic.siteId, siteId), WORKING)).for("key share");
     return found ? tx.update(phrase).set({ topicId }).where(inArray(phrase.id, chosen)).returning({ id: phrase.id }) : [];
   });
   return changed.length ? { ok: true } : { ok: false, error: "phrases_changed" };
 }
 
-export const topicsOf = (siteId: string) => db.select({ id: topic.id, question: topic.question }).from(topic).where(eq(topic.siteId, siteId)).orderBy(asc(topic.question));
+export const topicsOf = (siteId: string) => db.select({ id: topic.id, question: topic.question }).from(topic).where(and(eq(topic.siteId, siteId), WORKING)).orderBy(asc(topic.question));

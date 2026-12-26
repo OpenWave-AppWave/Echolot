@@ -89,7 +89,8 @@ export const task = pgTable(
   ],
 );
 
-export const DECISIONS = ["accepted", "done", "dismissed", "reopened", "checked"] as const;
+/** `withdrawn`: the reading it rested on was wrong, so the app took it out of the queue. */
+export const DECISIONS = ["accepted", "done", "dismissed", "reopened", "checked", "withdrawn"] as const;
 /** What happened to a task, and by whom; nobody rewrites it. */
 export const taskDecision = pgTable(
   "task_decision",

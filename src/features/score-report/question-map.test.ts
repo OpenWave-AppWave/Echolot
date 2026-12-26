@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnswerNow } from "@/features/answers/server";
 import type { Demand } from "@/platform/db/question-kinds";
-import { answeredBySubject, askedOf, inOrder, type MapRow } from "./question-map";
+import { answeredBySubject, askedOf, inOrder, type MapRow, onMap } from "./question-map";
 
 const OWN = [{ host: "example.com", basePath: "" }];
 const answer = (standing: AnswerNow["outcome"]["standing"], { list = [], hosts = [], cited = false, basis = "searched" }: { list?: string[]; hosts?: string[]; cited?: boolean; basis?: "searched" | "memory" } = {}) =>
@@ -22,6 +22,11 @@ describe("[T.3] the map of questions", () => {
   });
   it("gives the questions a subject answers of those that were checked, and leaves out a subject nobody checked", () => {
     expect(answeredBySubject([row({ state: "yes" }), row({ state: "partly" }), row({ state: "no" }), row({}), row({ subject: "reviews" })])).toEqual([{ subject: "price", hits: 1, of: 3, open: 1 }]);
+  });
+  it("[U.3] keeps a question set aside only where the assistants were asked it, and counts it for no subject", () => {
+    const rows = [row({ id: "asked", aside: true }), row({ id: "held", aside: true }), row({ id: "kept", state: "yes" })];
+    expect(onMap(rows, new Map([["asked", null]])).map(({ id }) => id)).toEqual(["asked", "kept"]);
+    expect(answeredBySubject(rows)).toEqual([{ subject: "price", hits: 1, of: 1, open: 0 }]);
   });
   it("puts first what the pages leave open, by demand and then by vacancy; without demand is not zero but last", () => {
     const vacant = (hits: number) => ({ ...askedOf("buying", [], OWN), vacant: { hits, of: 3 } });

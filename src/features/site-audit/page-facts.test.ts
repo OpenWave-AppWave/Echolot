@@ -37,6 +37,7 @@ it("[W2.5] a header may ask everybody or one bot", () => {
 
 it("amounts have one form", () => {
   expect(amountsIn("od 1 200,00 zł do 1200 PLN, € 30, 30 EUR i 5 złych")).toEqual(["1200 pln", "30 eur"]);
+  for (const text of ["2 000-15 000 zł", "2–15 tys. zł", "od 2 do 15 tys. złotych"]) expect(amountsIn(text), text).toEqual(["15000 pln"]);
 });
 
 it("[X.4] a hostile page takes no time", () => {

@@ -18,18 +18,18 @@ import { Confirm } from "@/platform/shell/confirm";
 import { approveAction, dropDraftAction, saveDraftAction } from "../actions/questions";
 import { names } from "@/lib/phrases";
 import { type Broken, brokenRules, type Firm, LONGEST, SHARES } from "../rules";
-import { Bank, type BankTopic } from "./bank";
+import { Bank, type BankTopic, type OutTopic } from "./bank";
 import { CollectAgain } from "./buttons";
 import { useSource } from "./source-line";
 
 export type Row = { questionId: string | null; topicId: string | null; text: string; basket: Basket; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
 type Draft = Row & { key: string };
-type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** A run is collecting now. */ works: boolean; /** Starts audit zero with what was approved. Null: it is measured already, so approving is all there is. */ startAudit: ((siteId: string) => Promise<Result>) | null };
+type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** Those not on the working list. */ out: OutTopic[]; /** A run is collecting now. */ works: boolean; /** Starts audit zero with what was approved. Null: it is measured already, so approving is all there is. */ startAudit: ((siteId: string) => Promise<Result>) | null };
 
 const keyed = (rows: Row[]): Draft[] => rows.map((row, i) => ({ ...row, key: row.questionId ?? `new-${i}` }));
 
 /** The draft of the set and the bank it is made of. What a person changes stays here until it is saved as a whole. */
-export function Editor({ siteId, set, firm, topics, works, startAudit }: Props) {
+export function Editor({ siteId, set, firm, topics, out, works, startAudit }: Props) {
   const t = useTranslations();
   const toast = useToast();
   const router = useRouter();
@@ -131,12 +131,13 @@ export function Editor({ siteId, set, firm, topics, works, startAudit }: Props) 
                     const position = list.indexOf(row) + 1;
                     const number = code(position);
                     const wrong = broken.filter((one) => one.position === position && one.stops);
+                    const aside = out.find(({ id }) => id === row.topicId)?.scope;
                     return (
                       <li key={row.key} className="grid gap-3 border-b border-border py-4">
                         <Textarea
                           id={`text-${row.key}`}
                           label={t("questions.textOf", { code: number })}
-                          help={sourceOf(row)}
+                          help={[sourceOf(row), aside && t("questions.asideInDraft", { why: t(`questions.scopes.${aside}`) })].filter(Boolean).join(" ")}
                           error={wrong.map((one) => t(`questions.rules.${one.rule}`, said(one))).join(" ") || undefined}
                           rows={2}
                           value={row.text}
@@ -254,7 +255,7 @@ export function Editor({ siteId, set, firm, topics, works, startAudit }: Props) 
         </div>
       </Panel>
       <div className="contents" inert={pending}>
-        <Bank siteId={siteId} topics={topics} used={new Set(rows.flatMap(({ topicId }) => topicId ?? []))} onUse={(one) => add({ questionId: null, topicId: one.id, text: one.question.slice(0, LONGEST), basket: names(one.question, firm.brands) ? "brand" : "informational", service: one.service && firm.services.includes(one.service) ? one.service : null, source: one.source, sourceText: one.source === "customer" ? one.question : one.sourceText, demand: one.demand })} />
+        <Bank siteId={siteId} topics={topics} out={out} used={new Set(rows.flatMap(({ topicId }) => topicId ?? []))} onUse={(one) => add({ questionId: null, topicId: one.id, text: one.question.slice(0, LONGEST), basket: names(one.question, firm.brands) ? "brand" : "informational", service: one.service && firm.services.includes(one.service) ? one.service : null, source: one.source, sourceText: one.source === "customer" ? one.question : one.sourceText, demand: one.demand })} />
       </div>
       {/* A new proposal would take the place of what is not saved yet. */}
       {!works && !dirty && <CollectAgain siteId={siteId} effect={t(`questions.again.${set.seen ? "keep" : "replace"}`)} />}

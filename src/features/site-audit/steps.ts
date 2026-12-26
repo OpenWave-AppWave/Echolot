@@ -189,20 +189,23 @@ export function findingsOf({ siteId, runId }: Pick<StepContext, "siteId" | "runI
   });
 }
 
+/** The findings of stage 3 from what the run stored, in place of those it had. */
+export async function judgedAccess(siteId: string, runId: string) {
+  const found = await materialOf(siteId, runId);
+  if (!found) throw new StepError("final", "site_not_read");
+  const { material, proofs, pageIds } = found;
+  const rows = findingsOf({ siteId, runId }, { stage: FETCH, checks: checksOf(material), proofs, pageIdOf: (address) => pageIds.get(address), openedBy: (code) => (code === "cloudflare_training" ? "cloudflare" : "logs"), settledBy: (code) => SETTLED_BY[code as AuditCode] });
+  return async (tx: Pick<typeof db, "delete" | "insert">) => {
+    await tx.delete(finding).where(and(eq(finding.runId, runId), inArray(finding.code, [...AUDIT_CODES])));
+    if (rows.length) await tx.insert(finding).values(rows);
+  };
+}
+
 const judgeAccess: StepDefinition = {
   key: "judge_access",
   needs: ["probe_site", "render_pages"],
   units: () => ["stage"],
-  async run(_, { siteId, runId }) {
-    const found = await materialOf(siteId, runId);
-    if (!found) throw new StepError("final", "site_not_read");
-    const { material, proofs, pageIds } = found;
-    const rows = findingsOf({ siteId, runId }, { stage: FETCH, checks: checksOf(material), proofs, pageIdOf: (address) => pageIds.get(address), openedBy: (code) => (code === "cloudflare_training" ? "cloudflare" : "logs"), settledBy: (code) => SETTLED_BY[code as AuditCode] });
-    return async (tx) => {
-      await tx.delete(finding).where(and(eq(finding.runId, runId), inArray(finding.code, [...AUDIT_CODES])));
-      if (rows.length) await tx.insert(finding).values(rows);
-    };
-  },
+  run: (_, { siteId, runId }) => judgedAccess(siteId, runId),
 };
 
 /** The free look when somebody comes in: only the pages themselves, compared with the last time. */

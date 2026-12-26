@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { isPortal as isPortalHost, PORTALS } from "@/lib/portals";
+import { loose } from "@/lib/text";
 import { SOURCE_TYPES, type SourceType } from "@/platform/db/answer-kinds";
 import type { Question } from "@/platform/providers/openrouter";
 
@@ -17,6 +19,13 @@ export function knownType(host: string): SourceType | null {
   if (/^(?:forum|community|spolecznosc)\./.test(host)) return "forum";
   for (let name = host; name.includes("."); name = name.slice(name.indexOf(".") + 1)) if (HOSTS.has(name)) return HOSTS.get(name)!;
   return null;
+}
+
+const PORTAL_NAMES = new Set([...[...HOSTS.keys()].map((host) => loose(host.split("/")[0].split(".").at(-2)!)), "googlemaps", "mapygoogle", "applemaps"]);
+/** Whether a name an answer recommends is that of a place where firms are listed, by its address or by its name. */
+export function isPortal(name: string) {
+  const host = name.trim().toLowerCase().replace(/^www\./, "");
+  return !!knownType(host) || PORTAL_NAMES.has(loose(name)) || PORTALS.has(loose(name)) || (host.includes(".") && isPortalHost(host));
 }
 
 const TYPED = z.object({ type: z.enum(SOURCE_TYPES).nullable().describe("Null when the pages do not show it") });

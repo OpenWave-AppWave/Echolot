@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { createMember, createSite, expect, measure, newUserPage, signIn, sql, test, web, worker } from "./fixtures";
+import { createMember, createSite, expect, measure, newUserPage, signIn, sql, test, wcagViolations, web, worker } from "./fixtures";
+import { anew, auditZero, connected, firm } from "./invented";
 
 test("a worker killed in the middle of a step loses nothing and repeats nothing", async () => {
   test.setTimeout(180_000);
@@ -27,6 +28,56 @@ test("a worker killed in the middle of a step loses nothing and repeats nothing"
   } finally {
     worker("start");
     sql(`delete from site where host like '${prefix}-%'`);
+  }
+});
+
+/** Audit zero as the rules before this version left it: Google was said not to hold a website that a daily reading shows. */
+function countedByOlderRules(siteId: string, runId: string) {
+  const others = JSON.stringify({ state: "found", organic: [{ rank: 1, url: "https://inna.example/", host: "inna.example", title: "Inna firma", text: null }], total: 1 });
+  sql(`update site_probe set facts = facts || '${others}' where run_id = '${runId}' and (kind = 'phrase' or (kind = 'google' and address in ('brand', 'brand_service')));
+    update site_probe set facts = facts || '{"state":"empty","organic":[],"total":null}' where run_id = '${runId}' and kind = 'google' and address = 'site';
+    with p as (insert into phrase (site_id, text, country, language, origin) values ('${siteId}', 'projekt ogrodu kraków', 'PL', 'pl', 'made') returning id),
+      f as (insert into followed_phrase (phrase_id, site_id, purpose, location_code, core, on_maps, added_by) select id, '${siteId}', 'offer', 9000002, false, false, (select id from "user" limit 1) from p returning id)
+      insert into position_reading (followed_id, surface, day, site_id, rank, url, depth) select id, 'google', current_date, '${siteId}', 3, 'https://ogrody.example/oferta/projekt', 20 from f;
+    insert into task (site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id)
+      values ('${siteId}', 'google_missing', '', 1, 'strong', 3, 's', 'us', 'technical', 'F8', false, jsonb_build_array(jsonb_build_object('code', 'google_missing', 'stage', 1, 'details', '{}'::jsonb, 'evidence', 'confirmed', 'tool', 'read_website', 'measuredAt', now(), 'rawResponseId', null)), '${runId}');
+    update run_score set rules_version = 2 where run_id = '${runId}'`);
+}
+
+test("[U.2] after an upgrade a result is counted again for free, and a task that rested on a wrong reading says so", async ({ page }) => {
+  test.setTimeout(420_000);
+  await anew();
+  try {
+    await connected(page);
+    const siteId = firm("ogrody.example");
+    const runId = await auditZero(page, siteId);
+    countedByOlderRules(siteId, runId);
+    const paid = () => sql("select (select count(*) from provider_call), (select count(*) from model_call)");
+    const before = paid();
+    worker("restart");
+    await expect.poll(() => sql(`select max(rules_version) from run_score where run_id = '${runId}'`), { timeout: 60_000 }).toBe("3");
+    expect(paid()).toBe(before);
+
+    await page.goto(`/sites/${siteId}`);
+    const recounted = page.getByTestId("recounted");
+    await expect(recounted).toContainText(/We changed how results are counted and on \w+ \d+, \d{4} counted what was already stored again\. Nothing was measured anew\./);
+    await expect(page.getByTestId("do-now")).not.toContainText("Get the website into Google");
+    expect(await wcagViolations(page)).toEqual([]);
+    await recounted.getByRole("link", { name: "Get the website into Google" }).press("Enter");
+    const task = page.getByTestId("task");
+    await expect(task).toContainText("This task rested on a wrong reading. Another reading from the same days shows the opposite.");
+    await expect(task.getByText("Withdrawn, the app")).toBeVisible();
+    await expect(task.getByRole("heading", { name: "What", exact: true })).toHaveCount(0);
+    expect(await wcagViolations(page)).toEqual([]);
+
+    // The check itself shows both readings.
+    await page.goto(`/sites/${siteId}?check=google_missing`);
+    await expect(page.getByRole("dialog")).toContainText(/Daily positions, .*projekt ogrodu kraków/);
+    await page.goto(`/sites/${siteId}/runs/${runId}`);
+    await expect(page.getByTestId("report-score")).toContainText("We changed how results are counted");
+  } finally {
+    worker("up", "-d", "--wait");
+    await anew();
   }
 });
 

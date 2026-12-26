@@ -167,12 +167,11 @@ it("[M.1] [M.3] every count of the sheet says what it means and from when it is"
   expect(await map({ figure: "others_cited" })).toMatch(/Kto naprawi ekspres\? rywal\.example: 2 of 3/);
 });
 
-it("[M.3] a share without a competitor says why there is none, and shows no count and no rows", async () => {
+it("[M.3] [U.4] without a competitor there is no share, and its address opens nothing", async () => {
   const { id } = await measured();
-  const text = opened(await analysis(id, "share_of_voice"));
-  expect(text).toContain("no competitor is saved, so there is nobody to compare with");
-  expect(text).toContain("Counted from no data");
-  expect(text).not.toMatch(/recommendations of your firm|P01/);
+  const text = await analysis(id, "share_of_voice");
+  expect(text).not.toContain(en.metrics.share_of_voice.name);
+  expect(text).not.toMatch(/Counted from no data|recommendations of your firm/);
 });
 
 it("[M.2] the chart of sources says how many it leaves out, and opens the answers behind it", async () => {

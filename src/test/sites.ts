@@ -22,6 +22,6 @@ export async function newMember() {
 
 /** A row of a question set with the topic it stands on. */
 export async function asked(siteId: string, questionSetId: string, position: number, text: string): Promise<typeof question.$inferInsert> {
-  const [{ id: topicId }] = await db.insert(topic).values({ siteId, question: text, key: text, subject: "other", source: "phrase", sourceText: text }).returning();
+  const [{ id: topicId }] = await db.insert(topic).values({ siteId, question: text, key: text, subject: "other", source: "phrase", sourceText: text, scope: "service" }).returning();
   return { questionSetId, topicId, position, text, basket: "informational", source: "phrase", sourceText: text };
 }

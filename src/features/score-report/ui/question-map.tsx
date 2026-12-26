@@ -16,7 +16,7 @@ import { SUBJECTS } from "@/platform/db/question-kinds";
 import type { TaskState } from "@/platform/db/schema";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
-import { answeredBySubject, inOrder, type MapRow, type MapTopic } from "../question-map";
+import { answeredBySubject, inOrder, type MapRow, type MapTopic, onMap } from "../question-map";
 import { mapOf } from "../read";
 import type { Format, T } from "./guide-text";
 import { STATE as TASK } from "./task-page";
@@ -36,8 +36,8 @@ export async function QuestionMap({ id, topics, search, google }: { id: string; 
   if (!now || !topics.length || (!now.held && !now.measured)) return null;
   const { about: { timeZone, language }, held, measured, answered, asked, tasks } = now;
   const lang = language ?? undefined;
-  const rows = inOrder(topics.map((topic): Row => {
-    const { state = null, quote = null, missing = null, page = null } = answered.get(topic.id) ?? {};
+  const rows = inOrder(onMap(topics, asked).map((topic): Row => {
+    const { state = null, quote = null, missing = null, page = null } = (!topic.aside && answered.get(topic.id)) || {};
     return { ...topic, state, quote, missing, page, asked: asked.get(topic.id) ?? null, task: tasks.get(topic.id) ?? null, google: google?.topics.get(topic.id) ?? null };
   }));
   const here = rows.filter(({ subject }) => !shown.subject || subject === shown.subject);
@@ -52,7 +52,7 @@ export async function QuestionMap({ id, topics, search, google }: { id: string; 
   const subjects = SUBJECTS.filter((one) => rows.some(({ subject }) => subject === one));
   const totals = answeredBySubject(rows);
   const counted = (metric: NonNullable<typeof shown.figure>) => <span className="block font-normal"><FigureLink metric={metric} href={address({ ...view, figure: metric })} /></span>;
-  const word = (one: Row) => <Badge variant={one.state ? MARK[one.state] : "neutral"}>{t(`audit.questions.${one.state ?? "unknown"}`)}</Badge>;
+  const word = (one: Row) => <Badge variant={one.state ? MARK[one.state] : "neutral"}>{websiteText(one, t)}</Badge>;
   return (
     <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("map.title")}</span>} description={[held ? t("map.held", { when: day(held.at) }) : t("map.notHeld"), measured ? t("map.asked", { when: day(measured.at) }) : t("map.notAsked")].join(" ")} data-testid="question-map">
       <div className="grid min-w-0 gap-6">
@@ -116,6 +116,8 @@ export async function QuestionMap({ id, topics, search, google }: { id: string; 
   );
 }
 
+/** What the website does with a question; one set aside is not held against it. */
+export const websiteText = ({ state, aside }: Pick<MapRow, "state" | "aside">, t: T) => (aside ? t("map.aside") : t(`audit.questions.${state ?? "unknown"}`));
 /** A count says what it is counted from; a question nobody asked is "not measured", and an answer nobody read is no data. */
 const vacantText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasured") : !asked.vacant ? t("analysis.value.apart") : asked.vacant.of ? t("map.answers", asked.vacant) : t("audit.noData"));
 export const oursText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasured") : asked.ours.of ? t("map.answers", asked.ours) : t("audit.noData"));
@@ -132,7 +134,7 @@ function MapFigure({ metric, rows, href, measured, back, lang, t }: { metric: "q
   const here = rows.filter(({ state, asked, google }) => (isWebsite ? state : metric === "topic_in_google" ? google : metric === "answers_vacant" ? asked?.vacant : asked));
   const others = ({ asked }: Row) => (!asked!.answers.length ? t("audit.noData") : asked!.instead.length ? asked!.instead.map(({ host, answers }) => `${host}: ${t("audit.of", { count: answers, all: asked!.answers.length })}`).join(", ") : t("audit.nothing"));
   return (
-    <FigureSheet metric={metric} value={isWebsite && here.length ? t("audit.of", { count: here.filter(({ state }) => state === "yes").length, all: here.length }) : undefined} of={t(isWebsite ? "figure.checkedQuestions" : metric === "topic_in_google" ? "figure.questionsWithPhrases" : "figure.askedQuestions", { count: here.length, all: rows.length })} measured={measured} back={back}>
+    <FigureSheet metric={metric} value={isWebsite && here.length ? t("audit.of", { count: here.filter(({ state }) => state === "yes").length, all: here.length }) : undefined} of={t(isWebsite ? "figure.checkedQuestions" : metric === "topic_in_google" ? "figure.questionsWithPhrases" : "figure.askedQuestions", { count: here.length, all: isWebsite ? rows.filter(({ aside }) => !aside).length : rows.length })} measured={measured} back={back}>
       {!here.length ? <p className="text-sm text-text-secondary">{t("audit.noData")}</p> : (
         <ul className="grid">
           {here.map((one) => (
@@ -153,7 +155,7 @@ function TopicSheet({ siteId, row, lang, timeZone, t, format }: { siteId: string
     <>
       <section className="grid justify-items-start gap-2 text-sm [overflow-wrap:anywhere]">
         <h3 className="font-medium">{t("map.website")}</h3>
-        <Badge variant={state ? MARK[state] : "neutral"}>{t(`audit.questions.${state ?? "unknown"}`)}</Badge>
+        <Badge variant={state ? MARK[state] : "neutral"}>{websiteText(row, t)}</Badge>
         {page && <Link href={`/sites/${siteId}/questions?${new URLSearchParams({ page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link>}
         {quote && <q lang={lang} className="text-text-secondary">{quote}</q>}
         {missing && <p>{t("audit.questions.missing")} {missing === "no_fact" || missing === "buried" ? t(`audit.questions.${missing}`) : <span lang={lang}>{missing}</span>}</p>}
