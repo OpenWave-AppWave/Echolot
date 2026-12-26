@@ -11,6 +11,7 @@ import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { visit } from "@/platform/net/visit-website";
 import { ask, current } from "@/platform/providers/openrouter";
 import { readRaw } from "@/platform/providers/raw-answer";
+import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { keep, MB, probes, split } from "../outside/kept";
 import { usOf } from "../outside/us";
@@ -217,7 +218,7 @@ const proposeCards: StepDefinition = {
 /** The question to the model takes 200 000 characters with everything around the text, and quotes double when they are written down. */
 const CARD_CHARACTERS = 90_000;
 
-const TOPICS_AT_ONCE = 20;
+const TOPICS_AT_ONCE = 30;
 const findAnswers: StepDefinition = {
   key: "find_answers",
   provider: "openrouter",
@@ -228,13 +229,14 @@ const findAnswers: StepDefinition = {
     const topics = await topicsBefore(context);
     const own = (await readPages(context.runId)).filter(({ kind }) => kind === "content");
     if (!topics.length || !own.length) throw new StepError("skip", "nothing_to_read");
-    return Array.from({ length: Math.ceil(topics.length / TOPICS_AT_ONCE) }, (_, i) => `topics ${i + 1}`);
+    // A run begun before an update has units named by their number, which do not say what they answered: the rows do.
+    return joinedUnits(context, topics.filter(({ answered }) => !answered).map(({ id }) => id), TOPICS_AT_ONCE);
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
-    const from = (Number(split(unit)[1]) - 1) * TOPICS_AT_ONCE;
+    const ids = itemsOf(unit);
     // What another unit has answered meanwhile is not asked again.
-    const topics = (await topicsBefore(context)).slice(from, from + TOPICS_AT_ONCE).filter(({ answered }) => !answered);
+    const topics = (await topicsBefore(context)).filter(({ id, answered }) => ids.includes(id) && !answered);
     if (!topics.length) return;
     const [rows, { reading }] = await Promise.all([readPages(runId), current()]);
     // Only our own pages: a competitor's sentence never answers for us.
@@ -245,7 +247,7 @@ const findAnswers: StepDefinition = {
     // "Not answered" cannot be said of text that the model did not see.
     const isCut = whole.some(({ text }, i) => text.length > texts[i].text.length) || own.some((row) => readingIn(row)!.cut);
     const question = topicsQuestion(topics.map((one) => one.question), texts);
-    const { result, callId } = await ask(question, { siteId, runStepId, unit: `${unit} ${hash(question.input)}`, signal });
+    const { result, callId } = await ask(question, { siteId, runStepId, unit: `topics ${hash(`${TOPICS_VERSION} ${question.shared} ${question.input}`)}`, signal });
     const found = new Map(result.topics.map((one) => [one.number, one]));
     return async (tx) => {
       let unsaid = 0;
@@ -265,8 +267,7 @@ const findAnswers: StepDefinition = {
 };
 /**
  * The working questions of customers, as they were when the run began: one added meanwhile waits for the next. One that
- * this run has answered keeps its place whatever is said of it since, and one brought back meanwhile waits too, so that
- * the units do not move under each other.
+ * this run has answered keeps its place whatever is said of it since, and one brought back meanwhile waits too.
  */
 async function topicsBefore({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
   const [own] = await db.select({ at: run.createdAt }).from(run).where(eq(run.id, runId));

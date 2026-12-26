@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
@@ -5,13 +6,14 @@ import { db, type Tx } from "@/platform/db/client";
 import { answer, answerReading, answerRuling, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
+import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { mayBeOurs } from "./outcome";
 import { PROMPT_VERSION } from "./prompt";
 import { readAnswer } from "./read-answer";
-import { knownType, typeQuestion } from "./sources";
+import { knownType, type Seen, typeQuestion } from "./sources";
 import { lastMeasuring, type Version } from "./versions";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
@@ -102,18 +104,41 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   },
 });
 
-/** The pages shown to the model when it says what a domain is. */
-const EXAMPLES = 5;
 const DOMAINS = 200;
+const DOMAINS_AT_ONCE = 25;
+/** No answer to many domains together, which one domain may still get. After any other failure, such as an unknown outcome, the next run asks. */
+const ASKED_ALONE_AFTER = ["wrong_shape", "model_refused", "content_blocked", "answer_cut"];
 
-/** Says once what kind of website a host is, from the pages it was seen with: by rule, and by the model where no rule knows it. */
-export async function typeHost(host: string, pages: { url: string; title: string | null }[], { siteId, runStepId, signal }: Pick<StepContext, "siteId" | "runStepId" | "signal">): Promise<StoreUnit | void> {
-  const [stored] = await db.select().from(sourceDomain).where(eq(sourceDomain.host, host));
-  if (stored) return;
-  const rule = knownType(host);
-  if (rule) return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: rule, typedBy: "rule" }).onConflictDoNothing());
-  const { result, callId } = await ask(typeQuestion(host, pages.slice(0, EXAMPLES)), { siteId, runStepId, unit: host, signal });
-  return async (tx) => void (await tx.insert(sourceDomain).values({ host, type: result.type, typedBy: "model", modelCallId: callId }).onConflictDoNothing());
+/** Says once what kind of website each host is, from the pages it was seen with: by rule, and by the model for all that no rule knows. */
+export async function typeHosts(seen: Seen[], { siteId, runStepId, signal }: Pick<StepContext, "siteId" | "runStepId" | "signal">): Promise<StoreUnit> {
+  const typed = new Set((await db.select({ host: sourceDomain.host }).from(sourceDomain).where(inArray(sourceDomain.host, seen.map(({ host }) => host)))).map(({ host }) => host));
+  const open = seen.filter(({ host }) => !typed.has(host));
+  const rows: (typeof sourceDomain.$inferInsert)[] = open.flatMap(({ host }) => {
+    const type = knownType(host);
+    return type ? [{ host, type, typedBy: "rule" as const }] : [];
+  });
+  /** Gives back those that may be asked alone. */
+  const askFor = async (these: Seen[]): Promise<Seen[]> => {
+    const question = typeQuestion(these);
+    // The unit names what is asked, so that other hosts or an update never meet the answer to another question.
+    const unit = `domains ${createHash("sha256").update(`${question.promptVersion} ${question.input}`).digest("base64url").slice(0, 12)}`;
+    try {
+      const { result, callId } = await ask(question, { siteId, runStepId, unit, signal });
+      const said = new Map(result.domains.map(({ domain, type }) => [domain, type]));
+      rows.push(...these.flatMap(({ host }) => (said.has(host) ? [{ host, type: said.get(host)!, typedBy: "model" as const, modelCallId: callId }] : [])));
+      return these.filter(({ host }) => !said.has(host));
+    } catch (error) {
+      if (!(error instanceof StepError) || error.kind !== "unit") throw error;
+      return ASKED_ALONE_AFTER.includes(error.code) ? these : [];
+    }
+  };
+  const unknown = open.filter(({ host }) => !knownType(host));
+  const left = unknown.length ? await askFor(unknown) : [];
+  if (unknown.length > 1) for (const one of left) await askFor([one]);
+  return async (tx) => {
+    if (rows.length) await tx.insert(sourceDomain).values(rows).onConflictDoNothing();
+    if (rows.length < open.length) return "unusable";
+  };
 }
 
 const typeSources = (needs: string[]): StepDefinition => ({
@@ -133,12 +158,13 @@ const typeSources = (needs: string[]): StepDefinition => ({
     const before = new Set(typed.filter(({ at }) => at < own.at).map(({ host }) => host));
     const unknown = [...new Set(hosts.filter(({ url }) => !us || !isOwn(url, us.own)).map(({ host }) => host))].filter((host) => !before.has(host)).sort();
     if (!unknown.length) throw new StepError("skip", "all_typed");
-    return unknown.slice(0, DOMAINS);
+    return joinedUnits(context, unknown.slice(0, DOMAINS), DOMAINS_AT_ONCE);
   },
-  async run(host, context) {
+  async run(unit, context) {
     const measured = await measuredBy(context);
-    const pages = await db.selectDistinct({ url: answerSource.url, title: answerSource.title }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, measured.id), eq(answerSource.host, host), eq(answerSource.cited, true))).orderBy(answerSource.url).limit(EXAMPLES);
-    return typeHost(host, pages, context);
+    const hosts = itemsOf(unit);
+    const pages = await db.selectDistinct({ host: answerSource.host, url: answerSource.url, title: answerSource.title }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, measured.id), inArray(answerSource.host, hosts), eq(answerSource.cited, true))).orderBy(answerSource.url, answerSource.title);
+    return typeHosts(hosts.map((host) => ({ host, pages: pages.filter((one) => one.host === host) })), context);
   },
 });
 

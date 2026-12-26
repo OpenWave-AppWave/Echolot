@@ -1,4 +1,4 @@
-import { ANSWER_STEPS, readingSteps, typeHost, wrongStatements } from "@/features/answers/server";
+import { ANSWER_STEPS, readingSteps, typeHosts, wrongStatements } from "@/features/answers/server";
 import { buyingPhrases, QUESTION_STEPS, sortQuestions } from "@/features/questions/server";
 import { BING_STEPS, SUBMISSION_STEPS } from "@/features/bing/server";
 import { GOOGLE_STEPS } from "@/features/google/server";
@@ -17,7 +17,7 @@ const ASKING = ANSWER_STEPS.map(({ key }) => key);
 export const SCORING = { registerOf: lastRegister };
 
 /** A trial and point zero measure the same: what differs is how often a question is asked and what follows from the result. */
-const MEASURING = [...ANSWER_STEPS, ...reading(ASKING), sortQuestions([...ASKING, "read_answers"]), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHost }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers", "sort_questions"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)];
+const MEASURING = [...ANSWER_STEPS, ...reading(ASKING), sortQuestions([...ASKING, "read_answers"]), ...auditSteps([REREAD.key]), ...outsideSteps({ buyingPhrases, typeHosts }, ASKING), judgeOutside, ...contentSteps([...ASKING, "read_answers", "sort_questions"], { wrongStatements, openDisagreements }), scoreStep(["judge_access", "judge_outside", "judge_content"], SCORING)];
 
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
 export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, cycle: [...ANSWER_STEPS, sortQuestions(ASKING)], analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], google: GOOGLE_STEPS, bing: [...BING_STEPS, scoreStep(BING_STEPS.map(({ key }) => key), SCORING)], positions: POSITION_STEPS, submission: SUBMISSION_STEPS, ...(testRunsAllowed() && { test: TEST_STEPS }) };

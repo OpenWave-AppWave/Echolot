@@ -172,7 +172,7 @@ function answerTo({ messages, response_format: { json_schema: { name, schema } }
   if (name === "propose_card") return proposeCard(input);
   if (name === "find_answers") return findAnswers(input);
   if (name === "sort_questions") return sortQuestions(input);
-  if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(input)?.[1] === "poradnik" ? "guide" : null };
+  if (name === "classify_source") return { domains: inputIn<{ domains: { domain: string }[] }>(input).domains.map(({ domain }) => ({ domain, type: domain.startsWith("poradnik.") ? "guide" : null })) };
   return (name === "read_site" && readBy(input, "claims" in (schema.properties ?? {}))) || sample(schema);
 }
 

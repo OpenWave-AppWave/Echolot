@@ -181,10 +181,10 @@ it("[W5d] a cited domain gets its type once: by rule, by the model for one nobod
   const sources = [{ url: "https://poradnik.example/serwis", title: "Jak wybrać serwis" }, { url: "https://www.oferteo.pl/serwis" }, { url: "https://dziwny.example/" }, { url: "https://kowalski.example/cennik" }, { url: "https://tylko-znaleziony.example/", cited: false }];
   const { siteId } = await answered([{ text: RIGHT, sources }]);
   const runId = await analysed(siteId);
-  expect((await stepsOf(runId)).type_sources).toBe("done 3/3");
+  expect((await stepsOf(runId)).type_sources).toBe("done 1/1");
   expect((await db.select().from(sourceDomain).orderBy(asc(sourceDomain.host))).map(({ host, type, typedBy }) => [host, type, typedBy])).toEqual([["dziwny.example", null, "model"], ["oferteo.pl", "directory", "rule"], ["poradnik.example", "guide", "model"]]);
   await analysed(siteId);
-  expect(model.asked.filter((one) => one.response_format.json_schema.name === "classify_source")).toHaveLength(2);
+  expect(model.asked.filter((one) => one.response_format.json_schema.name === "classify_source")).toHaveLength(1);
 });
 
 it("[F2.4] [F9.2] the mention database is asked about words, for each of its two platforms alone; what it does not know has no number", async () => {
