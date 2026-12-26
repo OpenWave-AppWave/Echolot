@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.25.0...v0.26.0) (2026-12-26)
+
+
+### Features
+
+* say the point first on the overview and show tasks as one row each ([#79](https://github.com/OpenWave-AppWave/Echolot/issues/79)) ([90a52e7](https://github.com/OpenWave-AppWave/Echolot/commit/90a52e729606f8179afe42b03306ac5910c4d22a))
+
 ## [0.25.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.24.0...v0.25.0) (2026-12-26)
 
 
