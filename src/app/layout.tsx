@@ -16,7 +16,7 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin", "latin-ext"], weight: ["400"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
-  return { title: { default: "Echolot", template: "%s · Echolot" }, description: t("description") };
+  return { title: { default: "Echolot", template: "%s, Echolot" }, description: t("description") };
 }
 
 export const viewport: Viewport = {

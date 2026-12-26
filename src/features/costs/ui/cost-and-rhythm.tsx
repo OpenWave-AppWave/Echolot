@@ -56,7 +56,7 @@ export async function CostAndRhythm({ siteId, search, estimate }: { siteId: stri
         </div>
       </Panel>
 
-      <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("costs.runs")}</span>} description={t("costs.runsHelp")} data-testid="costs">
+      <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("costs.runs")}</span>} description={t.rich("costs.runsHelp", { link: (words) => <Link href="/settings/tools" className="underline underline-offset-4">{words}</Link> })} data-testid="costs">
         <Rows
           label={t("costs.runs")}
           isTitled={false}

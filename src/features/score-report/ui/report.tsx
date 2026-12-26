@@ -36,13 +36,20 @@ import { STATE } from "./task-page";
 
 type Scored = NonNullable<Awaited<ReturnType<typeof scoredRun>>>;
 
+const zeroOf = async (siteId: string, runId: string) => (z.uuid().safeParse(siteId).success && z.uuid().safeParse(runId).success ? withoutQueryValues(pointZeroOf(siteId, runId)) : null);
+
+/** The name of the page, also when there is no such report. */
+export async function reportTitle(siteId: string, runId: string) {
+  const [t, zero] = await Promise.all([getTranslations(), zeroOf(siteId, runId)]);
+  return t(zero ? "report.title" : "site.noView.title");
+}
+
 /**
  * The report of point zero, in the order it is read and printed. Every figure comes from this run, whatever was measured
  * later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
  */
 export async function Report({ siteId, runId, topicsOf, joined, before }: { siteId: string; runId: string; /** What was there before the run, as another feature shows it. */ before?: (at: Date) => ReactNode; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
-  if (!z.uuid().safeParse(siteId).success || !z.uuid().safeParse(runId).success) notFound();
-  const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), withoutQueryValues(pointZeroOf(siteId, runId))]);
+  const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), zeroOf(siteId, runId)]);
   if (!zero) notFound();
   const { site } = zero;
   const back = <Link href={`/sites/${siteId}`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.back")}</Link>;
@@ -50,7 +57,7 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
   if (isRunning || zero.status === "failed")
     return (
       <section className="grid max-w-xl justify-items-start gap-3" data-testid="report-waits">
-        <h2 className="text-2xl font-medium">{t("report.title")}</h2>
+        <h1 className="text-2xl font-medium">{t("report.title")}</h1>
         <p className="text-sm">{t(isRunning ? "report.running" : "report.failed")}</p>
         {back}
       </section>
@@ -69,7 +76,7 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
     <article className="grid w-full max-w-work min-w-0 gap-10" data-testid="report">
       <header className="grid min-w-0 gap-5">
         <div className="grid gap-1">
-          <h2 className="text-2xl font-medium">{t("report.title")}</h2>
+          <h1 className="text-2xl font-medium">{t("report.title")}</h1>
           <p className="text-sm [overflow-wrap:anywhere]">{site.brand ? `${site.brand}, ${site.address}` : site.address}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">

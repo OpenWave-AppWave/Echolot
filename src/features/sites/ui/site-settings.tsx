@@ -29,7 +29,7 @@ export async function SiteSettings({ id, task, data }: { id: string; task: TaskS
           {data}
           <Panel title={t("register.panel")} description={t("register.panelHelp")}>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/sites/${id}/settings/facts`} className={buttonVariants({ variant: "secondary" })}>
+              <Link href={`/sites/${id}/facts`} className={buttonVariants({ variant: "secondary" })}>
                 {t("register.open", { count: profile.facts })}
               </Link>
               {!underWay && <RecogniseAgain siteId={id} />}

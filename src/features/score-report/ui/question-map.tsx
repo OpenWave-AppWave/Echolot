@@ -180,7 +180,7 @@ function TopicSheet({ siteId, row, lang, timeZone, t, format }: { siteId: string
         <section className="grid gap-2 text-sm">
           <h3 className="font-medium">{t("site.tabs.answers")}</h3>
           <ul className="grid gap-1.5">
-            {asked.answers.map((one) => <li key={one.id}><Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="underline underline-offset-4">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</Link></li>)}
+            {asked.answers.map((one) => <li key={one.id}><Link href={`/sites/${siteId}/ai/answers?answer=${one.id}`} className="underline underline-offset-4">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</Link></li>)}
           </ul>
         </section>
       )}

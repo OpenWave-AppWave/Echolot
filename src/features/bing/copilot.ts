@@ -141,7 +141,7 @@ async function filesOf(siteId: string, report: CopilotReport) {
   return db.select({ ...getTableColumns(copilotImport), name: user.name }).from(copilotImport).innerJoin(user, eq(user.id, copilotImport.by)).where(and(eq(copilotImport.siteId, siteId), eq(copilotImport.report, report))).orderBy(desc(copilotImport.toDay), desc(copilotImport.at)).limit(2);
 }
 
-/** What the traffic tab shows of the files. */
+/** What the traffic page shows of the files. */
 export async function copilotOf(siteId: string, now = new Date()) {
   const [files, days] = await Promise.all([
     Promise.all(COPILOT_REPORTS.map((report) => filesOf(siteId, report))),

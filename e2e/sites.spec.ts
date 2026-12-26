@@ -13,7 +13,7 @@ test("a run streams to two open pages, also over a broken connection, and the se
   const [one, two] = [await newUserPage(browser), await newUserPage(browser)];
   try {
     for (const page of [one, two]) {
-      await signIn(page, member);
+      await signIn(page, member, { path: "/sign-in?next=%2Fsites" });
       await expect(row(page, host)).toContainText("Next time:");
     }
     measure(host);
@@ -39,7 +39,7 @@ test("the list reads the same in both languages, themes and widths, and has no a
     for (const [locale, colorScheme, width, sentence] of [["pl-PL", "light", 390, "Wymaga CiebieSearch Console. Powód: brak odpowiedzi na czas"], ["en-GB", "dark", 1440, "Needs youSearch Console. Reason: no answer in time"]] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, viewport: { width, height: 900 } });
       // The language of the first visit stays with the member.
-      await signIn(page, createMember("list"));
+      await signIn(page, createMember("list"), { path: "/sign-in?next=%2Fsites" });
       await expect(row(page, host)).toContainText(sentence);
       expect(await wcagViolations(page)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -55,10 +55,10 @@ test("the stream refuses a stranger and a wrong address, and ends for somebody w
   expect((await request.get("/api/live")).status()).toBe(401);
   const member = createMember("stream");
   const page = await newUserPage(browser);
-  await signIn(page, member);
+  await signIn(page, member, { path: "/sign-in?next=%2Fsites" });
   expect((await page.request.get("/api/live?site=nonsense")).status()).toBe(400);
   expect((await page.request.get("/api/live?after=-1")).status()).toBe(400);
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "All sites" })).toBeVisible();
   sql(`delete from session where user_id = (select id from "user" where email = '${member.email}')`);
   await expect(page).toHaveURL(/\/sign-in/, { timeout: 25_000 });
 });

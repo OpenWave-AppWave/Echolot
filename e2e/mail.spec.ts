@@ -1,4 +1,4 @@
-import { createMember, expect, formAlert, inbox, newPassword, newUserPage, signIn, sql, test, toast, uniqueEmail } from "./fixtures";
+import { createMember, expect, expectSignedIn, formAlert, HOME, inbox, newPassword, newUserPage, signIn, sql, test, toast, uniqueEmail } from "./fixtures";
 
 // GreenMail (compose.dev.yaml) stands in for the mail service; INSECURE_MAIL_TEST_HOSTS lets its private address, its
 // port 3465 and its self-signed certificate through.
@@ -70,7 +70,8 @@ test("@screen:forgot-password @screen:reset-password the mail server carries inv
   await reset(`${chosen}x`);
   await expect(formAlert(visitor)).toHaveText("The passwords do not match.");
   await reset(chosen);
-  await expect(visitor.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(visitor).toHaveURL(HOME);
+  await expectSignedIn(visitor, forgetful.name);
   await visitor.goto(link);
   await expect(visitor.getByRole("heading", { name: "Link no longer valid" })).toBeVisible();
   const old = await newUserPage(browser);

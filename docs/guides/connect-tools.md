@@ -16,14 +16,14 @@ their documentation and have not been walked through on a clean instance yet. A 
 | Server logs, for each website | Which bots of assistants and search engines fetched which page | The screens say that nobody knows |
 | Bing, for each website | What people search for in Bing and whether it knows your pages | Nothing else stops; the screens say that Bing is not connected |
 
-DataForSEO and OpenRouter are paid from your own account with them. Each tool can be skipped and connected later in Settings,
+DataForSEO and OpenRouter are paid from your own account with them. Each tool can be skipped and connected later in App settings,
 Tools. Echolot checks every key before it saves it encrypted, and asks for your Echolot password.
 
 ## 1. DataForSEO
 
 1. Create an account and open [API Access](https://app.dataforseo.com/api-access).
 2. Copy the API login and the API password. This is not the password you sign in to their website with.
-3. In Echolot open "Connect the tools" or Settings, Tools. Paste both and press "Check and save". You see the balance.
+3. In Echolot open "Connect the tools" or App settings, Tools. Paste both and press "Check and save". You see the balance.
 
 You can set a daily limit of spending in your account at DataForSEO.
 
@@ -53,13 +53,13 @@ Do this a few days before you need it: Google may say for some hours, or a day o
    If Google refuses, your organisation blocks such keys with the rule `iam.disableServiceAccountKeyCreation` or
    `iam.managed.disableServiceAccountKeyCreation`. Its administrator can
    [exempt this one project](https://docs.cloud.google.com/iam/docs/keys-create-delete).
-5. In Echolot, Settings, Tools, Google, paste the whole contents of the file and press "Check and save". From then on only the
+5. In Echolot, App settings, Tools, Google, paste the whole contents of the file and press "Check and save". From then on only the
    address of the account is shown. Delete the file from your computer.
 
 ### Another method: the button "Connect with Google"
 
 You need it only if people should sign in with Google instead of adding an address. Create an OAuth client of the type "Web
-application" in the same project, add the redirect address that Settings, Tools shows, and paste the client ID and secret. Who
+application" in the same project, add the redirect address that App settings, Tools shows, and paste the client ID and secret. Who
 may sign in depends on the [user type](https://support.google.com/cloud/answer/15549945) of the app in Google Cloud. Do not leave
 it in "Testing": the access then ends after 7 days.
 
@@ -89,8 +89,8 @@ Console.
 
 ### Bing, optional
 
-Some assistants search through Bing. The key belongs to one website, so it is on the page "Connect data" and in the settings of
-the site, not in Settings, Tools. Only an admin can paste it, or the owner of the website through their link.
+Some assistants search through Bing. The key belongs to one website, so it is on the page "Connections" and in the settings of
+the site, not in App settings, Tools. Only an admin can paste it, or the owner of the website through their link.
 
 1. Is the website in [Bing Webmaster Tools](https://www.bing.com/webmasters/)? If not, importing it there from Google Search
    Console takes a minute.
@@ -107,7 +107,7 @@ compares them:
 
 1. In Bing Webmaster Tools open URL Inspection and paste the address of an offer or pricing page.
 2. Copy the title that Bing shows.
-3. In Echolot open the traffic tab of the site, paste it under that page in the part "Bing" and press "Compare with the page".
+3. In Echolot open the page "Traffic and bots" of the site, paste it under that page in the part "Bing" and press "Compare with the page".
 
 Do it before a measurement. A title counts for 90 days, or until the title of the page changes.
 
@@ -116,7 +116,7 @@ Do it before a measurement. A title counts for 90 days, or until the title of th
 This needs no key, only somebody who can open the website in Bing Webmaster Tools, set to English.
 
 1. There open AI Performance, choose the period and export the tables: days, grounding queries, pages.
-2. In Echolot open the traffic tab of the site and find "Copilot citations". Choose a file or drop it on the field, tick that it is
+2. In Echolot open the page "Traffic and bots" of the site and find "Copilot citations". Choose a file or drop it on the field, tick that it is
    of this website and press "Import".
 3. The files of queries and pages do not say which days they are of. Give the period you chose in Bing and press "Import" again.
 
@@ -176,4 +176,4 @@ in its panel and press "Confirm". The date and your name are kept. The report li
 | Bing "Needs attention" | The key was changed or removed in Bing. Copy the new one and paste it |
 | "Echolot has no good reading of this page" at a title from Bing | Reload and try again in a few minutes. If it repeats, check that the page opens |
 | "Echolot does not know these columns" | Set Bing Webmaster Tools to English and export again. If it repeats, report the names from the message |
-| Work with a tool is stopped | Settings, Tools says why. Remove the reason and press "Resume" |
+| Work with a tool is stopped | App settings, Tools says why. Remove the reason and press "Resume" |

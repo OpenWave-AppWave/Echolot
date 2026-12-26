@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { add, anew, approved, connected, forget, skipData } from "./invented";
 
 /** A confirmed profile with its tools, and the questions collected from it. */
@@ -68,7 +68,7 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   // Before React takes the page over, a field loses its selection and the words land next to the old ones.
   await expect.poll(() => first.evaluate((field) => Object.keys(field).some((key) => key.startsWith("__reactProps")))).toBe(true);
   await first.fill(`${was} `);
-  await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+  await menu(page).getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
   await expect(first).toHaveValue(`${was} `);

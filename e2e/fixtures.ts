@@ -59,11 +59,16 @@ export async function signIn(page: Page, member: Pick<Member, "email" | "passwor
 /** The form's own message (Next.js also renders an empty role=alert route announcer). */
 export const formAlert = (page: Page) => page.locator("form").getByRole("alert");
 
-/** Signed in as `name`: the home page is open and the account menu names the member. */
+/** Where "/" leads: to the only site, otherwise to the list of sites. */
+export const HOME = /\/sites(\/[0-9a-f-]{36})?$/;
+
+/** Signed in as `name`: the account menu names the member. Which page is open depends on how many sites there are. */
 export async function expectSignedIn(page: Page, name: string) {
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Account menu: ${name}` })).toBeVisible();
 }
+
+/** The menu of a site, or of the app, in both languages. */
+export const menu = (page: Page) => page.getByRole("navigation", { name: /^(Main navigation|Nawigacja główna)$/ });
 
 export async function signOut(page: Page) {
   await page.getByRole("button", { name: /Account menu/ }).click();
@@ -95,11 +100,11 @@ export async function choose(trigger: Locator, option: string) {
   await trigger.page().getByRole("option", { name: option, exact: true }).click();
 }
 
-/** WCAG 2.1 AA violations of the page once its entrance animations have finished: axe measures the contrast that is painted. */
-export async function wcagViolations(page: Page) {
+/** WCAG 2.1 AA violations of the page, or of one part of it, once its entrance animations have finished: axe measures the contrast that is painted. */
+export async function wcagViolations(page: Page, within = "html") {
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   await expect(page).toHaveTitle(/./);
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page }).include(within).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
 }
 

@@ -15,9 +15,9 @@ From an empty instance to a colleague who is signed in.
    source of search results, maps and answers of assistants. Echolot checks them with a free call before it saves them
    encrypted, and shows your balance. Under it paste a key of [OpenRouter](https://openrouter.ai/settings/keys), the language model
    that reads pages and answers. Set a spending limit on the key there. The list offers only models that answer in a fixed
-   form at a provider that keeps nothing; before one is saved for reading, "Check the model" compares it with a person on invented answers (about 40 paid requests), and saving asks it a tiny question. You can skip this and do it later in Settings, Tools; only measurements that need
+   form at a provider that keeps nothing; before one is saved for reading, "Check the model" compares it with a person on invented answers (about 40 paid requests), and saving asks it a tiny question. You can skip this and do it later in App settings, Tools; only measurements that need
    the tool wait for it. [Connect the tools](connect-tools.md) goes through each of them step by step, Google too.
-5. On the home page choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
+5. On the page "Sites" choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
    with the reason for each. No competitor is ticked for you. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
    read, or a tool that is not connected, does not stop you: fill in the profile yourself.
@@ -32,11 +32,11 @@ From an empty instance to a colleague who is signed in.
    ends, the overview shows the result in three sentences, the five stages and the button "Start with task 1". The link
    under the sentences opens the whole report; "Save as PDF" there opens the print of your browser.
    To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
-   trial gives a score and proposes no tasks. The tab "Answers" shows what came back, word for word.
-   The model from OpenRouter then reads the answers. The tab "What AI says" shows how many name or recommend your firm,
+   trial gives a score and proposes no tasks. The page "What AI says" links to the answers, which show what came back, word for word.
+   The model from OpenRouter then reads the answers. The page "What AI says" shows how many name or recommend your firm,
    which facts are wrong and where the answers come from. Confirm or correct the facts there, and under "Check the names"
    say which mentions are of another firm. The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
-   The same measurement asks your website as a browser and under the names of the assistants' bots, and the tab "Overview" then
+   The same measurement asks your website as a browser and under the names of the assistants' bots, and the page "Overview" then
    shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what
    stops it and what could not be checked. For the last one, open a page to see its card with the sentences behind the
@@ -44,9 +44,9 @@ From an empty instance to a colleague who is signed in.
    For that DataForSEO also measures pages with Lighthouse, takes pictures of them and, at most once a week, walks through
    up to 500 addresses of the website. All of it is charged to your account. [How the results are
    counted](../methodology.md).
-7. Optional: in Settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
+7. Optional: in App settings, Instance, save the mail server. Echolot signs in to it before it saves. Without one, invites
    work as links that you pass on yourself, and there are no password reset links by email.
-8. In Settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
+8. In App settings, Team, type your colleague's email, choose a role and your own password, and make the invite. The link is
    shown once and works for 48 hours.
 9. Your colleague opens the link, types a name and a password, and is signed in.
 
@@ -68,7 +68,7 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 ## Follow positions in Google
 
-Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
+Open the page "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
 inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
 zone: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Each phrase
 is one paid question to DataForSEO at each reading. For a firm with customers in one city ("local
@@ -81,12 +81,12 @@ the place; there you can also assign the phrase to a question of customers. Impr
 Google Search Console.
 
 Maps need to know which listing is yours. Put the address of the website in the listing in Google Business Profile, or keep both
-the phone and the address in the facts about the firm. Without them the tab says that no listing was found. If you want Maps in the
+the phone and the address in the facts about the firm. Without them the page says that no listing was found. If you want Maps in the
 comparison, start point zero after seven days with readings in Maps too.
 
 ## Is background work running?
 
-Settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run
+App settings, Instance shows the last report of the worker, the jobs that wait and those that failed. A failed job can be run
 again there. "Background work has been silent" means that the worker container is stopped or cannot reach the database.
 
 The page of a site says the same about that site: its mark pulses while the worker reports, and stands still with the time
@@ -95,17 +95,17 @@ of the last report when it does not.
 ## When a tool stops
 
 An empty balance, a used-up limit or a refused password or key stops every measurement that needs the tool, so that nothing is asked in vain. The
-page of the site says why, and Settings, Tools has the button "Resume" for when the reason is gone. Runs then go on where
+page of the site says why, and App settings, Tools has the button "Resume" for when the reason is gone. Runs then go on where
 they stopped: what was paid for is not asked again.
 
-Settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
+App settings, Tools also shows what each tool charged this month, in total and for each site, in US dollars. The amount is
 information and stops nothing; a daily limit can be set in your account at
 DataForSEO, and a limit on the key at OpenRouter.
 
 ## What the language model costs
 
 One run may spend at most 1.00 US dollar on the language model. An admin sets another amount, from 0.01 to 1000, in
-Settings, Tools under "Highest cost of the language model in one run". The limit counts every question that one run puts to the model: reading
+App settings, Tools under "Highest cost of the language model in one run". The limit counts every question that one run puts to the model: reading
 answers, and also reading the website, wording and sorting questions and judging pages. A run keeps the limit it started
 with; a new amount holds for the runs that start afterwards. The questions to the assistants are paid to DataForSEO and are
 not under this limit.
@@ -126,10 +126,10 @@ and the limit. An admin types a higher amount (twice the old one is proposed) an
 The work goes on by itself within a minute: only the rest is read, and nothing is paid for twice. The new amount holds for
 that run only.
 
-**Cost and rhythm.** This tab of a site also lists what each run cost at DataForSEO and at OpenRouter, the newest first.
+**Cost and rhythm.** This page of a site also lists what each run cost at DataForSEO and at OpenRouter, the newest first.
 Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
 cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
-of everything is in Settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
+of everything is in App settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
 person starts a measurement, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at when
 somebody opens it, and visits of bots arrive as the server sends its logs.
 

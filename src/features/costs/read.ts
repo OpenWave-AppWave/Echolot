@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNull, ne, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, notInArray } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { followedPhrase, run, runPlan, runStep, site, siteSource } from "@/platform/db/schema";
+import { followedPhrase, logSource, run, runPlan, runStep, site } from "@/platform/db/schema";
 import { addUp, runJobsOf } from "@/platform/providers/costs";
 import { ROUTINE } from "@/platform/runs/flow";
 import { AT_LIMIT, LIMIT_RAISED } from "@/platform/runs/steps";
@@ -11,7 +11,7 @@ const PAGE = 25;
 /** What the runs of a site cost, the newest first, and the one that stopped at its limit. Null: no such site. */
 export async function costsOf(siteId: string, page: number) {
   const listed = and(eq(run.siteId, siteId), notInArray(run.kind, [...ROUTINE]));
-  const [[found], runs, all, stops, [measured], plans, followed, [logs]] = await Promise.all([
+  const [[found], runs, all, stops, [measured], plans, followed, senders] = await Promise.all([
     db.select({ zone: site.timeZone, pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, status: run.status, at: run.createdAt }).from(run).where(listed).orderBy(desc(run.createdAt)).limit(PAGE).offset((page - 1) * PAGE),
     db.$count(run, listed),
@@ -19,7 +19,8 @@ export async function costsOf(siteId: string, page: number) {
     db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
     db.select({ kind: runPlan.kind, at: runPlan.startsAt }).from(runPlan).where(eq(runPlan.siteId, siteId)),
     db.$count(followedPhrase, and(eq(followedPhrase.siteId, siteId), isNull(followedPhrase.endedAt))),
-    db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs"))),
+    // The logs have no state "connected": a sender that has called says they arrive.
+    db.$count(logSource, and(eq(logSource.siteId, siteId), isNotNull(logSource.heartbeatAt))),
   ]);
   if (!found) return null;
   const jobs = await runJobsOf([...new Set([...runs, ...stops.map(({ runId }) => ({ id: runId }))].map(({ id }) => id))]);
@@ -42,7 +43,7 @@ export async function costsOf(siteId: string, page: number) {
     // Point zero is measured once; what follows it asks the same questions.
     next: { kind: measured ? ("cycle" as const) : ("point_zero" as const), at: planned(["cycle", "monthly"]) },
     positions: { state: !followed ? ("none" as const) : found.pausedAt ? ("off" as const) : ("on" as const), at: planned(["positions"]) },
-    hasLogs: logs?.state === "connected" || logs?.state === "needs_attention",
+    hasLogs: senders > 0,
   };
 }
 export type SiteCosts = NonNullable<Awaited<ReturnType<typeof costsOf>>>;

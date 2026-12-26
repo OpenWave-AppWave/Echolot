@@ -25,7 +25,7 @@ test("@screen:account a changed password needs the current one and ends other se
 
   // This browser goes on with a session of its own; a copy of its old cookie ended with the old password.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "App settings" })).toBeVisible();
   expect((await page.context().cookies()).find((c) => c.name === "known_device")?.httpOnly).toBe(true);
   const copy = await newUserPage(browser);
   await copy.context().addCookies(before);
@@ -60,8 +60,8 @@ test("the chosen language follows the person to another browser", async ({ page,
   const member = createMember("lang", "member");
   await signIn(page, member, { path: "/sign-in?next=%2Fsettings" });
   await choose(page.getByRole("combobox", { name: "Language" }), "Polski");
-  await expect(page.getByRole("heading", { level: 1, name: "Ustawienia" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Ustawienia aplikacji" })).toBeVisible();
   const elsewhere = await newUserPage(browser);
   await signIn(elsewhere, member, { path: "/sign-in?next=%2Fsettings" });
-  await expect(elsewhere.getByRole("heading", { level: 1, name: "Ustawienia" })).toBeVisible();
+  await expect(elsewhere.getByRole("heading", { level: 1, name: "Ustawienia aplikacji" })).toBeVisible();
 });

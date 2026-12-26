@@ -6,10 +6,10 @@
 | `BETTER_AUTH_SECRET` | web app | Signs session cookies: at least 32 random characters, `openssl rand -base64 32`. A new value signs everybody out |
 | `BETTER_AUTH_URL` | web app | Public address of the app without a path: `https://echolot.example.com`. Plain `http` is accepted for `localhost` only |
 | `ENCRYPTION_KEYS` | yes | Encrypts stored passwords and keys. `<id>:<base64 of 32 bytes>`, several separated by commas |
-| `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | no | API login and password of DataForSEO, set together, for the web app and the worker. They win over those saved in Settings, Tools |
-| `OPENROUTER_API_KEY` | no | API key of OpenRouter, for the web app and the worker. It wins over the one saved in Settings, Tools, where the models are chosen |
-| `GOOGLE_SERVICE_ACCOUNT` | no | The JSON key file of a Google service account, on one line, for the web app and the worker. It wins over the one saved in Settings, Tools |
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | no | An OAuth client of your own for the button “Connect with Google”, set together. Its authorised redirect URI is `<BETTER_AUTH_URL>/api/google/callback`. They win over the client saved in Settings, Tools |
+| `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | no | API login and password of DataForSEO, set together, for the web app and the worker. They win over those saved in App settings, Tools |
+| `OPENROUTER_API_KEY` | no | API key of OpenRouter, for the web app and the worker. It wins over the one saved in App settings, Tools, where the models are chosen |
+| `GOOGLE_SERVICE_ACCOUNT` | no | The JSON key file of a Google service account, on one line, for the web app and the worker. It wins over the one saved in App settings, Tools |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | no | An OAuth client of your own for the button “Connect with Google”, set together. Its authorised redirect URI is `<BETTER_AUTH_URL>/api/google/callback`. They win over the client saved in App settings, Tools |
 | `POSTGRES_PASSWORD` | local only | Password of the database that `compose.dev.yaml` starts |
 | `INSECURE_MAIL_TEST_HOSTS` | tests only | Mail servers that may have a private address and a self-signed certificate. The app refuses to start with it anywhere but on `localhost` |
 | `ALLOW_TEST_RUNS` | tests only | `1` allows a run made of fake steps. The app and the worker refuse to start with it unless `BETTER_AUTH_URL` is an address of this machine |

@@ -1,4 +1,4 @@
-// The figures of the bots on the traffic tab: each has its entry in lib/metrics.ts, and opens there.
+// The figures of the bots on the traffic page: each has its entry in lib/metrics.ts, and opens there.
 
 /** Of seven days, next to the seven before. */
 export const WEEK_FIGURES = ["bot_live_visits", "bot_search_visits", "bot_training_visits", "bot_errors", "bot_redirects", "bot_hung_up", "bot_unconfirmed", "bot_spoofed"] as const;

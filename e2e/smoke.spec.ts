@@ -13,7 +13,9 @@ test("@critical @screen:sign-in @screen:home a member made on the command line s
   await signIn(page, member, { path: "/sign-in?next=%2Fsettings%2Fteam" });
   await expect(page).toHaveURL(/\/settings\/team$/);
   await expect(page.getByRole("row", { name: new RegExp(member.name) }).first()).toBeVisible();
-  await page.getByRole("link", { name: "Home" }).first().click();
+  await page.getByRole("link", { name: "All sites" }).click();
+  await expect(page).toHaveURL(/\/sites$/);
+  await expect(page.getByRole("heading", { level: 1, name: "All sites" })).toBeVisible();
   await expectSignedIn(page, member.name);
   await signOut(page);
   await page.goto("/settings");

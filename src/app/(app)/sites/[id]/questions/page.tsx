@@ -5,8 +5,11 @@ import { Questions } from "@/features/questions";
 import { QuestionMap, startAuditAction } from "@/features/score-report";
 import { topicPlaces } from "@/features/search";
 import { requireMember } from "@/platform/auth/session";
+import { Header, titled } from "../header";
 import { nextStepOf } from "../next";
 import { SitePage } from "../site-page";
+
+export const generateMetadata = titled("site.tabs.questions");
 
 export default async function QuestionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
@@ -15,6 +18,7 @@ export default async function QuestionsPage({ params, searchParams }: { params: 
   const google = await topicPlaces(id);
   return (
     <>
+      <Header id={id} title="site.tabs.questions" />
       <Questions id={id} search={search} nextStep={await nextStepOf(id)} map={(topics) => <QuestionMap id={id} topics={topics} search={search} google={google} />} startAudit={startAuditAction} estimate={estimateFor({ siteId: id, kind: "point_zero", isDraft: true })} />
       <SitePage id={id} search={search} here={`/sites/${id}/questions`} />
     </>

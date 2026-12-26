@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { BingCard, Submissions } from "@/features/bing";
@@ -8,25 +8,33 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { requireMember } from "@/platform/auth/session";
 import { siteFlows } from "@/platform/runs/flow-data";
 import { nextStep } from "@/platform/runs/path";
+import { Header, titled } from "../header";
 
-/** Step 2 of the way of a new site. */
+export const generateMetadata = titled("site.tabs.connections");
+
+/** The sources of a site; for a new one step 2 of its way. */
 export default async function ConnectDataPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { user } = await requireMember();
   const [{ id }, { google }, t] = await Promise.all([params, searchParams, getTranslations("addSite")]);
   const [found] = z.uuid().safeParse(id).success ? await withoutQueryValues(siteFlows([id])) : [];
-  if (!found?.site.confirmedAt) notFound();
+  if (!found) notFound();
+  // The page is there, it is only too early for it.
+  if (!found.site.confirmedAt) redirect(`/sites/new?site=${id}`);
   const { key, number, of } = nextStep({ ...found.site, dataSettled: false });
   const approved = nextStep({ ...found.site, dataSettled: true }).key === "audit";
   const next = approved ? { href: `/sites/${id}`, label: t("seeNext") } : { href: `/sites/${id}/questions`, label: t("questions") };
   return (
-    <div className="grid w-full max-w-work min-w-0 gap-6">
-      <GoogleCard siteId={id} admin={user.role === "admin"} step={{ said: key === "data" ? t("stepData", { number, of }) : null, next, approved }} outcome={google === "denied" || google === "failed" ? google : undefined} />
-      <BingCard siteId={id} admin={user.role === "admin"} />
-      <LogsCard siteId={id} admin={user.role === "admin"} />
-      <Submissions siteId={id} admin={user.role === "admin"} />
-      <OwnerLink siteId={id} admin={user.role === "admin"} />
-      {/* Not while the step is the next one: it has one thing to do. */}
-      {key !== "data" && <PanelSettings siteId={id} />}
-    </div>
+    <>
+      <Header id={id} title="site.tabs.connections" />
+      <div className="grid w-full max-w-work min-w-0 gap-6">
+        <GoogleCard siteId={id} admin={user.role === "admin"} step={{ said: key === "data" ? t("stepData", { number, of }) : null, next, approved }} outcome={google === "denied" || google === "failed" ? google : undefined} />
+        <BingCard siteId={id} admin={user.role === "admin"} />
+        <LogsCard siteId={id} admin={user.role === "admin"} />
+        <Submissions siteId={id} admin={user.role === "admin"} />
+        <OwnerLink siteId={id} admin={user.role === "admin"} />
+        {/* Not while the step is the next one: it has one thing to do. */}
+        {key !== "data" && <PanelSettings siteId={id} />}
+      </div>
+    </>
   );
 }

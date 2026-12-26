@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
@@ -28,6 +28,9 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     const stop = page.getByRole("region", { name: "Stopped at the limit" });
     await expect(stop).toContainText("Reading the answers: 120 of 309 done, 189 left");
     await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(4);
+
+    // What is spent on everything stands in the settings of the app.
+    await expect(page.getByRole("main").getByRole("link", { name: "App settings", exact: true })).toHaveAttribute("href", "/settings/tools");
 
     // The sheet of a run, by keyboard, and the focus back on its link.
     const link = page.getByTestId("costs").getByRole("link", { name: /^monthly measurement/i });
@@ -73,7 +76,16 @@ test("[U.16] the map stands on its page with the stopped reading, a click opens 
     sql(`with r as (insert into run (site_id, kind, status, started_at) values ('${id}', 'positions', 'done', now()) returning id)
         insert into run_step (run_id, position, key, provider, status, done, total, started_at, finished_at) select id, 0, 'read_positions', 'dataforseo', 'done', 3, 3, now(), now() from r;
       insert into run_plan (site_id, kind, starts_at) values ('${id}', 'positions', now() + interval '2 days')`);
-    await signIn(page, createMember("map"), { path: `/sites/${id}/data` });
+    await signIn(page, createMember("map"), { path: `/sites/${id}` });
+    // One click away from any page, in the menu and in the sentence of the site.
+    const way = { name: "Where the data comes from", exact: true };
+    for (const [from, part] of [[menu(page), ""], [page.getByTestId("site-status"), "/cost"]] as const) {
+      await page.goto(`/sites/${id}${part}`);
+      await from.getByRole("link", way).click();
+      await expect(page).toHaveURL(new RegExp(`/sites/${id}/data$`));
+      await expect(page.getByRole("heading", { level: 1, ...way })).toBeVisible();
+      await expect(page.getByRole("group", way)).toBeVisible();
+    }
     const map = page.getByRole("group", { name: "Where the data comes from" });
     for (const list of ["What we take", "What we do with it", "What it tells us"]) await expect(map.getByRole("list", { name: list }).getByRole("listitem")).not.toHaveCount(0);
     await expect(map.locator("svg path").first()).toBeAttached();

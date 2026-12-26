@@ -1,4 +1,4 @@
-import { createMember, expect, expectSignedIn, formAlert, newUserPage, signIn, test } from "./fixtures";
+import { createMember, expect, expectSignedIn, formAlert, HOME, newUserPage, signIn, test } from "./fixtures";
 
 test("an unknown email and a wrong password get the same message", async ({ page }) => {
   const member = createMember("generic");
@@ -27,9 +27,9 @@ test("without a connection the form says so and can be sent again", async ({ pag
 });
 
 for (const next of ["https%3A%2F%2Fevil.example%2F", "%2F.%2F%2Fevil.example%2F"])
-  test(`an address outside the app (${decodeURIComponent(next)}) leads to the home page`, async ({ page, baseURL }) => {
+  test(`an address outside the app (${decodeURIComponent(next)}) leads to the sites of the app`, async ({ page, baseURL }) => {
     await signIn(page, createMember("redirect"), { path: `/sign-in?next=${next}` });
-    await expect(page).toHaveURL(`${baseURL}/`);
+    await expect(page).toHaveURL((url) => url.origin === new URL(baseURL!).origin && HOME.test(url.pathname));
   });
 
 test("a form sent before the page's scripts run never puts the password in the address", async ({ browser }) => {

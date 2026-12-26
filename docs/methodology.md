@@ -141,7 +141,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - A model can be saved for reading only after it was compared with a person on 33 invented answers and agreed on at least 90%
   of recommendations and of facts. The answers are read the way a measurement reads them, with the short reading of an answer
   without the firm and the second question about a long register. The newest check counts, for the instructions of today and
-  the dated name of the model. A model that was saved before stays, and Settings, Tools says that it was not checked. The check
+  the dated name of the model. A model that was saved before stays, and App settings, Tools says that it was not checked. The check
   covers reading answers only, not reading websites, cards of pages or topics.
 
 ## Whether search engines hold the website
@@ -421,7 +421,7 @@ the state of each. The titles Bing holds are not read: its API does not give the
 A person can copy them, see "Whether search engines hold the website".
 
 **Citations in Copilot.** Bing counts how often Copilot and its AI answers cite the website, but gives it through no API. A
-member exports the files of AI Performance and imports them on the traffic tab. A file is taken only when its columns are known:
+member exports the files of AI Performance and imports them on the page "Traffic and bots". A file is taken only when its columns are known:
 
 | File | Columns |
 |---|---|
@@ -566,7 +566,7 @@ another city since, has its own start and is not counted in the headline.
 least three of them, with at least seven days from the first to the last, both counted. Values that are on one side
 of the reference for as long but in more than one range read "lower (higher) than at point zero, still moving". Everything else is "no
 lasting change". A phrase of the offer whose value was in the first ten for that long, and then out of it
-for as long, is named on the overview and on the tab "Google".
+for as long, is named on the overview and on the page "Google".
 
 **The headline** is a count: phrases of the point zero list in the first ten, now and at point zero, such as 12 of 35 and
 8 of 35. Only phrases with both values are in it, and the others are named with the reason. The chart draws the same share for

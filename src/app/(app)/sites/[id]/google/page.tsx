@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Maps, MAPS_FIGURES, POSITION_FIGURES, Positions } from "@/features/search";
 import { requireMember } from "@/platform/auth/session";
 import { PURPOSES } from "@/platform/db/schema";
+import { Header, titled } from "../header";
 import { SitePage } from "../site-page";
 
 const ASKED = z.object({
@@ -16,6 +17,8 @@ const ASKED = z.object({
   topic: z.literal("none").optional().catch(undefined),
 });
 
+export const generateMetadata = titled("site.tabs.google");
+
 export default async function SiteGooglePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
@@ -23,6 +26,7 @@ export default async function SiteGooglePage({ params, searchParams }: { params:
   const { maps, mapsFigure, ...asked } = ASKED.parse({ ...search, mapsFigure: search.figure });
   return (
     <>
+      <Header id={id} title="site.tabs.google" />
       <div className="grid grid-cols-1 min-w-0 gap-10">
         <Positions siteId={id} {...asked} />
         {!asked.choose && <Maps siteId={id} figure={mapsFigure} phrase={maps} />}

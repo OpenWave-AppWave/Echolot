@@ -29,7 +29,7 @@ export async function PageCitations({ siteId, isPage }: { siteId: string; isPage
             <ul className="grid gap-1.5">
               {citing.map((one) => (
                 <li key={one.id}>
-                  <Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="underline underline-offset-4 [overflow-wrap:anywhere]">{t(`answers.platform.${one.platform}`)}: {code(one.position)} <span lang={site!.language ?? undefined}>{one.question}</span></Link>
+                  <Link href={`/sites/${siteId}/ai/answers?answer=${one.id}`} className="underline underline-offset-4 [overflow-wrap:anywhere]">{t(`answers.platform.${one.platform}`)}: {code(one.position)} <span lang={site!.language ?? undefined}>{one.question}</span></Link>
                 </li>
               ))}
             </ul>

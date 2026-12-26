@@ -79,6 +79,24 @@ export function firm(host: string) {
   return siteId;
 }
 
+/** A site after an audit zero that never ran: two answers of seven, a score and two tasks, all put in the database. No worker, tool or fake server takes part. A member approved its questions, so there has to be one. */
+export function createAuditedSite(host: string) {
+  const siteId = approved(host);
+  const [runId, taskId, answerId] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+  const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: 2, verdict: "partial", decided: [], missing: stage === 3 ? ["title"] : [], unread: [] }));
+  const reasons = [{ code: "title", stage: 3, details: {}, evidence: "confirmed", tool: "read_website", measuredAt: new Date().toISOString(), rawResponseId: null }];
+  sql(`
+    insert into run (id, site_id, kind, status, question_set_id, started_at, finished_at) select '${runId}', '${siteId}', 'point_zero', 'done', id, now(), now() from question_set where site_id = '${siteId}';
+    insert into run_platform (run_id, platform, state, country, language) values ('${runId}', 'chatgpt', 'ready', 'PL', 'pl');
+    insert into run_platform (run_id, platform, state, reason, language) select '${runId}', platform, 'not_asked', 'place_not_supported', 'pl' from unnest(array['gemini', 'claude', 'perplexity', 'google_overview', 'google_ai_mode', 'chatgpt_memory', 'gemini_memory', 'claude_memory']) platform;
+    insert into answer (id, site_id, run_id, question_id, platform, origin, repetition, attempt, state, basis, text, language, answered_at)
+      select case q.position when 1 then '${answerId}'::uuid else gen_random_uuid() end, '${siteId}', '${runId}', q.id, 'chatgpt', 'app', 1, 1, 'valid', 'searched', 'Polecam Serwis Kowalski.', 'pl', now() from question q join question_set s on s.id = q.question_set_id where s.site_id = '${siteId}' and q.position <= 2;
+    insert into run_score (site_id, run_id, version, rules_version, score, bottleneck, stages, gate, inputs) values ('${siteId}', '${runId}', 1, 3, 61, 3, '${JSON.stringify(stages)}', '[]', '{"citedOn":0}');
+    insert into task (id, site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id)
+      select id, '${siteId}', 'title', place, 3, 'strong', 3, 's', 'us', 'content', 'F5', false, '${JSON.stringify(reasons)}', '${runId}' from (values ('${taskId}'::uuid, '/cennik'), (gen_random_uuid(), '/oferta')) as tasks (id, place);`);
+  return { siteId, runId, taskId, answerId };
+}
+
 /** Audit zero of a site, started from its page by keyboard, up to its result. */
 export async function auditZero(page: Page, siteId: string) {
   await page.goto(`/sites/${siteId}`);

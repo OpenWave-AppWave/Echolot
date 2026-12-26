@@ -27,8 +27,8 @@ export async function removeSiteAction(siteId: string, typed: string): Promise<R
   if (!address.success) return { ok: false, error: "address_differs" };
   const result = await withoutQueryValues(adminChange(signedIn(session), { password: null, shared: true }, (step) => removeSite(step, site.data, address.data)));
   if (!result.ok) return result;
-  revalidatePath("/");
-  redirect("/");
+  revalidatePath("/", "layout");
+  redirect("/sites");
 }
 
 export async function runAgainAction(siteId: string, runId: string): Promise<Result> {
@@ -49,7 +49,7 @@ export async function addSiteAction(typed: string): Promise<Result> {
   if (!address.success) return { ok: false, error: "address_invalid" };
   const result = await withoutQueryValues(addSite(await queue().catch(() => null), user.id, address.data));
   if (!result.ok) return result;
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect(result.known ? `/sites/${result.siteId}` : `/sites/new?site=${result.siteId}`);
 }
 

@@ -14,7 +14,8 @@ test("[S.7] the page of a site shows a run live: the sentence, the map, and in t
     await signIn(page, createMember("page"), { path: `/sites/${id}` });
     const status = page.getByTestId("site-status");
     const strip = page.getByRole("list", { name: "In the background now" });
-    await expect(page.getByRole("heading", { level: 1, name: host })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("main").getByText(host, { exact: true }).first()).toBeVisible();
     await expect(status).toContainText("Next time:");
     await expect(strip.getByRole("listitem")).toHaveCount(1);
     await expect(strip).toContainText(/Then: next measurement.*in 3 days/);
@@ -178,7 +179,8 @@ test("a member downloads the site's data; only an admin removes the site, by typ
     await expect(dialog).toContainText("This is not the address of this site.");
     await dialog.getByRole("textbox").fill(host);
     await dialog.getByRole("button", { name: "Remove the site" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+    await expect(page).toHaveURL(/\/sites$/);
+    await expect(page.getByRole("heading", { level: 1, name: "All sites" })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: host })).toHaveCount(0);
     expect((await colleague.request.get(`/api/sites/${id}/export`)).status()).toBe(404);
   } finally {
@@ -199,9 +201,10 @@ for (const [locale, colorScheme, width] of [["pl-PL", "light", 390], ["pl-PL", "
            insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days')`);
       const page = await newUserPage(browser, { locale, colorScheme, viewport: { width, height: 1000 } });
       await signIn(page, createMember("look"));
-      for (const part of ["", "/data", "/settings"]) {
+      for (const [part, title] of locale === "pl-PL" ? [["", "Przegląd"], ["/data", "Skąd są dane"], ["/settings", "Ustawienia"]] : [["", "Overview"], ["/data", "Where the data comes from"], ["/settings", "Settings"]]) {
         await page.goto(`/sites/${id}${part}`);
-        await expect(page.getByRole("heading", { level: 1, name: host })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+        await expect(page.getByRole("main").getByText(host, { exact: true }).first()).toBeVisible();
         // The lines are drawn from the measured places of the rows.
         if (part !== "/settings") await expect(page.locator("svg path.stroke-destructive")).not.toHaveCount(0);
         await page.screenshot({ path: test.info().outputPath(`site${part.replace("/", "-")}.png`), fullPage: true });

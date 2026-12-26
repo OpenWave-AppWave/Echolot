@@ -3,7 +3,10 @@ import { GoogleCard, OwnerLink, PanelSettings } from "@/features/google";
 import { ReadingsPanel } from "@/features/search";
 import { SiteSettings } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
+import { Header, titled } from "../header";
 import { nextOf } from "../next";
+
+export const generateMetadata = titled("site.tabs.settings");
 
 export default async function SiteSettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireMember();
@@ -18,5 +21,10 @@ export default async function SiteSettingsPage({ params }: { params: Promise<{ i
       <PanelSettings siteId={id} />
     </>
   );
-  return <SiteSettings id={id} task={await nextOf(id)} data={data} />;
+  return (
+    <>
+      <Header id={id} title="site.tabs.settings" />
+      <SiteSettings id={id} task={await nextOf(id)} data={data} />
+    </>
+  );
 }

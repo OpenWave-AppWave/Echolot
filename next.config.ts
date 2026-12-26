@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // It is read from the disk while the app runs.
   outputFileTracingIncludes: { "/api/ingest/install.sh": ["./src/features/bot-logs/install.sh"] },
+  // Addresses of pages that moved; the query stays.
+  async redirects() {
+    return [
+      { source: "/sites/:id/answers", destination: "/sites/:id/ai/answers", permanent: false },
+      { source: "/sites/:id/settings/facts", destination: "/sites/:id/facts", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

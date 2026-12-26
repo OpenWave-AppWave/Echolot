@@ -17,7 +17,7 @@ import type { RunKind } from "@/platform/db/schema";
 import { code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
 import { answerNow } from "../analysis/judged";
-import { timesOf } from "../coverage";
+import { collectedOf, timesOf } from "../coverage";
 import { answersOf, lastMeasured, type Measured, oneAnswer, siteNow } from "../reports";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Evidence } from "./evidence";
@@ -38,7 +38,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   const read = opened?.state === "valid" ? await withoutQueryValues(answerNow(id, opened.id, opened.runId)) : null;
   const address = (to: { platform?: Platform; show?: number; answer?: string }) => {
     const query = new URLSearchParams(Object.entries(to).flatMap(([name, value]) => (value && value !== 1 ? [[name, `${value}`]] : []))).toString();
-    return `/sites/${id}/answers${query ? `?${query}` : ""}`;
+    return `/sites/${id}/ai/answers${query ? `?${query}` : ""}`;
   };
   const here = { platform: shown.platform, show: shown.show };
   const sheet = opened && (
@@ -63,7 +63,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
   // A platform that is not asked has no list of its own.
   const platform = asked.find((one) => one.platform === shown.platform)?.platform;
   const { rows, more } = await withoutQueryValues(answersOf(run.id, platform, PAGE * shown.show));
-  const [total, collected] = [asked.reduce((sum, one) => sum + one.asked, 0), asked.reduce((sum, one) => sum + one.valid + one.none.length, 0)];
+  const { total, collected } = collectedOf(platforms);
   const incomplete = asked.filter(({ missing }) => missing.length).map((one) => t(`answers.platform.${one.platform}`));
   const outcome = incomplete.length ? t("answers.some", { done: collected, total, platforms: format.list(incomplete) }) : t("answers.allCollected", { total });
   const prepared = steps.find(({ key }) => key === "prepare_answers")?.status === "done";

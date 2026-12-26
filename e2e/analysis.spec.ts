@@ -94,7 +94,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(toast(page, "The reading has started")).toBeVisible();
   await ended(site);
   // The same reading stands in the list of answers.
-  await page.goto(`/sites/${site}/answers?platform=chatgpt`);
+  await page.goto(`/sites/${site}/ai/answers?platform=chatgpt`);
   await page.getByRole("link", { name: /^Read the answer: P02, ChatGPT/ }).first().click();
   await expect(page.getByRole("dialog").getByText("What it says about the firm and prices")).toBeVisible();
 });

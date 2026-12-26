@@ -11,6 +11,8 @@ import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
 import { asked, newMember, newSite } from "@/test/sites";
 import { exportSite } from "./export";
+import { connectionsLeft } from "./menu";
+import { openDisagreements } from "./recognition/facts";
 import { removeSite } from "./remove";
 
 let boss: PgBoss;
@@ -230,4 +232,17 @@ it("[E.3] point zero of a site is measured once: only a failed one starts again,
   // The database holds it too, whoever asks.
   await expect(db.insert(run).values({ siteId, kind: "point_zero" })).rejects.toMatchObject({ cause: { constraint: "run_point_zero_once" } });
   expect(await db.$count(run, eq(run.siteId, siteId))).toBe(3);
+});
+
+it("the menu counts the sources a person still has to connect, and a register nobody built has no count", async () => {
+  const { id } = await newSite("menu.example.com");
+  expect([await connectionsLeft(id), await openDisagreements(id)]).toEqual([4, null]);
+  await db.insert(siteSource).values([{ siteId: id, kind: "gsc", state: "connected" }, { siteId: id, kind: "ga4", state: "needs_attention" }, { siteId: id, kind: "dataforseo", state: "connected" }]);
+  expect(await connectionsLeft(id)).toBe(3);
+  // A token alone connects nothing: its sender has to call.
+  await db.insert(logSource).values({ siteId: id, kind: "server", tokenHash: randomUUID() });
+  expect(await connectionsLeft(id)).toBe(3);
+  await db.update(logSource).set({ heartbeatAt: new Date() }).where(eq(logSource.siteId, id));
+  expect(await connectionsLeft(id)).toBe(2);
+  await db.delete(site).where(eq(site.id, id));
 });

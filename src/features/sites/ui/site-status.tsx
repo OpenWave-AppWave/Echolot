@@ -18,7 +18,6 @@ export async function SiteStatus({ id, estimate }: { id: string; estimate: Estim
   const silent = rows.some(({ kind }) => kind === "worker");
   // What stands still because of it: the results that rest on this source.
   const held = needs && needs.kind !== "worker" ? mapRows(rows).sources.filter(({ row }) => row === needs).flatMap(({ feeds }) => feeds.map((id) => t(`runs.map.results.${id}.name`))) : [];
-  const resting = !needs && !rows.some((row) => (row.kind === "run" || row.kind === "step") && !row.ended);
   const sentence = (row: FlowRow) => (row.kind === "plan" ? flowText(row, words) : t("runs.sentence", { state: t(`runs.states.${row.state}`), what: flowText(row, words) }));
   // For a screen reader without the counts: it hears that something else runs or happened, not every result.
   const heard = (row: FlowRow) => sentence(row.kind === "step" ? { ...row, total: null, state: row.state === "late" ? "live" : row.state } : row);
@@ -46,11 +45,9 @@ export async function SiteStatus({ id, estimate }: { id: string; estimate: Estim
             lead ? say(lead) : t("runs.nothingPlanned"),
             needs && needs !== lead ? say(needs) : null,
             held.length > 0 && t("runs.holds", { results: words.format.list(held) }),
-            resting && (
-              <Link href={`/sites/${site.id}/data`} className={cn(hitClass, "underline underline-offset-4")}>
-                {t("site.tabs.data")}
-              </Link>
-            ),
+            <Link key="data" href={`/sites/${site.id}/data`} className={cn(hitClass, "underline underline-offset-4")}>
+              {t("site.tabs.data")}
+            </Link>,
           ]}
         />
       </div>
