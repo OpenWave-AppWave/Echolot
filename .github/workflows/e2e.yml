@@ -1,0 +1,75 @@
+name: e2e
+
+# The browser suite, cut into parts that run side by side, each on its own stack with fake providers.
+on:
+  pull_request:
+    paths-ignore: ["docs/**", "*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: e2e ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: app 1, run: --project=app --no-deps --shard=1/2 --grep-invert "200 MB" }
+          - { name: app 2, run: --project=app --no-deps --shard=2/2 --grep-invert "200 MB" }
+          # One worker each: these specs connect and remove the tools of their whole instance.
+          - { name: tools 1, run: --project=tools --no-deps --workers=1 --shard=1/3 --grep-invert "200 MB" }
+          - { name: tools 2, run: --project=tools --no-deps --workers=1 --shard=2/3 --grep-invert "200 MB" }
+          - { name: tools 3, run: --project=tools --no-deps --workers=1 --shard=3/3 --grep-invert "200 MB" }
+          - { name: rest, run: "" }
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start the stack with values made for this run
+        run: |
+          {
+            echo "COMPOSE_FILE=compose.dev.yaml"
+            echo "POSTGRES_PASSWORD=ci-only"
+            echo "DATABASE_URL=postgres://echolot:ci-only@localhost:5436/echolot"
+            echo "BETTER_AUTH_URL=http://localhost:3004"
+            echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)"
+            echo "ENCRYPTION_KEYS=k1:$(openssl rand -base64 32)"
+          } > .env
+          docker compose up --build -d --wait
+      - if: matrix.run != ''
+        run: pnpm exec playwright test -c e2e/playwright.config.ts ${{ matrix.run }}
+      - name: Mail, restarts, the large upload and smoke, one after the other
+        if: matrix.run == ''
+        run: |
+          status=0
+          pnpm exec playwright test -c e2e/playwright.config.ts --project=mail --no-deps --output e2e/results/mail || status=1
+          pnpm exec playwright test -c e2e/playwright.config.ts --project=restarts --no-deps --output e2e/results/restarts || status=1
+          pnpm exec playwright test -c e2e/playwright.config.ts --no-deps --grep "200 MB" --output e2e/results/big || status=1
+          pnpm test:smoke --output e2e/results/smoke || status=1
+          exit $status
+      - if: failure()
+        run: docker compose logs --no-color --tail 200 web worker
+      # Only invented firms and fake providers are on these pictures.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ strategy.job-index }}
+          path: e2e/results
+          retention-days: 7
