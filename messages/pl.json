@@ -2249,6 +2249,22 @@
       "models": "modele: {count}"
     },
     "barsMore": "Cytowane strony poza wykresem: {count, number}.",
+    "overview": {
+      "title": "Polecenia według pytań",
+      "weakest": "najsłabsze: {count, number}",
+      "all": "Wszystkie pytania: {count, number}",
+      "buying": "odpowiedzi na pytania zakupowe",
+      "searched": "odpowiedzi z wyszukiwaniem",
+      "unread": "odpowiedzi jeszcze nieprzeczytane",
+      "few": "za mało odpowiedzi",
+      "rank": "za mało odpowiedzi, żeby podać miejsce",
+      "none": "brak danych",
+      "recommend": "Odpowiedzi, które polecają firmę",
+      "partly": "przeczytano {read, number} z {all, number}",
+      "failed": "nie udało się przeczytać odpowiedzi",
+      "run": "Odpowiedzi asystentów: {run}.",
+      "missing": "Brakuje: {count, number}."
+    },
     "zero": {
       "read": "Przeczytaj punkt zero jeszcze raz",
       "body": "Obecny model przeczyta zapisane odpowiedzi punktu zero i porówna je z faktami z tamtego dnia. Poprzedni odczyt zostaje.",
@@ -2304,7 +2320,7 @@
     "showAll": "Pokaż pozostałe sprawdzenia: {count}",
     "showLess": "Pokaż tylko to, co wymaga uwagi",
     "pagesTitle": "Podstrony",
-    "pagesHelp": "Ile słów widzi bot, który nie uruchamia JavaScriptu, a ile przeglądarka.",
+    "pagesHelp": "Ile słów widzi bot bez JavaScriptu, a ile przeglądarka.",
     "page": "Podstrona",
     "wordsPlain": "Słowa bez JavaScriptu",
     "wordsJs": "Słowa z JavaScriptem",
@@ -2969,13 +2985,13 @@
       "readFew": "Przeczytano {read} z {all}. Do oceny potrzeba {fewest}.",
       "unknownToLinks": "Baza linków DataForSEO nie zna tej domeny. To nie znaczy zero."
     },
-    "outsideHelp": "Najważniejsze są na górze. Otwórz sprawdzenie, żeby zobaczyć, z czego wynika.",
+    "outsideHelp": "Najważniejsze są na górze. Otwórz, żeby zobaczyć, z czego wynika.",
     "of": "{count} z {all}",
     "atLeast": "co najmniej {count, number}",
     "kilometres": "{size, number} km",
     "phrase": {
       "title": "Frazy, które wpisują klienci",
-      "help": "Google na telefonie, {place}, {when}. Jeden odczyt: miejsce zmienia się z dnia na dzień.",
+      "help": "Google na telefonie, {place}, {when}. Jeden odczyt, jutro może być inny.",
       "none": "Nie ma jeszcze fraz do sprawdzenia. Biorą się z zatwierdzonego zestawu pytań.",
       "phrase": "Fraza",
       "place": "Miejsce",
@@ -3018,7 +3034,7 @@
     },
     "listing": {
       "title": "Wizytówka w Google",
-      "help": "Z bazy wizytówek DataForSEO, {when}. Baza bywa opóźniona względem Google.",
+      "help": "Z bazy DataForSEO, {when}. Bywa opóźniona względem Google.",
       "none": "W bazie nie ma wizytówki tej firmy."
     },
     "listingFields": {
@@ -3231,17 +3247,19 @@
       "phone": "{page}, telefon",
       "wide": "{page}, komputer"
     },
-    "notApplicable": "Nie dotyczy"
+    "notApplicable": "Nie dotyczy",
+    "explain": "Wyjaśnienie",
+    "notCheckedShow": "Pokaż listę: {count, number}"
   },
   "score": {
     "title": "Wynik",
     "name": "Wynik strony",
     "unit": "Na 100, zmierzone {when}.",
     "recounted": "Zmieniliśmy sposób liczenia i {when} policzyliśmy od nowa to, co było już zapisane. Niczego nie mierzyliśmy ponownie.",
-    "withdrawn": "Te zadania były oparte na błędnym odczycie:",
+    "withdrawn": "Wycofane zadania: {count, number}",
     "comparedLater": "Porównanie wyników w czasie pojawi się w późniejszej wersji. Wynik porównuje stronę tylko z nią samą.",
     "live": "Policzymy go, gdy pomiar się skończy.",
-    "notCounted": "Pomiar z {when} skończył się bez wyniku. Następny pomiar da nowy wynik.",
+    "notCounted": "Pomiar z {when} skończył się bez wyniku.",
     "noPoints": "Nie ma jeszcze wyniku. Bez punktów: {stages}. Zmierzone {when}.",
     "under": "Trwa pomiar. Etap dostaje ocenę, gdy skończą się jego sprawdzenia.",
     "stages": "Pięć etapów",
@@ -3299,9 +3317,38 @@
     "more": "W kolejce czeka jeszcze: {count, number}.",
     "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
-    "emptyHelp": "Z ostatniego pomiaru nie zostało nic do zrobienia. Następny może przynieść nowe zadania.",
-    "emptyShut": "Zostały <link>zadania z etapów 4 i 5</link>. Pojawią się, gdy strona będzie w Google i wpuści boty.",
-    "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}."
+    "emptyHelp": "Następny pomiar może przynieść nowe zadania.",
+    "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}.",
+    "conclusion": {
+      "both": "{said} {held}",
+      "recommended": "Asystenci polecają firmę w {hits, number} z {of, number} odpowiedzi zakupowych.",
+      "never": "Asystenci nie polecają firmy w żadnej z {of, number} odpowiedzi zakupowych.",
+      "partly": "Firma jest polecana w {hits, number} z {of, number} przeczytanych odpowiedzi zakupowych.",
+      "few": "Za mało odpowiedzi, by powiedzieć, jak często asystenci polecają firmę.",
+      "unread": "Nie wiadomo jeszcze, czy asystenci polecają firmę.",
+      "stops": "Najwięcej do poprawy: {name}.",
+      "weakest": "Nic jej nie blokuje, najsłabszy punkt: {name}.",
+      "unseen": "Nie wszystko sprawdzono: {name}.",
+      "free": "Nic jej nie blokuje.",
+      "unknown": "Nie wszystkie etapy strony mają ocenę.",
+      "running": "Pomiar trwa, a wnioski pojawią się, gdy się skończy.",
+      "reading": "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.",
+      "stopped": "Czytanie odpowiedzi czeka, aż administrator podniesie limit kosztów.",
+      "waits": "Pomiar stoi, bo jedno z narzędzi czeka na administratora.",
+      "name": {
+        "1": "widoczność strony w wyszukiwarkach",
+        "2": "widoczność firmy w Google",
+        "3": "dostęp botów do strony",
+        "4": "zrozumiałość treści",
+        "5": "powody do cytowania strony"
+      }
+    },
+    "reasons": "Skąd te oceny",
+    "incomplete": "Ten pomiar jest niepełny",
+    "heldCount": "Wstrzymane: {count, number}",
+    "whyTask": "Dlaczego to ważne",
+    "watched": "Zobacz, co sprawdzamy",
+    "noScore": "Nie ma jeszcze wyniku, zmierzone {when}."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
@@ -3309,10 +3356,10 @@
     "list": {
       "now": "Teraz",
       "label": "Pozostałe zadania",
-      "queue": "W kolejce",
+      "queue": "Następne w kolejce",
       "held": "Wstrzymane",
-      "closed": "Zamknięte",
-      "heldWhy": "To zadania z etapów 4 i 5. Czekają, aż strona będzie w Google i wpuści boty.",
+      "closed": "Zrobione i odrzucone",
+      "heldWhy": "Etapy 4 i 5 czekają, aż strona będzie w Google i wpuści boty.",
       "gone": "Już niewidoczne",
       "before": "Zadania pojawią się tutaj, gdy audyt zero będzie miał wynik.",
       "empty": {
@@ -3322,11 +3369,13 @@
       },
       "emptyHelp": {
         "queue": "Zadanie trafia tutaj, gdy do zrobienia są więcej niż trzy.",
-        "held": "Zadania z etapów 4 i 5 czekają tutaj, dopóki strony nie ma w Google albo nie wpuszcza botów.",
-        "closed": "Zadania zrobione, odrzucone i już niepotrzebne zostają tutaj z datą i powodem."
+        "held": "Tu czekają etapy 4 i 5, gdy Google nie ma strony lub ona blokuje boty.",
+        "closed": "Zrobione, odrzucone i niepotrzebne zostają tu z datą i powodem."
       },
+      "recounted": "Policzone od nowa {when}",
       "previous": "Poprzednie",
-      "next": "Następne"
+      "next": "Następne",
+      "nowWhy": "Dlaczego najwyżej trzy"
     },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
@@ -3383,6 +3432,38 @@
       "firm_confused": "Asystenci mylą tę firmę z inną"
     },
     "hits": "W {hits} z {of} odpowiedzi.",
+    "proof": {
+      "facts_old": "Nieaktualne dane: {hits, number} z {of, number} odpowiedzi o firmie",
+      "facts_invented": "Niepotwierdzone dane: {hits, number} z {of, number} odpowiedzi o firmie",
+      "absent_listings": "Cytowane wizytówki: {hits, number} z {of, number} odpowiedzi bez firmy",
+      "absent_prices": "Cytowane cenniki: {hits, number} z {of, number} odpowiedzi bez firmy",
+      "absent_rankings": "Cytowane zestawienia: {hits, number} z {of, number} odpowiedzi bez firmy",
+      "only_home_cited": "{hits, number} z {of, number} cytowań witryny to strona główna",
+      "bots_absent": "Bez tej strony: {hits, number} z {of, number} odpowiedzi",
+      "firm_confused": "Firma pomylona: {hits, number} z {of, number} odpowiedzi z nazwą",
+      "vacant": "Bez żadnego polecenia: {hits, number} z {of, number} odpowiedzi",
+      "demand": "{count, plural, one {# wyszukiwanie} few {# wyszukiwania} many {# wyszukiwań} other {# wyszukiwania}} w miesiącu",
+      "versions": "{count, plural, one {# wersja} few {# różne wersje} many {# różnych wersji} other {# różne wersje}} tej samej informacji",
+      "phrases_low": "{hits, number} z {of, number} fraz w pierwszej dziesiątce",
+      "page_type_mismatch": "{hits, number} z {of, number} fraz wymaga innej podstrony",
+      "reviews_below_median": "Opinie: {reviews, number}, mediana podobnych firm: {median, number}",
+      "card_low": "Treść podstrony: {hits, number} z {of, number} punktów",
+      "robots_blocks_bot": "{count, plural, one {# bot zablokowany} few {# boty zablokowane} many {# botów zablokowanych} other {# bota zablokowanego}} w robots.txt",
+      "bot_refused": "{count, plural, one {# bot} few {# boty} many {# botów} other {# boty}} bez dostępu do strony",
+      "sitemap_route_missing": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}} poza mapą witryny",
+      "listing_twice": "{count, plural, one {# wizytówka} few {# wizytówki} many {# wizytówek} other {# wizytówki}} tej firmy",
+      "listing_fields": "{count, plural, one {# puste pole} few {# puste pola} many {# pustych pól} other {# puste pola}} w wizytówce",
+      "name_collision": "{count, plural, one {# inna strona} few {# inne strony} many {# innych stron} other {# inne strony}} z tą nazwą",
+      "profiles_unlisted": "{count, plural, one {# profil} few {# profile} many {# profili} other {# profile}} bez wskazania na stronie",
+      "contact_differs": "{count, plural, one {# różnica} few {# różnice} many {# różnic} other {# różnice}} w danych firmy",
+      "contact_spelling": "{count, plural, one {# różnica} few {# różnice} many {# różnic} other {# różnice}} w zapisie danych firmy",
+      "about_contact": "Brakuje {count, plural, one {# podstrony} other {# podstron}} o firmie",
+      "behind_cited": "Ofercie brakuje {count, number} rzeczy z cytowanych stron",
+      "test_copy": "{count, plural, one {# kopia testowa} few {# kopie testowe} many {# kopii testowych} other {# kopie testowe}} w sieci",
+      "resources_blocked": "{count, plural, one {# plik zablokowany} few {# pliki zablokowane} many {# plików zablokowanych} other {# pliku zablokowanego}} dla botów",
+      "orphan_pages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}} bez żadnego linku",
+      "wp_sitemap_noise": "{count, plural, one {# zbędny adres} few {# zbędne adresy} many {# zbędnych adresów} other {# zbędne adresy}} w mapie witryny"
+    },
     "detail": {
       "values": "Znalezione wartości",
       "wrong": "Wartość w odpowiedziach / w faktach",
@@ -4093,7 +4174,7 @@
   },
   "report": {
     "title": "Audyt zero",
-    "open": "Audyt zero jako raport, do czytania albo zapisania jako PDF",
+    "open": "Pobierz raport PDF",
     "pdf": "Zapisz jako PDF",
     "running": "Pomiar jeszcze trwa. Raport będzie gotowy, gdy się skończy.",
     "failed": "Ten pomiar się nie udał, więc nie ma czego opisać. Zacznij go jeszcze raz w przeglądzie strony.",
@@ -5158,7 +5239,13 @@
       "few": "Nie wliczamy, za mało odczytów: {count, number}.",
       "moved": "Nie wliczamy, odczyt z innej lokalizacji niż w punkcie zero: {count, number}.",
       "later": "Nie wliczamy, dodane po punkcie zero: {count, number}.",
-      "wavering": "Jeszcze się waha: wyżej {up, number}, niżej {down, number}."
+      "wavering": "Jeszcze się waha: wyżej {up, number}, niżej {down, number}.",
+      "off": "Automatyczne odczyty są wyłączone od {when}.",
+      "for": {
+        "up": "Trwale wyżej: {count, number}.",
+        "down": "Trwale niżej: {count, number}."
+      },
+      "reference": "Punkt odniesienia: {hits, number} z {of, number}."
     },
     "left": {
       "title": "Frazy, które wypadły z pierwszej dziesiątki",
@@ -5241,6 +5328,7 @@
       "depends": "To widok ze środka miasta. Klient w innej dzielnicy może zobaczyć inną kolejność.",
       "place": "Miejsce w Mapach",
       "noListing": "Nie sprawdzamy Map: w bazie DataForSEO nie ma wizytówki z adresem tej strony, a w faktach o firmie brakuje telefonu lub adresu. Najszybciej pomoże uzupełnienie telefonu i adresu w faktach. Możesz też dodać adres strony do wizytówki w Profilu Firmy w Google; bazy szukamy raz w tygodniu.",
+      "unlisted": "Nie znaleźliśmy wizytówki z adresem tej strony.",
       "listing": "Nasza wizytówka w wynikach",
       "open": "Otwórz w Mapach Google",
       "left": "Frazy, które wypadły z pierwszej dziesiątki w Mapach",

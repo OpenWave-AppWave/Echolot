@@ -15,7 +15,8 @@ import { type Feature, featuresOf, FEATURES, isRead, sellingPages } from "../con
 import { ranOut } from "../content/site-checks";
 import type { CitedPage, Content, ContentPage, TopicNow } from "../content/material";
 import { type ContentNow, whyNone } from "./content-stages";
-import type { T } from "./stage-parts";
+import { stageAddress } from "./stage-of";
+import { Explained, type T } from "./stage-parts";
 
 type Format = Awaited<ReturnType<typeof getFormatter>>;
 const SHOWN = 10;
@@ -32,8 +33,10 @@ export function Comparison({ now: { content, firms }, nameOf, link, page, headin
   const yesNo = (value: boolean | null | undefined) => (value == null ? t("audit.noData") : t(value ? "audit.yes" : "audit.no"));
   const firmName = (one: CitedPage) => firms.get(one.firmId) ?? one.url;
   return (
-    <Panel variant="plain" headingLevel={headingLevel} title={t("audit.compare.title")} description={t("audit.compare.help")}>
+    <Panel variant="plain" headingLevel={headingLevel} title={t("audit.compare.title")} description={headingLevel === 2 && t("audit.compare.help")}>
       <div className="grid min-w-0 gap-3">
+        {/* The report has the room, and paper opens nothing. */}
+        {headingLevel === 3 && <Explained text={t("audit.compare.help")} t={t} />}
         {!content.firms.length && <p className="text-sm text-text-secondary">{t(!content.answers?.valid ? "audit.compare.noAnswers" : content.answers.read < content.answers.valid ? "audit.compare.partly" : "audit.compare.none")}</p>}
         {read.length > 0 && ours && (
           <Table aria-label={t("audit.compare.title")}>
@@ -94,8 +97,9 @@ export function Questions({ topics, pages, isAll, siteId, link, address, opened,
   const listed = isAll ? sorted : sorted.filter(({ state }) => state === "no" || state === "partly").slice(0, SHOWN);
   const missingOf = (missing: string) => (missing === "no_fact" || missing === "buried" ? t(`audit.questions.${missing}`) : <span lang={language ?? undefined}>{missing}</span>);
   return (
-    <Panel variant="plain" headingLevel={3} title={<span id="audit-questions" tabIndex={-1}>{t("audit.questions.title")}</span>} description={t("audit.questions.help", { pages })}>
+    <Panel variant="plain" headingLevel={3} title={<span id="audit-questions" tabIndex={-1}>{t("audit.questions.title")}</span>}>
       <div className="grid min-w-0 gap-3" data-testid="questions-answered">
+        <Explained text={t("audit.questions.help", { pages })} t={t} />
         {!checked.length ? <p className="text-sm text-text-secondary">{t(topics.length ? "audit.questions.unread" : "audit.questions.none")}</p> : (
           <FigureRow>
             <Figure label={t("metrics.questions_answered.name")} value={t("audit.of", { count: checked.filter(({ state }) => state === "yes").length, all: checked.length })} note={<>{checked.length < topics.length && t("audit.questions.notChecked", { count: topics.length - checked.length })} <FigureLink metric="questions_answered" href={address({ figure: "questions_answered" })} /></>} />
@@ -116,7 +120,7 @@ export function Questions({ topics, pages, isAll, siteId, link, address, opened,
           </ul>
         )}
         {checked.length > 0 && (isAll || listed.length < topics.length) && (
-          <Link href={`/sites/${siteId}${isAll ? "" : "?all=questions"}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">{isAll ? t("audit.questions.less") : t("audit.questions.all", { count: topics.length })}</Link>
+          <Link href={stageAddress(siteId, 5)(isAll ? {} : { all: "questions" })} scroll={false} className="justify-self-start text-sm underline underline-offset-4">{isAll ? t("audit.questions.less") : t("audit.questions.all", { count: topics.length })}</Link>
         )}
         {opened === "questions_answered" && checked.length > 0 && (
           <FigureSheet metric="questions_answered" value={t("audit.of", { count: checked.filter(({ state }) => state === "yes").length, all: checked.length })} of={t("figure.checkedQuestions", { count: checked.length, all: topics.length })} measured={measured} back={address({})}>

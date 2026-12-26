@@ -7,6 +7,7 @@ import { isOwn, ownOf } from "@/lib/own-address";
 import type { Check, StageVerdict } from "../checks";
 import type { AuditCode, ContentCode, OutsideCode } from "../codes";
 import { markOf } from "./mark";
+import { type OpenStage, stageAddress } from "./stage-of";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
 export type AnyCheck = Check<AuditCode | OutsideCode | ContentCode>;
@@ -20,19 +21,32 @@ type Site = Parameters<typeof ownOf>[0];
 export const pageLink = (site: Site, address: (to: { page: string }) => string, t: T) => (page: string) =>
   page.startsWith("/") || isOwn(page, ownOf(site)) ? { href: address({ page }), name: page === "/" ? t("audit.home") : page } : null;
 
+/** Signs of one line of text: what is longer stands behind a press. */
+const LINE = 68;
+/** An explanation: at once when it is one line, else closed. */
+export function Explained({ text, t }: { text: string; t: T }) {
+  if (text.length <= LINE) return <p className="text-sm">{text}</p>;
+  return (
+    <details className="text-sm">
+      <summary className="w-fit cursor-pointer">{t("audit.explain")}</summary>
+      <p className="max-w-2xl pt-1 text-text-secondary">{text}</p>
+    </details>
+  );
+}
+
 /** The word of a stage and the sentence that says why. */
 export function Verdict({ verdict, lead, testId, t }: { verdict: StageVerdict; lead: Record<Exclude<StageVerdict, null> | "none", string>; testId: string; t: T }) {
   const word = verdict ?? "none";
   return (
     <>
       <Badge variant={VERDICT[word]} data-testid={testId}>{t(`audit.verdict.${word}`)}</Badge>
-      <p>{lead[word]}</p>
+      <Explained text={lead[word]} t={t} />
     </>
   );
 }
 
 /** What needs attention first; what is in order and what is only noted after a link. `all`: the value in the address that shows both. */
-export function Checks({ checks, id, list, stage, all, isAll, address, where, verdict, help, t }: { checks: AnyCheck[]; id: string; list: string; /** The title of the stage, which tells its table and links from those of the others. */ stage: string; all: string; isAll: boolean; address: (to: Record<string, string>) => string; /** The last column, when it says anything. */ where?: (check: AnyCheck) => string; verdict: StageVerdict; help: string; t: T }) {
+export function Checks({ checks, id, number, list, stage, all, isAll, address, where, verdict, help, t }: { checks: AnyCheck[]; id: string; /** The number of the stage, which its addresses keep. */ number: OpenStage; list: string; /** The title of the stage, which tells its table and links from those of the others. */ stage: string; all: string; isAll: boolean; address: (to: Record<string, string>) => string; /** The last column, when it says anything. */ where?: (check: AnyCheck) => string; verdict: StageVerdict; help: string; t: T }) {
   const open = checks.filter(({ state }) => state === "wrong" || state === "maybe");
   const quiet = checks.filter(({ state }) => state === "good" || state === "note");
   const listed = isAll ? [...open, ...quiet] : open;
@@ -68,7 +82,7 @@ export function Checks({ checks, id, list, stage, all, isAll, address, where, ve
           </Table>
         )}
         {quiet.length > 0 && (
-          <Link href={`/sites/${id}${isAll ? "" : `?all=${all}`}`} scroll={false} className="justify-self-start text-sm underline underline-offset-4">
+          <Link href={stageAddress(id, number)(isAll ? {} : { all })} scroll={false} className="justify-self-start text-sm underline underline-offset-4">
             {isAll ? t("audit.showLess") : t("audit.showAll", { count: quiet.length })}
             <span className="sr-only">: {stage}</span>
           </Link>
@@ -80,17 +94,21 @@ export function Checks({ checks, id, list, stage, all, isAll, address, where, ve
 
 /** Never empty: what nobody could check from outside, and what this stage does not look at. */
 export function NotChecked({ checks, address, always, missing, testId, t }: { checks: AnyCheck[]; address: (to: Record<string, string>) => string; always: string[]; missing: (check: AnyCheck) => string; testId: string; t: T }) {
+  const open = checks.filter(({ state }) => state === "unknown" || state === "access");
   return (
     <Panel variant="plain" headingLevel={3} title={t("audit.notCheckedTitle")} description={t("audit.notCheckedHelp")}>
-      <ul className="grid max-w-2xl gap-2 text-sm" data-testid={testId}>
-        {checks.filter(({ state }) => state === "unknown" || state === "access").map((one) => (
-          <li key={one.code}>
-            <Link id={`read-${one.code}`} href={address({ check: one.code })} scroll={false} className="underline underline-offset-4">{t(`audit.checks.${one.code}.name`)}</Link>
-            {(one.state === "access" || one.code === "bing_current") && <span className="text-text-secondary">. {missing(one)}</span>}
-          </li>
-        ))}
-        {always.map((text) => <li key={text}>{text}</li>)}
-      </ul>
+      <details className="text-sm">
+        <summary className="w-fit cursor-pointer">{t("audit.notCheckedShow", { count: open.length + always.length })}</summary>
+        <ul className="grid max-w-2xl gap-2 pt-2" data-testid={testId}>
+          {open.map((one) => (
+            <li key={one.code}>
+              <Link id={`read-${one.code}`} href={address({ check: one.code })} scroll={false} className="underline underline-offset-4">{t(`audit.checks.${one.code}.name`)}</Link>
+              {(one.state === "access" || one.code === "bing_current") && <span className="text-text-secondary">. {missing(one)}</span>}
+            </li>
+          ))}
+          {always.map((text) => <li key={text}>{text}</li>)}
+        </ul>
+      </details>
     </Panel>
   );
 }

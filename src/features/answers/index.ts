@@ -6,6 +6,7 @@ export { DomainType } from "./ui/corrections";
 export { estimateFor, ReadingEstimate } from "./ui/estimate";
 export { ModelCheck } from "./ui/model-check";
 export { Names } from "./ui/names";
-export { openWrong } from "./ui/now";
+export { analysisNow, isRead, openWrong } from "./ui/now";
+export { AnswerFigures, AnswersMeasured, QuestionBars } from "./ui/overview";
 export { ReportAnswers, ReportClaims, ReportPlatforms, ReportSources } from "./ui/report";
 export { PageCitations } from "./ui/page-citations";

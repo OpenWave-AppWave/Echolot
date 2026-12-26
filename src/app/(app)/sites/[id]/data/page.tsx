@@ -1,5 +1,5 @@
 import { estimateFor } from "@/features/answers";
-import { SiteFlow } from "@/features/sites";
+import { BackgroundStrip, SiteFlow } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { Header, titled } from "../header";
 
@@ -12,6 +12,7 @@ export default async function SiteFlowPage({ params }: { params: Promise<{ id: s
     <>
       <Header id={id} title="site.tabs.data" />
       <SiteFlow id={id} estimate={estimateFor} />
+      <BackgroundStrip id={id} />
     </>
   );
 }

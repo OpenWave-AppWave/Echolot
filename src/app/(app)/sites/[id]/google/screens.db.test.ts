@@ -1,10 +1,10 @@
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
 import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
-import { QuestionMap, SiteResult } from "@/features/score-report";
+import { QuestionMap } from "@/features/score-report";
 import { GoogleFigure, Maps, MapsFigure, PagePhrases, Positions, PositionsBefore, topicPlaces } from "@/features/search";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
@@ -56,13 +56,33 @@ async function followed() {
   return { id, topicId, left, turns };
 }
 
-it("[G.3] the first screen counts the phrases beside point zero and names the one that left the first ten, also without a score", async () => {
+it("[G.3] the first screen counts the phrases beside point zero, and the page Google names the one that left the first ten", async () => {
   const { id } = await followed();
-  const text = await words(await SiteResult({ id, search: {}, google: createElement(GoogleFigure, { siteId: id }) }));
-  expect(text).toContain("Phrases in Google’s first ten 1 of 2");
-  expect(text).toContain("Point zero: 2 of 2. Lasting changes: 0 higher, 1 lower.");
-  expect(text).toMatch(/Out of the first ten przegląd ekspresu since /);
+  const text = await words(await GoogleFigure({ siteId: id }));
+  expect(text).toContain(`Phrases in Google’s first ten 1 of 2 ${shown(0)}. Point zero: 2 of 2.`);
+  expect(text).toContain("1 lower Lower for good: 1.");
+  expect(text).not.toContain("Higher for good");
+  expect(text).not.toContain("przegląd ekspresu");
+  expect(await words(await Positions({ siteId: id }))).toMatch(/Out of the first ten przegląd ekspresu since /);
+  // Too few days for a place: no zero, and the reason.
+  await db.delete(positionReading).where(gt(positionReading.day, ago(20)));
+  const early = await words(await GoogleFigure({ siteId: id }));
+  expect(early).toContain("first ten — ");
+  expect(early).not.toContain("0 of");
   expect((await words(await GoogleFigure({ siteId: (await newSite("example.pl")).id }))).trim()).toBe("");
+});
+
+it("[G.2] [G.3] the first screen does not call a reference point zero when a part of it is later, nor hide that readings are off", async () => {
+  const { id, turns } = await followed();
+  await db.delete(positionReading).where(and(eq(positionReading.followedId, turns), lt(positionReading.day, ago(11))));
+  const mixed = await words(await GoogleFigure({ siteId: id }));
+  expect(mixed).toContain("Compared with: 2 of 2.");
+  expect(mixed).not.toContain("Point zero");
+  await db.update(site).set({ autoPausedAt: new Date() }).where(eq(site.id, id));
+  const off = await words(await GoogleFigure({ siteId: id }));
+  expect(off).toContain("1 of 2");
+  expect(off).toContain(`Automatic readings have been off since ${shown(0)}.`);
+  expect(off).not.toContain("Compared with");
 });
 
 it("[G.3] [G.6] the tab says value, change, reference and last reading of each phrase, and what Search Console needs", async () => {
@@ -157,10 +177,13 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
 
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "positions", status: "done" }).returning();
   await db.insert(runStep).values({ runId, position: 1, key: "read_maps", status: "done", errorCode: "no_listing", finishedAt: new Date() });
-  expect(await words(await MapsFigure({ siteId: id }))).toContain("has no listing with the address of this website");
+  const unlisted = await words(await MapsFigure({ siteId: id }));
+  expect(unlisted).toContain("1 of 1");
+  expect(unlisted).toContain(en.positions.maps.unlisted);
+  expect(await words(await Maps({ siteId: id }))).toContain("has no listing with the address of this website");
   // With nothing read before, it is not said to be collecting.
   await db.delete(positionReading).where(eq(positionReading.surface, "maps"));
   const nothing = await words(await MapsFigure({ siteId: id }));
-  expect(nothing).toContain("has no listing");
+  expect(nothing).toContain(`— ${en.positions.maps.unlisted}`);
   expect(nothing).not.toContain("days needed");
 });

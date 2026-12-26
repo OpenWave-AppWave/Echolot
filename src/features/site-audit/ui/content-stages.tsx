@@ -14,7 +14,8 @@ import type { Joined } from "../content/steps";
 import { CardSheet } from "./card-sheet";
 import { CheckSheet } from "./check-sheet";
 import { Comparison, Crawl, isCompared, Pictures, Questions } from "./content-tables";
-import { type AnyCheck, Checks, NotChecked, nothingOf, pageLink, type T, Verdict } from "./stage-parts";
+import { type OpenStage, stageAddress } from "./stage-of";
+import { type AnyCheck, Checks, Explained, NotChecked, nothingOf, pageLink, type T, Verdict } from "./stage-parts";
 
 export type ContentNow = NonNullable<Awaited<ReturnType<typeof contentNow>>>;
 
@@ -22,19 +23,17 @@ export type ContentNow = NonNullable<Awaited<ReturnType<typeof contentNow>>>;
 const SHOWN = z.object({ check: z.enum([...UNDERSTANDING_CODES, ...CITATION_CODES]).optional().catch(undefined), card: z.string().max(2048).optional().catch(undefined), all: z.enum(["understanding", "citation", "questions"]).optional().catch(undefined) });
 const CARDS = "audit-cards";
 
-/** Stages 4 and 5: whether a passage of a page can be cut out and cited, and whether there is a reason to cite it. */
-export async function ContentStages({ id, joined, search }: { id: string; joined: Joined; search: Record<string, string | string[] | undefined> }) {
+/** Stage 4 or 5, the one that is open: whether a passage of a page can be cut out and cited, and whether there is a reason to cite it. */
+export async function ContentStages({ id, stage, joined, search }: { id: string; stage: OpenStage | null; joined: Joined; search: Record<string, string | string[] | undefined> }) {
+  if (stage !== 4 && stage !== 5) return null;
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(contentNow(id, joined))]);
-  // Another stage says that nothing was measured yet.
+  // The page says that nothing was measured yet.
   if (!now) return null;
-  const compares = await isCompared(id, now);
+  const compares = stage === 5 && (await isCompared(id, now));
   const { run, content, understanding, citation, proofs, firms, about } = now;
   const { timeZone, language } = about;
-  const address = (to: Record<string, string>) => {
-    const query = new URLSearchParams([...(shown.all ? [["all", shown.all]] : []), ...Object.entries(to)]).toString();
-    return `/sites/${id}${query ? `?${query}` : ""}`;
-  };
+  const address = stageAddress(id, stage, shown.all);
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeStyle: "short", timeZone });
   const measured = t("audit.measured", { when: day(run.createdAt), run: t(`runs.kinds.${run.kind}`) });
   const nameOf = (code: AnyCheck["code"] | null) => (code ? t(`audit.checks.${code}.name`) : "");
@@ -42,44 +41,47 @@ export async function ContentStages({ id, joined, search }: { id: string; joined
     const nothing = nothingOf(one);
     return nothing ? t(`audit.checks.${nothing}.none`) : nameOf(one.code);
   };
-  const check = [...understanding.checks, ...citation.checks].find(({ code }) => code === shown.check);
+  const check = (stage === 4 ? understanding : citation).checks.find(({ code }) => code === shown.check);
   const pageOf = (path: string) => content.pages.find((one) => one.address === path);
   const pageName = ({ kind, address: path }: Pick<ContentPage, "kind" | "address">) => (kind === "home" ? t("audit.home") : path);
   const linkOf = pageLink(about, address, t);
   const firm = content.firms.find(({ url, reading }) => url === shown.card && reading);
-  const list = check && understanding.checks.some(({ code }) => code === check.code) ? "understanding-checks" : "citation-checks";
   const missing = () => "";
   return (
     <>
-      <div className="grid min-w-0 gap-10" data-testid="understanding-stage">
-        <Panel variant="plain" title={t("audit.understanding.title")} description={measured}>
-          <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
-            <Verdict verdict={understanding.verdict} lead={{ works: t("audit.understanding.lead.works"), partial: t("audit.understanding.lead.partial", { first: nameOf(understanding.first) }), gap: t("audit.understanding.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="understanding-verdict" t={t} />
-          </div>
-        </Panel>
-        <Cards now={now} link={(path) => address({ page: path })} nameOf={pageName} t={t} />
-        <Pictures siteId={id} pictures={content.pictures} nameOf={(path) => (pageOf(path) ? pageName(pageOf(path)!) : path)} t={t} />
-        <Crawl content={content} link={linkOf} address={address} opened={search.figure} timeZone={timeZone} t={t} format={format} />
-        <Checks checks={understanding.checks} id={id} list="understanding-checks" stage={t("audit.understanding.title")} all="understanding" isAll={shown.all === "understanding"} address={address} verdict={understanding.verdict} help={t("audit.outsideHelp")} t={t} />
-        <NotChecked checks={understanding.checks} address={address} always={(["tab", "focus", "scroll", "other_pages", "descriptions", ...(sellingPages(now.content).length > MEASURED_OFFERS ? (["other_offers"] as const) : [])] as const).map((key) => t(`audit.understanding.always.${key}`))} missing={missing} testId="understanding-not-checked" t={t} />
-      </div>
-      <div className="grid min-w-0 gap-10" data-testid="citation-stage">
-        <Panel variant="plain" title={t("audit.citation.title")} description={measured}>
-          <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
-            <Verdict verdict={citation.verdict} lead={{ works: t("audit.citation.lead.works"), partial: t("audit.citation.lead.partial", { first: nameOf(citation.first) }), gap: t("audit.citation.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="citation-verdict" t={t} />
-          </div>
-        </Panel>
-        {compares && <Comparison now={now} nameOf={pageName} link={(path) => address({ card: path })} page={(path) => address({ page: path })} t={t} format={format} />}
-        <Questions topics={content.topics} pages={content.pages.filter(isRead).length} isAll={shown.all === "questions"} siteId={id} link={linkOf} address={address} opened={search.figure} measured={day(run.createdAt)} language={language} t={t} />
-        <Checks checks={citation.checks} id={id} list="citation-checks" stage={t("audit.citation.title")} all="citation" isAll={shown.all === "citation"} address={address} verdict={citation.verdict} help={t("audit.outsideHelp")} t={t} />
-        <NotChecked checks={citation.checks} address={address} always={(["firms", "pages"] as const).map((key) => t(`audit.citation.always.${key}`))} missing={missing} testId="citation-not-checked" t={t} />
-      </div>
+      {stage === 4 && (
+        <div className="grid min-w-0 gap-10" data-testid="understanding-stage">
+          <Panel variant="plain" title={t("audit.understanding.title")} description={measured}>
+            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+              <Verdict verdict={understanding.verdict} lead={{ works: t("audit.understanding.lead.works"), partial: t("audit.understanding.lead.partial", { first: nameOf(understanding.first) }), gap: t("audit.understanding.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="understanding-verdict" t={t} />
+            </div>
+          </Panel>
+          <Cards now={now} link={(path) => address({ page: path })} nameOf={pageName} t={t} />
+          <Pictures siteId={id} pictures={content.pictures} nameOf={(path) => (pageOf(path) ? pageName(pageOf(path)!) : path)} t={t} />
+          <Crawl content={content} link={linkOf} address={address} opened={search.figure} timeZone={timeZone} t={t} format={format} />
+          <Checks checks={understanding.checks} id={id} number={4} list="understanding-checks" stage={t("audit.understanding.title")} all="understanding" isAll={shown.all === "understanding"} address={address} verdict={understanding.verdict} help={t("audit.outsideHelp")} t={t} />
+          <NotChecked checks={understanding.checks} address={address} always={(["tab", "focus", "scroll", "other_pages", "descriptions", ...(sellingPages(now.content).length > MEASURED_OFFERS ? (["other_offers"] as const) : [])] as const).map((key) => t(`audit.understanding.always.${key}`))} missing={missing} testId="understanding-not-checked" t={t} />
+        </div>
+      )}
+      {stage === 5 && (
+        <div className="grid min-w-0 gap-10" data-testid="citation-stage">
+          <Panel variant="plain" title={t("audit.citation.title")} description={measured}>
+            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+              <Verdict verdict={citation.verdict} lead={{ works: t("audit.citation.lead.works"), partial: t("audit.citation.lead.partial", { first: nameOf(citation.first) }), gap: t("audit.citation.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="citation-verdict" t={t} />
+            </div>
+          </Panel>
+          {compares && <Comparison now={now} nameOf={pageName} link={(path) => address({ card: path })} page={(path) => address({ page: path })} t={t} format={format} />}
+          <Questions topics={content.topics} pages={content.pages.filter(isRead).length} isAll={shown.all === "questions"} siteId={id} link={linkOf} address={address} opened={search.figure} measured={day(run.createdAt)} language={language} t={t} />
+          <Checks checks={citation.checks} id={id} number={5} list="citation-checks" stage={t("audit.citation.title")} all="citation" isAll={shown.all === "citation"} address={address} verdict={citation.verdict} help={t("audit.outsideHelp")} t={t} />
+          <NotChecked checks={citation.checks} address={address} always={(["firms", "pages"] as const).map((key) => t(`audit.citation.always.${key}`))} missing={missing} testId="citation-not-checked" t={t} />
+        </div>
+      )}
       {check && (
-        <AddressSheet key={check.code} id={check.code} list={list} name={titleOf(check)} title={titleOf(check)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
+        <AddressSheet key={check.code} id={check.code} list={stage === 4 ? "understanding-checks" : "citation-checks"} name={titleOf(check)} title={titleOf(check)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
           <CheckSheet check={check} proof={check.rawId ? (proofs.get(check.rawId) ?? null) : null} missing="" settledBy={t(`audit.settledBy.${CONTENT_SETTLED_BY[check.code as "card_low"] ?? "another_measurement"}`)} link={linkOf} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}
-      {!check && firm && (
+      {stage === 5 && !check && firm && (
         <AddressSheet key={firm.url} id={`card-${firm.url}`} list={CARDS} name={t("audit.card.of", { page: firm.url })} title={firms.get(firm.firmId) ?? firm.url} about={t("audit.card.aboutFirm", { when: day(run.createdAt) })} back={address({})}>
           <CardSheet siteId={id} page={firm} isOurs={false} language={firm.reading!.language} />
         </AddressSheet>
@@ -97,7 +99,8 @@ function Cards({ now: { content }, link, nameOf, t }: { now: ContentNow; link: (
   const times = counts.length === 1 ? counts[0] : 0;
   const points = (value: number | null | undefined) => (value == null ? t("audit.noData") : t("audit.card.points", { points: value, all: 100 }));
   return (
-    <Panel variant="plain" headingLevel={3} title={<span id={CARDS} tabIndex={-1}>{t("audit.card.title")}</span>} description={<>{t("audit.card.help")}{times ? ` ${t("audit.card.times", { count: times })}` : ""}<span className="@xl:hidden"> {t("audit.card.narrow")}</span></>}>
+    <Panel variant="plain" headingLevel={3} title={<span id={CARDS} tabIndex={-1}>{t("audit.card.title")}</span>}>
+      <div className="pb-3"><Explained text={[t("audit.card.help"), times && t("audit.card.times", { count: times }), t("audit.card.narrow")].filter(Boolean).join(" ")} t={t} /></div>
       <Table aria-label={t("audit.card.title")}>
         <TableHeader>
           <TableRow>

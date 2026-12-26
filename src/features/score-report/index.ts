@@ -1,8 +1,10 @@
 export { startAuditAction } from "./actions/audit";
 export { briefFor } from "./brief/read";
+export { NextPanel } from "./ui/next-panel";
 export { PageTasks } from "./ui/page-tasks";
 export { QuestionMap } from "./ui/question-map";
 export { Report, reportTitle } from "./ui/report";
+export { SiteConclusion } from "./ui/site-conclusion";
 export { StartAudit } from "./ui/start-audit";
 export { nextTask, openTasks, SiteResult } from "./ui/site-result";
 export { TaskList } from "./ui/task-list";

@@ -18,6 +18,7 @@ import { FEWEST_PHRASES, kindIn, mainKind, type Place, placesOn, reviewsOf } fro
 import type { Outside } from "../outside/material";
 import { outsideNow } from "../outside/stage";
 import { CheckSheet, Part } from "./check-sheet";
+import { type OpenStage, stageAddress } from "./stage-of";
 import { type AnyCheck, Checks, NotChecked, pageLink, type T, Verdict } from "./stage-parts";
 
 type Now = NonNullable<Awaited<ReturnType<typeof outsideNow>>>;
@@ -29,56 +30,57 @@ export type TypeControl = (host: string, type: SourceType | null) => ReactNode;
 const SHOWN = z.object({ check: z.enum([...INDEX_CODES, ...CANDIDATE_CODES]).optional().catch(undefined), phrase: z.string().max(700).optional().catch(undefined), all: z.enum(["index", "candidate"]).optional().catch(undefined) });
 const PHRASES = "audit-phrases";
 
-/** Stages 1 and 2: whether search engines hold the website of today, and whether the firm is among those that are chosen from. */
-export async function OutsideStages({ id, search, typeControl }: { id: string; search: Record<string, string | string[] | undefined>; typeControl: TypeControl }) {
+/** Stage 1 or 2, the one that is open: whether search engines hold the website of today, and whether the firm is among those that are chosen from. */
+export async function OutsideStages({ id, stage, search, typeControl }: { id: string; stage: OpenStage | null; search: Record<string, string | string[] | undefined>; typeControl: TypeControl }) {
+  if (stage !== 1 && stage !== 2) return null;
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(outsideNow(id))]);
-  // The stage below says that nothing was measured yet.
+  // The page says that nothing was measured yet.
   if (!now) return null;
   const { run, outside, index, candidate, proofs } = now;
   const { timeZone, language } = outside.us.site;
-  const address = (to: Record<string, string>) => {
-    const query = new URLSearchParams([...(shown.all ? [["all", shown.all]] : []), ...Object.entries(to)]).toString();
-    return `/sites/${id}${query ? `?${query}` : ""}`;
-  };
+  const address = stageAddress(id, stage, shown.all);
   const linkOf = pageLink(outside.us.site, address, t);
   const measured = t("audit.measured", { when: format.dateTime(run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }), run: t(`runs.kinds.${run.kind}`) });
   const nameOf = (code: AnyCheck["code"] | null) => (code ? t(`audit.checks.${code}.name`) : "");
   const missing = ({ code, state }: AnyCheck) => (code === "bing_current" && state === "unknown") ? t("audit.missing.bing_title") : t(`audit.missing.${OPENED_BY[code as "links"] ?? "backlinks"}`);
-  const check = [...index.checks, ...candidate.checks].find(({ code }) => code === shown.check);
+  const check = (stage === 1 ? index : candidate).checks.find(({ code }) => code === shown.check);
   const places = placesOn(outside);
   const place = places.find(({ phrase }) => phrase === shown.phrase);
-  const list = check && index.checks.some(({ code }) => code === check.code) ? "index-checks" : "candidate-checks";
   return (
     <>
-      <div className="grid min-w-0 gap-10" data-testid="index-stage">
-        <Panel variant="plain" title={t("audit.index.title")} description={measured}>
-          <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
-            <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t(index.checks.some(({ code, state }) => code === index.first && state === "unknown") ? "audit.index.lead.unseen" : "audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
-          </div>
-        </Panel>
-        <Checks checks={index.checks} id={id} list="index-checks" stage={t("audit.index.title")} all="index" isAll={shown.all === "index"} address={address} verdict={index.verdict} help={t("audit.outsideHelp")} t={t} />
-        <NotChecked checks={index.checks} address={address} always={[t("audit.index.always.unseen"), ...(outside.cited?.facts?.isCapped ? [t("audit.index.always.capped")] : [])]} missing={missing} testId="index-not-checked" t={t} />
-      </div>
-      <div className="grid min-w-0 gap-10" data-testid="candidate-stage">
-        <Panel variant="plain" title={t("audit.candidate.title")} description={measured}>
-          <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
-            <Verdict verdict={candidate.verdict} lead={{ works: t("audit.candidate.lead.works"), partial: t("audit.candidate.lead.partial", { first: nameOf(candidate.first) }), gap: t("audit.candidate.lead.gap", { first: nameOf(candidate.first) }), needs_access: "", none: t("audit.lead.none") }} testId="candidate-verdict" t={t} />
-          </div>
-          <Headline now={now} places={places} opened={search.figure} address={address} t={t} format={format} />
-        </Panel>
-        <Phrases outside={outside} places={places} address={address} t={t} format={format} />
-        <Listing outside={outside} address={address} t={t} format={format} />
-        <Estimates now={now} link={linkOf} address={address} t={t} format={format} />
-        <Checks checks={candidate.checks} id={id} list="candidate-checks" stage={t("audit.candidate.title")} all="candidate" isAll={shown.all === "candidate"} address={address} verdict={candidate.verdict} help={t("audit.outsideHelp")} t={t} />
-        <NotChecked checks={candidate.checks} address={address} always={(["listing", "profiles"] as const).map((key) => t(`audit.candidate.always.${key}`))} missing={missing} testId="candidate-not-checked" t={t} />
-      </div>
+      {stage === 1 && (
+        <div className="grid min-w-0 gap-10" data-testid="index-stage">
+          <Panel variant="plain" title={t("audit.index.title")} description={measured}>
+            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+              <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t(index.checks.some(({ code, state }) => code === index.first && state === "unknown") ? "audit.index.lead.unseen" : "audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
+            </div>
+          </Panel>
+          <Checks checks={index.checks} id={id} number={1} list="index-checks" stage={t("audit.index.title")} all="index" isAll={shown.all === "index"} address={address} verdict={index.verdict} help={t("audit.outsideHelp")} t={t} />
+          <NotChecked checks={index.checks} address={address} always={[t("audit.index.always.unseen"), ...(outside.cited?.facts?.isCapped ? [t("audit.index.always.capped")] : [])]} missing={missing} testId="index-not-checked" t={t} />
+        </div>
+      )}
+      {stage === 2 && (
+        <div className="grid min-w-0 gap-10" data-testid="candidate-stage">
+          <Panel variant="plain" title={t("audit.candidate.title")} description={measured}>
+            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+              <Verdict verdict={candidate.verdict} lead={{ works: t("audit.candidate.lead.works"), partial: t("audit.candidate.lead.partial", { first: nameOf(candidate.first) }), gap: t("audit.candidate.lead.gap", { first: nameOf(candidate.first) }), needs_access: "", none: t("audit.lead.none") }} testId="candidate-verdict" t={t} />
+            </div>
+            <Headline now={now} places={places} opened={search.figure} address={address} t={t} format={format} />
+          </Panel>
+          <Phrases outside={outside} places={places} address={address} t={t} format={format} />
+          <Listing outside={outside} address={address} t={t} format={format} />
+          <Estimates now={now} link={linkOf} address={address} t={t} format={format} />
+          <Checks checks={candidate.checks} id={id} number={2} list="candidate-checks" stage={t("audit.candidate.title")} all="candidate" isAll={shown.all === "candidate"} address={address} verdict={candidate.verdict} help={t("audit.outsideHelp")} t={t} />
+          <NotChecked checks={candidate.checks} address={address} always={(["listing", "profiles"] as const).map((key) => t(`audit.candidate.always.${key}`))} missing={missing} testId="candidate-not-checked" t={t} />
+        </div>
+      )}
       {check && (
-        <AddressSheet key={check.code} id={check.code} list={list} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
+        <AddressSheet key={check.code} id={check.code} list={stage === 1 ? "index-checks" : "candidate-checks"} name={nameOf(check.code)} title={nameOf(check.code)} about={t(`audit.strength.${check.strength}`)} back={address({})}>
           <CheckSheet check={check} proof={check.rawId ? (proofs.get(check.rawId) ?? null) : null} missing={missing(check)} settledBy={t(`audit.settledBy.${OUTSIDE_SETTLED_BY[check.code] ?? "another_measurement"}`)} link={linkOf} timeZone={timeZone} language={language} />
         </AddressSheet>
       )}
-      {!check && place && (
+      {stage === 2 && !check && place && (
         <AddressSheet key={place.phrase} id={`phrase-${places.indexOf(place)}`} list={PHRASES} name={place.phrase} title={<span lang={language ?? undefined}>{place.phrase}</span>} about={place.at ? t("audit.phrase.about", { when: format.dateTime(place.at, { dateStyle: "long", timeStyle: "short", timeZone }) }) : t("audit.phrase.unread")} back={address({})}>
           <PhraseSheet outside={outside} place={place} link={linkOf} typeControl={typeControl} t={t} />
         </AddressSheet>
