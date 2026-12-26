@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef, useState, useTransition } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /** A sheet that stands in the address of the page. Closing it goes back to the list, to the link that opened it. */
@@ -9,6 +9,13 @@ export function AddressSheet({ id, name, title, about, back, list = "answers-lis
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const opener = useRef<Element | null>(null);
+  const [isLeaving, leave] = useTransition();
+  const [wasLeaving, setWasLeaving] = useState(false);
+  // Asked for again while the address was still changing: the same sheet stays on the page, so it opens again.
+  if (isLeaving !== wasLeaving) {
+    setWasLeaving(isLeaving);
+    if (!isLeaving) setOpen(true);
+  }
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent
@@ -24,7 +31,7 @@ export function AddressSheet({ id, name, title, about, back, list = "answers-lis
           const from = opener.current;
           if (from instanceof HTMLElement && from !== document.body && from.isConnected) from.focus();
           else document.getElementById(document.getElementById(`read-${id}`) ? `read-${id}` : list)?.focus();
-          router.replace(back, { scroll: false });
+          leave(() => router.replace(back, { scroll: false }));
         }}
       >
         <SheetHeader className="pr-14">
