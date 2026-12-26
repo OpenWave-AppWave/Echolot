@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.2](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.1...v0.21.2) (2026-12-26)
+
+
+### Bug fixes
+
+* a competitor's stored page no longer stops the recount ([#66](https://github.com/OpenWave-AppWave/Echolot/issues/66)) ([0db200a](https://github.com/OpenWave-AppWave/Echolot/commit/0db200ae8595c1c2fcf95b3a5f2e58ee9d979592))
+
 ## [0.21.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.21.0...v0.21.1) (2026-12-26)
 
 
