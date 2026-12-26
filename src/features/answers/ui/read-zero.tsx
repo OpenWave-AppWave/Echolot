@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { withoutQueryValues } from "@/platform/db/client";
 import type { run } from "@/platform/db/schema";
+import { Explain } from "@/platform/shell/explain";
 import { registerOfZero } from "../analysis/judged";
 import type { zeroStanding } from "../analysis/zero";
 import { ReadAnswers } from "./corrections";
@@ -11,7 +12,10 @@ export async function ReadZero({ siteId, zero, standing: { state, done, total } 
   const [t, { hasListing }] = await Promise.all([getTranslations("analysis.zero"), withoutQueryValues(registerOfZero(siteId, zero))]);
   return (
     <>
-      <p className="max-w-2xl text-sm" data-testid="zero-waits">{state === "due" ? t("waits", { done, total }) : t("missing", { count: total - done, total })} {!hasListing && t("noListing")}</p>
+      <div className="grid gap-1" data-testid="zero-waits">
+        <p>{t(state === "due" ? "due" : "partial")}</p>
+        <Explain label={t("why")}><p>{state === "due" ? t("waits", { done, total }) : t("missing", { count: total - done, total })} {!hasListing && t("noListing")}</p></Explain>
+      </div>
       <ReadAnswers siteId={siteId} zero estimate={<ReadingEstimate siteId={siteId} kind="analysis" zero />} />
     </>
   );

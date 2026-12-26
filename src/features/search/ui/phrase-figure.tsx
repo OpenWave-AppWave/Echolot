@@ -3,7 +3,7 @@ import { FigureSheet } from "@/platform/shell/figure-sheet";
 import { DAYS_NEEDED } from "../history";
 import type { PositionFigure } from "../metrics";
 import type { Clicks, Followed, Positions } from "../view";
-import { leftOut, referenceText } from "./headline";
+import { beside, referenceText } from "./headline";
 import { countOf, gapText, lastText, spanText, valueText } from "./phrase-table";
 import type { Words } from "./words";
 
@@ -25,7 +25,7 @@ export function PhraseFigure({ metric, now, clicks, back, words: w }: { metric: 
     return [valueText(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w) ?? t("positions.notYet")];
   };
   return (
-    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={value} note={isHeadline ? leftOut(now, w).join(" ") || undefined : undefined} measured={measured}
+    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={value} note={isHeadline ? beside(now, w) : undefined} measured={measured}
       reference={isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "phrase_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
       <Table aria-label={t("figure.rows")}>
         <TableHeader>

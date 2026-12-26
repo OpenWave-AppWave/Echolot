@@ -44,11 +44,11 @@ function tasksOf(siteId: string, runId: string) {
     .join("\n");
 }
 
-/** A site after an audit zero of two assistants: every answer read, robots.txt that shuts two bots out, three phrases followed in Google, 32 tasks to do and one dismissed. A member has to be there. */
-function measured(host: string) {
+/** A site after an audit zero of two assistants: every answer read, robots.txt that shuts two bots out, three phrases followed in Google, 32 tasks to do and one dismissed. A member has to be there. `wrong`: how many prices the answers give that the register speaks against. */
+function measured(host: string, wrong = 2) {
   const audited = createAuditedSite(host, { buying: BUYING, platforms: ["chatgpt", "gemini"] });
   const { siteId, runId } = audited;
-  readAudited(audited, 2);
+  readAudited(audited, wrong);
   const [homeId, dismissedId] = [crypto.randomUUID(), crypto.randomUUID()];
   const robots = JSON.stringify({ text: "User-agent: GPTBot\nUser-agent: OAI-SearchBot\nDisallow: /" });
   const today = "(now() at time zone 'Europe/Warsaw')::date";
@@ -79,8 +79,8 @@ function measured(host: string) {
 
 /** Rows are data to look through, so they are not counted as text: of tables, of tasks and of the bars of questions. */
 const ROWS = 'tr, [data-testid="tasks-now"] li, [data-testid="tasks-list"] ol li, [data-testid="question-bars"] li';
-/** The words somebody sees in the page, without rows, the names of figures, what is closed and what only a screen reader says. */
-const wordsOf = (page: Page) =>
+/** The words somebody sees in the page, without these rows, the names of figures, what is closed and what only a screen reader says. */
+const wordsOf = (page: Page, rows: string) =>
   page.getByRole("main").evaluate((main, rows) => {
     const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
     const words: string[] = [];
@@ -90,11 +90,11 @@ const wordsOf = (page: Page) =>
       words.push(...textContent!.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)));
     }
     return words;
-  }, ROWS);
+  }, rows);
 
 /** Neither more words nor more height than a page may have. */
-async function isShort(page: Page, most: { words: number; height: number }) {
-  const words = await wordsOf(page);
+async function isShort(page: Page, most: { words: number; height: number }, rows = ROWS) {
+  const words = await wordsOf(page, rows);
   expect(words.length, `${words.length} words: ${words.join(" ")}`).toBeLessThanOrEqual(most.words);
   expect(await page.evaluate(() => document.documentElement.scrollHeight), "height in px").toBeLessThanOrEqual(most.height);
 }
@@ -134,6 +134,33 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     // A list of 25 rows may be higher than the overview.
     await isShort(page, { words: 250, height: 1800 });
     expect(await wcagViolations(page)).toEqual([]);
+  } finally {
+    remove(prefix);
+  }
+});
+
+test("[U.10] [U.12] what AI says and the facts keep to their words, height and one main button with a full page of rows", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const prefix = newPrefix();
+  try {
+    const member = createMember("aipages", "member");
+    const { siteId, runId } = measured(`${prefix}.example`, 30);
+    sql(`
+      insert into answer_source (answer_id, position, url, host, cited)
+        select a.id, i + 1, 'https://katalog' || i || '.example/', 'katalog' || i || '.example', true from (select a.id from answer a join question q on q.id = a.question_id where a.run_id = '${runId}' and q.basket = 'buying' order by a.id limit 1) a cross join generate_series(1, 30) i;
+      insert into fact (site_id, type, subject, value, source, reference, source_date, confirmed_at) select '${siteId}', 'price', 'Usługa ' || i, i || '0 zł', 'owner', 'cennik', '2026-12-01', now() from generate_series(1, 60) i;`);
+    const page = await newUserPage(browser, { locale: "pl-PL", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+    await signIn(page, member, { path: `/sites/${siteId}` });
+    const claims = page.getByTestId("claims").getByRole("listitem");
+    for (const [path, rows, count] of [["/ai", page.getByRole("row"), 10], ["/ai/said", claims, 25], ["/ai/cited", page.getByTestId("domains").getByRole("row"), 26], ["/facts", page.getByRole("row"), 26]] as const) {
+      await page.goto(`/sites/${siteId}${path}`);
+      await expect(page.getByTestId("conclusion"), path).toBeInViewport({ ratio: 1 });
+      await expect(rows, path).toHaveCount(count);
+      expect((await primaries(page)).length, path).toBeLessThanOrEqual(1);
+      // The rows of these pages count as words too.
+      await isShort(page, { words: 600, height: 1800 }, ".no-row");
+      expect(await wcagViolations(page), path).toEqual([]);
+    }
   } finally {
     remove(prefix);
   }

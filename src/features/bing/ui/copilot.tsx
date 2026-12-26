@@ -6,6 +6,7 @@ import { Panel } from "@/components/panel";
 import { dayIn } from "@/lib/days";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { type Copilot as Data, copilotOf, PERIOD_DAYS } from "../copilot";
@@ -69,7 +70,7 @@ export async function Copilot({ siteId, figure }: { siteId: string; figure?: Cop
         {top("pages", pages)}
         <section className="grid grid-cols-1 gap-3">
           <h3 className="text-sm font-medium">{t("importTitle")}</h3>
-          <p className="max-w-2xl text-sm text-text-secondary">{t.rich("about", { link: (words) => <a href="https://www.bing.com/webmasters/" target="_blank" rel="noreferrer" className="underline underline-offset-4">{words}</a> })}</p>
+          <Explain label={t("how")}><p>{t.rich("about", { link: (words) => <a href="https://www.bing.com/webmasters/" target="_blank" rel="noreferrer" className="underline underline-offset-4">{words}</a> })}</p></Explain>
           <CopilotForm siteId={siteId} site={`${about.host}${about.basePath}`} today={dayIn(new Date(), about.timeZone)} />
         </section>
       </div>

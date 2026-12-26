@@ -8,7 +8,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { focusContent, settle } from "@/lib/settle";
+import { focusContent, focusIfLost, settle } from "@/lib/settle";
 import type { Result } from "@/platform/auth/access";
 import { SOURCE_TYPES, type SourceType, type Verdict, VERDICTS } from "@/platform/db/answer-kinds";
 import { Confirm } from "@/platform/shell/confirm";
@@ -47,7 +47,8 @@ type Statement = { answerId: string; key: string };
 type Choice = Verdict | "market" | "other_firm" | "proposed";
 /**
  * A decided row changes its buttons and may move to the end of the list. The keyboard goes on from the row that stands in its
- * place now, once the page shows what was stored; also when this row is not on the page any more.
+ * place now, once the page shows what was stored; also when this row is not on the page any more. When its whole list is gone,
+ * as with a Sheet of one statement that is no longer about the firm, it goes on from the page.
  */
 function usePlace(pending: boolean) {
   const inside = useRef<HTMLDivElement>(null);
@@ -55,7 +56,8 @@ function usePlace(pending: boolean) {
   const goOn = () => {
     const { list, at } = place.current ?? {};
     place.current = null;
-    if (list) (list.children[Math.min(at!, list.children.length - 1)] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    if (list && !list.isConnected) focusIfLost();
+    else if (list) (list.children[Math.min(at!, list.children.length - 1)] as HTMLElement | undefined)?.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (!pending) goOn();

@@ -12,8 +12,8 @@ import { type Words, words } from "./words";
 
 /** What differs between the results and Maps: the figure of the headline, what a phrase opens by, and the texts. */
 const OF = {
-  google: { figure: "phrases_first_ten", opens: "phrase", id: "", left: "positions.left.title", course: "positions.course.title" },
-  maps: { figure: "maps_first_three", opens: "maps", id: "maps-", left: "positions.maps.left", course: "positions.maps.course" },
+  google: { figure: "phrases_first_ten", conclusion: "positions.firstTen", opens: "phrase", id: "", left: "positions.left.title", course: "positions.course.title" },
+  maps: { figure: "maps_first_three", conclusion: "positions.firstThree", opens: "maps", id: "maps-", left: "positions.maps.left", course: "positions.maps.course" },
 } as const;
 
 const link = "inline-flex min-h-6 items-center underline underline-offset-4";
@@ -31,19 +31,36 @@ export function referenceText(now: Positions, w: Words) {
 export const leftOut = ({ headline: { few, moved, later } }: Positions, { t }: Words) =>
   ([["few", few], ["moved", moved], ["later", later]] as const).flatMap(([key, count]) => (count ? [t(`positions.headline.${key}`, { count })] : []));
 
-/** How many phrases of the list stand high enough, beside point zero. */
-export function Headline({ siteId, now, surface = "google", words: w }: { siteId: string; now: Positions; surface?: Surface; words: Words }) {
+/** What the sheet of the count says beside it: the changes that last, those that do not yet, and what is not in it. */
+export function beside(now: Positions, w: Words) {
+  const { headline: { before, up, down, wavering } } = now;
   const { t } = w;
-  const { hits, of, all, before, up, down, wavering, collected } = now.headline;
-  const said = [
-    now.pausedSince && t("positions.paused", { when: w.day(now.pausedSince) }),
-    of ? (referenceText(now, w) ?? t("positions.headline.noZero")) : all > 0 && (collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : !now.pausedSince && t("positions.collectingReference")),
+  return [
     before && (up || down) && t("positions.headline.lasting", { up, down }),
     before && (wavering.up || wavering.down) && t("positions.headline.wavering", wavering),
     before && !(up || down || wavering.up || wavering.down) && t("positions.headline.noLasting"),
     ...leftOut(now, w),
-  ].filter(Boolean).join(" ");
-  return <Figure size="lg" label={t(`metrics.${OF[surface].figure}.name`)} value={of ? t("audit.of", { count: hits, all: of }) : null} note={<>{said} <FigureLink metric={OF[surface].figure} href={`/sites/${siteId}/google?figure=${OF[surface].figure}`} /></>} />;
+  ].filter(Boolean).join(" ") || undefined;
+}
+
+const Conclusion = ({ children }: { children: ReactNode }) => <h2 className="text-2xl font-medium text-balance">{children}</h2>;
+const pausedText = ({ pausedSince }: Positions, { t, day }: Words) => pausedSince && t("positions.headline.off", { when: day(pausedSince) });
+
+/** How many phrases of the list stand high enough, or why that is not known, and then the figure beside point zero. */
+export function Headline({ siteId, now, surface = "google", words: w }: { siteId: string; now: Positions; surface?: Surface; words: Words }) {
+  const { t } = w;
+  const { figure, conclusion } = OF[surface];
+  const { hits, of, all, collected } = now.headline;
+  const paused = pausedText(now, w);
+  // Nothing is being collected while the readings are off.
+  const says = of ? t(conclusion, { hits, of }) : !all ? leftOut(now, w).join(" ") : collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : (paused ?? t("positions.collectingReference"));
+  return (
+    <div className="grid gap-4">
+      <Conclusion>{says}</Conclusion>
+      {paused && paused !== says && <p className="text-sm">{paused}</p>}
+      <Figure size="lg" label={t(`metrics.${figure}.name`)} value={of ? t("audit.of", { count: hits, all: of }) : null} note={<>{of > 0 && (referenceText(now, w) ?? t("positions.headline.noZero"))} <FigureLink metric={figure} href={`/sites/${siteId}/google?figure=${figure}`} /></>} />
+    </div>
+  );
 }
 
 /** Phrases of the offer that left the first ten and stayed out. */
@@ -111,12 +128,20 @@ export async function MapsFigure({ siteId }: { siteId: string }) {
 /** The headline of Maps, and why nothing is read. Nothing is being collected while no listing is known. */
 export function MapsHeadline({ siteId, now, isUnlisted, words: w }: { siteId: string; now: Positions; isUnlisted: boolean; words: Words }) {
   const { t } = w;
-  const why = <>{t("positions.maps.noListing")} <Link href={`/sites/${siteId}/facts`} className={link}>{t("tasks.toFacts")}</Link></>;
-  if (isUnlisted && !now.phrases.some(({ last }) => last)) return <div data-testid="no-listing"><Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={<>{now.pausedSince && `${t("positions.paused", { when: w.day(now.pausedSince) })} `}{why}</>} /></div>;
+  const paused = pausedText(now, w);
+  const facts = <>{t("positions.maps.fill")} <Link href={`/sites/${siteId}/facts`} className={link}>{t("tasks.toFacts")}</Link></>;
+  if (isUnlisted && !now.phrases.some(({ last }) => last))
+    return (
+      <div className="grid gap-4" data-testid="no-listing">
+        <Conclusion>{t("positions.maps.unlisted")}</Conclusion>
+        {paused && <p className="text-sm">{paused}</p>}
+        <Figure size="lg" label={t("metrics.maps_first_three.name")} value={null} note={facts} />
+      </div>
+    );
   return (
     <div className="grid gap-4">
       <Headline siteId={siteId} now={now} surface="maps" words={w} />
-      {isUnlisted && <p className="max-w-2xl text-sm" data-testid="no-listing">{why}</p>}
+      {isUnlisted && <p className="text-sm" data-testid="no-listing">{t("positions.maps.unlisted")} {facts}</p>}
     </div>
   );
 }
@@ -131,10 +156,7 @@ export function Course({ now: { course, headline, zero, changeDays, today }, sur
   const { before, of } = headline;
   return (
     <section className="grid min-w-0 gap-3" data-testid={`${OF[surface].id}positions-course`}>
-      <div>
-        <h3 className="text-sm font-medium">{t(OF[surface].course)}</h3>
-        <p className="text-xs text-muted-foreground">{t("positions.course.about")}</p>
-      </div>
+      <h3 className="text-sm font-medium">{t(OF[surface].course)}</h3>
       <RateLine
         label={t(OF[surface].course)}
         unit="%"

@@ -5,12 +5,14 @@ import { DayBars } from "@/components/day-bars";
 import { EmptyState } from "@/components/empty-state";
 import { FigureRow } from "@/components/figure";
 import { FormMessage } from "@/components/form-message";
+import { Gauge } from "@/components/gauge";
 import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { indexState, inspectionsOf, isAlert } from "@/platform/db/inspections";
 import { site } from "@/platform/db/schema";
+import { Explain } from "@/platform/shell/explain";
 import { FigureLink } from "@/platform/shell/figure-sheet";
 import { AI_SOURCES } from "../analytics";
 import { enquiryMonths, monthsToType } from "../enquiries";
@@ -47,6 +49,7 @@ export async function Traffic({ siteId, figure, to }: { siteId: string; figure?:
         <EmptyState title={t("empty")} description={t("emptyHelp")} action={<Link href={`/sites/${siteId}/connect`} className={buttonVariants()}>{t("connect")}</Link>} />
       ) : (
         <>
+          <FromAi source={ga4} data={analytics} words={w} />
           <Search siteId={siteId} source={gsc} data={search} words={w} />
           <Index about={about} source={gsc} words={w} />
           <Analytics siteId={siteId} source={ga4} data={analytics} about={about} words={w} />
@@ -59,7 +62,26 @@ export async function Traffic({ siteId, figure, to }: { siteId: string; figure?:
   );
 }
 
-/** Where a source stands, in words, before any figure of it. */
+/** What the page says first: how many of all sessions came from AI, or why that is not known. */
+function FromAi({ source, data, words: w }: { source: SourceView; data: AnalyticsTraffic | null; words: Words }) {
+  const { t } = w;
+  const [ai, all] = [data?.ai.now ?? null, data?.sessions.now ?? null];
+  const isKnown = data !== null && ai !== null && all !== null;
+  const says = isKnown ? (!all ? "nothing" : ai ? "known" : "never") : source.state === "connected" ? "none" : "off";
+  return (
+    <div className="grid max-w-2xl gap-2" data-testid="traffic-from-ai">
+      <h2 className="text-2xl font-medium text-balance">{t(`fromAi.${says}`, { hits: ai ?? 0, of: all ?? 0 })}</h2>
+      {isKnown && all > 0 && <Gauge value={ai} of={all} />}
+      {isKnown && <p className="text-xs text-muted-foreground">{dayText(data.from, w)} – {dayText(data.to, w)}. {t("fromAi.cookies")}</p>}
+    </div>
+  );
+}
+
+/** How far the days of a connected source reach and how it counts them. */
+const Fresh = ({ kind, source, words: w }: { kind: "gsc" | "ga4"; source: SourceView; words: Words }) =>
+  source.state === "connected" && source.until && <p data-testid="traffic-state">{w.t(kind === "gsc" ? "freshPacific" : "freshZone", { when: dayText(source.until, w), zone: source.zone ?? "" })}</p>;
+
+/** Where a source stands, in words, before any figure of it. Nothing when its figures say it themselves. */
 function State({ siteId, kind, source, words: w }: { siteId: string; kind: "gsc" | "ga4"; source: SourceView; words: Words }) {
   const { t } = w;
   const until = source.until ? dayText(source.until, w) : null;
@@ -70,11 +92,7 @@ function State({ siteId, kind, source, words: w }: { siteId: string; kind: "gsc"
   );
   if (source.state === "needs_attention") return <p className="text-sm text-destructive" data-testid="traffic-state">{until ? t("lostWith", { when: until }) : t("lost")} {connect}</p>;
   if (source.state !== "connected") return <p className="text-sm text-text-secondary" data-testid="traffic-state">{until ? t("goneWith", { when: until }) : t(`unknown.${kind}`)} {connect}</p>;
-  return (
-    <p className="text-sm text-text-secondary" data-testid="traffic-state">
-      {until ? t(kind === "gsc" ? "freshPacific" : "freshZone", { when: until, zone: source.zone ?? "" }) : t(source.sync.history ? "nothing" : "notRead")}
-    </p>
-  );
+  return !until && <p className="text-sm text-text-secondary" data-testid="traffic-state">{t(source.sync.history ? "nothing" : "notRead")}</p>;
 }
 
 /** A count with the days before under it: a column of their own does not fit a phone, where the words wrap. */
@@ -127,10 +145,13 @@ function Search({ siteId, source, data, words: w }: { siteId: string; source: So
             {data.collected === null && (
               <>
                 {table(t("search.queries"), t("column.query"), data.queries)}
-                <p className="max-w-2xl text-xs text-muted-foreground">{t("search.anonymised")}</p>
                 {table(t("search.pages"), t("column.page"), data.pages)}
               </>
             )}
+            <Explain>
+              <Fresh kind="gsc" source={source} words={w} />
+              <p>{t("search.anonymised")}</p>
+            </Explain>
           </>
         )}
       </div>
@@ -219,10 +240,6 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
               <Count metric="enquiries" label={t("analytics.enquiries")} unit="enquiries" pair={data.enquiries} {...figure("enquiries")} />
             </FigureRow>
             {!!source.sync.cut?.length && <p className="max-w-2xl text-sm">{t("cut")}</p>}
-            <p className="max-w-2xl text-xs text-muted-foreground">
-              {t("analytics.lowerBound")}
-              {data.removed > 0 && ` ${t("analytics.testOut", { count: data.removed })}`}
-            </p>
             <Days label={t("analytics.daily")} days={data.days} from={data.from} to={data.to} words={w} />
             {data.collected === null && (
               <>
@@ -233,13 +250,17 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
             )}
           </>
         )}
-        {keyEvents && (
-          <p className="max-w-2xl text-sm [overflow-wrap:anywhere]" data-testid="key-events">{keyEvents.length ? t("analytics.definition", { events: format.list(keyEvents) }) : t("analytics.noKeyEvents")}</p>
+        {keyEvents?.length === 0 && <p className="text-sm">{t("analytics.noKeyEvents")}</p>}
+        {(data || keyEvents) && (
+          <Explain>
+            <Fresh kind="ga4" source={source} words={w} />
+            {data && <p>{t("analytics.lowerBound")}{data.removed > 0 && ` ${t("analytics.testOut", { count: data.removed })}`}</p>}
+            {keyEvents && <p className="[overflow-wrap:anywhere]" data-testid="key-events">{keyEvents.length ? t("analytics.definition", { events: format.list(keyEvents) }) : t("analytics.keyEventsHow")}</p>}
+          </Explain>
         )}
         {source.state === "connected" && (
-          <section className="grid grid-cols-1 max-w-2xl gap-2 text-sm">
-            <h3 className="font-medium">{t("analytics.channel")}</h3>
-            <p className="text-text-secondary">{t("analytics.channelWhy")}</p>
+          <Explain label={t("analytics.channel")}>
+            <p>{t("analytics.channelWhy")}</p>
             <ol className="grid grid-cols-1 list-decimal gap-1 pl-5 [overflow-wrap:anywhere] marker:text-muted-foreground">
               {(["one", "two", "three"] as const).map((step) => (
                 <li key={step}>
@@ -249,7 +270,7 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
                 </li>
               ))}
             </ol>
-          </section>
+          </Explain>
         )}
       </div>
     </Panel>
@@ -272,11 +293,12 @@ async function ConnectionTest({ about, source, words: w }: { about: About; sourc
           </>
         ) : (
           <>
-            <p className="[overflow-wrap:anywhere]">
-              {test?.status === "arrived" ? t("test.arrived", { source: test.source ?? "", page: test.page ?? "", when: when(test.arrivedAt!) }) : test?.status === "missing" ? t("test.missing", { when: when(test.startedAt) }) : test ? t("test.skipped") : t("test.how", { address })}
-            </p>
-            {test?.status === "missing" && <p className="text-text-secondary">{t("test.why")}</p>}
+            {test && <p className="[overflow-wrap:anywhere]">
+              {test.status === "arrived" ? t("test.arrived", { source: test.source ?? "", page: test.page ?? "", when: when(test.arrivedAt!) }) : test.status === "missing" ? t("test.missing", { when: when(test.startedAt) }) : t("test.skipped")}
+            </p>}
             <TestButtons siteId={about.id} buttons={[{ what: "start", label: t(test ? "test.again" : "test.start") }, ...(test ? [] : [{ what: "skip" as const, label: t("test.skip") }])]} />
+            {!test && <Explain label={t("test.howTitle")}><p className="[overflow-wrap:anywhere]">{t("test.how", { address })}</p></Explain>}
+            {test?.status === "missing" && <Explain label={t("test.whyTitle")}><p>{t("test.why")}</p></Explain>}
           </>
         )}
       </div>
@@ -289,13 +311,14 @@ async function Enquiries({ siteId, words: w }: { siteId: string; words: Words })
   const [months, typed] = await withoutQueryValues(Promise.all([monthsToType(siteId), enquiryMonths(siteId)]));
   const month = (day: string) => format.dateTime(new Date(`${day}T12:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   return (
-    <Panel variant="plain" title={t("enquiries.title")} description={t("enquiries.about")} data-testid="traffic-enquiries">
+    <Panel variant="plain" title={t("enquiries.title")} data-testid="traffic-enquiries">
       <div className="grid grid-cols-1 min-w-0 gap-5">
         {typed.length > 0 && <p className="text-sm"><FigureLink metric="enquiries_named" href={figureHref(siteId, "enquiries_named")} /></p>}
         {typed.length > 0 && (
           <Rows label={t("enquiries.table")} empty="" head={[t("enquiries.month"), t("enquiries.counted"), t("enquiries.named")]} rows={typed.map((one) => ({ key: one.month, cells: [month(one.month), one.counted === null ? t("noData") : format.number(one.counted), format.number(one.named)] }))} />
         )}
         <EnquiryForm siteId={siteId} months={months.map((value) => ({ value, label: month(value) }))} typed={Object.fromEntries(typed.map((one) => [one.month, one.named]))} />
+        <Explain><p>{t("enquiries.about")}</p></Explain>
       </div>
     </Panel>
   );
