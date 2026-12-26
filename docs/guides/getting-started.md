@@ -21,6 +21,8 @@ From an empty instance to a colleague who is signed in.
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
    with the reason for each. No competitor is ticked for you. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
    read, or a tool that is not connected, does not stop you: fill in the profile yourself.
+   Until audit zero starts, the menu shows the four steps of setting up (Website, Firm, Data, Questions) and what is done;
+   the other pages join it when they have something to show, the tasks after audit zero.
 6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
    and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
    questions from customers' e-mails and calls. Questions that a customer of yours would not ask are set aside; the page

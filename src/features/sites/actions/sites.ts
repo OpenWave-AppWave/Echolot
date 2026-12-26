@@ -50,7 +50,7 @@ export async function addSiteAction(typed: string): Promise<Result> {
   const result = await withoutQueryValues(addSite(await queue().catch(() => null), user.id, address.data));
   if (!result.ok) return result;
   revalidatePath("/", "layout");
-  redirect(result.known ? `/sites/${result.siteId}` : `/sites/new?site=${result.siteId}`);
+  redirect(result.known ? `/sites/${result.siteId}` : `/sites/${result.siteId}/profile`);
 }
 
 export async function confirmProfileAction(siteId: string, values: unknown) {

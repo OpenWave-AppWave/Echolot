@@ -10,6 +10,7 @@ import { finding, question, questionSet, run, site } from "@/platform/db/schema"
 import { asked, newMember, newSite } from "@/test/sites";
 import ConnectDataPage from "./connect/page";
 import { siteCounts } from "./counts";
+import ProfilePage from "./profile/page";
 import TasksPage from "./tasks/page";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
@@ -64,7 +65,7 @@ it("the tasks and their count in the menu follow a correction", async () => {
   expect(await tasks(siteId)).toContain(en.tasks.matter.sitemap.title);
 });
 
-it.each([["waiting", "audit zero is under way"], ["failed", "audit zero did not succeed"]] as const)("a point zero that is %s has no list of tasks and no count, and says where it is", async (status, said) => {
+it.each([["waiting", "Audit zero is under way"], ["failed", "Audit zero did not succeed"]] as const)("a point zero that is %s has no list of tasks and no count, and says where it is", async (status, said) => {
   const { id } = await measured(status);
   const page = await tasks(id);
   expect(page).toContain(en.tasks.list.before);
@@ -91,4 +92,16 @@ it("after point zero the card of Google has no step, and the next one is a link 
   expect(page).toContain('data-testid="panel-settings"');
   expect(page.indexOf('data-testid="next-step"')).toBeGreaterThan(-1);
   expect(page.indexOf('data-testid="next-step"')).toBeLessThan(page.indexOf('data-testid="google-card"'));
+});
+
+it("the profile waits to be checked as step 2, and once saved the page leads on and to the settings", async () => {
+  const { id } = await newSite("example.com", { confirmedAt: null });
+  const waiting = await html(await ProfilePage(props(id)));
+  expect(waiting).toContain("Step 2 of 4: check the profile of the firm");
+  expect(waiting).not.toContain('data-testid="next-step"');
+  await expect(connections(id)).rejects.toThrow(`/sites/${id}/profile`);
+  const saved = await html(await ProfilePage(props((await confirmed()).id)));
+  expect(saved).toContain("The profile is saved.");
+  expect(saved).toMatch(/href="\/sites\/[0-9a-f-]+\/settings"/);
+  expect(saved.match(/data-testid="next-step"/g)).toHaveLength(1);
 });

@@ -6,12 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import pl from "../../../messages/pl.json";
 import { AppShell } from "@/components/app-shell";
-import { countOf, instanceNav, NAV_ICONS, siteNav } from "./nav";
+import { countOf, instanceNav, NAV_ICONS, siteNav, type SiteState } from "./nav";
 
 const at = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => at.path }));
 
-const menu = (locale: "en" | "pl") => siteNav("one", createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en) }));
+const menu = (locale: "en" | "pl", state?: SiteState) => siteNav("one", createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en) }), state);
 /** The label the frame marks as the open page. */
 function current(path: string, nav = menu("en"), footer = [] as (typeof nav)[number]["items"]) {
   at.path = path;
@@ -32,9 +32,12 @@ describe("the menu of a site", () => {
   });
 
   it.each(["en", "pl"] as const)("has no two labels alike in %s, also beside the switcher", (locale) => {
-    const { nav, addSite } = locale === "en" ? en : pl;
+    const { nav, addSite, setup } = locale === "en" ? en : pl;
     const labels = [...menu(locale).flatMap(({ label, items }) => [...(label ? [label] : []), ...items.map((item) => item.label)]), nav.allSites, nav.settings, addSite.title];
     expect(new Set(labels).size).toBe(labels.length);
+    // Before point zero the steps stand above it.
+    const early = [setup.site, setup.firm, setup.data, setup.questions, ...menu(locale, { stage: "setup", isConfirmed: true, isMeasured: true }).flatMap(({ label, items }) => [...(label ? [label] : []), ...items.map((item) => item.label)])];
+    expect(new Set(early).size).toBe(early.length);
   });
 
   it("leads only to pages that exist, each with its own icon", () => {
@@ -55,8 +58,27 @@ describe("the menu of a site", () => {
     ["/facts", "Facts"],
     ["/connect", "Connections"],
     ["/settings", "Settings"],
+    ["/profile", "Settings"],
   ])("on %s the current item is %s", (path, label) => {
     expect(current(`/sites/one${path}`)).toEqual([label]);
+  });
+
+  const APP = ["Where the data comes from", "Cost and rhythm", "Settings"];
+  it.each([
+    ["setup", false, false, ["Overview", ...APP]],
+    ["setup", false, true, ["Overview", "What AI says", ...APP]],
+    ["setup", true, false, ["Overview", "Google", "Traffic and bots", "Facts", ...APP]],
+    ["setup", true, true, ["Overview", "What AI says", "Google", "Traffic and bots", "Facts", ...APP]],
+    ["audit", true, true, ["Overview", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
+    ["ready", true, true, ["Overview", "Tasks", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
+  ] as const)("in the stage %s (confirmed: %s, measured: %s) it holds what has something to show", (stage, isConfirmed, isMeasured, labels) => {
+    const groups = menu("en", { stage, isConfirmed, isMeasured });
+    expect(groups.flatMap(({ items }) => items.map(({ label }) => label))).toEqual(labels);
+    expect(groups.every(({ items }) => items.length > 0)).toBe(true);
+  });
+
+  it("the profile is a step before point zero, and no item is current for it", () => {
+    expect(current("/sites/one/profile", menu("en", { stage: "setup", isConfirmed: true, isMeasured: false }))).toEqual([]);
   });
 
   it("an address that is no page of a site has no current item", () => {

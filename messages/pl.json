@@ -1582,13 +1582,27 @@
       "refusal": "Odmowy"
     }
   },
+  "setup": {
+    "label": "Kroki dodawania strony",
+    "site": "Strona",
+    "firm": "Firma",
+    "data": "Dane",
+    "questions": "Pytania",
+    "states": {
+      "done": "gotowe",
+      "attention": "wymaga uwagi",
+      "skipped": "pominięte"
+    },
+    "rest": "Reszta menu pojawi się, gdy będzie co pokazać.",
+    "tasksLater": "Zadania pojawią się tu po audycie zero."
+  },
   "addSite": {
     "title": "Dodaj stronę",
     "step": "Krok {number} z {of}: podaj adres swojej strony.",
     "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić.",
     "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza.",
     "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci.",
-    "saved": "Profil jest zapisany. Zmienisz go w ustawieniach strony.",
+    "saved": "Profil jest zapisany. Możesz go zmienić w <link>ustawieniach strony</link>.",
     "address": "Adres strony",
     "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en.",
     "button": "Przeczytaj stronę",
@@ -1603,11 +1617,11 @@
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
     "openTask": "Zacznij od zadania {number}",
-    "stepAudit": "Krok {number} z {of}: pytania są zatwierdzone, zostaje audyt zero.",
+    "stepAudit": "Pytania są zatwierdzone, zostaje audyt zero.",
     "audit": "Dalej: audyt zero",
     "seeReport": "Zobacz raport",
-    "stepAuditRuns": "Krok {number} z {of}: trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
-    "stepAuditFailed": "Krok {number} z {of}: audyt zero się nie udał. Zacznij go jeszcze raz.",
+    "stepAuditRuns": "Trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
+    "stepAuditFailed": "Audyt zero się nie udał. Zacznij go jeszcze raz.",
     "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie.",
     "stepData": "Krok {number} z {of}: połącz dane strony z Google albo pomiń.",
     "data": "Dalej: połącz dane"

@@ -1582,13 +1582,27 @@
       "refusal": "Refusals"
     }
   },
+  "setup": {
+    "label": "Steps of adding a site",
+    "site": "Website",
+    "firm": "Firm",
+    "data": "Data",
+    "questions": "Questions",
+    "states": {
+      "done": "done",
+      "attention": "needs attention",
+      "skipped": "skipped"
+    },
+    "rest": "The rest of the menu appears when there is something to show.",
+    "tasksLater": "Tasks appear here after audit zero."
+  },
   "addSite": {
     "title": "Add a site",
     "step": "Step {number} of {of}: give the address of your website.",
     "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now.",
     "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong.",
     "stepQuestions": "Step {number} of {of}: put together the questions your customers ask.",
-    "saved": "The profile is saved. You can change it in the settings of the site.",
+    "saved": "The profile is saved. You can change it in the <link>settings of the site</link>.",
     "address": "Address of the website",
     "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en.",
     "button": "Read the website",
@@ -1603,11 +1617,11 @@
     "stepTask": "Task {number} of {of}: {title}",
     "stepNothing": "There is nothing to do now. The next measurement may bring new tasks.",
     "openTask": "Start with task {number}",
-    "stepAudit": "Step {number} of {of}: the questions are approved, audit zero is left.",
+    "stepAudit": "The questions are approved, audit zero is left.",
     "audit": "Next: audit zero",
     "seeReport": "See the report",
-    "stepAuditRuns": "Step {number} of {of}: audit zero is under way. The result and the first tasks appear on the overview when it ends.",
-    "stepAuditFailed": "Step {number} of {of}: audit zero did not succeed. Start it again.",
+    "stepAuditRuns": "Audit zero is under way. The result and the first tasks appear on the overview when it ends.",
+    "stepAuditFailed": "Audit zero did not succeed. Start it again.",
     "stepAuditNoScore": "Audit zero ended without a score. What it collected is in the report.",
     "stepData": "Step {number} of {of}: connect the site's data from Google, or skip it.",
     "data": "Next: connect data"

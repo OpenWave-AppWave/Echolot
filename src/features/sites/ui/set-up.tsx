@@ -1,56 +1,50 @@
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { withoutQueryValues } from "@/platform/db/client";
-import { nextStep } from "@/platform/runs/path";
+import { STEP_NUMBERS, STEPS } from "@/platform/runs/path";
 import { RunProgress } from "@/platform/shell/run-progress";
+import { SetupSteps } from "@/platform/shell/setup-steps";
 import { profileOf } from "../recognition/profile";
 import { AddSiteForm } from "./add-site-form";
-import { Live } from "./live";
-import { NextStep } from "./next-step";
 import { RecogniseAgain } from "./recognise-again";
 import { sitePage } from "./site-parts";
 import { ProfilePanel, ReadingPanel } from "./site-profile";
-import { SiteStatus } from "./site-status";
 
-const page = "grid w-full max-w-work min-w-0 gap-6 [&:has([data-disconnected])_.animate-live]:animate-none";
+const column = "grid w-full max-w-work min-w-0 gap-6";
 
-/** No answers are read before the site is confirmed. */
-const noEstimate = () => null;
+/** The first step of a new site: its address. */
+export async function SetUp() {
+  const t = await getTranslations("addSite");
+  return (
+    <div className={column}>
+      <PageHeader title={t("title")} description={t("step", { number: STEP_NUMBERS.address, of: STEPS })} />
+      <SetupSteps setup={{ isConfirmed: false, data: null, hasQuestions: false }} />
+      <AddSiteForm />
+    </div>
+  );
+}
 
-/** The way of a new site, one step at a time. Without a site it asks for the address; with one it opens the first unfinished step. */
-export async function SetUp({ id }: { id?: string }) {
-  if (!id) {
-    const t = await getTranslations("addSite");
+/** The second one: what was read, to be corrected and saved. Once saved the way goes on, and later changes are made in the settings. */
+export async function ProfileStep({ id, nextStep }: { id: string; nextStep: ReactNode }) {
+  const { site, words } = await sitePage(id);
+  const { t } = words;
+  if (site.confirmedAt)
     return (
-      <div className={page}>
-        <PageHeader title={t("title")} description={t("step", { number: 1, of: 4 })} />
-        <AddSiteForm />
+      <div className={column}>
+        <p className="max-w-2xl text-sm">{t.rich("addSite.saved", { link: (text) => <Link href={`/sites/${id}/settings`} className="underline underline-offset-4">{text}</Link> })}</p>
+        {nextStep}
       </div>
     );
-  }
-  const { site, words, after } = await sitePage(id);
-  const { t } = words;
   const profile = await withoutQueryValues(profileOf(id));
   if (!profile) notFound();
-  const { key, number, of } = nextStep(site);
-  const name = <span className="[overflow-wrap:anywhere]">{site.host + site.basePath}</span>;
-  if (key !== "site")
-    return (
-      <div className={page}>
-        <PageHeader title={name} description={t("addSite.saved")} />
-        <Live siteId={site.id} timeZone={site.timeZone} after={after} />
-        <SiteStatus id={id} estimate={noEstimate} />
-        <NextStep site={site} t={t} />
-      </div>
-    );
   const status = profile.run?.status;
   const reads = status === "queued" || status === "running";
   return (
-    <div className={page}>
-      <PageHeader title={name} description={t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number, of })} />
-      <Live siteId={site.id} timeZone={site.timeZone} after={after} />
-      <SiteStatus id={id} estimate={noEstimate} />
+    <div className={column}>
+      <p className="max-w-2xl text-sm" data-testid="step">{t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number: STEP_NUMBERS.site, of: STEPS })}</p>
       {reads && <RunProgress steps={profile.steps} starting={t("addSite.starting")} expect={t("addSite.expect")} />}
       {!profile.run && <div><RecogniseAgain siteId={id} first /></div>}
       {!reads && <ReadingPanel profile={profile} words={words} />}
