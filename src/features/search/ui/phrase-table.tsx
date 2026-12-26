@@ -45,6 +45,8 @@ export function UnderPlace({ phrase, phrases, words: w }: { phrase: Followed; /*
   return (
     <span className="grid justify-items-start gap-0.5 text-xs text-muted-foreground">
       <Change phrase={phrase} words={w} />
+      {/* Before there are days enough, the newest reading is all that is known. */}
+      {!phrase.value && phrase.last && <span>{lastText(phrase, w)}</span>}
       {/* The line above the table speaks of point zero; this row is counted from elsewhere. */}
       {phrase.baseline?.kind === "first" && isAgainstZero(phrases) && <span>{t("positions.against.row")}</span>}
       {phrase.gap && <span>{t("positions.noReading", { when: day(phrase.gap.day) })}</span>}

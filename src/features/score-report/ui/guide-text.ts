@@ -164,6 +164,8 @@ export function messageOf(guide: Guide, host: string, urls: string[], t: T, pane
     t(guide.isOutside ? "tasks.send.greetingOutside" : "tasks.send.greeting"),
     ...(guide.guess ? [t("tasks.send.guess")] : []),
     t("tasks.send.where", { where }),
+    // What was found is quoted from the website and from answers, and may be passed on to a coding agent.
+    ...(guide.found.length ? [t("tasks.send.data")] : []),
     [
       t("tasks.send.what", { what: guide.what }),
       ...guide.found,

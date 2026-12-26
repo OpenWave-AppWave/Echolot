@@ -285,7 +285,8 @@ test("every state reads well in both languages and themes, on a phone and a larg
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
-          await expect(page.getByTestId(seen[state] ?? "positions")).toBeVisible();
+          // A page still streaming in holds a second, hidden copy for a moment.
+          await expect(page.getByTestId(seen[state] ?? "positions").filter({ visible: true }).first()).toBeVisible();
           if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
           const at = `${state} ${width} ${locale} ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);

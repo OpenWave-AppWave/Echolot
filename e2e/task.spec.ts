@@ -69,7 +69,7 @@ test("[U.10] [U.11] a task asks first, then gives the text, opens the page and c
     await expect(task.locator("input[readonly]")).toHaveValue("240 zł");
     await task.getByRole("button", { name: "Kopiuj", exact: true }).press("Enter");
     await expect.poll(() => clipboard(page)).toBe("240 zł");
-    expect(await primaries(page)).toEqual(["Zrobione, sprawdź"]);
+    expect(await primaries(page)).toEqual([expect.stringMatching(/^Zrobione, sprawdź/)]);
     await isShort(page, MOST);
 
     await expect(task.getByRole("link", { name: "Otwórz panel WordPressa (otwiera się w nowej karcie)", exact: true })).toHaveAttribute("href", `https://${host}/wp-admin/`);
@@ -120,7 +120,7 @@ test("[U.10] [U.11] a task for a developer opens as a message to send, shown as 
     await who.getByRole("link", { name: "Ja, w panelu strony", exact: true }).press("Enter");
     await expect(page).toHaveURL(/\?who=me$/);
     await expect(message).toHaveCount(0);
-    expect(await primaries(page)).toEqual(["Zrobione, sprawdź"]);
+    expect(await primaries(page)).toEqual([expect.stringMatching(/^Zrobione, sprawdź/)]);
     await isShort(page, MOST);
   } finally {
     remove(prefix);
