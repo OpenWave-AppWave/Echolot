@@ -101,7 +101,7 @@ export function Claims({ data, id: siteId, search, phase, measuredAt, language, 
                 const [address, about] = [addressOf(one, answers), `${subjectOf(one, t)}: ${one.value}`];
                 const isOpen = !one.decided && one.verdict !== "correct";
                 return (
-                  <li key={address} className="grid items-center gap-x-6 gap-y-1 border-b border-border py-2 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_auto]">
+                  <li key={address} className="grid items-center gap-x-6 gap-y-1 border-b border-border py-1.5 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_auto]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <VerdictBadge {...one} />
                       <span className="first-letter:uppercase [overflow-wrap:anywhere]">{subjectOf(one, t)}</span>
