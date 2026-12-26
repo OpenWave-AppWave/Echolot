@@ -1,9 +1,8 @@
 name: e2e
 
-# The browser suite, cut into parts that run side by side, each on its own stack with fake providers.
+# The whole browser suite, cut into parts that run side by side, each on its own stack with fake providers.
+# Started by hand, for a batch of changes: a pull request runs only the checks of ci.yml.
 on:
-  pull_request:
-    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +10,7 @@ permissions:
 
 concurrency:
   group: e2e-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser:
