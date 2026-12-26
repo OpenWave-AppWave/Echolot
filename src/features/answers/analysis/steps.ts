@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
@@ -8,13 +8,14 @@ import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
 import { itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
+import { type CheckedReading, NOT_CONFIRMED, type Unchecked } from "./checked";
 import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
 import { mayBeOurs } from "./outcome";
 import { PROMPT_VERSION } from "./prompt";
-import { readAnswer } from "./read-answer";
-import { knownType, type Seen, typeQuestion } from "./sources";
-import { lastMeasuring, type Version } from "./versions";
+import { confirmOpen, readAnswer } from "./read-answer";
+import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
+import { APP_UPDATED, lastMeasuring, type Version } from "./versions";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
@@ -81,19 +82,31 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     // What the register says changes nothing in a reading that was never shown it.
     const madeWith = slim ? "slim" : material.madeWith;
     const { model, promptVersion } = version;
-    const same = await db.select({ madeWith: answerReading.madeWith, slim: answerReading.slim }).from(answerReading).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId)));
-    if (same.some((one) => one.madeWith === madeWith || (!isNewest && (slim || !one.slim)))) return;
+    const same = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
+    // One with statements that were not compared with the whole register is finished when the answers are read again.
+    if (same.some(({ reading: one, open }) => (one.madeWith === madeWith && !(isNewest && open !== null)) || (!isNewest && (slim || !one.slim)))) return;
+    const unfinished = same.find(({ reading: one }) => one.madeWith === madeWith)?.reading;
     const { reading } = await current();
-    if (reading && (reading.id !== model || promptVersion !== PROMPT_VERSION)) throw new StepError("final", "reading_model_changed");
+    if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);
+    if (reading && reading.id !== model) throw new StepError("final", "reading_model_changed");
     const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith, slim };
+    const store = ({ statements, ...read }: CheckedReading, modelCallId: string) => async (tx: Tx) => {
+      const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId }).returning({ id: answerReading.id });
+      if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));
+    };
     try {
       // The unit names what it is read with: a register or a name changed half-way, or an update, makes another question.
       const firm = { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs };
-      const { read: { statements, ...read }, callId } = await readAnswer({ question: found.question.text, text }, slim ? null : { firm, known }, { siteId, runStepId, unit: `${unit} ${madeWith} ${promptVersion}`, signal });
-      return async (tx: Tx) => {
-        const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId: callId }).returning({ id: answerReading.id });
-        if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));
-      };
+      const asker = { siteId, runStepId, unit: `${unit} ${madeWith} ${promptVersion}`, signal };
+      if (unfinished) {
+        const said = await db.select().from(answerStatement).where(eq(answerStatement.readingId, unfinished.id)).orderBy(asc(answerStatement.position));
+        const statements = said.map(({ type, quote, value, priceOf, factId, verdict, unchecked }) => ({ type, quote, value, priceOf, factId, verdict, unchecked: unchecked as Unchecked | null }));
+        const { refused, recommended, treatment, quote } = unfinished;
+        const sure = await confirmOpen({ refused, recommended, treatment: treatment!, quote, statements }, { firm, known }, asker);
+        return sure ? store(sure.read, sure.callId) : undefined;
+      }
+      const { read, callId } = await readAnswer({ question: found.question.text, text }, slim ? null : { firm, known }, asker);
+      return store(read, callId);
     } catch (error) {
       if (!(error instanceof StepError) || error.kind !== "unit") throw error;
       return async (tx: Tx) => {
@@ -133,8 +146,11 @@ export async function typeHosts(seen: Seen[], { siteId, runStepId, signal }: Pic
     }
   };
   const unknown = open.filter(({ host }) => !knownType(host));
-  const left = unknown.length ? await askFor(unknown) : [];
-  if (unknown.length > 1) for (const one of left) await askFor([one]);
+  // What the owner of one website writes must not decide about another one.
+  const alone = unknown.filter((one) => speaksOfOthers(one, unknown));
+  const together = unknown.filter((one) => !alone.includes(one));
+  const left = together.length ? await askFor(together) : [];
+  for (const one of [...(together.length > 1 ? left : []), ...alone]) await askFor([one]);
   return async (tx) => {
     if (rows.length) await tx.insert(sourceDomain).values(rows).onConflictDoNothing();
     if (rows.length < open.length) return "unusable";

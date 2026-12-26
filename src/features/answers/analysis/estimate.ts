@@ -38,6 +38,8 @@ export async function estimateOf({ siteId, kind, again, isDraft }: Of): Promise<
   const sourcesOf = Map.groupBy(sources, ({ answerId }) => answerId);
   const known = stored.map((one) => ({ ...one, isNamed: mayBeOurs({ ...one, text: one.text!, sources: sourcesOf.get(one.id) ?? [] }, us) }));
   const about = { siteId, promptVersion: PROMPT_VERSION, length: known.length ? known.reduce((sum, { text }) => sum + text!.length, 0) / known.length : LENGTH, register, sent: MOST_ROWS };
+  // It stores the answers and reads none of them.
+  if (kind === "cycle") return estimateReading({ ...about, answers: 0, named: 0, isKnown: true, rest: { sort_questions: 1 } });
   if (kind === "analysis") {
     // What was read without the register is not read again. The rest may be: the register can change while the website is read.
     const done = new Set((await db.select({ id: answerReading.answerId }).from(answerReading).where(and(eq(answerReading.siteId, siteId), eq(answerReading.slim, true), isNull(answerReading.problem), eq(answerReading.promptVersion, PROMPT_VERSION), eq(answerReading.model, reading?.id ?? "")))).map(({ id }) => id));

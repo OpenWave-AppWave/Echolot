@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, exists, inArray, lt } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
+import { answer, answerReading, MEASUREMENTS, run, runStep } from "@/platform/db/schema";
 
 /** A model and a prompt: two readings are compared only when both are the same. */
 export type Version = { model: string; promptVersion: number };
@@ -39,19 +39,54 @@ export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: b
   return { rows: rows.filter((one) => one.runId === from), isOwn };
 }
 
+/** The end of a reading that a version of the app with other instructions took up: one run is never read by two. */
+export const APP_UPDATED = "reading_app_updated";
+/** Whether an update cut off what this point zero read. It is measured once, so nobody can start it again. */
+export async function isCutByUpdate(runId: string) {
+  const steps = await db.select({ id: runStep.id }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.id, runId), eq(run.kind, "point_zero"), eq(runStep.key, "read_answers"), eq(runStep.errorCode, APP_UPDATED)));
+  return steps.length > 0;
+}
+
+const byTime = (rows: Row[]) => rows.toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime());
+/** The version that was the first to read every answer, with its first reading of each. Failures count as in `choose`. Null: none has yet. */
+function firstWhole(rows: Row[], valid: number): Row[] | null {
+  const read = new Map<string, Map<string, Row>>();
+  const versionOf = ({ model, promptVersion }: Row) => `${promptVersion} ${model}`;
+  const keep = (of: Map<string, Row>, one: Row) => {
+    const known = of.get(one.answerId);
+    if (!known || known.problem) of.set(one.answerId, one);
+  };
+  for (const one of byTime(rows)) {
+    const of = read.get(versionOf(one)) ?? new Map<string, Row>();
+    read.set(versionOf(one), of);
+    keep(of, one);
+    if (of.size < valid || [...of.values()].filter(({ problem }) => problem).length * 10 > valid) continue;
+    // What failed then may have been read since.
+    for (const other of byTime(rows)) if (versionOf(other) === versionOf(one)) keep(of, other);
+    return [...of.values()];
+  }
+  return null;
+}
+
 /**
  * What a report of a run speaks from. The version is chosen from everything that is stored, so that a new name never brings
  * an older model back; only then the `outdated` readings leave it. `isAlone`: what the run read itself, where the first
- * later full reading of the same version stands in for an outdated one.
+ * later full reading of the same version stands in for an outdated one, and for an `unfinished` one the first that finished
+ * it with the same register. `isCut`: once another version has read every answer, all of them come from that one.
  */
-export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated }: { valid: number; isAlone: boolean; outdated: Set<Row> }): { chosen: Chosen | null; isOwn: boolean } {
+export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated, unfinished = new Set(), isCut = false }: { valid: number; isAlone: boolean; outdated: Set<Row>; /** With statements that were not compared with the whole register. */ unfinished?: Set<Row>; isCut?: boolean }): { chosen: Chosen | null; isOwn: boolean } {
   const own = ownReadings(stored, runId);
-  const rows = isAlone ? own.rows : stored;
+  const whole = isAlone && isCut ? firstWhole(stored, valid) : null;
+  const rows = whole ?? (isAlone ? own.rows : stored);
   const version = choose(rows, valid)?.version;
   const isOfIt = (one: Row) => one.model === version?.model && one.promptVersion === version.promptVersion;
-  const full = isAlone ? stored.filter((one) => isOfIt(one) && !one.slim && !one.problem).toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime()) : [];
-  const left = rows.filter(isOfIt).flatMap((one) => (outdated.has(one) ? (full.find(({ answerId, readAt }) => answerId === one.answerId && readAt > one.readAt) ?? []) : [one]));
-  return { chosen: choose(left, valid), isOwn: own.isOwn };
+  const full = isAlone ? byTime(stored.filter((one) => isOfIt(one) && !one.slim && !one.problem)) : [];
+  const left = rows.filter(isOfIt).flatMap((one) => {
+    const later = full.filter(({ answerId, readAt }) => answerId === one.answerId && readAt > one.readAt);
+    if (outdated.has(one)) return later[0] ?? [];
+    return (unfinished.has(one) && later.find((other) => other.madeWith === one.madeWith && !unfinished.has(other))) || one;
+  });
+  return { chosen: choose(left, valid), isOwn: own.isOwn && !whole };
 }
 
 /** The answers of a run that may be judged, with their readings in every version. */

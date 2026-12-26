@@ -1,8 +1,8 @@
-import { and, eq, inArray, isNotNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { MEASUREMENTS, providerError, run, type RunKind, runPlan, runStep, site } from "@/platform/db/schema";
+import { MEASUREMENTS, providerError, run, type RunKind, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { AT_LIMIT, queueOf } from "./steps";
@@ -11,9 +11,10 @@ type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknow
 
 /**
  * Stores a run and gives it to the worker, both or neither. One run of a kind at a time for a site.
- * `unless`: asked while nobody else can start one with it for this site; an error starts nothing.
+ * `unless`: asked while nobody else can start one with it for this site; an error starts nothing. For a run that reads the
+ * answers again it is always whether they are all there.
  */
-export async function startRun(boss: PgBoss, start: Start, unless?: (tx: Tx) => Promise<string | null>): Promise<Result<{ runId: string }>> {
+export async function startRun(boss: PgBoss, start: Start, unless: ((tx: Tx) => Promise<string | null>) | undefined = start.kind === "analysis" ? stillMeasured(start.siteId) : undefined): Promise<Result<{ runId: string }>> {
   if (start.kind === "test" && !testRunsAllowed()) return { ok: false, error: "test_run_refused" };
   // The worker makes a queue for every kind that has steps.
   if (!(await boss.getQueue(queueOf(start.kind)))) return { ok: false, error: "run_without_steps" };
@@ -96,6 +97,12 @@ export async function dropRunJobs(tx: Tx, runIds: string[]) {
 /** For `unless`: point zero is measured once, and nothing is tried out after it. Only a failed one may be started again. */
 export const alreadyMeasured = (siteId: string) => async (tx: Tx) =>
   (await tx.$count(run, and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed")))) ? "already_measured" : null;
+
+/** Another run would read the rest of a measurement that stands at its limit, under a limit of its own that no admin raised. */
+const stillMeasured = (siteId: string) => async (tx: Tx) => {
+  const [newest] = await tx.select({ status: run.status }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]))).orderBy(desc(run.createdAt)).limit(1);
+  return newest && (UNDER_WAY as readonly string[]).includes(newest.status) ? "measurement_under_way" : null;
+};
 
 /** Starts a run that ended with a failure once more, as a new run with the same parameters and questions. */
 export async function runAgain(boss: PgBoss, siteId: string, runId: string): Promise<Result<{ runId: string }>> {

@@ -6,7 +6,9 @@ import type { ConfirmedByModel, ReadByModel, RegisterRow, SlimByModel } from "./
 import { measuresIn, MOST_ROWS } from "./rows";
 
 export type Listing = { rating: number | null; votes: number | null } | null;
-export type Unchecked = "not_ours" | "no_listing" | "page_changed" | "other_service" | /** Only a part of the register was asked, and it does not bear the statement out. */ "not_confirmed";
+/** Only a part of the register was asked, and it does not bear the statement out. */
+export const NOT_CONFIRMED = "not_confirmed";
+export type Unchecked = "not_ours" | "no_listing" | "page_changed" | "other_service" | typeof NOT_CONFIRMED;
 export type Statement = { type: StatementType; quote: string; value: string; priceOf: PriceOwner | null; factId: string | null; /** Null: there is nothing to compare it with, for the reason in `unchecked`. */ verdict: Verdict | null; unchecked: Unchecked | null };
 export type CheckedReading = { refused: boolean; recommended: Recommended[]; treatment: Treatment; quote: string | null; statements: Statement[] };
 
@@ -41,7 +43,7 @@ export const checkedSlim = ({ amounts, ...read }: SlimByModel, text: string): Ch
   checked({ ...read, our_firm: { treatment: "not_named", quote: "" }, statements: amounts.map((one) => ({ ...one, type: "price", register: null, verdict: "correct" })) }, text, [], null);
 
 /** Whether the rest of the register has to be asked about a statement. */
-export const isOpen = ({ unchecked }: Statement) => unchecked === "not_confirmed";
+export const isOpen = ({ unchecked }: { unchecked: string | null }) => unchecked === NOT_CONFIRMED;
 /** The open statements with what the whole register says of them. One without a clear word stays without a verdict. */
 export function confirmed(read: CheckedReading, said: ConfirmedByModel, register: RegisterRow[]): CheckedReading {
   const open = read.statements.filter(isOpen);
@@ -78,7 +80,7 @@ function judged({ type, quote, value: short, price_of, register: number, verdict
   // A row that is not on the page any more says that the firm once wrote it. That refutes "invented", and never "stale".
   const right = same.find(({ holds }) => holds) ?? (given.verdict === "invented" ? same[0] : undefined);
   if (right) return { ...about, factId: right.id, ...against(about, right, "correct", known) };
-  return sent.length < known.rows.length ? { ...about, factId: null, verdict: null, unchecked: "not_confirmed" } : given;
+  return sent.length < known.rows.length ? { ...about, factId: null, verdict: null, unchecked: NOT_CONFIRMED } : given;
 }
 
 type About = Pick<Statement, "type" | "quote" | "value">;

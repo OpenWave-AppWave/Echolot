@@ -19,9 +19,10 @@ async function Estimated(of: Of) {
   const usd = estimate?.usd ?? null;
   // Two digits: a third one would say more than an estimate knows.
   const cost = usd !== null && money(format, Number(usd.toPrecision(2)));
+  const isRead = of.kind !== "cycle";
   return (
     <span className="block pt-3" data-testid="estimate">
-      {t("metrics.reading_estimate.name")}: {cost ? <>{t("estimate.about", { cost, count: estimate!.answers })} {t(estimate!.isGuess ? "estimate.guess" : "estimate.measured")} {usd! > estimate!.limit ? <strong className="font-medium text-foreground">{t("estimate.above", { limit: money(format, estimate!.limit) })}</strong> : t("estimate.within", { limit: money(format, estimate!.limit) })}</> : t(estimate ? "estimate.unknown" : "estimate.nothing")}
+      {t("metrics.reading_estimate.name")}: {cost ? <>{isRead ? t("estimate.about", { cost, count: estimate!.answers }) : t("estimate.sorting", { cost })} {t(estimate!.isGuess ? "estimate.guess" : "estimate.measured")} {usd! > estimate!.limit ? <strong className="font-medium text-foreground">{t("estimate.above", { limit: money(format, estimate!.limit) })}</strong> : isRead && t("estimate.within", { limit: money(format, estimate!.limit) })}</> : t(estimate ? "estimate.unknown" : "estimate.nothing")}
     </span>
   );
 }

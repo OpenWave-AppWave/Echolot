@@ -35,6 +35,7 @@ it("[L.3] a model that reads too little is refused, with its agreement, where it
   expect(lines()).toContainEqual(expect.stringMatching(/^recommended: \d+ of 33 \(\d+%\), too low$/));
   expect(lines()).toContainEqual(expect.stringMatching(/^facts: \d+ of \d+ \(\d+%\)/));
   expect(lines()).toContainEqual(expect.stringMatching(/^ {2}answer \d+: /));
+  expect(lines()).toContainEqual(expect.stringMatching(/^checked: the full reading .* Not checked: the short reading/));
   expect(lines()).toContain("cost: 0.0406 USD");
   expect(lines().at(-1)).toMatch(/^do not use this model/);
 });

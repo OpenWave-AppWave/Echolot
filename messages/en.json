@@ -199,6 +199,7 @@
       "all_typed": "the kind of every website was known already",
       "name_not_clear": "the name is an ordinary word or belongs to others too, so the database would count somebody else",
       "reading_model_changed": "the model was changed during the reading; start the reading again",
+      "reading_app_updated": "the app was updated during the reading; start the reading again",
       "not_tried": "the home page did not answer, so nothing more was asked",
       "no_competitors": "there are no approved competitors",
       "google_revoked": "the access was withdrawn at Google",
@@ -894,6 +895,7 @@
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
     "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "measurement_under_way": "The last measurement of this site has not ended yet, so its answers cannot be read separately. If it stopped at its limit, an admin can raise the limit on the page Cost and rhythm.",
     "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
     "task_gone": "This task no longer exists. Reload the page.",
@@ -2001,6 +2003,7 @@
     "memory": "From memory",
     "fraction": "{hits} of {of}",
     "decidedOf": "of these confirmed by a person: {count}",
+    "unconfirmed": "left out, as not compared with the whole register: {count}",
     "noise": "spread between repetitions: {points} pp",
     "value": {
       "few": "Too little data: no buying question has three read answers yet",
@@ -3904,6 +3907,7 @@
   "estimate": {
     "counting": "Counting the cost…",
     "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the rest of the reading.",
+    "sorting": "about {cost}, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.",
     "measured": "Counted from earlier readings with this model and these instructions.",
     "guess": "This is a first guess: there are not enough earlier readings with this model and these instructions.",
     "above": "That is above the limit of {limit}. Reading will stop at the limit, and an admin can then raise it for this run.",

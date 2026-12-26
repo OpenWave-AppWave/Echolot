@@ -147,6 +147,7 @@ export function Amount({ label, value, t, format }: { label: string; value: Valu
       ) : (
         <span className="text-text-secondary">{t(`analysis.value.${value.state}`)}</span>
       )}
+      {!!value.unconfirmed && <span className="text-text-secondary">{t("analysis.unconfirmed", { count: value.unconfirmed })}</span>}
     </div>
   );
 }

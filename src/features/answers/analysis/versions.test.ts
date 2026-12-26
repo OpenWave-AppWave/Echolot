@@ -43,3 +43,28 @@ it("[U.7] a run alone takes the first later full reading of its own version for 
   const found = read(...others, later("second", 4), later("first", 3), later("answered", 3, { answerId: answered.answerId }));
   expect([own, answered].map(({ answerId }) => found.readings.get(answerId)!.runId)).toEqual(["first", "own"]);
 });
+
+it("[U.7] a point zero cut by an update speaks from the first version that read all of its answers, and never from two", () => {
+  const made = (runId: string, day: number, model: string, count: number, failed = 0) => rows(model, day, count, failed).map((one) => ({ ...one, id: `${runId} ${one.id}`, runId, promptVersion: runId === "own" ? 1 : 2 }));
+  const own = made("own", 1, "reader", 4);
+  const read = (stored: Row[], isCut = true) => {
+    const { chosen, isOwn } = readFor(stored, "own", { valid: 10, isAlone: true, outdated: new Set(), isCut });
+    return [chosen!.read, isOwn, ...new Set([...chosen!.readings.values()].map(({ runId }) => runId))];
+  };
+  const [part, broken] = [made("part", 2, "other", 9), made("broken", 3, "third", 10, 2)];
+  expect(read([...own, ...part, ...broken])).toEqual([4, true, "own"]);
+  const whole = [...own, ...part, ...broken, ...made("whole", 4, "reader", 10, 1)];
+  expect(read(whole)).toEqual([10, false, "whole"]);
+  // Neither another reading nor another model that comes later moves it.
+  expect(read([...whole, ...made("again", 5, "reader", 10).slice(1), ...made("newer", 6, "newer", 10), ...made("rest", 6, "other", 10)])).toEqual([10, false, "whole"]);
+  expect(read(whole, false)).toEqual([4, true, "own"]);
+});
+
+it("[U.7] a run alone takes over a reading that was finished later, only with the same register", () => {
+  const [own] = rows("reader", 1, 1).map((one) => ({ ...one, runId: "own", madeWith: "a" }));
+  const later = (runId: string, day: number, madeWith: string) => ({ ...own, id: runId, runId, madeWith, readAt: new Date(2026, 11, day) });
+  const [other, open, sure] = [later("other", 2, "b"), later("open", 3, "a"), later("sure", 4, "a")];
+  const from = (...more: Row[]) => readFor([own, ...more], "own", { valid: 1, isAlone: true, outdated: new Set(), unfinished: new Set([own, open]) }).chosen!.readings.get("0")!.runId;
+  expect(from(other, open)).toBe("own");
+  expect(from(other, open, sure)).toBe("sure");
+});

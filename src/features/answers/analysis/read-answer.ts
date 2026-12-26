@@ -5,8 +5,21 @@ import type { Known } from "./material";
 import { type AboutFirm, confirmQuestion, readingQuestion, slimQuestion } from "./prompt";
 import { rowsFor } from "./rows";
 
+type About = { firm: AboutFirm; known: Known };
+/** Asks once more about the open statements of a reading, with the whole register. Null: there was no good answer, and they stay without a verdict. */
+export async function confirmOpen(read: CheckedReading, { firm, known: { facts } }: About, asker: Asker): Promise<{ callId: string; read: CheckedReading } | null> {
+  try {
+    const { result, callId } = await ask(confirmQuestion(firm, facts, read.statements.filter(isOpen)), asker.runStepId === undefined ? asker : { ...asker, unit: `${asker.unit} all` });
+    return { callId, read: confirmed(read, result, facts) };
+  } catch (error) {
+    // The answer is read all the same.
+    if (!(error instanceof StepError) || error.kind !== "unit") throw error;
+    return null;
+  }
+}
+
 /** Has a model read one answer, and checks what it read. `about` null: nothing in the answer speaks of our firm, so neither the firm nor its register is sent. */
-export async function readAnswer(answer: { question: string; text: string }, about: { firm: AboutFirm; known: Known } | null, asker: Asker): Promise<{ callId: string; read: CheckedReading }> {
+export async function readAnswer(answer: { question: string; text: string }, about: About | null, asker: Asker): Promise<{ callId: string; read: CheckedReading }> {
   if (!about) {
     const { result, callId } = await ask(slimQuestion(answer), asker);
     return { callId, read: checkedSlim(result, answer.text) };
@@ -15,14 +28,6 @@ export async function readAnswer(answer: { question: string; text: string }, abo
   const sent = rowsFor(answer.text, facts);
   const { result, callId } = await ask(readingQuestion(answer, firm, sent), asker);
   const read = checked(result, answer.text, sent, listing, facts);
-  const open = read.statements.filter(isOpen);
-  if (!open.length) return { callId, read };
-  try {
-    const { result: said } = await ask(confirmQuestion(firm, facts, open), asker.runStepId === undefined ? asker : { ...asker, unit: `${asker.unit} all` });
-    return { callId, read: confirmed(read, said, facts) };
-  } catch (error) {
-    // The answer is read all the same: only these statements stay without a verdict.
-    if (!(error instanceof StepError) || error.kind !== "unit") throw error;
-    return { callId, read };
-  }
+  const sure = read.statements.some(isOpen) && (await confirmOpen(read, about, asker));
+  return { callId, read: sure ? sure.read : read };
 }

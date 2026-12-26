@@ -199,6 +199,7 @@
       "all_typed": "rodzaj każdej strony był już znany",
       "name_not_clear": "nazwa jest zwykłym słowem albo noszą ją inni, więc baza policzyłaby kogoś innego",
       "reading_model_changed": "w trakcie czytania zmieniono model; uruchom czytanie jeszcze raz",
+      "reading_app_updated": "w trakcie czytania zaktualizowano aplikację; uruchom czytanie jeszcze raz",
       "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej",
       "no_competitors": "nie ma zatwierdzonych konkurentów",
       "google_revoked": "dostęp został cofnięty w Google",
@@ -894,6 +895,7 @@
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
     "already_measured": "Audyt zero mierzy się raz. Dla tej strony już się odbył albo trwa.",
+    "measurement_under_way": "Ostatni pomiar tej strony jeszcze się nie skończył, więc jego odpowiedzi nie można czytać osobno. Jeśli zatrzymał się przy limicie, administrator może podnieść limit na stronie Koszt i rytm.",
     "questions_not_approved": "Żaden zestaw pytań nie jest jeszcze zatwierdzony. Najpierw go zatwierdź.",
     "card_gone": "Tej karty już nie ma. Odśwież stronę.",
     "task_gone": "Tego zadania już nie ma. Odśwież stronę.",
@@ -2001,6 +2003,7 @@
     "memory": "Z pamięci",
     "fraction": "{hits} z {of}",
     "decidedOf": "w tym potwierdzone przez człowieka: {count}",
+    "unconfirmed": "pominięte, bo nieporównane z całym rejestrem: {count}",
     "noise": "rozrzut między powtórzeniami: {points} p.p.",
     "value": {
       "few": "Za mało danych: żadne pytanie zakupowe nie ma jeszcze trzech przeczytanych odpowiedzi",
@@ -3904,6 +3907,7 @@
   "estimate": {
     "counting": "Liczymy koszt…",
     "about": "około {cost} za {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} i resztę czytania.",
+    "sorting": "około {cost}, tylko za posortowanie nowych pytań klientów. Taki pomiar zapisuje odpowiedzi i ich nie czyta.",
     "measured": "Policzone z wcześniejszych czytań tym modelem i tą instrukcją.",
     "guess": "To pierwsze przybliżenie: za mało jest wcześniejszych czytań tym modelem i tą instrukcją.",
     "above": "To więcej niż limit {limit}. Czytanie zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",

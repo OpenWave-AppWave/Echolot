@@ -53,6 +53,12 @@ async function read({ siteId, runId, runStepId, ids }: Of, i: number, { slim = f
   const [{ id }] = await db.insert(modelCall).values({ job: "read_answer", promptVersion: PROMPT_VERSION, modelAsked: CHEAP.id, siteId, runStepId, unit: `u${i}`, state: "done", modelReturned: CHEAP.canonical, tokensIn: slim ? 1000 : 4000, tokensOut: slim ? 1000 : 2000, cost: "0.01", settledAt: new Date(), ...call }).returning();
   await db.insert(answerReading).values({ siteId, answerId: ids[i], runId, model: call.modelAsked ?? CHEAP.id, promptVersion: call.promptVersion ?? PROMPT_VERSION, madeWith: slim ? "slim" : "x", slim, treatment: "not_named", modelCallId: id });
 }
+/** The estimate as somebody reads it. */
+async function words(of: Parameters<typeof ReadingEstimate>[0]) {
+  const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], createElement(ReadingEstimate, of)));
+  await stream.allReady;
+  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
 /** Ten answers with the firm and ten without. */
 const MIXED = [...Array.from({ length: 10 }, () => ({ basket: 0 as const, text: NAMED })), ...Array.from({ length: 10 }, () => ({ basket: 1 as const, text: OTHER }))];
 // 27 answers to the question about the firm on nine platforms, and 18 to that of a buyer on six.
@@ -109,14 +115,23 @@ it("[U.5] calls of a model check, of another model or prompt, and rows from befo
 it("[U.5] says before the start that it is above the limit, and no data when nobody knows the price", async () => {
   const of = await siteWith(MIXED);
   for (let i = 0; i < 20; i++) await read(of, i, { slim: i >= 10 });
-  const shown = async () => {
-    const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], createElement(ReadingEstimate, { siteId: of.siteId, kind: "point_zero", isDraft: true })));
-    await stream.allReady;
-    return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  };
+  const shown = () => words({ siteId: of.siteId, kind: "point_zero", isDraft: true });
   expect(await shown()).toContain("Estimated cost of the language model: about $0.049 for 45 answers and the rest of the reading. Counted from earlier readings with this model and these instructions. Reading stops at the limit of $1.00.");
   await set("reading_limit", "0.04");
   expect(await shown()).toContain("That is above the limit of $0.04.");
   await readWith({ ...CHEAP, id: "example/gone" });
   expect(await shown()).toContain("Estimated cost of the language model: no data.");
+});
+
+it("[U.5] a cycle reads no answers, so only the sorting of questions is estimated, and the text says so", async () => {
+  const of = await siteWith(MIXED);
+  const guess = (2500 * 0.1 + 1500 * 0.5) / 1e6;
+  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 0, isGuess: true, usd: expect.closeTo(guess, 9) });
+  for (let i = 0; i < 20; i++) await read(of, i, { slim: i >= 10 });
+  const call = { modelAsked: CHEAP.id, siteId: of.siteId, runStepId: of.runStepId, state: "done" as const, modelReturned: CHEAP.canonical, promptVersion: 1, tokensIn: 100_000, tokensOut: 10_000, settledAt: new Date() };
+  await db.insert(modelCall).values([{ ...call, job: "sort_questions", unit: "sort" }, { ...call, job: "propose_card", unit: "card" }]);
+  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 0, isGuess: false, usd: expect.closeTo(0.015, 9) });
+  const text = await words({ siteId: of.siteId, kind: "cycle" });
+  expect(text).toContain("about $0.015, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.");
+  expect(text).not.toMatch(/0 answers|rest of the reading|Reading stops/);
 });

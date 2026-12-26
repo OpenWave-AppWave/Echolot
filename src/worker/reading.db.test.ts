@@ -1,10 +1,10 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
-import { reportOf } from "@/features/answers/server";
+import { analysisOf, reportOf } from "@/features/answers/server";
 import { knownIn } from "@/features/sites/server";
 import type { AnswerBasis, Platform } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerRuling, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runStep, site, siteLookalike, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runScore, runStep, site, siteLookalike, sourceDomain } from "@/platform/db/schema";
 import type { AdminStep } from "@/platform/auth/access";
 import { executeRun } from "@/platform/runs/execute-run";
 import { raiseReadingLimit } from "@/platform/runs/reading-limit";
@@ -330,4 +330,50 @@ it("[U.5] reading stops at the limit of the run and keeps what it read; a higher
   await look(runId);
   expect((await stepsOf(runId)).read_answers).toBe("done 3/3");
   expect(questionsTo("read_answer")).toHaveLength(3);
+});
+
+it("[U.7] a statement that was not compared with the whole register stands beside the figure, and the next analysis asks only about it", async () => {
+  const { siteId, runId: measured, ids: [id] } = await answered([{ text: "Serwis Kowalski w Krakowie: naprawa ekspresu 777 zł." }], { kind: "point_zero" });
+  await fill(siteId);
+  const said = { refused: false, recommended: [], our_firm: { treatment: "described", quote: "Serwis Kowalski" }, statements: [{ type: "price", quote: "naprawa ekspresu 777 zł", value: "777 zł", price_of: "firm", register: null, verdict: "invented" }] };
+  const facts = () => Promise.all([undefined, measured].map(async (alone) => (await analysisOf(siteId, alone))!.figures.find(({ name }) => name === "facts_correct")!.searched));
+  model.control({ replies: [{ content: said }], always: { content: "nonsense" } });
+  await analysed(siteId);
+  const left = { state: "none", unconfirmed: 1 };
+  expect(await facts()).toEqual([left, left]);
+
+  // Once more without an answer: nothing is lost, and it stays open.
+  model.control({ reset: true, always: { content: "nonsense" } });
+  await analysed(siteId);
+  expect([await facts(), (await readingOf(id)).length]).toEqual([[left, left], 1]);
+  model.control({ reset: true });
+  await analysed(siteId);
+  expect([questionsTo("read_answer").length, questionsTo("confirm_statement").length]).toEqual([0, 1]);
+  expect(await statementsOf(id)).toMatchObject([{ unchecked: "not_confirmed" }, { value: "777 zł", verdict: "invented", unchecked: null }]);
+  for (const one of await facts()) {
+    expect(one).toMatchObject({ state: "known", fraction: { hits: 0, of: 1 } });
+    expect(one).not.toHaveProperty("unconfirmed");
+  }
+  await analysed(siteId);
+  expect(questionsTo("confirm_statement")).toHaveLength(1);
+});
+
+it("[U.7] a point zero that an update cut off says so, and speaks from the first later reading of all its answers", async () => {
+  const { siteId, runId, ids } = await answered([{ text: RIGHT }, { platform: "gemini", text: RIGHT }, { platform: "claude", text: "Polecam Serwis Nowak." }], { kind: "point_zero" });
+  // As the version before left it: one answer read with its instructions, and the run waits.
+  await db.execute(sql`insert into answer_reading (site_id, answer_id, run_id, model, prompt_version, made_with, treatment) values (${siteId}, ${ids[0]}, ${runId}, ${MODEL.id}, 1, 'old', 'described')`);
+  const steps = await db.insert(runStep).values(RUNS.analysis!.map(({ key, provider }, position) => ({ runId, position, key, provider, ...(key === "read_answers" && { status: "waiting" as const, errorCode: "no_credits", done: 1, total: 3, startedAt: new Date() }) }))).returning();
+  await db.insert(runResult).values({ runStepId: steps.find(({ key }) => key === "read_answers")!.id, unit: ids[0] });
+  await db.update(run).set({ status: "queued" }).where(eq(run.id, runId));
+  await executeRun(runId, { point_zero: RUNS.analysis }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+  expect((await stepsOf(runId)).read_answers).toBe("failed reading_app_updated");
+  expect((await db.select().from(run).where(eq(run.id, runId)))[0].status).toBe("partial");
+  const alone = async () => (await reportOf(siteId, runId, true))!;
+  expect(await alone()).toMatchObject({ isOwn: true, chosen: { version: { promptVersion: 1 }, valid: 3, read: 1 } });
+
+  const later = await analysed(siteId);
+  const { chosen, isOwn } = await alone();
+  expect({ chosen, isOwn }).toMatchObject({ isOwn: false, chosen: { version: { promptVersion: PROMPT_VERSION }, valid: 3, read: 3, failed: 0 } });
+  expect(new Set([...chosen!.readings.values()].map((one) => one.runId))).toEqual(new Set([later]));
+  expect(await db.$count(runScore, eq(runScore.runId, runId))).toBe(2);
 });

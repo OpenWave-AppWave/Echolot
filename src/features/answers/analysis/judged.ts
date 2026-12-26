@@ -9,9 +9,10 @@ import { answerRuling, answerSource, answerStatement, fact, pageReading, questio
 import { detect, isNamed } from "./detect";
 import { type Judged, provenIn } from "./figures";
 import { type Rival, type Us, usOf } from "./material";
+import { NOT_CONFIRMED } from "./checked";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
-import { type Chosen, lastMeasuring, readFor, readingsOf } from "./versions";
+import { type Chosen, isCutByUpdate, lastMeasuring, readFor, readingsOf } from "./versions";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -78,7 +79,9 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
   const given = new Map(answers.map((one) => [one.id, { text: one.text!, businesses: one.businesses, sources: sourcesBy.get(one.id) ?? [], basket: asked.get(one.questionId)!.basket, isUs: rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null }]));
   // Nobody looked for the firm in a slim reading. When a new name or a word of a person puts it there, the answer is not read, which is no miss.
   const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
-  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated });
+  const [isCut, open] = isAlone && stored.length ? await Promise.all([isCutByUpdate(runId), db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED)))]) : [false, []];
+  const unfinished = new Set(stored.filter(({ id }) => open.some((one) => one.id === id)));
+  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, isCut });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);
