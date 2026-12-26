@@ -61,7 +61,8 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await page.keyboard.type("Jak często czyścić ekspres w biurze?");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(toast(page, "Changes saved")).toBeVisible();
-  // Saved once more without leaving the page.
+  // Saved once more without leaving the page: a question that was saved reads as a row again.
+  await page.getByRole("button", { name: `Edit question P${count}` }).click();
   await page.getByLabel(`Question P${count}`, { exact: true }).fill("Jak często trzeba czyścić ekspres w biurze?");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toBeHidden();
@@ -229,7 +230,8 @@ test("the questions pass axe and never scroll sideways, in both languages and th
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(state === "empty" ? `/sites/${empty}/questions` : path);
-          // Rows and parts that wait closed are checked open.
+          // Rows and parts that wait closed are checked open, once the page stands.
+          await page.waitForLoadState("networkidle");
           if (state === "draft") await editQuestions(page);
           await unfoldAll(page);
           const out = state === "aside" ? 1 : state === "unsorted" ? 2 : 0;
