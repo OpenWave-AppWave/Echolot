@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.24.0...v0.25.0) (2026-12-26)
+
+
+### Features
+
+* give tasks, setup and what AI says their own places in the menu ([#77](https://github.com/OpenWave-AppWave/Echolot/issues/77)) ([39212f0](https://github.com/OpenWave-AppWave/Echolot/commit/39212f0aa6a5809ba19c0dbff2056b825f7fff51))
+
 ## [0.24.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.23.0...v0.24.0) (2026-12-26)
 
 
