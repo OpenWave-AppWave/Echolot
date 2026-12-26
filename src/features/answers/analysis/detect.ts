@@ -76,7 +76,27 @@ export function hasIn(text: string): (word: string) => boolean {
   return (word) => (/^\d+$/.test(word) ? numbers.includes(numbersIn(word)[0]) : mayHave(plain(word)) && says(word));
 }
 
-export function detect(given: string, { names, context, notUs }: Names, /** The question or a source is about the firm already. */ isAbout = false): Match[] {
+const searched = new Map<string, Match[]>();
+let kept = 0;
+/** Signs of the questions that are kept, which is about 20 MB and several measurements. */
+const MOST_KEPT = 10_000_000;
+/** The same search is made once: one draw of a page goes through all its answers again and again. It rests on nothing but what is given. */
+export function detect(given: string, names: Names, /** The question or a source is about the firm already. */ isAbout = false): Match[] {
+  const key = JSON.stringify([names.names, names.context, names.notUs, isAbout, given]);
+  const known = searched.get(key);
+  if (known) return known;
+  const matches = search(given, names, isAbout);
+  // shortcut: all are dropped at once, keep the newest when one draw goes through more than fits.
+  if (kept + key.length > MOST_KEPT) {
+    searched.clear();
+    kept = 0;
+  }
+  searched.set(key, matches);
+  kept += key.length;
+  return matches;
+}
+
+function search(given: string, { names, context, notUs }: Names, isAbout: boolean): Match[] {
   const text = normalized(given);
   let plain = withoutAddresses(text);
   const others = notUs.flatMap((name) => placesOf(name, plain));

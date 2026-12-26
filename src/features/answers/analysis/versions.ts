@@ -37,11 +37,11 @@ export function choose(rows: Row[], valid: number): Chosen | null {
 }
 
 /** What a run read itself, whatever read its answers later. One that could read nothing speaks through the first run that did. */
-export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: boolean } {
+export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: boolean; from: string } {
   const byRun = Map.groupBy(rows.filter(({ problem }) => !problem).toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime()), (one) => one.runId);
   const isOwn = byRun.has(runId);
   const from = isOwn ? runId : (byRun.keys().next().value ?? runId);
-  return { rows: rows.filter((one) => one.runId === from), isOwn };
+  return { rows: rows.filter((one) => one.runId === from), isOwn, from };
 }
 
 /** The end of a reading that a version of the app with other instructions took up: one run is never read by two. */

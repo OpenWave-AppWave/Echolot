@@ -16,7 +16,7 @@ import { PROMPT_VERSION } from "./prompt";
 import { registerOfZero } from "./judged";
 import { confirmOpen, readAnswer } from "./read-answer";
 import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
-import { APP_UPDATED, lastMeasuring, rereadWith, type Version, versionOf } from "./versions";
+import { APP_UPDATED, lastMeasuring, readingsOf, rereadWith, type Row, type Version, versionOf } from "./versions";
 import { countsForZero, rereadsOf, zeroStanding } from "./zero";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
@@ -58,7 +58,7 @@ async function versionIn({ runId, parameters }: Pick<StepContext, "runId" | "par
   return { model: reading?.id ?? "", canonical: reading?.canonical ?? null, promptVersion: PROMPT_VERSION };
 }
 
-type Material = { us: Us; known: Known; madeWith: string };
+type Material = { us: Us; known: Known; madeWith: string; /** For a run that reads point zero again: which readings count for it. */ counts: ((one: Row) => boolean) | null };
 const materials = new WeakMap<StepContext, Promise<Material>>();
 /** What the answers are read with, put together once for each look at the run. */
 function materialOf(context: StepContext, knownIn: KnownIn) {
@@ -66,8 +66,9 @@ function materialOf(context: StepContext, knownIn: KnownIn) {
   const make = async (): Promise<Material> => {
     const us = await usOf(siteId);
     if (!us) throw new StepError("final", "profile_not_confirmed");
-    const known = await knownIn(isZeroAgain(context) ? { siteId, ...(await registerOfZero(siteId, await measuredBy(context))) } : { siteId, runId });
-    return { us, known, madeWith: fingerprint(us, known) };
+    const zero = isZeroAgain(context) ? await measuredBy(context) : null;
+    const known = await knownIn(zero ? { siteId, ...(await registerOfZero(siteId, zero)) } : { siteId, runId });
+    return { us, known, madeWith: fingerprint(us, known), counts: zero && countsForZero((await readingsOf(zero.id)).rows, zero.id, await rereadsOf(siteId)) };
   };
   const ready = materials.get(context) ?? make();
   materials.set(context, ready);
@@ -95,18 +96,17 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
       versionIn(context),
     ]);
     const material = await materialOf(context, knownIn);
-    const { us, known } = material;
+    const { us, known, counts } = material;
     const text = found.answer.text!;
     const slim = !mayBeOurs({ text, businesses: found.answer.businesses, sources, basket: found.question.basket, isUs: found.isUs }, us);
     // What the register says changes nothing in a reading that was never shown it.
     const madeWith = slim ? "slim" : material.madeWith;
     const { promptVersion } = version;
-    const rereads = isZeroAgain(context) ? await rereadsOf(siteId) : null;
     const read = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
     // One with statements that were not compared with the whole register is finished when the answers are read again.
-    // For point zero any reading that counts will do: names and the listing changed since, and it would all be paid for again.
-    const same = read.filter(({ reading: one }) => versionOf(one) === versionOf(version) && (rereads ? countsForZero(one, found.answer.runId, rereads) && (slim || !one.slim) : one.madeWith === madeWith));
-    if (same.some(({ open }) => slim || open === null)) return;
+    // For point zero any reading that counts will do, open statements too: names and the listing changed since, and it would all be paid for again.
+    const same = read.filter(({ reading: one }) => versionOf(one) === versionOf(version) && (counts ? counts(one) && (slim || !one.slim) : one.madeWith === madeWith));
+    if (same.some(({ open }) => counts || slim || open === null)) return;
     const unfinished = same[0]?.reading;
     const { reading } = await current();
     if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);

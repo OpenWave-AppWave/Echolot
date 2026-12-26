@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { estimateOf, reportOf, zeroStanding, zeroVersions } from "@/features/answers/server";
 import { knownIn } from "@/features/sites/server";
@@ -172,7 +172,10 @@ it("[L.2] the listing counts only while it is the one of that day", async () => 
 const speaksFrom = async (siteId: string, runId: string) => [(await zeroStanding(siteId)).state, (await zeroNow(siteId, runId)).chosen?.version.canonical];
 
 it("[L.2] after a return to the first model point zero waits until a person asks for it, and then goes back without a paid question", async () => {
-  const { siteId, runId } = await pointZero();
+  const { siteId, runId, ids: [right] } = await pointZero();
+  // One statement was never compared with the whole register, which another reading would pay for.
+  const [first] = await db.select({ id: answerReading.id }).from(answerReading).where(eq(answerReading.answerId, right));
+  await db.update(answerStatement).set({ verdict: null, factId: null, unchecked: "not_confirmed" }).where(eq(answerStatement.readingId, first.id));
   await readWith(SMALL);
   await again(siteId);
   expect(await speaksFrom(siteId, runId)).toEqual(["ready", SMALL.canonical]);
@@ -227,8 +230,30 @@ it("[L.2] the same model that failed on more than a tenth of point zero blocks n
   expect(await speaksFrom(siteId, runId)).toEqual(["ready", MODEL.canonical]);
 });
 
-it("[L.2] a reading stored before the dated name was kept gets it from the provider's answer, from its run, or from the saved model", async () => {
-  const { runId } = await pointZero();
+it("[L.2] a point zero that could read nothing counts what the run read that it speaks through, and never pays for it again", async () => {
+  model.control({ always: { content: "nonsense" } });
+  const { siteId, runId } = await pointZero([RIGHT, "Serwis Kowalski w Krakowie: naprawa ekspresu 199 zł."]);
+  expect(await db.$count(answerReading, and(eq(answerReading.runId, runId), isNull(answerReading.problem)))).toBe(0);
+  expect(await stateOf(siteId)).toEqual(["partial", 0, 2]);
+  model.control({ reset: true });
+  const first = await analysed(siteId);
+  expect((await stepsOf(first)).read_answers).toBe("done 2/2");
+  expect(await stateOf(siteId)).toEqual(["ready", 2, 2]);
+  expect((await stepsOf(await analysed(siteId))).read_answers).toBe("done 2/2");
+  // After another model the return finds them as well.
+  await readWith(SMALL);
+  await again(siteId);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", SMALL.canonical]);
+  await readWith(MODEL);
+  expect(await stateOf(siteId)).toEqual(["due", 2, 2]);
+  const before = await paid();
+  await again(siteId);
+  expect(await paid()).toEqual(before);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", MODEL.canonical]);
+});
+
+it("[L.2] a reading stored before the dated name was kept gets it from the provider's answer, from its run, or from the model saved before it", async () => {
+  const { siteId, runId } = await pointZero();
   const dated = () => db.select({ canonical: answerReading.canonical }).from(answerReading).where(eq(answerReading.runId, runId));
   const fill = (await readFile("drizzle/0040_reading_canonical.sql", "utf8")).split("--> statement-breakpoint")[1];
   const filled = async () => {
@@ -244,7 +269,14 @@ it("[L.2] a reading stored before the dated name was kept gets it from the provi
   expect(await filled()).toEqual(new Set([MODEL.canonical]));
   await db.update(answerReading).set({ modelCallId: null });
   await readWith(MODEL);
+  const saved = (updatedAt: Date) => db.update(appSetting).set({ updatedAt }).where(eq(appSetting.name, "openrouter"));
+  await saved(new Date(one.readAt.getTime() - 60_000));
   expect(await filled()).toEqual(new Set([MODEL.canonical]));
+  // Saved since: nobody knows which one of that name answered then, so point zero waits for a person.
+  await saved(new Date(Date.now() + 60_000));
+  expect(await filled()).toEqual(new Set([null]));
+  expect(await stateOf(siteId)).toEqual(["due", 0, 3]);
+  await saved(new Date(one.readAt.getTime() - 60_000));
   await readWith(SMALL);
   expect(await filled()).toEqual(new Set([null]));
 });

@@ -16,8 +16,11 @@ export async function rereadsOf(siteId: string): Promise<Map<string, Version>> {
   }));
 }
 
-/** Whether a reading counts for point zero: its own, one of a run that read it again, or a slim one, which never saw a register. */
-export const countsForZero = ({ runId, slim }: Pick<Row, "runId" | "slim">, zeroId: string, rereads: Pick<Map<string, unknown>, "has">) => runId === zeroId || rereads.has(runId) || slim;
+/** Which readings of its answers count for point zero: its own, those of the run it speaks through when it could read nothing, those of a run that read it again, and slim ones, which never saw a register. `stored`: all of them. */
+export function countsForZero(stored: Row[], zeroId: string, rereads: Pick<Map<string, unknown>, "has">): (one: Row) => boolean {
+  const { from } = ownReadings(stored, zeroId);
+  return ({ runId, slim }) => runId === zeroId || runId === from || rereads.has(runId) || slim;
+}
 
 /** Every answer has its reading, and no more than a tenth of them failed, as in `choose`. */
 const isWhole = (chosen: Chosen | null): chosen is Chosen => !!chosen && chosen.read === chosen.valid && chosen.failed * 10 <= chosen.read;
@@ -28,7 +31,7 @@ const isWhole = (chosen: Chosen | null): chosen is Chosen => !!chosen && chosen.
  * A name added since takes no version away, or it would bring the older model back.
  */
 export function inForce(stored: Row[], valid: number, zeroId: string, rereads: Map<string, Version>): Row[] | null {
-  const read = Map.groupBy(stored.filter((one) => countsForZero(one, zeroId, rereads)), versionOf);
+  const read = Map.groupBy(stored.filter(countsForZero(stored, zeroId, rereads)), versionOf);
   const last = [...rereads.values()].findLast((asked) => isWhole(choose(read.get(versionOf(asked)) ?? [], valid)));
   return (last && read.get(versionOf(last))) ?? null;
 }
@@ -67,7 +70,8 @@ export async function zeroStanding(siteId: string): Promise<Standing> {
   const speaks = choose(inForce(stored, answers.length, measured.id, rereads) ?? ownReadings(stored, measured.id).rows, answers.length)?.version;
   const named = new Set(answers.flatMap(({ id, isNamed }) => (isNamed ? [id] : [])));
   // Nobody looked for the firm in a slim reading of an answer that is ours now.
-  const chosen = choose(stored.filter((row) => isNow(row) && countsForZero(row, measured.id, rereads) && !(row.slim && named.has(row.answerId))), answers.length);
+  const counts = countsForZero(stored, measured.id, rereads);
+  const chosen = choose(stored.filter((row) => isNow(row) && counts(row) && !(row.slim && named.has(row.answerId))), answers.length);
   const unread = answers.filter(({ id }) => chosen?.readings.get(id)?.problem !== null);
   return { state: !isNow(speaks) ? "due" : isWhole(chosen) ? "ready" : "partial", now, done: answers.length - unread.length, total: answers.length, unread };
 }

@@ -119,6 +119,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   When one sentence speaks of two people, two services or two sets of hours, the verdict of the model stays.
 - Statements that were not compared with the whole register are left out of the figure of correct facts, and their number
   stands beside it. The next reading that a person starts asks about them again, and only about them when nothing else changed.
+  Reading point zero again does not: it asks only about answers that the model has not read.
 - No answers are read separately while a measurement of the site is under way, also when it waits at its limit.
 - Every verdict is a proposal. A person confirms or changes it, and their word stays when another model reads the answer.
 - Answers with a web search and answers from a model's memory are counted apart and never added up.
