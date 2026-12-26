@@ -18,5 +18,4 @@ CREATE TABLE "model_check" (
 );
 --> statement-breakpoint
 ALTER TABLE "model_check" ADD CONSTRAINT "model_check_started_by_user_id_fk" FOREIGN KEY ("started_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "model_check_running_idx" ON "model_check" USING btree ("state") WHERE state = 'running';--> statement-breakpoint
-CREATE INDEX "model_check_model_idx" ON "model_check" USING btree ("model","started_at");
+CREATE UNIQUE INDEX "model_check_running_idx" ON "model_check" USING btree ("state") WHERE state = 'running';

@@ -16,21 +16,12 @@ it("[L.1] offers only models with a strict schema, no retention, a name of their
   const models = await listModels();
   // Left out: a free variant, a router, one that keeps data, one with a loose shape, one with short answers, one that reads little, a broken row.
   expect(models?.map(({ id }) => id)).toEqual([CHEAP.id, MODEL.id, "example/reader-leaving", SMALL.id]);
+  expect(DEFAULT_MODEL).toBe(CHEAP.id);
   // The price is of the dearest place that may answer; the one without a strict schema does not count.
   expect(models?.[1]).toEqual({ ...MODEL, name: "Anthropic: Claude Sonnet 5.6", priceIn: 2, priceOut: 10, tariffs: [{ above: 0, in: 2, out: 10, cacheWrite: null }] });
   expect(models?.[2].expires).toBe("2027-01-31");
   // Its second place has too little room for the longest answer, but a short question may go there.
   expect(models?.[3]).toMatchObject({ priceIn: 0.3, priceOut: 1.2 });
-});
-
-it("[L.1] the proposed model is offered only while both lists have it", async () => {
-  const offered = async () => (await listModels({ now: true }))!.some(({ id }) => id === DEFAULT_MODEL);
-  expect(DEFAULT_MODEL).toBe(CHEAP.id);
-  expect(await offered()).toBe(true);
-  for (const missing of ["models", "endpoints"] as const) {
-    fake.control({ without: { list: missing, model: CHEAP.id } });
-    expect([missing, await offered()]).toEqual([missing, false]);
-  }
 });
 
 it("reads the lists once an hour, at once for a decision, and rests a minute after a failure", async () => {

@@ -181,3 +181,6 @@ export const METRICS = {
 export const usd = { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;
 /** An amount in words. What is too small for four digits is not shown as nothing. */
 export const money = (format: { number: (value: number, options: typeof usd) => string }, amount: number) => (amount > 0 && amount < 0.0001 ? `< ${format.number(0.0001, usd)}` : format.number(amount, usd));
+/** Models to choose from, each with its prices for a million tokens in and out. */
+export const modelOptions = (format: { number: (value: number, options: Partial<typeof usd>) => string }, models: { id: string; name: string; priceIn: number; priceOut: number }[]) =>
+  models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${format.number(priceIn, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} / ${format.number(priceOut, usd)}` }));

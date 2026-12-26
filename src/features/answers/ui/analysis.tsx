@@ -40,7 +40,7 @@ const CLAIMS = 30;
 /** What the assistants say about the firm: figures, questions by platform, facts to confirm and where the answers come from. */
 export async function Analysis({ id, search, nextStep, corrected }: { id: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode; corrected: Corrected }) {
   if (!z.uuid().safeParse(id).success) notFound();
-  const [t, format, locale, site, data, standing] = await Promise.all([getTranslations(), getFormatter(), getLocale(), siteNow(id), withoutQueryValues(analysisOf(id)), withoutQueryValues(zeroStanding(id))]);
+  const [t, format, locale, site, data] = await Promise.all([getTranslations(), getFormatter(), getLocale(), siteNow(id), withoutQueryValues(analysisOf(id))]);
   if (!site) notFound();
   if (!data)
     return (
@@ -57,7 +57,8 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
   const opened = asked && cellOf(answers, measured, asked.question, asked.platform).here;
   const counted = z.enum(FIGURES).safeParse(search.figure).data;
   const held = works && steps.some(({ status }) => status === "waiting");
-  const zero = measured.run.kind === "point_zero" ? await withoutQueryValues(zeroVersions(id, measured.run.id)) : null;
+  // Not while something runs: the page is drawn again with every result, and each of these goes through all the answers once more.
+  const [zero, standing] = measured.run.kind === "point_zero" && !works ? await withoutQueryValues(Promise.all([zeroVersions(id, measured.run.id), zeroStanding(id)])) : [null, null];
   const noReading = !chosen || chosen.read === chosen.failed;
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
@@ -66,7 +67,8 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
         <h2 className="text-base font-medium first-letter:uppercase">{t("answers.run", { kind: t(`runs.kinds.${measured.run.kind}`), when: format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone }) })}</h2>
         <Read data={data} t={t} />
         {held ? <p className="max-w-2xl text-sm">{t("answers.held")}</p> : works && <div className="w-full"><RunProgress steps={steps} starting={t("answers.starting")} expect={t("answers.expect")} /></div>}
-        {!works && answers.length > 0 && (standing.state === "due" ? <ReadZero siteId={id} zero={measured.run} standing={standing} /> : <ReadAnswers siteId={id} again={!!chosen} estimate={<ReadingEstimate siteId={id} kind="analysis" />} />)}
+        {!works && answers.length > 0 && standing?.state !== "due" && <ReadAnswers siteId={id} again={!!chosen} estimate={<ReadingEstimate siteId={id} kind="analysis" />} />}
+        {(standing?.state === "due" || standing?.state === "partial") && <ReadZero siteId={id} zero={measured.run} standing={standing} />}
       </div>
       {!noReading && (
         <>
@@ -165,7 +167,7 @@ function ZeroVersions({ zero: { at, versions }, timeZone, t, format }: { zero: N
         <TableHeader>
           <TableRow>
             <TableHead className="min-w-24">{t("analysis.zero.figure")}</TableHead>
-            {versions.map(({ chosen: { version, read, failed, valid } }, i) => <TableHead key={i} className="h-auto min-w-32 py-2 whitespace-normal [overflow-wrap:anywhere]">{t("analysis.zero.column", { model: version.model, version: version.promptVersion, date: format.dateTime(at, { dateStyle: "long", timeZone }), done: read - failed, total: valid })}</TableHead>)}
+            {versions.map(({ chosen: { version, read, failed, valid } }, i) => <TableHead key={i} className="h-auto min-w-32 py-2 whitespace-normal [overflow-wrap:anywhere]">{t("analysis.zero.column", { model: version.canonical ?? version.model, version: version.promptVersion, date: format.dateTime(at, { dateStyle: "long", timeZone }), done: read - failed, total: valid })}</TableHead>)}
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -40,14 +40,14 @@ export type Behaviour = {
   replies?: Reply[];
   /** For every question that has no reply of its own. */
   always?: Reply;
+  /** For every question of one job. */
+  only?: { job: string; reply: Reply };
   /** What is left on the key; null means no limit. */
   left?: number | null;
   /** The status of the free check of the key, its delay, and lists that cannot be read. */
   keyStatus?: number;
   slowKeyMs?: number;
   noLists?: boolean;
-  /** A model that one of the two lists does not have. */
-  without?: { list: "models" | "endpoints"; model: string };
   /** Another dated name of the Sonnet model. */
   canonical?: string;
   /** The part of a question up to its last `cache_control` is kept and read again. */
@@ -264,8 +264,7 @@ export function fakeModels() {
     if (path === "/api/v1/models" || path === "/api/v1/endpoints/zdr") {
       if (behaviour.noLists) return json({ error: { code: 500, message: "invented message" } }, 500);
       const { models, endpoints } = lists(behaviour.canonical);
-      const { list, model } = behaviour.without ?? {};
-      return json({ data: path.endsWith("zdr") ? endpoints.filter((one) => list !== "endpoints" || one.model_id !== model) : models.filter((one) => list !== "models" || !("id" in one) || one.id !== model) });
+      return json({ data: path.endsWith("zdr") ? endpoints : models });
     }
     const refused = request.headers.authorization !== `Bearer ${FAKE_KEY}`;
     const error = (code: number, metadata?: object, status = code, headers = {}) => json({ error: { code, message: `invented message about ${request.headers.authorization}`, ...(metadata && { metadata }) } }, status, headers);
@@ -278,7 +277,7 @@ export function fakeModels() {
     if (path !== "/api/v1/chat/completions") return error(404);
     const question = JSON.parse(text) as Asked;
     asked.push(question);
-    const reply = behaviour.replies?.shift() ?? behaviour.always ?? {};
+    const reply = behaviour.replies?.shift() ?? (behaviour.only?.job === question.response_format.json_schema.name ? behaviour.only.reply : behaviour.always) ?? {};
     if (reply.slowMs) await new Promise((done) => setTimeout(done, reply.slowMs));
     if (refused) return error(401);
     if (reply.breaks === "after") return void request.socket.destroy();

@@ -192,7 +192,6 @@ export const modelCheck = pgTable(
   (table) => [
     // One at a time in the whole instance.
     uniqueIndex("model_check_running_idx").on(table.state).where(sql`state = 'running'`),
-    index("model_check_model_idx").on(table.model, table.startedAt),
     check("model_check_state_check", sql`${table.state} in (${oneOf(MODEL_CHECK_STATES)})`),
     check("model_check_code_check", sql`${table.code} ~ '^\\w{1,40}$'`),
     check("model_check_done_check", sql`(${table.state} = 'done') = (${table.enough} is not null and ${table.result} is not null)`),

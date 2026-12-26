@@ -197,6 +197,29 @@ test("@screen:connect [K.1] the model: a refused key stores nothing, a good one 
   await expect(model(page).getByLabel("API key")).toBeVisible();
 });
 
+test("[K.1] another key is saved alone, also while no model is saved and when the saved one has left the list", async ({ page }) => {
+  const admin = createMember("new-key");
+  await signIn(page, admin, { path: "/settings/tools" });
+  await connectModel(page, admin.password);
+  await expect(toast(page, "Saved. The connection works")).toBeVisible();
+  const saved = () => sql("select value::jsonb->>'sealed' || ' ' || coalesce(value::jsonb->'reading'->>'id', 'none') from app_setting where name = 'openrouter'").split(" ");
+  for (const reading of ["none", "example/left"]) {
+    if (reading !== "none") chooseModel(reading, reading);
+    await page.reload();
+    const [before] = saved();
+    await model(page).getByRole("button", { name: "Change: OpenRouter" }).click();
+    await expect(model(page).getByLabel("Model for reading")).toBeVisible();
+    await model(page).getByLabel("API key").fill(KEY);
+    await expect(model(page).getByLabel("Model for reading")).toHaveCount(0);
+    await model(page).getByLabel("Your Echolot password").fill(admin.password);
+    await model(page).getByRole("button", { name: "Check and save" }).click();
+    await expect(model(page).getByRole("button", { name: "Change: OpenRouter" })).toBeVisible();
+    const [sealed, id] = saved();
+    expect(id).toBe(reading);
+    expect(sealed).not.toBe(before);
+  }
+});
+
 test("[L.3] an admin starts the check of a model after a question about its cost, sees since when it runs and then its result; a member only reads it", async ({ page, browser }) => {
   test.setTimeout(90_000);
   const admin = createMember("checker");

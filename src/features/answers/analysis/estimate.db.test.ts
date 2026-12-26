@@ -51,7 +51,7 @@ type Call = Partial<typeof modelCall.$inferInsert> & { slim?: boolean };
 /** One answer that was read, by a call that took so many tokens. */
 async function read({ siteId, runId, runStepId, ids }: Of, i: number, { slim = false, ...call }: Call = {}) {
   const [{ id }] = await db.insert(modelCall).values({ job: "read_answer", promptVersion: PROMPT_VERSION, modelAsked: CHEAP.id, siteId, runStepId, unit: `u${i}`, state: "done", modelReturned: CHEAP.canonical, tokensIn: slim ? 1000 : 4000, tokensOut: slim ? 1000 : 2000, cost: "0.01", settledAt: new Date(), ...call }).returning();
-  await db.insert(answerReading).values({ siteId, answerId: ids[i], runId, model: call.modelAsked ?? CHEAP.id, promptVersion: call.promptVersion ?? PROMPT_VERSION, madeWith: slim ? "slim" : "x", slim, treatment: "not_named", modelCallId: id });
+  await db.insert(answerReading).values({ siteId, answerId: ids[i], runId, model: call.modelAsked ?? CHEAP.id, canonical: CHEAP.canonical, promptVersion: call.promptVersion ?? PROMPT_VERSION, madeWith: slim ? "slim" : "x", slim, treatment: "not_named", modelCallId: id });
 }
 /** The estimate as somebody reads it. */
 async function words(of: Parameters<typeof ReadingEstimate>[0]) {

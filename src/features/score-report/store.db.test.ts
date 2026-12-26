@@ -208,13 +208,13 @@ it("[L.2] [W8c] a new reading of point zero that a person asked for is a new ver
     const store = await scoreStep([], register()).run("score", { siteId, runId: later, runStepId: later, parameters, signal: new AbortController().signal });
     await db.transaction(async (tx) => void (await store!(tx)));
   };
-  await read(1, answers.slice(1), { zero: true });
+  const readWith = { model: "example/newer", canonical: null, promptVersion: 2 };
+  await read(1, answers.slice(1), { zero: readWith });
   expect(await scores(runId)).toEqual([first]);
   // The run that read the last one ended before it was counted: the next, which had nothing to read, counts it.
-  const [{ id: lost }] = await db.insert(run).values({ siteId, kind: "analysis", status: "failed", parameters: { zero: true } }).returning({ id: run.id });
+  const [{ id: lost }] = await db.insert(run).values({ siteId, kind: "analysis", status: "failed", parameters: { zero: readWith } }).returning({ id: run.id });
   await db.insert(answerReading).values({ siteId, answerId: answers[0], runId: lost, model: "example/newer", promptVersion: 2, madeWith: "two", treatment: "described" });
-  await read(2, [], { zero: true });
-  const readWith = { model: "example/newer", promptVersion: 2 };
+  await read(2, [], { zero: readWith });
   const versions = await scores(runId);
   expect(versions).toMatchObject([{ version: 1 }, { version: 2, inputs: { readWith } }]);
   expect(versions[0]).toEqual(first);

@@ -52,7 +52,7 @@ export async function SiteResult({ id, search, google }: { id: string; search: R
       <div className="grid max-w-2xl" data-testid="score">
         <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
       </div>
-      {counted && counted.readWith && <p className="max-w-2xl text-sm [overflow-wrap:anywhere]" data-testid="read-with">{t("score.readWith", { model: counted.readWith.model, version: counted.readWith.promptVersion })}</p>}
+      {counted && counted.readWith && <p className="max-w-2xl text-sm [overflow-wrap:anywhere]" data-testid="read-with">{t("score.readWith", { model: counted.readWith.canonical ?? counted.readWith.model, version: counted.readWith.promptVersion })}</p>}
       {(scored?.recounted || withdrawn.length > 0) && (
         <div className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" data-testid="recounted">
           {scored?.recounted && <p>{t("score.recounted", { when: day(scored.recounted) })}</p>}

@@ -22,6 +22,8 @@ export const answerReading = pgTable(
     /** The run that made it, which may be a later one than that of the answer. */
     runId: uuid("run_id").notNull().references(() => run.id, { onDelete: "cascade" }),
     model: text("model").notNull(),
+    /** The dated name of the model: another one is another model. Null when nobody kept it. */
+    canonical: text("canonical"),
     promptVersion: integer("prompt_version").notNull(),
     /** Fingerprint of the names, facts and listing it was read with; one word for a slim reading, which was shown none of them. */
     madeWith: text("made_with").notNull(),

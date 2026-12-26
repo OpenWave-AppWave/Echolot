@@ -113,7 +113,7 @@ it("[L.2] a model that was changed in the middle of a run ends the step, so that
   const runId = await analysed(siteId);
   await db.delete(answerReading).where(eq(answerReading.runId, runId)).returning();
   const [kept] = await db.select().from(answer).where(eq(answer.siteId, siteId)).limit(1);
-  await db.insert(answerReading).values({ siteId, answerId: kept.id, runId, model: "example/older", promptVersion: PROMPT_VERSION, madeWith: "x", treatment: "not_named" });
+  await db.insert(answerReading).values({ siteId, answerId: kept.id, runId, model: "example/older", canonical: "example/older", promptVersion: PROMPT_VERSION, madeWith: "x", treatment: "not_named" });
   await db.update(run).set({ status: "queued" }).where(eq(run.id, runId));
   await db.execute(`delete from run_result where run_step_id in (select id from run_step where run_id = '${runId}' and key = 'read_answers')`);
   await db.update(runStep).set({ status: "queued", done: 0 }).where(and(eq(runStep.runId, runId), eq(runStep.key, "read_answers")));
@@ -330,7 +330,7 @@ it("[U.7] a point zero that an update cut off says so, and speaks from the first
   const alone = async () => (await reportOf(siteId, runId, true))!;
   expect(await alone()).toMatchObject({ isOwn: true, chosen: { version: { promptVersion: 1 }, valid: 3, read: 1 } });
 
-  const later = await analysed(siteId, { zero: true });
+  const later = await analysed(siteId, { zero: { model: MODEL.id, canonical: MODEL.canonical, promptVersion: PROMPT_VERSION } });
   const { chosen, isOwn } = await alone();
   expect({ chosen, isOwn }).toMatchObject({ isOwn: false, chosen: { version: { promptVersion: PROMPT_VERSION }, valid: 3, read: 3, failed: 0 } });
   expect(new Set([...chosen!.readings.values()].map((one) => one.runId))).toEqual(new Set([later]));

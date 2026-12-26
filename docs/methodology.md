@@ -93,11 +93,13 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   starts the reading again, it reads the answers of the newest measurement only, and an answer already read with the same
   model, instructions and facts is not paid for again.
 - After a change of the model or of its instructions nothing is compared with point zero until the new pair has read all of
-  its valid answers; up to a tenth of them may fail. A person starts that reading. It compares the answers with the register as it
+  its valid answers; up to a tenth of them may fail. The same model under another dated name is another model. A return to a
+  model that has read them all needs the same request, and pays for nothing. A person starts that reading. It compares the answers with the register as it
   stood when the earlier reading ended, and with the pages and the listing of that day; without that listing ratings and
   review counts get no verdict. Until it is done no other reading of these answers starts. Once it is whole, the score of
   point zero is counted again as a new version that names the model, and the earlier one is kept. The screen shows both
-  readings side by side without a difference between them: that may come from the model and not from the firm.
+  readings side by side without a difference between them: that may come from the model and not from the firm. When the same
+  model and instructions failed on more than a tenth, other readings still start, and only what is missing can be read again.
 - One request asks about up to 25 websites of a kind that code does not know, or about up to 30 questions of customers, when
   they are sorted or looked for on the pages. A website that the model leaves out of its answer, or that was in a request
   it refused or answered in a wrong form, is asked about alone. So is one whose titles name a type of website, such as
@@ -561,8 +563,8 @@ for as long, is named on the overview and on the tab "Google".
 
 **The headline** is a count: phrases of the point zero list in the first ten, now and at point zero, such as 12 of 35 and
 8 of 35. Only phrases with both values are in it, and the others are named with the reason. The chart draws the same share for
-each day with a reading, with the count behind it. A day between two planned readings is left out. A reading that failed is a gap, and so are
-the days of a pause from the fourth one on. The report of point zero shows the phrases by
+each day with a reading, with the count behind it. A day on which no reading was due is left out. A reading that failed is a gap, and so is
+a due day without one. The report of point zero shows the phrases by
 range with the number of days they rest on.
 
 **What stands on the page.** A phrase opens who is above, the page of the website that Google shows, whether there are results

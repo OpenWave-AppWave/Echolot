@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { StatusLine } from "@/components/status-line";
-import { money, usd } from "@/lib/metrics";
+import { modelOptions, money } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import { connection, DEFAULT_MODEL, latestCheck, listModels } from "@/platform/providers/openrouter";
 import { reasonText } from "@/platform/providers/reasons";
@@ -60,6 +60,5 @@ export async function ModelCheck({ admin }: { admin: boolean }) {
 async function Start({ proposed }: { proposed: string }) {
   const [t, format, models] = await Promise.all([getTranslations("tools.openrouter"), getFormatter(), listModels()]);
   if (!models) return <p className="text-sm text-text-secondary">{t("listUnreadable")}</p>;
-  const amount = (value: number) => format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  return <ModelCheckForm proposed={proposed} options={models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${amount(priceIn)} / ${format.number(priceOut, usd)}` }))} />;
+  return <ModelCheckForm proposed={proposed} options={modelOptions(format, models)} />;
 }

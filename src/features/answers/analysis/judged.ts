@@ -12,7 +12,7 @@ import { type Rival, type Us, usOf } from "./material";
 import { NOT_CONFIRMED } from "./checked";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
-import { type Chosen, isCutByUpdate, lastMeasuring, readFor, readingsOf } from "./versions";
+import { type Chosen, lastMeasuring, readFor, readingsOf, type Version } from "./versions";
 import { inForce, rereadsOf } from "./zero";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
@@ -67,7 +67,7 @@ async function titlesIn(runIds: string[], displayUrl: string) {
  * speaks from that reading, and with `isOriginal` from the one before.
  */
 export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false): Promise<Report | null> {
-  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId) : new Set<string>()]);
+  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId) : new Map<string, Version>()]);
   if (!us) return null;
   const stored = isOriginal ? rows.filter((one) => !rereads.has(one.runId)) : rows;
   if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, isReread: false, answers: [] };
@@ -82,10 +82,10 @@ export async function reportOf(siteId: string, runId: string, isAlone = false, i
   const given = new Map(answers.map((one) => [one.id, { text: one.text!, businesses: one.businesses, sources: sourcesBy.get(one.id) ?? [], basket: asked.get(one.questionId)!.basket, isUs: rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null }]));
   // Nobody looked for the firm in a slim reading. When a new name or a word of a person puts it there, the answer is not read, which is no miss.
   const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
-  const [isCut, open] = isAlone && stored.length ? await Promise.all([isCutByUpdate(runId), db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED)))]) : [false, []];
+  const open = isAlone && stored.length ? await db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED))) : [];
   const unfinished = new Set(stored.filter(({ id }) => open.some((one) => one.id === id)));
   const again = isAlone ? inForce(stored, answers.length, runId, rereads) : null;
-  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, isCut, again });
+  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, again });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);

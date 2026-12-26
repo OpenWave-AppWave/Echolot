@@ -21,7 +21,7 @@ async function following() {
   return firm;
 }
 
-describe("[G.2] [G.3] the days on which positions are read", () => {
+describe("[U.8] [G.2] [G.3] the days on which positions are read", () => {
   // December 1, 2026 is a Tuesday.
   const day = (n: number) => addDays("2026-12-01", n - 1);
   it("are all of them until something was read and for seven days from then, and Monday and Thursday after", () => {
@@ -38,7 +38,7 @@ describe("[G.2] [G.3] the days on which positions are read", () => {
   });
 });
 
-describe("[G.2] the next reading is planned", () => {
+describe("[U.8] [G.2] the next reading is planned", () => {
   const planned = async (siteId: string) => (await db.select().from(runPlan).where(eq(runPlan.siteId, siteId)))[0]?.startsAt;
   it("at six where the site is, at once when that has passed, and once a day", async () => {
     const firm = await following();

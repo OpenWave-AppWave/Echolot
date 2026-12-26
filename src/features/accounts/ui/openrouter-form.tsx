@@ -38,12 +38,13 @@ function KeyForm({ options, from, reading, writing, proposed, ...form }: Props &
   const t = useTranslations("tools.openrouter");
   const [key, setKey] = useState("");
   const [models, setModels] = useState<Models>({ reading: reading ?? proposed, writing: writing ?? SAME });
-  const save = (own: string) => saveOpenrouterAction(from ? { key, reading: models.reading, writing: models.writing === SAME ? null : models.writing } : { key, reading: null, writing: null }, own);
+  // A new key is saved alone: a model is checked with the key in use, so one that cannot be saved must not hold it up.
+  const withModels = from !== null && !key;
+  const save = (own: string) => saveOpenrouterAction(withModels ? { key, reading: models.reading, writing: models.writing === SAME ? null : models.writing } : { key, reading: null, writing: null }, own);
   return (
     <ToolForm tool="openrouter" secret={from === null || key !== ""} save={save} {...form}>
       {from !== "server" && <Field id="openrouter-key" type="password" label={t("key")} help={t(from ? "keyKept" : "keyHelp")} required={from === null} maxLength={254} autoComplete="new-password" value={key} onChange={(event) => setKey(event.target.value)} />}
-      {/* A model is chosen after it was checked, and checking takes a key. */}
-      {from ? (
+      {withModels ? (
         <Suspense
           fallback={(["reading", "writing"] as const).map((name) => (
             <div key={name} className="grid gap-1.5">
@@ -58,7 +59,7 @@ function KeyForm({ options, from, reading, writing, proposed, ...form }: Props &
           <ModelFields options={options} known={[reading, writing]} models={models} onChange={setModels} />
         </Suspense>
       ) : (
-        !reading && <p className="text-sm text-text-secondary @lg/main:col-span-2">{t("keyFirst")}</p>
+        <p className="text-sm text-text-secondary @lg/main:col-span-2">{t(reading ? "keyAlone" : "keyFirst")}</p>
       )}
     </ToolForm>
   );

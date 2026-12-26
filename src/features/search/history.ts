@@ -143,12 +143,8 @@ export function courseOf(rows: Read[][], from: string, to: string, isHit = HIT.g
   return course;
 }
 
-/** From Thursday to Monday so many days have no planned reading. */
-const REST_DAYS = 3;
-/** The course without the days on which no reading was due. `stored`: every day with a reading or a failed one. A longer pause stays. */
-export function withoutRest(course: CourseDay[], stored: ReadonlySet<string>): CourseDay[] {
-  return course.filter(({ day }) => stored.has(day) || !Array.from({ length: REST_DAYS }, (_, i) => addDays(day, -1 - i)).some((one) => stored.has(one)));
-}
+/** The course without the days on which nothing was to be read. `stored`: every day with a reading or a failed one. */
+export const withoutRest = (course: CourseDay[], stored: ReadonlySet<string>, isDue: (day: string) => boolean) => course.filter(({ day }) => stored.has(day) || isDue(day));
 
 export type Rivals = { pages: [string, string]; how: "returned" | "together"; days: number };
 const DAYS_TOGETHER = 2;

@@ -22,6 +22,12 @@ export function readingDay(from: string, first: string | null, changes: string[]
   return day;
 }
 
+/** The day of the first reading of a site, in Google or in Maps. */
+export async function firstDayOf(siteId: string) {
+  const [{ first }] = await db.select({ first: min(positionReading.day) }).from(positionReading).where(and(eq(positionReading.siteId, siteId), isNull(positionReading.problem)));
+  return first;
+}
+
 /**
  * The hourly look: every site with phrases to follow has its next reading planned, at most one a day, from six in the morning
  * where the site is. Of two times the earlier stays, so a change on the website brings a planned reading forward.
@@ -32,9 +38,9 @@ export async function planPositions(now = new Date()) {
   const sites = await db.select({ id: site.id, zone: site.timeZone }).from(site).where(inArray(site.id, active));
   for (const { id, zone } of sites) {
     const today = dayIn(now, zone);
-    const [[{ runs }], [{ first }], changes] = await Promise.all([
+    const [[{ runs }], first, changes] = await Promise.all([
       db.select({ runs: count() }).from(run).where(and(eq(run.siteId, id), eq(run.kind, "positions"), gte(run.createdAt, localInstant(today, "00:00", zone)))),
-      db.select({ first: min(positionReading.day) }).from(positionReading).where(and(eq(positionReading.siteId, id), isNull(positionReading.problem))),
+      firstDayOf(id),
       // One day more than counts, and one for the hours of the zone.
       db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)))),
     ]);

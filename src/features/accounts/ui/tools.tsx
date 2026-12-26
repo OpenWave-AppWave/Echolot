@@ -8,7 +8,7 @@ import { Panel } from "@/components/panel";
 import { StatusLine } from "@/components/status-line";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money, usd } from "@/lib/metrics";
+import { modelOptions, money, usd } from "@/lib/metrics";
 import { withoutQueryValues } from "@/platform/db/client";
 import * as dataforseo from "@/platform/providers/dataforseo";
 import type { Trouble } from "@/platform/providers/errors";
@@ -256,10 +256,9 @@ async function DataforseoState({ state, check, admin }: { state: dataforseo.Conn
 
 async function Openrouter({ admin }: { admin: boolean }) {
   const [state, format] = await Promise.all([withoutQueryValues(openrouter.connection()), getFormatter()]);
-  const amount = (value: number) => format.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
   // Not awaited: the form is there before the list is.
   const list = admin ? openrouter.listModels() : null;
-  const options = list?.then((models) => models && models.map(({ id, name, priceIn, priceOut }) => ({ value: id, label: name, hint: `${amount(priceIn)} / ${format.number(priceOut, usd)}` })));
+  const options = list?.then((models) => models && modelOptions(format, models));
   return (
     <ToolPanel tool="openrouter">
       <Suspense fallback={<OpenrouterState state={state} check="asking" models={null} admin={false} />}>

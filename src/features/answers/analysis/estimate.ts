@@ -35,12 +35,12 @@ export async function estimateOf({ siteId, kind, zero, again, isDraft }: Of): Pr
   if (kind === "cycle") return estimateReading({ ...about, answers: 0, named: 0, isKnown: true, rest: { sort_questions: 1 } });
   if (kind === "analysis") {
     const [before] = again ? await db.select({ parameters: run.parameters }).from(run).where(eq(run.id, again)) : [];
-    if (zero || before?.parameters.zero === true) {
+    if (zero || before?.parameters.zero) {
       const { unread } = await zeroStanding(siteId);
       return estimateReading({ ...about, answers: unread.length, named: unread.filter(({ isNamed }) => isNamed).length, isKnown: true, rest: {} });
     }
     // What was read without the register is not read again. The rest may be: the register can change while the website is read.
-    const done = new Set((await db.select({ id: answerReading.answerId }).from(answerReading).where(and(eq(answerReading.siteId, siteId), eq(answerReading.slim, true), isNull(answerReading.problem), eq(answerReading.promptVersion, PROMPT_VERSION), eq(answerReading.model, reading?.id ?? "")))).map(({ id }) => id));
+    const done = new Set((await db.select({ id: answerReading.answerId }).from(answerReading).where(and(eq(answerReading.siteId, siteId), eq(answerReading.slim, true), isNull(answerReading.problem), eq(answerReading.promptVersion, PROMPT_VERSION), eq(answerReading.model, reading?.id ?? ""), eq(answerReading.canonical, reading?.canonical ?? "")))).map(({ id }) => id));
     const open = known.filter(({ id, isNamed }) => isNamed || !done.has(id));
     return known.length ? estimateReading({ ...about, answers: open.length, named: open.filter(({ isNamed }) => isNamed).length, isKnown: true, rest: { classify_source: DOMAINS } }) : null;
   }

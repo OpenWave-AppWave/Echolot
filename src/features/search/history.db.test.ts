@@ -93,13 +93,22 @@ describe("[G.3] what the screens say of the stored days", () => {
     expect(at.get("dodana")).toMatchObject({ value: "1-3", baseline: { kind: "first" }, verdict: { state: "same" }, isFixed: false });
   });
 
-  it("days between two planned readings are no gap in the chart; a reading that failed and a long pause are", async () => {
-    const id = await newFirm();
-    const [thursdays, mondays] = [same("gap", 3), same("gap", 2)];
-    // Readings 36, 32, 29, 25, 22, 18 and 15 days ago, one that failed 11 days ago, then nothing until the one two days ago.
-    await follows(id, "przegląd", [5, ...thursdays, 5, ...mondays, 5, ...thursdays, 5, ...mondays, 5, ...thursdays, 5, ...mondays, 5], {}, 15);
-    await db.insert(positionReading).values((await db.select().from(followedPhrase)).flatMap(({ id: followedId }) => [{ followedId, siteId: id, surface: "google" as const, day: ago(11), problem: "partial" }, { followedId, siteId: id, surface: "google" as const, day: ago(2), rank: 5, url: "https://kowalski.example/", depth: 20 }]));
-    expect((await positionsOf(id))!.course.map(({ day, isRead }) => [day, isRead])).toEqual([[ago(15), true], [ago(11), false], ...[7, 6, 5, 4, 3].map((days) => [ago(days), false]), [ago(2), true]]);
+  it("[U.8] days on which nothing was due are left out of the chart; a due one without a row stays as a gap, also in the seven days after a change", async () => {
+    // A Monday, so that Monday and Thursday are 0, 4, 7, 11, 14 and 18 days ago.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T12:00:00Z") });
+    try {
+      const id = await newFirm();
+      const { id: followedId } = await follows(id, "przegląd");
+      const about = { followedId, siteId: id, surface: "google" as const };
+      const read = [39, 35, 32, 28, 25, 21, 18, 9, 8, 4, 3, 0].map((days) => ({ ...about, day: ago(days), rank: 5, url: "https://kowalski.example/", depth: 20 }));
+      await db.insert(positionReading).values([...read, { ...about, day: ago(14), problem: "partial" }]);
+      await db.insert(siteChange).values({ siteId: id, at: noon(10), field: "title", before: "a", after: "b", planned: false });
+      const course = (await positionsOf(id))!.course.map(({ day, isRead }) => [day, isRead]);
+      const [readOn, gaps] = [[18, 9, 8, 4, 3, 0], [14, 11, 7, 6, 5]];
+      expect(course).toEqual([...readOn, ...gaps].sort((a, b) => b - a).map((days) => [ago(days), readOn.includes(days)]));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("before point zero there is a count and nothing to compare it with", async () => {

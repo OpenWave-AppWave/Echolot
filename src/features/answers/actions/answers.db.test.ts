@@ -58,6 +58,6 @@ it("[L.2] while point zero waits for the current model a member can read only po
   await db.insert(answer).values({ siteId, runId: zero.id, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Odpowiedź.", language: "pl", answeredAt: new Date() });
   expect(await readAnswersAction(siteId)).toEqual({ ok: false, error: "zero_reading_due" });
   expect(await readZeroAction(siteId)).toEqual({ ok: true });
-  expect(await db.select({ parameters: run.parameters }).from(run).where(eq(run.kind, "analysis"))).toEqual([{ parameters: { zero: true } }]);
+  expect(await db.select({ parameters: run.parameters }).from(run).where(eq(run.kind, "analysis"))).toEqual([{ parameters: { zero: { model: "example/reader", canonical: "example/reader", promptVersion: 2 } } }]);
   expect(await readZeroAction(siteId)).toEqual({ ok: false, error: "run_under_way" });
 });

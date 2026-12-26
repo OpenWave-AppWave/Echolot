@@ -1,4 +1,4 @@
-export { type Analysis, analysisOf } from "./analysis/page";
+export { type Analysis, analysisOf, zeroVersions } from "./analysis/page";
 export { estimateOf } from "./analysis/estimate";
 export { saidIn } from "./analysis/checked";
 export { figure, isRepeated, vacancies } from "./analysis/figures";

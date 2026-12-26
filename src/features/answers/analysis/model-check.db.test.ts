@@ -65,6 +65,13 @@ it("[L.3] a trouble that is not the model's ends the check without a verdict and
   expect(fake.asked).toEqual([]);
 });
 
+it("[L.3] a trouble of the provider in the second questions alone ends the check too, and is no disagreement of the model", async () => {
+  for (const [reply, code] of [[{ status: 502, headers: SOON }, "provider_error"], [{ status: 429, headers: { "x-should-retry": "false" } }, "rate_refused"]] as const) {
+    fake.control({ reset: true, only: { job: "confirm_statement", reply } });
+    expect(await checkIt()).toMatchObject({ state: "failed", code, enough: null, result: null });
+  }
+});
+
 it("[L.3] an answer the model cannot give in the demanded shape counts against it", async () => {
   fake.control({ always: { content: "no json" } });
   const check = await checkIt();

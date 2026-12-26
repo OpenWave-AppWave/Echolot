@@ -1501,7 +1501,8 @@
         "no_private_provider": "Wybierz inny model albo wznów później.",
         "model_changed": "Sprawdź model jeszcze raz i zapisz go albo wybierz inny."
       },
-      "keyFirst": "Najpierw zapisz klucz. Potem sprawdzisz i wybierzesz model."
+      "keyFirst": "Najpierw zapisz klucz. Potem sprawdzisz i wybierzesz model.",
+      "keyAlone": "Zapisujemy sam klucz. Modele zostają bez zmian."
     },
     "readingLimit": {
       "title": "Najwyższy koszt modelu językowego w jednym przebiegu",
@@ -2215,7 +2216,8 @@
     "zero": {
       "read": "Przeczytaj punkt zero jeszcze raz",
       "body": "Obecny model przeczyta zapisane odpowiedzi punktu zero i porówna je z faktami z tamtego dnia. Poprzedni odczyt zostaje.",
-      "waits": "Porównania czekają: obecny model i instrukcja przeczytały {done} z {total} odpowiedzi punktu zero.",
+      "waits": "Porównania czekają: punkt zero opiera się na innym modelu lub innej instrukcji. Obecne przeczytały {done} z {total} odpowiedzi punktu zero.",
+      "missing": "{count} z {total} odpowiedzi punktu zero nie ma odczytu obecnego modelu: nie udało się ich odczytać albo dotyczą firmy dopiero od późniejszej zmiany.",
       "versions": "Dwa odczyty tych samych odpowiedzi",
       "versionsHelp": "Różnica może wynikać z modelu, nie z firmy, dlatego jej nie liczymy.",
       "figure": "Wskaźnik",
@@ -5177,7 +5179,7 @@
     "collectingReference": "Zbieramy odczyty do porównania.",
     "maps": {
       "title": "Mapy Google",
-      "about": "Sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
+      "about": "Sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty, w te same dni co wyniki. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
       "depends": "To widok ze środka miasta. Klient w innej dzielnicy może zobaczyć inną kolejność.",
       "place": "Miejsce w Mapach",
       "noListing": "Nie sprawdzamy Map: w bazie DataForSEO nie ma wizytówki z adresem tej strony, a w faktach o firmie brakuje telefonu lub adresu. Najszybciej pomoże uzupełnienie telefonu i adresu w faktach. Możesz też dodać adres strony do wizytówki w Profilu Firmy w Google; bazy szukamy raz w tygodniu.",

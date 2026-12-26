@@ -7,6 +7,7 @@ import { isHeld } from "@/platform/db/google-schema";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
 import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
 import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
+import { firstDayOf, readingDay } from "./plan";
 
 export type Surface = (typeof SURFACES)[number];
 
@@ -18,7 +19,7 @@ export type RivalDetails = Rivals & { followedId: string; phrase: string; topicI
 async function historyOf(siteId: string, surface: Surface) {
   const [found] = await db.select({ zone: site.timeZone, businessType: site.businessType, locationCode: site.locationCode }).from(site).where(eq(site.id, siteId));
   if (!found || (surface === "maps" && !servesPlace(found))) return null;
-  const [rows, readings, [zero], changes] = await Promise.all([
+  const [rows, readings, [zero], changes, firstDay] = await Promise.all([
     db
       .select({ id: followedPhrase.id, phraseId: followedPhrase.phraseId, text: phrase.text, origin: phrase.origin, service: phrase.service, purpose: followedPhrase.purpose, city: followedPhrase.city, core: followedPhrase.core, addedAt: followedPhrase.addedAt, endedAt: followedPhrase.endedAt, topicId: topic.id, topic: topic.question })
       .from(followedPhrase).innerJoin(phrase, eq(phrase.id, followedPhrase.phraseId)).leftJoin(topic, and(eq(topic.id, phrase.topicId), or(isNull(topic.scope), inArray(topic.scope, [...WORKING_SCOPES]))))
@@ -27,6 +28,7 @@ async function historyOf(siteId: string, surface: Surface) {
     db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, surface))).orderBy(asc(positionReading.day)),
     db.select({ at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
     db.select({ at: siteChange.at }).from(siteChange).where(eq(siteChange.siteId, siteId)),
+    firstDayOf(siteId),
   ]);
   const of = Map.groupBy(readings, ({ followedId }) => followedId);
   const changeDays = changes.map(({ at }) => dayIn(at, found.zone)).sort();
@@ -41,7 +43,7 @@ async function historyOf(siteId: string, surface: Surface) {
     const before = one.core && zeroDay ? beforeZero(all.filter(({ problem }) => !problem), zeroDay) : null;
     return { ...one, isMoved, days, read, before, first: firstReadings(read, changeDays) };
   });
-  return { zone: found.zone, zero: zero ? { at: zero.at, day: zeroDay! } : null, changeDays, phrases };
+  return { zone: found.zone, zero: zero ? { at: zero.at, day: zeroDay! } : null, changeDays, firstDay, phrases };
 }
 
 /**
@@ -51,7 +53,7 @@ async function historyOf(siteId: string, surface: Surface) {
 export async function positionsOf(siteId: string, surface: Surface = "google") {
   const [history, found, [{ pausedAt } = { pausedAt: null }]] = await Promise.all([historyOf(siteId, surface), db.select({ details: finding.details }).from(finding).where(and(eq(finding.siteId, siteId), eq(finding.code, RIVAL_CODE))), db.select({ pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId))]);
   if (!history) return null;
-  const { zero, changeDays, zone } = history;
+  const { zero, changeDays, firstDay, zone } = history;
   const today = dayIn(new Date(), zone);
   const rivals = new Map(found.map(({ details }) => [(details as RivalDetails).followedId, details as RivalDetails]));
   const phrases = history.phrases.filter(({ endedAt }) => !endedAt).map((one) => {
@@ -91,7 +93,7 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
       later: phrases.filter(({ core }) => !core).length,
     },
     /** The headline of each day that had a reading or lacks one that was due, of the last days a chart can hold. */
-    course: withoutRest(courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today, HIT[surface]), new Set(phrases.flatMap(({ days }) => days.map(({ day }) => day)))),
+    course: withoutRest(courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today, HIT[surface]), new Set(phrases.flatMap(({ days }) => days.map(({ day }) => day))), (day) => readingDay(day, firstDay, changeDays) === day),
   };
 }
 const CHART_DAYS = 60;

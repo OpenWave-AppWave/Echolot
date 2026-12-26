@@ -9,7 +9,7 @@ import type { CheckedReading } from "./checked";
 import { ABOUT, FIRM, LABELLED, type Labelled, LISTING, REGISTER } from "./labelled";
 import { type Firm, mayBeOurs } from "./outcome";
 import { PROMPT_VERSION } from "./prompt";
-import { readAnswer } from "./read-answer";
+import { NOT_THE_MODEL, readAnswer } from "./read-answer";
 
 /** Our starting guess: below it a model does not read answers that are counted. */
 export const ENOUGH = 0.9;
@@ -18,8 +18,6 @@ export const JOBS = ["recommended", "facts", "firm", "refusal"] as const;
 type Job = (typeof JOBS)[number];
 /** What a figure of the app rests on most. */
 export const DECISIVE: readonly string[] = ["recommended", "facts"] satisfies Job[];
-/** Troubles of the provider, repeated enough: no word about how the model reads. */
-const NOT_THE_MODEL = ["not_sent", "too_many", "provider_error", "rate_refused"];
 
 /** Of one answer: how many things a person and the model agree on, of those that either of them saw. */
 export function agreement(label: Labelled, read: CheckedReading | null): Record<Job, { agreed: number; of: number }> {

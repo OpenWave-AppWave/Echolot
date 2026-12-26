@@ -1,6 +1,7 @@
-import { and, asc, eq } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
-import { estimateOf, reportOf, zeroStanding } from "@/features/answers/server";
+import { estimateOf, reportOf, zeroStanding, zeroVersions } from "@/features/answers/server";
 import { knownIn } from "@/features/sites/server";
 import { db } from "@/platform/db/client";
 import { answerReading, answerStatement, appSetting, fact, modelCall, pageReading, providerCall, providerError, run, runScore, runStep, site, siteProposal, sourceDomain } from "@/platform/db/schema";
@@ -40,7 +41,8 @@ async function analysed(siteId: string, values: Partial<typeof run.$inferInsert>
   await look(id);
   return id;
 }
-const again = (siteId: string, values: Partial<typeof run.$inferInsert> = {}) => analysed(siteId, { parameters: { zero: true }, ...values });
+/** As the button does: with the model of now. */
+const again = async (siteId: string, values: Partial<typeof run.$inferInsert> = {}) => analysed(siteId, { parameters: { zero: (await zeroStanding(siteId)).now }, ...values });
 /** A point zero that read its own answers with the first model, and its score. */
 async function pointZero(texts = [RIGHT, OTHER, "Polecam Ekspres Plus."]) {
   const platforms = ["chatgpt", "gemini", "claude"] as const;
@@ -142,7 +144,7 @@ it("[L.2] a name added after the new reading pays only for the answers it makes 
   await again(siteId);
   expect(await stateOf(siteId)).toEqual(["ready", 3, 3]);
   await db.update(site).set({ brandVariants: ["Ekspresownia Jana"] }).where(eq(site.id, siteId));
-  expect(await stateOf(siteId)).toEqual(["due", 2, 3]);
+  expect(await stateOf(siteId)).toEqual(["partial", 2, 3]);
   expect((await zeroNow(siteId, runId)).chosen).toMatchObject({ version: { model: SMALL.id }, valid: 3, read: 2 });
   const second = await again(siteId);
   expect((await db.select().from(answerReading).where(eq(answerReading.runId, second))).map(({ answerId, slim }) => [answerId, slim])).toEqual([[third, false]]);
@@ -164,4 +166,85 @@ it("[L.2] the listing counts only while it is the one of that day", async () => 
   await db.update(siteProposal).set({ runId: other, value: { found: [{ title: "Serwis Kowalski", city: null, category: null, phone: null, rating: 4.9, votes: 12, cid: null, placeId: null }] } }).where(and(eq(siteProposal.siteId, siteId), eq(siteProposal.field, "listing")));
   expect((await knownIn({ siteId, runId, at })).listing).toBeNull();
   expect((await knownIn({ siteId, runId: other, at })).listing).toEqual({ rating: 4.9, votes: 12 });
+});
+
+/** What `ready` promises: point zero speaks from the current model. */
+const speaksFrom = async (siteId: string, runId: string) => [(await zeroStanding(siteId)).state, (await zeroNow(siteId, runId)).chosen?.version.canonical];
+
+it("[L.2] after a return to the first model point zero waits until a person asks for it, and then goes back without a paid question", async () => {
+  const { siteId, runId } = await pointZero();
+  await readWith(SMALL);
+  await again(siteId);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", SMALL.canonical]);
+  await readWith(MODEL);
+  expect(await stateOf(siteId)).toEqual(["due", 3, 3]);
+  expect(await speaksFrom(siteId, runId)).toEqual(["due", SMALL.canonical]);
+  expect((await stepsOf(await analysed(siteId))).read_answers).toBe("failed zero_reading_due");
+  expect(await estimateOf({ siteId, kind: "analysis", zero: true })).toMatchObject({ answers: 0, usd: 0 });
+  const before = await paid();
+  await again(siteId);
+  expect(await paid()).toEqual(before);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", MODEL.canonical]);
+  // What it speaks from is its own first reading, which nobody made later.
+  expect(await zeroNow(siteId, runId)).toMatchObject({ isReread: true, isOwn: true });
+  expect(await zeroVersions(siteId, runId)).toBeNull();
+  expect((await scores(runId)).map(({ inputs }) => (inputs.readWith as { model: string } | undefined)?.model)).toEqual([undefined, SMALL.id, MODEL.id]);
+});
+
+it("[L.2] another dated name under the same id is another model: point zero waits, and its readings are not taken for the new one's", async () => {
+  const { siteId, runId } = await pointZero();
+  const renamed = { ...MODEL, canonical: "anthropic/claude-sonnet-5.6-20270101" };
+  await readWith(renamed);
+  model.control({ canonical: renamed.canonical });
+  expect(await stateOf(siteId)).toEqual(["due", 0, 3]);
+  await again(siteId);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", renamed.canonical]);
+  expect((await zeroNow(siteId, runId)).chosen).toMatchObject({ read: 3, failed: 0 });
+  expect((await zeroVersions(siteId, runId))!.versions.map(({ chosen }) => chosen.version.canonical)).toEqual([MODEL.canonical, renamed.canonical]);
+});
+
+it("[L.2] a run that reads point zero again ends when another model was saved since it was asked for", async () => {
+  const { siteId } = await pointZero();
+  await readWith(SMALL);
+  const { now } = await zeroStanding(siteId);
+  await readWith(MODEL);
+  const before = await db.$count(modelCall);
+  const late = await analysed(siteId, { parameters: { zero: now } });
+  expect((await stepsOf(late)).read_answers).toBe("failed reading_model_changed");
+  expect(await db.$count(modelCall)).toBe(before);
+});
+
+it("[L.2] the same model that failed on more than a tenth of point zero blocks no other reading, and what is missing may be read", async () => {
+  model.control({ replies: [{ content: "nonsense" }, { content: "nonsense" }, { content: "nonsense" }, { content: "nonsense" }] });
+  const { siteId, runId } = await pointZero();
+  const [state, done, total] = await stateOf(siteId);
+  expect([state, total]).toEqual(["partial", 3]);
+  expect(done).toBeLessThan(3);
+  // Today's website may be read with the same model, as before.
+  expect((await stepsOf(await analysed(siteId))).read_answers).toBe("done 3/3");
+  await again(siteId);
+  expect(await stateOf(siteId)).toEqual(["ready", 3, 3]);
+  expect(await speaksFrom(siteId, runId)).toEqual(["ready", MODEL.canonical]);
+});
+
+it("[L.2] a reading stored before the dated name was kept gets it from the provider's answer, from its run, or from the saved model", async () => {
+  const { runId } = await pointZero();
+  const dated = () => db.select({ canonical: answerReading.canonical }).from(answerReading).where(eq(answerReading.runId, runId));
+  const fill = (await readFile("drizzle/0040_reading_canonical.sql", "utf8")).split("--> statement-breakpoint")[1];
+  const filled = async () => {
+    await db.update(answerReading).set({ canonical: null });
+    await db.execute(sql.raw(fill));
+    return new Set((await dated()).map(({ canonical }) => canonical));
+  };
+  // The saved one is newer than what answered then.
+  await readWith({ ...MODEL, canonical: "anthropic/claude-sonnet-5.6-20270101" });
+  expect(await filled()).toEqual(new Set([MODEL.canonical]));
+  const [one] = await db.select().from(answerReading).where(eq(answerReading.runId, runId));
+  await db.update(answerReading).set({ modelCallId: null }).where(eq(answerReading.id, one.id));
+  expect(await filled()).toEqual(new Set([MODEL.canonical]));
+  await db.update(answerReading).set({ modelCallId: null });
+  await readWith(MODEL);
+  expect(await filled()).toEqual(new Set([MODEL.canonical]));
+  await readWith(SMALL);
+  expect(await filled()).toEqual(new Set([null]));
 });

@@ -132,9 +132,14 @@ test("[L.2] after a change of the model point zero is read again on request, and
   await page.goto(`/sites/${siteId}/ai`);
   await expect(page.getByTestId("figures")).toBeVisible();
   await expect(page.getByTestId("zero-waits")).toBeHidden();
+  // The same model could not read half of them: that blocks nothing, and what is missing can be read.
+  sql(`update answer_reading set problem = 'content_blocked', treatment = null where id in (select id from answer_reading where site_id = '${siteId}' order by id limit (select count(*) / 2 from answer_reading where site_id = '${siteId}'))`);
+  await page.reload();
+  await expect(page.getByTestId("zero-waits")).toContainText(/\d+ of \d+ answers of point zero have no reading by the current model/);
+  for (const name of ["Read again", "Read point zero again"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   chooseModel("example/reader-small", "example/reader-small");
   await page.reload();
-  await expect(page.getByTestId("zero-waits")).toContainText(/have read 0 of \d+ answers of point zero/);
+  await expect(page.getByTestId("zero-waits")).toContainText(/The current ones have read 0 of \d+ answers of point zero/);
   await expect(page.getByRole("button", { name: "Read again", exact: true })).toBeHidden();
   expect(await wcagViolations(page)).toEqual([]);
   await page.getByRole("button", { name: "Read point zero again" }).press("Enter");

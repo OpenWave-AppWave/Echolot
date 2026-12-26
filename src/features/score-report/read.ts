@@ -47,7 +47,7 @@ export const confirmedPanels = (siteId: string) => db.select({ setting: panelCon
 export async function scoredRun(siteId: string, runId?: string) {
   const [last] = await db.select({ row: runScore, at: run.createdAt, kind: run.kind }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(and(eq(runScore.siteId, siteId), runId ? eq(runScore.runId, runId) : undefined)).orderBy(desc(run.createdAt), desc(runScore.version)).limit(1);
   if (!last) return null;
-  const { businessType = null, citedOn = 0, notChecked = [], bing = false, readWith = null } = last.row.inputs as { businessType?: BusinessType | null; citedOn?: number; notChecked?: string[]; bing?: boolean; readWith?: { model: string; promptVersion: number } | null };
+  const { businessType = null, citedOn = 0, notChecked = [], bing = false, readWith = null } = last.row.inputs as { businessType?: BusinessType | null; citedOn?: number; notChecked?: string[]; bing?: boolean; readWith?: { model: string; canonical: string | null; promptVersion: number } | null };
   return { runId: last.row.runId, kind: last.kind, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[], businessType, citedOn, notChecked, bing, readWith, recounted: await recountedAt(last.row.runId) };
 }
 

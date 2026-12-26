@@ -35,15 +35,16 @@ const correct = <T,>(siteId: string, memberId: string, shape: z.ZodType<T>, sent
     return result;
   });
 
-/** A paid run, so a person starts it only so often. While point zero waits for the current model, only point zero may be read. */
+/** A paid run, so a person starts it only so often. While point zero speaks from another model, only point zero may be read. */
 const startReading = (siteId: string, memberId: string, zero: boolean) =>
   forSite(siteId, async (site) => {
     if (!allow(`site-read:${memberId}`, PAID_RUNS, HOUR)) return { ok: false, error: "too_many_attempts" };
-    const isDue = (await zeroStanding(site)).state === "due";
-    if (isDue !== zero) return { ok: false, error: isDue ? "zero_reading_due" : "run_changed" };
+    const { state, now } = await zeroStanding(site);
+    if (!zero && state === "due") return { ok: false, error: "zero_reading_due" };
+    if (zero && state !== "due" && state !== "partial") return { ok: false, error: "run_changed" };
     const boss = await queue().catch(() => null);
     if (!boss) return { ok: false, error: "queue_unavailable" };
-    const result = await startRun(boss, { siteId: site, kind: "analysis", ...(zero && { parameters: { zero } }) });
+    const result = await startRun(boss, { siteId: site, kind: "analysis", ...(zero && { parameters: { zero: now } }) });
     return result.ok ? { ok: true } : result;
   });
 

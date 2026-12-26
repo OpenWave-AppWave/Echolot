@@ -1501,7 +1501,8 @@
         "no_private_provider": "Choose another model or resume later.",
         "model_changed": "Check the model again and save it, or choose another."
       },
-      "keyFirst": "Save the key first. Then check and choose a model."
+      "keyFirst": "Save the key first. Then check and choose a model.",
+      "keyAlone": "The key is saved alone. The models stay as they are."
     },
     "readingLimit": {
       "title": "Highest cost of the language model in one run",
@@ -2215,7 +2216,8 @@
     "zero": {
       "read": "Read point zero again",
       "body": "The current model reads the stored answers of point zero against the facts of that day. The earlier reading stays.",
-      "waits": "Comparisons wait: the current model and instructions have read {done} of {total} answers of point zero.",
+      "waits": "Comparisons wait: point zero rests on another model or other instructions. The current ones have read {done} of {total} answers of point zero.",
+      "missing": "{count} of {total} answers of point zero have no reading by the current model: it could not read them, or they became answers about the firm later.",
       "versions": "Two readings of the same answers",
       "versionsHelp": "A difference may come from the model, not the firm, so we do not count it.",
       "figure": "Figure",
@@ -5177,7 +5179,7 @@
     "collectingReference": "Still collecting readings to compare with.",
     "maps": {
       "title": "Google Maps",
-      "about": "We check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Maps show different firms depending on where the customer stands.",
+      "about": "We check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer, on the same days as the results. Maps show different firms depending on where the customer stands.",
       "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
       "place": "Place in Maps",
       "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts counts from the next reading. You can also add the website to the listing in Google Business Profile; we search the database once a week.",

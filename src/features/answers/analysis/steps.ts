@@ -16,7 +16,7 @@ import { PROMPT_VERSION } from "./prompt";
 import { registerOfZero } from "./judged";
 import { confirmOpen, readAnswer } from "./read-answer";
 import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
-import { APP_UPDATED, lastMeasuring, type Version } from "./versions";
+import { APP_UPDATED, lastMeasuring, rereadWith, type Version, versionOf } from "./versions";
 import { countsForZero, rereadsOf, zeroStanding } from "./zero";
 
 /** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
@@ -28,10 +28,10 @@ async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId
 }
 
 /** A run that reads point zero again, against the facts of its day. */
-const isZeroAgain = ({ parameters }: Pick<StepContext, "parameters">) => parameters.zero === true;
+const isZeroAgain = ({ parameters }: Pick<StepContext, "parameters">) => rereadWith(parameters) !== null;
 
 /**
- * A step of a run that reads answers. While point zero waits for the current model, an analysis is refused before it pays for
+ * A step of a run that reads answers. While point zero speaks from another model, an analysis is refused before it pays for
  * anything. `ofToday`: it reads what stands on the web now, which says nothing about the day of point zero.
  */
 const allowed = (step: StepDefinition, ofToday = false): StepDefinition => ({
@@ -47,13 +47,15 @@ const allowed = (step: StepDefinition, ofToday = false): StepDefinition => ({
   },
 });
 
-/** A run reads with one model from its first answer to its last. */
-async function versionOf(runId: string): Promise<Version> {
-  const [first] = await db.select({ model: answerReading.model, promptVersion: answerReading.promptVersion }).from(answerReading).where(eq(answerReading.runId, runId)).orderBy(asc(answerReading.readAt)).limit(1);
+/** A run reads with one model from its first answer to its last, and one that reads point zero again with the model it was started for. */
+async function versionIn({ runId, parameters }: Pick<StepContext, "runId" | "parameters">): Promise<Version> {
+  const asked = rereadWith(parameters);
+  if (asked) return asked;
+  const [first] = await db.select({ model: answerReading.model, canonical: answerReading.canonical, promptVersion: answerReading.promptVersion }).from(answerReading).where(eq(answerReading.runId, runId)).orderBy(asc(answerReading.readAt)).limit(1);
   if (first) return first;
   const { reading } = await current();
   // Without a model the question itself says what is missing.
-  return { model: reading?.id ?? "", promptVersion: PROMPT_VERSION };
+  return { model: reading?.id ?? "", canonical: reading?.canonical ?? null, promptVersion: PROMPT_VERSION };
 }
 
 type Material = { us: Us; known: Known; madeWith: string };
@@ -90,7 +92,7 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     const [[found], sources, version] = await Promise.all([
       db.select({ answer, question, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(eq(answer.id, unit)),
       db.select().from(answerSource).where(eq(answerSource.answerId, unit)),
-      versionOf(runId),
+      versionIn(context),
     ]);
     const material = await materialOf(context, knownIn);
     const { us, known } = material;
@@ -98,18 +100,18 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
     const slim = !mayBeOurs({ text, businesses: found.answer.businesses, sources, basket: found.question.basket, isUs: found.isUs }, us);
     // What the register says changes nothing in a reading that was never shown it.
     const madeWith = slim ? "slim" : material.madeWith;
-    const { model, promptVersion } = version;
+    const { promptVersion } = version;
     const rereads = isZeroAgain(context) ? await rereadsOf(siteId) : null;
-    const read = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
+    const read = await db.select({ reading: answerReading, open: answerStatement.position }).from(answerReading).leftJoin(answerStatement, and(eq(answerStatement.readingId, answerReading.id), eq(answerStatement.unchecked, NOT_CONFIRMED))).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId))).orderBy(desc(answerReading.readAt));
     // One with statements that were not compared with the whole register is finished when the answers are read again.
     // For point zero any reading that counts will do: names and the listing changed since, and it would all be paid for again.
-    const same = read.filter(({ reading: one }) => (rereads ? countsForZero(one, found.answer.runId, rereads) && (slim || !one.slim) : one.madeWith === madeWith));
+    const same = read.filter(({ reading: one }) => versionOf(one) === versionOf(version) && (rereads ? countsForZero(one, found.answer.runId, rereads) && (slim || !one.slim) : one.madeWith === madeWith));
     if (same.some(({ open }) => slim || open === null)) return;
     const unfinished = same[0]?.reading;
     const { reading } = await current();
     if (promptVersion !== PROMPT_VERSION) throw new StepError("final", APP_UPDATED);
-    if (reading && reading.id !== model) throw new StepError("final", "reading_model_changed");
-    const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith, slim };
+    if (reading && (reading.id !== version.model || reading.canonical !== version.canonical)) throw new StepError("final", "reading_model_changed");
+    const row = { siteId, answerId: unit, runId, ...version, madeWith, slim };
     const store = ({ statements, ...read }: CheckedReading, modelCallId: string) => async (tx: Tx) => {
       const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId }).returning({ id: answerReading.id });
       if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));
