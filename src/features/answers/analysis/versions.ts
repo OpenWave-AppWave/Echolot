@@ -39,6 +39,21 @@ export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: b
   return { rows: rows.filter((one) => one.runId === from), isOwn };
 }
 
+/**
+ * What a report of a run speaks from. The version is chosen from everything that is stored, so that a new name never brings
+ * an older model back; only then the `outdated` readings leave it. `isAlone`: what the run read itself, where the first
+ * later full reading of the same version stands in for an outdated one.
+ */
+export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated }: { valid: number; isAlone: boolean; outdated: Set<Row> }): { chosen: Chosen | null; isOwn: boolean } {
+  const own = ownReadings(stored, runId);
+  const rows = isAlone ? own.rows : stored;
+  const version = choose(rows, valid)?.version;
+  const isOfIt = (one: Row) => one.model === version?.model && one.promptVersion === version.promptVersion;
+  const full = isAlone ? stored.filter((one) => isOfIt(one) && !one.slim && !one.problem).toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime()) : [];
+  const left = rows.filter(isOfIt).flatMap((one) => (outdated.has(one) ? (full.find(({ answerId, readAt }) => answerId === one.answerId && readAt > one.readAt) ?? []) : [one]));
+  return { chosen: choose(left, valid), isOwn: own.isOwn };
+}
+
 /** The answers of a run that may be judged, with their readings in every version. */
 export async function readingsOf(runId: string) {
   const answers = await db.select().from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid"))).orderBy(asc(answer.answeredAt), asc(answer.id));

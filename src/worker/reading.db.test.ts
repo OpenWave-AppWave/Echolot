@@ -256,7 +256,15 @@ it("[U.7] an answer that does not name the firm is read without it and its regis
 it("[U.7] a slim reading of an answer that a new name or a word of a person makes ours is not read, and the next analysis reads it in full", async () => {
   const { siteId, memberId, runId: measured, ids: [renamed, ruled, other] } = await answered([{ text: "W Krakowie polecam Ekspresownię Jana." }, { platform: "gemini", text: "Polecam ten warsztat przy rynku." }, { platform: "claude", text: "Polecam Serwis Nowak." }]);
   await analysed(siteId);
-  const standings = async () => (await reportOf(siteId, measured))!.answers.map(({ outcome }) => outcome.standing);
+  const standings = async () => {
+    const [now, alone] = await Promise.all([false, true].map(async (isAlone) => {
+      const { answers } = (await reportOf(siteId, measured, isAlone))!;
+      return [renamed, ruled, other].map((id) => answers.find((one) => one.id === id)!.outcome.standing);
+    }));
+    // Alone, the first reading speaks, and takes in the full readings of a later run.
+    expect(alone).toEqual(now);
+    return now;
+  };
   expect(await standings()).toEqual(["absent", "absent", "absent"]);
   await db.update(site).set({ brandVariants: ["Ekspresownia Jana"] }).where(eq(site.id, siteId));
   await db.insert(answerRuling).values({ answerId: ruled, isUs: true, by: memberId });

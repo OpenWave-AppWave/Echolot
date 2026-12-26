@@ -28,7 +28,7 @@ export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
     const isMeasured = own?.kind === "trial" || own?.kind === "point_zero";
     const scored = isMeasured ? runId : await lastMeasured(siteId);
     if (scored) await bringUp(siteId, scored);
-    return (scored && (await scoring(siteId, scored, deps, !isMeasured))) || undefined;
+    return (scored && (await scoring(siteId, scored, deps, isMeasured ? undefined : runId))) || undefined;
   },
 });
 

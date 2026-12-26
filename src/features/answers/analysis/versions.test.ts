@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { isTodays } from "@/lib/text";
-import { choose } from "./versions";
+import { choose, readFor } from "./versions";
 
 type Row = Parameters<typeof choose>[0][number];
 const rows = (model: string, day: number, count: number, failed = 0) => Array.from({ length: count }, (_, i) => ({ id: `${model} ${i}`, answerId: `${i}`, model, promptVersion: 1, problem: i < failed ? "wrong_shape" : null, readAt: new Date(2026, 11, day) }) as Row);
@@ -23,4 +23,23 @@ it("[W5c] a cited title is today's when it is only cut or lacks the name of the 
   expect(isTodays("Naprawa ekspresów do ka...", "Naprawa ekspresów do kawy w Krakowie")).toBe(true);
   expect(isTodays("Cennik 2025", "Cennik 2026")).toBe(false);
   expect(isTodays("Cennik", "Cennik napraw")).toBe(false);
+});
+
+it("[U.7] a new name takes its answers out of the version of the report and never brings an older model back", () => {
+  const made = (promptVersion: number, day: number, runId: string) => rows("reader", day, 10).map((one) => ({ ...one, promptVersion, runId, slim: promptVersion === 2 }));
+  const [first, second] = [made(1, 1, "own"), made(2, 2, "later")];
+  const outdated = new Set(second.slice(0, 3));
+  const { chosen } = readFor([...first, ...second], "own", { valid: 10, isAlone: false, outdated });
+  expect(chosen).toMatchObject({ version: { promptVersion: 2 }, valid: 10, read: 7 });
+  expect(chosen!.readings.has("0")).toBe(false);
+});
+
+it("[U.7] a run alone takes the first later full reading of its own version for an outdated one, and no other", () => {
+  const [own, answered] = rows("reader", 1, 2).map((one) => ({ ...one, runId: "own", slim: true }));
+  const later = (id: string, day: number, more: Partial<Row> = {}) => ({ ...own, id, runId: id, slim: false, readAt: new Date(2026, 11, day), ...more }) as Row;
+  const read = (...more: Row[]) => readFor([own, answered, ...more], "own", { valid: 2, isAlone: true, outdated: new Set([own]) }).chosen!;
+  const others = [later("failed", 2, { problem: "wrong_shape" }), later("model", 2, { model: "other" }), later("prompt", 2, { promptVersion: 2 })];
+  expect(read(...others)).toMatchObject({ read: 1, valid: 2 });
+  const found = read(...others, later("second", 4), later("first", 3), later("answered", 3, { answerId: answered.answerId }));
+  expect([own, answered].map(({ answerId }) => found.readings.get(answerId)!.runId)).toEqual(["first", "own"]);
 });

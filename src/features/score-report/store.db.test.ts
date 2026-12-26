@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import type { Platform, SourceType, Treatment } from "@/platform/db/answer-kinds";
@@ -164,7 +165,7 @@ it("[W8c] a point zero whose answers nobody read is scored again once somebody r
 
 it("[W8c] a point zero nobody had read is counted once from the first reading, and keeps that score", async () => {
   const { siteId, runId } = await measured();
-  const count = async (deps: Deps) => db.transaction((await scoring(siteId, runId, deps, true))!);
+  const count = async (deps: Deps) => db.transaction((await scoring(siteId, runId, deps, randomUUID()))!);
   await rescore(siteId, register());
   const [first] = await scores(runId);
   await db.update(runScore).set({ inputs: { ...first.inputs, isRead: false } }).where(eq(runScore.runId, runId));
@@ -172,5 +173,25 @@ it("[W8c] a point zero nobody had read is counted once from the first reading, a
   expect((await scores(runId)).map(({ version, inputs }) => [version, inputs.isRead])).toEqual([[1, false], [2, true]]);
   await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, siteId));
   await count(register());
+  expect(await scores(runId)).toHaveLength(2);
+});
+
+it("[W8c] a point zero whose slim reading a new name made outdated is counted again once that answer is read in full, and then keeps that score", async () => {
+  const { siteId, runId, answers } = await measured();
+  await db.update(answerReading).set({ slim: true, madeWith: "slim", treatment: "not_named", recommended: [] }).where(eq(answerReading.answerId, answers[1]));
+  await rescore(siteId, register());
+  expect(await gateOf(runId)).toContain("facts");
+  const reread = async (minutes: number) => {
+    const at = new Date(Date.now() + minutes * 60_000);
+    const [{ id: later }] = await db.insert(run).values({ siteId, kind: "analysis", status: "done", createdAt: at }).returning({ id: run.id });
+    await db.insert(answerReading).values({ siteId, answerId: answers[1], runId: later, model: "example/reader", promptVersion: 1, madeWith: "two", treatment: "described", readAt: at });
+    const store = await scoreStep([], register()).run("score", { siteId, runId: later, runStepId: later, parameters: {}, signal: new AbortController().signal });
+    await db.transaction(async (tx) => void (await store!(tx)));
+  };
+  await reread(1);
+  expect(await scores(runId)).toHaveLength(2);
+  expect(await gateOf(runId)).not.toContain("facts");
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, siteId));
+  await reread(2);
   expect(await scores(runId)).toHaveLength(2);
 });

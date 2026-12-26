@@ -11,7 +11,7 @@ import { type Judged, provenIn } from "./figures";
 import { type Rival, type Us, usOf } from "./material";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
-import { choose, type Chosen, lastMeasuring, ownReadings, readingsOf } from "./versions";
+import { type Chosen, lastMeasuring, readFor, readingsOf } from "./versions";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -77,10 +77,8 @@ export async function reportOf(siteId: string, runId: string, isAlone = false): 
   const sourcesBy = Map.groupBy(sources, ({ answerId }) => answerId);
   const given = new Map(answers.map((one) => [one.id, { text: one.text!, businesses: one.businesses, sources: sourcesBy.get(one.id) ?? [], basket: asked.get(one.questionId)!.basket, isUs: rulings.find(({ answerId }) => answerId === one.id)?.isUs ?? null }]));
   // Nobody looked for the firm in a slim reading. When a new name or a word of a person puts it there, the answer is not read, which is no miss.
-  const rows = stored.filter(({ slim, problem, answerId }) => !slim || problem || !mayBeOurs(given.get(answerId)!, us));
-  const own = ownReadings(rows, runId);
-  const { isOwn: isOwnReading } = own;
-  const chosen = choose(isAlone ? own.rows : rows, answers.length);
+  const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
+  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);

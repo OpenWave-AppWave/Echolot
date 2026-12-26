@@ -30,9 +30,9 @@ export const cites = ({ text, sources }: Pick<Given, "text" | "sources">, isIt: 
 /** Whether a card is that of our firm: by its address first, and by its title. */
 const isOurCard = ({ title, url }: LocalBusiness, { names, own, notUs }: Firm) => (url && notUs.some((host) => isOwn(url, [{ host, basePath: "" }])) ? false : (url && isOwn(url, own)) || isNamed(detect(title, names, true)));
 
-/** Whether an answer may speak of our firm: only then does its reading need the firm and the register. A name nobody can place counts as ours here. */
+/** Whether an answer may speak of our firm: only then does its reading need the firm and the register. A person's word goes first; without one, a name nobody can place counts as ours here. */
 export const mayBeOurs = ({ text, businesses, sources, basket, isUs }: Omit<Given, "reading">, firm: Firm) =>
-  isUs === true || detect(text, firm.names, basket === "brand").some(({ why }) => why !== "not_us") || businesses.some((card) => isOurCard(card, firm)) || cites({ text, sources }, (url) => isOwn(url, firm.own));
+  isUs ?? (detect(text, firm.names, basket === "brand").some(({ why }) => why !== "not_us") || businesses.some((card) => isOurCard(card, firm)) || cites({ text, sources }, (url) => isOwn(url, firm.own)));
 
 export function outcomeOf({ text, businesses, sources, basket, reading, isUs }: Given, firm: Firm): Outcome {
   const { names, own } = firm;
