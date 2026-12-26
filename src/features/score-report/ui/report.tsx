@@ -134,7 +134,7 @@ function Score({ scored, day, recounted, language, t, format }: { scored: Scored
             steps={scored.stages.map((one) => {
               const step = stepOf(one, false, t, format);
               const evidence = evidenceOf(one, language, t, format);
-              return { ...step, href: undefined, reason: <>{step.reason}{evidence && <span className="block pt-1">{evidence}</span>}</> };
+              return { ...step, reason: <>{step.reason}{evidence && <span className="block pt-1">{evidence}</span>}</> };
             })}
             stopsAt={stopOf(scored.stages)}
           />

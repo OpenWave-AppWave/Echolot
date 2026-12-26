@@ -5,20 +5,23 @@ import { createMember, createSite, expect, measure, newUserPage, signIn, sql, te
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
 
-test("[S.7] the page of a site shows a run live: the sentence, the map, and in the strip what runs, what happened and what comes next", async ({ browser }) => {
+test("[S.7] the page of a site shows a run live: the sentence, the map, and in the strip under it what runs, what happened and what comes next", async ({ browser }) => {
   test.setTimeout(60_000);
   const [host, page] = [newHost("page"), await newUserPage(browser)];
   const id = createSite(host);
   sql(`insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days 1 hour')`);
   try {
-    await signIn(page, createMember("page"), { path: `/sites/${id}` });
+    // The strip stands under the map: always on the page of the data, and on the overview while a run works.
+    await signIn(page, createMember("page"), { path: `/sites/${id}/data` });
     const status = page.getByTestId("site-status");
     const strip = page.getByRole("list", { name: "In the background now" });
+    await expect(strip.getByRole("listitem")).toHaveCount(1);
+    await expect(strip).toContainText(/Then: next measurement.*in 3 days/);
+    await page.goto(`/sites/${id}`);
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
     await expect(page.getByRole("main").getByText(host, { exact: true }).first()).toBeVisible();
     await expect(status).toContainText("Next time:");
-    await expect(strip.getByRole("listitem")).toHaveCount(1);
-    await expect(strip).toContainText(/Then: next measurement.*in 3 days/);
+    await expect(strip).toHaveCount(0);
     // [S.6] The mark pulses because the worker reports, also when nothing is measured.
     await expect(status.locator(".animate-live")).toHaveCount(1);
 
@@ -34,6 +37,8 @@ test("[S.7] the page of a site shows a run live: the sentence, the map, and in t
     // At most two marks pulse on a screen.
     expect(await page.locator(".animate-live").count()).toBeLessThanOrEqual(2);
     await expect(status).toContainText("Next time:", { timeout: 20_000 });
+    await expect(strip).toHaveCount(0);
+    await page.goto(`/sites/${id}/data`);
     await expect(strip.getByRole("listitem").first()).toContainText("Finished: test run");
   } finally {
     remove(id);

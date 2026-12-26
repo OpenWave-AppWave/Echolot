@@ -2249,6 +2249,22 @@
       "models": "models: {count}"
     },
     "barsMore": "Cited websites that are not in the chart: {count, number}.",
+    "overview": {
+      "title": "Recommendations by question",
+      "weakest": "the weakest: {count, number}",
+      "all": "All questions: {count, number}",
+      "buying": "answers to buying questions",
+      "searched": "answers with a web search",
+      "unread": "answers not read yet",
+      "few": "too few answers",
+      "rank": "too few answers to give a place",
+      "none": "no data",
+      "recommend": "Answers that recommend the firm",
+      "partly": "{read, number} of {all, number} read",
+      "failed": "the answers could not be read",
+      "run": "Answers of the assistants: {run}.",
+      "missing": "Missing: {count, number}."
+    },
     "zero": {
       "read": "Read point zero again",
       "body": "The current model reads the stored answers of point zero against the facts of that day. The earlier reading stays.",
@@ -2304,7 +2320,7 @@
     "showAll": "Show the other checks: {count}",
     "showLess": "Show only what needs attention",
     "pagesTitle": "Pages",
-    "pagesHelp": "How many words a bot that runs no JavaScript sees, and how many a browser.",
+    "pagesHelp": "How many words a bot without JavaScript sees, and a browser.",
     "page": "Page",
     "wordsPlain": "Words without JavaScript",
     "wordsJs": "Words with JavaScript",
@@ -2969,13 +2985,13 @@
       "readFew": "{read} of {all} were read. A verdict needs {fewest}.",
       "unknownToLinks": "The DataForSEO database of links does not know this domain. That is not a zero."
     },
-    "outsideHelp": "The most important ones come first. Open a check to see what it rests on.",
+    "outsideHelp": "The most important come first. Open one to see what it rests on.",
     "of": "{count} of {all}",
     "atLeast": "at least {count, number}",
     "kilometres": "{size, number} km",
     "phrase": {
       "title": "Phrases that customers type",
-      "help": "Google on a phone, {place}, {when}. One reading: places change from day to day.",
+      "help": "Google on a phone, {place}, {when}. One reading, it may change tomorrow.",
       "none": "There are no phrases to check yet. They come from the approved set of questions.",
       "phrase": "Phrase",
       "place": "Place",
@@ -3018,7 +3034,7 @@
     },
     "listing": {
       "title": "Listing in Google",
-      "help": "From the DataForSEO database of listings, {when}. It may be behind Google.",
+      "help": "From the DataForSEO database, {when}. It may be behind Google.",
       "none": "The database has no listing of this firm."
     },
     "listingFields": {
@@ -3231,17 +3247,19 @@
       "phone": "{page}, phone",
       "wide": "{page}, computer"
     },
-    "notApplicable": "Does not apply"
+    "notApplicable": "Does not apply",
+    "explain": "Explanation",
+    "notCheckedShow": "Show the list: {count, number}"
   },
   "score": {
     "title": "The result",
     "name": "Score",
     "unit": "Of 100, measured {when}.",
     "recounted": "We changed how results are counted and on {when} counted what was already stored again. Nothing was measured anew.",
-    "withdrawn": "These tasks rested on a wrong reading:",
+    "withdrawn": "Withdrawn tasks: {count, number}",
     "comparedLater": "Comparing scores over time comes in a later version. The score compares the website only with itself.",
     "live": "It is counted when the measurement ends.",
-    "notCounted": "The measurement of {when} ended without a score. The next measurement gives a new one.",
+    "notCounted": "The measurement of {when} ended without a score.",
     "noPoints": "There is no score yet. Without points: {stages}. Measured {when}.",
     "under": "A measurement is under way. A stage gets its word when its checks are done.",
     "stages": "The five stages",
@@ -3299,9 +3317,38 @@
     "more": "Waiting in the queue: {count, number}.",
     "shut": "<link>{count, plural, one {# task} other {# tasks}} of stages 4 and 5</link> will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
-    "emptyHelp": "The last measurement left nothing open. The next one may bring new tasks.",
-    "emptyShut": "<link>The tasks left</link> belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
-    "readWith": "Counted after a new reading: {model}, instructions {version}."
+    "emptyHelp": "The next measurement may bring new tasks.",
+    "readWith": "Counted after a new reading: {model}, instructions {version}.",
+    "conclusion": {
+      "both": "{said} {held}",
+      "recommended": "Assistants recommend the firm in {hits, number} of {of, number} buying answers.",
+      "never": "Assistants recommend the firm in none of {of, number} buying answers.",
+      "partly": "{hits, number} of {of, number} buying answers read recommend the firm.",
+      "few": "Too few answers to say how often assistants recommend the firm.",
+      "unread": "It is not known yet whether assistants recommend the firm.",
+      "stops": "Most to improve: {name}.",
+      "weakest": "Nothing blocks it, weakest: {name}.",
+      "unseen": "Not everything was checked: {name}.",
+      "free": "Nothing blocks it.",
+      "unknown": "Not every stage of the website is scored.",
+      "running": "The measurement is under way, and its conclusion appears when it ends.",
+      "reading": "A model is reading the answers, and the conclusion appears when it ends.",
+      "stopped": "Reading the answers waits until an admin raises the cost limit.",
+      "waits": "The measurement stands still, because one of the tools waits for an admin.",
+      "name": {
+        "1": "the website in search engines",
+        "2": "the firm in Google",
+        "3": "bot access to the website",
+        "4": "clarity of the content",
+        "5": "reasons to cite the website"
+      }
+    },
+    "reasons": "Why these verdicts",
+    "incomplete": "This measurement is incomplete",
+    "heldCount": "On hold: {count, number}",
+    "whyTask": "Why it matters",
+    "watched": "See what is checked",
+    "noScore": "There is no score yet, measured {when}."
   },
   "tasks": {
     "back": "Back to the overview",
@@ -3309,10 +3356,10 @@
     "list": {
       "now": "Now",
       "label": "Other tasks",
-      "queue": "In the queue",
+      "queue": "Next in the queue",
       "held": "On hold",
       "closed": "Closed",
-      "heldWhy": "These tasks belong to stages 4 and 5. They wait until the website is in Google and lets the bots in.",
+      "heldWhy": "Stages 4 and 5 wait until the website is in Google and lets bots in.",
       "gone": "No longer seen",
       "before": "Tasks appear here once audit zero is scored.",
       "empty": {
@@ -3322,11 +3369,13 @@
       },
       "emptyHelp": {
         "queue": "A task comes here when there are more than three to do.",
-        "held": "Tasks of stages 4 and 5 wait here while the website is not in Google or keeps the bots out.",
-        "closed": "Tasks that are done, dismissed or no longer needed stay here with the date and the reason."
+        "held": "Stages 4 and 5 wait here while Google or bots cannot reach the site.",
+        "closed": "Done, dismissed and needless tasks stay with their date and reason."
       },
+      "recounted": "Counted again on {when}",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "nowWhy": "Why at most three"
     },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",
@@ -3383,6 +3432,38 @@
       "firm_confused": "Assistants take another firm for this one"
     },
     "hits": "In {hits} of {of} answers.",
+    "proof": {
+      "facts_old": "Outdated: {hits, number} of {of, number} answers about the firm",
+      "facts_invented": "Unconfirmed: {hits, number} of {of, number} answers about the firm",
+      "absent_listings": "Firm absent, listings cited: {hits, number} of {of, number} answers",
+      "absent_prices": "Firm absent, prices cited: {hits, number} of {of, number} answers",
+      "absent_rankings": "Firm absent, rankings cited: {hits, number} of {of, number} answers",
+      "only_home_cited": "Homepage: {hits, number} of {of, number} citations of this website",
+      "bots_absent": "{hits, number} of {of, number} answers without this website",
+      "firm_confused": "Firm confused: {hits, number} of {of, number} answers naming it",
+      "vacant": "{hits, number} of {of, number} answers recommending nobody",
+      "demand": "{count, plural, one {# search} other {# searches}} a month",
+      "versions": "{count, plural, one {# version} other {# different versions}} of one fact",
+      "phrases_low": "{hits, number} of {of, number} phrases in the first ten",
+      "page_type_mismatch": "{hits, number} of {of, number} phrases needing another page",
+      "reviews_below_median": "Reviews: {reviews, number}, median of similar firms: {median, number}",
+      "card_low": "Content of the page: {hits, number} of {of, number} points",
+      "robots_blocks_bot": "{count, plural, one {# bot} other {# bots}} blocked in robots.txt",
+      "bot_refused": "{count, plural, one {# bot} other {# bots}} kept out",
+      "sitemap_route_missing": "{count, plural, one {# page} other {# pages}} missing from the sitemap",
+      "listing_twice": "{count, plural, one {# listing} other {# listings}} of this firm",
+      "listing_fields": "{count, plural, one {# empty field} other {# empty fields}} in the listing",
+      "name_collision": "{count, plural, one {# other website} other {# other websites}} with this name",
+      "profiles_unlisted": "{count, plural, one {# profile} other {# profiles}} not named on the website",
+      "contact_differs": "{count, plural, one {# difference} other {# differences}} in the firm’s details",
+      "contact_spelling": "{count, plural, one {# spelling difference} other {# spelling differences}} in the firm’s details",
+      "about_contact": "{count, plural, one {# page} other {# pages}} about the firm missing",
+      "behind_cited": "The offer lacks {count, plural, one {# thing} other {# things}} cited pages have",
+      "test_copy": "{count, plural, one {# test copy} other {# test copies}} online",
+      "resources_blocked": "{count, plural, one {# file} other {# files}} closed to bots",
+      "orphan_pages": "{count, plural, one {# page} other {# pages}} without any link",
+      "wp_sitemap_noise": "{count, plural, one {# needless address} other {# needless addresses}} in the sitemap"
+    },
     "detail": {
       "values": "Found values",
       "wrong": "Value in the answers / in the facts",
@@ -4093,7 +4174,7 @@
   },
   "report": {
     "title": "Audit zero",
-    "open": "Audit zero as a report, to read or save as PDF",
+    "open": "Get the PDF report",
     "pdf": "Save as PDF",
     "running": "The measurement is still under way. The report is ready when it ends.",
     "failed": "This measurement did not succeed, so there is nothing to report. Start it again from the overview.",
@@ -5158,7 +5239,13 @@
       "few": "Not counted, without enough readings: {count, number}.",
       "moved": "Not counted, read from another location than at point zero: {count, number}.",
       "later": "Not counted, added after point zero: {count, number}.",
-      "wavering": "Still moving: higher {up, number}, lower {down, number}."
+      "wavering": "Still moving: higher {up, number}, lower {down, number}.",
+      "off": "Automatic readings have been off since {when}.",
+      "for": {
+        "up": "Higher for good: {count, number}.",
+        "down": "Lower for good: {count, number}."
+      },
+      "reference": "Compared with: {hits, number} of {of, number}."
     },
     "left": {
       "title": "Phrases that left the first ten",
@@ -5241,6 +5328,7 @@
       "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
       "place": "Place in Maps",
       "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts counts from the next reading. You can also add the website to the listing in Google Business Profile; we search the database once a week.",
+      "unlisted": "No listing with the address of this website was found.",
       "listing": "Our listing in the results",
       "open": "Open in Google Maps",
       "left": "Phrases that left the first ten in Maps",

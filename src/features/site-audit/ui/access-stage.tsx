@@ -13,7 +13,8 @@ import { AUDIT_CODES, SETTLED_BY } from "../codes";
 import { type Measured, stageNow } from "../stage";
 import { CheckSheet } from "./check-sheet";
 import { Changes } from "./changes";
-import { Checks, NotChecked, pageLink, type T, Verdict } from "./stage-parts";
+import { stageAddress } from "./stage-of";
+import { Checks, Explained, NotChecked, pageLink, type T, Verdict } from "./stage-parts";
 
 /** The address is typed by anybody: what it does not say well is as if it said nothing. */
 const SHOWN = z.object({ check: z.enum(AUDIT_CODES).optional().catch(undefined), all: z.literal("1").optional().catch(undefined) });
@@ -29,10 +30,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
   if (!measured) return <EmptyState title={t("audit.empty")} description={t("audit.emptyHelp")} />;
   const { run, material, checks, bots, verdict, first } = measured;
   const isAll = !!shown.all;
-  const address = (to: Record<string, string>) => {
-    const query = new URLSearchParams([...(isAll ? [["all", "1"]] : []), ...Object.entries(to)]).toString();
-    return `/sites/${id}${query ? `?${query}` : ""}`;
-  };
+  const address = stageAddress(id, 3, shown.all);
   const check = checks.find(({ code }) => code === shown.check);
   const nameOf = (code: Check["code"]) => t(`audit.checks.${code}.name`);
   const named = first ? nameOf(first) : "";
@@ -57,7 +55,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
           <Facts items={(["enters", "opens", "same", "agrees"] as const).map((key) => ({ key, label: t(`audit.gate.${key}`), value: t(gate[key] === null ? "audit.noData" : gate[key] ? "audit.gate.met" : "audit.gate.unmet") }))} />
         </div>
       </Panel>
-      <Checks checks={checks} id={id} list={LIST} stage={t("audit.title")} all="1" isAll={isAll} address={address} where={(one) => (one.routes.length ? t("audit.onPages", { count: one.routes.length }) : t("audit.wholeSite"))} verdict={verdict} help={t("audit.checksHelp")} t={t} />
+      <Checks checks={checks} id={id} number={3} list={LIST} stage={t("audit.title")} all="1" isAll={isAll} address={address} where={(one) => (one.routes.length ? t("audit.onPages", { count: one.routes.length }) : t("audit.wholeSite"))} verdict={verdict} help={t("audit.checksHelp")} t={t} />
       <Panel variant="plain" headingLevel={3} title={t("audit.pagesTitle")} description={t("audit.pagesHelp")}>
         <Table aria-label={t("audit.pagesTitle")}>
           <TableHeader>
@@ -80,8 +78,11 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
           </TableBody>
         </Table>
       </Panel>
-      <Panel variant="plain" headingLevel={3} title={t("audit.botsTitle")} description={t("audit.botsHelp")}>
-        <Bots bots={bots} pages={material.routes.length} t={t} />
+      <Panel variant="plain" headingLevel={3} title={t("audit.botsTitle")}>
+        <div className="grid gap-3">
+          <Explained text={t("audit.botsHelp")} t={t} />
+          <Bots bots={bots} pages={material.routes.length} t={t} />
+        </div>
       </Panel>
       <NotChecked checks={checks} address={address} always={(["other_pages", "amounts", "previews"] as const).map((key) => t(`audit.always.${key}`))} missing={({ code }) => t(`audit.missing.${code === "cloudflare_training" ? "cloudflare" : "logs"}`)} testId="not-checked" t={t} />
       {changes.length > 0 && (

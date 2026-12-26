@@ -7,6 +7,7 @@ import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
 import { run, runScore, site, task, taskDecision } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
+import { NextPanel } from "./next-panel";
 import { nextTask, SiteResult } from "./site-result";
 import { TaskPage } from "./task-page";
 
@@ -14,6 +15,8 @@ const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const
 vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about), getFormatter: async () => createFormatter(about) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member" } }) }));
+// The real one draws into the page of a browser.
+vi.mock("@/platform/shell/address-sheet", () => ({ AddressSheet: ({ children }: { children: ReactNode }) => createElement("dialog", null, children) }));
 beforeEach(async () => void (await db.delete(site)));
 afterAll(async () => {
   await db.delete(site);
@@ -47,11 +50,11 @@ it("[E.9] a scored site without a task has nothing to do now; before the first s
   expect(await nextTask(siteId)).toMatchObject({ number: 1, of: 1 });
 });
 
-it("[E.1] says after every run that scores are compared later, and of a run without a score that it has none", async () => {
+it("[E.1] says behind the score of every run that scores are compared later, and of a run without a score that it has none", async () => {
   const { id: siteId } = await newSite("example.com");
   for (const minutes of [9, 5]) {
     await measured(siteId, minutes);
-    expect(shown(await SiteResult({ id: siteId, search: {} }))).toContain("Comparing scores over time comes in a later version.");
+    expect(shown(await SiteResult({ id: siteId, search: { figure: "site_score" } }))).toContain("Comparing scores over time comes in a later version.");
   }
   await measured(siteId, 1, { isScored: false });
   const html = shown(await SiteResult({ id: siteId, search: {} }));
@@ -59,7 +62,7 @@ it("[E.1] says after every run that scores are compared later, and of a run with
   expect(html).not.toContain("by itself");
 });
 
-it("[U.2] a withdrawn task says why, and the result says when it was counted again and links it", async () => {
+it("[U.2] a withdrawn task says why, and the result says when it was counted again and counts it", async () => {
   const { id: siteId } = await newSite("example.com");
   const runId = await measured(siteId, 9, { kind: "point_zero" });
   const result = async () => shown(await SiteResult({ id: siteId, search: {} }));
@@ -82,13 +85,55 @@ it("[U.2] a withdrawn task says why, and the result says when it was counted aga
   await db.insert(runScore).values({ ...first, id: undefined, version: 2, rulesVersion: 3, at });
   const html = await result();
   expect(html).toContain("We changed how results are counted");
-  expect(html).toContain(`href="/sites/${siteId}/tasks/${id}"`);
-  expect(html).not.toContain(`/tasks/${other}"`);
+  expect(html).toContain(`href="/sites/${siteId}/tasks?list=closed"`);
+  expect(html).toContain("Withdrawn tasks: 1");
   await db.delete(taskDecision).where(eq(taskDecision.taskId, id));
   expect(await result()).toContain("We changed how results are counted");
-  expect(await result()).not.toContain(`/tasks/${id}"`);
+  expect(await result()).not.toContain("Withdrawn tasks");
   // A website whose result was never counted anew says nothing of it.
   const { id: fresh } = await newSite("example.pl");
   await measured(fresh, 9);
   expect(shown(await SiteResult({ id: fresh, search: {} }))).not.toContain("how results are counted");
+});
+
+it("[E.3] the panel gives the first task the one button, names the others, and counts what waits", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const panel = async () => shown(await NextPanel({ siteId }));
+  expect(await panel()).toBe("");
+  const runId = await measured(siteId, 5, { kind: "point_zero" });
+  expect(await panel()).toContain(en.score.empty);
+  expect(await panel()).toContain(`href="/sites/${siteId}/data"`);
+  expect(await panel()).not.toContain('data-slot="button"');
+  const first = await work(siteId, { impact: 3, reasons: [{ code: "facts_old", stage: 1, details: { hits: 7, of: 18 }, evidence: "confirmed", tool: "answers", measuredAt: new Date().toISOString(), rawResponseId: null }] });
+  for (let i = 0; i < 4; i++) await work(siteId, {});
+  const html = await panel();
+  expect(html).toContain(`Task 1 of 3: ${en.tasks.matter.title.title}`);
+  expect(html).toContain("Outdated: 7 of 18 answers about the firm");
+  expect(html.match(/Start with task/g)).toHaveLength(1);
+  expect(html).toMatch(new RegExp(`href="/sites/${siteId}/tasks/${first}"[^>]*>Start with task 1<`));
+  expect(html).toContain("Waiting in the queue: 2.");
+  expect(html).not.toContain("On hold");
+  // The website keeps bots out: the later stages wait, and the panel leads to them.
+  const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: stage === 3 ? 0 : 3, verdict: "gap", decided: [], missing: [], unread: [] }));
+  await db.update(runScore).set({ stages }).where(eq(runScore.runId, runId));
+  await work(siteId, { stage: 4 });
+  expect(await panel()).toMatch(/href="[^"]+\/tasks\?list=held"[^>]*>On hold: 1</);
+});
+
+it("each stage says its first flaw and how many more there are, opens its own evidence, and keeps the rest behind a press", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const runId = await measured(siteId, 5);
+  const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: 1, verdict: "partial", decided: [], missing: stage === 3 ? ["noindex", "sitemap_missing", "price_shown"] : [], unread: [] }));
+  await db.update(runScore).set({ stages, gate: ["questions"] }).where(eq(runScore.runId, runId));
+  const html = shown(await SiteResult({ id: siteId, search: { stage: "3" } }));
+  const [profile, more] = html.split("</ol>");
+  const { noindex, sitemap_missing } = en.audit.checks;
+  expect(profile).toContain(`${noindex.name} (+2)`);
+  expect(profile).not.toContain(sitemap_missing.name);
+  expect(profile).toContain(`href="/sites/${siteId}?stage=5#evidence"`);
+  expect(more).toContain(sitemap_missing.name);
+  expect(more).toContain(en.report.gapHelp);
+  expect(more).not.toContain("<details open");
+  // The sheet of the score leaves the open stage open.
+  expect(html).toContain(`href="/sites/${siteId}?stage=3&amp;figure=site_score"`);
 });

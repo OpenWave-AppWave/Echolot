@@ -37,7 +37,7 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await ended(siteId, 700_000);
 
   await page.goto(`/sites/${siteId}`);
-  await page.getByRole("link", { name: /^Audit zero as a report/ }).click();
+  await page.getByRole("link", { name: "Get the PDF report" }).click();
   await expect(page.getByTestId("report-claims")).toContainText("1800 zł");
   await page.getByTestId("report-plan").getByRole("link", { name: "Give one price everywhere" }).first().click();
   const task = page.getByTestId("task");

@@ -31,8 +31,10 @@ From an empty instance to a colleague who is signed in.
    later change makes version 2. Before the start the dialog says what the language model will cost, about, and the
    [limit](#what-the-language-model-costs) at which it stops.
    Audit zero is measured once for a site, may take a few hours and uses your DataForSEO and OpenRouter accounts. When it
-   ends, the overview shows the result in three sentences, the five stages and the button "Start with task 1". The link
-   under the sentences opens the whole report; "Save as PDF" there opens the print of your browser.
+   ends, the overview opens with a sentence on how often assistants recommend your firm and what needs most work. Under
+   it stand the figures, the recommendations question by question and the five stages, with the next step and its button
+   "Start with task 1" beside them. "Get the PDF report" at the top opens the whole report; "Save as PDF" there opens the
+   print of your browser.
    To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
    trial gives a score and proposes no tasks. The page "What AI says" links to the answers, which show what came back, word for word.
    The model from OpenRouter then reads the answers. The page "What AI says" has three parts. "Whom they recommend" shows
@@ -41,9 +43,9 @@ From an empty instance to a colleague who is signed in.
    mentions are of another firm. The menu counts the wrong statements that you have not judged yet.
    The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the page "Overview" then
-   shows four stages: whether search engines hold the current version, whether your firm shows up where customers search,
-   whether bots can read the website, and whether its pages can be understood and give a reason to cite them. Each says what
-   stops it and what could not be checked. For the last one, open a page to see its card with the sentences behind the
+   shows five stages: whether search engines hold the current version, whether your firm shows up where customers search,
+   whether bots can read the website, whether its pages can be understood, and whether they give a reason to cite them. Press
+   a stage to see its evidence: what stops it and what could not be checked. In the fourth one, open a page to see its card with the sentences behind the
    points; a point that the model judged can be changed and the change undone.
    For that DataForSEO also measures pages with Lighthouse, takes pictures of them and, at most once a week, walks through
    up to 500 addresses of the website. All of it is charged to your account. [How the results are

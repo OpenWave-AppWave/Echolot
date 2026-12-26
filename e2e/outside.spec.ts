@@ -23,7 +23,7 @@ test("@screen:outside [W4b] [W4e] [W4.G] a trial says whether search engines hol
   const siteId = firm();
   measure(HOST, "trial");
   await ended(siteId);
-  await page.goto(`/sites/${siteId}`);
+  await page.goto(`/sites/${siteId}?stage=1`);
 
   // Bing is known only from its own tools, so the first stage is never said to work without them.
   const index = stage(page, "index");
@@ -31,6 +31,7 @@ test("@screen:outside [W4b] [W4e] [W4.G] a trial says whether search engines hol
   await expect(page.getByTestId("index-verdict")).toHaveText("Needs access");
   await expect(page.getByTestId("index-not-checked")).toContainText("Bing Webmaster Tools are needed.");
 
+  await page.goto(`/sites/${siteId}?stage=2`);
   const candidate = stage(page, "candidate");
   await expect(page.getByTestId("candidate-verdict")).toHaveText("Partial");
   await expect(candidate.getByRole("group", { name: "Reviews in Google" })).toContainText("counted from 8 other listings");
@@ -72,7 +73,7 @@ test("the first two stages pass axe and never scroll sideways, in both languages
   const siteId = firm();
   measure(HOST, "trial");
   await ended(siteId);
-  const PAGES = { stages: "", all: "?all=candidate", check: "?check=contact_differs", phrase: `?phrase=${encodeURIComponent("naprawa ekspresu")}` };
+  const PAGES = { index: "?stage=1", candidate: "?stage=2", all: "?all=candidate", check: "?check=contact_differs", phrase: `?phrase=${encodeURIComponent("naprawa ekspresu")}` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
@@ -81,11 +82,11 @@ test("the first two stages pass axe and never scroll sideways, in both languages
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/sites/${siteId}${query}`);
-          await expect(state === "check" || state === "phrase" ? page.getByRole("dialog") : page.getByTestId("candidate-verdict")).toBeVisible();
+          await expect(state === "check" || state === "phrase" ? page.getByRole("dialog") : page.getByTestId(state === "index" ? "index-verdict" : "candidate-verdict")).toBeVisible();
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/outside-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state === "stages" || state === "all" });
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/outside-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "check" && state !== "phrase" });
         }
       await page.context().close();
     }

@@ -43,7 +43,7 @@ it("[M.3] a figure in its sheet keeps what weakens it: phrases unread, too few l
     { ...probe, kind: "links", address: "clean", facts: { state: "empty", domains: 0, isWhole: true, first: [] } },
     { ...probe, kind: "web", address: "mentions", facts: { count: 20, hosts: [{ host: "portal.example", count: 14 }], tone: { positive: null, negative: null, neutral: null } } },
   ]);
-  const sheet = async (figure: string) => opened(await OutsideStages({ id: siteId, search: { figure }, typeControl: () => null }));
+  const sheet = async (figure: string) => opened(await OutsideStages({ id: siteId, stage: 2, search: { figure }, typeControl: () => null }));
   expect(await sheet("phrases_high")).toMatch(/Value 1 of 2 1 of 2 were read\. A verdict needs 8\./);
   expect(await sheet("listing_reviews")).toContain("Compared with Median not known. Other listings with a review count: 2, and 5 are needed.");
   expect(await sheet("linking_domains")).toContain("Value no data The DataForSEO database of links does not know this domain. That is not a zero.");

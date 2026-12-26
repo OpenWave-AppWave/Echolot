@@ -1,23 +1,19 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { cn } from "cn";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/empty-state";
+import { Facts } from "@/components/facts";
 import { Figure } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { type ProfileStep, StageProfile } from "@/components/stage-profile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
-import { reportOf } from "@/features/answers/server";
+import { stageOf } from "@/features/site-audit";
 import type { GateReason } from "../gate";
-import { type OpenTask, resultOf } from "../read";
+import { resultOf } from "../read";
 import type { StagePoints } from "../rubric";
 import { bottleneckOf, weightsFor } from "../score";
-import { summaryOf } from "../summary";
-import { codeName, type Format, placeName, type T, titleOf } from "./guide-text";
-import { Summary } from "./summary";
+import { codeName, type Format, type T, titleOf } from "./guide-text";
 
 /** Read once per request: the next step and the result speak of the same tasks. */
 export const resultNow = cache((siteId: string) => withoutQueryValues(resultOf(siteId)));
@@ -38,67 +34,69 @@ export async function openTasks(siteId: string) {
 }
 
 const TONE = { works: "success", partial: "warning", gap: "danger", needs_access: "neutral" } as const;
-/** Where the evidence of each stage stands on the page. */
-const EVIDENCE = { 1: "#index-checks", 2: "#candidate-checks", 3: "#audit-checks", 4: "#understanding-checks", 5: "#citation-checks" } as const;
 
-/** The score, what stops the website and at most three things to do. Nothing before the first measurement. */
-export async function SiteResult({ id, search, google }: { id: string; search: Record<string, string | string[] | undefined>; /** The figure of positions, which stands also before the first score. */ google?: ReactNode }) {
-  const [t, format, { timeZone, live, uncounted, scored, work, withdrawn }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
-  if (!live && !scored && !uncounted) return google;
+/** The five stages with the score they add up to. Nothing before the first measurement. */
+export async function SiteResult({ id, search }: { id: string; search: Record<string, string | string[] | undefined> }) {
+  const [t, format, { timeZone, live, uncounted, scored, withdrawn }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
+  if (!live && !scored && !uncounted) return null;
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
-  const stages = live ?? (uncounted ? null : scored?.stages);
-  const unread = scored?.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`)) ?? [];
-  const note = live ? t("score.live") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : scored!.score === null ? t("score.noPoints", { stages: format.list(unread), when: day(scored!.at) }) : `${t("score.unit", { when: day(scored!.at) })} ${t("score.comparedLater")}`;
-  const counted = !live && !uncounted && scored;
-  // Its three sentences lead, and the second of them says what stops the website.
-  const zero = counted && counted.kind === "point_zero" ? counted : null;
-  const said = zero && (await withoutQueryValues(reportOf(id, zero.runId, true)));
+  const counted = !live && !uncounted ? scored : null;
+  const stages = live ?? counted?.stages;
+  const note = live ? t("score.live") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : t(scored!.score === null ? "score.noScore" : "score.unit", { when: day(scored!.at) });
+  // The open stage stays open behind the sheet.
+  const open = stageOf(search);
+  const here = `/sites/${id}${open ? `?stage=${open}` : ""}`;
+  const missing = counted ? missingOf(counted.gate, t) : [];
   return (
-    <div className="grid min-w-0 gap-10" data-testid="site-result">
-      {zero && <Summary siteId={id} summary={summaryOf({ answers: said?.answers ?? [], stages: zero.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={zero.stages} language={said?.us.language ?? null} more={<Link href={`/sites/${id}/runs/${zero.runId}`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("report.open")}</Link>} t={t} format={format} />}
-      <div className="grid max-w-2xl" data-testid="score">
-        <Figure size="lg" label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`/sites/${id}?figure=site_score`} /></> : note} />
-      </div>
-      {counted && counted.readWith && <p className="max-w-2xl text-sm [overflow-wrap:anywhere]" data-testid="read-with">{t("score.readWith", { model: counted.readWith.canonical ?? counted.readWith.model, version: counted.readWith.promptVersion })}</p>}
-      {(scored?.recounted || withdrawn.length > 0) && (
-        <div className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" data-testid="recounted">
-          {scored?.recounted && <p>{t("score.recounted", { when: day(scored.recounted) })}</p>}
-          {withdrawn.length > 0 && (
-            <>
-              <p>{t("score.withdrawn")}</p>
-              <ul className="grid gap-1">
-                {withdrawn.map((one) => (
-                  <li key={one.id}>
-                    <Link href={taskPath(id, one.id)} className="inline-flex min-h-6 items-center underline underline-offset-4">{titleOf(one, t)}</Link> <span className="text-muted-foreground">{placeName(one, t)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+    <Panel variant="plain" title={t("score.stages")} data-testid="site-result">
+      <div className="grid gap-6">
+        <div className="grid" data-testid="score">
+          <Figure label={t("metrics.site_score.name")} value={!counted || counted.score === null ? null : format.number(counted.score)} note={counted ? <>{note} <FigureLink metric="site_score" href={`${here}${open ? "&" : "?"}figure=site_score`} /></> : note} />
         </div>
-      )}
-      {google}
-      {counted && search.figure === "site_score" && <ScoreSheet siteId={id} scored={counted} measured={day(counted.at)} t={t} format={format} />}
-      {stages && (
-        <Panel variant="plain" title={t("score.stages")}>
-          <div className="grid gap-6">
-            {!zero && <p className="max-w-2xl text-sm" data-testid="bottleneck">{live ? t("score.under") : bottleneckText(stages, t, format)}</p>}
-            <StageProfile label={t("score.stages")} steps={stages.map((one) => stepOf(one, !!live, t, format))} stopsAt={live ? undefined : stopOf(stages)} />
-            {!live && scored!.gate.length > 0 && <p className="max-w-2xl text-xs text-muted-foreground" data-testid="incomplete">{t("score.gap", { list: format.list(missingOf(scored!.gate, t)) })}{zero && ` ${t("report.gapHelp")}`}</p>}
+        {live && <p className="text-sm">{t("score.under")}</p>}
+        {stages && <StageProfile label={t("score.stages")} steps={stages.map((one) => ({ ...stepOf(one, !!live, t, format, true), href: live || one.verdict === null ? undefined : `/sites/${id}?stage=${one.stage}#evidence` }))} stopsAt={live ? undefined : stopOf(stages)} />}
+        {(counted || scored?.recounted || withdrawn.length > 0) && (
+          <div className="grid justify-items-start gap-2 text-sm [overflow-wrap:anywhere]">
+            {counted && (
+              <details>
+                <summary className="w-fit cursor-pointer">{t("score.reasons")}</summary>
+                <div className="grid max-w-2xl gap-5 pt-2">
+                  <p data-testid="bottleneck">{bottleneckText(counted.stages, t, format)}</p>
+                  <Facts items={counted.stages.map((one) => ({ key: `${one.stage}`, label: t(`score.stage.${one.stage}`), value: stepOf(one, false, t, format).reason, wide: true }))} />
+                </div>
+              </details>
+            )}
+            {missing.length > 0 && (
+              <details data-testid="incomplete">
+                <summary className="w-fit cursor-pointer">{t("score.incomplete")}</summary>
+                <p className="max-w-2xl pt-1 text-text-secondary">{t("score.gap", { list: format.list(missing) })} {t("report.gapHelp")}</p>
+              </details>
+            )}
+            {(scored?.recounted || withdrawn.length > 0) && (
+              <div className="grid justify-items-start gap-2" data-testid="recounted">
+                {scored?.recounted && (
+                  <details>
+                    <summary className="w-fit cursor-pointer">{t("tasks.list.recounted", { when: day(scored.recounted) })}</summary>
+                    <p className="max-w-2xl pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
+                  </details>
+                )}
+                {withdrawn.length > 0 && <Link href={`/sites/${id}/tasks?list=closed`} className={LINK}>{t("score.withdrawn", { count: withdrawn.length })}</Link>}
+              </div>
+            )}
           </div>
-        </Panel>
-      )}
-      {work && <DoNow siteId={id} work={work} t={t} />}
-    </div>
+        )}
+      </div>
+      {counted && search.figure === "site_score" && <ScoreSheet back={here} scored={counted} measured={day(counted.at)} t={t} format={format} />}
+    </Panel>
   );
 }
 
 /** The score as it is added up: the points of each stage, and what they bring of the weight of the stage. */
-function ScoreSheet({ siteId, scored: { score, stages, businessType }, measured, t, format }: { siteId: string; scored: NonNullable<Awaited<ReturnType<typeof resultOf>>["scored"]>; measured: string; t: T; format: Format }) {
+function ScoreSheet({ back, scored: { score, stages, businessType, readWith }, measured, t, format }: { back: string; scored: NonNullable<Awaited<ReturnType<typeof resultOf>>["scored"]>; measured: string; t: T; format: Format }) {
   const weights = weightsFor(businessType);
   const unread = stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`));
   return (
-    <FigureSheet metric="site_score" value={score === null ? t("figure.scoreNone", { stages: format.list(unread) }) : t("audit.of", { count: score, all: 100 })} of={t("figure.scoreOf")} measured={measured} reference={t("score.comparedLater")} back={`/sites/${siteId}`}>
+    <FigureSheet metric="site_score" value={score === null ? t("figure.scoreNone", { stages: format.list(unread) }) : t("audit.of", { count: score, all: 100 })} of={t("figure.scoreOf")} measured={measured} reference={t("score.comparedLater")} back={back}>
       <Table aria-label={t("figure.rows")}>
         <TableHeader>
           <TableRow>
@@ -118,6 +116,7 @@ function ScoreSheet({ siteId, scored: { score, stages, businessType }, measured,
         </TableBody>
       </Table>
       <p className="text-xs text-muted-foreground">{t("figure.scoreRule")}</p>
+      {readWith && <p className="text-sm [overflow-wrap:anywhere]" data-testid="read-with">{t("score.readWith", { model: readWith.canonical ?? readWith.model, version: readWith.promptVersion })}</p>}
     </FigureSheet>
   );
 }
@@ -142,17 +141,22 @@ export const stopOf = (stages: StagePoints[]) => {
   return found.state === "known" && !found.isWeakest && !found.isUnseen ? `${found.stage}` : undefined;
 };
 
-/** One stage of the profile: its word, its points and what keeps it from more. */
-export function stepOf({ stage, verdict, points, missing, unread }: StagePoints, isLive: boolean, t: T, format: Format): ProfileStep {
-  const names = (codes: string[]) => format.list(codes.filter(Boolean).map((code) => codeName(code, t)));
+/** One stage of the profile: its word, its points and what keeps it from more. `isShort`: only the first thing, and how many more there are. */
+export function stepOf({ stage, verdict, points, missing, unread }: StagePoints, isLive: boolean, t: T, format: Format, isShort = false): ProfileStep {
+  const names = (codes: string[]) => {
+    const all = codes.filter(Boolean).map((code) => codeName(code, t));
+    return isShort && all.length > 1 ? `${all[0]} (+${all.length - 1})` : format.list(all);
+  };
   // Three at most: the rest stands with the evidence.
   const reason = verdict === null && isLive ? t("score.checking")
-    : points === 3 ? t("score.won")
+    : points === 3 ? (isShort ? "" : t("score.won"))
     : verdict === "needs_access" ? t("score.needsAccess", { list: names(unread) })
-    : points === null ? (unread.length ? t("score.unread", { list: names(unread.slice(0, 3)) }) : t("score.unreadAll"))
-    : missing.some(Boolean) ? [t("score.open", { list: names(missing) }), unread.length > 0 && t("score.unread", { list: names(unread) })].filter(Boolean).join(" ")
-    : unread.length ? t("score.unread", { list: names(unread) }) : t("score.openPoints");
-  const about = { key: `${stage}`, name: t(`score.stage.${stage}`), reason, href: isLive || verdict === null ? undefined : EVIDENCE[stage] };
+    : points === null ? (unread.length ? t("score.unread", { list: names(isShort ? unread : unread.slice(0, 3)) }) : t("score.unreadAll"))
+    : missing.some(Boolean) ? [t("score.open", { list: names(missing) }), !isShort && unread.length > 0 && t("score.unread", { list: names(unread) })].filter(Boolean).join(" ")
+    : unread.length ? t("score.unread", { list: names(unread) })
+    // Beside the score on the overview these two would only say the number again.
+    : isShort ? "" : t("score.openPoints");
+  const about = { key: `${stage}`, name: t(`score.stage.${stage}`), reason };
   return verdict === null ? { ...about, verdict } : { ...about, verdict: t(`audit.verdict.${verdict}`), tone: TONE[verdict], score: points === null ? undefined : { points, of: 3 } };
 }
 
@@ -163,51 +167,8 @@ export const missingOf = (gate: GateReason[], t: T) => [...new Set(gate.map((rea
   return reason.startsWith("metric_") ? t("score.gate.metric", { name: t(`metrics.${reason.slice("metric_".length)}.name`) }) : t(`score.gate.${reason}`);
 }))];
 
-const LINK = "inline-block min-h-6 underline underline-offset-4";
+export const LINK = "inline-block min-h-6 underline underline-offset-4";
 /** The words that lead to the tasks that are held back. */
 export const toHeld = (siteId: string) => function Held(words: ReactNode) {
   return <Link href={`/sites/${siteId}/tasks?list=held`} className={LINK}>{words}</Link>;
 };
-
-function DoNow({ siteId, work: { now, rest, waiting, isShut }, t }: { siteId: string; work: NonNullable<Awaited<ReturnType<typeof resultOf>>["work"]>; t: T }) {
-  const isWaiting = isShut && waiting.length > 0;
-  return (
-    <Panel title={t("score.now")} description={now.length ? t("score.nowHelp") : undefined} data-testid="do-now">
-      {now.length ? (
-        <div className="grid gap-3">
-          <ol className="-mx-2 grid">
-            {now.map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={i + 1} t={t} />)}
-          </ol>
-          {(rest.length > 0 || isWaiting) && (
-            <p className="max-w-2xl text-xs text-muted-foreground">
-              {rest.length > 0 && <Link href={`/sites/${siteId}/tasks`} className={LINK}>{t("score.more", { count: rest.length })}</Link>} {isWaiting && t.rich("score.shut", { count: waiting.length, link: toHeld(siteId) })}
-            </p>
-          )}
-        </div>
-      ) : (
-        <EmptyState headingLevel={3} title={t("score.empty")} description={isWaiting ? t.rich("score.emptyShut", { link: toHeld(siteId) }) : t("score.emptyHelp")} />
-      )}
-    </Panel>
-  );
-}
-
-/** A task that is not closed; `number`: its place in the queue, for one that is in it. */
-export function QueueRow({ siteId, task, number, t }: { siteId: string; task: OpenTask; number?: number; t: T }) {
-  return (
-    <li className={cn("relative grid gap-x-2 px-2 py-3 text-sm hover:bg-accent", number && "grid-cols-[1.5rem_minmax(0,1fr)]")}>
-      {number && <span aria-hidden className="text-muted-foreground tabular-nums">{number}</span>}
-      <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Link href={taskPath(siteId, task.id)} className="font-medium outline-offset-2 after:absolute after:inset-0">{titleOf(task, t)}</Link>
-          {task.state === "accepted" && <Badge variant="info">{t("tasks.state.accepted")}</Badge>}
-        </p>
-        <p className="max-w-2xl text-text-secondary">{t(`tasks.matter.${task.matter}.why`)}</p>
-        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-          <span>{placeName(task, t)}</span>
-          <span>{t(`tasks.effort.${task.effort}`)}</span>
-          <span>{t(`tasks.owner.${task.owner}`)}</span>
-        </p>
-      </div>
-    </li>
-  );
-}

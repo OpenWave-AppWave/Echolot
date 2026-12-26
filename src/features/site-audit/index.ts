@@ -1,5 +1,6 @@
 export { AccessStage } from "./ui/access-stage";
 export { OutsideStages } from "./ui/outside-stages";
+export { type OpenStage, stageOf } from "./ui/stage-of";
 export { judgeAgainAction } from "./actions/judge";
 export { LookOnOpen } from "./ui/look-on-open";
 export { ReportComparison } from "./ui/report";

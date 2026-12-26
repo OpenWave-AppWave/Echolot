@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { DomainType, estimateFor } from "@/features/answers";
+import { FigureRow } from "@/components/figure";
+import { AnswerFigures, AnswersMeasured, DomainType, estimateFor, QuestionBars } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
-import { AccessStage, ContentStages, judgeAgainAction, OutsideStages } from "@/features/site-audit";
-import { SiteResult, StartAudit } from "@/features/score-report";
+import { AccessStage, ContentStages, judgeAgainAction, OutsideStages, stageOf } from "@/features/site-audit";
+import { NextPanel, SiteConclusion, SiteResult, StartAudit } from "@/features/score-report";
 import { GoogleFigure, MapsFigure } from "@/features/search";
-import { openDisagreements, SiteOverview, siteNames } from "@/features/sites";
+import { openDisagreements, ReportActions, SiteOverview, siteNames } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Header } from "./header";
@@ -24,10 +25,38 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
   const task = await nextOf(id);
-  const disagreements = await withoutQueryValues(openDisagreements(id));
-  return <><Header id={id} title="site.tabs.overview" /><SiteOverview id={id} task={task} estimate={estimateFor} start={<StartAudit siteId={id} estimate={estimateFor({ siteId: id, kind: "point_zero" })} />} result={<SiteResult id={id} search={search} google={<><GoogleFigure siteId={id} /><MapsFigure siteId={id} /></>} />} evidence={<>
-    <OutsideStages id={id} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />
-    <AccessStage id={id} disagreements={disagreements} search={search} />
-    <ContentStages id={id} joined={{ wrongStatements, openDisagreements }} search={search} />
-  </>} /><SitePage id={id} search={search} here={`/sites/${id}`} /></>;
+  const stage = stageOf(search);
+  return (
+    <>
+      <Header id={id} title="site.tabs.overview" actions={<ReportActions id={id} />} />
+      <SiteOverview
+        id={id}
+        task={task}
+        estimate={estimateFor}
+        start={<StartAudit siteId={id} estimate={estimateFor({ siteId: id, kind: "point_zero" })} />}
+        conclusion={<SiteConclusion siteId={id} />}
+        figures={
+          <>
+            {/* Three to five of them share the row. */}
+            <FigureRow className="@3xl/main:auto-cols-fr @3xl/main:grid-flow-col @3xl/main:grid-cols-none @3xl/main:grid-rows-[repeat(3,auto)]">
+              <AnswerFigures siteId={id} />
+              <GoogleFigure siteId={id} />
+              <MapsFigure siteId={id} />
+            </FigureRow>
+            <AnswersMeasured siteId={id} />
+          </>
+        }
+        result={<><QuestionBars siteId={id} /><SiteResult id={id} search={search} /></>}
+        panel={<NextPanel siteId={id} />}
+        evidence={
+          <>
+            <OutsideStages id={id} stage={stage} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />
+            {stage === 3 && <AccessStage id={id} disagreements={await withoutQueryValues(openDisagreements(id))} search={search} />}
+            <ContentStages id={id} stage={stage} joined={{ wrongStatements, openDisagreements }} search={search} />
+          </>
+        }
+      />
+      <SitePage id={id} search={search} here={`/sites/${id}`} />
+    </>
+  );
 }

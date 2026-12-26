@@ -106,6 +106,7 @@ export async function analysisOf(siteId: string, runId?: string) {
   const isZero = measured.run.kind === "point_zero";
   return {
     measured, report, steps, domains, mentions,
+    status: now.status,
     works: ["queued", "running", "waiting"].includes(now.status),
     figures: figuresOf(report, isZero),
     claims: claimsOf(answers),

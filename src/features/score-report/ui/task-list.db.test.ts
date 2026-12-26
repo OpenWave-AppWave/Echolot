@@ -61,6 +61,27 @@ it("shows every task in one of its lists, 25 at once, and counts for the menu wh
   expect(waiting).toContain(en.tasks.list.heldWhy);
 });
 
+it("says of each task in one row its number, place, own evidence and effort, and marks only the first as the one to do now", async () => {
+  const { siteId } = await shut();
+  const found = (hits: number) => ({ reasons: [{ code: "facts_old", stage: 1, details: { hits, of: 18 }, evidence: "confirmed", tool: "answers", measuredAt: "2026-12-24T10:00:00Z", rawResponseId: null }] });
+  await work(siteId, ["/measured"], { impact: 3, ...found(7) });
+  await work(siteId, places("plain", 3), { state: "accepted" });
+  const html = await shown(siteId);
+  const rows = html.split("<li ").filter((one) => one.includes("/tasks/"));
+  expect(rows).toHaveLength(4);
+  const [measured, plain] = [rows.filter((one) => one.includes("Outdated: 7 of 18 answers about the firm")), rows.filter((one) => one.includes("/plain-"))];
+  expect([measured.length, plain.length]).toEqual([1, 3]);
+  expect(measured[0]).toContain("/measured");
+  // An earlier measurement than the newest result has its day beside the number.
+  expect(measured[0]).toContain("(Dec 24, 2026)");
+  const now = `>${en.tasks.list.now}</span>`;
+  expect(rows.map((one) => [one.includes(now), one.includes(en.tasks.effort.s)])).toEqual([[true, false], [false, true], [false, true], [false, true]]);
+  // The general truth about its kind stands on the page of the task.
+  expect(html).not.toContain(en.tasks.matter.title.why);
+  // The rule of three stands behind a press.
+  expect(html).toMatch(new RegExp(`<details[^>]*><summary[^>]*>${en.tasks.list.nowWhy}</summary><p[^>]*>${en.score.nowHelp}`));
+});
+
 it("shows each closed task once, with one state, its date and its reason", async () => {
   const { siteId, runId } = await shut();
   at.member = await newMember();
@@ -78,7 +99,7 @@ it("shows each closed task once, with one state, its date and its reason", async
   ]);
   const html = await shown(siteId, { list: "closed" });
   expect(parts(html).list).toEqual([withdrawn, gone, dismissed, byApp, byPerson].map(({ id }) => id));
-  const rows = html.slice(html.indexOf('data-testid="tasks-list"')).split('<li class="grid').slice(1);
+  const rows = html.slice(html.indexOf('data-testid="tasks-list"')).split('<li class="relative grid').slice(1);
   const said = [
     [en.tasks.kind.withdrawn, en.tasks.withdrawnWhy.incomplete, "December 5, 2026"],
     [en.tasks.list.gone, en.tasks.gone, "December 4, 2026"],
@@ -88,6 +109,8 @@ it("shows each closed task once, with one state, its date and its reason", async
   ];
   for (const [i, words] of said.entries()) for (const one of words) expect(rows[i], one).toContain(one);
   expect(rows[0]).not.toContain("a reason from before");
+  // The badge says it, so the row says only why.
+  expect(html).not.toContain(en.tasks.withdrawn);
   expect(rows[1]).not.toContain(en.tasks.doneHow.seen);
   // Nothing is to be done, so the page says what comes next.
   expect(html).toContain("what comes next");
