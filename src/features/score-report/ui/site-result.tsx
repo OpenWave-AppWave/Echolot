@@ -149,11 +149,13 @@ export function stepOf({ stage, verdict, points, missing, unread }: StagePoints,
   };
   // Three at most: the rest stands with the evidence.
   const reason = verdict === null && isLive ? t("score.checking")
-    : points === 3 ? t("score.won")
+    : points === 3 ? (isShort ? "" : t("score.won"))
     : verdict === "needs_access" ? t("score.needsAccess", { list: names(unread) })
     : points === null ? (unread.length ? t("score.unread", { list: names(isShort ? unread : unread.slice(0, 3)) }) : t("score.unreadAll"))
     : missing.some(Boolean) ? [t("score.open", { list: names(missing) }), !isShort && unread.length > 0 && t("score.unread", { list: names(unread) })].filter(Boolean).join(" ")
-    : unread.length ? t("score.unread", { list: names(unread) }) : t("score.openPoints");
+    : unread.length ? t("score.unread", { list: names(unread) })
+    // Beside the score on the overview these two would only say the number again.
+    : isShort ? "" : t("score.openPoints");
   const about = { key: `${stage}`, name: t(`score.stage.${stage}`), reason };
   return verdict === null ? { ...about, verdict } : { ...about, verdict: t(`audit.verdict.${verdict}`), tone: TONE[verdict], score: points === null ? undefined : { points, of: 3 } };
 }

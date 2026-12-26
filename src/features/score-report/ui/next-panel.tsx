@@ -42,7 +42,7 @@ export async function NextPanel({ siteId }: { siteId: string }) {
                 <span aria-hidden className="text-muted-foreground tabular-nums">{i + 2}</span>
                 <div className="grid [overflow-wrap:anywhere]">
                   <Link href={taskPath(siteId, one.id)} className="underline underline-offset-4">{titleOf(one, t)}</Link>
-                  <span className="text-xs text-muted-foreground">{t(`tasks.effort.${one.effort}`)}</span>
+                  <span className="text-xs text-muted-foreground">{placeName(one, t)} · {t(`tasks.effort.${one.effort}`)}</span>
                 </div>
               </li>
             ))}

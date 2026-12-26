@@ -112,14 +112,14 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     await signIn(page, member, { path: `/sites/${siteId}` });
 
     await page.goto(`/sites/${siteId}`);
-    // 22 of 48: eight questions, three times to each of two assistants.
-    await expect(page.getByTestId("conclusion")).toHaveText("Asystenci polecają firmę w 22 z 48 odpowiedzi zakupowych. Najwięcej do poprawy: dostęp botów do strony.");
+    // 21 of 47: eight questions, three times to each of two assistants, without the one answer the fixture leaves unread.
+    await expect(page.getByTestId("conclusion")).toHaveText("Asystenci polecają firmę w 21 z 47 odpowiedzi zakupowych. Najwięcej do poprawy: dostęp botów do strony.");
     await expect(page.getByTestId("conclusion")).toBeInViewport({ ratio: 1 });
     for (const name of FIGURES) {
       await expect(figure(page, name), name).toContainText(/\d+ z \d+/);
       await expect(figure(page, name), name).toBeInViewport({ ratio: 1 });
     }
-    await expect(figure(page, "Polecenia")).toContainText("22 z 48");
+    await expect(figure(page, "Polecenia")).toContainText("21 z 47");
     await expect(page.getByTestId("next-step").getByRole("heading")).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("link", { name: "Zacznij od zadania 1", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId("question-bars").getByRole("listitem")).toHaveCount(8);
