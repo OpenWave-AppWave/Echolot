@@ -39,11 +39,13 @@ it("a long answer and a long register take a moment", () => {
   expect(performance.now() - started).toBeLessThan(3000);
 });
 
-it("a long price list of different words takes a moment with a long answer", () => {
-  const word = (n: number) => [...String(n)].map((digit) => "bcdfghklmn"[Number(digit)]).join("a");
-  const register = Array.from({ length: 1600 }, (_, i) => row(`p${i}`, "price", `Usługa ${[1, 2, 3, 4, 5, 6, 7, 8].map((part) => word(i * 10 + part)).join(" ")}`, `${i} zł`));
+it("a long price list whose words all begin like the answer's takes a moment", () => {
+  const letters = "abcdefghijklmnopqrstuwyz";
+  const stems = ["napra", "ekspr", "krako", "miesi", "gwara"];
+  const word = (n: number) => `${stems[n % stems.length]}${letters[Math.floor(n / letters.length) % letters.length]}${letters[n % letters.length]}`;
+  const register = Array.from({ length: 3000 }, (_, i) => row(`p${i}`, "price", `Usługa ${[1, 2, 3, 4, 5, 6, 7, 8].map((part) => word(i * 8 + part)).join(" ")}`, `${i} zł`));
   const started = performance.now();
-  rowsFor("Naprawa ekspresu w Krakowie, 12 miesięcy gwarancji. ".repeat(200), register);
-  rowsFor(`${"1".repeat(60_000)} zł`, register);
+  for (let i = 0; i < 5; i++) rowsFor("Naprawa ekspresu w Krakowie, 12 miesięcy gwarancji. ".repeat(50), register);
+  rowsFor(`${"1".repeat(60_000)} zł ${"a".repeat(60_000)}`, register);
   expect(performance.now() - started).toBeLessThan(3000);
 });
