@@ -94,7 +94,7 @@ cookies. Lines of people stay on your computer. The files themselves are not sto
 If something interrupts it, give the same files again. What is already there is not added twice. The same goes for a new file that
 repeats a part of an older one.
 
-The result is on the traffic tab, under "Bots on the website", and in the sheet of each page.
+The result is on the page "Traffic and bots", under "Bots on the website", and in the sheet of each page.
 
 ## 3. Or let the server send them by itself
 

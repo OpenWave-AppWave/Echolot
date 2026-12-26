@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, expectSignedIn, HOME, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { chooseModel } from "./invented";
 
 // The fake provider of compose.dev.yaml, with the login its source gives (src/test/dataforseo/server.ts).
@@ -65,7 +65,8 @@ test("@screen:connect [K.1] the first admin is led to the tools, connects one by
   await expect(card(page).getByLabel("API password")).toHaveCount(0);
   expect(await page.content()).not.toContain(LOGIN.password);
   await page.getByRole("link", { name: "Go to the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(page).toHaveURL(HOME);
+  await expectSignedIn(page, admin.name);
 
   await page.goto("/settings/tools");
   await expect(page.getByRole("region", { name: "Cost of DataForSEO" })).toBeVisible();
@@ -77,20 +78,23 @@ test("@screen:connect [K.1] the first admin is led to the tools, connects one by
 });
 
 test("[K.2] a member is not led there, sees the state and cannot change it; an admin may skip", async ({ page, browser }) => {
-  await signIn(page, createMember("reader", "member"));
-  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  const reader = createMember("reader", "member");
+  await signIn(page, reader);
+  await expect(page).toHaveURL(HOME);
+  await expectSignedIn(page, reader.name);
   await page.goto("/settings/tools");
   await expect(card(page).getByText("An admin can connect it.")).toBeVisible();
   await expect(card(page).getByRole("button")).toHaveCount(0);
   await page.goto("/connect");
   await expect(page).toHaveURL(/\/settings$/);
 
-  const admin = await newUserPage(browser);
-  await signIn(admin, createMember("later"));
+  const [admin, later] = [await newUserPage(browser), createMember("later")];
+  await signIn(admin, later);
   await admin.getByRole("button", { name: "Skip for now" }).click();
-  await expect(admin.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(admin).toHaveURL(HOME);
+  await expectSignedIn(admin, later.name);
   await admin.goto("/");
-  await expect(admin.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(admin).toHaveURL(HOME);
 });
 
 test("[S.3] an empty balance stops a run, the site says why and leads to the tools, and one button lets it go on", async ({ page }) => {

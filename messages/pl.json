@@ -383,7 +383,6 @@
   },
   "site": {
     "tabs": {
-      "label": "Części strony",
       "overview": "Przegląd",
       "data": "Skąd są dane",
       "settings": "Ustawienia",
@@ -392,8 +391,9 @@
       "ai": "Co mówi AI",
       "google": "Google",
       "traffic": "Ruch i boty",
-      "outOfIndex": "poza indeksem Google",
-      "cost": "Koszt i rytm"
+      "cost": "Koszt i rytm",
+      "facts": "Fakty",
+      "connections": "Połączenia"
     },
     "businessTypes": {
       "local_service": "usługi lokalne",
@@ -417,6 +417,11 @@
       "question": "Usunąć {address}?",
       "body": "Znikną wszystkie pomiary, zdarzenia, konkurenci i ustalenia tej strony. Nie da się tego cofnąć. Jeśli chcesz je zachować, najpierw pobierz dane.",
       "type": "Wpisz {address}, żeby potwierdzić"
+    },
+    "noView": {
+      "title": "Nie ma takiego widoku",
+      "description": "Adres jest niepełny albo tego, co pokazywał, już nie ma.",
+      "toOverview": "Przejdź do przeglądu"
     },
     "gone": {
       "title": "Nie ma takiej strony",
@@ -589,12 +594,25 @@
     "signedInTitle": "Zalogowane konto: {email}"
   },
   "nav": {
-    "home": "Start",
-    "settings": "Ustawienia",
+    "allSites": "Wszystkie strony",
+    "groups": {
+      "evidence": "Skąd to wiemy",
+      "firm": "Moja firma",
+      "app": "Aplikacja"
+    },
+    "changeSite": "Zmień stronę: {name}",
+    "counts": {
+      "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
+      "facts": "{count, plural, one {# sprzeczny fakt} few {# sprzeczne fakty} many {# sprzecznych faktów} other {# sprzecznego faktu}}",
+      "connections": "{count} z {all} do połączenia"
+    },
+    "countUnknown": "nie wiadomo, ile czeka",
+    "unknown": "Nie wiadomo, ile czeka: {items}",
+    "settings": "Ustawienia aplikacji",
     "signOutFailed": "Nie udało się wylogować: serwer nie odpowiedział. Spróbuj ponownie."
   },
   "settings": {
-    "title": "Ustawienia",
+    "title": "Ustawienia aplikacji",
     "tabs": {
       "label": "Sekcje ustawień",
       "account": "Konto",
@@ -1410,7 +1428,7 @@
     "title": "Podłącz narzędzia",
     "intro": "Z tych narzędzi korzysta Echolot. Podłączasz je raz, dla wszystkich stron.",
     "skip": "Pomiń na razie",
-    "skipHelp": "Podłączysz później w ustawieniach.",
+    "skipHelp": "Podłączysz później w ustawieniach aplikacji.",
     "goOn": "Przejdź do aplikacji",
     "adminOnly": "Podłączy je administrator.",
     "save": "Sprawdź i zapisz",
@@ -1941,6 +1959,7 @@
     }
   },
   "answers": {
+    "link": "Odpowiedzi: {done} z {total}",
     "title": "Nie ma jeszcze odpowiedzi",
     "help": "Tu przeczytasz, co asystenci odpowiedzieli na zatwierdzone pytania, słowo w słowo i ze źródłami. Odpowiedzi pojawią się po pierwszym pomiarze.",
     "run": "{kind}, {when}",
@@ -2301,7 +2320,7 @@
       "logs": "Potrzebne logi serwera.",
       "cloudflare": "Potrzebny dostęp do panelu Cloudflare.",
       "bing": "Potrzebne Bing Webmaster Tools.",
-      "bing_title": "API Bing nie podaje tytułu. Przed pomiarem trzeba go skopiować z Bing dla każdej podstrony z ofertą lub cennikiem i wkleić na karcie „Ruch i boty”.",
+      "bing_title": "API Bing nie podaje tytułu. Przed pomiarem trzeba go skopiować z Bing dla każdej podstrony z ofertą lub cennikiem i wkleić na stronie „Ruch i boty”.",
       "backlinks": "Potrzebny moduł linków na koncie DataForSEO."
     },
     "changesTitle": "Zmiany na stronie",
@@ -3412,7 +3431,6 @@
     "app": "aplikacja",
     "someone": "osoba spoza zespołu",
     "missingTitle": "Nie ma takiego zadania",
-    "missingHelp": "Zniknęło razem ze stroną albo adres jest niepełny.",
     "matter": {
       "google_missing": {
         "title": "Wprowadź stronę do Google",
@@ -3499,7 +3517,7 @@
         "title": "Odróżnij firmę od innych o tej nazwie",
         "why": "Tej nazwy używają też inne firmy, więc asystent może je pomylić.",
         "what": "Podawaj pełną nazwę obok miasta i usługi wszędzie, gdzie firma się pojawia.",
-        "where": "Na stronie głównej i na podstronie o firmie użyj pełnej nazwy z miastem i usługą.\nZrób to samo w wizytówce i w profilach firmy.\nJeśli tamta firma nie jest Twoja, dopisz ją do nazw, których nie wolno mylić, na karcie „Co mówi AI”."
+        "where": "Na stronie głównej i na podstronie o firmie użyj pełnej nazwy z miastem i usługą.\nZrób to samo w wizytówce i w profilach firmy.\nJeśli tamta firma nie jest Twoja, dopisz ją do nazw, których nie wolno mylić, na stronie „Co mówi AI”."
       },
       "profiles": {
         "title": "Pokaż, które profile należą do firmy",
@@ -3794,7 +3812,7 @@
         "title": "Popraw to, co o firmie mówią inne strony",
         "why": "Asystenci podają o firmie rzeczy, których nikt nie potwierdził, i mają je zapewne z innych miejsc.",
         "what": "Znajdź, skąd bierze się błędna wartość, popraw ją tam, a właściwą podaj na swojej stronie.",
-        "where": "Na karcie „Co mówi AI” otwórz odpowiedź z błędną wartością i obejrzyj jej źródła.\nPopraw tam profil firmy albo napisz do właściciela strony.\nNapisz właściwy fakt na własnej podstronie, jednym jasnym zdaniem."
+        "where": "Na stronie „Co mówi AI” otwórz odpowiedź z błędną wartością i obejrzyj jej źródła.\nPopraw tam profil firmy albo napisz do właściciela strony.\nNapisz właściwy fakt na własnej podstronie, jednym jasnym zdaniem."
       },
       "price_page": {
         "title": "Przygotuj podstronę z cenami",
@@ -3963,7 +3981,7 @@
   "costs": {
     "atMost": "Model językowy kosztuje w jednym przebiegu najwyżej {limit}",
     "atMostHelp": "Przed startem widzisz szacunek. Przy limicie praca staje, wszystko, co zebrane, zostaje, a administrator decyduje, co dalej.",
-    "changeLimit": "Zmień limit w ustawieniach",
+    "changeLimit": "Zmień limit w ustawieniach aplikacji",
     "next": {
       "point_zero": "Następny: audyt zero.",
       "point_zero_when": "Uruchamia go człowiek, na stronie Przegląd.",
@@ -3973,7 +3991,7 @@
       "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej."
     },
     "runs": "Ile to kosztowało",
-    "runsHelp": "Kwoty pobrane przez dostawców, w dolarach. Otwórz wiersz, żeby zobaczyć każde zadanie. Odczytów pozycji w Google nie ma na tej liście: suma wszystkiego jest w Ustawieniach, w zakładce Narzędzia.",
+    "runsHelp": "Kwoty pobrane przez dostawców, w dolarach. Otwórz wiersz, żeby zobaczyć każde zadanie. Odczytów pozycji w Google nie ma na tej liście: suma wszystkiego jest w <link>Ustawieniach aplikacji</link>, w zakładce Narzędzia.",
     "run": "Praca",
     "noRuns": "Niczego jeszcze nie zmierzono.",
     "nothingAsked": "bez zapytań",
@@ -4330,7 +4348,7 @@
       "failed": "Logowanie przez Google się nie udało. Spróbuj jeszcze raz."
     },
     "addKey": "Najpierw dodaj klucz Google w ustawieniach narzędzi.",
-    "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach.",
+    "askAdmin": "Poproś administratora o dodanie klucza Google w ustawieniach aplikacji.",
     "toTools": "Przejdź do narzędzi",
     "later": "Możesz je połączyć później w ustawieniach strony.",
     "skipOn": "Pomiń i przejdź do pytań",
@@ -4806,7 +4824,7 @@
       "notDone": "Niewczytany",
       "stored": "Dodane wizyty botów: {added, number}.",
       "known": "Takie same były już wcześniej: {count, number}.",
-      "next": "Wizyty są w zakładce „Ruch i boty”.",
+      "next": "Wizyty są na stronie „Ruch i boty”.",
       "toTraffic": "Zobacz, które boty odwiedzają stronę",
       "noBots": "Nie ma tu żadnego bota z naszej listy. Jeśli plik obejmuje tylko kilka dni, dodaj też starsze.",
       "verdicts": "Potwierdzone: {verified, number}, bez potwierdzenia: {unverified, number}, podszywające się: {spoofed, number}.",
@@ -5139,7 +5157,7 @@
       "pick": "Wybierz pytanie",
       "save": "Przypisz",
       "saved": "Fraza jest przypisana do pytania.",
-      "empty": "Nie ma jeszcze pytań. Zbierz je w zakładce Pytania."
+      "empty": "Nie ma jeszcze pytań. Zbierz je na stronie Pytania."
     },
     "rivals": {
       "title": "Dwie nasze podstrony walczą o tę frazę",

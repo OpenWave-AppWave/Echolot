@@ -1,11 +1,13 @@
 export { exportSite } from "./export";
 export { openDisagreements } from "./recognition/facts";
-export { AddSite, anySite } from "./ui/add-site";
+export { connectionsLeft, siteNames } from "./menu";
+export { AddSite } from "./ui/add-site";
 export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";
 export { SetUp } from "./ui/set-up";
 export { SiteFlow } from "./ui/site-flow";
 export { SiteFrame, siteName } from "./ui/site-frame";
+export { SiteHeader } from "./ui/site-header";
 export { SiteOverview } from "./ui/site-overview";
 export { SiteSettings } from "./ui/site-settings";
 export { SitesList } from "./ui/sites-list";

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { add, anew, connected, forget, skipData } from "./invented";
 
 const notes = (page: Page) => page.getByTestId("reading-notes");
@@ -10,7 +10,7 @@ test.afterAll(forget);
 test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profile, by keyboard, and can be left halfway", async ({ page }) => {
   test.setTimeout(90_000);
   await connected(page);
-  await page.goto("/");
+  await page.goto("/sites");
   await page.getByRole("link", { name: "Add a site" }).click();
   await expect(page.getByText("Step 1 of 4: give the address of your website.")).toBeVisible();
   await page.getByLabel("Address of the website").fill("localhost");
@@ -28,9 +28,9 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await expect(page.getByText(/Among the first ten in Google: 2 of 2 searches/).first()).toBeVisible();
 
   // Left halfway: the page of the site and the list lead back.
-  await page.goto("/");
+  await page.goto("/sites");
   await expect(page.getByText("The profile waits to be checked")).toBeVisible();
-  await page.getByRole("link", { name: "kowalski.example" }).click();
+  await page.getByRole("main").getByRole("link", { name: "kowalski.example" }).click();
   await page.getByRole("link", { name: "Finish the profile" }).click();
   await brand(page).fill("");
   await page.getByRole("button", { name: "Save the profile" }).click();
@@ -49,6 +49,7 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await page.getByLabel("Address of the website").fill("www.kowalski.example");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/sites\/[0-9a-f-]{36}$/);
+  await page.goto("/sites");
   await expect(page.getByText("Serwis Kowalski Kraków")).toBeVisible();
 });
 
@@ -59,9 +60,9 @@ test("[F0.1] [W1.3] [C2] the register shows contradictions side by side, takes t
   await add(page, "kowalski.example");
   await page.getByRole("button", { name: "Save the profile" }).click();
   await expect(toast(page, "The profile is saved")).toBeVisible();
-  await page.goto("/");
-  await page.getByRole("link", { name: "kowalski.example" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
+  await page.goto("/sites");
+  await page.getByRole("main").getByRole("link", { name: "kowalski.example" }).click();
+  await menu(page).getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("link", { name: /^See the facts/ }).click();
   await expect(page.getByTestId("contradictions")).toContainText(/Two prices: Naprawa ekspresu[^]*od 200 zł brutto[^]*od 250 zł brutto/);
   await page.getByRole("button", { name: "The owner confirms: Jan Kowalski" }).click();
@@ -140,7 +141,7 @@ test("the screens of a new site pass axe and never scroll sideways, in both lang
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
       await signIn(page, createMember("newscreens"));
-      for (const path of ["/sites/new", unfinished.pathname + unfinished.search, `/sites/new?site=${id}`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/settings/facts`])
+      for (const path of ["/sites/new", unfinished.pathname + unfinished.search, `/sites/new?site=${id}`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/facts`])
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);

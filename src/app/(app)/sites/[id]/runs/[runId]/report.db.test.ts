@@ -12,6 +12,8 @@ import { GET } from "@/app/api/sites/[id]/runs/[runId]/brief/route";
 import { nextTask, SiteResult } from "@/features/score-report";
 import ReportPage from "./page";
 
+// The top of every page of a site is not printed and is no part of the report.
+vi.mock("../../header", () => ({ Header: () => null }));
 const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", member: "member" as string | null }));
 const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (pl as unknown as typeof en), timeZone: "Europe/Warsaw" });
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "report") => createTranslator({ ...about(), namespace }), getFormatter: async () => createFormatter(about()), getLocale: async () => at.locale }));
@@ -71,7 +73,8 @@ describe("[W8c] the report of point zero", () => {
     const { id, runId } = await measured();
     const text = await html(id, runId);
     const titles = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(([, title]) => plain(title).trim());
-    expect(titles).toEqual(["Audit zero", "The result in three sentences", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
+    expect(titles).toEqual(["The result in three sentences", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
+    expect([...text.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(([, title]) => plain(title).trim())).toEqual(["Audit zero"]);
     for (const said of ["Kraków, Poland", "Polish", "ChatGPT; Gemini", "61"]) expect(plain(text)).toContain(said);
     expect(text).not.toMatch(/AppWave|<select|<textarea/);
   });

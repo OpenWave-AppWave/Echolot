@@ -1,7 +1,7 @@
 import { connect } from "node:net";
 import { createMember, expect, signIn, test } from "./fixtures";
 
-const PAGES = ["/", "/settings", "/settings/team", "/settings/instance", "/new-password"];
+const PAGES = ["/", "/sites", "/settings", "/settings/team", "/settings/instance", "/new-password"];
 
 test("@critical every page and action needs a session, and a forged cookie is none", async ({ request }) => {
   for (const path of PAGES) {
@@ -49,7 +49,7 @@ test("pages load without policy violations and cannot be framed", async ({ page,
   page.on("console", (message) => message.text().includes("Content Security Policy") && violations.push(message.text()));
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error(`Content Security Policy: ${e.violatedDirective}`)));
   await signIn(page, createMember("csp"));
-  for (const path of ["/", "/settings", "/settings/team", "/settings/instance"]) {
+  for (const path of ["/", "/sites", "/settings", "/settings/team", "/settings/instance"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }

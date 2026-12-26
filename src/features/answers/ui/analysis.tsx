@@ -109,7 +109,7 @@ export async function Analysis({ id, search, nextStep, corrected }: { id: string
               <section key={one.id} className="grid gap-3 border-b border-border pb-5">
                 {opened.length > 1 && <h2 className="text-base font-medium first-letter:uppercase">{t("analysis.answerNumber", { number: one.repetition })}</h2>}
                 <Reading siteId={id} answer={one} timeZone={timeZone} language={language} about={about} />
-                <Link href={`/sites/${id}/answers?answer=${one.id}`} className="justify-self-start text-sm underline underline-offset-4">{t("analysis.wholeAnswer")}</Link>
+                <Link href={`/sites/${id}/ai/answers?answer=${one.id}`} className="justify-self-start text-sm underline underline-offset-4">{t("analysis.wholeAnswer")}</Link>
               </section>
             );
           })}
@@ -208,7 +208,7 @@ function Counted({ name, data: { figures, report: { answers } }, siteId, back, m
         <ul key={side} aria-label={t(`analysis.${side}`)} className="grid">
           {parts.toSorted((a, b) => b.hits / b.of - a.hits / a.of || a.one.position - b.one.position).map(({ one, hits, of }) => (
             <li key={one.id} className="flex items-start justify-between gap-4 border-b border-border py-2 text-sm">
-              <Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="grid min-w-0 underline-offset-4 hover:underline [overflow-wrap:anywhere]">
+              <Link href={`/sites/${siteId}/ai/answers?answer=${one.id}`} className="grid min-w-0 underline-offset-4 hover:underline [overflow-wrap:anywhere]">
                 <span className="underline underline-offset-4">{code(one.position)} <span lang={language}>{one.question}</span></span>
                 <span className="text-xs text-muted-foreground">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</span>
               </Link>
@@ -354,7 +354,7 @@ function Sources({ data: { domains: { all, own, rows }, report: { us: { host } }
           <ul className="grid">
             {rows.map(({ one, hosts }) => (
               <li key={one.id} className="grid gap-1 border-b border-border py-2 text-sm [overflow-wrap:anywhere]">
-                <Link href={`/sites/${siteId}/answers?answer=${one.id}`} className="underline underline-offset-4">{code(one.position)} <span lang={language}>{one.question}</span></Link>
+                <Link href={`/sites/${siteId}/ai/answers?answer=${one.id}`} className="underline underline-offset-4">{code(one.position)} <span lang={language}>{one.question}</span></Link>
                 <span className="text-xs text-muted-foreground">{t(`answers.platform.${one.platform}`)}, {t("analysis.answerNumber", { number: one.repetition })}</span>
                 <span>{hosts.length ? hosts.join(", ") : t("audit.nothing")}</span>
               </li>

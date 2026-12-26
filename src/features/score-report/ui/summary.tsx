@@ -26,7 +26,7 @@ export function Summary({ siteId, summary: { said: { buying, quote, counted, isN
               <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {quote.verdict && <Badge variant={quote.verdict === "stale" ? "warning" : "danger"}>{t(`analysis.choices.${quote.verdict}`)}</Badge>}
                 {quote.known && <span className="text-text-secondary">{t("analysis.registerSays", { value: quote.known })}</span>}
-                <Link href={`/sites/${siteId}/answers?answer=${quote.answerId}`} className="inline-flex min-h-6 items-center underline underline-offset-4">{t(quote.isCut ? "report.cutQuote" : "analysis.wholeAnswer")}</Link>
+                <Link href={`/sites/${siteId}/ai/answers?answer=${quote.answerId}`} className="inline-flex min-h-6 items-center underline underline-offset-4">{t(quote.isCut ? "report.cutQuote" : "analysis.wholeAnswer")}</Link>
               </figcaption>
             </figure>
           )}

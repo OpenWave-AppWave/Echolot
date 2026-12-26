@@ -12,7 +12,7 @@ test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open 
   test.setTimeout(300_000);
   await connected(page);
   const siteId = approved(HOST);
-  await page.goto(`/sites/${siteId}/answers`);
+  await page.goto(`/sites/${siteId}/ai/answers`);
   await expect(page.getByRole("heading", { name: "No answers yet" })).toBeVisible();
   await fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify({ of: "gemini/llm_scraper/task_get", result: { markdown: "", items: [{ type: "gemini_text", markdown: "" }] } }) });
   measure(HOST, "trial");
@@ -59,7 +59,7 @@ test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open 
   await expect(read).toBeFocused();
   await expect(page).toHaveURL(/platform=chatgpt$/);
 
-  await page.getByRole("link", { name: "Where the data comes from", exact: true }).click();
+  await page.getByTestId("site-status").getByRole("link", { name: "Where the data comes from", exact: true }).click();
   await page.getByRole("button", { name: /AI assistants/ }).click();
   await expect(sheet.getByText("Done: Asking ChatGPT, 5 of 5")).toBeVisible();
   await expect(sheet.getByText(/Asking Gemini, 0 of 5.*the first two questions gave no usable answer/)).toBeVisible();
@@ -75,7 +75,7 @@ test("the answers pass axe and never scroll sideways, in both languages and them
   measure(HOST, "trial");
   await ended(siteId);
   const answer = sql(`select a.id from answer a join question q on q.id = a.question_id where a.site_id = '${siteId}' and a.platform = 'chatgpt' order by q.position, a.repetition limit 1`);
-  const PAGES = { empty: `/sites/${empty}/answers`, list: `/sites/${siteId}/answers`, sheet: `/sites/${siteId}/answers?answer=${answer}` };
+  const PAGES = { empty: `/sites/${empty}/ai/answers`, list: `/sites/${siteId}/ai/answers`, sheet: `/sites/${siteId}/ai/answers?answer=${answer}` };
   for (const locale of ["en-GB", "pl-PL"])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });

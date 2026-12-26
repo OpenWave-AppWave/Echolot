@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choose, createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
@@ -86,6 +86,8 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await expect(gsc(page)).toContainText(`Access as: ${ADDRESS}.`);
   await expect(ga4(page)).toContainText("Serwis Kowalski");
   await expect(card(page).getByText("Time zone: Europe/Warsaw")).toBeVisible();
+  const connections = menu(page).getByRole("link", { name: /^Connections/ });
+  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
 
   // Connecting plans a reading at once; "read" is said only after it has stored what it read.
   await read(id);
@@ -101,6 +103,7 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await expect(page.getByRole("alertdialog")).toContainText("What was collected stays.");
   await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
   await expect(ga4(page)).toContainText("Disconnected.");
+  await expect(connections).toHaveAccessibleName("Connections 3 of 4 to connect");
   await card(page).getByLabel("GA4 property number, if we do not suggest it").fill("G-ABC123");
   await connect(page).click();
   await expect(card(page).getByLabel("GA4 property number, if we do not suggest it")).toHaveAccessibleDescription(/This is a Measurement ID/);
@@ -150,7 +153,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   let dialogs = 0;
   page.on("dialog", (dialog) => (dialogs++, dialog.dismiss()));
   await page.goto(`/sites/${id}`);
-  await page.getByRole("link", { name: /^Traffic and bots/ }).click();
+  await menu(page).getByRole("link", { name: /^Traffic and bots/ }).click();
 
   const search = page.getByTestId("traffic-search");
   await expect(search.getByTestId("traffic-state")).toContainText(/Data until .*Pacific time/);
@@ -162,6 +165,10 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await expect(search.locator("img, [data-slot=table] a")).toHaveCount(0);
   const index = page.getByTestId("traffic-index");
   await expect(index.getByRole("alert")).toContainText("1 studied page is not in Google’s index.");
+  // The menu says the same number, as something that needs a person.
+  const mark = menu(page).getByRole("link", { name: "Traffic and bots 1 studied page not in Google’s index", exact: true });
+  await expect(mark).toHaveAttribute("aria-current", "page");
+  await expect(mark.locator(".text-destructive [aria-hidden=true]")).toHaveText("1");
   await expect(index.getByRole("link", { name: "Request indexing in Search Console" })).toHaveAttribute("href", /^https:\/\/search\.google\.com\/search-console\/inspect\?resource_id=sc-domain/);
   const analytics = page.getByTestId("traffic-analytics");
   await expect(analytics).toContainText(/Of [\d,]+ sessions\./);
@@ -197,7 +204,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   expect(dialogs).toBe(0);
 });
 
-test("[K.2] the traffic tab of a site without Google says what stays unknown and shows no figure", async ({ page }) => {
+test("[K.2] the traffic page of a site without Google says what stays unknown and shows no figure", async ({ page }) => {
   await signIn(page, createMember("notraffic", "member"));
   const { id } = newSite();
   await page.goto(`/sites/${id}/traffic`);
@@ -208,7 +215,7 @@ test("[K.2] the traffic tab of a site without Google says what stays unknown and
 
 for (const locale of ["en-GB", "pl-PL"])
   for (const colorScheme of ["light", "dark"] as const)
-    test(`the traffic tab passes axe and fits (${locale}, ${colorScheme})`, async ({ page: admin, browser }) => {
+    test(`the traffic page passes axe and fits (${locale}, ${colorScheme})`, async ({ page: admin, browser }) => {
       test.setTimeout(240_000);
       await setUp(admin);
       const { id } = await readSite(admin, { queries: [HOSTILE, "naprawa ekspresu cena"], outOfIndex: ["/cennik"] });
@@ -219,8 +226,7 @@ for (const locale of ["en-GB", "pl-PL"])
         await page.goto(`/sites/${id}/traffic`);
         await expect(page.getByTestId("traffic-enquiries")).toBeVisible();
         await page.waitForLoadState("networkidle");
-        // The row of tabs scrolls to the current one.
-        await expect(page.getByRole("link", { name: locale === "pl-PL" ? /^Ruch i boty/ : /^Traffic and bots/ })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole("heading", { level: 1, name: locale === "pl-PL" ? "Ruch i boty" : "Traffic and bots" })).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
         const cut = await page.locator("[data-testid=traffic] [data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).map((table) => `${table.querySelector("table")?.getAttribute("aria-label")} ${table.scrollWidth}/${table.clientWidth}`));
         expect(cut, `${width} px`).toEqual([]);
@@ -277,7 +283,7 @@ test("[E.2] [K.2] without a Google key the step says what is missing, and skippi
   await signIn(page, createMember("nogoogle", "member"));
   const { id } = newSite();
   await page.goto(`/sites/${id}/connect`);
-  await expect(card(page).getByText("Ask an admin to add a Google key in the settings.")).toBeVisible();
+  await expect(card(page).getByText("Ask an admin to add a Google key in the app settings.")).toBeVisible();
   await expect(card(page).getByText(/Without Search Console it will not be known what people search for/)).toBeVisible();
   // Left and resumed: the step is still the first unfinished one.
   await page.goto(`/sites/${id}`);

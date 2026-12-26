@@ -147,7 +147,7 @@ test("a role is changed by somebody else only, and counts at once", async ({ pag
   await expect(page.getByRole("button", { name: `Actions for ${admin.name}` })).toHaveCount(0);
   await theirs.reload();
   // Still signed in, and sent on to a page that is theirs.
-  await expect(theirs).toHaveURL(/\/(settings)?$/);
+  await expect(theirs).toHaveURL(/\/settings$/);
   await expect(theirs.getByRole("button", { name: `Account menu: ${target.name}` })).toBeVisible();
   expect(sql(`select role from "user" where email = '${target.email}'`)).toBe("member");
 });

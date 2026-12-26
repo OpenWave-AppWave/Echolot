@@ -44,7 +44,7 @@ it("[M.1] every figure of the answers is registered with its unit, source and rh
   for (const metric of Object.values(METRICS)) expect(metric).toMatchObject({ unit: expect.any(String), source: expect.any(String), rhythm: expect.any(String) });
 });
 
-it("[M.1] every figure of the traffic tab is registered", () => {
+it("[M.1] every figure of the traffic page is registered", () => {
   for (const name of TRAFFIC_FIGURES) expect(METRICS).toHaveProperty(name);
   const screens = ["traffic", "before"].map((file) => readFileSync(`src/features/google/ui/${file}.tsx`, "utf8")).join("");
   // Every figure that is drawn says which one it is, so that it can be asked what it means.

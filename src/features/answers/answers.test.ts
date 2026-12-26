@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLATFORMS } from "@/platform/db/answer-kinds";
 import type { Answer } from "@/platform/providers/dataforseo";
 import { ENDPOINTS } from "@/platform/providers/dataforseo/endpoints";
-import { coverageOf, questionsFor } from "./coverage";
+import { collectedOf, coverageOf, questionsFor } from "./coverage";
 import { newest } from "./plan";
 import { ASKING } from "./platforms";
 import { type Read, readAiMode, readApp, readModel, readOverview, sourcesOf } from "./read";
@@ -149,4 +149,6 @@ it("[W5.G] names every question without a usable record and why; a broken answer
   const { missing, ...counted } = coverageOf("chatgpt", "trial", SET, [...given, { ...given[1], platform: "gemini", questionId: "q2", repetition: 3 }]);
   expect(counted).toEqual({ platform: "chatgpt", asked: 5, valid: 2, none: ["q2"] });
   expect(missing.map(({ position, repetition, reason }) => [position, repetition, reason])).toEqual([[2, 2, "sign_in"], [2, 3, null]]);
+  // A second attempt counts once, an answer that is missing stays asked, and a platform that is not asked owes nothing.
+  expect(collectedOf([{ ...counted, plan: { state: "ready" } }, { ...coverageOf("gemini", "trial", SET, []), plan: { state: "not_asked" } }])).toEqual({ total: 5, collected: 3 });
 });

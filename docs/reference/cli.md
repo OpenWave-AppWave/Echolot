@@ -34,7 +34,7 @@ calls**. Point zero starts in the app only.
 
 - `trial` asks the newest approved set of questions on every platform and reads the answers. It is refused once point zero
   is measured or under way. Before it queues the run, the command prints what the language model will cost, about, and the
-  limit from Settings, Tools at which the run stops, or that there is no data about the cost. See
+  limit from App settings, Tools at which the run stops, or that there is no data about the cost. See
   [What the language model costs](../guides/getting-started.md#what-the-language-model-costs).
 - `cycle` asks the questions of point zero again, after it has ended. The answers are stored as they came and nothing else
   happens yet: they are not read, not scored and make no task, and the app shows what it showed before. A question with the
@@ -52,14 +52,14 @@ calls**. Point zero starts in the app only.
 node cli.mjs model check
 ```
 
-Lets the model saved for reading in Settings, Tools read 33 invented answers and compares it with what a person read in
+Lets the model saved for reading in App settings, Tools read 33 invented answers and compares it with what a person read in
 them: who is recommended and in what order, the facts about the firm and their verdicts, whether the answer speaks of the
 firm, and refusals. It makes about 40 paid calls to OpenRouter and prints what they cost.
 
 The answers are read the way a measurement reads them: those that do not name the firm without its facts, the others with a
 part of the register, and what that part leaves open is asked about once more with the whole register.
 
-"Check of the reading model" in Settings, Tools makes the same check for any model on the list, also before it is saved, and
+"Check of the reading model" in App settings, Tools makes the same check for any model on the list, also before it is saved, and
 shows the newest result. One check runs at a time.
 
 | Exit code | Meaning |
@@ -71,4 +71,4 @@ shows the newest result. One check runs at a time.
 ## Nobody can sign in as an admin
 
 Make another admin with an email that is not used yet and `--role admin`. That person then sets a temporary password or
-changes roles in Settings, Team.
+changes roles in App settings, Team.

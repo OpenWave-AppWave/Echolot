@@ -17,3 +17,18 @@ describe("next.config headers", () => {
     expect(headersFor("/")["Content-Security-Policy"]).toBeUndefined();
   });
 });
+
+it("an old address of a moved page leads to the new one for now, not for good", async () => {
+  const redirects = await nextConfig.redirects!();
+  const target = (path: string) => {
+    for (const { source, destination, permanent } of redirects) {
+      const params = getPathMatch(source)(path);
+      if (params) return { to: destination.replace(/:(\w+)/g, (_, name: string) => params[name]), permanent };
+    }
+  };
+  expect(target("/sites/1/answers")).toEqual({ to: "/sites/1/ai/answers", permanent: false });
+  expect(target("/sites/1/settings/facts")).toEqual({ to: "/sites/1/facts", permanent: false });
+  for (const path of ["/sites/1/ai/answers", "/sites/1/facts", "/sites/1/settings"]) expect(target(path), path).toBeUndefined();
+  // Next.js carries the query over by itself, unless the destination has a value of the same name.
+  for (const { destination } of redirects) expect(destination).not.toContain("?");
+});

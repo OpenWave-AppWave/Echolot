@@ -104,8 +104,8 @@ test("a page that is open while the web app restarts stays, and is live again af
   test.setTimeout(120_000);
   const host = `e2e-restart-${randomBytes(4).toString("hex")}.example`;
   const page = await newUserPage(browser);
-  await signIn(page, createMember("restart"));
-  const home = page.getByRole("heading", { level: 1, name: "Home" });
+  await signIn(page, createMember("restart"), { path: "/sign-in?next=%2Fsites" });
+  const home = page.getByRole("heading", { level: 1, name: "All sites" });
   await expect(home).toBeVisible();
   try {
     web("stop");

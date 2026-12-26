@@ -18,7 +18,7 @@ export async function Register({ id, task }: { id: string; task: TaskStep }) {
   const { site, words: { t, format } } = await sitePage(id);
   const { facts, findings, questions, read, all } = await withoutQueryValues(registerOf(id));
   /** The name of a page, which opens its sheet. */
-  const pageLink = (address: string) => <Link href={`/sites/${id}/settings/facts?${new URLSearchParams({ page: address })}`} scroll={false} className="underline underline-offset-4 [overflow-wrap:anywhere]">{address === "/" ? t("audit.home") : address}</Link>;
+  const pageLink = (address: string) => <Link href={`/sites/${id}/facts?${new URLSearchParams({ page: address })}`} scroll={false} className="underline underline-offset-4 [overflow-wrap:anywhere]">{address === "/" ? t("audit.home") : address}</Link>;
   const said = ({ state, values, more, missing }: (typeof questions)[number]) => {
     if (state === "ask") return [];
     if (state !== "answered") return [state === "not_found" ? t("owner.notFound", { count: all }) : t("owner.notChecked", { read, all })];

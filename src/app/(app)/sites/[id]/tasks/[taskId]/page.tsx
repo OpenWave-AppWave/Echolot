@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TaskPage, taskTitle } from "@/features/score-report";
 import { requireMember } from "@/platform/auth/session";
+import { Header } from "../../header";
 import { nextStepOf } from "../../next";
 import { SitePage } from "../../site-page";
 
@@ -19,6 +20,7 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   const next = await nextStepOf(id);
   return (
     <>
+      <Header id={id} />
       <TaskPage siteId={id} taskId={taskId} nextStep={next} />
       <SitePage id={id} search={await searchParams} here={`/sites/${id}/tasks/${taskId}`} />
     </>

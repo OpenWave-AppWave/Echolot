@@ -45,7 +45,7 @@ function titleWords({ state, said, reading, copied }: BingCopies[number], { t, a
   return `${t(`titles.${state}`, { said: said! })} ${t("titles.copied", { name: copied!.by, when: at(copied!.at) })}`;
 }
 
-/** The part of Bing on the traffic tab. Its weeks stand apart from the days of Google and are never added to them. */
+/** The part of Bing on the traffic page. Its weeks stand apart from the days of Google and are never added to them. */
 export async function BingTraffic({ siteId, figure }: { siteId: string; figure?: BingFigure }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;

@@ -68,7 +68,7 @@ export async function changeGoogleAction(siteId: string, source: string, change:
 /** Skips what is not connected and leads to the site's next step. */
 export async function skipGoogleAction(siteId: string) {
   await requireMember();
-  if (!(await withoutQueryValues(exists(siteId)))) redirect("/");
+  if (!(await withoutQueryValues(exists(siteId)))) redirect("/sites");
   await withoutQueryValues(skip(siteId));
   const [found] = await withoutQueryValues(siteFlows([siteId]));
   revalidatePath("/", "layout");

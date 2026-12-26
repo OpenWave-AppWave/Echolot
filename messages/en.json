@@ -383,7 +383,6 @@
   },
   "site": {
     "tabs": {
-      "label": "Parts of the site",
       "overview": "Overview",
       "data": "Where the data comes from",
       "settings": "Settings",
@@ -392,8 +391,9 @@
       "ai": "What AI says",
       "google": "Google",
       "traffic": "Traffic and bots",
-      "outOfIndex": "not in Google’s index",
-      "cost": "Cost and rhythm"
+      "cost": "Cost and rhythm",
+      "facts": "Facts",
+      "connections": "Connections"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -417,6 +417,11 @@
       "question": "Remove {address}?",
       "body": "All measurements, events, competitors and findings of this site will be gone. This cannot be undone. To keep them, download the data first.",
       "type": "Type {address} to confirm"
+    },
+    "noView": {
+      "title": "There is no such view",
+      "description": "The address is incomplete, or what it showed is gone.",
+      "toOverview": "Go to the overview"
     },
     "gone": {
       "title": "No such site",
@@ -589,12 +594,25 @@
     "signedInTitle": "You are signed in as {email}"
   },
   "nav": {
-    "home": "Home",
-    "settings": "Settings",
+    "allSites": "All sites",
+    "groups": {
+      "evidence": "How we know",
+      "firm": "My firm",
+      "app": "App"
+    },
+    "changeSite": "Switch site: {name}",
+    "counts": {
+      "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
+      "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
+      "connections": "{count} of {all} to connect"
+    },
+    "countUnknown": "not known how much waits",
+    "unknown": "Count not known: {items}",
+    "settings": "App settings",
     "signOutFailed": "You are still signed in: the server did not answer. Try again."
   },
   "settings": {
-    "title": "Settings",
+    "title": "App settings",
     "tabs": {
       "label": "Sections of settings",
       "account": "Account",
@@ -1410,7 +1428,7 @@
     "title": "Connect the tools",
     "intro": "Echolot works with these tools. You connect them once, for all sites.",
     "skip": "Skip for now",
-    "skipHelp": "You can connect it later in the settings.",
+    "skipHelp": "You can connect it later in the app settings.",
     "goOn": "Go to the app",
     "adminOnly": "An admin can connect it.",
     "save": "Check and save",
@@ -1941,6 +1959,7 @@
     }
   },
   "answers": {
+    "link": "Answers: {done} of {total}",
     "title": "No answers yet",
     "help": "Here you will read what the assistants answered to the approved questions, word for word and with their sources. The answers appear after the first measurement.",
     "run": "{kind}, {when}",
@@ -2301,7 +2320,7 @@
       "logs": "The logs of the server are needed.",
       "cloudflare": "Access to the Cloudflare panel is needed.",
       "bing": "Bing Webmaster Tools are needed.",
-      "bing_title": "The Bing API gives no title. Before the measurement a person has to copy it from Bing for each offer and pricing page and paste it on the tab “Traffic and bots”.",
+      "bing_title": "The Bing API gives no title. Before the measurement a person has to copy it from Bing for each offer and pricing page and paste it on the page “Traffic and bots”.",
       "backlinks": "The links module of the DataForSEO account is needed."
     },
     "changesTitle": "Changes on the website",
@@ -3412,7 +3431,6 @@
     "app": "the app",
     "someone": "a former member",
     "missingTitle": "No such task",
-    "missingHelp": "It was removed with its site, or the address is incomplete.",
     "matter": {
       "google_missing": {
         "title": "Get the website into Google",
@@ -3499,7 +3517,7 @@
         "title": "Set the firm apart from others of the same name",
         "why": "Other firms use this name, and an assistant may take one for another.",
         "what": "Write the full name next to the city and the service wherever the firm appears.",
-        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the tab What AI says."
+        "where": "On the home page and the page about the firm use the full name with the city and the service.\nDo the same in the listing and in the firm's profiles.\nIf the other firm is not yours, add it to the names that must not be mixed up, on the page What AI says."
       },
       "profiles": {
         "title": "Show which profiles belong to the firm",
@@ -3794,7 +3812,7 @@
         "title": "Correct what other websites say about the firm",
         "why": "Assistants give facts about the firm that nobody confirmed, and they probably have them from elsewhere.",
         "what": "Find where the wrong value comes from, correct it there, and state the right one on your website.",
-        "where": "On the tab What AI says open an answer with the wrong value and look at its sources.\nCorrect the firm's profile there, or write to the owner of the website.\nWrite the right fact on your own page in one clear sentence."
+        "where": "On the page What AI says open an answer with the wrong value and look at its sources.\nCorrect the firm's profile there, or write to the owner of the website.\nWrite the right fact on your own page in one clear sentence."
       },
       "price_page": {
         "title": "Create a page with prices",
@@ -3963,7 +3981,7 @@
   "costs": {
     "atMost": "The language model costs at most {limit} in one run",
     "atMostHelp": "You see an estimate before the start. At the limit the work stops, everything collected stays, and an admin decides what comes next.",
-    "changeLimit": "Change the limit in the settings",
+    "changeLimit": "Change the limit in the app settings",
     "next": {
       "point_zero": "Next: audit zero.",
       "point_zero_when": "A person starts it, on the page Overview.",
@@ -3973,7 +3991,7 @@
       "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below."
     },
     "runs": "What it cost",
-    "runsHelp": "Amounts charged by the providers, in US dollars. Open a row to see each job. Readings of positions in Google are not on this list: the sum of everything is in Settings, Tools.",
+    "runsHelp": "Amounts charged by the providers, in US dollars. Open a row to see each job. Readings of positions in Google are not on this list: the sum of everything is in <link>App settings</link>, Tools.",
     "run": "Work",
     "noRuns": "Nothing has been measured yet.",
     "nothingAsked": "nothing asked",
@@ -4330,7 +4348,7 @@
       "failed": "Signing in with Google did not succeed. Try again."
     },
     "addKey": "Add a Google key in the settings of the tools first.",
-    "askAdmin": "Ask an admin to add a Google key in the settings.",
+    "askAdmin": "Ask an admin to add a Google key in the app settings.",
     "toTools": "Go to the tools",
     "later": "You can connect it later in the settings of the site.",
     "skipOn": "Skip and go on to the questions",
@@ -4806,7 +4824,7 @@
       "notDone": "Not read",
       "stored": "Bot visits added: {added, number}.",
       "known": "The same ones were there before: {count, number}.",
-      "next": "The visits are on the “Traffic and bots” tab.",
+      "next": "The visits are on the page “Traffic and bots”.",
       "toTraffic": "See which bots visit the website",
       "noBots": "There is no bot from our list in it. If the file covers only a few days, add older ones too.",
       "verdicts": "Confirmed: {verified, number}, not confirmed: {unverified, number}, under a false name: {spoofed, number}.",
@@ -5139,7 +5157,7 @@
       "pick": "Choose a question",
       "save": "Assign",
       "saved": "The phrase is assigned to the question.",
-      "empty": "There are no questions yet. Collect them on the Questions tab."
+      "empty": "There are no questions yet. Collect them on the page Questions."
     },
     "rivals": {
       "title": "Two of our pages compete for this phrase",

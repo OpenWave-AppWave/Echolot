@@ -2,7 +2,7 @@ import type { BrowserContextOptions } from "@playwright/test";
 import { createMember, expect, newUserPage, signIn, test, wcagViolations } from "./fixtures";
 
 const PUBLIC = ["/sign-in", "/forgot-password", "/invite/not-a-real-token", "/connect/not-a-real-token", "/reset-password/not-a-real-token"];
-const SIGNED_IN = ["/", "/settings", "/settings/team", "/settings/tools", "/connect", "/settings/instance", "/no-such-page"];
+const SIGNED_IN = ["/", "/sites", "/settings", "/settings/team", "/settings/tools", "/connect", "/settings/instance", "/no-such-page"];
 
 for (const locale of ["en-GB", "pl-PL"])
   for (const colorScheme of ["light", "dark"] as const)

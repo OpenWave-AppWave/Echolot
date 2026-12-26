@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { ToastProvider } from "@/components/toast";
 import { requireMember } from "@/platform/auth/session";
-import { Frame } from "@/platform/shell/frame";
 
+/** The frame itself comes from the layouts below; toasts stay when it changes. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { user } = await requireMember();
-  return <Frame user={user}>{children}</Frame>;
+  await requireMember();
+  return <ToastProvider>{children}</ToastProvider>;
 }

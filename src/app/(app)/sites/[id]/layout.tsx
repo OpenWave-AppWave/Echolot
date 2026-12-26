@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { estimateFor } from "@/features/answers";
 import { LookOnOpen } from "@/features/site-audit";
-import { SiteFrame, siteName } from "@/features/sites";
+import { SiteFrame, siteName, siteNames } from "@/features/sites";
+import { requireMember } from "@/platform/auth/session";
+import { withoutQueryValues } from "@/platform/db/client";
+import { Frame } from "@/platform/shell/frame";
+import { siteNav } from "@/platform/shell/nav";
+import { siteCounts } from "./counts";
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: await siteName((await params).id) };
+  const [{ id }, t] = await Promise.all([params, getTranslations("site.gone"), requireMember()]);
+  const name = (await withoutQueryValues(siteNames())).find((one) => one.id === id)?.name;
+  // Not siteName(): "not found" thrown here would leave the page without any title. No "%s": it has no page either.
+  if (!name) return { title: { default: t("title"), template: `${t("title")}, Echolot` } };
+  return { title: { default: name, template: `%s, ${name}, Echolot` } };
 }
 
 export default async function SiteLayout({ params, children }: Props & { children: ReactNode }) {
   const { id } = await params;
+  // First the site: an address that is no site ends here.
+  const [{ user }, name] = await Promise.all([requireMember(), siteName(id)]);
+  const [all, t] = await Promise.all([withoutQueryValues(siteNames()), getTranslations()]);
   return (
-    <SiteFrame id={id} estimate={estimateFor}>
-      <LookOnOpen siteId={id} />
-      {children}
-    </SiteFrame>
+    <Frame user={user} nav={siteNav(id, t)} site={{ id, name, all }} counts={siteCounts(id)}>
+      <SiteFrame id={id}>
+        <LookOnOpen siteId={id} />
+        {children}
+      </SiteFrame>
+    </Frame>
   );
 }

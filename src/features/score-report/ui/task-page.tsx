@@ -1,9 +1,9 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { CopyField } from "@/components/copy-field";
-import { EmptyState } from "@/components/empty-state";
 import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { TimelineList } from "@/components/timeline-list";
@@ -38,7 +38,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.back")}</Link>;
-  if (!now) return <EmptyState title={t("tasks.missingTitle")} description={t("tasks.missingHelp")} action={back} />;
+  if (!now) notFound();
   const { task, site, decisions } = now;
   const words: Words = { t, format, timeZone: site.timeZone, language: site.language };
   const guide = guideOf(now, words);
@@ -58,7 +58,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
       <header className="grid min-w-0 gap-4">
         {back}
         <div className="grid min-w-0 gap-2">
-          <h2 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{guide.title}</h2>
+          <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{guide.title}</h1>
           <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary [overflow-wrap:anywhere]">
             <li className="text-foreground">{task.topicId ? guide.place : pageName(task.place) ?? guide.place}</li>
             <li>{task.stage ? t("tasks.stage", { stage: task.stage, name: t(`score.stage.${task.stage}`) }) : t("tasks.noStage")}</li>
@@ -120,7 +120,7 @@ export async function TaskPage({ siteId, taskId, nextStep }: { siteId: string; t
               <h3 className="font-medium">{t("tasks.ask")}</h3>
               <p className="max-w-2xl">{guide.ask.question}</p>
               <p className="max-w-2xl text-text-secondary">{guide.ask.help}</p>
-              <Link href={`/sites/${siteId}/settings/facts`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.toFacts")}</Link>
+              <Link href={`/sites/${siteId}/facts`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.toFacts")}</Link>
             </section>
           )}
         </div>

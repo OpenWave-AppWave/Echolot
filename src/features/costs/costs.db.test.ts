@@ -5,9 +5,10 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { modelCall, run, runPlan, runStep, site } from "@/platform/db/schema";
+import { logSource, modelCall, run, runPlan, runStep, site } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
 import { CostAndRhythm } from ".";
+import { costsOf } from "./read";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
 const { member } = vi.hoisted(() => ({ member: { role: "member" } }));
@@ -102,4 +103,13 @@ it("shows 25 runs at once and the rest on the next page; an address that is no s
   expect((await words(siteId)).match(/reading of answers/g)).toHaveLength(25);
   expect((await words(siteId, { page: "2" })).match(/reading of answers/g)).toHaveLength(1);
   await expect(CostAndRhythm({ siteId: randomUUID(), search: {}, estimate: () => null })).rejects.toThrow("not found");
+});
+
+it("says the logs arrive once a sender has called, though the source keeps no such state", async () => {
+  const { id: siteId } = await newSite("logs.example");
+  expect((await costsOf(siteId, 1))?.hasLogs).toBe(false);
+  await db.insert(logSource).values({ siteId, kind: "server", tokenHash: randomUUID() });
+  expect((await costsOf(siteId, 1))?.hasLogs).toBe(false);
+  await db.update(logSource).set({ heartbeatAt: new Date() });
+  expect((await costsOf(siteId, 1))?.hasLogs).toBe(true);
 });

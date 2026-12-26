@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { anew, approved, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
@@ -57,7 +57,7 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await connected(page);
   const id = firm();
   await page.goto(`/sites/${id}`);
-  await page.getByRole("link", { name: "Google", exact: true }).click();
+  await menu(page).getByRole("link", { name: "Google", exact: true }).click();
   await expect(positions(page).getByText("No phrase is followed yet")).toBeVisible();
   await positions(page).getByRole("button", { name: "Propose phrases" }).focus();
   await page.keyboard.press("Enter");
