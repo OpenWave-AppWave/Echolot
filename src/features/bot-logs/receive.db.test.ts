@@ -68,7 +68,9 @@ const send = async (...given: Parameters<typeof ask>) => {
   return response.status;
 };
 /** An hour ago, so that no clock is ahead. */
-const at = (second = 0) => new Date(Math.floor(Date.now() / 1000) * 1000 - 3_600_000 + second * 1000);
+/** One base for the whole file: two lines of the same second stay equal when the clock moves on. */
+const HOUR_AGO = Math.floor(Date.now() / 1000) * 1000 - 3_600_000;
+const at = (second = 0) => new Date(HOUR_AGO + second * 1000);
 const line = (second = 0, more: Partial<Parameters<typeof nginx>[0]> = {}) => nginx({ at: at(second), ...more });
 const hits = (siteId: string) => db.select().from(botHit).where(eq(botHit.siteId, siteId)).orderBy(botHit.at, botHit.path);
 
