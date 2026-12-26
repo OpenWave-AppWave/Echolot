@@ -346,7 +346,6 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     await claims.first().getByRole("link", { name: /^Settle: / }).press("Enter");
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: /^Agree: / }).press("Enter");
-    await expect(toast(page, "Saved")).toBeVisible();
     await expect(sheet).toContainText("Decided by");
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();

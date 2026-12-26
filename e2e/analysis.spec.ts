@@ -19,6 +19,8 @@ const view = (page: Page, name: "Whom they recommend" | "What they say about the
 /** What is closed under its name. */
 const open = (page: Page, name: string) => page.getByRole("main").locator("summary").filter({ hasText: name }).click();
 const figure = (page: Page, name: string) => page.getByTestId("figures").getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+// The ten figures stand in a closed section.
+const allFigures = (page: Page) => page.locator("summary", { hasText: "All figures" }).click();
 
 test.beforeEach(anew);
 test.afterAll(forget);
@@ -38,6 +40,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
     expect(await wcagViolations(page), state).toEqual([]);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/analysis-${state}.png`, fullPage: true });
   };
+  await allFigures(page);
   await expect(figure(page, "Firm described")).toContainText(/\d+ of \d+/);
   await expect(figure(page, "Firm in buying answers")).toContainText(/\d+ of \d+/);
   await shot("read");
@@ -63,6 +66,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   const judged = claim.getByRole("link", { name: "Change verdict: Przegląd ekspresu: 199 zł" });
   await expect(judged).toBeFocused();
   await view(page, "Whom they recommend");
+  await allFigures(page);
   await expect(figure(page, "Correct facts")).toContainText("of these confirmed by a person");
   await page.goto(said);
   await judged.press("Enter");
@@ -113,9 +117,11 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await view(page, "Whom they cite");
   await page.getByRole("link", { name: /Kind of source: poradnik\.example$/ }).press("Enter");
   await choose(sheet.getByRole("combobox", { name: "Kind of source: poradnik.example" }), "Forum");
-  await expect(toast(page, "Saved")).toBeVisible();
+  await expect(sheet.getByRole("combobox", { name: "Kind of source: poradnik.example" })).toContainText("Forum");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  // The address drops the sheet a moment after it closes, and a reload before that would open it again.
+  await expect(page).not.toHaveURL(/host=/);
   await page.reload();
   await expect(page.getByRole("link", { name: "Forum. Kind of source: poradnik.example" })).toBeVisible();
 

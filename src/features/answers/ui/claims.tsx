@@ -131,7 +131,7 @@ export function Claims({ data, id: siteId, search, phase, measuredAt, language, 
               <Said one={opened} language={language} />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><VerdictBadge {...opened} /><DecidedBy decided={opened.decided} timeZone={timeZone} /></div>
               <Why {...opened} />
-              <Decide siteId={siteId} statements={opened.in} about={opened.value} verdict={opened.verdict} isPrice={opened.type === "price"} decided={!!opened.decided} moves />
+              <Decide siteId={siteId} statements={opened.in} about={opened.value} verdict={opened.verdict} isPrice={opened.type === "price"} decided={!!opened.decided} />
             </div>
           </div>
           <SaidIn answers={answers.filter(({ id }) => answersOf(opened).has(id))} siteId={siteId} t={t} />

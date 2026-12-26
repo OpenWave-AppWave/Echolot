@@ -72,11 +72,11 @@ function usePlace(pending: boolean) {
 }
 
 /** The word of a person about a statement: they agree with what is proposed, or say what it is instead. */
-export function Decide({ siteId, statements, about, verdict, isPrice, decided, moves = false }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean; /** The list puts what is decided last, so the change has to be said. */ moves?: boolean }) {
+export function Decide({ siteId, statements, about, verdict, isPrice, decided }: { siteId: string; statements: Statement[]; /** The statement in words, for a screen reader. */ about: string; verdict: Verdict | null; isPrice: boolean; decided: boolean }) {
   const t = useTranslations("analysis");
   const { pending, send } = useCorrection();
   const { inside, keep } = usePlace(pending);
-  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), moves ? t("decided") : null, keep);
+  const choose = (choice: Choice) => send(() => decideAction(siteId, { statements, verdict: choice }), null, keep);
   const choices: Choice[] = [...VERDICTS, ...(isPrice ? (["market", "other_firm"] as const) : [])];
   return (
     <div ref={inside} className="flex flex-wrap items-center gap-2">
@@ -117,7 +117,7 @@ export function DomainType({ siteId, host, type, corrected }: { siteId: string; 
   const { pending, send } = useCorrection();
   return (
     <div className="w-48">
-      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => also(typeDomainAction(siteId, host, value), corrected, siteId), t("decided"))} />
+      <Select value={type ?? ""} placeholder={t("untyped")} aria-label={t("typeOf", { host })} options={SOURCE_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))} onValueChange={(value) => value && value !== type && !pending && send(() => also(typeDomainAction(siteId, host, value), corrected, siteId), null)} />
     </div>
   );
 }

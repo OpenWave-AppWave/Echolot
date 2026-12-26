@@ -32,7 +32,7 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await page.goto(`/sites/${siteId}`);
   const sheet = page.getByRole("dialog");
   // The conclusion, the five stages and one button that leads on.
-  await expect(page.getByTestId("conclusion")).toContainText("Assistants recommend the firm in none of 6 buying answers.");
+  await expect(page.getByTestId("conclusion")).toContainText("Too few answers to say how often assistants recommend the firm.");
   await expect(page.getByTestId("site-result").getByRole("list", { name: "The five stages" })).toBeVisible();
   await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
   await expect(primary(page)).toHaveCount(0);
