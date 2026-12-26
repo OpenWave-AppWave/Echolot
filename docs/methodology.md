@@ -100,9 +100,12 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   counts get no verdict. Until it is done no other reading of these answers starts. Once it is whole, the score of point
   zero is counted again as a new version that names the model, and the earlier one is kept. The screen shows both readings
   side by side without a difference between them: that may come from the model and not from the firm. When the same model
-  and instructions failed on more than a tenth, other readings still start, and only what is missing can be read again. A
-  later reading by the model and instructions that point zero spoke from first stands in for an answer that they failed
-  on, never read, or read before it became the firm's; it never replaces a usable reading.
+  and instructions failed on more than a tenth, other readings still start, and only what is missing can be read again. An
+  answer of point zero that failed or was never read stays so, whatever an ordinary reading finds later: that one is held
+  against the facts of its own day. Only a reading of point zero that a person asks for fills it, against the facts of the
+  earlier reading. It pays for nothing that point zero already has with the same model and instructions, nor for an answer
+  that they had read without the register before it was asked for. An answer that became the firm's after it was read is
+  the exception: the first later full reading by the same model and instructions stands in for it.
 - One request asks about up to 25 websites of a kind that code does not know, or about up to 30 questions of customers, when
   they are sorted or looked for on the pages. A website that the model leaves out of its answer, or that was in a request
   it refused or answered in a wrong form, is asked about alone. So is one whose titles name a type of website, such as

@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { estimateOf, reportOf, zeroStanding, zeroVersions } from "@/features/answers/server";
+import { rescore } from "@/features/score-report/server";
 import { knownIn } from "@/features/sites/server";
 import { db } from "@/platform/db/client";
 import { answerReading, answerSource, answerStatement, appSetting, fact, modelCall, pageReading, providerCall, providerError, run, runScore, runStep, site, siteProposal, sourceDomain } from "@/platform/db/schema";
@@ -11,7 +12,7 @@ import { raiseReadingLimit } from "@/platform/runs/reading-limit";
 import { answered } from "@/test/answered";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
-import { RUNS } from "./runs";
+import { RUNS, SCORING } from "./runs";
 
 const data = await startFake();
 const model = await startFakeModels();
@@ -45,7 +46,7 @@ async function analysed(siteId: string, values: Partial<typeof run.$inferInsert>
 const again = async (siteId: string, values: Partial<typeof run.$inferInsert> = {}) => analysed(siteId, { parameters: { zero: (await zeroStanding(siteId)).now }, ...values });
 /** A point zero that read its own answers with the first model, and its score. */
 async function pointZero(texts = [RIGHT, OTHER, "Polecam Ekspres Plus."]) {
-  const platforms = ["chatgpt", "gemini", "claude"] as const;
+  const platforms = ["chatgpt", "gemini", "claude", "perplexity"] as const;
   const of = await answered(texts.map((text, i) => ({ platform: platforms[i], text })), { kind: "point_zero" });
   await db.update(run).set({ status: "queued" }).where(eq(run.id, of.runId));
   await look(of.runId, { point_zero: RUNS.analysis });
@@ -203,14 +204,64 @@ async function sameCount(siteId: string, runId: string) {
 }
 const readBy = async (siteId: string, runId: string) => new Map([...(await zeroNow(siteId, runId)).chosen!.readings].map(([id, one]) => [id, one.runId]));
 
-it("[L.2] what a later analysis read without the register stands in for a failed and a missing reading, in the standing and in the report", async () => {
-  const { siteId, runId, ids: [right, failed, missing] } = await pointZero();
-  await db.update(answerReading).set({ problem: "wrong_shape", treatment: null }).where(eq(answerReading.answerId, failed));
+/** Point zero as if these answers had failed in it, with the score of that. */
+async function failedIn({ siteId, runId }: { siteId: string; runId: string }, ids: string[]) {
+  const failed = and(eq(answerReading.runId, runId), inArray(answerReading.answerId, ids));
+  await db.delete(answerStatement).where(inArray(answerStatement.readingId, db.select({ id: answerReading.id }).from(answerReading).where(failed)));
+  await db.update(answerReading).set({ problem: "wrong_shape", treatment: null }).where(failed);
+  await db.delete(runScore).where(eq(runScore.runId, runId));
+  await rescore(siteId, SCORING);
+}
+
+it("[L.2] an ordinary reading takes no failed or missing answer from point zero, which a new reading of it holds against the facts of its day", async () => {
+  const zero = await pointZero([RIGHT, OTHER, "Polecam Ekspres Plus.", RIGHT.replace("polecam", "wybierz")]);
+  const { siteId, runId, priceId, ids: [right, slim, missing, usable] } = zero;
   await db.delete(answerReading).where(eq(answerReading.answerId, missing));
+  await failedIn(zero, [right, slim]);
+  await db.update(fact).set({ until: new Date() }).where(eq(fact.id, priceId));
+  await db.insert(fact).values({ siteId, type: "price", subject: "Naprawa ekspresu", value: "400 zł", source: "owner", reference: "rozmowa", sourceDate: "2026-12-20" });
+  const [before, score] = [await zeroNow(siteId, runId), await scores(runId)];
   expect(await sameCount(siteId, runId)).toEqual(["partial", 1]);
+
+  // The website, the register and the answers are read as they are today.
   const later = await analysed(siteId);
-  expect(await sameCount(siteId, runId)).toEqual(["ready", 3]);
-  expect(await readBy(siteId, runId)).toEqual(new Map([[right, runId], [failed, later], [missing, later]]));
+  expect(await db.$count(answerReading, and(eq(answerReading.runId, later), isNull(answerReading.problem)))).toBe(4);
+  expect(await zeroNow(siteId, runId)).toEqual(before);
+  expect(before.chosen).toMatchObject({ valid: 4, read: 3, failed: 2 });
+  expect(await scores(runId)).toEqual(score);
+  expect(await sameCount(siteId, runId)).toEqual(["partial", 1]);
+
+  const reread = await again(siteId);
+  expect(await sameCount(siteId, runId)).toEqual(["ready", 4]);
+  // What was read without the register is not paid for again.
+  expect(await readBy(siteId, runId)).toEqual(new Map([[right, reread], [slim, later], [missing, later], [usable, runId]]));
+  const now = await zeroNow(siteId, runId);
+  expect(now).toMatchObject({ isOwn: false, isReread: true });
+  expect(now.readAgain).toEqual(now.chosen!.readings.get(right)!.readAt);
+  expect(now.answers.find(({ id }) => id === right)!.statements.map(({ verdict, known }) => [verdict, known?.value])).toEqual([["correct", "od 250 zł brutto"]]);
+  expect((await scores(runId)).length).toBe(score.length + 1);
+});
+
+it("[L.2] the score follows a new reading of point zero that only took what was there, also when it is not whole", async () => {
+  const zero = await pointZero();
+  const { siteId, runId, ids: [right, slim] } = zero;
+  await failedIn(zero, [right, slim]);
+  const later = await analysed(siteId);
+  const { now } = await zeroStanding(siteId);
+  await db.delete(answerReading).where(and(eq(answerReading.runId, later), eq(answerReading.answerId, right)));
+  const count = (await scores(runId)).length;
+  // Saved since: what would be paid for ends the run.
+  await readWith(SMALL);
+  const reread = await analysed(siteId, { parameters: { zero: now } });
+  expect(await db.$count(answerReading, eq(answerReading.runId, reread))).toBe(0);
+  expect((await stepsOf(reread)).read_answers).toBe("failed reading_model_changed");
+  await readWith(MODEL);
+  expect(await sameCount(siteId, runId)).toEqual(["partial", 2]);
+  // A second count finds nothing that the stored one does not say.
+  const stored = await scores(runId);
+  expect(stored).toHaveLength(count + 1);
+  await rescore(siteId, SCORING);
+  expect(await scores(runId)).toEqual(stored);
 });
 
 it("[L.2] a later full reading stands in only for an answer that became ours, moves no other to its own day, and a return finds it", async () => {

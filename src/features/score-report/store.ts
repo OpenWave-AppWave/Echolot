@@ -100,7 +100,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   return {
     about,
     isZero: own.kind === "point_zero",
-    readBy: new Set([...(report?.chosen?.readings.values() ?? [])].map((one) => one.runId)),
+    readBy: report?.readBy ?? new Set<string>(),
     result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
     proposals,
     now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },

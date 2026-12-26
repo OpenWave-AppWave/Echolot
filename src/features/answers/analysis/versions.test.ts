@@ -45,16 +45,6 @@ it("[U.7] a run alone takes the first later full reading of its own version for 
   expect([own, answered].map(({ answerId }) => found.readings.get(answerId)!.runId)).toEqual(["first", "own"]);
 });
 
-it("[L.2] a later reading of the same version stands in for one that failed or is missing, and never for a usable one", () => {
-  const [usable, failed] = rows("reader", 1, 2).map((one, i) => ({ ...one, runId: "own", slim: true, problem: i ? "wrong_shape" : null }));
-  const later = (answerId: string, more: Partial<Row> = {}) => ({ ...usable, answerId, runId: "later", readAt: new Date(2026, 11, 2), ...more }) as Row;
-  const from = (...more: Row[]) => [...readFor([usable, failed, ...more], "own", { valid: 3, isAlone: true, outdated: new Set() }).chosen!.readings.values()].sort((a, b) => a.answerId.localeCompare(b.answerId)).map(({ runId, problem }) => problem ?? runId);
-  expect(from()).toEqual(["own", "wrong_shape"]);
-  expect(from(...["0", "1", "2"].map((id) => later(id)))).toEqual(["own", "later", "later"]);
-  expect(from(...["0", "1", "2"].map((id) => later(id, { slim: false })))).toEqual(["own", "later", "later"]);
-  expect(from(later("2", { problem: "wrong_shape" }), later("1", { model: "other" }))).toEqual(["own", "wrong_shape"]);
-});
-
 it("[U.7] a run alone takes over a reading that was finished later, only with the same register", () => {
   const [own] = rows("reader", 1, 1).map((one) => ({ ...one, runId: "own", madeWith: "a" }));
   const later = (runId: string, day: number, madeWith: string) => ({ ...own, id: runId, runId, madeWith, readAt: new Date(2026, 11, day) });

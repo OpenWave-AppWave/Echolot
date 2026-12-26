@@ -77,7 +77,7 @@ const figuresOf = (report: Report, isZero: boolean) => FIGURES.filter((name) => 
 
 /** The two readings of a point zero that was read again, the first one before the one in force, and the day of the facts both rest on. Null: there is one. */
 export async function zeroVersions(siteId: string, runId: string) {
-  if (!(await rereadsOf(siteId)).size) return null;
+  if (!(await rereadsOf(siteId, runId)).size) return null;
   const now = await reportOf(siteId, runId, true);
   if (!now?.isReread || !now.chosen) return null;
   const before = await reportOf(siteId, runId, true, true);
