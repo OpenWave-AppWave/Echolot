@@ -34,5 +34,5 @@ export async function SiteConclusion({ siteId }: { siteId: string }) {
   const phase = data ? phaseOf(data) : live ? "running" : null;
   if ((!data && !scored) || (phase === "running" && !scored)) return null;
   const stops = scored && !uncounted ? bottleneckOf(scored.stages) : { state: "unknown" as const, unread: [] };
-  return <p className="max-w-4xl text-2xl font-medium text-balance" data-testid="conclusion">{conclusionText({ phase, buying: data ? buyingOf(data) : { state: "unread" }, stops }, t)}</p>;
+  return <p className="max-w-4xl text-2xl font-medium text-balance" data-testid="conclusion">{conclusionText({ phase, buying: data ? buyingOf(data) : { state: "unread" }, stops, sure: scored && !uncounted ? scored.stages.find(({ points }) => points !== null && points < 3)?.stage : undefined }, t)}</p>;
 }

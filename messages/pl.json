@@ -3414,6 +3414,7 @@
       "weakest": "Nic jej nie blokuje, najsłabszy punkt: {name}.",
       "unseen": "Nie wszystko sprawdzono: {name}.",
       "free": "Nic jej nie blokuje.",
+      "sure": "Na pewno do poprawy: {name}.",
       "unknown": "Nie wszystkie etapy strony mają ocenę.",
       "running": "Pomiar trwa, a wnioski pojawią się, gdy się skończy.",
       "reading": "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.",

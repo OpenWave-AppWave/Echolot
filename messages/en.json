@@ -3414,6 +3414,7 @@
       "weakest": "Nothing blocks it, weakest: {name}.",
       "unseen": "Not everything was checked: {name}.",
       "free": "Nothing blocks it.",
+      "sure": "Certainly to improve: {name}.",
       "unknown": "Not every stage of the website is scored.",
       "running": "The measurement is under way, and its conclusion appears when it ends.",
       "reading": "A model is reading the answers, and the conclusion appears when it ends.",
