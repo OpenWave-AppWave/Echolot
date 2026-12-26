@@ -19,7 +19,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
   const w = await wordsOf(data?.timeZone ?? "UTC");
   const { t, format, day, at, period, atLeast, nameOf } = w;
   const back = `/sites/${siteId}/traffic`;
-  const connect = <Link href={`/sites/${siteId}/connect#logs`} className="underline underline-offset-4">{t(data ? "addMore" : "toConnect")}</Link>;
+  const connect = <Link href={`/sites/${siteId}/connect?others=open#logs`} className="underline underline-offset-4">{t(data ? "addMore" : "toConnect")}</Link>;
   /** Under the name of their row. */
   const parts = (counts: Record<string, number>) => <span className="block text-xs text-muted-foreground empty:hidden">{w.parts(counts)}</span>;
   const open = (metric: BotFigure) => <FigureLink metric={metric} href={`${back}?figure=${metric}`} />;

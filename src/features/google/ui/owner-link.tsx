@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { Panel } from "@/components/panel";
 import { lastLink } from "@/platform/auth/connect-link";
 import { db, withoutQueryValues } from "@/platform/db/client";
@@ -9,12 +10,14 @@ import { stateOf } from "../access";
 import { OwnerLinkButtons } from "./owner-link-buttons";
 
 /** The link a member sends to whoever has the Google and Bing accounts of the website. Nothing when there is nothing left to connect with it. */
-export async function OwnerLink({ siteId, admin }: { siteId: string; admin: boolean }) {
+/** `pointTo`: where the panel stands closed; then only one line that leads there. */
+export async function OwnerLink({ siteId, admin, pointTo }: { siteId: string; admin: boolean; pointTo?: string }) {
   const [t, format, connection, sources, last, [bing]] = await Promise.all([getTranslations("ownerLink.panel"), getFormatter(), withoutQueryValues(googleConnection()), withoutQueryValues(stateOf(siteId)), withoutQueryValues(lastLink(siteId)), withoutQueryValues(db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "bing"))))]);
   const isOpen = last?.state === "open";
   /** Only an admin's link carries Bing. */
   const canConnect = (admin && bing?.state !== "connected") || ((connection.account.name !== null || connection.client.from !== null) && sources.some(({ state }) => state !== "connected"));
   if (!isOpen && !canConnect) return null;
+  if (pointTo) return <Link href={pointTo} className="w-fit text-sm underline underline-offset-4">{t("point")}</Link>;
   const day = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
   return (
     <Panel title={t("title")} description={t("about")} data-testid="owner-link">

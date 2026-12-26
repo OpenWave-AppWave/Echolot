@@ -109,6 +109,13 @@ export async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/sign-in/);
 }
 
+/** Waits until React has taken a control over: a press before that is lost. */
+export const hydrated = (control: Locator) => expect.poll(() => control.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps")))).toBe(true);
+/** Presses the name of a closed part of a page. */
+export const unfold = (page: Page, name: string | RegExp) => page.getByRole("main").locator("summary").filter({ hasText: name }).click();
+/** Opens every closed part, so that what is in it is checked too. */
+export const unfoldAll = (page: Page) => page.getByRole("main").locator("details").evaluateAll((all) => all.forEach((one) => one.setAttribute("open", "")));
+
 /** Runs SQL in the local database, for a state that the screens cannot make. */
 export const sql = (query: string) => execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "echolot", "-d", "echolot", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: query, encoding: "utf8" }).trim();
 

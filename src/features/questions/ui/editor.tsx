@@ -39,7 +39,10 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const [focus, setFocus] = useState<string>();
+  /** Where the focus goes after the next change of the list, once: a later redraw must not pull it back. */
+  const focus = useRef<string>(undefined);
+  /** Rows whose controls were opened. One stays open while it is worked on, even when what was wrong with it is put right. */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [leavingTo, setLeavingTo] = useState<string>();
   const counter = useRef(0);
   const adopt = () => {
@@ -49,9 +52,12 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
   // It was saved, or another member or a run has changed the set: nothing here would be lost.
   if (!dirty && !pending && (saved.seen !== set.seen || saved.id !== set.id)) adopt();
   useEffect(() => {
-    const at = focus && document.getElementById(focus);
+    // A closed row has no field: its button takes the focus.
+    const id = focus.current;
+    const at = id && (document.getElementById(id) ?? document.getElementById(id.replace(/^text-/, "open-")));
+    focus.current = undefined;
     if (at) (at.querySelector<HTMLElement>('[aria-checked="true"]') ?? at).focus();
-  }, [focus, rows]);
+  }, [rows, opened]);
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -79,9 +85,13 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
     setRows(next);
     setDirty(true);
     setError(undefined);
-    setFocus(focusOn);
+    focus.current = focusOn;
   };
-  const edit = (key: string, values: Partial<Row>, focusOn?: string) => change(rows.map((row) => (row.key === key ? { ...row, ...values } : row)), focusOn);
+  const open = (key: string) => setOpened((was) => new Set(was).add(key));
+  const edit = (key: string, values: Partial<Row>, focusOn?: string) => {
+    open(key);
+    change(rows.map((row) => (row.key === key ? { ...row, ...values } : row)), focusOn);
+  };
   const add = (row: Row) => {
     const key = `added-${++counter.current}`;
     change([...rows, { ...row, key }], `text-${key}`);
@@ -100,7 +110,6 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
       return null;
     }
     setDirty(false);
-    setFocus(undefined);
     return result;
   };
   const approve = (start: Props["startAudit"]) =>
@@ -132,12 +141,44 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                     const number = code(position);
                     const wrong = broken.filter((one) => one.position === position && one.stops);
                     const aside = out.find(({ id }) => id === row.topicId)?.scope;
+                    const why = aside && t("questions.asideInDraft", { why: t(`questions.scopes.${aside}`) });
+                    const drop = (
+                      <Button type="button" size="sm" variant="destructive-ghost" aria-label={t("questions.removeOf", { code: number })} onClick={() => remove(row.key)}>
+                        {t("questions.remove")}
+                      </Button>
+                    );
+                    if (row.questionId !== null && !opened.has(row.key) && !wrong.length)
+                      return (
+                        <li key={row.key} className="grid items-start gap-x-3 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)_auto]">
+                          <span className="font-mono text-xs leading-5 text-muted-foreground">{number}</span>
+                          <div className="grid min-w-0 gap-1">
+                            <p className="text-sm [overflow-wrap:anywhere]">{row.text}</p>
+                            {why && <p className="text-xs">{why}</p>}
+                          </div>
+                          <div className="flex gap-1">
+                            <Button
+                              type="button"
+                              id={`open-${row.key}`}
+                              size="sm"
+                              variant="ghost"
+                              aria-label={t("questions.editOf", { code: number })}
+                              onClick={() => {
+                                focus.current = `text-${row.key}`;
+                                open(row.key);
+                              }}
+                            >
+                              {t("questions.edit")}
+                            </Button>
+                            {drop}
+                          </div>
+                        </li>
+                      );
                     return (
                       <li key={row.key} className="grid gap-3 border-b border-border py-4">
                         <Textarea
                           id={`text-${row.key}`}
                           label={t("questions.textOf", { code: number })}
-                          help={[sourceOf(row), aside && t("questions.asideInDraft", { why: t(`questions.scopes.${aside}`) })].filter(Boolean).join(" ")}
+                          help={[sourceOf(row), why].filter(Boolean).join(" ")}
                           error={wrong.map((one) => t(`questions.rules.${one.rule}`, said(one))).join(" ") || undefined}
                           rows={2}
                           value={row.text}
@@ -151,9 +192,7 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                           <div className="w-52 max-w-full">
                             <Select aria-label={t("questions.serviceOf", { code: number })} value={row.service ?? ""} options={[{ value: "", label: t("questions.noService") }, ...firm.services.map((value) => ({ value, label: value }))]} onValueChange={(value) => edit(row.key, { service: value || null })} />
                           </div>
-                          <Button type="button" size="sm" variant="destructive-ghost" aria-label={t("questions.removeOf", { code: number })} onClick={() => remove(row.key)}>
-                            {t("questions.remove")}
-                          </Button>
+                          {drop}
                         </div>
                       </li>
                     );
@@ -223,7 +262,6 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                     adopt();
                     setDirty(false);
                     setError(undefined);
-                    setFocus(undefined);
                     focusContent();
                   }}
                 >
@@ -252,6 +290,8 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
               />
             )}
           </div>
+          {/* Said under the buttons too: what comes after the press is paid for. */}
+          {startAudit && <div className="text-sm text-text-secondary">{estimate}</div>}
         </div>
       </Panel>
       <div className="contents" inert={pending}>

@@ -3,10 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { FigureRow } from "@/components/figure";
 import { AnswerFigures, AnswersMeasured, DomainType, estimateFor, QuestionBars } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
+import { EnquiriesFigure } from "@/features/google";
 import { AccessStage, ContentStages, judgeAgainAction, OutsideStages, stageOf } from "@/features/site-audit";
 import { NextPanel, SiteConclusion, SiteResult, StartAudit } from "@/features/score-report";
 import { GoogleFigure, MapsFigure } from "@/features/search";
-import { openDisagreements, ReportActions, SiteOverview, siteNames } from "@/features/sites";
+import { NextPlanned, openDisagreements, ReportActions, SiteOverview, siteNames } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Header } from "./header";
@@ -37,17 +38,18 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
         conclusion={<SiteConclusion siteId={id} />}
         figures={
           <>
-            {/* Three to five of them share the row. */}
+            {/* Three to six of them share the row. */}
             <FigureRow className="@3xl/main:auto-cols-fr @3xl/main:grid-flow-col @3xl/main:grid-cols-none @3xl/main:grid-rows-[repeat(3,auto)]">
               <AnswerFigures siteId={id} />
               <GoogleFigure siteId={id} />
               <MapsFigure siteId={id} />
+              <EnquiriesFigure siteId={id} />
             </FigureRow>
             <AnswersMeasured siteId={id} />
           </>
         }
         result={<><QuestionBars siteId={id} /><SiteResult id={id} search={search} /></>}
-        panel={<NextPanel siteId={id} />}
+        panel={<NextPanel siteId={id} planned={<NextPlanned id={id} />} />}
         evidence={
           <>
             <OutsideStages id={id} stage={stage} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />

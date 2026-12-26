@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, signIn, sql, toast } from "./fixtures";
+import { createMember, expect, hydrated, signIn, sql, toast } from "./fixtures";
 
 // The websites are invented in src/test/websites/websites.ts; the fake DataForSEO and OpenRouter read the same ones.
 export const FAKE = "http://127.0.0.1:3009";
@@ -27,18 +27,25 @@ export async function connected(page: Page) {
   chooseModel("anthropic/claude-sonnet-5.6", "anthropic/claude-sonnet-5.6-20261221");
 }
 
-/** An address, read until its profile can be saved. */
+/** An address, read until its profile can be saved: as it was read, or once what is missing is typed in. */
 export async function add(page: Page, address: string) {
   await page.goto("/sites/new");
   await page.getByLabel("Address of the website").fill(address);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Save the profile" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /^(All of it is right|Save the profile)$/ })).toBeVisible({ timeout: 60_000 });
 }
 
 /** Step 3 of a new site, left for later, up to the questions. */
 export async function skipData(page: Page) {
   await page.getByRole("link", { name: "Next: connect data" }).click();
   await page.getByRole("button", { name: "Skip and go on to the questions" }).click();
+}
+
+/** Opens the controls of every question of the draft that stands closed. */
+export async function editQuestions(page: Page) {
+  const closed = page.getByTestId("draft").getByRole("button", { name: /^(Edit question|Popraw pytanie) / });
+  await hydrated(closed.first());
+  while (await closed.count()) await closed.first().click();
 }
 
 /** The invented websites, tools and answers as they were. */

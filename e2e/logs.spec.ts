@@ -83,7 +83,7 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
 test("[F1.2] a file that is no log is refused with its first lines, and nothing is sent", async ({ page }) => {
   await signIn(page, createMember("logsbad"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await card(page).getByLabel("Log files").setInputFiles([file("orders.csv", "id;name\n1;x\n2;<b>y</b>\n3;z"), file("common.log", '192.0.2.1 - - [01/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 5'), file("logs.zip", "PK\u0003\u0004")]);
   await card(page).getByRole("checkbox").check();
   await card(page).getByRole("button", { name: "Read the logs" }).click();
@@ -102,7 +102,7 @@ test("[F1.2] a file that is no log is refused with its first lines, and nothing 
 test("[W2.6] visits from the address of a proxy are not confirmed, and are not called false", async ({ page }) => {
   await signIn(page, createMember("logsproxy"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await card(page).getByLabel("Log files").setInputFiles(file("access.log", [line(1, 1, GPT, "/", { ip: "172.18.0.2" }), line(1, 2, GPT, "/", { ip: "198.51.100.7" })].join("\n")));
   await card(page).getByRole("checkbox").check();
   await card(page).getByRole("button", { name: "Read the logs" }).click();
@@ -113,7 +113,7 @@ test("[W2.6] visits from the address of a proxy are not confirmed, and are not c
 test("[F1.2] a session that ended is said on the page, and the files stay chosen", async ({ page, context }) => {
   await signIn(page, createMember("logsout"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await card(page).getByLabel("Log files").setInputFiles(file("access.log", LOG.join("\n")));
   await card(page).getByRole("checkbox").check();
   await context.clearCookies();
@@ -139,7 +139,7 @@ test("[W2.6] the address that takes logs asks for a member, this origin and a kn
 test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits without a session, and ends when it is withdrawn", async ({ page, request }) => {
   await signIn(page, createMember("logstoken", "admin"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   const live = page.getByTestId("logs-live");
   const send = async (token: string, data = "") => (await request.post("/api/ingest/logs", { data, headers: { authorization: `Bearer ${token}`, "content-type": "text/plain" } })).status();
   expect(await send("x")).toBe(401);
@@ -171,7 +171,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await signIn(page, createMember("logsserver", "admin"));
   const host = newHost();
   const id = approved(host);
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   const live = page.getByTestId("logs-live");
   await live.getByRole("radio", { name: "My own server" }).click();
   const link = live.getByRole("link", { name: "Read the script" });
@@ -196,7 +196,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
 
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
-  await page.goto(`/sites/${approved(newHost())}/connect`);
+  await page.goto(`/sites/${approved(newHost())}/connect?others=open`);
   await expect(page.getByTestId("logs-live")).toContainText("An admin makes the token");
   await expect(page.getByTestId("logs-live").getByRole("button")).toHaveCount(0);
 });
@@ -205,7 +205,7 @@ test("[F1.2] a log of 200 MB is read without stopping the page", async ({ page }
   test.setTimeout(240_000);
   await signIn(page, createMember("logslarge"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   // Written in the page: Playwright hands over at most 50 MB.
   const people = `${Array.from({ length: 999 }, (_, i) => line(3, i % 3000, PERSON, `/${"x".repeat(60)}${i}`)).join("\n")}\n`;
   await page.evaluate(([people, visit]) => {
@@ -245,7 +245,7 @@ for (const locale of ["en-GB", "pl-PL"])
         }
       };
       const traffic = `/sites/${id}/traffic`;
-      await look("card-empty", `/sites/${id}/connect`);
+      await look("card-empty", `/sites/${id}/connect?others=open`);
       await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz token" : "Make a token" }).click();
       await expect(page.getByLabel(isPolish ? "Plik proxy.ts" : "File proxy.ts")).toBeVisible();
       await look("card-token", null);
@@ -255,7 +255,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await expect(page.getByLabel(isPolish ? "Polecenia na serwer" : "Commands for the server")).toBeVisible();
       await look("card-server", null);
       await look("traffic-empty", traffic);
-      await page.goto(`/sites/${id}/connect`);
+      await page.goto(`/sites/${id}/connect?others=open`);
       await card(page).locator("#log-files").setInputFiles([file("access.log", LOG.join("\n")), file("zamówienia.csv", "a;b\n1;2")]);
       await card(page).getByRole("checkbox").check();
       await card(page).getByRole("button", { name: isPolish ? "Wczytaj logi" : "Read the logs" }).click();

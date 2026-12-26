@@ -104,6 +104,7 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
   expect(await panel()).toContain(en.score.empty);
   expect(await panel()).toContain(`href="/sites/${siteId}/data"`);
   expect(await panel()).not.toContain('data-slot="button"');
+  expect(shown(await NextPanel({ siteId, planned: "what is planned" }))).toContain("what is planned");
   const first = await work(siteId, { impact: 3, reasons: [{ code: "facts_old", stage: 1, details: { hits: 7, of: 18 }, evidence: "confirmed", tool: "answers", measuredAt: new Date().toISOString(), rawResponseId: null }] });
   for (let i = 0; i < 4; i++) await work(siteId, {});
   const html = await panel();
@@ -113,6 +114,8 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
   expect(html).toMatch(new RegExp(`href="/sites/${siteId}/tasks/${first}"[^>]*>Start with task 1<`));
   expect(html).toContain("Waiting in the queue: 2.");
   expect(html).not.toContain("On hold");
+  // All are quick wins, and this one has the larger effect: said above why the matter counts.
+  expect(html).toContain(`${en.score.whyFirst.impact}</p><p>${en.tasks.matter.title.why}`);
   // The website keeps bots out: the later stages wait, and the panel leads to them.
   const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: stage === 3 ? 0 : 3, verdict: "gap", decided: [], missing: [], unread: [] }));
   await db.update(runScore).set({ stages }).where(eq(runScore.runId, runId));

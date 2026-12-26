@@ -56,6 +56,23 @@ describe("[E.1] [E.9] the first screen", () => {
     expect((await resultOf(id)).work).toMatchObject({ now: { length: 3 }, rest: { length: 0 } });
   });
 
+  it("fills the places when all three are done the same day, and says nothing to do when the queue is empty", async () => {
+    const { id } = await newSite("example.com");
+    await score(id, await measured(id, 1, "point_zero"), 40);
+    await work(id, 5);
+    const done = async () => {
+      const { now } = (await resultOf(id)).work!;
+      for (const one of now) await db.update(task).set({ state: "done", doneHow: "seen", doneAt: new Date() }).where(eq(task.id, one.id));
+      return now.map((one) => one.id);
+    };
+    const first = await done();
+    const next = (await resultOf(id)).work!;
+    expect([next.now.length, next.rest.length]).toEqual([2, 0]);
+    expect(next.now.map((one) => one.id).filter((one) => first.includes(one))).toEqual([]);
+    await done();
+    expect((await resultOf(id)).work).toMatchObject({ now: [], rest: [], waiting: [] });
+  });
+
   it("holds back stages 4 and 5 while the website is not found or not read", async () => {
     const { id } = await newSite("example.com");
     await score(id, await measured(id, 1, "point_zero"), 20, 1, [2, 2, 0, 1, 1]);

@@ -11,7 +11,7 @@ import { sitePage } from "./site-parts";
 import { ProfilePanel, ReadingPanel } from "./site-profile";
 
 export async function SiteSettings({ id, task }: { id: string; task: TaskStep }) {
-  const { site, words, user } = await sitePage(id);
+  const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const profile = await withoutQueryValues(profileOf(id));
   if (!profile) notFound();
@@ -20,7 +20,7 @@ export async function SiteSettings({ id, task }: { id: string; task: TaskStep })
     <div className="grid w-full max-w-work min-w-0 gap-6">
       {site.confirmedAt ? (
         <>
-          <NextStep site={site} t={t} task={task} quiet />
+          <NextStep site={site} rows={rows} words={words} task={task} quiet />
           <Panel title={t("site.facts.title")} description={t("site.facts.about", { address: site.displayUrl, timeZone: site.timeZone })}>
             <ProfilePanel profile={profile} words={words} ready />
           </Panel>
@@ -35,7 +35,7 @@ export async function SiteSettings({ id, task }: { id: string; task: TaskStep })
           </Panel>
         </>
       ) : (
-        <NextStep site={site} t={t} />
+        <NextStep site={site} rows={rows} words={words} />
       )}
       <Panel title={t("site.export.title")} description={t("site.export.help")}>
         <a href={`/api/sites/${site.id}/export`} download className={buttonVariants({ variant: "secondary" })}>

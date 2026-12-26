@@ -1,18 +1,21 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 import { evidenceOf } from "../evidence";
+import { whyFirst } from "../queue";
 import { placeName, titleOf } from "./guide-text";
 import { LINK, resultNow, taskPath } from "./site-result";
 
-/** The next step beside the figures: the first task with the one primary button of the page, the other current ones and what waits. Nothing before point zero is scored. */
-export async function NextPanel({ siteId }: { siteId: string }) {
+/** The next step beside the figures: the first task with the one primary button of the page, the other current ones and what waits. Nothing before point zero is scored. `planned`: what comes next when there is no task. */
+export async function NextPanel({ siteId, planned }: { siteId: string; planned?: ReactNode }) {
   const [t, format, { work, scored, timeZone }] = await Promise.all([getTranslations(), getFormatter(), resultNow(siteId)]);
   if (!work) return null;
   const { now: [first, ...others], rest, waiting } = work;
   const proof = first && evidenceOf(first.reasons);
+  const why = first && scored && whyFirst(first, others[0] ?? rest[0], scored.stages);
   // The day of a number that the newest result did not measure again, as on the list of tasks.
   const old = proof && scored && new Date(proof.measuredAt) < scored.at ? format.dateTime(new Date(proof.measuredAt), { dateStyle: "medium", timeZone }) : null;
   return (
@@ -29,12 +32,16 @@ export async function NextPanel({ siteId }: { siteId: string }) {
             <Link href={taskPath(siteId, first.id)} className={buttonVariants()}>{t("addSite.openTask", { number: 1 })}</Link>
             <details>
               <summary className="w-fit cursor-pointer">{t("score.whyTask")}</summary>
-              <p className="pt-1 text-text-secondary">{t(`tasks.matter.${first.matter}.why`)}</p>
+              <div className="grid gap-1 pt-1 text-text-secondary">
+                {why && <p>{t(`score.whyFirst.${why.key}`, { name: "stage" in why ? t(`score.stage.${why.stage}`) : "", count: "count" in why ? why.count : 0 })}</p>}
+                <p>{t(`tasks.matter.${first.matter}.why`)}</p>
+              </div>
             </details>
           </div>
         ) : (
-          <div data-testid="next-step">
+          <div className="grid gap-3" data-testid="next-step">
             <EmptyState headingLevel={3} title={t("score.empty")} description={t("score.emptyHelp")} action={<Link href={`/sites/${siteId}/data`} className={LINK}>{t("score.watched")}</Link>} />
+            {planned}
           </div>
         )}
         {others.length > 0 && (

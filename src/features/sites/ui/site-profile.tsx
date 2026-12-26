@@ -3,6 +3,7 @@ import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { BUSINESS_TYPES, GENDERS, PLATFORMS, VOICES } from "@/platform/db/schema";
 import { reasonText } from "@/platform/providers/reasons";
+import { Closed } from "@/platform/shell/explain";
 import { countryOptions, languageOptions } from "../recognition/places";
 import type { Profile, ProposedFirm } from "../recognition/profile";
 import type { Words } from "./flow-text";
@@ -41,8 +42,8 @@ function firmReason({ searches, asked, maps, mapsAsked, phrases }: ProposedFirm,
 }
 
 const FROM = { age: "domain_age", technologies: "technologies", listing: "listing" } as const;
-/** What the last recognition read, and in plain words what did not go as it should. */
-export function ReadingPanel({ profile, words: { t, format } }: { profile: Profile; words: Words }) {
+/** What the last recognition read, and in plain words what did not go as it should. `folded`: a step of setting up, where only the latter is shown at once. */
+export function ReadingPanel({ profile, words: { t, format }, folded }: { profile: Profile; words: Words; folded?: boolean }) {
   const { site, proposals, reading, steps, facts, contradictions, run } = profile;
   if (!run) return null;
   const { domain_age: age, technologies, listing, brand_search: brand } = proposals;
@@ -77,16 +78,30 @@ export function ReadingPanel({ profile, words: { t, format } }: { profile: Profi
     return [{ key, label: t(`reading.${key as "pages"}`), value: before ? t("reading.before", { value, when: format.dateTime(before, { dateStyle: "medium", timeZone: site.timeZone }) }) : value, wide }];
   });
   if (!notes.length && !found.length) return null;
-  return (
-    <Panel title={t("reading.title")} description={run.finishedAt ? t("reading.when", { when: format.dateTime(run.finishedAt, { dateStyle: "long", timeStyle: "short", timeZone: site.timeZone }) }) : undefined}>
-      <div className="grid gap-5">
-        {notes.length > 0 && (
-          <ul className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" aria-label={t("reading.notes")} data-testid="reading-notes">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
+  const when = run.finishedAt ? t("reading.when", { when: format.dateTime(run.finishedAt, { dateStyle: "long", timeStyle: "short", timeZone: site.timeZone }) }) : undefined;
+  const noted = notes.length > 0 && (
+    <ul className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" aria-label={t("reading.notes")} data-testid="reading-notes">
+      {notes.map((note) => (
+        <li key={note}>{note}</li>
+      ))}
+    </ul>
+  );
+  if (folded)
+    return (
+      <div className="grid gap-3">
+        {noted}
+        {found.length > 0 && (
+          <Closed title={t("reading.title")}>
+            {when && <p className="text-xs text-muted-foreground">{when}</p>}
+            <Facts items={found} />
+          </Closed>
         )}
+      </div>
+    );
+  return (
+    <Panel title={t("reading.title")} description={when}>
+      <div className="grid gap-5">
+        {noted}
         {found.length > 0 && <Facts items={found} />}
       </div>
     </Panel>

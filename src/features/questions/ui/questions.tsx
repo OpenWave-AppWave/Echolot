@@ -27,6 +27,7 @@ import { phrasesOf } from "../topics";
 import { Bank, type BankTopic, type OutTopic } from "./bank";
 import { Collect, CollectAgain, NewVersion } from "./buttons";
 import { Editor } from "./editor";
+import { Fold } from "./fold";
 import { SourceLine } from "./source-line";
 
 const SEARCHED = 5;
@@ -56,7 +57,7 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
   const none = firm.services.length === 0;
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t("addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
+      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t(isMeasured ? "addSite.stepQuestionsMeasured" : "addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
       {!draft && !approved && !works && (
         <EmptyState
           title={t(none || !last ? "questions.title" : "questions.failed")}
@@ -89,10 +90,12 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
         />
       )}
       {!draft && approved && map(all.map((one) => ({ ...one, aside: isSetAside(one.scope) })))}
-      {!draft && approved && <Approved set={approved} out={out} siteId={id} timeZone={firm.timeZone} />}
-      {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} out={out} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
-      <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={`/sites/${id}/questions`} opened={search.figure} />
-      <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
+      <div className="grid min-w-0">
+        {!draft && approved && <Approved set={approved} out={out} siteId={id} timeZone={firm.timeZone} />}
+        {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} out={out} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
+        <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={`/sites/${id}/questions`} opened={search.figure} />
+        <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
+      </div>
       {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
     </div>
   );
@@ -101,32 +104,36 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
 function Approved({ set, out, siteId, timeZone }: { set: SetWithQuestions; out: OutTopic[]; siteId: string; timeZone: string }) {
   const [t, format] = [useTranslations("questions"), useFormatter()];
   return (
-    <div className="grid min-w-0 gap-8" data-testid="approved">
-      <div className="grid justify-items-start gap-2">
+    <div className="grid min-w-0 gap-4" data-testid="approved">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-medium">{t("approved", { version: set.version, when: format.dateTime(set.approvedAt!, { dateStyle: "long", timeZone }) })}</h2>
-        <p className="max-w-2xl text-sm text-text-secondary">{t("approvedHelp")}</p>
-        <p className="max-w-2xl text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
         <NewVersion siteId={siteId} />
       </div>
-      {BASKETS.map((basket) => {
-        const here = set.questions.filter((one) => one.basket === basket);
-        return (
-          <Panel key={basket} variant="plain" headingLevel={3} title={t("basketTotal", { name: t(`baskets.${basket}`), count: here.length })}>
-            <ol className="grid">
-              {here.map((one) => (
-                <li key={one.id} className="grid gap-x-2 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)]">
-                  <span className="font-mono text-xs leading-5 text-muted-foreground">{code(one.position)}</span>
-                  <div className="grid gap-1">
-                    <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.text}</p>
-                    <SourceLine {...one} />
-                    {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        );
-      })}
+      <Fold title={t("approvedList", { count: set.questions.length })}>
+        <div className="grid gap-2">
+          <p className="max-w-2xl text-sm text-text-secondary">{t("approvedHelp")}</p>
+          <p className="max-w-2xl text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
+        </div>
+        {BASKETS.map((basket) => {
+          const here = set.questions.filter((one) => one.basket === basket);
+          return (
+            <Panel key={basket} variant="plain" headingLevel={3} title={t("basketTotal", { name: t(`baskets.${basket}`), count: here.length })}>
+              <ol className="grid">
+                {here.map((one) => (
+                  <li key={one.id} className="grid gap-x-2 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)]">
+                    <span className="font-mono text-xs leading-5 text-muted-foreground">{code(one.position)}</span>
+                    <div className="grid gap-1">
+                      <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.text}</p>
+                      <SourceLine {...one} />
+                      {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          );
+        })}
+      </Fold>
     </div>
   );
 }
@@ -149,52 +156,59 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
     ? read.toSorted((a, b) => (b.cpc ?? -1) - (a.cpc ?? -1)).map((one) => ({ one, value: one.cpc ? money(format, one.cpc) : t("audit.noData"), months: [] }))
     : read.map((one) => ({ one, median: demandOf(one.months)?.median ?? null, months: one.months.toSorted((a, b) => a.year - b.year || a.month - b.month) })).sort((a, b) => (b.median ?? -1) - (a.median ?? -1)).map(({ median, ...row }) => ({ ...row, value: median === null ? t("audit.noData") : format.number(median) }));
   return (
-    <Panel variant="plain" title={t("offers.title")} description={[t("offers.help"), t("metrics.phrase_demand.what"), t("metrics.phrase_cpc.what"), ...(when ? [t("questions.asOf", { when })] : [])].join(" ")}>
-      <ol className="grid max-w-2xl" data-testid="offers">
-        {offers.map((one, i) => (
-          <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
-            <span className="font-medium">{one.service}</span>
-            <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{i === 0 && leads(offers) && `${t("offers.first")} `}{said(one)}</span>
-          </li>
-        ))}
-      </ol>
-      {read.length > 0 && <p className="flex flex-wrap gap-x-4 pt-3 text-xs text-muted-foreground">{(["phrase_demand", "phrase_cpc"] as const).map((one) => <span key={one}>{t(`metrics.${one}.name`)}: <FigureLink metric={one} href={`${here}?figure=${one}`} /></span>)}</p>}
-      {metric && (
-        <FigureSheet metric={metric} of={t("figure.phrases", { count: read.length })} measured={when} back={here}>
-          {rows.length ? <Ledger rows={rows.slice(0, LISTED).map(({ one, value, months }) => ({ key: one.id, label: <span className="grid [overflow-wrap:anywhere]">{one.text}{months.length > 0 && <span className="text-xs text-muted-foreground">{months.map(month).join(", ")}</span>}</span>, value }))} /> : <p className="text-sm text-text-secondary">{t("audit.noData")}</p>}
-          {rows.length > LISTED && <p className="text-sm text-text-secondary">{t("figure.more", { count: rows.length - LISTED })}</p>}
-        </FigureSheet>
-      )}
-    </Panel>
+    <Fold title={t("offers.folded", { count: offers.length })} isOpen={metric !== null}>
+      <div className="min-w-0">
+        <p className="pb-2 text-xs text-muted-foreground">{[t("offers.help"), t("metrics.phrase_demand.what"), t("metrics.phrase_cpc.what"), ...(when ? [t("questions.asOf", { when })] : [])].join(" ")}</p>
+        <ol className="grid max-w-2xl" data-testid="offers">
+          {offers.map((one, i) => (
+            <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
+              <span className="font-medium">{one.service}</span>
+              <span className={one.state === "unknown" ? "text-text-secondary" : undefined}>{i === 0 && leads(offers) && `${t("offers.first")} `}{said(one)}</span>
+            </li>
+          ))}
+        </ol>
+        {read.length > 0 && <p className="flex flex-wrap gap-x-4 pt-3 text-xs text-muted-foreground">{(["phrase_demand", "phrase_cpc"] as const).map((one) => <span key={one}>{t(`metrics.${one}.name`)}: <FigureLink metric={one} href={`${here}?figure=${one}`} /></span>)}</p>}
+        {metric && (
+          <FigureSheet metric={metric} of={t("figure.phrases", { count: read.length })} measured={when} back={here}>
+            {rows.length ? <Ledger rows={rows.slice(0, LISTED).map(({ one, value, months }) => ({ key: one.id, label: <span className="grid [overflow-wrap:anywhere]">{one.text}{months.length > 0 && <span className="text-xs text-muted-foreground">{months.map(month).join(", ")}</span>}</span>, value }))} /> : <p className="text-sm text-text-secondary">{t("audit.noData")}</p>}
+            {rows.length > LISTED && <p className="text-sm text-text-secondary">{t("figure.more", { count: rows.length - LISTED })}</p>}
+          </FigureSheet>
+        )}
+      </div>
+    </Fold>
   );
 }
 
 /** The phrases people search most, as numbers of the whole country. "No data" is said only when it was asked for. */
 function Searched({ phrases, timeZone }: { phrases: Phrases; timeZone: string }) {
   const [t, format] = [useTranslations(), useFormatter()];
-  const known = phrases.flatMap((one) => { const demand = one.readAt && demandOf(one.months); return demand ? [{ ...one, median: demand.median, readAt: one.readAt! }] : []; }).sort((a, b) => b.median - a.median).slice(0, SEARCHED);
-  if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Panel variant="plain" title={t("questions.searched")}><p className="max-w-2xl text-sm">{t("questions.noVolume")}</p></Panel> : null;
+  const known = phrases.flatMap((one) => { const demand = one.readAt && demandOf(one.months); return demand ? [{ ...one, median: demand.median, readAt: one.readAt! }] : []; }).sort((a, b) => b.median - a.median);
+  if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Fold title={t("questions.searched")}><p className="max-w-2xl text-sm">{t("questions.noVolume")}</p></Fold> : null;
   const when = format.dateTime(new Date(Math.min(...known.map(({ readAt }) => readAt.getTime()))), { dateStyle: "medium", timeZone });
   return (
-    <Panel variant="plain" title={t("questions.searched")} description={`${t("metrics.phrase_demand.what")} ${t("metrics.ai_demand.what")} ${t("questions.asOf", { when })}`}>
-      <Table aria-label={t("questions.searched")}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("questions.phrase")}</TableHead>
-            <TableHead className="text-right whitespace-normal">{t("metrics.phrase_demand.name")}</TableHead>
-            <TableHead className="text-right whitespace-normal">{t("metrics.ai_demand.name")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {known.map((one) => (
-            <TableRow key={one.id}>
-              <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{one.text}</TableCell>
-              <TableCell className="text-right tabular-nums">{format.number(one.median)}</TableCell>
-              <TableCell className="text-right whitespace-normal tabular-nums">{one.aiVolume === null ? t(`questions.aiStates.${one.aiVolumeState}`) : format.number(one.aiVolume)}</TableCell>
+    <Fold title={t("questions.searchedFolded", { count: known.length })}>
+      <div className="min-w-0">
+        {known.length > SEARCHED && <p className="pb-2 text-xs">{t("questions.searchedTop", { count: SEARCHED })}</p>}
+        <p className="pb-2 text-xs text-muted-foreground">{`${t("metrics.phrase_demand.what")} ${t("metrics.ai_demand.what")} ${t("questions.asOf", { when })}`}</p>
+        <Table aria-label={t("questions.searched")}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("questions.phrase")}</TableHead>
+              <TableHead className="text-right whitespace-normal">{t("metrics.phrase_demand.name")}</TableHead>
+              <TableHead className="text-right whitespace-normal">{t("metrics.ai_demand.name")}</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Panel>
+          </TableHeader>
+          <TableBody>
+            {known.slice(0, SEARCHED).map((one) => (
+              <TableRow key={one.id}>
+                <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{one.text}</TableCell>
+                <TableCell className="text-right tabular-nums">{format.number(one.median)}</TableCell>
+                <TableCell className="text-right whitespace-normal tabular-nums">{one.aiVolume === null ? t(`questions.aiStates.${one.aiVolumeState}`) : format.number(one.aiVolume)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </Fold>
   );
 }

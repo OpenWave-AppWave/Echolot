@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doNow, isQuickWin, queueOf, type QueueTask } from "./queue";
+import { doNow, isQuickWin, queueOf, type QueueTask, whyFirst } from "./queue";
 import type { Points, StagePoints } from "./rubric";
 
 const stages = (...points: (Points | null)[]): StagePoints[] => points.map((one, i) => ({ stage: (i + 1) as StagePoints["stage"], points: one, verdict: one === null ? null : "partial", decided: [], missing: [], unread: [] }));
@@ -71,4 +71,29 @@ describe("[W8b] do now", () => {
     expect(doNow(tasks, around(stages(2, 0, 1, 2, 2)))).toMatchObject({ waiting: [], isShut: false });
   });
   it("is empty without findings", () => expect(doNow([], around(undefined, 2))).toEqual({ now: [], rest: [], waiting: [], isShut: false }));
+});
+
+describe("why the first one is first", () => {
+  const points = stages(2, 1, 2, 2, 2);
+  const two = [reason("x"), reason("y")];
+  const searched = (demand: number) => [reason("question_unanswered", { demand })];
+  const why = (one: Partial<QueueTask>, next: Partial<QueueTask> = {}) => whyFirst(task("a", one), task("b", next), points);
+  it("says the first key in which it beats the next one", () => {
+    const all = { stage: 2 as const, effort: "s" as const, reasons: two, state: "accepted" as const };
+    expect(why(all)).toEqual({ key: "accepted" });
+    expect(why({ ...all, state: "open" })).toEqual({ key: "quickWin" });
+    expect(why({ stage: 2, reasons: two })).toEqual({ key: "bottleneck", stage: 2 });
+    expect(why({ impact: 3, reasons: two }, { reasons: [...two, reason("z")] })).toEqual({ key: "impact" });
+    expect(why({ effort: "s", impact: 1 }, { impact: 1, effort: "l", reasons: two })).toEqual({ key: "effort" });
+    expect(why({ reasons: two })).toEqual({ key: "confirmations", count: 2 });
+    expect(why({ reasons: searched(900) }, { reasons: searched(10) })).toEqual({ key: "demand", count: 900 });
+  });
+  it("says nothing without a next one, without a difference, or when another rule put it there", () => {
+    expect(whyFirst(task("a", { state: "accepted" }), undefined, points)).toBeNull();
+    expect(why({})).toBeNull();
+    // The next one has the larger effect: bots that yielded, or data that wait for their page.
+    expect(why({ reasons: two }, { impact: 3 })).toBeNull();
+    expect(why({ reasons: two }, { strength: "cheap" })).toBeNull();
+    expect(why({ isGuess: true, reasons: searched(90) }, { reasons: searched(10) })).toBeNull();
+  });
 });
