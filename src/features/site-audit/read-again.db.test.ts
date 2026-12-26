@@ -1,8 +1,8 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { finding, page, rawResponse, run, site, siteProbe } from "@/platform/db/schema";
+import { finding, firm, page, rawResponse, run, site, siteProbe } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
 import { readingOf } from "./content/page-reading";
 import type { FilesHeld } from "./content/held";
@@ -26,6 +26,7 @@ it("[U.2] [U.5] reads the prices of the stored pages again, and leaves the store
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", createdAt: at, finishedAt: at }).returning();
   const raw = async (text: string) => (await db.insert(rawResponse).values({ siteId, body: gzipSync(JSON.stringify({ text })), bytes: text.length }).returning())[0].id;
   const probe = { siteId, runId, at, statusCode: 200 };
+  const [{ id: firmId }] = await db.insert(firm).values({ siteId, name: "Zielony Dom", host: "rival.example", reason: "{}" }).returning();
   const html = await raw(HTML);
   const now = readingOf(HTML, { language: "pl", services: ["Naprawa"], city: null, phones: [], register: [] }, { description: null, h1: 1 });
   // As older code stored it: it read "2 tys." as 3.
@@ -36,10 +37,12 @@ it("[U.2] [U.5] reads the prices of the stored pages again, and leaves the store
     { ...probe, kind: "markdown", address: "/", pageId, rawResponseId: await raw("Naprawa: 2 000-15 000 zł brutto."), facts: { headers: { "content-type": "text/markdown" } } },
     { ...probe, kind: "content", address: "/", pageId, facts: { state: "found", reading } },
     { ...probe, kind: "content", address: "files", facts: { state: "found", files: [stale], documents: [] } },
+    // As the step stores a competitor's page: its reading, and no facts of the visit.
+    { ...probe, kind: "firm_content", firmId, address: "https://rival.example/", finalAddress: "https://rival.example/", rawResponseId: html, facts: { host: "rival.example", answers: 1, reading } },
   ]);
   await db.insert(finding).values({ siteId, runId, stage: 4, strength: "strong", receiver: "task", code: "price_in_data", evidence: "confirmed", tool: "read_website", measuredAt: at, parameters: {}, rawResponseId: html, details: {} });
   const raws = () => db.select().from(rawResponse).orderBy(asc(rawResponse.id));
-  const kept = async () => Object.fromEntries((await db.select().from(siteProbe).where(eq(siteProbe.kind, "content"))).map(({ address, facts }) => [address, facts as { state: string; reading?: typeof reading; files?: FilesHeld["files"] }]));
+  const kept = async () => Object.fromEntries((await db.select().from(siteProbe).where(inArray(siteProbe.kind, ["content", "firm_content"]))).map(({ address, facts }) => [address, facts as { state: string; reading?: typeof reading; files?: FilesHeld["files"] }]));
   const before = await raws();
 
   expect(await isReadOld(runId)).toBe(true);
@@ -51,6 +54,7 @@ it("[U.2] [U.5] reads the prices of the stored pages again, and leaves the store
 
   const after = await kept();
   expect(after["/"].reading!.offers).toMatchObject([{ state: "agree" }]);
+  expect(after["https://rival.example/"].reading!.offers).toMatchObject([{ state: "agree" }]);
   expect(after.files).toMatchObject({ state: "found", files: [{ isOfPage: true, count: 0 }] });
   expect(await db.$count(finding, eq(finding.code, "price_in_data"))).toBe(0);
   expect(await raws()).toEqual(before);
