@@ -88,6 +88,9 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(page.getByRole("combobox", { name: "Kind of source: poradnik.example" })).toContainText("Forum");
 
   await page.getByRole("button", { name: "Read again" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Estimated cost of the language model: about $");
+  await dialog.getByRole("button", { name: "Read again" }).click();
   await expect(toast(page, "The reading has started")).toBeVisible();
   await ended(site);
   // The same reading stands in the list of answers.

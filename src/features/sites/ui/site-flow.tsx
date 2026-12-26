@@ -6,7 +6,7 @@ import { recentEvents } from "@/platform/runs/flow-data";
 import { mapRows } from "../map";
 import { eventMark, eventText, flowText, lateTime, siteTime } from "./flow-text";
 import { type Evidence, FlowView } from "./flow-view";
-import { rowAction } from "./row-action";
+import { type EstimateOf, rowAction } from "./row-action";
 import { sitePage } from "./site-parts";
 
 type View = ComponentProps<typeof FlowView>;
@@ -15,7 +15,7 @@ type View = ComponentProps<typeof FlowView>;
 const SHOWN = 20;
 
 /** Where the data comes from, what is done with it and what it says, with the evidence behind every row. */
-export async function SiteFlow({ id }: { id: string }) {
+export async function SiteFlow({ id, estimate }: { id: string; estimate: EstimateOf }) {
   const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const map = mapRows(rows);
@@ -40,7 +40,7 @@ export async function SiteFlow({ id }: { id: string }) {
     if (isEmpty(row)) return { ...base, state: "waiting" as const, note: t("runs.map.noData") };
     if (row.state === "live" || row.state === "done") return { ...base, state: row.state, fact };
     if (row.state === "late") return { ...base, state: row.state, fact, note: row.at ? lateTime(row.at, words) : "" };
-    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? [...(several && total(all) ? [`${total(all)}.`] : []), flowText(row, words)].join(" ") : undefined, action: rowAction(row, { t, siteId: site.id, admin: user.role === "admin" }) };
+    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? [...(several && total(all) ? [`${total(all)}.`] : []), flowText(row, words)].join(" ") : undefined, action: rowAction(row, { t, siteId: site.id, admin: user.role === "admin", estimate }) };
   });
   const work: View["work"]["rows"] = map.work.map(({ id: step, row }) => ({
     id: step,

@@ -20,6 +20,7 @@ import { askOpenrouter, askTool } from "../tools";
 import { DataforseoLogin } from "./dataforseo-form";
 import { GoogleClient, GoogleKey } from "./google-form";
 import { OpenrouterConnection } from "./openrouter-form";
+import { ReadingLimit } from "./reading-limit";
 import { ResumeToolButton } from "./row-button";
 
 const KEYS_PAGE = { dataforseo: "https://app.dataforseo.com/api-access", openrouter: "https://openrouter.ai/settings/keys", google: "https://console.cloud.google.com/iam-admin/serviceaccounts" };
@@ -37,6 +38,7 @@ export async function ToolsSettings({ admin }: { admin: boolean }) {
     <>
       <Dataforseo admin={admin} />
       <Openrouter admin={admin} />
+      <ReadingLimit admin={admin} />
       <Google admin={admin} />
       <ToolCosts tool="dataforseo" costs={dataforseo.monthCosts} />
       <ToolCosts tool="openrouter" costs={openrouter.monthCosts} />

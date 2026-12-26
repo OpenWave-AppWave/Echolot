@@ -33,7 +33,8 @@ site has in the app, with its path if it has one. Both kinds use the connected D
 calls**. Point zero starts in the app only.
 
 - `trial` asks the newest approved set of questions on every platform and reads the answers. It is refused once point zero
-  is measured or under way.
+  is measured or under way. Before it starts, the command prints what the language model will cost, about, and the limit
+  from Settings, Tools at which reading stops.
 - `cycle` asks the questions of point zero again, after it has ended. The answers are stored as they came and nothing else
   happens yet: they are not read, not scored and make no task, and the app shows what it showed before. A question with the
   name of the firm is asked three times at point zero and once in a cycle.

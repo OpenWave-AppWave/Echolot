@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { FormMessage } from "@/components/form-message";
 import { Panel } from "@/components/panel";
@@ -24,12 +24,12 @@ import { useSource } from "./source-line";
 
 export type Row = { questionId: string | null; topicId: string | null; text: string; basket: Basket; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
 type Draft = Row & { key: string };
-type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** Those not on the working list. */ out: OutTopic[]; /** A run is collecting now. */ works: boolean; /** Starts audit zero with what was approved. Null: it is measured already, so approving is all there is. */ startAudit: ((siteId: string) => Promise<Result>) | null };
+type Props = { siteId: string; set: { id: string; version: number; seen: string | null; rows: Row[]; /** The approved version that stays when this one is dropped. */ before: number | null }; firm: Firm; topics: BankTopic[]; /** Those not on the working list. */ out: OutTopic[]; /** A run is collecting now. */ works: boolean; /** Starts audit zero with what was approved. Null: it is measured already, so approving is all there is. */ startAudit: ((siteId: string) => Promise<Result>) | null; /** What the audit will cost, in words. */ estimate: ReactNode };
 
 const keyed = (rows: Row[]): Draft[] => rows.map((row, i) => ({ ...row, key: row.questionId ?? `new-${i}` }));
 
 /** The draft of the set and the bank it is made of. What a person changes stays here until it is saved as a whole. */
-export function Editor({ siteId, set, firm, topics, out, works, startAudit }: Props) {
+export function Editor({ siteId, set, firm, topics, out, works, startAudit, estimate }: Props) {
   const t = useTranslations();
   const toast = useToast();
   const router = useRouter();
@@ -191,7 +191,7 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit }: Pr
                   </Button>
                 }
                 question={t("auditZero.question")}
-                body={t("auditZero.body")}
+                body={<>{t("auditZero.body")}{estimate}</>}
                 yes={t("auditZero.approveAndStart")}
                 onYes={() => approve(startAudit)}
               />

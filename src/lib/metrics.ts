@@ -57,6 +57,8 @@ export const METRICS = {
   provider_cost: { unit: "usd", source: "provider", rhythm: "call" },
   /** The same for one run. */
   provider_run_cost: { unit: "usd", source: "provider", rhythm: "call" },
+  /** What a language model will cost for one reading: tokens of earlier requests at the prices of today, without the cache. */
+  reading_estimate: { unit: "usd", source: "provider", rhythm: "reading" },
   /** What a key may still spend before the limit set on it; not the balance of the account. */
   key_limit_left: { unit: "usd", source: "provider", rhythm: "call" },
   /** Price of a million tokens that a model reads, and of a million that it writes, at its dearest provider that keeps nothing. */

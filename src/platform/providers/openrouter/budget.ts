@@ -20,9 +20,16 @@ export async function pricesOf(id: string): Promise<Tariff[] | "unreadable" | "g
   return fresh ? (find(fresh) ?? "gone") : "unreadable";
 }
 
+const tariffFor = (prices: Tariff[], tokensIn: number) => prices.findLast(({ above }) => tokensIn > above) ?? prices[0];
+/** What so many tokens cost at the dearest place when nothing comes from the cache, in US dollars. */
+export function costFor(prices: Tariff[], tokensIn: number, tokensOut: number): number {
+  const { in: usual, out } = tariffFor(prices, tokensIn);
+  return (tokensIn * usual + tokensOut * out) / 1_000_000;
+}
+
 /** The most that so many tokens may cost, in US dollars: at the dearest place, with all of the input written to its cache. */
 export function mostFor(prices: Tariff[], tokensIn: number, tokensOut: number): number {
-  const { in: usual, out, cacheWrite } = prices.findLast(({ above }) => tokensIn > above) ?? prices[0];
+  const { in: usual, out, cacheWrite } = tariffFor(prices, tokensIn);
   return (tokensIn * Math.max(usual, cacheWrite ?? usual * CACHE_WRITE) + tokensOut * out) / 1_000_000;
 }
 

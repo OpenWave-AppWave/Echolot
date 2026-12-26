@@ -240,6 +240,8 @@
     "workerSilent": "Praca w tle stoi, ostatni znak: {when}",
     "workerNever": "Praca w tle jeszcze nie ruszyła",
     "again": "Uruchom ponownie",
+    "againQuestion": "Uruchomić ponownie?",
+    "againBody": "Przebieg ruszy od początku i jeszcze raz zapłaci za swoje pytania.",
     "seeInstance": "Zobacz stan instancji",
     "tellAdmin": "Naprawi to administrator",
     "sentence": "{state}: {what}",
@@ -860,6 +862,7 @@
     "address_differs": "To nie jest adres tej strony. Wpisz go dokładnie tak, jak w pytaniu.",
     "run_changed": "Ten przebieg zmienił się w międzyczasie. Odśwież stronę.",
     "limit_not_higher": "To nie jest więcej niż obecny limit tego przebiegu. Wpisz wyższą kwotę, do 1000 USD.",
+    "limit_out_of_range": "Wpisz kwotę od 0,01 do 1000 dolarów.",
     "pause_changed": "Powód zatrzymania zmienił się w międzyczasie. Odśwież stronę.",
     "address_invalid": "To nie jest adres strony. Wpisz na przykład example.com.",
     "host_not_found": "Nie ma strony pod tą nazwą. Sprawdź, czy nie ma literówki.",
@@ -972,6 +975,10 @@
     "provider_run_cost": {
       "name": "Koszt przebiegu",
       "what": "Suma kwot, które dostawca pobrał za zapytania jednego przebiegu."
+    },
+    "reading_estimate": {
+      "name": "Szacowany koszt modelu językowego",
+      "what": "Tyle model językowy pobierze za jedno czytanie. Liczymy to z tokenów i dzisiejszych cen, bez zniżki za powtarzany tekst. Nie ma tu pytań do asystentów."
     },
     "provider_calls": {
       "name": "Zapytania",
@@ -1470,6 +1477,13 @@
         "model_changed": "Zapisz model jeszcze raz albo wybierz inny."
       }
     },
+    "readingLimit": {
+      "title": "Najwyżej za jedno czytanie",
+      "help": "Czytanie pomiaru modelem językowym zatrzyma się przy tej kwocie. To, co przeczytane, zostaje, a administrator może podnieść limit dla tego przebiegu. Przebieg, który już ruszył, zachowuje swój limit.",
+      "field": "Najwyżej za jedno czytanie, w dolarach",
+      "save": "Zapisz limit",
+      "saved": "Limit zapisany"
+    },
     "saving": "Sprawdzamy…",
     "google": {
       "name": "Google",
@@ -1963,6 +1977,8 @@
     "noReference": "To pojedynczy pomiar. Z czym go porównać, będzie wiadomo po następnym.",
     "read": "Przeczytaj odpowiedzi",
     "readAgain": "Przeczytaj jeszcze raz",
+    "readQuestion": "Zacząć czytanie?",
+    "readBody": "Model językowy przeczyta odpowiedzi z ostatniego pomiaru. Za odpowiedź przeczytaną z tymi samymi faktami nie płacisz drugi raz.",
     "readStarted": "Czytanie ruszyło",
     "figures": "Wskaźniki",
     "figuresHelp": "Odpowiedzi z wyszukiwaniem i z pamięci modelu liczymy osobno, bo zmieniają się w innym tempie.",
@@ -3869,6 +3885,16 @@
     "started": "Audyt zero ruszył",
     "approvedAndStarted": "Pytania zatwierdzone, audyt zero ruszył",
     "notStarted": "Pytania są zatwierdzone, ale audyt zero nie ruszył. {reason} Możesz go zacząć na tej stronie."
+  },
+  "estimate": {
+    "counting": "Liczymy koszt…",
+    "about": "około {cost} za {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} i resztę czytania.",
+    "measured": "Policzone z wcześniejszych czytań tym modelem i tą instrukcją.",
+    "guess": "To pierwsze przybliżenie: za mało jest wcześniejszych czytań tym modelem i tą instrukcją.",
+    "above": "To więcej niż limit {limit}. Czytanie zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",
+    "within": "Czytanie zatrzyma się przy limicie {limit}.",
+    "unknown": "brak danych. Nie wybrano modelu albo jego cena nie jest znana, a bez ceny nic nie wysyłamy.",
+    "nothing": "brak danych. Nie ma jeszcze czego czytać."
   },
   "report": {
     "title": "Audyt zero",

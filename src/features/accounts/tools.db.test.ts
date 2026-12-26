@@ -5,6 +5,7 @@ import { db } from "@/platform/db/client";
 import { accountEvent, appSetting, modelCall, providerCall, providerError } from "@/platform/db/schema";
 import { connection, monthCosts, removeLogin, resume } from "@/platform/providers/dataforseo";
 import * as openrouter from "@/platform/providers/openrouter";
+import { readingLimit, saveReadingLimit } from "@/platform/runs/reading-limit";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
 import { FAKE_CLIENT, startFakeGoogle } from "@/test/google/server";
@@ -30,6 +31,8 @@ beforeEach(async () => {
   await db.delete(appSetting);
 });
 afterAll(async () => {
+  // Every run of another file would start with it.
+  await db.delete(appSetting).where(eq(appSetting.name, "reading_limit"));
   await fake.close();
   await models.close();
   await google.close();
@@ -272,4 +275,17 @@ it("[K.2] without a Google key only Google is off", async () => {
   const admin = await person("admin");
   must(await saveDataforseo(FAKE_LOGIN, await signedIn(admin), admin.password));
   expect((await connection()).from).toBe("settings");
+});
+
+it("[U.5] reading may cost 1.00 USD until an admin says otherwise, and only an admin does, within bounds", async () => {
+  const [admin, member] = [await person("admin"), await person("member", "member")];
+  expect(await readingLimit()).toBe(1);
+  const save = (by: typeof admin, limit: number) => step(by, (s) => saveReadingLimit(s, limit), { password: null });
+  expect(await save(member, 2)).toEqual({ ok: false, error: "unauthorized" });
+  for (const limit of [0, -1, 0.001, 1001, NaN, Infinity]) expect(await save(admin, limit)).toEqual({ ok: false, error: "limit_out_of_range" });
+  expect(await readingLimit()).toBe(1);
+  must(await save(admin, 2.5));
+  must(await save(admin, 0.75));
+  expect(await readingLimit()).toBe(0.75);
+  expect(await db.select({ value: appSetting.value, by: appSetting.updatedById }).from(appSetting)).toEqual([{ value: "0.75", by: admin.id }]);
 });

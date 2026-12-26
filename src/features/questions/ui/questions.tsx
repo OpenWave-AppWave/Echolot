@@ -33,7 +33,7 @@ const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
 /** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, search, nextStep, map, startAudit }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: (BankTopic & { aside: boolean })[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]> }) {
+export async function Questions({ id, search, nextStep, map, startAudit, estimate }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: (BankTopic & { aside: boolean })[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]>; estimate: ReactNode }) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
@@ -82,6 +82,7 @@ export async function Questions({ id, search, nextStep, map, startAudit }: { id:
           out={out}
           works={works}
           startAudit={isMeasured ? null : startAudit}
+          estimate={isMeasured ? null : estimate}
           set={{
             id: draft.id, version: draft.version, seen: draft.editedAt?.toISOString() ?? null, before: approved?.version ?? null,
             rows: draft.questions.map(({ id: questionId, topicId, text, basket, service, source, sourceText, demand }) => ({ questionId, topicId, text, basket, service, source, sourceText, demand })),

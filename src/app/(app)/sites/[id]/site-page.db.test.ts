@@ -189,7 +189,7 @@ it("[M.2] [F2.7] demand and the price of a click open their phrases, months and 
   const { id } = await measured();
   const months = Array.from({ length: 12 }, (_, i) => ({ year: 2026, month: i + 1, volume: i < 4 ? 5400 : 0 }));
   await db.insert(phrase).values({ siteId: id, text: "naprawa", service: "Naprawa", country: "PL", language: "pl", months, cpc: 1.5, origin: "suggested", readAt: new Date("2026-12-20T11:30:00Z") });
-  const screen = async (figure?: string) => words(await Questions({ id, search: { figure }, nextStep: null, map: () => null, startAudit: async () => ({ ok: true }) }));
+  const screen = async (figure?: string) => words(await Questions({ id, search: { figure }, nextStep: null, map: () => null, startAudit: async () => ({ ok: true }), estimate: null }));
   expect(await screen()).toMatch(/As of Dec 20, 2026\..*Searched only in some months: “naprawa” in 4 of 12 months, with at most 5,400 searches in one/);
   expect(opened(await screen("phrase_demand"))).toMatch(/Measured Dec 20, 2026 .*naprawa Jan 2026: 5,400, .*Dec 2026: 0 0/);
   expect(opened(await screen("phrase_cpc"))).toMatch(/Unit US dollars .*naprawa \$1\.50/);

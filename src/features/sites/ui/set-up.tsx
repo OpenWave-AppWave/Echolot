@@ -15,6 +15,9 @@ import { SiteStatus } from "./site-status";
 
 const page = "grid w-full max-w-work min-w-0 gap-6 [&:has([data-disconnected])_.animate-live]:animate-none";
 
+/** No answers are read before the site is confirmed. */
+const noEstimate = () => null;
+
 /** The way of a new site, one step at a time. Without a site it asks for the address; with one it opens the first unfinished step. */
 export async function SetUp({ id }: { id?: string }) {
   if (!id) {
@@ -37,7 +40,7 @@ export async function SetUp({ id }: { id?: string }) {
       <div className={page}>
         <PageHeader title={name} description={t("addSite.saved")} />
         <Live siteId={site.id} timeZone={site.timeZone} after={after} />
-        <SiteStatus id={id} />
+        <SiteStatus id={id} estimate={noEstimate} />
         <NextStep site={site} t={t} />
       </div>
     );
@@ -47,7 +50,7 @@ export async function SetUp({ id }: { id?: string }) {
     <div className={page}>
       <PageHeader title={name} description={t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number, of })} />
       <Live siteId={site.id} timeZone={site.timeZone} after={after} />
-      <SiteStatus id={id} />
+      <SiteStatus id={id} estimate={noEstimate} />
       {reads && <RunProgress steps={profile.steps} starting={t("addSite.starting")} expect={t("addSite.expect")} />}
       {!profile.run && <div><RecogniseAgain siteId={id} first /></div>}
       {!reads && <ReadingPanel profile={profile} words={words} />}

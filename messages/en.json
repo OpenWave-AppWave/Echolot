@@ -240,6 +240,8 @@
     "workerSilent": "Background work stands still, last sign: {when}",
     "workerNever": "Background work has not started yet",
     "again": "Run again",
+    "againQuestion": "Run it again?",
+    "againBody": "The run starts from the beginning and pays for its questions again.",
     "seeInstance": "See the instance",
     "tellAdmin": "An administrator can repair this",
     "sentence": "{state}: {what}",
@@ -860,6 +862,7 @@
     "address_differs": "This is not the address of this site. Type it exactly as in the question.",
     "run_changed": "This run changed in the meantime. Refresh the page.",
     "limit_not_higher": "This is not above the present limit of the run. Enter a higher amount, up to 1000 USD.",
+    "limit_out_of_range": "Enter an amount from 0.01 to 1000 US dollars.",
     "pause_changed": "The reason of the pause changed in the meantime. Reload the page.",
     "address_invalid": "This is not the address of a website. Enter for example example.com.",
     "host_not_found": "There is no website under this name. Check the spelling.",
@@ -972,6 +975,10 @@
     "provider_run_cost": {
       "name": "Cost of a run",
       "what": "The sum of what the provider charged for the calls of one run."
+    },
+    "reading_estimate": {
+      "name": "Estimated cost of the language model",
+      "what": "What the language model will charge for one reading, counted from tokens and the prices of today, without the discount for repeated text. The questions to the assistants are not in it."
     },
     "provider_calls": {
       "name": "Calls",
@@ -1470,6 +1477,13 @@
         "model_changed": "Save the model again or choose another."
       }
     },
+    "readingLimit": {
+      "title": "Highest cost of one reading",
+      "help": "Reading a measurement with the language model stops at this amount. What is read stays, and an admin can raise the limit for that run. A run that has already started keeps its limit.",
+      "field": "At most for one reading, in US dollars",
+      "save": "Save the limit",
+      "saved": "Limit saved"
+    },
     "saving": "Checking…",
     "google": {
       "name": "Google",
@@ -1963,6 +1977,8 @@
     "noReference": "This is a single measurement. There will be something to compare it with after the next one.",
     "read": "Read the answers",
     "readAgain": "Read again",
+    "readQuestion": "Start reading?",
+    "readBody": "The language model reads the answers of the last measurement. An answer that was read with the same facts is not paid for again.",
     "readStarted": "The reading has started",
     "figures": "Figures",
     "figuresHelp": "Answers with a web search and answers from a model’s memory are counted separately, because they change at a different pace.",
@@ -3869,6 +3885,16 @@
     "started": "Audit zero has started",
     "approvedAndStarted": "Questions approved, audit zero has started",
     "notStarted": "The questions are approved, but audit zero did not start. {reason} You can start it from this page."
+  },
+  "estimate": {
+    "counting": "Counting the cost…",
+    "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the rest of the reading.",
+    "measured": "Counted from earlier readings with this model and these instructions.",
+    "guess": "This is a first guess: there are not enough earlier readings with this model and these instructions.",
+    "above": "That is above the limit of {limit}. Reading will stop at the limit, and an admin can then raise it for this run.",
+    "within": "Reading stops at the limit of {limit}.",
+    "unknown": "no data. No model is chosen or its price is not known, and nothing is sent without a price.",
+    "nothing": "no data. There is nothing to read yet."
   },
   "report": {
     "title": "Audit zero",
