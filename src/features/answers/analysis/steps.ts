@@ -32,13 +32,14 @@ const isZeroAgain = ({ parameters }: Pick<StepContext, "parameters">) => rereadW
 
 /**
  * A step of a run that reads answers. While point zero speaks from another model, an analysis is refused before it pays for
- * anything. `ofToday`: it reads what stands on the web now, which says nothing about the day of point zero.
+ * anything. `notForZero`: a run that reads point zero again leaves it out. It reads what stands on the web now, or finds what
+ * does not depend on the reading model and is left to the next analysis.
  */
-const allowed = (step: StepDefinition, ofToday = false): StepDefinition => ({
+const allowed = (step: StepDefinition, notForZero = false): StepDefinition => ({
   ...step,
   async units(context) {
     if (isZeroAgain(context)) {
-      if (ofToday) throw new StepError("skip", "zero_as_it_was");
+      if (notForZero) throw new StepError("skip", "zero_as_it_was");
       return step.units(context);
     }
     const [own] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, context.runId));
@@ -271,5 +272,5 @@ const readMentions: StepDefinition = {
  * it: both belong to another feature, and the worker joins them. `after`: the steps that ask.
  */
 export function readingSteps({ reread, knownIn }: { reread: StepDefinition; knownIn: KnownIn }, after: string[] = []): StepDefinition[] {
-  return [allowed({ ...reread, needs: after }, true), allowed(readAnswers([...after, reread.key], knownIn)), allowed(typeSources(after)), allowed({ ...readMentions, needs: after }, true)];
+  return [allowed({ ...reread, needs: after }, true), allowed(readAnswers([...after, reread.key], knownIn)), allowed(typeSources(after), true), allowed({ ...readMentions, needs: after }, true)];
 }

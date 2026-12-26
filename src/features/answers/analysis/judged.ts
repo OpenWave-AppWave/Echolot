@@ -12,8 +12,8 @@ import { type Rival, type Us, usOf } from "./material";
 import { NOT_CONFIRMED } from "./checked";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
-import { type Chosen, lastMeasuring, readFor, readingsOf, type Version } from "./versions";
-import { inForce, rereadsOf } from "./zero";
+import { type Chosen, lastMeasuring, ownReadings, readingsOf } from "./versions";
+import { readFor, rereadsOf } from "./zero";
 
 /** A statement in one form: a later reading that finds the same words finds the decision about them too. One sentence may give two amounts. */
 export const statementKey = ({ type, quote, value }: { type: string; quote: string; value: string }) => `${type} ${loose(quote)} ${numbersIn(value).join(" ")}`;
@@ -67,9 +67,9 @@ async function titlesIn(runIds: string[], displayUrl: string) {
  * speaks from that reading, and with `isOriginal` from the one before.
  */
 export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false): Promise<Report | null> {
-  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId) : new Map<string, Version>()]);
+  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId) : undefined]);
   if (!us) return null;
-  const stored = isOriginal ? rows.filter((one) => !rereads.has(one.runId)) : rows;
+  const stored = isOriginal ? rows.filter((one) => !rereads?.has(one.runId)) : rows;
   if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, isReread: false, answers: [] };
   const ids = answers.map(({ id }) => id);
   const [questions, sources, rulings] = await Promise.all([
@@ -84,8 +84,7 @@ export async function reportOf(siteId: string, runId: string, isAlone = false, i
   const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && mayBeOurs(given.get(answerId)!, us)));
   const open = isAlone && stored.length ? await db.selectDistinct({ id: answerStatement.readingId }).from(answerStatement).where(and(inArray(answerStatement.readingId, stored.map(({ id }) => id)), eq(answerStatement.unchecked, NOT_CONFIRMED))) : [];
   const unfinished = new Set(stored.filter(({ id }) => open.some((one) => one.id === id)));
-  const again = isAlone ? inForce(stored, answers.length, runId, rereads) : null;
-  const { chosen, isOwn: isOwnReading } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, again });
+  const { chosen, isOwn: isOwnReading, isReread } = readFor(stored, runId, { valid: answers.length, isAlone, outdated, unfinished, rereads: isOriginal ? undefined : rereads });
   const readings = chosen ? [...chosen.readings.values()] : [];
   // What was read again later speaks of the website as it is now, so only the newest answers are compared with it.
   const newest = isAlone ? null : await lastMeasuring(siteId);
@@ -121,13 +120,14 @@ export async function reportOf(siteId: string, runId: string, isAlone = false, i
       titles: of.filter(({ cited, title, url }) => cited && title && isOwn(url, us.own)).map(({ url, title }) => (titles.has(pageOf(url)) ? isTodays(title!, titles.get(pageOf(url))!) : null)),
     };
   });
-  return { us, chosen, isOwn: isOwnReading, isReread: !!again, ...competing(us, judged, answers.flatMap(({ businesses }) => businesses)) };
+  return { us, chosen, isOwn: isOwnReading, isReread, ...competing(us, judged, answers.flatMap(({ businesses }) => businesses)) };
 }
 
 /** The register that a new reading of point zero is held against: as it stood when the reading before ended, with the pages and the listing which that run read. */
 export async function registerOfZero(siteId: string, zero: typeof run.$inferSelect): Promise<{ runId: string; at: Date; hasListing: boolean }> {
-  const chosen = (await reportOf(siteId, zero.id, true, true))?.chosen;
-  const last = chosen && [...chosen.readings.values()].find(({ readAt }) => readAt.getTime() === chosen.at);
+  const [{ rows }, rereads] = await Promise.all([readingsOf(zero.id), rereadsOf(siteId)]);
+  // Not a later reading that stands in for one of them: it would move all the others to its own day.
+  const last = ownReadings(rows.filter((one) => !rereads.has(one.runId)), zero.id).rows.toSorted((a, b) => b.readAt.getTime() - a.readAt.getTime())[0];
   const runId = last?.runId ?? zero.id;
   return { runId, at: last?.readAt ?? zero.finishedAt ?? zero.createdAt, hasListing: (await db.$count(siteProposal, and(eq(siteProposal.siteId, siteId), eq(siteProposal.field, "listing"), eq(siteProposal.runId, runId)))) > 0 };
 }

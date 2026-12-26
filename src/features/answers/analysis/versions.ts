@@ -47,31 +47,6 @@ export function ownReadings(rows: Row[], runId: string): { rows: Row[]; isOwn: b
 /** The end of a reading that a version of the app with other instructions took up: one run is never read by two. */
 export const APP_UPDATED = "reading_app_updated";
 
-const byTime = (rows: Row[]) => rows.toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime());
-
-/**
- * What a report of a run speaks from. The version is chosen from everything that is stored, so that a new name never brings
- * an older model back; only then the `outdated` readings leave it. `isAlone`: what the run read itself, where the first
- * later full reading of the same version stands in for an outdated one, and for an `unfinished` one the first that finished
- * it with the same register. `again`: the readings of a point zero that was read again; it speaks from them alone.
- */
-export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated, unfinished = new Set(), again = null }: { valid: number; isAlone: boolean; outdated: Set<Row>; /** With statements that were not compared with the whole register. */ unfinished?: Set<Row>; again?: Row[] | null }): { chosen: Chosen | null; isOwn: boolean } {
-  const own = ownReadings(stored, runId);
-  const rows = isAlone ? (again ?? own.rows) : stored;
-  const version = choose(rows, valid)?.version;
-  const isOfIt = (one: Row) => !!version && versionOf(one) === versionOf(version);
-  const full = isAlone ? byTime(stored.filter((one) => isOfIt(one) && !one.slim && !one.problem)) : [];
-  const left = rows.filter(isOfIt).flatMap((one) => {
-    const later = full.filter(({ answerId, readAt }) => answerId === one.answerId && readAt > one.readAt);
-    // A reading of today's website does not stand in for one of the day of point zero.
-    if (outdated.has(one)) return later.find((other) => !again || again.includes(other)) ?? [];
-    return (unfinished.has(one) && later.find((other) => other.madeWith === one.madeWith && !unfinished.has(other))) || one;
-  });
-  const chosen = choose(left, valid);
-  // Asked for again, it may still be what the run read itself.
-  return { chosen, isOwn: isAlone && again ? !!chosen && [...chosen.readings.values()].every((one) => one.runId === runId) : own.isOwn };
-}
-
 /** The answers of a run that may be judged, with their readings in every version. */
 export async function readingsOf(runId: string) {
   const answers = await db.select().from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid"))).orderBy(asc(answer.answeredAt), asc(answer.id));

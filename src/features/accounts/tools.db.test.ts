@@ -287,6 +287,21 @@ it("[K.1] the key is saved alone, without a paid question; then a model is check
   expect(await openrouter.current()).toMatchObject({ key: FAKE_KEY, reading: MODEL, writing: SMALL });
 });
 
+it("[K.1] a model saved while another key is checked is kept", async () => {
+  const admin = await person("admin");
+  const by = await signedIn(admin);
+  await db.insert(appSetting).values({ name: "openrouter", value: JSON.stringify({ sealed: null, reading: MODEL, writing: null }) });
+  models.control({ reset: true, slowKeyMs: 500 });
+  const saving = saveOpenrouter({ key: FAKE_KEY, reading: null, writing: null }, by, admin.password);
+  await vi.waitFor(() => expect(models.paths).toContain("/api/v1/key"));
+  must(await step<object>(admin, async (s) => {
+    await openrouter.saveConnection(s, { reading: SMALL, writing: MODEL });
+    return { ok: true };
+  }, { password: null }));
+  must(await saving);
+  expect(await openrouter.current()).toMatchObject({ key: FAKE_KEY, reading: SMALL, writing: MODEL });
+});
+
 it("[L.3] a saved model that is gone is replaced by one that was checked, and the work goes on", async () => {
   const admin = await person("admin");
   await db.insert(appSetting).values({ name: "openrouter", value: JSON.stringify({ sealed: null, reading: { ...MODEL, id: "example/left" }, writing: null }) });

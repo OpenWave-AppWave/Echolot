@@ -4,7 +4,7 @@ import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { estimateOf, reportOf, zeroStanding, zeroVersions } from "@/features/answers/server";
 import { knownIn } from "@/features/sites/server";
 import { db } from "@/platform/db/client";
-import { answerReading, answerStatement, appSetting, fact, modelCall, pageReading, providerCall, providerError, run, runScore, runStep, site, siteProposal, sourceDomain } from "@/platform/db/schema";
+import { answerReading, answerSource, answerStatement, appSetting, fact, modelCall, pageReading, providerCall, providerError, run, runScore, runStep, site, siteProposal, sourceDomain } from "@/platform/db/schema";
 import type { AdminStep } from "@/platform/auth/access";
 import { executeRun } from "@/platform/runs/execute-run";
 import { raiseReadingLimit } from "@/platform/runs/reading-limit";
@@ -192,6 +192,62 @@ it("[L.2] after a return to the first model point zero waits until a person asks
   expect(await zeroNow(siteId, runId)).toMatchObject({ isReread: true, isOwn: true });
   expect(await zeroVersions(siteId, runId)).toBeNull();
   expect((await scores(runId)).map(({ inputs }) => (inputs.readWith as { model: string } | undefined)?.model)).toEqual([undefined, SMALL.id, MODEL.id]);
+});
+
+/** The standing counts what the report of point zero speaks from. */
+async function sameCount(siteId: string, runId: string) {
+  const [state, done] = await stateOf(siteId);
+  const { read, failed } = (await zeroNow(siteId, runId)).chosen!;
+  expect(read - failed).toBe(done);
+  return [state, done];
+}
+const readBy = async (siteId: string, runId: string) => new Map([...(await zeroNow(siteId, runId)).chosen!.readings].map(([id, one]) => [id, one.runId]));
+
+it("[L.2] what a later analysis read without the register stands in for a failed and a missing reading, in the standing and in the report", async () => {
+  const { siteId, runId, ids: [right, failed, missing] } = await pointZero();
+  await db.update(answerReading).set({ problem: "wrong_shape", treatment: null }).where(eq(answerReading.answerId, failed));
+  await db.delete(answerReading).where(eq(answerReading.answerId, missing));
+  expect(await sameCount(siteId, runId)).toEqual(["partial", 1]);
+  const later = await analysed(siteId);
+  expect(await sameCount(siteId, runId)).toEqual(["ready", 3]);
+  expect(await readBy(siteId, runId)).toEqual(new Map([[right, runId], [failed, later], [missing, later]]));
+});
+
+it("[L.2] a later full reading stands in only for an answer that became ours, moves no other to its own day, and a return finds it", async () => {
+  const { siteId, runId, priceId, ids: [right, other, third] } = await pointZero([RIGHT, OTHER, "W Krakowie polecam Ekspresownię Jana."]);
+  await db.update(site).set({ brandVariants: ["Ekspresownia Jana"] }).where(eq(site.id, siteId));
+  await db.update(fact).set({ until: new Date() }).where(eq(fact.id, priceId));
+  expect(await sameCount(siteId, runId)).toEqual(["partial", 2]);
+  const later = await analysed(siteId);
+  // The register changed, so it read the usable one again as well.
+  expect(await db.$count(answerReading, and(eq(answerReading.runId, later), eq(answerReading.answerId, right)))).toBe(1);
+  expect(await sameCount(siteId, runId)).toEqual(["ready", 3]);
+  const first = new Map([[right, runId], [other, runId], [third, later]]);
+  expect(await readBy(siteId, runId)).toEqual(first);
+
+  await readWith(SMALL);
+  const reread = await again(siteId);
+  expect(await sameCount(siteId, runId)).toEqual(["ready", 3]);
+  expect(await db.select({ verdict: answerStatement.verdict, factId: answerStatement.factId }).from(answerStatement).innerJoin(answerReading, eq(answerReading.id, answerStatement.readingId)).where(and(eq(answerReading.answerId, right), eq(answerReading.runId, reread)))).toEqual([{ verdict: "correct", factId: priceId }]);
+  await readWith(MODEL);
+  const before = await paid();
+  await again(siteId);
+  expect(await paid()).toEqual(before);
+  expect(await sameCount(siteId, runId)).toEqual(["ready", 3]);
+  expect(await readBy(siteId, runId)).toEqual(first);
+});
+
+it("[L.2] a return asks nothing about a cited website whose kind is not known; the next analysis does", async () => {
+  const { siteId, ids: [, other] } = await pointZero();
+  await readWith(SMALL);
+  await again(siteId);
+  await readWith(MODEL);
+  await db.insert(answerSource).values({ answerId: other, position: 1, url: "https://poradnik.example/ekspresy", host: "poradnik.example", cited: true });
+  const before = await paid();
+  expect((await stepsOf(await again(siteId))).type_sources).toBe("done zero_as_it_was");
+  expect(await paid()).toEqual(before);
+  await analysed(siteId);
+  expect(await db.select({ host: sourceDomain.host, type: sourceDomain.type }).from(sourceDomain)).toEqual([{ host: "poradnik.example", type: "guide" }]);
 });
 
 it("[L.2] another dated name under the same id is another model: point zero waits, and its readings are not taken for the new one's", async () => {

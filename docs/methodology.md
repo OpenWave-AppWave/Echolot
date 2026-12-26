@@ -92,14 +92,17 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Older answers are never read again by themselves, also after a change of the model or of its instructions. When a person
   starts the reading again, it reads the answers of the newest measurement only, and an answer already read with the same
   model, instructions and facts is not paid for again.
-- After a change of the model or of its instructions nothing is compared with point zero until the new pair has read all of
-  its valid answers; up to a tenth of them may fail. The same model under another dated name is another model. A return to a
-  model that has read them all needs the same request, and pays for nothing. A person starts that reading. It compares the answers with the register as it
-  stood when the earlier reading ended, and with the pages and the listing of that day; without that listing ratings and
-  review counts get no verdict. Until it is done no other reading of these answers starts. Once it is whole, the score of
-  point zero is counted again as a new version that names the model, and the earlier one is kept. The screen shows both
-  readings side by side without a difference between them: that may come from the model and not from the firm. When the same
-  model and instructions failed on more than a tenth, other readings still start, and only what is missing can be read again.
+- After a change of the model or of its instructions nothing is compared with point zero until the new pair has read all
+  of its valid answers; up to a tenth of them may fail. The same model under another dated name is another model. A return
+  to a model that has read them all needs the same request, and pays for nothing: websites whose kind is not known are
+  left to the next ordinary reading. A person starts that reading. It compares the answers with the register as it stood
+  when the earlier reading ended, and with the pages and the listing of that day; without that listing ratings and review
+  counts get no verdict. Until it is done no other reading of these answers starts. Once it is whole, the score of point
+  zero is counted again as a new version that names the model, and the earlier one is kept. The screen shows both readings
+  side by side without a difference between them: that may come from the model and not from the firm. When the same model
+  and instructions failed on more than a tenth, other readings still start, and only what is missing can be read again. A
+  later reading by the model and instructions that point zero spoke from first stands in for an answer that they failed
+  on, never read, or read before it became the firm's; it never replaces a usable reading.
 - One request asks about up to 25 websites of a kind that code does not know, or about up to 30 questions of customers, when
   they are sorted or looked for on the pages. A website that the model leaves out of its answer, or that was in a request
   it refused or answered in a wrong form, is asked about alone. So is one whose titles name a type of website, such as

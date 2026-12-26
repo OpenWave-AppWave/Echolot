@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { isTodays } from "@/lib/text";
-import { choose, readFor } from "./versions";
+import { choose } from "./versions";
+import { readFor } from "./zero";
 
 type Row = Parameters<typeof choose>[0][number];
 const rows = (model: string, day: number, count: number, failed = 0) => Array.from({ length: count }, (_, i) => ({ id: `${model} ${i}`, answerId: `${i}`, model, promptVersion: 1, problem: i < failed ? "wrong_shape" : null, readAt: new Date(2026, 11, day) }) as Row);
@@ -42,6 +43,16 @@ it("[U.7] a run alone takes the first later full reading of its own version for 
   expect(read(...others)).toMatchObject({ read: 1, valid: 2 });
   const found = read(...others, later("second", 4), later("first", 3), later("answered", 3, { answerId: answered.answerId }));
   expect([own, answered].map(({ answerId }) => found.readings.get(answerId)!.runId)).toEqual(["first", "own"]);
+});
+
+it("[L.2] a later reading of the same version stands in for one that failed or is missing, and never for a usable one", () => {
+  const [usable, failed] = rows("reader", 1, 2).map((one, i) => ({ ...one, runId: "own", slim: true, problem: i ? "wrong_shape" : null }));
+  const later = (answerId: string, more: Partial<Row> = {}) => ({ ...usable, answerId, runId: "later", readAt: new Date(2026, 11, 2), ...more }) as Row;
+  const from = (...more: Row[]) => [...readFor([usable, failed, ...more], "own", { valid: 3, isAlone: true, outdated: new Set() }).chosen!.readings.values()].sort((a, b) => a.answerId.localeCompare(b.answerId)).map(({ runId, problem }) => problem ?? runId);
+  expect(from()).toEqual(["own", "wrong_shape"]);
+  expect(from(...["0", "1", "2"].map((id) => later(id)))).toEqual(["own", "later", "later"]);
+  expect(from(...["0", "1", "2"].map((id) => later(id, { slim: false })))).toEqual(["own", "later", "later"]);
+  expect(from(later("2", { problem: "wrong_shape" }), later("1", { model: "other" }))).toEqual(["own", "wrong_shape"]);
 });
 
 it("[U.7] a run alone takes over a reading that was finished later, only with the same register", () => {

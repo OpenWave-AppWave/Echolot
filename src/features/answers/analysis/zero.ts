@@ -16,10 +16,11 @@ export async function rereadsOf(siteId: string): Promise<Map<string, Version>> {
   }));
 }
 
-/** Which readings of its answers count for point zero: its own, those of the run it speaks through when it could read nothing, those of a run that read it again, and slim ones, which never saw a register. `stored`: all of them. */
+/** Which readings of its answers count for point zero: its own, those of the run it speaks through when it could read nothing, and those of a run that read it again. Of any other run only what could be read: slim ones, which never saw a register, and full ones of the version it spoke from first. `stored`: all of them. */
 export function countsForZero(stored: Row[], zeroId: string, rereads: Pick<Map<string, unknown>, "has">): (one: Row) => boolean {
-  const { from } = ownReadings(stored, zeroId);
-  return ({ runId, slim }) => runId === zeroId || runId === from || rereads.has(runId) || slim;
+  const { from, rows } = ownReadings(stored, zeroId);
+  const first = choose(rows, stored.length)?.version;
+  return (one) => one.runId === zeroId || one.runId === from || rereads.has(one.runId) || (!one.problem && (one.slim || (!!first && versionOf(one) === versionOf(first))));
 }
 
 /** Every answer has its reading, and no more than a tenth of them failed, as in `choose`. */
@@ -34,6 +35,40 @@ export function inForce(stored: Row[], valid: number, zeroId: string, rereads: M
   const read = Map.groupBy(stored.filter(countsForZero(stored, zeroId, rereads)), versionOf);
   const last = [...rereads.values()].findLast((asked) => isWhole(choose(read.get(versionOf(asked)) ?? [], valid)));
   return (last && read.get(versionOf(last))) ?? null;
+}
+
+/** The version a run speaks from by itself, whatever ran later. A name added since changes nothing here either. */
+const versionAlone = (stored: Row[], valid: number, runId: string, rereads: Map<string, Version>): Version | undefined =>
+  inForce(stored, valid, runId, rereads)?.[0] ?? choose(ownReadings(stored, runId).rows, valid)?.version;
+
+const byTime = (rows: Row[]) => rows.toSorted((a, b) => a.readAt.getTime() - b.readAt.getTime());
+
+/**
+ * The one reading of each answer that a run alone, and so point zero, has in a version: the first that could be made and is
+ * not `outdated`. So a later one stands in for one that failed, is missing or is outdated, and never for a usable one.
+ */
+function readingsAlone(stored: Row[], runId: string, version: Version, rereads: Map<string, Version>, outdated: Set<Row>): Row[] {
+  const counts = countsForZero(stored, runId, rereads);
+  const of = byTime(stored.filter((one) => versionOf(one) === versionOf(version) && counts(one) && !outdated.has(one)));
+  return [...Map.groupBy(of, ({ answerId }) => answerId).values()].map((rows) => rows.find(({ problem }) => !problem) ?? rows.at(-1)!);
+}
+
+/**
+ * What a report of a run speaks from. The version is chosen from everything that is stored, so that a new name never brings
+ * an older model back; only then the `outdated` readings leave it. `isAlone`: what the run read itself, as `readingsAlone`
+ * says, where the first later reading that finished an `unfinished` one with the same register takes its place.
+ */
+export function readFor(stored: Row[], runId: string, { valid, isAlone, outdated, unfinished = new Set(), rereads = new Map() }: { valid: number; isAlone: boolean; outdated: Set<Row>; /** With statements that were not compared with the whole register. */ unfinished?: Set<Row>; rereads?: Map<string, Version> }): { chosen: Chosen | null; isOwn: boolean; isReread: boolean } {
+  const { isOwn } = ownReadings(stored, runId);
+  const isReread = isAlone && !!inForce(stored, valid, runId, rereads);
+  const version = isAlone ? versionAlone(stored, valid, runId, rereads) : choose(stored, valid)?.version;
+  if (!version) return { chosen: null, isOwn, isReread };
+  const isOfIt = (one: Row) => versionOf(one) === versionOf(version);
+  if (!isAlone) return { chosen: choose(stored.filter((one) => isOfIt(one) && !outdated.has(one)), valid), isOwn, isReread };
+  const finished = byTime(stored.filter((one) => isOfIt(one) && !one.slim && !one.problem && !unfinished.has(one)));
+  const rows = readingsAlone(stored, runId, version, rereads, outdated).map((one) => (unfinished.has(one) && finished.find((other) => other.answerId === one.answerId && other.readAt > one.readAt && other.madeWith === one.madeWith)) || one);
+  // Asked for again, it may still be what the run read itself.
+  return { chosen: choose(rows, valid), isOwn: isReread ? rows.length > 0 && rows.every((one) => one.runId === runId) : isOwn, isReread };
 }
 
 /** The valid answers of a run, and whether each may speak of our firm. */
@@ -66,12 +101,10 @@ export async function zeroStanding(siteId: string): Promise<Standing> {
   const now = { model: reading.id, canonical: reading.canonical, promptVersion: PROMPT_VERSION };
   const isNow = (one: Version | undefined) => !!one && versionOf(one) === versionOf(now);
   const stored = rows.map(({ row }) => row);
-  // The version `readFor` chooses for the report of point zero.
-  const speaks = choose(inForce(stored, answers.length, measured.id, rereads) ?? ownReadings(stored, measured.id).rows, answers.length)?.version;
   const named = new Set(answers.flatMap(({ id, isNamed }) => (isNamed ? [id] : [])));
   // Nobody looked for the firm in a slim reading of an answer that is ours now.
-  const counts = countsForZero(stored, measured.id, rereads);
-  const chosen = choose(stored.filter((row) => isNow(row) && counts(row) && !(row.slim && named.has(row.answerId))), answers.length);
+  const outdated = new Set(stored.filter(({ slim, problem, answerId }) => slim && !problem && named.has(answerId)));
+  const chosen = choose(readingsAlone(stored, measured.id, now, rereads, outdated), answers.length);
   const unread = answers.filter(({ id }) => chosen?.readings.get(id)?.problem !== null);
-  return { state: !isNow(speaks) ? "due" : isWhole(chosen) ? "ready" : "partial", now, done: answers.length - unread.length, total: answers.length, unread };
+  return { state: !isNow(versionAlone(stored, answers.length, measured.id, rereads)) ? "due" : isWhole(chosen) ? "ready" : "partial", now, done: answers.length - unread.length, total: answers.length, unread };
 }

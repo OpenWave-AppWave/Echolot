@@ -98,10 +98,10 @@ export async function saveOpenrouter(input: { key?: string; reading: string | nu
 }
 
 async function saveKey(key: string, by: SignedIn, ownPassword: string): Promise<Result | ToolRefused> {
-  const [checked, { reading, writing }] = await Promise.all([checkKey(key, 15_000), current()]);
+  const checked = await checkKey(key, 15_000);
   if (!checked.ok) return refused(checked.code);
   return adminChange(by, { password: ownPassword }, async (step) => {
-    await saveConnection(step, { key, reading, writing });
+    await saveConnection(step, { key });
     return { ok: true };
   });
 }
