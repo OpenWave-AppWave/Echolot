@@ -44,8 +44,8 @@ async function confirmed(values: Partial<typeof site.$inferInsert> = {}, rival =
   if (rival) await db.insert(firm).values({ siteId, name: "Rywal", host: "rywal.example", reason: "seen" });
   return { siteId, memberId };
 }
-async function collect(siteId: string) {
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "questions" }).returning();
+async function collect(siteId: string, readingLimit?: string) {
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "questions", readingLimit }).returning();
   await executeRun(runId, { questions: QUESTION_STEPS }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
   return Object.fromEntries((await db.select().from(runStep).where(eq(runStep.runId, runId))).map(({ key, status, errorCode }) => [key, errorCode ? `${status} ${errorCode}` : status]));
 }
@@ -131,6 +131,20 @@ describe("collecting questions", () => {
     expect(brokenRules(draft!.questions, (await firmNow(siteId))!)).toEqual([]);
     expect(new Set(draft!.questions.map(({ source }) => source))).toEqual(new Set(["profile"]));
     expect(draft!.questions.every(({ demand }) => demand === null)).toBe(true);
+  });
+
+  it("[U.5] at the limit of the run neither the sorting nor the set goes on without the model: both wait for a higher one", async () => {
+    const { siteId } = await confirmed();
+    await db.insert(topic).values({ siteId, key: "k", question: "Jaka będzie pogoda?", subject: "other", source: "people_also_ask", sourceText: "Jaka będzie pogoda?" });
+    expect(await collect(siteId, "0.01")).toEqual({ ...DONE, sort_questions: "waiting reading_limit", propose_set: "queued" });
+    // Sorted by hand, so that the set gets its turn.
+    await db.update(topic).set({ scope: "service" }).where(eq(topic.siteId, siteId));
+    const [{ id: runId }] = await db.update(run).set({ status: "queued" }).where(eq(run.siteId, siteId)).returning();
+    await db.update(runStep).set({ status: "done", errorCode: null }).where(and(eq(runStep.runId, runId), eq(runStep.key, "sort_questions")));
+    await executeRun(runId, { questions: QUESTION_STEPS }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+    expect(await db.select({ status: runStep.status, code: runStep.errorCode }).from(runStep).where(and(eq(runStep.runId, runId), eq(runStep.key, "propose_set")))).toEqual([{ status: "waiting", code: "reading_limit" }]);
+    expect((await setsOf(siteId)).draft).toBeNull();
+    expect(model.asked).toEqual([]);
   });
 
   it("[W3.7] gives as a source only what people search for, and says nothing of a demand it did not get", async () => {

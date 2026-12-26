@@ -2,13 +2,15 @@ import { asc, eq } from "drizzle-orm";
 import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { providerError, run, runEvent, type RunKind, runPlan, runResult, runStep, site } from "@/platform/db/schema";
+import { appSetting, providerError, run, runEvent, type RunKind, runPlan, runResult, runStep, site } from "@/platform/db/schema";
+import type { AdminStep } from "@/platform/auth/access";
 import { noteProviderError, pausedProviders, stopProvider } from "@/platform/providers/errors";
 import { newSite } from "@/test/sites";
 import { appendEvent } from "./events";
 import { executeRun, failRun } from "./execute-run";
-import { startDuePlans, startRun } from "./start-run";
-import { queueOf, type StepDefinition, StepError } from "./steps";
+import { raiseReadingLimit } from "./reading-limit";
+import { resumeRuns, startDuePlans, startRun } from "./start-run";
+import { AT_LIMIT, queueOf, type StepDefinition, StepError } from "./steps";
 
 let boss: PgBoss;
 beforeAll(async () => {
@@ -272,6 +274,49 @@ describe("errors", () => {
     await execute(second.runId, [step("read", ["a"], async () => { throw new StepError("unit", "wrong_shape", "model"); })]);
     expect((await db.select().from(providerError)).map(({ provider }) => provider)).toEqual(["model"]);
     await db.delete(providerError);
+  });
+
+  it("[U.5] a step at the limit of its run waits, pauses no provider and is not taken up again until an admin raises the limit", async () => {
+    await db.delete(providerError);
+    const { siteId, runId } = await queued();
+    const asked = vi.fn(async () => { throw new StepError("provider", AT_LIMIT, "model"); });
+    const steps = [step("read", ["a"], asked, { provider: "model" }), step("other", ["x"])];
+    const raise = (limit: number, of = siteId) => db.transaction((tx) => raiseReadingLimit({ tx, id: "admin" } as AdminStep, { siteId: of, runId, limit }));
+    await execute(runId, steps);
+    expect(await stepsOf(runId)).toMatchObject([{ status: "waiting", errorCode: AT_LIMIT }, { status: "done" }]);
+    expect(await db.$count(providerError)).toBe(0);
+    await resumeRuns(boss);
+    expect(await status(runId)).toBe("waiting");
+    await execute(runId, steps);
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    expect(await raise(1)).toEqual({ ok: false, error: "limit_not_higher" });
+    expect(await raise(1001)).toEqual({ ok: false, error: "limit_not_higher" });
+    expect(await raise(2, (await newSite("not-its.example")).id)).toEqual({ ok: false, error: "run_changed" });
+    expect(await raise(2)).toEqual({ ok: true });
+    expect(await raise(3)).toEqual({ ok: false, error: "run_changed" });
+    await resumeRuns(boss);
+    expect(await status(runId)).toBe("queued");
+    await execute(runId, steps);
+    expect((await eventsOf(runId)).filter(({ type }) => type === "step_waiting")).toHaveLength(2);
+    expect((await db.select({ limit: run.readingLimit }).from(run).where(eq(run.id, runId)))[0].limit).toBe("2");
+  });
+
+  it("[U.5] a run keeps the limit it started with, also one that began before there was any", async () => {
+    const saved = { value: "0.75", updatedAt: new Date() };
+    const limitOf = async (runId: string) => (await db.select({ limit: run.readingLimit }).from(run).where(eq(run.id, runId)))[0].limit;
+    const [usual, own, old] = [await queued(), await queued(), await queued()];
+    // As the released version left it: a run that waits, without a limit.
+    await db.update(run).set({ status: "waiting", startedAt: new Date(), lease: 1 }).where(eq(run.id, old.runId));
+    const wait = [step("ask", ["a"], async () => { throw new StepError("later", "in_queue"); })];
+    await execute(usual.runId, wait);
+    try {
+      await db.insert(appSetting).values({ name: "reading_limit", ...saved }).onConflictDoUpdate({ target: appSetting.name, set: saved });
+      for (const { runId } of [usual, own, old]) await execute(runId, wait);
+      expect(await Promise.all([usual, own, old].map(({ runId }) => limitOf(runId)))).toEqual(["1", "0.75", "0.75"]);
+    } finally {
+      await db.delete(appSetting).where(eq(appSetting.name, "reading_limit"));
+    }
   });
 
   it("a run the queue gave up on fails, frees its kind, and an admin can bring it back", async () => {

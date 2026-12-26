@@ -5,7 +5,7 @@ import { db, type Tx } from "@/platform/db/client";
 import { MEASUREMENTS, providerError, run, type RunKind, runPlan, runStep, site } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
-import { queueOf } from "./steps";
+import { AT_LIMIT, queueOf } from "./steps";
 
 type Start = { siteId: string; kind: RunKind; parameters?: Record<string, unknown>; questionSetId?: string | null };
 
@@ -66,14 +66,14 @@ export async function startDuePlans(boss: PgBoss, now = new Date()) {
 
 /**
  * Gives a job again to every run that was put aside and whose time has come, and to every run whose paused provider works
- * again. Each once: the row is locked and marked in the transaction that sends the job.
+ * again; one that stopped at its limit waits for a higher one. Each once: the row is locked and marked in the transaction that sends the job.
  */
 export async function resumeRuns(boss: PgBoss, now = new Date()) {
   const again = or(
     and(eq(run.status, "running"), lte(run.resumeAt, now)),
     and(
       eq(run.status, "waiting"),
-      sql`exists (select 1 from ${runStep} s where s.run_id = ${run.id} and s.status = 'waiting' and not exists (select 1 from ${providerError} p where p.provider = s.provider and p.paused_at is not null))`,
+      sql`exists (select 1 from ${runStep} s where s.run_id = ${run.id} and s.status = 'waiting' and s.error_code is distinct from ${AT_LIMIT} and not exists (select 1 from ${providerError} p where p.provider = s.provider and p.paused_at is not null))`,
     ),
   );
   for (const { id } of await db.select({ id: run.id }).from(run).where(again)) {

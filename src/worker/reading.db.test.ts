@@ -5,7 +5,9 @@ import { knownIn } from "@/features/sites/server";
 import type { AnswerBasis, Platform } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerRuling, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runStep, site, siteLookalike, sourceDomain } from "@/platform/db/schema";
+import type { AdminStep } from "@/platform/auth/access";
 import { executeRun } from "@/platform/runs/execute-run";
+import { raiseReadingLimit } from "@/platform/runs/reading-limit";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
 import { asked, newMember, newSite } from "@/test/sites";
@@ -303,4 +305,21 @@ it("[U.7] when the confirming question fails, the answer is read and the stateme
   expect(await readingOf(id)).toMatchObject([{ problem: null, treatment: "described" }]);
   expect(await statementsOf(id)).toEqual([{ value: "777 zł", verdict: null, unchecked: "not_confirmed", factId: null }]);
   expect(await db.$count(modelCall, and(eq(modelCall.job, "read_answer"), eq(modelCall.siteId, siteId)))).toBe(1);
+});
+
+it("[U.5] reading stops at the limit of the run and keeps what it read; a higher limit reads only the rest", async () => {
+  const { siteId, memberId } = await answered([{ text: "Polecam Serwis Nowak." }, { platform: "gemini", text: "Polecam Ekspres Plus." }, { platform: "claude", text: "Polecam Serwis Nowak przy rynku." }]);
+  model.control({ always: { cost: 0.05 } });
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "analysis", readingLimit: "0.12" }).returning();
+  await look(runId);
+  await look(runId);
+  expect((await stepsOf(runId)).read_answers).toBe("waiting reading_limit");
+  expect(await db.$count(answerReading, eq(answerReading.runId, runId))).toBe(1);
+  expect(await db.$count(providerError)).toBe(0);
+  expect(questionsTo("read_answer")).toHaveLength(1);
+
+  expect(await db.transaction((tx) => raiseReadingLimit({ tx, id: memberId } as AdminStep, { siteId, runId, limit: 0.5 }))).toEqual({ ok: true });
+  await look(runId);
+  expect((await stepsOf(runId)).read_answers).toBe("done 3/3");
+  expect(questionsTo("read_answer")).toHaveLength(3);
 });
