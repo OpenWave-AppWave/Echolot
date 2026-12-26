@@ -104,8 +104,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
   answer of point zero that failed or was never read stays so, whatever an ordinary reading finds later: that one is held
   against the facts of its own day. Only a reading of point zero that a person asks for fills it, against the facts of the
   earlier reading. It pays for nothing that point zero already has with the same model and instructions, nor for an answer
-  that they had read without the register before it was asked for. An answer that became the firm's after it was read is
-  the exception: the first later full reading by the same model and instructions stands in for it.
+  that they had read without the register before it was asked for. An answer that point zero read itself and that became
+  the firm's afterwards is the exception: the first later full reading by the same model and instructions stands in for it.
 - One request asks about up to 25 websites of a kind that code does not know, or about up to 30 questions of customers, when
   they are sorted or looked for on the pages. A website that the model leaves out of its answer, or that was in a request
   it refused or answered in a wrong form, is asked about alone. So is one whose titles name a type of website, such as
