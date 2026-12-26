@@ -42,8 +42,8 @@ export function Collect({ siteId }: { siteId: string }) {
 export function CollectAgain({ siteId, effect }: { siteId: string; effect: string }) {
   const t = useTranslations("questions");
   return (
-    <Panel variant="plain" title={t("againTitle")} description={`${effect} ${t("cost")}`}>
-      <Press label={t("collectAgain")} act={() => collectAction(siteId)} />
+    <Panel variant="plain" title={t("againTitle")} description={`${effect} ${t("cost")}`} action={<Press label={t("collectAgain")} act={() => collectAction(siteId)} />}>
+      {null}
     </Panel>
   );
 }

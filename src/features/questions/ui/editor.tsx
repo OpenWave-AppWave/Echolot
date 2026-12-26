@@ -126,12 +126,12 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
     });
   return (
     <div className="grid min-w-0 gap-10">
-      <div className="grid gap-8" data-testid="draft" inert={pending}>
+      <div className="grid gap-6" data-testid="draft" inert={pending}>
         {BASKETS.map((basket) => {
           const here = list.filter((row) => row.basket === basket);
           const name = t(`questions.baskets.${basket}`);
           return (
-            <Panel key={basket} variant="plain" headingLevel={3} title={t("questions.basketCount", { name, count: here.length, ...SHARES[basket] })} description={t(`questions.basketHelp.${basket}`)}>
+            <Panel key={basket} variant="plain" headingLevel={3} title={t("questions.basketCount", { name, count: here.length, ...SHARES[basket] })} description={t(`questions.basketHelp.${basket}`)} action={<Button type="button" size="sm" variant="secondary" aria-label={t("questions.addTo", { name })} onClick={() => add({ questionId: null, topicId: null, text: "", basket, service: null, source: "team", sourceText: "", demand: null })}>{t("questions.add")}</Button>}>
               {here.length === 0 ? (
                 <EmptyState compact headingLevel={3} title={t("questions.basketEmpty")} />
               ) : (
@@ -199,11 +199,6 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                   })}
                 </ol>
               )}
-              <div className="pt-4">
-                <Button type="button" size="sm" variant="secondary" aria-label={t("questions.addTo", { name })} onClick={() => add({ questionId: null, topicId: null, text: "", basket, service: null, source: "team", sourceText: "", demand: null })}>
-                  {t("questions.add")}
-                </Button>
-              </div>
             </Panel>
           );
         })}
@@ -215,10 +210,9 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
           </p>
           {stops.length > 0 && rules(stops)}
           {notes.length > 0 && (
-            <div className="grid gap-1">
-              <h3 className="text-sm font-medium">{t("questions.good")}</h3>
+            <section aria-label={t("questions.good")}>
               {rules(notes)}
-            </div>
+            </section>
           )}
           <FormMessage error={error && t(`errors.${error}`)} />
           <div className="flex flex-wrap gap-3">
