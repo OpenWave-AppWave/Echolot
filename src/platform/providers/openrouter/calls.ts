@@ -192,7 +192,7 @@ const settle = (id: string, ending: Ending, { answer }: Partial<Verdict> = {}, r
     const cost = answer?.cost ?? (ending.state === "released" ? 0 : null);
     const [after] = await tx
       .update(modelCall)
-      .set({ ...ending, modelReturned: answer?.model, provider: answer?.provider, generationId: removed ? null : answer?.id, tokensIn: answer?.tokensIn, tokensOut: answer?.tokensOut, tokensReasoning: answer?.tokensReasoning, cost: cost === null ? null : String(cost), rawResponseId: kept?.id ?? null, settledAt: new Date() })
+      .set({ ...ending, modelReturned: answer?.model, provider: answer?.provider, generationId: removed ? null : answer?.id, tokensIn: answer?.tokensIn, tokensOut: answer?.tokensOut, tokensReasoning: answer?.tokensReasoning, tokensCached: answer?.tokensCached, tokensCacheWrite: answer?.tokensCacheWrite, cost: cost === null ? null : String(cost), rawResponseId: kept?.id ?? null, settledAt: new Date() })
       .where(eq(modelCall.id, id))
       .returning();
     return after;

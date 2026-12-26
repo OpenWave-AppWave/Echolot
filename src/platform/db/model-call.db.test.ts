@@ -13,7 +13,7 @@ const refusal = (work: Promise<unknown>) =>
   );
 type Call = typeof modelCall.$inferInsert;
 const ask = (values: Partial<Call>) => db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", askKey: "k", ...values }).returning();
-const done = { state: "done", modelReturned: "example/m", generationId: "gen-1", tokensIn: 5, tokensOut: 3, cost: "0.0006", settledAt: new Date() } as const;
+const done = { state: "done", modelReturned: "example/m", generationId: "gen-1", tokensIn: 5, tokensOut: 3, tokensCached: 2, tokensCacheWrite: 1, cost: "0.0006", settledAt: new Date() } as const;
 async function stepOf(siteId: string) {
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "cycle" }).returning();
   return (await db.insert(runStep).values({ runId, position: 0, key: "read" }).returning())[0].id;
@@ -29,18 +29,26 @@ it("one request for an attempt of a unit", async () => {
 
 it("what was asked and answered cannot be changed or deleted; the final cost may come later", async () => {
   const { id: siteId } = await newSite("model-kept.example");
-  const [{ id }] = await ask({ siteId });
+  const [{ id }] = await ask({ siteId, reserved: "0.002" });
   const change = (values: Partial<Call>) => refusal(db.update(modelCall).set(values).where(eq(modelCall.id, id)));
   const kept = "model_call keeps what was asked and answered";
-  for (const values of [{ modelAsked: "example/other" }, { promptVersion: 2 }, { job: "write_article" }, { askKey: "x" }]) expect(await change(values)).toBe(kept);
+  for (const values of [{ modelAsked: "example/other" }, { promptVersion: 2 }, { job: "write_article" }, { askKey: "x" }, { reserved: "0.001" }, { reserved: null }]) expect(await change(values)).toBe(kept);
   expect(await change({ siteId: null })).toBe("model_call belongs to its site");
   expect(await change({ state: "done" })).toMatch(/^model_call_(settled|answer)_check$/);
   expect(await change({ code: "not a code", state: "failed", settledAt: new Date() })).toBe("model_call_code_check");
   expect(await change(done)).toBe("stored");
-  for (const values of [{ state: "failed" }, { modelReturned: "example/other" }, { tokensOut: 9 }] as const) expect(await change(values)).toBe(kept);
+  for (const values of [{ state: "failed" }, { modelReturned: "example/other" }, { tokensOut: 9 }, { tokensCached: 9 }, { tokensCacheWrite: null }] as const) expect(await change(values)).toBe(kept);
   expect(await change({ cost: "0.0007" })).toBe("stored");
   expect(await refusal(db.delete(modelCall).where(eq(modelCall.id, id)))).toBe("model_call is never deleted");
   expect(await refusal(db.execute(sql`truncate model_call cascade`))).toBe("model_call is never deleted");
+});
+
+it("a request from before the cache tokens and the reservation were kept has no data there, and its cost may still come", async () => {
+  const { id: siteId } = await newSite("model-old.example");
+  const [{ id }] = await ask({ siteId });
+  await db.update(modelCall).set({ ...done, tokensCached: undefined, tokensCacheWrite: undefined }).where(eq(modelCall.id, id));
+  await db.update(modelCall).set({ cost: "0.0007" }).where(eq(modelCall.id, id));
+  expect((await db.select().from(modelCall).where(eq(modelCall.id, id)))[0]).toMatchObject({ cost: "0.0007", tokensCached: null, tokensCacheWrite: null, reserved: null });
 });
 
 it("a site can be removed in whatever order the database follows its references; the amounts stay without its name", async () => {

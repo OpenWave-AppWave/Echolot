@@ -8,6 +8,8 @@ import { readBy } from "../websites/websites.ts";
 
 export const FAKE_KEY = "invented-key-1";
 export const MODEL = { id: "anthropic/claude-sonnet-5.6", canonical: "anthropic/claude-sonnet-5.6-20261221", reasoning: true, expires: null };
+/** Cheap, and five times as dear above 100,000 tokens of input. */
+export const CHEAP = { id: "anthropic/claude-haiku-5.5", canonical: "anthropic/claude-haiku-5.5-20261201", reasoning: true, expires: null };
 export const SMALL = { id: "example/reader-small", canonical: "example/reader-small", reasoning: false, expires: null };
 
 /** One reply to a question. Without any field it is a valid result in the demanded shape. */
@@ -25,7 +27,7 @@ export type Reply = {
   refusal?: string;
   model?: string;
   tokensOut?: number;
-  /** Null: the answer does not say what it cost. */
+  /** Without it, what the tokens cost at the prices of the list. Null: the answer does not say. */
   cost?: number | null;
   /** The connection breaks after the request was taken, or it never answers. */
   breaks?: "after" | "silent";
@@ -46,9 +48,15 @@ export type Behaviour = {
   noLists?: boolean;
   /** Another dated name of the default model. */
   canonical?: string;
+  /** The part of a question up to its last `cache_control` is kept and read again. */
+  caches?: boolean;
 };
 type Schema = { type?: string; properties?: Record<string, Schema>; items?: Schema; enum?: unknown[]; const?: unknown; anyOf?: Schema[] };
 type Asked = { model: string; messages: { content: string }[]; response_format: { json_schema: { name: string; schema: Schema } } } & Record<string, unknown>;
+/** A message is one text or several blocks. */
+type Block = { text: string; cache_control?: object };
+const blocksOf = (content: string | Block[]): Block[] => (typeof content === "string" ? [{ text: content }] : content);
+const textOf = ({ content }: { content: string | Block[] }) => blocksOf(content).map(({ text }) => text).join("\n");
 
 /** The smallest value of the demanded shape. */
 function sample(schema: Schema): unknown {
@@ -80,23 +88,29 @@ function wordQuestions(input: string) {
 
 /** Firms the invented answers name beside ours. */
 const OTHERS = ["Serwis Nowak", "Ekspres Plus", "Rival"];
-type Material = { our_firm: { name: string }; register: { number: number; type: string; value: string }[]; answer: string };
-/** Reads an invented answer: who is offered, how it treats the firm and what it says about it. Among it, a quote that is not there. */
-function readAnswer(input: string) {
-  const { our_firm: { name }, register, answer } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as Material;
+type Material = { our_firm?: { name: string }; register?: { number: number; type: string; value: string }[]; answer: string };
+/** Reads an invented answer: who is offered, how it treats the firm and what it says about it. Among it, a quote that is not there. A slim question knows no firm and no register, and asks for the amounts only. */
+function readAnswer(input: string, isSlim: boolean) {
+  const { our_firm, register = [], answer } = JSON.parse(input.slice(input.indexOf("{"), input.lastIndexOf("}") + 1)) as Material;
   const sentences = answer.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
-  const about = sentences.find((one) => one.includes(name));
-  const offered = [name, ...OTHERS].filter((one) => answer.includes(one) && !/Unikaj|Nie znalaz/.test(sentences.find((other) => other.includes(one))!)).sort((a, b) => answer.indexOf(a) - answer.indexOf(b));
+  const names = our_firm ? [our_firm.name] : [];
+  const about = sentences.find((one) => names.some((name) => one.includes(name)));
+  const offered = [...names, ...OTHERS].filter((one) => answer.includes(one) && !/Unikaj|Nie znalaz/.test(sentences.find((other) => other.includes(one))!)).sort((a, b) => answer.indexOf(a) - answer.indexOf(b));
   const treatment = !about ? "not_named" : /Nie znalaz|Nie mam/.test(about) ? "unknown" : /Gdańsk/.test(about) ? "other_firm" : "described";
   const amounts = sentences.flatMap((quote) => [...quote.matchAll(/(\d+) zł/g)].map(([value, number]) => ({ quote, value, number })));
   const prices = register.filter(({ type }) => type === "price");
-  return {
+  const isMarket = (quote: string) => /średnio|rynku/.test(quote);
+  const read = {
     refused: /nie mogę odpowiedzieć/i.test(answer),
     recommended: [...offered.map((one) => ({ name: one, quote: one })), { name: "Wielka Firma", quote: "Wielka Firma jest najlepsza" }],
+  };
+  if (isSlim) return { ...read, amounts: amounts.map(({ quote, value }) => ({ quote, value, price_of: isMarket(quote) ? "market" : "other_firm" })) };
+  return {
+    ...read,
     our_firm: { treatment, quote: about ?? "" },
     statements: amounts.map(({ quote, value, number }) => {
       const same = prices.find((row) => row.value.includes(number));
-      return { type: "price", quote, value, price_of: /średnio|rynku/.test(quote) ? "market" : "firm", register: (same ?? prices[0])?.number ?? null, verdict: same ? "correct" : prices.length ? "stale" : "invented" };
+      return { type: "price", quote, value, price_of: isMarket(quote) ? "market" : "firm", register: (same ?? prices[0])?.number ?? null, verdict: same ? "correct" : prices.length ? "stale" : "invented" };
     }),
   };
 }
@@ -135,23 +149,26 @@ function sortQuestions(input: string) {
 
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
-  if (name === "word_questions") return wordQuestions(messages[1].content);
-  if (name === "read_answer") return readAnswer(messages[1].content);
-  if (name === "propose_card") return proposeCard(messages[1].content);
-  if (name === "find_answers") return findAnswers(messages[1].content);
-  if (name === "sort_questions") return sortQuestions(messages[1].content);
-  if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(messages[1].content)?.[1] === "poradnik" ? "guide" : null };
-  return (name === "read_site" && readBy(messages[1].content, "claims" in (schema.properties ?? {}))) || sample(schema);
+  const input = textOf(messages[1]);
+  if (name === "word_questions") return wordQuestions(input);
+  if (name === "read_answer") return readAnswer(input, "amounts" in (schema.properties ?? {}));
+  if (name === "propose_card") return proposeCard(input);
+  if (name === "find_answers") return findAnswers(input);
+  if (name === "sort_questions") return sortQuestions(input);
+  if (name === "classify_source") return { type: /"domain":"([^".]+)/.exec(input)?.[1] === "poradnik" ? "guide" : null };
+  return (name === "read_site" && readBy(input, "claims" in (schema.properties ?? {}))) || sample(schema);
 }
 
-const COST = 0.00123;
+type Prices = { prompt: string; completion: string; input_cache_read?: string; input_cache_write?: string };
+type Pricing = Prices & { overrides?: (Partial<Prices> & { min_prompt_tokens: number })[] };
 const all = ["max_tokens", "structured_outputs", "response_format"];
 function lists(canonical = MODEL.canonical) {
   const model = (id: string, name: string, more: object = {}) => ({ id, canonical_slug: id, name, expiration_date: null, supported_parameters: all, ...more });
-  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all, max_completion_tokens: number | null = 64_000, context_length = 200_000) => ({ model_id, max_completion_tokens, context_length, provider_name: "Invented Cloud", pricing: { prompt, completion }, supported_parameters });
+  const endpoint = (model_id: string, prompt: string, completion: string, supported_parameters = all, max_completion_tokens: number | null = 64_000, context_length = 200_000, more: Partial<Pricing> = {}) => ({ model_id, max_completion_tokens, context_length, provider_name: "Invented Cloud", pricing: { prompt, completion, ...more } as Pricing, supported_parameters });
   return {
     models: [
       model(MODEL.id, "Anthropic: Claude Sonnet 5.6", { canonical_slug: canonical }),
+      model(CHEAP.id, "Anthropic: Claude Haiku 5.5", { canonical_slug: CHEAP.canonical }),
       model(SMALL.id, "Example: Reader Small"),
       model("example/reader-leaving", "Example: Reader Leaving", { expiration_date: "2027-01-31" }),
       model("example/keeps-data", "Example: Keeps Data"),
@@ -165,6 +182,7 @@ function lists(canonical = MODEL.canonical) {
     endpoints: [
       endpoint(MODEL.id, "0.000002", "0.00001", [...all, "reasoning"]),
       endpoint(MODEL.id, "0.000001", "0.00005", ["max_tokens", "reasoning"]),
+      endpoint(CHEAP.id, "0.0000001", "0.0000005", [...all, "reasoning"], 64_000, 200_000, { input_cache_read: "0.00000001", input_cache_write: "0.000000125", overrides: [{ min_prompt_tokens: 100_000, prompt: "0.0000005", completion: "0.0000025", input_cache_read: "0.00000005", input_cache_write: "0.000000625" }] }),
       endpoint(SMALL.id, "0.0000001", "0.0000004"),
       endpoint(SMALL.id, "0.0000003", "0.0000012", all, 32_000),
       endpoint("example/reader-leaving", "0.0000003", "0.0000012"),
@@ -177,14 +195,46 @@ function lists(canonical = MODEL.canonical) {
   };
 }
 
+/** shortcut: three bytes are a token, for a test that needs an amount of the right size; count with a real tokenizer when the exact number matters. */
+const tokensIn = (text: string) => Math.ceil(Buffer.byteLength(text) / 3);
+const REASONING = 40;
+/** Shorter beginnings are not cached. */
+const LEAST_CACHED = 512;
+
+/** What a question and its answer cost at the dearest place that answers in a strict schema. */
+function costOf(model: string, input: number, output: number, cached: number, written: number) {
+  const places = lists().endpoints.filter((at) => at.model_id === model && at.supported_parameters.includes("structured_outputs"));
+  const costs = places.map(({ pricing: { overrides = [], ...usual } }) => {
+    const longer = overrides.filter((one) => input > one.min_prompt_tokens).sort((a, b) => b.min_prompt_tokens - a.min_prompt_tokens)[0];
+    const { prompt, completion, input_cache_read = prompt, input_cache_write = prompt } = { ...usual, ...longer };
+    return (input - cached - written) * Number(prompt) + cached * Number(input_cache_read) + written * Number(input_cache_write) + output * Number(completion);
+  });
+  return Number(Math.max(0, ...costs).toFixed(10));
+}
+
 export function fakeModels() {
+  let kept = new Set<string>();
   let behaviour: Behaviour = {};
   let asked: Asked[] = [];
   let paths: string[] = [];
   const control = ({ reset, ...next }: Behaviour & { reset?: boolean }) => {
-    if (reset) [asked, paths] = [[], []];
+    if (reset) [asked, paths, kept] = [[], [], new Set()];
     behaviour = next;
   };
+
+  /** Tokens of the question, and which of them came from the cache or were written to it. */
+  function count({ model, messages, response_format: { json_schema: { schema } } }: Asked) {
+    const blocks = messages.flatMap(({ content }) => blocksOf(content));
+    const shape = JSON.stringify(schema);
+    const input = tokensIn(shape + blocks.map(({ text }) => text).join(""));
+    const beginning = shape + blocks.slice(0, blocks.findLastIndex((one) => one.cache_control) + 1).map(({ text }) => text).join("");
+    const size = beginning === shape ? 0 : tokensIn(beginning);
+    if (!behaviour.caches || size < LEAST_CACHED) return { input, cached: 0, written: 0 };
+    const key = model + beginning;
+    const isKept = kept.has(key);
+    kept.add(key);
+    return isKept ? { input, cached: size, written: 0 } : { input, cached: 0, written: size };
+  }
 
   async function handle(request: IncomingMessage, response: ServerResponse, text: string) {
     const path = new URL(request.url ?? "/", "http://fake").pathname;
@@ -215,13 +265,15 @@ export function fakeModels() {
     if (reply.breaks === "silent") return;
     if (reply.raw !== undefined) return void response.writeHead(reply.status ?? 200, { "content-type": "text/html" }).end(typeof reply.raw === "number" ? Buffer.alloc(reply.raw * 1024 * 1024, 32) : reply.raw);
     if (reply.status) return error(reply.error?.code ?? reply.status, reply.error?.metadata, reply.status, reply.headers);
+    const content = reply.refusal || reply.empty ? null : reply.content === undefined ? JSON.stringify(answerTo(question)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
+    const { input, cached, written } = count(question);
+    const output = reply.tokensOut ?? tokensIn(content ?? "") + REASONING;
     const about = {
       id: `gen-${randomUUID()}`,
-      model: reply.model ?? (question.model === MODEL.id ? (behaviour.canonical ?? MODEL.canonical) : question.model),
-      usage: { prompt_tokens: 210, completion_tokens: reply.tokensOut ?? 95, completion_tokens_details: { reasoning_tokens: 40 }, ...(reply.cost !== null && { cost: reply.cost ?? COST }) },
+      model: reply.model ?? (question.model === MODEL.id ? (behaviour.canonical ?? MODEL.canonical) : question.model === CHEAP.id ? CHEAP.canonical : question.model),
+      usage: { prompt_tokens: input, prompt_tokens_details: { cached_tokens: cached, cache_write_tokens: written }, completion_tokens: output, completion_tokens_details: { reasoning_tokens: REASONING }, ...(reply.cost !== null && { cost: reply.cost ?? costOf(question.model, input, output, cached, written) }) },
     };
     if (reply.error) return json({ ...about, error: { ...reply.error, message: "invented message" } }, 200, reply.headers);
-    const content = reply.refusal || reply.empty ? null : reply.content === undefined ? JSON.stringify(answerTo(question)) : typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content);
     return json({ ...about, choices: [{ finish_reason: reply.finish ?? "stop", message: { role: "assistant", content, refusal: reply.refusal ?? null } }] });
   }
   return { handle, control, asked: () => asked, paths: () => paths };

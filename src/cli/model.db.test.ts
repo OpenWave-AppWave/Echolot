@@ -27,6 +27,7 @@ afterAll(async () => {
 const lines = () => said.mock.calls.map(([line]) => String(line));
 
 it("[L.3] a model that reads too little is refused, with its agreement, where it differs and the cost", async () => {
+  fake.control({ always: { cost: 0.00123 } });
   const before = await db.$count(modelCall);
   expect(await model("check", refuse)).toBe(2);
   expect(await db.$count(modelCall)).toBe(before + 33);

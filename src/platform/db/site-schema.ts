@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
 import { questionSet } from "./question-schema";
 
@@ -159,6 +159,10 @@ export const run = pgTable(
     finishedAt: instant("finished_at"),
     /** It waits for what a provider has in its queue, holds no worker and is looked at again then. */
     resumeAt: instant("resume_at"),
+    /** The most its questions to language models may cost, in US dollars. Null: started before there was a limit. */
+    readingLimit: numeric("reading_limit"),
+    /** Stands around untrusted text in its requests to language models. Random, so that no page can know it. */
+    requestMark: uuid("request_mark").defaultRandom().notNull(),
   },
   (table) => [
     index("run_resume_idx").on(table.resumeAt).where(sql`resume_at is not null`),
@@ -167,6 +171,7 @@ export const run = pgTable(
     index("run_site_idx").on(table.siteId, table.createdAt),
     check("run_kind_check", sql`${table.kind} in (${oneOf(RUN_KINDS)})`),
     check("run_status_check", sql`${table.status} in (${oneOf(RUN_STATUSES)})`),
+    check("run_reading_limit_check", sql`${table.readingLimit} > 0`),
   ],
 );
 

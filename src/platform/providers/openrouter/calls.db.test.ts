@@ -66,9 +66,24 @@ describe("a checked result", () => {
     const reading = await ask(question, by);
     expect(reading).toMatchObject({ result: { name: "invented", local: true }, model: MODEL.id, modelReturned: MODEL.canonical, promptVersion: 3, reused: false });
     const [call] = await callsOf(by.siteId);
-    expect(call).toMatchObject({ job: "read_site", promptVersion: 3, modelAsked: MODEL.id, modelReturned: MODEL.canonical, runStepId: by.runStepId, unit: "u1", attempt: 1, state: "done", code: null, statusCode: 200, tokensIn: 210, tokensOut: 95, tokensReasoning: 40, cost: "0.00123" });
+    expect(call).toMatchObject({ job: "read_site", promptVersion: 3, modelAsked: MODEL.id, modelReturned: MODEL.canonical, runStepId: by.runStepId, unit: "u1", attempt: 1, state: "done", code: null, statusCode: 200, tokensReasoning: 40, tokensCached: 0, tokensCacheWrite: 0 });
+    expect(Number(call.cost)).toBeCloseTo((call.tokensIn! * 2 + call.tokensOut! * 10) / 1_000_000, 9);
     expect(call.generationId).toMatch(/^gen-/);
     expect(await db.$count(rawResponse, eq(rawResponse.id, reading.rawResponseId!))).toBe(1);
+  });
+
+  it("the tokens read from the cache and written to it are kept; an answer that says nothing about them has no data", async () => {
+    const by = await asker();
+    const usage = { prompt_tokens: 900, completion_tokens: 20, cost: 0.0002 };
+    const answer = (more: object) => ({ raw: JSON.stringify({ id: "gen-1", model: MODEL.canonical, choices: [{ finish_reason: "stop", message: { content: '{"name":"invented","local":true}' } }], usage: { ...usage, ...more } }) });
+    fake.control({ replies: [answer({ prompt_tokens_details: { cached_tokens: 600, cache_write_tokens: 100 } }), answer({})] });
+    for (const unit of ["new", "old"]) await ask(question, { ...by, unit });
+    expect(await db.select({ unit: modelCall.unit, tokensIn: modelCall.tokensIn, cached: modelCall.tokensCached, written: modelCall.tokensCacheWrite }).from(modelCall).where(eq(modelCall.siteId, by.siteId)).orderBy(modelCall.unit)).toEqual([
+      { unit: "new", tokensIn: 900, cached: 600, written: 100 },
+      { unit: "old", tokensIn: 900, cached: null, written: null },
+    ]);
+    // The answer paid for before these tokens were kept is still the answer of its unit.
+    expect(await ask(question, { ...by, unit: "old" })).toMatchObject({ result: { name: "invented" }, reused: true });
   });
 
   it("[L.1] the job decides which model answers; writing is the reading one until somebody changes it", async () => {
@@ -82,7 +97,7 @@ describe("a checked result", () => {
 
   it("[L.1] an answer from another model is given to nobody and stops everything", async () => {
     const by = await asker();
-    fake.control({ replies: [{ model: "example/other" }] });
+    fake.control({ replies: [{ model: "example/other", cost: 0.00123 }] });
     expect(await fault(ask(question, by))).toBe("provider model_changed");
     expect(await callsOf(by.siteId)).toMatchObject([{ state: "failed", code: "model_changed", modelReturned: "example/other", cost: "0.00123" }]);
     expect(await pausedBy()).toBe("model_changed");
@@ -303,7 +318,7 @@ describe("the worker's round", () => {
 
   it("a site removed while its question is open: the amount stays, the answer does not", async () => {
     const by = await asker();
-    fake.control({ always: { slowMs: 300 } });
+    fake.control({ always: { slowMs: 300, cost: 0.00123 } });
     const asking = fault(ask(question, by));
     await vi.waitUntil(() => fake.asked.length > 0);
     await db.delete(site).where(eq(site.id, by.siteId));
