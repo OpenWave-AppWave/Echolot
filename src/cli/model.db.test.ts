@@ -31,7 +31,7 @@ it("[L.3] a model that reads too little is refused, with its agreement, where it
   const before = await db.$count(modelCall);
   expect(await model("check", refuse)).toBe(2);
   expect(await db.$count(modelCall)).toBe(before + 33);
-  expect(lines()[0]).toBe(`${MODEL.id}, instructions 1`);
+  expect(lines()[0]).toBe(`${MODEL.id}, instructions 2`);
   expect(lines()).toContainEqual(expect.stringMatching(/^recommended: \d+ of 33 \(\d+%\), too low$/));
   expect(lines()).toContainEqual(expect.stringMatching(/^facts: \d+ of \d+ \(\d+%\)/));
   expect(lines()).toContainEqual(expect.stringMatching(/^ {2}answer \d+: /));

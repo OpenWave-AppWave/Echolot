@@ -2,14 +2,15 @@ import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { isOwn } from "@/lib/own-address";
 import { db, type Tx } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, MEASUREMENTS, mentionData, question, run, sourceDomain } from "@/platform/db/schema";
 import { type Answer, askNow, placesOf } from "@/platform/providers/dataforseo";
 import { ask, current } from "@/platform/providers/openrouter";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
-import { checked } from "./checked";
 import { isOrdinary } from "./detect";
 import { fingerprint, type Known, type KnownIn, type Us, usOf } from "./material";
-import { PROMPT_VERSION, readingQuestion } from "./prompt";
+import { mayBeOurs } from "./outcome";
+import { PROMPT_VERSION } from "./prompt";
+import { readAnswer } from "./read-answer";
 import { knownType, typeQuestion } from "./sources";
 import { lastMeasuring, type Version } from "./versions";
 
@@ -64,23 +65,29 @@ const readAnswers = (needs: string[], knownIn: KnownIn): StepDefinition => ({
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
-    const [[found], measured, version] = await Promise.all([
-      db.select({ answer, question: question.text, run }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).innerJoin(run, eq(run.id, answer.runId)).where(eq(answer.id, unit)),
+    const [[found], sources, measured, version] = await Promise.all([
+      db.select({ answer, question, run, isUs: answerRuling.isUs }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).innerJoin(run, eq(run.id, answer.runId)).leftJoin(answerRuling, eq(answerRuling.answerId, answer.id)).where(eq(answer.id, unit)),
+      db.select().from(answerSource).where(eq(answerSource.answerId, unit)),
       measuredBy(context),
       versionOf(runId),
     ]);
     const isNewest = found.run.id === measured.id;
-    const { us, known, madeWith } = await materialOf(context, found.run, isNewest, knownIn);
+    const material = await materialOf(context, found.run, isNewest, knownIn);
+    const { us, known } = material;
+    const text = found.answer.text!;
+    const slim = !mayBeOurs({ text, businesses: found.answer.businesses, sources, basket: found.question.basket, isUs: found.isUs }, us);
+    // What the register says changes nothing in a reading that was never shown it.
+    const madeWith = slim ? "slim" : material.madeWith;
     const { model, promptVersion } = version;
-    const same = await db.select({ madeWith: answerReading.madeWith }).from(answerReading).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId)));
-    if (same.some((one) => !isNewest || one.madeWith === madeWith)) return;
+    const same = await db.select({ madeWith: answerReading.madeWith, slim: answerReading.slim }).from(answerReading).where(and(isNull(answerReading.problem), eq(answerReading.answerId, unit), eq(answerReading.model, model), eq(answerReading.promptVersion, promptVersion), ne(answerReading.runId, runId)));
+    if (same.some((one) => one.madeWith === madeWith || (!isNewest && (slim || !one.slim)))) return;
     const { reading } = await current();
     if (reading && (reading.id !== model || promptVersion !== PROMPT_VERSION)) throw new StepError("final", "reading_model_changed");
-    const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith };
+    const row = { siteId, answerId: unit, runId, model, promptVersion, madeWith, slim };
     try {
-      // The unit names what it is read with: a register or a name changed half-way makes another question.
-      const { result, callId } = await ask(readingQuestion({ question: found.question, text: found.answer.text! }, { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs }, known.facts), { siteId, runStepId, unit: `${unit} ${madeWith}`, signal });
-      const { statements, ...read } = checked(result, found.answer.text!, known.facts, known.listing);
+      // The unit names what it is read with: a register or a name changed half-way, or an update, makes another question.
+      const firm = { name: us.brand, names: us.names.names.slice(1), website: us.host, city: us.city, services: us.services, notUs: us.names.notUs };
+      const { read: { statements, ...read }, callId } = await readAnswer({ question: found.question.text, text }, slim ? null : { firm, known }, { siteId, runStepId, unit: `${unit} ${madeWith} ${promptVersion}`, signal });
       return async (tx: Tx) => {
         const [stored] = await tx.insert(answerReading).values({ ...row, ...read, modelCallId: callId }).returning({ id: answerReading.id });
         if (statements.length) await tx.insert(answerStatement).values(statements.map((one, position) => ({ readingId: stored.id, position: position + 1, ...one })));

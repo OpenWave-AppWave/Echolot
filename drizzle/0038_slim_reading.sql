@@ -1,0 +1,1 @@
+ALTER TABLE "answer_reading" ADD COLUMN "slim" boolean DEFAULT false NOT NULL;

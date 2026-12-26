@@ -2032,7 +2032,8 @@
     "unchecked": {
       "no_listing": "There is no listing to compare with.",
       "page_changed": "Your page changed or did not open.",
-      "other_service": "It is unclear which service this price is for."
+      "other_service": "It is unclear which service this price is for.",
+      "not_confirmed": "It could not be compared with the whole register."
     },
     "proposal": "Proposed by the app",
     "decidedBy": "Decided by {name}, {when}",

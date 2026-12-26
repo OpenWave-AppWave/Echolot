@@ -2032,7 +2032,8 @@
     "unchecked": {
       "no_listing": "Brak wizytówki do porównania.",
       "page_changed": "Twoja strona się zmieniła albo się nie otworzyła.",
-      "other_service": "Nie wiadomo, której usługi dotyczy ta cena."
+      "other_service": "Nie wiadomo, której usługi dotyczy ta cena.",
+      "not_confirmed": "Nie udało się tego porównać z całym rejestrem."
     },
     "proposal": "Propozycja aplikacji",
     "decidedBy": "Decyzja: {name}, {when}",

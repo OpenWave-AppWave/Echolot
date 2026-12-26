@@ -61,11 +61,12 @@ const isOwnWord = (word: string) => /\p{N}|\p{Ll}\p{Lu}|\p{Lu}{2}\p{Ll}/u.test(w
 /** A name that is one word of the dictionary, for all that anybody can tell. */
 export const isOrdinary = (name: string) => wordsIn(name).length < 2 && !isOwnWord(name);
 const withoutAddresses = (text: string) => folded(text).replace(ADDRESS, (found) => " ".repeat(found.length));
-/** Whether any of the words stand in a text, in any form of declension. */
-export function mentions(text: string, ...words: string[]) {
+/** Whether words stand in a text, in any form of declension. The text is prepared once, for many questions about it. */
+export function mentionsIn(text: string): (words: string) => boolean {
   const plain = withoutAddresses(normalized(text));
-  return words.some((one) => placesOf(one, plain).length > 0);
+  return (words) => placesOf(words, plain).length > 0;
 }
+export const mentions = (text: string, ...words: string[]) => words.some(mentionsIn(text));
 
 export function detect(given: string, { names, context, notUs }: Names, /** The question or a source is about the firm already. */ isAbout = false): Match[] {
   const text = normalized(given);

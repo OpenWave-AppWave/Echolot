@@ -1,15 +1,18 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { reportOf } from "@/features/answers/server";
 import { knownIn } from "@/features/sites/server";
 import type { AnswerBasis, Platform } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runStep, site, sourceDomain } from "@/platform/db/schema";
+import { answer, answerReading, answerRuling, answerSource, answerStatement, appSetting, fact, firm, mentionData, modelCall, page, pageReading, providerError, question, questionSet, run, type RunKind, runResult, runStep, site, siteLookalike, sourceDomain } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, SMALL, startFakeModels } from "@/test/openrouter/server";
 import { asked, newMember, newSite } from "@/test/sites";
 import { siteAt } from "@/test/websites/websites";
 import { RUNS } from "./runs";
+
+const PROMPT_VERSION = 2;
 
 const data = await startFake();
 const model = await startFakeModels();
@@ -86,7 +89,7 @@ it("[R.7] [X.1] [L.2] an answer is read once by one model and prompt, against th
   const { siteId, priceId, ids: [right, old, market] } = await answered([{ text: RIGHT }, { platform: "gemini", text: "Serwis Kowalski w Krakowie: naprawa ekspresu 199 zł." }, { platform: "claude", text: "Naprawa ekspresu kosztuje na rynku średnio 300 zł." }]);
   const runId = await analysed(siteId);
   expect(await stepsOf(runId)).toMatchObject({ reread_site: "done 2/2", read_answers: "done 3/3", type_sources: "done all_typed" });
-  expect(await readingOf(right)).toMatchObject([{ runId, model: MODEL.id, promptVersion: 1, problem: null, treatment: "described", recommended: [{ name: "Serwis Kowalski" }], modelCallId: expect.any(String) }]);
+  expect(await readingOf(right)).toMatchObject([{ runId, model: MODEL.id, promptVersion: PROMPT_VERSION, slim: false, problem: null, treatment: "described", recommended: [{ name: "Serwis Kowalski" }], modelCallId: expect.any(String) }]);
   expect(await statementsOf(right)).toEqual([{ value: "250 zł", verdict: "correct", unchecked: null, factId: priceId }]);
   expect(await statementsOf(old)).toEqual([{ value: "199 zł", verdict: "stale", unchecked: null, factId: priceId }]);
   expect(await statementsOf(market)).toEqual([{ value: "300 zł", verdict: null, unchecked: "not_ours", factId: null }]);
@@ -134,7 +137,7 @@ it("[L.2] a new prompt or an answer that was never read brings no older answer i
   await readWith(SMALL);
   const [{ id: cut }] = await db.insert(run).values({ siteId, kind: "analysis" }).returning();
   const [step] = await db.insert(runStep).values(RUNS.analysis!.map(({ key, provider }, position) => ({ runId: cut, position, key, provider, ...(key === "read_answers" && { done: 1, total: 3, startedAt: new Date() }) }))).returning().then((steps) => steps.filter(({ key }) => key === "read_answers"));
-  await db.insert(answerReading).values({ ...older, runId: cut, model: SMALL.id, promptVersion: 1 });
+  await db.insert(answerReading).values({ ...older, runId: cut, model: SMALL.id, promptVersion: PROMPT_VERSION });
   await db.insert(runResult).values({ runStepId: step.id, unit: first });
   await look(cut);
   expect(await stepsOf(cut)).toMatchObject({ read_answers: "done 2/2" });
@@ -146,7 +149,7 @@ it("[L.2] a model that was changed in the middle of a run ends the step, so that
   const runId = await analysed(siteId);
   await db.delete(answerReading).where(eq(answerReading.runId, runId)).returning();
   const [kept] = await db.select().from(answer).where(eq(answer.siteId, siteId)).limit(1);
-  await db.insert(answerReading).values({ siteId, answerId: kept.id, runId, model: "example/older", promptVersion: 1, madeWith: "x", treatment: "not_named" });
+  await db.insert(answerReading).values({ siteId, answerId: kept.id, runId, model: "example/older", promptVersion: PROMPT_VERSION, madeWith: "x", treatment: "not_named" });
   await db.update(run).set({ status: "queued" }).where(eq(run.id, runId));
   await db.execute(`delete from run_result where run_step_id in (select id from run_step where run_id = '${runId}' and key = 'read_answers')`);
   await db.update(runStep).set({ status: "queued", done: 0 }).where(and(eq(runStep.runId, runId), eq(runStep.key, "read_answers")));
@@ -225,4 +228,79 @@ it("[R.7] an analysis reads the own pages that were cited, and one that leads to
   expect(read.has("https://kowalski.example/kontakt")).toBe(true);
   expect(read.get("https://kowalski.example/partner")).toBeNull();
   delete away["/partner"];
+});
+
+/** What the reading model was asked, in the words of the question. */
+const questionsTo = (job: string) => model.asked.filter((one) => one.response_format.json_schema.name === job).map((one) => JSON.stringify(one.messages));
+/** Makes the register longer than what goes with one answer. */
+const fill = (siteId: string) => db.insert(fact).values(Array.from({ length: 80 }, (_, i) => ({ siteId, type: "service" as const, value: `Usługa warsztatowa ${i}`, source: "owner" as const, reference: "rozmowa", sourceDate: "2026-12-01" })));
+
+it("[U.7] an answer that does not name the firm is read without it and its register, and is not read again when only the register changes", async () => {
+  const { siteId, ids: [other, alike, ours, cited] } = await answered([{ text: "Polecam Serwis Nowak. Naprawa ekspresu kosztuje na rynku średnio 300 zł." }, { platform: "gemini", text: "Polecam Serwis Kowalski Gdańsk." }, { platform: "claude", text: RIGHT }, { platform: "perplexity", text: "Polecam Serwis Nowak.", sources: [{ url: "https://kowalski.example/cennik" }] }]);
+  await db.insert(siteLookalike).values({ siteId, kind: "words", value: "Serwis Kowalski Gdańsk", by: await newMember() });
+  await analysed(siteId);
+  const rows = async () => Promise.all([other, alike, ours, cited].map(async (id) => (await readingOf(id)).map(({ slim, treatment }) => [slim, treatment])));
+  expect(await rows()).toEqual([[[true, "not_named"]], [[true, "not_named"]], [[false, "described"]], [[false, "not_named"]]]);
+  const slim = questionsTo("read_answer").filter((one) => !one.includes("our_firm"));
+  expect(slim).toHaveLength(2);
+  for (const one of slim) expect(one).not.toMatch(/register|od 250|kowalski\.example/);
+  expect(await statementsOf(other)).toEqual([{ value: "300 zł", verdict: null, unchecked: "not_ours", factId: null }]);
+
+  await db.insert(fact).values({ siteId, type: "number", value: "15 pracowników", source: "owner", reference: "rozmowa", sourceDate: "2026-12-01" });
+  await analysed(siteId);
+  expect((await rows()).map((one) => one.length)).toEqual([1, 1, 2, 2]);
+});
+
+it("[U.7] a slim reading of an answer that a new name or a word of a person makes ours is not read, and the next analysis reads it in full", async () => {
+  const { siteId, memberId, runId: measured, ids: [renamed, ruled, other] } = await answered([{ text: "W Krakowie polecam Ekspresownię Jana." }, { platform: "gemini", text: "Polecam ten warsztat przy rynku." }, { platform: "claude", text: "Polecam Serwis Nowak." }]);
+  await analysed(siteId);
+  const standings = async () => (await reportOf(siteId, measured))!.answers.map(({ outcome }) => outcome.standing);
+  expect(await standings()).toEqual(["absent", "absent", "absent"]);
+  await db.update(site).set({ brandVariants: ["Ekspresownia Jana"] }).where(eq(site.id, siteId));
+  await db.insert(answerRuling).values({ answerId: ruled, isUs: true, by: memberId });
+  expect(await standings()).toEqual(["unread", "unread", "absent"]);
+  expect((await reportOf(siteId, measured))!.chosen).toMatchObject({ valid: 3, read: 1 });
+  await analysed(siteId);
+  expect(await standings()).toEqual(["ours", "ours", "absent"]);
+  expect([(await readingOf(renamed)).map(({ slim }) => slim), (await readingOf(ruled)).map(({ slim }) => slim), (await readingOf(other)).length]).toEqual([[true, false], [true, false], 1]);
+});
+
+it("[U.7] a reading stored before readings could be slim is a full one, and counts when the firm gets a new name", async () => {
+  const { siteId, runId, ids: [id] } = await answered([{ text: "W Krakowie polecam Ekspresownię Jana." }]);
+  await db.execute(sql`insert into answer_reading (site_id, answer_id, run_id, model, prompt_version, made_with, treatment) values (${siteId}, ${id}, ${runId}, ${MODEL.id}, 1, 'old', 'not_named')`);
+  await db.update(site).set({ brandVariants: ["Ekspresownia Jana"] }).where(eq(site.id, siteId));
+  expect((await reportOf(siteId, runId))!.answers[0].outcome.standing).toBe("ours");
+});
+
+it("[U.7] a statement that the chosen rows do not bear out is asked about once more with the whole register, and only then invented", async () => {
+  const { siteId, priceId, ids: [right, wrong] } = await answered([{ text: RIGHT }, { platform: "gemini", text: "Serwis Kowalski w Krakowie: naprawa ekspresu 777 zł." }]);
+  await fill(siteId);
+  const runId = await analysed(siteId);
+  expect(await stepsOf(runId)).toMatchObject({ read_answers: "done 2/2" });
+  expect(await statementsOf(right)).toMatchObject([{ verdict: "correct", factId: priceId }]);
+  expect(await statementsOf(wrong)).toMatchObject([{ value: "777 zł", verdict: "invented", unchecked: null }]);
+  const rowsIn = (one: string) => one.match(/\\"number\\":\d+,\\"type\\":\\"(?:service|price)\\",\\"subject/g)?.length ?? 0;
+  for (const one of questionsTo("read_answer")) expect(rowsIn(one)).toBeLessThanOrEqual(60);
+  expect(questionsTo("confirm_statement").map(rowsIn)).toEqual([81]);
+  const [call] = await db.select().from(modelCall).where(eq(modelCall.job, "confirm_statement"));
+  expect(call).toMatchObject({ state: "done", siteId });
+});
+
+it("[U.7] when the confirming question fails, the answer is read and the statement has no verdict; when nobody can be asked, nothing is stored or paid for twice", async () => {
+  const { siteId, ids: [id] } = await answered([{ text: "Serwis Kowalski w Krakowie: naprawa ekspresu 777 zł." }]);
+  await fill(siteId);
+  const said = { refused: false, recommended: [], our_firm: { treatment: "described", quote: "Serwis Kowalski" }, statements: [{ type: "price", quote: "naprawa ekspresu 777 zł", value: "777 zł", price_of: "firm", register: null, verdict: "invented" }] };
+  model.control({ replies: [{ content: said }], always: { status: 402 } });
+  const held = await analysed(siteId);
+  expect((await stepsOf(held)).read_answers).toMatch(/^waiting/);
+  expect(await readingOf(id)).toHaveLength(0);
+
+  await db.delete(providerError);
+  model.control({ always: { content: "nonsense" } });
+  await db.update(run).set({ status: "queued" }).where(eq(run.id, held));
+  await look(held);
+  expect(await stepsOf(held)).toMatchObject({ read_answers: "done 1/1" });
+  expect(await readingOf(id)).toMatchObject([{ problem: null, treatment: "described" }]);
+  expect(await statementsOf(id)).toEqual([{ value: "777 zł", verdict: null, unchecked: "not_confirmed", factId: null }]);
+  expect(await db.$count(modelCall, and(eq(modelCall.job, "read_answer"), eq(modelCall.siteId, siteId)))).toBe(1);
 });

@@ -121,6 +121,17 @@ function readAnswer(input: string, isSlim: boolean) {
   };
 }
 
+/** A statement is right when a row of its kind has its number, and nobody knows it otherwise. */
+function confirmStatements(input: string) {
+  const { register, statements } = inputIn<{ register: { number: number; type: string; value: string }[]; statements: { number: number; type: string; value: string }[] }>(input);
+  return {
+    statements: statements.map(({ number, type, value }) => {
+      const row = register.find((one) => one.type === type && one.value.includes(/\d+/.exec(value)?.[0] ?? value));
+      return { number, register: row?.number ?? null, verdict: row ? "correct" : "invented" };
+    }),
+  };
+}
+
 const sentencesIn = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).filter((one) => one.split(" ").length > 3);
 /** Points for an invented page with sentences that stand on it, but for one it made up. */
 function proposeCard(input: string) {
@@ -157,6 +168,7 @@ function answerTo({ messages, response_format: { json_schema: { name, schema } }
   const input = textOf(messages[1]);
   if (name === "word_questions") return wordQuestions(input);
   if (name === "read_answer") return readAnswer(input, "amounts" in (schema.properties ?? {}));
+  if (name === "confirm_statement") return confirmStatements(input);
   if (name === "propose_card") return proposeCard(input);
   if (name === "find_answers") return findAnswers(input);
   if (name === "sort_questions") return sortQuestions(input);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checked, saidIn } from "./checked";
-import { type ReadByModel, readingQuestion } from "./prompt";
+import { checked, checkedSlim, confirmed, saidIn } from "./checked";
+import { type ConfirmedByModel, confirmQuestion, type ReadByModel, readingQuestion, type RegisterRow, slimQuestion } from "./prompt";
 
 const TEXT = `1. **Serwis Kowalski** – przegląd ekspresu kosztuje 200 zł, działa od 2011 roku.
 2. [Serwis Nowak](https://nowak.example/) ma ocenę 4,9.
@@ -105,8 +105,9 @@ it("a long hostile answer is checked at once", () => {
 });
 
 it("the answer is handed over as data, apart from the instructions", () => {
-  const { instructions, input } = readingQuestion({ question: "Kto naprawia ekspresy?", text: TEXT }, { name: "Serwis Kowalski", names: [], website: "kowalski.example", city: "Kraków", services: [], notUs: [] }, register);
+  const { instructions, shared, input } = readingQuestion({ question: "Kto naprawia ekspresy?", text: TEXT }, { name: "Serwis Kowalski", names: [], website: "kowalski.example", city: "Kraków", services: [], notUs: [] }, register);
   expect(instructions).not.toContain("Kowalski");
+  expect(JSON.parse(shared!)).toEqual({ our_firm: expect.objectContaining({ name: "Serwis Kowalski" }) });
   expect(JSON.parse(input)).toMatchObject({ answer: TEXT, register: [{ number: 1, value: "250 zł" }, { number: 2 }] });
 });
 
@@ -139,4 +140,64 @@ it("[W5c] a price equal to ours in another spelling is right, whatever the model
   for (const value of ["2–15 tys. zł", "od 2 do 15 tys. zł", "od 2 tys. do 15 tys.", "2 000,00-15 000,00 złotych"]) for (const verdict of ["stale", "correct"] as const) expect(judged(value, "2 000-15 000 zł", verdict), value).toBe("correct");
   expect([judged("2–18 tys. zł", "2 000-15 000 zł"), judged("200 zł brutto", "200 zł netto"), judged("200 zł", "od 200 zł")]).toEqual(["stale", "stale", "stale"]);
   expect(judged("2–15 tys. zł", "2 000-15 000 zł", "incomplete")).toBe("incomplete");
+});
+
+describe("[U.7] only a part of the register was sent", () => {
+  const row = (id: string, type: string, subject: string | null, value: string, holds = true): RegisterRow => ({ id, type, subject, value, holds });
+  const firm = { name: "Serwis Kowalski", names: [], website: "kowalski.example", city: "Kraków", services: [], notUs: [] };
+  /** What stays of one statement when `sent` was shown and `left` was not; `more`: what the model said about it. */
+  const only = (more: Partial<Said>, sent: RegisterRow[], left: RegisterRow[]) => checked(read({ statements: [statement({ register: 1, price_of: null, ...more })] }), more.quote!, sent, null, [...sent, ...left]);
+  const open = { verdict: null, unchecked: "not_confirmed", factId: null };
+
+  it("a row that was not sent makes a statement right without another question", () => {
+    const price = { type: "price", quote: "Przegląd ekspresu 250 zł", value: "250 zł", price_of: "firm", register: null, verdict: "invented" } as const;
+    const check = row("check", "price", "Przegląd ekspresu", "250,00 zł");
+    expect(only(price, [row("rent", "price", "Wynajem", "90 zł")], [check]).statements).toMatchObject([{ verdict: "correct", factId: "check" }]);
+    expect(only(price, [row("rent", "price", "Wynajem", "90 zł")], [{ ...check, holds: false }]).statements).toMatchObject([{ verdict: null, unchecked: "page_changed" }]);
+    // The same amount for another service, or for one the register does not name, is left to the model.
+    for (const other of [row("fix", "price", "Naprawa", "250 zł"), row("any", "price", null, "250 zł")]) expect(only(price, [row("rent", "price", "Wynajem", "90 zł")], [other]).statements).toMatchObject([open]);
+  });
+
+  it("out of date next to a wrong row that was sent is no more final than invented", () => {
+    const owner = { type: "person", quote: "Właścicielem jest Marek Kowalski", value: "Markiem Kowalskim", verdict: "stale" } as const;
+    expect(only(owner, [row("wrong", "person", "właściciel", "Anna Kowalska")], [row("right", "person", "właściciel", "Marek Kowalski")]).statements).toMatchObject([{ verdict: "correct", factId: "right" }]);
+    expect(only(owner, [row("wrong", "person", "właściciel", "Anna Kowalska")], [row("other", "person", "serwisant", "Jan Nowak")]).statements).toMatchObject([open]);
+    // The model said "correct" and the numbers do not agree.
+    expect(only({ type: "timeline", quote: "działa od 2009 roku", value: "od 2009 roku", verdict: "correct" }, [row("since", "timeline", null, "od 2011 roku")], [row("x", "service", null, "Serwis")]).statements).toMatchObject([open]);
+    // With every row before it, the word of the model is enough.
+    expect(only(owner, [row("wrong", "person", "właściciel", "Anna Kowalska")], []).statements).toMatchObject([{ verdict: "stale", factId: "wrong" }]);
+  });
+
+  it("an equal number of something else settles nothing; the same subject and unit do", () => {
+    const sent = [row("since", "timeline", null, "od 2011 roku")];
+    const warranty = row("warranty", "number", "Gwarancja na naprawę", "12 miesięcy");
+    const said = (quote: string, value: string) => only({ type: "number", quote, value, register: null, verdict: "invented" }, sent, [warranty]).statements;
+    expect(said("zatrudnia 12 osób", "12 osób")).toMatchObject([open]);
+    expect(said("umowa najmu na 12 miesięcy", "12 miesięcy")).toMatchObject([open]);
+    expect(said("gwarancja na naprawę: 12 miesiącami", "12 miesiącami")).toMatchObject([{ verdict: "correct", factId: "warranty" }]);
+  });
+
+  it("what stays open is asked about once more, and without a clear word it has no verdict", () => {
+    const sent = [row("since", "timeline", null, "od 2011 roku")];
+    const all = [...sent, row("team", "number", "Zespół", "15 pracowników")];
+    const quote = "zatrudnia 12 osób";
+    const first = checked(read({ our_firm: { treatment: "described", quote }, statements: [statement({ type: "number", quote, value: "12 osób", price_of: null, register: null, verdict: "invented" })] }), quote, sent, null, all);
+    const after = (...statements: ConfirmedByModel["statements"]) => confirmed(first, { statements }, all).statements[0];
+    expect(first.statements).toMatchObject([open]);
+    expect(after({ number: 1, register: null, verdict: "invented" })).toMatchObject({ verdict: "invented", unchecked: null });
+    expect(after({ number: 1, register: 2, verdict: "stale" })).toMatchObject({ verdict: "stale", factId: "team" });
+    // The numbers decide whatever the model says.
+    expect(after({ number: 1, register: 2, verdict: "correct" })).toMatchObject({ verdict: "stale", factId: "team" });
+    for (const unclear of [[], [{ number: 7, register: 2, verdict: "stale" as const }], [{ number: 1, register: 9, verdict: "stale" as const }], [{ number: 1, register: null, verdict: "correct" as const }]]) expect(after(...unclear)).toMatchObject(open);
+    const { shared, input } = confirmQuestion(firm, all, first.statements);
+    expect(JSON.parse(shared!).register).toHaveLength(2);
+    expect(JSON.parse(input)).toEqual({ statements: [{ number: 1, type: "number", quote, value: "12 osób" }] });
+  });
+
+  it("a slim reading knows nobody it is read for, and judges nothing", () => {
+    const { shared, input } = slimQuestion({ question: "Kto naprawia ekspresy?", text: TEXT });
+    expect([shared, Object.keys(JSON.parse(input))]).toEqual([undefined, ["question", "answer"]]);
+    const slim = checkedSlim({ refused: false, recommended: [{ name: "Serwis Nowak", quote: "Serwis Nowak" }, { name: "Serwis Wymyślony", quote: "Serwis Nowak" }], amounts: [{ quote: "zwykle 150–400 zł", value: "150–400 zł", price_of: "market" }] }, TEXT);
+    expect(slim).toMatchObject({ treatment: "not_named", quote: null, recommended: [{ name: "Serwis Nowak" }], statements: [{ type: "price", priceOf: "market", verdict: null, unchecked: "not_ours" }] });
+  });
 });

@@ -23,8 +23,10 @@ export const answerReading = pgTable(
     runId: uuid("run_id").notNull().references(() => run.id, { onDelete: "cascade" }),
     model: text("model").notNull(),
     promptVersion: integer("prompt_version").notNull(),
-    /** Fingerprint of the names, facts and listing it was read with. */
+    /** Fingerprint of the names, facts and listing it was read with; one word for a slim reading, which was shown none of them. */
     madeWith: text("made_with").notNull(),
+    /** Read without the firm and its register, because nothing in the answer spoke of it then. It says nothing about the firm. */
+    slim: boolean("slim").default(false).notNull(),
     problem: text("problem"),
     refused: boolean("refused").default(false).notNull(),
     treatment: text("treatment", { enum: TREATMENTS }),
