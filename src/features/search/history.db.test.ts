@@ -76,21 +76,30 @@ const showing = (ours: Record<number, string> = {}, others = "inny", more: objec
 };
 
 describe("[G.3] what the screens say of the stored days", () => {
-  it("counts the list of point zero against the seven days before it, and names every phrase it leaves out", async () => {
+  it("counts the list of point zero against the readings before it, and names every phrase it leaves out", async () => {
     const id = await newFirm();
     await zeroAt(id, 14);
     // Seven days before point zero, the day of it, and fourteen since.
     await follows(id, "spadła", [...same(5, 7), ...same(15, 15)]);
     await follows(id, "weszła", [...same(15, 7), ...same(2, 15)]);
-    await follows(id, "luki", [...same(5, 7), ...same("gap", 12), 5, 5, 5]);
+    await follows(id, "luki", [...same(5, 3), ...same("gap", 16), 5, 5, 5]);
     await follows(id, "dodana", same(3, 9), { core: false, addedAt: noon(8) });
     const now = (await positionsOf(id))!;
     expect(now.headline).toMatchObject({ hits: 1, of: 2, few: 1, moved: 0, later: 1, before: { hits: 1, first: 0 }, up: 1, down: 1 });
     const at = await byText(id);
-    expect(at.get("spadła")).toMatchObject({ value: "11-20", baseline: { kind: "zero", place: "4-10", days: 7 }, verdict: { state: "changed", side: "down" }, isFixed: true });
-    expect(at.get("luki")).toMatchObject({ value: null, collected: 3, verdict: null, last: { day: ago(0) } });
+    expect(at.get("spadła")).toMatchObject({ value: "11-20", span: { from: ago(6), to: ago(0) }, baseline: { kind: "zero", place: "4-10", days: 7 }, verdict: { state: "changed", side: "down" }, isFixed: true });
+    expect(at.get("luki")).toMatchObject({ value: null, span: null, collected: 6, verdict: null, last: { day: ago(0) } });
     // Its own start, not point zero.
     expect(at.get("dodana")).toMatchObject({ value: "1-3", baseline: { kind: "first" }, verdict: { state: "same" }, isFixed: false });
+  });
+
+  it("days between two planned readings are no gap in the chart; a reading that failed and a long pause are", async () => {
+    const id = await newFirm();
+    const [thursdays, mondays] = [same("gap", 3), same("gap", 2)];
+    // Readings 36, 32, 29, 25, 22, 18 and 15 days ago, one that failed 11 days ago, then nothing until the one two days ago.
+    await follows(id, "przegląd", [5, ...thursdays, 5, ...mondays, 5, ...thursdays, 5, ...mondays, 5, ...thursdays, 5, ...mondays, 5], {}, 15);
+    await db.insert(positionReading).values((await db.select().from(followedPhrase)).flatMap(({ id: followedId }) => [{ followedId, siteId: id, surface: "google" as const, day: ago(11), problem: "partial" }, { followedId, siteId: id, surface: "google" as const, day: ago(2), rank: 5, url: "https://kowalski.example/", depth: 20 }]));
+    expect((await positionsOf(id))!.course.map(({ day, isRead }) => [day, isRead])).toEqual([[ago(15), true], [ago(11), false], ...[7, 6, 5, 4, 3].map((days) => [ago(days), false]), [ago(2), true]]);
   });
 
   it("before point zero there is a count and nothing to compare it with", async () => {

@@ -227,7 +227,7 @@
       "indexnow_key_refused": "IndexNow did not find the key in the file",
       "indexnow_urls_refused": "IndexNow says that the addresses do not belong to this website or do not match the key",
       "indexnow_not_valid": "IndexNow did not understand the message",
-      "readings_off": "the daily reading is switched off",
+      "readings_off": "the automatic reading is switched off",
       "model_not_checked": "check this model first",
       "model_below_threshold": "it agreed on less than 90% in the check",
       "zero_as_it_was": "point zero is read with the data of that day",
@@ -277,6 +277,7 @@
       "out": "What it tells us",
       "count": "{done} of {total}",
       "dataUntil": "data until: {when}",
+      "positionsRhythm": "Positions are read every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday.",
       "ready": "Sources ready: {ready} of {all}",
       "step": "Step {step} of {all}",
       "finished": "Finished",
@@ -1294,39 +1295,39 @@
     },
     "phrases_read": {
       "name": "Phrases read today",
-      "what": "How many of the followed phrases have a reading from Google today. A phrase without one is a gap; it does not mean that the website is missing from the results."
+      "what": "How many of the followed phrases have a reading from Google today. A phrase without one is a gap; it does not mean that the website is missing from the results. On a day without a planned reading it is zero."
     },
     "phrase_position": {
       "name": "Place in Google",
-      "what": "The median of the seven newest daily readings within two weeks, for one phrase and one location. A reading is the best place of the website among the first 20 ordinary Google results on a phone. It is shown as a range, and an average position is never counted."
+      "what": "The median of the seven newest readings within 28 days, for one phrase and one location. A reading is the best place of the website among the first 20 ordinary Google results on a phone. It is shown as a range, and an average position is never counted."
     },
     "phrases_first_ten": {
       "name": "Phrases in Google’s first ten",
-      "what": "How many phrases of the point zero list stand in the first ten of Google, by the median of seven daily readings. Only phrases that have both this value and a reference are counted, in both numbers."
+      "what": "How many phrases of the point zero list stand in the first ten of Google, by the median of seven readings. Only phrases that have both this value and a reference are counted, in both numbers."
     },
     "phrases_by_range": {
       "name": "Phrases by range",
-      "what": "How many phrases of the point zero list stood in each range, by the median of the daily readings in the seven days before it. A phrase with fewer than three such readings has its own first seven readings instead."
+      "what": "How many phrases of the point zero list stood in each range, by the median of the last 3 to 7 readings in the 28 days before it. A phrase with fewer than three such readings has its own first seven readings instead."
     },
     "maps_read": {
       "name": "Phrases read today in Maps",
-      "what": "How many phrases of the offer have a reading from Google Maps today. A phrase without one is a gap; it does not mean that the firm is missing from the map."
+      "what": "How many phrases of the offer have a reading from Google Maps today. A phrase without one is a gap; it does not mean that the firm is missing from the map. On a day without a planned reading it is zero."
     },
     "maps_position": {
       "name": "Place in Google Maps",
-      "what": "The median of the seven newest daily readings within two weeks, for one phrase, from the middle of the city. A reading is the best place of our listing among the first 20 firms on a phone, without advertisements. The listing is known by its identifier, its website, or its phone and address together, never by the name alone."
+      "what": "The median of the seven newest readings within 28 days, for one phrase, from the middle of the city. A reading is the best place of our listing among the first 20 firms on a phone, without advertisements. The listing is known by its identifier, its website, or its phone and address together, never by the name alone."
     },
     "maps_first_three": {
       "name": "Phrases in the first three of Maps",
-      "what": "How many phrases of the point zero list stand in the first three of Google Maps, by the median of seven daily readings. Only phrases that have both this value and a reference are counted, in both numbers."
+      "what": "How many phrases of the point zero list stand in the first three of Google Maps, by the median of seven readings. Only phrases that have both this value and a reference are counted, in both numbers."
     },
     "maps_by_range": {
       "name": "Phrases in Maps by range",
-      "what": "How many phrases of the point zero list stood in each range of Google Maps, by the median of the daily readings in the seven days before it. A phrase with fewer than three such readings has its own first seven readings instead."
+      "what": "How many phrases of the point zero list stood in each range of Google Maps, by the median of the last 3 to 7 readings in the 28 days before it. A phrase with fewer than three such readings has its own first seven readings instead."
     },
     "topic_in_google": {
       "name": "In Google",
-      "what": "The best range among the followed phrases of the question, and how many of them stand in the first ten. The ranges come from the median of seven daily readings."
+      "what": "The best range among the followed phrases of the question, and how many of them stand in the first ten. The ranges come from the median of seven readings."
     },
     "phrase_impressions": {
       "name": "Impressions",
@@ -2328,7 +2329,7 @@
     },
     "seen": "What was seen",
     "stores": {
-      "positions": "Daily positions",
+      "positions": "Positions in Google",
       "search_console": "Search Console, impressions",
       "inspection": "Search Console, URL inspection",
       "ai_answers": "Google AI answer",
@@ -4019,9 +4020,9 @@
       "answers": "Answers of the assistants",
       "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
       "positions": "Positions in Google",
-      "positions_on": "Once a day, paid.",
+      "positions_on": "Every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "positions_off": "Switched off in the settings of the website.",
-      "positions_none": "Once a day, paid, as soon as phrases are approved on the page Google.",
+      "positions_none": "After phrases are approved on the page Google: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "nextTime": "Next time: {when}.",
       "changes": "Whether the website changed",
       "changesWhen": "When somebody opens this website in the app. No cost.",
@@ -4968,13 +4969,13 @@
   },
   "positions": {
     "title": "Positions",
-    "about": "Once a day we check the first 20 places in Google on a phone.",
+    "about": "We check the first 20 places in Google on a phone: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday.",
     "empty": "No phrase is followed yet",
     "emptyHelp": "We propose phrases from the services and the city, the collected questions, Search Console and the DataForSEO database. You approve the list and the first reading starts at once.",
     "propose": "Propose phrases",
     "proposing": "Looking for phrases…",
     "readToday": "Read today: {count, number} of {all, number}.",
-    "single": "The place is the median of {days, number} days with a reading, so one day changes nothing. A change counts once it has held for {days, number} days with a reading.",
+    "single": "The place is the median of the last {days, number} readings within 28 days, so one day changes nothing. A change counts when at least 3 readings over at least 7 days agree.",
     "phrase": "Phrase",
     "place": "Place in Google",
     "stop": "Stop following",
@@ -4982,7 +4983,7 @@
     "country": "whole country",
     "inPack": "The firm is in the results with the map.",
     "notYet": "Not read yet.",
-    "collected": "In the last two weeks, read on {count, number} of the {of, number} days needed.",
+    "collected": "In the last 28 days, read on {count, number} of the {of, number} days needed.",
     "gap": "{when}: no reading, {reason}.",
     "gapDepth": "{when}: no reading, {reason}. Places read: {depth, number}.",
     "stopAsk": "Stop following “{phrase}”?",
@@ -5013,7 +5014,7 @@
     },
     "choose": {
       "title": "Choose the phrases to follow",
-      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid reading a day, and for a firm that serves a city at most 20 phrases of the offer have a second one, in Maps.",
+      "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid question at each reading, and for a firm that serves a city at most 20 phrases of the offer have a second one, in Maps.",
       "later": "A phrase added now starts its own history with its first reading.",
       "partial": "The DataForSEO database did not answer, so phrases from that source are missing here. You can choose from the others or try again later.",
       "more": "Not listed, less important: {count, number}.",
@@ -5045,27 +5046,27 @@
       "asOf": "Results of {when}.",
       "gone": "The stored results are no longer kept.",
       "nobody": "Nobody stands above us.",
-      "days": "The last two weeks",
+      "days": "Readings of the last 28 days",
       "daysAbout": "The place comes from the days that count: the seven newest with a reading.",
       "day": "Day",
       "reading": "Reading",
       "counts": "Counts",
       "yes": "yes",
       "no": "no",
-      "unread": "no reading",
       "failed": "no reading, {reason}",
       "notFound": "we are not in the results read"
     },
     "notInFirst": "not in the first {depth, number} places",
     "past10": "11+ or not found",
-    "few": "Too few readings: {count, number} of {of, number} days in two weeks.",
+    "few": "Too few readings: {count, number} of {of, number} days in 28 days.",
     "lastRead": "Last reading {when}: {place}",
+    "span": "Readings from {from} to {to}",
     "topicOf": "{hits, number} of {of, number} phrases in the first ten",
     "moved": "Read from another location than at point zero.",
     "phone": "on a phone",
     "reference": {
-      "zero": "Point zero: {place}. Days with a reading: {days, number}.",
-      "first": "First readings: {place}. Days with a reading: {days, number}.",
+      "zero": "Point zero: {place}. Days with a reading: {days, number} ({from} – {to}).",
+      "first": "First readings: {place}. Days with a reading: {days, number} ({from} – {to}).",
       "none": "There is nothing to compare with yet."
     },
     "change": {
@@ -5106,7 +5107,7 @@
     },
     "course": {
       "title": "Share of phrases in the first ten, per cent",
-      "about": "Each day counts the phrases that had a value on it. At most the last 60 days.",
+      "about": "Each day with a reading counts the phrases that had a value on it. At most the last 60 days.",
       "day": "{share} ({hits, number} of {of, number} phrases)",
       "gap": "no reading on this day",
       "few": "too few readings",
@@ -5156,7 +5157,7 @@
         "none": "no, checked by the audit on {when}"
       },
       "daily": {
-        "shown": "yes, seen in the daily reading on {when}",
+        "shown": "yes, seen in the reading on {when}",
         "none": "we do not know"
       },
       "unknown": "we do not know"
@@ -5169,14 +5170,14 @@
       "title": "Phrases in Google: what they are compared with",
       "phrases": "Phrases",
       "days": "Days with a reading",
-      "zero": "The ranges come from the seven days before point zero.",
+      "zero": "The ranges come from the last 3 to 7 readings in the 28 days before point zero: {from} – {to}.",
       "first": "Phrases with fewer than three readings before point zero, shown by their own first readings: {count, number}.",
       "missing": "Phrases without a reference yet: {count, number}."
     },
     "collectingReference": "Still collecting readings to compare with.",
     "maps": {
       "title": "Google Maps",
-      "about": "Once a day we check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer. Maps show different firms depending on where the customer stands.",
+      "about": "We check the first 20 places in Maps on a phone, seen from the middle of the city, for at most 20 phrases of the offer: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Maps show different firms depending on where the customer stands.",
       "depends": "This is the view from the middle of the city. A customer in another district may see another order.",
       "place": "Place in Maps",
       "noListing": "Maps are not checked: the DataForSEO database has no listing with the address of this website, and the facts about the firm lack a phone or an address. Adding the phone and the address to the facts counts from the next reading. You can also add the website to the listing in Google Business Profile; we search the database once a week.",
@@ -5188,11 +5189,11 @@
       "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
       "shortDays": "Days of the last {of, number} on which the map was short and did not hold the firm: {count, number}."
     },
-    "paused": "Automatic daily readings have been off since {when}. Nothing new is read until an administrator turns them on in the settings of the website.",
+    "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them on in the settings of the website.",
     "readings": {
-      "title": "Daily reading of phrases",
-      "about": "Once a day the app looks up the followed phrases in Google and Maps. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",
-      "label": "Read the followed phrases every day",
+      "title": "Automatic reading of phrases",
+      "about": "The app looks up the followed phrases in Google and Maps every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",
+      "label": "Read the followed phrases automatically",
       "on": "On.",
       "off": "Off."
     }

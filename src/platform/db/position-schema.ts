@@ -14,7 +14,7 @@ export const PURPOSES = ["offer", "advice"] as const;
 export type Purpose = (typeof PURPOSES)[number];
 
 /**
- * A phrase read every day in one place. The place never changes: a firm that moved gets a new row, and with it a new history.
+ * A phrase read again and again in one place. The place never changes: a firm that moved gets a new row, and with it a new history.
  * The text, the language, the source and the service stay in `phrase`.
  */
 export const followedPhrase = pgTable(

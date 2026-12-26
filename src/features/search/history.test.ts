@@ -25,7 +25,7 @@ const at = (read: Read[], day: string) => {
 };
 
 describe("[G.3] fourteen recorded days give what was computed by hand", () => {
-  it("the value is the median of the seven newest readings, and point zero of the seven days before it", () => {
+  it("the value is the median of the seven newest readings, and point zero of the last seven before it", () => {
     // A: 1 4 5 5 5 5 6. B: 7 8 8 9 9 9 15. C, with December 4 for the missing one: 2 2 3 3 3 3 4.
     expect([A, B, C].map((read) => at(read, dec(14)).value)).toEqual(["4-10", "4-10", "1-3"]);
     // A: 4 5 5 5 5 6 12. B: 11 12 12 13 14 15 and one absent. C: four readings, without the oldest 2 3 3.
@@ -57,25 +57,25 @@ describe("[G.3] fourteen recorded days give what was computed by hand", () => {
     ]);
   });
 
-  it("a change counts after seven values in another range, not before", () => {
-    // The value of B is in the first ten from December 11: 11, 13, 14, 15, 16, 17 are six values, with 18 they are seven.
+  it("a change counts after values of seven days in another range, not before", () => {
+    // The value of B is in the first ten from December 11, so the 17th is the seventh day of it.
     const longer = [...B, ...days([8, 8, 8, 8], 15)];
     expect(at(longer, dec(14)).verdict).toEqual({ state: "same" });
-    expect(at(longer, dec(17)).verdict).toEqual({ state: "same" });
-    const lasting = at(longer, dec(18));
+    expect(at(longer, dec(16)).verdict).toEqual({ state: "same" });
+    const lasting = at(longer, dec(17));
     expect(lasting.verdict).toEqual({ state: "changed", side: "up" });
     expect(headlineOf([lasting], true)).toMatchObject({ up: 1, down: 0 });
   });
 });
 
 describe("[G.3] the value of a phrase", () => {
-  it("needs seven readings within two weeks", () => {
+  it("needs seven readings within 28 days", () => {
     expect(valueOn(days(same(5, 6)), dec(6))).toBeNull();
     expect(valueOn(days(same(5, 7)), dec(7))).toBe("4-10");
-    // A week without readings: the old ones leave one by one, and the value goes with them.
-    expect(valueOn(days(same(5, 7)), dec(14))).toBe("4-10");
-    expect(valueOn(days(same(5, 7)), dec(15))).toBeNull();
-    expect(mediansOf(days([...same(5, 7), ...same(GAP, 8), 5])).at(-1)).toEqual({ day: dec(16), place: null });
+    // Three weeks without readings: the old ones leave one by one, and the value goes with them.
+    expect(valueOn(days(same(5, 7)), dec(28))).toBe("4-10");
+    expect(valueOn(days(same(5, 7)), dec(29))).toBeNull();
+    expect(mediansOf(days([...same(5, 7), ...same(GAP, 22), 5])).at(-1)).toEqual({ day: dec(30), place: null });
   });
 
   it("a website that is in none of the places stands behind every place", () => {
@@ -101,9 +101,13 @@ describe("[G.3] what a phrase is held against", () => {
     expect(beforeZero(days([8, 10, 11]), dec(4))).toMatchObject({ place: "4-10", days: 3 });
   });
 
-  it("only the seven days before the day of point zero count, and one or two are too few", () => {
+  it("only the seven newest readings of the 28 days before point zero count, and one or two are too few", () => {
     expect(beforeZero(days([1, ...same(15, 7), 1]), dec(9))).toMatchObject({ place: "11-20", days: 7, from: dec(2), to: dec(8) });
     expect(beforeZero(days([5, 5]), dec(3))).toBeNull();
+    // The oldest of three is 28 days before point zero, then 29.
+    const three = days([5, GAP, 5, 5]);
+    expect(beforeZero(three, dec(29))).toMatchObject({ days: 3, from: dec(1) });
+    expect(beforeZero(three, dec(30))).toBeNull();
   });
 
   it("[E.3] without them the first seven readings are, whatever comes after", () => {
@@ -137,7 +141,7 @@ describe("[G.3] whether it changed", () => {
   });
   it("one value on the other side, or one that cannot be computed, breaks the seven", () => {
     expect(since([...same(15, 5), ...same(5, 4), ...same(15, 5)])).toEqual({ state: "same" });
-    expect(since([...same(15, 7), ...same(GAP, 10), ...same(15, 3)])).toEqual({ state: "same" });
+    expect(since([...same(15, 7), ...same(GAP, 22), ...same(15, 3)])).toEqual({ state: "same" });
   });
   it("results that end early prove leaving the first ten, and no move behind it", () => {
     expect(since(same("14", 10))).toEqual({ state: "changed", side: "down" });
@@ -157,7 +161,34 @@ describe("[G.3] the alert of a phrase that left the first ten", () => {
   it("not after a short visit, not once it is back, and not over days without a value", () => {
     expect(left([...same(5, 9), ...same(15, 14)])).toBeNull();
     expect(left([...same(5, 13), ...same(15, 10), ...same(5, 4)])).toBeNull();
-    expect(left([...same(5, 13), ...same(15, 5), ...same(GAP, 12), ...same(15, 7)])).toBeNull();
+    expect(left([...same(5, 13), ...same(15, 5), ...same(GAP, 27), ...same(15, 7)])).toBeNull();
+  });
+});
+
+describe("[G.2] [G.3] read on Monday and Thursday only", () => {
+  // December 3, 2026 is a Thursday.
+  const twice = (cells: Cell[]) => cells.flatMap((cell, i) => days([cell], 3 + Math.floor(i / 2) * 7 + (i % 2) * 4));
+  it("the seventh reading gives the value, after three weeks", () => {
+    const read = twice(same(5, 7));
+    expect(read.at(-1)!.day).toBe(dec(24));
+    expect(mediansOf(read).map(({ place }) => place)).toEqual([...same(OUT, 6), "4-10"]);
+    // One planned reading that failed leaves the value, two do not.
+    expect(valueOn(twice([5, 5, GAP, 5, 5, 5, 5, 5]), dec(28))).toBe("4-10");
+    expect(valueOn(twice([5, 5, GAP, GAP, 5, 5, 5, 5, 5]), dec(31))).toBeNull();
+  });
+  it("point zero takes the last readings before it, and three values over seven days are a change, two are none", () => {
+    // Point zero on the 25th; from the fourth 15 the median is there: January 7, 11 and 14, seven days.
+    const read = twice([...same(5, 7), ...same(15, 6)]);
+    const zero = beforeZero(read, dec(25))!;
+    expect(zero).toEqual({ kind: "zero", place: "4-10", days: 7, from: dec(3), to: dec(24) });
+    const until = (count: number) => verdictOf(mediansOf(read.slice(0, count)), zero);
+    expect([until(12), until(13)]).toEqual([{ state: "same" }, { state: "changed", side: "down" }]);
+  });
+  it("[G.3] a phrase left the first ten after it stood there for three values and is out for three", () => {
+    const left = (inside: number, outside: number) => leftFirstTen(mediansOf(twice([...same(5, inside), ...same(15, outside)])));
+    // The first value comes with the seventh reading and holds until the third reading outside.
+    expect(left(9, 6)).toBe(twice(same(5, 13)).at(-1)!.day);
+    expect(left(9, 5)).toBeNull();
   });
 });
 

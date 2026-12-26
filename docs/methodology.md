@@ -165,7 +165,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Up to 12 buying phrases are read once in Google on a phone, in the firm's city. A place is shown as a range, because it
   changes from day to day. With fewer than 8 phrases read there is no verdict.
 - The verdict depends on the kind of firm. It works when at least half of the chosen phrases show the firm among the first
-  five results or on the map. The daily reading of a phrase from the days around the run counts as well. A local firm also needs one listing with at least the median number of reviews. A personal
+  five results or on the map. The automatic reading of a phrase from the days around the run counts as well. A local firm also needs one listing with at least the median number of reviews. A personal
   brand also needs a profile that its website names.
 - What fills the first ten is told by the address, the title and the kind of the website. A model is asked only about
   websites that code cannot place, and a person can correct it.
@@ -519,15 +519,17 @@ can be followed. The name of the firm is left out, and phrases that differ only 
 before point zero does not change after it. A phrase added later starts its own history, and so does every phrase when the
 city changes.
 
-**The daily reading.** Each phrase is read once a day through DataForSEO: Google on a phone, in the firm's city and
+**The reading.** Positions are read every day for 7 days from the first reading of the site and for 7 days after a change on
+the website, otherwise on Monday and Thursday, in the site's time zone. A change found today brings the next reading forward to
+tomorrow. Each phrase is one question to DataForSEO at each reading: Google on a phone, in the firm's city and
 language, down to the 20th place. What counts is the best place of the website among the ordinary results, on a subdomain
 too, and its page is kept. A firm that is only in the box with the map has no place among the results; the screen says that it
 is in the box. The screen shows a range (1–3, 4–10, 11–20, or 21+ and not found) and the day of the last reading. An average
 position is never counted.
 
-**Turning it off.** An administrator can switch the daily reading off for a website, in its settings. Nothing is then ordered
+**Turning it off.** An administrator can switch the automatic reading off for a website, in its settings. Nothing is then ordered
 or paid for it by itself, and the screens say since when. A reading under way at that moment orders nothing more; what it had
-ordered is still taken. The days without a reading are gaps like any other. Turned on again,
+ordered is still taken. The time without readings is a gap. Turned on again,
 one reading follows.
 
 **A gap is not a bad place.** "21+ or not found" is said only when the answer shows 20 places. When Google has fewer results than that and all of them were
@@ -537,31 +539,34 @@ website was looked for ("not in the first 14 places") and no more. An answer tha
 place is asked for once more in the same run, and is then a gap with its reason. A result that did not come before the day
 ended is a gap as well. Another run of the same day does not ask for that phrase again.
 
-**The value of a phrase.** Places move from day to day, so a phrase speaks after seven days that were read within two
-weeks: its value is the median of the seven newest readings, shown as a range. A reading that failed is left out. A website
+**The value of a phrase.** Places move from day to day, so a phrase speaks after seven days that were read within 28
+days: its value is the median of the seven newest readings, shown as a range with the first and the last day it rests on. At two
+readings a week the seventh comes after three weeks. A reading that failed is left out. A website
 that is in none of the 20 places stands behind all of them. With fewer readings the screen says how many there are, and gives
 no value. When the results ended before the 20th place, a reading proves only that the website is not among the places that
 were read: the range is then "11+ or not found".
 
-**What it is compared with.** Point zero is the median of the readings from the seven days before it. Of an even number of
-days the oldest is left out, and the screen says how many days were used. A phrase with fewer than three such readings, for
+**What it is compared with.** Point zero is the median of the last three to seven readings in the 28 days before it. Of an even number of
+days the oldest is left out, and the screen says how many days were used, from which to which. A phrase with fewer than three such readings, for
 example on a site that was added later, is held against its own first seven readings instead. A change found on the website
 after the first of them ends the collecting, and the number of days says so; with fewer than three readings before the
 change, the collecting starts again after it. A phrase added after point zero, or read in
 another city since, has its own start and is not counted in the headline.
 
-**When a change counts.** The value has to stay in one other range for seven days with a reading. Seven values on one side
-of the reference but in more than one range read "lower (higher) than at point zero, still moving". Everything else is "no
-lasting change". A phrase of the offer whose value was in the first ten for seven days with a reading, and then out of it
-for seven, is named on the overview and on the tab "Google".
+**When a change counts.** Each day with a reading has its value. The newest values have to agree on one other range: at
+least three of them, with at least seven days from the first to the last, both counted. Values that are on one side
+of the reference for as long but in more than one range read "lower (higher) than at point zero, still moving". Everything else is "no
+lasting change". A phrase of the offer whose value was in the first ten for that long, and then out of it
+for as long, is named on the overview and on the tab "Google".
 
 **The headline** is a count: phrases of the point zero list in the first ten, now and at point zero, such as 12 of 35 and
 8 of 35. Only phrases with both values are in it, and the others are named with the reason. The chart draws the same share for
-each day, with the count behind it. A day on which nothing was read is a gap. The report of point zero shows the phrases by
+each day with a reading, with the count behind it. A day between two planned readings is left out. A reading that failed is a gap, and so are
+the days of a pause from the fourth one on. The report of point zero shows the phrases by
 range with the number of days they rest on.
 
 **What stands on the page.** A phrase opens who is above, the page of the website that Google shows, whether there are results
-with a map, and the days behind the median. The daily reading does not wait for an AI Overview, so it can show that there is
+with a map, and the days behind the median. The reading of a phrase does not wait for an AI Overview, so it can show that there is
 one and never that there is none; that is said only from a reading of the audit that asked for it, with its date. Otherwise
 the screen says "we do not know". When Google goes from one page of the website to another and back within two weeks, or shows
 both in the same results on two days, the two are named as competing for the phrase. This is evidence for stage 2 and changes
@@ -576,8 +581,8 @@ of the phrases of each question.
 devices. They stand beside the place and are never made into one number with it. The average position that Search Console
 gives is not shown.
 
-**Google Maps.** A firm that customers look for in its city is read in Maps as well: the first 20 phrases of the offer, once a
-day, on a phone, seen from the point that DataForSEO keeps as the middle of the city. Maps depend on where a person stands, so a
+**Google Maps.** A firm that customers look for in its city is read in Maps as well: the first 20 phrases of the offer, on the
+same days, on a phone, seen from the point that DataForSEO keeps as the middle of the city. Maps depend on where a person stands, so a
 customer in another district may see another order. Advertisements are not counted.
 
 The listing is the firm's own when its identifier (`cid` or `place_id`) belongs to a listing with the address of the website,
@@ -587,7 +592,7 @@ a domain of which the website is one folder, may or may not be the firm's: the d
 address is not known, nothing is read and the screen says so: "not on the map" would be a guess. A firm without a city has no Maps
 anywhere, and its other figures lose nothing.
 
-Ranges, gaps, the median of seven days, point zero and a lasting change are the same as in the results. The headline of Maps
+Ranges, gaps, the median of seven readings, point zero and a lasting change are the same as in the results. The headline of Maps
 counts the first three, because that is how many firms Google shows above its results. A phrase that was not read in Maps before
 point zero is held against its own first readings there. A map that was read whole past its tenth firm says how far the firm is
 not ("not in the first 14 places"). A shorter one is a gap, unless the answer says that there are no more, and the screen counts

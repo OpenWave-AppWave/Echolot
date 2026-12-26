@@ -227,7 +227,7 @@
       "indexnow_key_refused": "IndexNow nie znalazł klucza w pliku",
       "indexnow_urls_refused": "IndexNow twierdzi, że adresy nie należą do tej strony albo nie pasują do klucza",
       "indexnow_not_valid": "IndexNow nie zrozumiał zgłoszenia",
-      "readings_off": "codzienny odczyt jest wyłączony",
+      "readings_off": "automatyczny odczyt jest wyłączony",
       "model_not_checked": "najpierw sprawdź ten model",
       "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
@@ -277,6 +277,7 @@
       "out": "Co z tego wiemy",
       "count": "{done} z {total}",
       "dataUntil": "dane do: {when}",
+      "positionsRhythm": "Pozycje czytamy codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki.",
       "ready": "Gotowe źródła: {ready} z {all}",
       "step": "Krok {step} z {all}",
       "finished": "Zakończone",
@@ -1294,39 +1295,39 @@
     },
     "phrases_read": {
       "name": "Frazy odczytane dzisiaj",
-      "what": "Ile śledzonych fraz ma dzisiejszy odczyt z Google. Fraza bez odczytu to luka, a nie brak strony w wynikach."
+      "what": "Ile śledzonych fraz ma dzisiejszy odczyt z Google. Fraza bez odczytu to luka, a nie brak strony w wynikach. W dniu bez zaplanowanego odczytu jest to zero."
     },
     "phrase_position": {
       "name": "Miejsce w Google",
-      "what": "Mediana z siedmiu najnowszych dziennych odczytów z ostatnich dwóch tygodni, dla jednej frazy i lokalizacji. Odczyt to najwyższe miejsce strony wśród 20 pierwszych zwykłych wyników Google na telefonie. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
+      "what": "Mediana z siedmiu najnowszych odczytów z ostatnich 28 dni, dla jednej frazy i lokalizacji. Odczyt to najwyższe miejsce strony wśród 20 pierwszych zwykłych wyników Google na telefonie. Pokazujemy przedział, a średniej pozycji nie liczymy nigdy."
     },
     "phrases_first_ten": {
       "name": "Frazy w pierwszej dziesiątce Google",
-      "what": "Ile fraz z listy punktu zero jest w pierwszej dziesiątce Google według mediany z siedmiu dziennych odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
+      "what": "Ile fraz z listy punktu zero jest w pierwszej dziesiątce Google według mediany z siedmiu odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
     },
     "phrases_by_range": {
       "name": "Frazy według przedziałów",
-      "what": "Ile fraz z listy punktu zero było w każdym przedziale według mediany dziennych odczytów z siedmiu dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
+      "what": "Ile fraz z listy punktu zero było w każdym przedziale według mediany ostatnich 3–7 odczytów z 28 dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
     },
     "maps_read": {
       "name": "Frazy odczytane dzisiaj w Mapach",
-      "what": "Ile fraz oferty ma dzisiejszy odczyt z Map Google. Fraza bez odczytu to luka, a nie brak firmy na mapie."
+      "what": "Ile fraz oferty ma dzisiejszy odczyt z Map Google. Fraza bez odczytu to luka, a nie brak firmy na mapie. W dniu bez zaplanowanego odczytu jest to zero."
     },
     "maps_position": {
       "name": "Miejsce w Mapach Google",
-      "what": "Mediana z siedmiu najnowszych dziennych odczytów z ostatnich dwóch tygodni, dla jednej frazy, ze środka miasta. Odczyt to najwyższe miejsce naszej wizytówki wśród 20 pierwszych firm na telefonie, bez reklam. Wizytówkę poznajemy po identyfikatorze, adresie strony albo telefonie razem z adresem, nigdy po samej nazwie."
+      "what": "Mediana z siedmiu najnowszych odczytów z ostatnich 28 dni, dla jednej frazy, ze środka miasta. Odczyt to najwyższe miejsce naszej wizytówki wśród 20 pierwszych firm na telefonie, bez reklam. Wizytówkę poznajemy po identyfikatorze, adresie strony albo telefonie razem z adresem, nigdy po samej nazwie."
     },
     "maps_first_three": {
       "name": "Frazy w pierwszej trójce Map",
-      "what": "Ile fraz z listy punktu zero jest w pierwszej trójce Map Google według mediany z siedmiu dziennych odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
+      "what": "Ile fraz z listy punktu zero jest w pierwszej trójce Map Google według mediany z siedmiu odczytów. Liczymy tylko frazy, które mają i tę wartość, i punkt odniesienia, w obu liczbach te same."
     },
     "maps_by_range": {
       "name": "Frazy w Mapach według przedziałów",
-      "what": "Ile fraz z listy punktu zero było w każdym przedziale Map Google według mediany dziennych odczytów z siedmiu dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
+      "what": "Ile fraz z listy punktu zero było w każdym przedziale Map Google według mediany ostatnich 3–7 odczytów z 28 dni przed nim. Fraza, która ma mniej niż trzy takie odczyty, ma zamiast nich własne pierwsze siedem."
     },
     "topic_in_google": {
       "name": "W Google",
-      "what": "Najlepszy przedział wśród śledzonych fraz tego pytania i to, ile z nich jest w pierwszej dziesiątce. Przedziały pochodzą z mediany siedmiu dziennych odczytów."
+      "what": "Najlepszy przedział wśród śledzonych fraz tego pytania i to, ile z nich jest w pierwszej dziesiątce. Przedziały pochodzą z mediany siedmiu odczytów."
     },
     "phrase_impressions": {
       "name": "Wyświetlenia",
@@ -2328,7 +2329,7 @@
     },
     "seen": "Co widać",
     "stores": {
-      "positions": "Codzienne pozycje",
+      "positions": "Pozycje w Google",
       "search_console": "Search Console, wyświetlenia",
       "inspection": "Search Console, sprawdzenie adresu",
       "ai_answers": "Odpowiedź AI w Google",
@@ -4019,9 +4020,9 @@
       "answers": "Odpowiedzi asystentów",
       "answersWhen": "Tylko gdy człowiek uruchomi pomiar. Aplikacja jeszcze nie powtarza go sama.",
       "positions": "Pozycje w Google",
-      "positions_on": "Raz dziennie, płatne.",
+      "positions_on": "Codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "positions_off": "Wyłączone w ustawieniach strony.",
-      "positions_none": "Raz dziennie, płatne, gdy zatwierdzisz frazy na stronie Google.",
+      "positions_none": "Gdy zatwierdzisz frazy na stronie Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "nextTime": "Następny raz: {when}.",
       "changes": "Czy strona się zmieniła",
       "changesWhen": "Gdy ktoś otworzy tę stronę w aplikacji. Bez kosztu.",
@@ -4968,13 +4969,13 @@
   },
   "positions": {
     "title": "Pozycje",
-    "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Google.",
+    "about": "Sprawdzamy na telefonie 20 pierwszych miejsc w Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki.",
     "empty": "Nie śledzisz jeszcze żadnej frazy",
     "emptyHelp": "Zaproponujemy frazy z usług i miasta, zebranych pytań, Search Console i bazy DataForSEO. Zatwierdzasz listę, a pierwszy odczyt zaczyna się od razu.",
     "propose": "Zaproponuj frazy",
     "proposing": "Szukamy fraz…",
     "readToday": "Odczytane dzisiaj: {count, number} z {all, number}.",
-    "single": "Miejsce to mediana z {days, number} dni z odczytem, więc jeden dzień niczego nie zmienia. Zmianę uznajemy, gdy utrzyma się przez {days, number} dni z odczytem.",
+    "single": "Miejsce to mediana z {days, number} ostatnich odczytów z 28 dni, więc jeden dzień niczego nie zmienia. Zmianę uznajemy, gdy potwierdzą ją co najmniej 3 odczyty w ciągu co najmniej 7 dni.",
     "phrase": "Fraza",
     "place": "Miejsce w Google",
     "stop": "Przestań śledzić",
@@ -4982,7 +4983,7 @@
     "country": "cały kraj",
     "inPack": "Firma jest w wynikach z mapą.",
     "notYet": "Jeszcze nieodczytane.",
-    "collected": "Dni z odczytem w ostatnich dwóch tygodniach: {count, number} z potrzebnych {of, number}.",
+    "collected": "Dni z odczytem w ostatnich 28 dniach: {count, number} z potrzebnych {of, number}.",
     "gap": "{when}: brak odczytu, {reason}.",
     "gapDepth": "{when}: brak odczytu, {reason}. Odczytane miejsca: {depth, number}.",
     "stopAsk": "Przestać śledzić frazę „{phrase}”?",
@@ -5013,7 +5014,7 @@
     },
     "choose": {
       "title": "Wybierz frazy do śledzenia",
-      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jeden płatny odczyt dziennie, a przy firmie obsługującej miasto najwyżej 20 fraz oferty ma też drugi, w Mapach.",
+      "about": "Lista zatwierdzona przed punktem zero nie zmienia się po nim, żeby porównanie było uczciwe. Nazwy firmy nie ma na liście. Jeśli punkt zero już był, ta pierwsza lista jest stała od chwili zatwierdzenia. Każda fraza to jedno płatne pytanie przy każdym odczycie, a przy firmie obsługującej miasto najwyżej 20 fraz oferty ma też drugie, w Mapach.",
       "later": "Fraza dodana teraz zaczyna własną historię od pierwszego odczytu.",
       "partial": "Baza DataForSEO nie odpowiedziała, więc na liście brakuje fraz z tego źródła. Możesz wybrać z pozostałych albo spróbować później.",
       "more": "Poza listą, mniej ważne: {count, number}.",
@@ -5045,27 +5046,27 @@
       "asOf": "Wyniki z {when}.",
       "gone": "Zapisanych wyników już nie przechowujemy.",
       "nobody": "Nikt nie stoi nad nami.",
-      "days": "Ostatnie dwa tygodnie",
+      "days": "Odczyty z ostatnich 28 dni",
       "daysAbout": "Miejsce pochodzi z dni, które się liczą: siedmiu najnowszych z odczytem.",
       "day": "Dzień",
       "reading": "Odczyt",
       "counts": "Liczy się",
       "yes": "tak",
       "no": "nie",
-      "unread": "brak odczytu",
       "failed": "brak odczytu, {reason}",
       "notFound": "nie ma nas w odczytanych wynikach"
     },
     "notInFirst": "nie ma nas w pierwszych {depth, number} miejscach",
     "past10": "11+ albo brak",
-    "few": "Za mało odczytów: {count, number} z {of, number} dni w ciągu dwóch tygodni.",
+    "few": "Za mało odczytów: {count, number} z {of, number} dni w ciągu 28 dni.",
     "lastRead": "Ostatni odczyt {when}: {place}",
+    "span": "Odczyty od {from} do {to}",
     "topicOf": "frazy w pierwszej dziesiątce: {hits, number} z {of, number}",
     "moved": "Odczyt z innej lokalizacji niż w punkcie zero.",
     "phone": "na telefonie",
     "reference": {
-      "zero": "Punkt zero: {place}. Dni z odczytem: {days, number}.",
-      "first": "Pierwsze odczyty: {place}. Dni z odczytem: {days, number}.",
+      "zero": "Punkt zero: {place}. Dni z odczytem: {days, number} ({from} – {to}).",
+      "first": "Pierwsze odczyty: {place}. Dni z odczytem: {days, number} ({from} – {to}).",
       "none": "Nie ma jeszcze z czym porównać."
     },
     "change": {
@@ -5106,7 +5107,7 @@
     },
     "course": {
       "title": "Udział fraz w pierwszej dziesiątce, w procentach",
-      "about": "Każdego dnia liczymy frazy, które miały wtedy wartość. Najwyżej 60 ostatnich dni.",
+      "about": "W każdym dniu z odczytem liczymy frazy, które miały wtedy wartość. Najwyżej 60 ostatnich dni.",
       "day": "{share} (frazy: {hits, number} z {of, number})",
       "gap": "brak odczytu tego dnia",
       "few": "za mało odczytów",
@@ -5156,7 +5157,7 @@
         "none": "nie ma, audyt sprawdził {when}"
       },
       "daily": {
-        "shown": "jest, widać go w dziennym odczycie z {when}",
+        "shown": "jest, widać go w odczycie z {when}",
         "none": "nie wiemy"
       },
       "unknown": "nie wiemy"
@@ -5169,14 +5170,14 @@
       "title": "Frazy w Google: punkt odniesienia",
       "phrases": "Frazy",
       "days": "Dni z odczytem",
-      "zero": "Przedziały pochodzą z siedmiu dni przed punktem zero.",
+      "zero": "Przedziały pochodzą z ostatnich 3–7 odczytów z 28 dni przed punktem zero: {from} – {to}.",
       "first": "Frazy, które przed punktem zero miały mniej niż trzy odczyty, więc pokazujemy ich własne pierwsze odczyty: {count, number}.",
       "missing": "Frazy jeszcze bez punktu odniesienia: {count, number}."
     },
     "collectingReference": "Zbieramy odczyty do porównania.",
     "maps": {
       "title": "Mapy Google",
-      "about": "Raz dziennie sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
+      "about": "Sprawdzamy na telefonie 20 pierwszych miejsc w Mapach, patrząc ze środka miasta, najwyżej dla 20 fraz oferty: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Kolejność w Mapach zależy od tego, gdzie stoi klient.",
       "depends": "To widok ze środka miasta. Klient w innej dzielnicy może zobaczyć inną kolejność.",
       "place": "Miejsce w Mapach",
       "noListing": "Nie sprawdzamy Map: w bazie DataForSEO nie ma wizytówki z adresem tej strony, a w faktach o firmie brakuje telefonu lub adresu. Najszybciej pomoże uzupełnienie telefonu i adresu w faktach. Możesz też dodać adres strony do wizytówki w Profilu Firmy w Google; bazy szukamy raz w tygodniu.",
@@ -5188,11 +5189,11 @@
       "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
       "shortDays": "Dni z ostatnich {of, number}, w których mapa była krótka i nie było na niej firmy: {count, number}."
     },
-    "paused": "Automatyczne codzienne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich w ustawieniach strony.",
+    "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich w ustawieniach strony.",
     "readings": {
-      "title": "Codzienny odczyt fraz",
-      "about": "Raz dziennie aplikacja sprawdza śledzone frazy w Google i Mapach. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",
-      "label": "Czytaj śledzone frazy codziennie",
+      "title": "Automatyczny odczyt fraz",
+      "about": "Aplikacja sprawdza śledzone frazy w Google i Mapach codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",
+      "label": "Czytaj śledzone frazy automatycznie",
       "on": "Włączony.",
       "off": "Wyłączony."
     }

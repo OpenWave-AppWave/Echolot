@@ -59,7 +59,7 @@ const GOOGLE_ACCESS = "google-access";
 await boss.createQueue(GOOGLE_ACCESS);
 await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(hourlyGoogle()));
 await boss.schedule(GOOGLE_ACCESS, "17 * * * *");
-// Plans the daily reading of the phrases that are followed.
+// Plans the next reading of the phrases that are followed.
 const POSITIONS = "positions";
 await boss.createQueue(POSITIONS);
 await boss.work(POSITIONS, async () => withoutQueryValues(planPositions()));

@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { withoutQueryValues } from "@/platform/db/client";
 import { DAYS_NEEDED } from "../history";
 import { beforeOf, placesByTopic, positionsOf } from "../view";
-import { lastText, valueText } from "./phrase-table";
+import { lastText, spanText, valueText } from "./phrase-table";
 import { type Words, words } from "./words";
 
 // What the positions give to the screens of other features.
@@ -15,8 +15,10 @@ export async function PositionsBefore({ siteId, at }: { siteId: string; at: Date
   return <>{google && <Ranges found={google} words={w} />}{maps && maps.collected > 0 && <Ranges found={maps} isMaps words={w} />}</>;
 }
 
-function Ranges({ found: { ranges, known, first, all, collected }, isMaps = false, words: { t, place } }: { found: NonNullable<Awaited<ReturnType<typeof beforeOf>>>; isMaps?: boolean; words: Words }) {
+function Ranges({ found: { ranges, known, first, all, collected }, isMaps = false, words: { t, day, place } }: { found: NonNullable<Awaited<ReturnType<typeof beforeOf>>>; isMaps?: boolean; words: Words }) {
   const title = t(isMaps ? "positions.maps.before" : "positions.before.title");
+  const before = [...ranges.values()].flat().filter(({ kind }) => kind === "zero");
+  const [from, to] = [before.map((one) => one.from).sort()[0], before.map((one) => one.to).sort().at(-1)];
   return (
     <Panel variant="plain" title={title} description={t(`metrics.${isMaps ? "maps" : "phrases"}_by_range.what`)} data-testid={isMaps ? "report-maps" : "report-positions"}>
       <div className="grid grid-cols-1 min-w-0 gap-3 text-sm">
@@ -43,7 +45,7 @@ function Ranges({ found: { ranges, known, first, all, collected }, isMaps = fals
             </TableBody>
           </Table>
         )}
-        {known > first && <p>{t("positions.before.zero")}</p>}
+        {from && to && <p>{t("positions.before.zero", { from: day(from), to: day(to) })}</p>}
         {first > 0 && <p>{t("positions.before.first", { count: first })}</p>}
         {known < all && <p>{t("positions.before.missing", { count: all - known })} {!known && t("positions.collected", { count: collected, of: DAYS_NEEDED })}</p>}
       </div>
@@ -66,6 +68,7 @@ export async function PagePhrases({ siteId, isPage }: { siteId: string; isPage: 
           {here.map((one) => (
             <li key={one.id} className="[overflow-wrap:anywhere]">
               <Link href={`/sites/${siteId}/google?phrase=${one.id}`} className="underline underline-offset-4">{one.text}</Link>: {valueText(one, w)}
+              {one.span && <span className="block text-xs text-muted-foreground">{spanText(one, w)}</span>}
               <span className="block text-xs text-muted-foreground">{lastText(one, w)}</span>
               {one.rivals?.pages.some(isPage) && <span className="block text-xs text-muted-foreground">{t("positions.rivals.short")}</span>}
             </li>

@@ -147,7 +147,7 @@ export const METRICS = {
   page_in_google: { unit: "share", source: "google", rhythm: "cycle" },
   /** Of the phrases that are followed: those read today. */
   phrases_read: { unit: "share", source: "google", rhythm: "day" },
-  /** Of one phrase, among the ordinary results on a phone, down to the 20th: the median of seven days, as a range. It is never made into an average. */
+  /** Of one phrase, among the ordinary results on a phone, down to the 20th: the median of seven readings, as a range. It is never made into an average. */
   phrase_position: { unit: "place", source: "google", rhythm: "day", minimum: 7 },
   /** Of the phrases of the list of point zero: those with that median among the first ten. */
   phrases_first_ten: { unit: "share", source: "google", rhythm: "day", minimum: 7 },

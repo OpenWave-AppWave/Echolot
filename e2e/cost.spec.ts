@@ -69,6 +69,10 @@ test("[U.16] the map stands on its page with the stopped reading, a click opens 
   });
   try {
     const { runId } = stopped(id);
+    // The phrases were read once, and the next reading is planned.
+    sql(`with r as (insert into run (site_id, kind, status, started_at) values ('${id}', 'positions', 'done', now()) returning id)
+        insert into run_step (run_id, position, key, provider, status, done, total, started_at, finished_at) select id, 0, 'read_positions', 'dataforseo', 'done', 3, 3, now(), now() from r;
+      insert into run_plan (site_id, kind, starts_at) values ('${id}', 'positions', now() + interval '2 days')`);
     await signIn(page, createMember("map"), { path: `/sites/${id}/data` });
     const map = page.getByRole("group", { name: "Where the data comes from" });
     for (const list of ["What we take", "What we do with it", "What it tells us"]) await expect(map.getByRole("list", { name: list }).getByRole("listitem")).not.toHaveCount(0);
@@ -79,6 +83,9 @@ test("[U.16] the map stands on its page with the stopped reading, a click opens 
     await expect(page.getByRole("dialog", { name: "Compare" })).toContainText("Needs you: Reading the answers, 120 of 309. Reason: the limit of this run for the language model is used up");
     await page.keyboard.press("Escape");
     await expect(compare).toBeFocused();
+    await map.getByRole("button", { name: /^Google and Maps/ }).click();
+    await expect(page.getByRole("dialog", { name: "Google and Maps" })).toContainText("Positions are read every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday.");
+    await page.keyboard.press("Escape");
 
     // One stored event of a source moves one square along its line.
     expect(await page.evaluate(() => (window as unknown as Moves).moves)).toBe(0);

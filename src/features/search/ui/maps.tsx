@@ -11,7 +11,7 @@ import { aboveOnMap } from "../results";
 import { type Followed, hasNoListing, type Positions, positionsOf } from "../view";
 import { Course, LeftFirstTen, leftOut, MapsHeadline, referenceText } from "./headline";
 import { PhraseDays } from "./phrase-sheet";
-import { Change, gapText, lastText, valueText } from "./phrase-table";
+import { Change, gapText, lastText, spanText, valueText } from "./phrase-table";
 import { type Words, words } from "./words";
 
 const link = "inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]";
@@ -50,6 +50,7 @@ export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?
                   <TableCell className="py-2 align-top whitespace-normal">
                     {valueOrNot(one, w)}
                     <span className="grid justify-items-start gap-0.5 text-xs text-muted-foreground">
+                      {one.span && <span>{spanText(one, w)}</span>}
                       <Change phrase={one} words={w} />
                       {one.baseline && <span>{w.baseline(one.baseline)}</span>}
                       {one.last && <span>{lastText(one, w)}</span>}
@@ -84,7 +85,7 @@ function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; n
   const isHeadline = metric === "maps_first_three";
   const rows = isHeadline ? phrases.filter(({ core }) => core) : phrases;
   const newest = phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1);
-  const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? t("positions.notYet")), lastText(one, w)] : [valueOrNot(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
+  const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? (!one.last && t("positions.notYet"))), lastText(one, w)] : [valueOrNot(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
   return (
     <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={(isHeadline && leftOut(now, w).join(" ")) || undefined} measured={newest ? day(newest) : null}
       reference={isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "maps_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
@@ -121,8 +122,8 @@ async function MapsSheet({ today, phrase: one, back, words: w }: { today: string
     <AddressSheet key={one.id} id={`maps-${one.id}`} list="maps-list" name={one.text} title={one.text} about={[t("positions.maps.title"), one.city, t("positions.phone")].join(" · ")} back={back}>
       <Facts
         items={[
-          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueOrNot(one, w)}<span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
-          { key: "baseline", label: t("figure.reference"), value: one.baseline ? <>{baseline(one.baseline)}<span className="block text-xs text-muted-foreground">{day(one.baseline.from)} – {day(one.baseline.to)}</span></> : t("positions.reference.none"), wide: true },
+          { key: "value", label: t("metrics.maps_position.name"), value: <>{valueOrNot(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
+          { key: "baseline", label: t("figure.reference"), value: one.baseline ? baseline(one.baseline) : t("positions.reference.none"), wide: true },
           { key: "listing", label: t("positions.maps.listing"), value: one.last?.url ? onMap(one.last.url, found?.ours ?? t("positions.maps.open")) : t(one.last ? "positions.sheet.notFound" : "audit.noData"), wide: true },
         ]}
       />

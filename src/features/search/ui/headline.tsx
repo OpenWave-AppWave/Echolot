@@ -100,7 +100,7 @@ export function MapsHeadline({ siteId, now, isUnlisted, words: w }: { siteId: st
 
 const share = (hits: number, of: number) => (hits / of) * 100;
 
-/** The headline day by day, with point zero. A day on which nothing was read is a gap. */
+/** The headline of each day with a reading, with point zero. A reading that failed is a gap, and so is a pause longer than planned. */
 export function Course({ now: { course, headline, zero, changeDays, today }, surface = "google", words: { t, format } }: { now: Positions; surface?: Surface; words: Words }) {
   if (!course.length) return null;
   const [{ day: from }] = course;

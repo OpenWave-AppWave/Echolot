@@ -70,12 +70,13 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 Open the tab "Google" of a site and choose "Propose phrases". Leave the phrases that matter marked, move those that only
 inform to "Advice", and approve. The first reading starts at once; later ones start at six in the morning in the site's time
-zone. Each phrase is one paid question to DataForSEO a day. For a firm with customers in one city ("local
-services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question each a
-day (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
+zone: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Each phrase
+is one paid question to DataForSEO at each reading. For a firm with customers in one city ("local
+services" with a city in the profile) the first 20 phrases of the offer are also read in Google Maps: one more paid question for
+each of them at each reading (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
-A place appears after seven days with a reading. A phrase opens who is above, which page Google shows and the days behind
+A place appears after seven days with a reading within 28 days, and shows the days it comes from. A phrase opens who is above, which page Google shows and the days behind
 the place; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
 Google Search Console.
 
@@ -129,7 +130,7 @@ that run only.
 Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
 cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
 of everything is in Settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
-person starts a measurement, approved phrases are read in Google once a day, whether the website changed is looked at when
+person starts a measurement, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at when
 somebody opens it, and visits of bots arrive as the server sends its logs.
 
 ## Behind a reverse proxy

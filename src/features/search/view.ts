@@ -5,7 +5,7 @@ import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { isHeld } from "@/platform/db/google-schema";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
-import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf } from "./history";
+import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
 import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
 
 export type Surface = (typeof SURFACES)[number];
@@ -59,6 +59,7 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
     // Before point zero there is nothing to hold a phrase against.
     const baseline: Baseline | null = !zero ? null : one.isMoved ? one.first : (one.before ?? one.first);
     const medians = mediansOf(one.read);
+    const behind = daysBehind(one.read, today);
     return {
       ...one,
       /** Of the list of point zero, which is measured already. */
@@ -66,8 +67,10 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
       last: one.read.at(-1) ?? null,
       /** The newest day, when it was not read. */
       gap: one.days.at(-1)?.problem ? one.days.at(-1)! : null,
-      collected: daysBehind(one.read, today).length,
+      collected: behind.length,
       value,
+      /** The first and the last day the value rests on. */
+      span: value && { from: behind[0].day, to: behind.at(-1)!.day },
       baseline,
       verdict: value && baseline ? verdictOf(medians, baseline) : null,
       leftOn: value && one.purpose === "offer" ? leftFirstTen(medians) : null,
@@ -87,8 +90,8 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
       moved: phrases.filter(({ isMoved }) => isMoved).length,
       later: phrases.filter(({ core }) => !core).length,
     },
-    /** The headline day by day, of the last days a chart can hold. */
-    course: courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today, HIT[surface]),
+    /** The headline of each day that had a reading or lacks one that was due, of the last days a chart can hold. */
+    course: withoutRest(courseOf(counted.map(({ read }) => read), addDays(today, 1 - CHART_DAYS), today, HIT[surface]), new Set(phrases.flatMap(({ days }) => days.map(({ day }) => day)))),
   };
 }
 const CHART_DAYS = 60;

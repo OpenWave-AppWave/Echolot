@@ -3,11 +3,13 @@ import { pageOf } from "@/lib/own-address";
 import { type Range, rangeOf } from "@/lib/ranges";
 import { PLACES_READ, type positionReading, type SURFACES } from "@/platform/db/schema";
 
-// What the daily readings say: the value of a phrase, what it is held against, and when a change counts. Computed when it is
+// What the readings say: the value of a phrase, what it is held against, and when a change counts. Computed when it is
 // shown, never stored. Every list of days goes from the oldest to the newest and holds only days that were read.
 
-/** A place in Google moves from day to day, so it speaks after seven days that were read, within two weeks. */
+/** A place in Google moves from day to day, so it speaks after seven days that were read, within four weeks: twice a week they take more than three. */
 export const DAYS_NEEDED = 7;
+export const VALUE_DAYS = 28;
+/** Pages that compete and maps that ended early are looked for in two weeks. */
 export const WITHIN_DAYS = 14;
 /** On how many of the last two weeks a map that ended early did not hold the firm. Those days are in no median, so they are said. */
 export const shortMaps = (days: { day: string; surface: string; problem: string | null }[], today: string) =>
@@ -31,8 +33,8 @@ export function placeOf(days: Read[]): Place {
 }
 
 /** The days behind the value of a phrase on a day. */
-export const daysBehind = <Day extends Read>(read: Day[], day: string) => read.filter((one) => one.day <= day && one.day > addDays(day, -WITHIN_DAYS)).slice(-DAYS_NEEDED);
-/** Null: fewer than seven days were read within two weeks. */
+export const daysBehind = <Day extends Read>(read: Day[], day: string) => read.filter((one) => one.day <= day && one.day > addDays(day, -VALUE_DAYS)).slice(-DAYS_NEEDED);
+/** Null: fewer than seven days were read within four weeks. */
 export function valueOn(read: Read[], day: string): Place | null {
   const days = daysBehind(read, day);
   return days.length === DAYS_NEEDED ? placeOf(days) : null;
@@ -43,7 +45,7 @@ export type Median = { day: string; place: Place | null };
 export const mediansOf = (read: Read[]): Median[] =>
   read.map(({ day }, i) => {
     const days = read.slice(Math.max(0, i + 1 - DAYS_NEEDED), i + 1);
-    return { day, place: days.length === DAYS_NEEDED && days[0].day > addDays(day, -WITHIN_DAYS) ? placeOf(days) : null };
+    return { day, place: days.length === DAYS_NEEDED && days[0].day > addDays(day, -VALUE_DAYS) ? placeOf(days) : null };
   });
 
 /** What a phrase is held against. `zero`: the days before point zero. `first`: its own first readings. */
@@ -53,9 +55,9 @@ function baseline(kind: Baseline["kind"], days: Read[]): Baseline {
   const used = days.length % 2 ? days : days.slice(1);
   return { kind, place: placeOf(used), days: used.length, from: used[0].day, to: used.at(-1)!.day };
 }
-/** The seven days before the day of point zero. Null: too few of them were read. */
+/** The last three to seven readings of the four weeks before the day of point zero. Null: there are fewer. */
 export function beforeZero(read: Read[], zeroDay: string): Baseline | null {
-  const days = read.filter(({ day }) => day < zeroDay && day >= addDays(zeroDay, -DAYS_NEEDED));
+  const days = read.filter(({ day }) => day < zeroDay && day >= addDays(zeroDay, -VALUE_DAYS)).slice(-DAYS_NEEDED);
   return days.length < FEWEST_BEFORE ? null : baseline("zero", days);
 }
 /**
@@ -83,23 +85,30 @@ export const inFirstTen = (place: Place | null) => place === "1-3" || place === 
 export const HIT: Record<(typeof SURFACES)[number], (place: Place | null) => boolean> = { google: inFirstTen, maps: (place) => place === "1-3" };
 const sideOf = (now: Place, then: Place) => (ORDER[now][0] > ORDER[then][1] ? "down" : ORDER[now][1] < ORDER[then][0] ? "up" : null);
 
-/** `changed`: seven values in one other range. `moving`: seven on one side of the reference, and not in one range. */
+const FEWEST_HELD = 3;
+/** Long enough to count: three values or more, from the first to the last over seven days or more. */
+const lasts = (held: Median[]) => held.length >= FEWEST_HELD && held[0].day <= addDays(held.at(-1)!.day, 1 - DAYS_NEEDED);
+
+/** `changed`: the newest values that last are in one other range. `moving`: they are on one side of the reference, and not in one range. */
 export type Verdict = { state: "changed" | "moving"; side: "up" | "down" } | { state: "same" };
 export function verdictOf(medians: Median[], { place, to }: Baseline): Verdict {
-  const last = medians.filter(({ day }) => day > to).slice(-DAYS_NEEDED).map((one) => one.place);
+  const after = medians.filter(({ day }) => day > to);
+  const from = after.findLastIndex((_, i) => lasts(after.slice(i)));
+  if (from < 0) return { state: "same" };
+  const last = after.slice(from).map((one) => one.place);
   const side = last[0] ? sideOf(last[0], place) : null;
-  if (last.length < DAYS_NEEDED || !side || !last.every((one) => one && sideOf(one, place) === side)) return { state: "same" };
+  if (!side || !last.every((one) => one && sideOf(one, place) === side)) return { state: "same" };
   return { state: last.every((one) => one === last[0]) ? "changed" : "moving", side };
 }
 
-/** The day from which a phrase is out of the first ten: it had stayed there for seven values, and has been out for seven. */
+/** The day from which a phrase is out of the first ten: it had stayed there long enough to count, and has been out as long. */
 export function leftFirstTen(medians: Median[]): string | null {
   const out = medians.findLastIndex(({ place }) => !place || inFirstTen(place)) + 1;
-  if (medians.length - out < DAYS_NEEDED) return null;
-  let stayed = 0;
-  for (const { place } of medians.slice(0, out)) {
-    stayed = inFirstTen(place) ? stayed + 1 : 0;
-    if (stayed === DAYS_NEEDED) return medians[out].day;
+  if (!lasts(medians.slice(out))) return null;
+  let start = 0;
+  for (let i = 0; i < out; i++) {
+    if (!inFirstTen(medians[i].place)) start = i + 1;
+    else if (lasts(medians.slice(start, i + 1))) return medians[out].day;
   }
   return null;
 }
@@ -117,7 +126,7 @@ export function headlineOf(rows: Counted[], isMeasured: boolean, isHit = HIT.goo
     before: isMeasured && counted.length ? { hits: counted.filter(({ baseline }) => isHit(baseline!.place)).length, first: counted.filter(({ baseline }) => baseline!.kind === "first").length } : null,
     up: held("changed", "up"),
     down: held("changed", "down"),
-    /** On one side of the reference for seven values, and not yet in one range. */
+    /** On one side of the reference long enough to count, and not yet in one range. */
     wavering: { up: held("moving", "up"), down: held("moving", "down") },
   };
 }
@@ -132,6 +141,13 @@ export function courseOf(rows: Read[][], from: string, to: string, isHit = HIT.g
     if (values.length || course.length) course.push({ day, hits: values.filter(isHit).length, of: values.length, isRead: read.has(day) });
   }
   return course;
+}
+
+/** From Thursday to Monday so many days have no planned reading. */
+const REST_DAYS = 3;
+/** The course without the days on which no reading was due. `stored`: every day with a reading or a failed one. A longer pause stays. */
+export function withoutRest(course: CourseDay[], stored: ReadonlySet<string>): CourseDay[] {
+  return course.filter(({ day }) => stored.has(day) || !Array.from({ length: REST_DAYS }, (_, i) => addDays(day, -1 - i)).some((one) => stored.has(one)));
 }
 
 export type Rivals = { pages: [string, string]; how: "returned" | "together"; days: number };

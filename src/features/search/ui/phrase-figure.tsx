@@ -4,7 +4,7 @@ import { DAYS_NEEDED } from "../history";
 import type { PositionFigure } from "../metrics";
 import type { Clicks, Followed, Positions } from "../view";
 import { leftOut, referenceText } from "./headline";
-import { countOf, gapText, lastText, valueText } from "./phrase-table";
+import { countOf, gapText, lastText, spanText, valueText } from "./phrase-table";
 import type { Words } from "./words";
 
 /** One figure of the tab with every phrase it was counted from. */
@@ -21,8 +21,8 @@ export function PhraseFigure({ metric, now, clicks, back, words: w }: { metric: 
   const value = isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : isRead ? (phrases.length ? t("positions.readToday", { count: read, all: phrases.length }) : null) : undefined;
   const cell = (one: Followed) => {
     if (count) return [countOf(one, clicks, count, w)];
-    if (isRead) return one.last?.day === today ? [lastText(one, w)] : [gapText(one, w) ?? t("positions.notYet"), lastText(one, w)];
-    return [valueText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w) ?? t("positions.notYet")];
+    if (isRead) return one.last?.day === today ? [lastText(one, w)] : [gapText(one, w) ?? (!one.last && t("positions.notYet")), lastText(one, w)];
+    return [valueText(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w) ?? t("positions.notYet")];
   };
   return (
     <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={value} note={isHeadline ? leftOut(now, w).join(" ") || undefined : undefined} measured={measured}
