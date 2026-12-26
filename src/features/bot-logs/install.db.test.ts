@@ -25,7 +25,8 @@ beforeEach(async () => {
 afterEach(cleanUp);
 afterAll(() => db.$client.end());
 
-const at = (second = 0) => new Date(Math.floor(Date.now() / 1000) * 1000 - 3_600_000 + second * 1000);
+const HOUR_AGO = Math.floor(Date.now() / 1000) * 1000 - 3_600_000;
+const at = (second = 0) => new Date(HOUR_AGO + second * 1000);
 const bot = (path: string, second = 0, more: Partial<Visit> = {}) => nginx({ at: at(second), path, ...more });
 const person = (path: string) => nginx({ at: at(), path, agent: PERSON, ip: "203.0.113.9" });
 
@@ -96,7 +97,8 @@ it.each([["Debian", DEBIAN], ["Alpine", ALPINE]])("[F1.2] on %s the script sends
   expect(await run(`stat -c '%a %U' ${folder} ${folder}/token`)).toBe("700 root\n600 root\n");
   expect(await run("cat /tmp/curl /tmp/systemctl")).not.toContain(token);
   expect(installed.out).not.toContain(token);
-  expect(await run(`grep -rl '${token}' /etc /var /tmp /usr/local /root`)).toBe(`${folder}/token\n`);
+  // A token may start with a dash, which is no option of grep.
+  expect(await run(`grep -rl -e '${token}' /etc /var /tmp /usr/local /root`)).toBe(`${folder}/token\n`);
   expect(await run(`ls -A ${folder}`)).toBe([`${unit}.service`, `${unit}.timer`, "echolot-logs.sh", "place", "settings", "token", ""].join("\n"));
 
   expect((await run(`sh ${folder}/echolot-logs.sh uninstall ${host} </dev/null || true`))).toContain("Nothing was changed");
