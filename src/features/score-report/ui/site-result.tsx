@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { cn } from "cn";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,12 @@ export async function nextTask(siteId: string) {
   const first = work?.now[0];
   if (work && !first) return "nothing";
   return first ? { title: titleOf(first, t), href: taskPath(siteId, first.id), number: 1, of: work.now.length } : null;
+}
+
+/** How many tasks there are to do; those that are held back do not count. Null: before the score of point zero nobody knows. */
+export async function openTasks(siteId: string) {
+  const { work } = await resultNow(siteId);
+  return work && work.now.length + work.rest.length;
 }
 
 const TONE = { works: "success", partial: "warning", gap: "danger", needs_access: "neutral" } as const;
@@ -156,6 +163,12 @@ export const missingOf = (gate: GateReason[], t: T) => [...new Set(gate.map((rea
   return reason.startsWith("metric_") ? t("score.gate.metric", { name: t(`metrics.${reason.slice("metric_".length)}.name`) }) : t(`score.gate.${reason}`);
 }))];
 
+const LINK = "inline-block min-h-6 underline underline-offset-4";
+/** The words that lead to the tasks that are held back. */
+export const toHeld = (siteId: string) => function Held(words: ReactNode) {
+  return <Link href={`/sites/${siteId}/tasks?list=held`} className={LINK}>{words}</Link>;
+};
+
 function DoNow({ siteId, work: { now, rest, waiting, isShut }, t }: { siteId: string; work: NonNullable<Awaited<ReturnType<typeof resultOf>>["work"]>; t: T }) {
   const isWaiting = isShut && waiting.length > 0;
   return (
@@ -163,21 +176,26 @@ function DoNow({ siteId, work: { now, rest, waiting, isShut }, t }: { siteId: st
       {now.length ? (
         <div className="grid gap-3">
           <ol className="-mx-2 grid">
-            {now.map((one, i) => <Row key={one.id} siteId={siteId} task={one} number={i + 1} t={t} />)}
+            {now.map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={i + 1} t={t} />)}
           </ol>
-          {(rest.length > 0 || isWaiting) && <p className="max-w-2xl text-xs text-muted-foreground">{[rest.length > 0 && t("score.more", { count: rest.length }), isWaiting && t("score.shut", { count: waiting.length })].filter(Boolean).join(" ")}</p>}
+          {(rest.length > 0 || isWaiting) && (
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              {rest.length > 0 && <Link href={`/sites/${siteId}/tasks`} className={LINK}>{t("score.more", { count: rest.length })}</Link>} {isWaiting && t.rich("score.shut", { count: waiting.length, link: toHeld(siteId) })}
+            </p>
+          )}
         </div>
       ) : (
-        <EmptyState headingLevel={3} title={t("score.empty")} description={t(isWaiting ? "score.emptyShut" : "score.emptyHelp")} />
+        <EmptyState headingLevel={3} title={t("score.empty")} description={isWaiting ? t.rich("score.emptyShut", { link: toHeld(siteId) }) : t("score.emptyHelp")} />
       )}
     </Panel>
   );
 }
 
-function Row({ siteId, task, number, t }: { siteId: string; task: OpenTask; number: number; t: T }) {
+/** A task that is not closed; `number`: its place in the queue, for one that is in it. */
+export function QueueRow({ siteId, task, number, t }: { siteId: string; task: OpenTask; number?: number; t: T }) {
   return (
-    <li className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 px-2 py-3 text-sm hover:bg-accent">
-      <span aria-hidden className="text-muted-foreground tabular-nums">{number}</span>
+    <li className={cn("relative grid gap-x-2 px-2 py-3 text-sm hover:bg-accent", number && "grid-cols-[1.5rem_minmax(0,1fr)]")}>
+      {number && <span aria-hidden className="text-muted-foreground tabular-nums">{number}</span>}
       <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link href={taskPath(siteId, task.id)} className="font-medium outline-offset-2 after:absolute after:inset-0">{titleOf(task, t)}</Link>

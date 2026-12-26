@@ -6,7 +6,7 @@ import type { StagePoints } from "../rubric";
 import type { Summary as Data } from "../summary";
 import type { TaskRow } from "../read";
 import { type Format, placeName, type T, titleOf } from "./guide-text";
-import { bottleneckText } from "./site-result";
+import { bottleneckText, toHeld } from "./site-result";
 
 /** The result in three sentences: what assistants say of the firm, what stops the website, what to do first. */
 export function Summary({ siteId, summary: { said: { buying, quote, counted, isNamed, leftOut }, first, waiting }, stages, language, more, t, format }: { siteId: string; summary: Data<TaskRow>; stages: StagePoints[]; language: string | null; /** What stands under the sentences. */ more?: ReactNode; t: T; format: Format }) {
@@ -34,7 +34,7 @@ export function Summary({ siteId, summary: { said: { buying, quote, counted, isN
         </div>
         <p data-testid="bottleneck">{bottleneckText(stages, t, format)}</p>
         <p className="[overflow-wrap:anywhere]">
-          {!first ? t(waiting ? "score.shut" : "report.noTask", { count: waiting }) : <>{t("report.first", { title: titleOf(first.task, t), place: placeName(first.task, t) })} {first.lifts && t("report.lifts", { ...first.lifts, name: t(`score.stage.${first.lifts.stage}`) })}</>}
+          {!first ? waiting ? t.rich("score.shut", { count: waiting, link: toHeld(siteId) }) : t("report.noTask") : <>{t("report.first", { title: titleOf(first.task, t), place: placeName(first.task, t) })} {first.lifts && t("report.lifts", { ...first.lifts, name: t(`score.stage.${first.lifts.stage}`) })}</>}
         </p>
         {more}
       </div>

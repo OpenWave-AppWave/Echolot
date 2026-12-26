@@ -24,7 +24,7 @@ function current(path: string, nav = menu("en"), footer = [] as (typeof nav)[num
 describe("the menu of a site", () => {
   it("has its pages in the order of the method", () => {
     expect(menu("pl").map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
-      [undefined, ["Przegląd"]],
+      [undefined, ["Przegląd", "Zadania"]],
       ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Ruch i boty"]],
       ["Moja firma", ["Fakty", "Połączenia"]],
       ["Aplikacja", ["Skąd są dane", "Koszt i rytm", "Ustawienia"]],
@@ -46,7 +46,8 @@ describe("the menu of a site", () => {
   it.each([
     ["", "Overview"],
     ["/runs/two", "Overview"],
-    ["/tasks/two", "Overview"],
+    ["/tasks", "Tasks"],
+    ["/tasks/two", "Tasks"],
     ["/ai", "What AI says"],
     ["/ai/answers", "What AI says"],
     ["/ai/names", "What AI says"],
@@ -64,7 +65,7 @@ describe("the menu of a site", () => {
 });
 
 describe("the count of an item", () => {
-  const counts = { traffic: 2, facts: 0, connections: 3 };
+  const counts = { tasks: 5, traffic: 2, facts: 0, connections: 3 };
   const say = (locale: "en" | "pl") => createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en), namespace: "nav" });
 
   it("says what waits, and nothing when nothing does", () => {
@@ -72,6 +73,8 @@ describe("the count of an item", () => {
     expect(countOf("connections", counts, say("pl"))).toEqual({ count: 3, countLabel: "3 z 4 do połączenia" });
     expect(countOf("traffic", counts, say("en"))).toEqual({ count: 2, countLabel: "2 studied pages not in Google’s index" });
     expect(countOf("traffic", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 badane podstrony poza indeksem Google" });
+    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks to do" });
+    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań do zrobienia" });
     expect(countOf("facts", counts, say("en"))).toEqual({});
     expect(countOf(undefined, counts, say("en"))).toEqual({});
     expect(countOf("facts", undefined, say("en"))).toEqual({});

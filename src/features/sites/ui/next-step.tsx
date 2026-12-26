@@ -51,7 +51,7 @@ export function NextStep({ site, t, task = null, quiet = false, start }: Shown) 
 }
 
 /** The same on a page that another feature fills. */
-export async function SiteNextStep({ id, task, start }: { id: string; task: TaskStep; start: ReactNode }) {
+export async function SiteNextStep({ id, task, quiet, start }: { id: string; task: TaskStep; quiet?: boolean; start: ReactNode }) {
   const { site, words } = await sitePage(id);
-  return <NextStep site={site} t={words.t} task={task} start={start} />;
+  return <NextStep site={site} t={words.t} task={task} quiet={quiet} start={start} />;
 }

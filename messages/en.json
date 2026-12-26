@@ -384,6 +384,7 @@
   "site": {
     "tabs": {
       "overview": "Overview",
+      "tasks": "Tasks",
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
@@ -602,6 +603,7 @@
     },
     "changeSite": "Switch site: {name}",
     "counts": {
+      "tasks": "{count, plural, one {# task} other {# tasks}} to do",
       "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
       "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
       "connections": "{count} of {all} to connect"
@@ -3280,14 +3282,37 @@
     "now": "Do now",
     "nowHelp": "At most three things at once. The next one comes when one is done or dismissed.",
     "more": "Waiting in the queue: {count, number}.",
-    "shut": "{count, plural, one {# task} other {# tasks}} of stages 4 and 5 will come later. First the website has to be in Google and let the bots in.",
+    "shut": "<link>{count, plural, one {# task} other {# tasks}} of stages 4 and 5</link> will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
     "emptyHelp": "The last measurement left nothing open. The next one may bring new tasks.",
-    "emptyShut": "The tasks left belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
+    "emptyShut": "<link>The tasks left</link> belong to stages 4 and 5. They will come when the website is in Google and lets the bots in.",
     "readWith": "Counted after a new reading: {model}, instructions {version}."
   },
   "tasks": {
     "back": "Back to the overview",
+    "backToList": "Back to the tasks",
+    "list": {
+      "now": "Now",
+      "label": "Other tasks",
+      "queue": "In the queue",
+      "held": "On hold",
+      "closed": "Closed",
+      "heldWhy": "These tasks belong to stages 4 and 5. They wait until the website is in Google and lets the bots in.",
+      "gone": "No longer seen",
+      "before": "Tasks appear here once audit zero is scored.",
+      "empty": {
+        "queue": "No other task waits in the queue",
+        "held": "No task is on hold",
+        "closed": "No task is closed yet"
+      },
+      "emptyHelp": {
+        "queue": "A task comes here when there are more than three to do.",
+        "held": "Tasks of stages 4 and 5 wait here while the website is not in Google or keeps the bots out.",
+        "closed": "Tasks that are done, dismissed or no longer needed stay here with the date and the reason."
+      },
+      "previous": "Previous",
+      "next": "Next"
+    },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",
     "offSite": "Outside the website",

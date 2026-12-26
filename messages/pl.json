@@ -384,6 +384,7 @@
   "site": {
     "tabs": {
       "overview": "Przegląd",
+      "tasks": "Zadania",
       "data": "Skąd są dane",
       "settings": "Ustawienia",
       "questions": "Pytania",
@@ -602,6 +603,7 @@
     },
     "changeSite": "Zmień stronę: {name}",
     "counts": {
+      "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do zrobienia",
       "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
       "facts": "{count, plural, one {# sprzeczny fakt} few {# sprzeczne fakty} many {# sprzecznych faktów} other {# sprzecznego faktu}}",
       "connections": "{count} z {all} do połączenia"
@@ -3280,14 +3282,37 @@
     "now": "Zrób teraz",
     "nowHelp": "Najwyżej trzy rzeczy naraz. Następna pojawi się, gdy jedną zrobisz albo odrzucisz.",
     "more": "W kolejce czeka jeszcze: {count, number}.",
-    "shut": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5 przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
+    "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
     "emptyHelp": "Z ostatniego pomiaru nie zostało nic do zrobienia. Następny może przynieść nowe zadania.",
-    "emptyShut": "Zostały zadania z etapów 4 i 5. Pojawią się, gdy strona będzie w Google i wpuści boty.",
+    "emptyShut": "Zostały <link>zadania z etapów 4 i 5</link>. Pojawią się, gdy strona będzie w Google i wpuści boty.",
     "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
+    "backToList": "Wróć do zadań",
+    "list": {
+      "now": "Teraz",
+      "label": "Pozostałe zadania",
+      "queue": "W kolejce",
+      "held": "Wstrzymane",
+      "closed": "Zamknięte",
+      "heldWhy": "To zadania z etapów 4 i 5. Czekają, aż strona będzie w Google i wpuści boty.",
+      "gone": "Już niewidoczne",
+      "before": "Zadania pojawią się tutaj, gdy audyt zero będzie miał wynik.",
+      "empty": {
+        "queue": "W kolejce nie czeka nic więcej",
+        "held": "Żadne zadanie nie jest wstrzymane",
+        "closed": "Nie ma jeszcze zamkniętych zadań"
+      },
+      "emptyHelp": {
+        "queue": "Zadanie trafia tutaj, gdy do zrobienia są więcej niż trzy.",
+        "held": "Zadania z etapów 4 i 5 czekają tutaj, dopóki strony nie ma w Google albo nie wpuszcza botów.",
+        "closed": "Zadania zrobione, odrzucone i już niepotrzebne zostają tutaj z datą i powodem."
+      },
+      "previous": "Poprzednie",
+      "next": "Następne"
+    },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
     "offSite": "Poza stroną",
