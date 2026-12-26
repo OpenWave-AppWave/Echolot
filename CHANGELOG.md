@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.27.0...v0.28.0) (2026-12-26)
+
+
+### Features
+
+* guide a person through one task, with its proof drawn and the rest folded ([#83](https://github.com/OpenWave-AppWave/Echolot/issues/83)) ([0e14f73](https://github.com/OpenWave-AppWave/Echolot/commit/0e14f7316dd235e9da8e1c540218c55d2558c04e))
+
 ## [0.27.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.26.0...v0.27.0) (2026-12-26)
 
 
