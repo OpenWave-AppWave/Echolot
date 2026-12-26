@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.23.0...v0.24.0) (2026-12-26)
+
+
+### Features
+
+* hold every page of a site in one sidebar with a switcher and counts ([#74](https://github.com/OpenWave-AppWave/Echolot/issues/74)) ([99fe229](https://github.com/OpenWave-AppWave/Echolot/commit/99fe229fa5e4356178917fb7195e3917224e22c7))
+
 ## [0.23.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.22.0...v0.23.0) (2026-12-26)
 
 
