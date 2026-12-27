@@ -32,7 +32,7 @@ test("@screen:connect [F1.2] a wrong key, another address and the right one, by 
   await signIn(page, createMember("bing"));
   const host = newHost();
   const id = createSite(host).split("\n")[0];
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   const key = card(page).getByLabel("API key from Bing");
   await expect(card(page)).toContainText("Not connected");
   await expect(card(page)).toContainText("Importing it there from Google Search Console takes a minute.");
@@ -83,7 +83,7 @@ test("@screen:connect [F1.2] a wrong key, another address and the right one, by 
 test("[F1.2] a member who is not an admin sees whom to ask, and no field", async ({ page }) => {
   await signIn(page, createMember("bingmember", "member"));
   const id = createSite(newHost()).split("\n")[0];
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await expect(card(page)).toContainText("Only an admin can paste the key.");
   await expect(card(page).getByRole("textbox")).toHaveCount(0);
 });
@@ -93,7 +93,7 @@ test("@screen:owner [F1.2] the owner of the website pastes the key through the l
   const host = newHost();
   const id = createSite(host).split("\n")[0];
   await control({ keys: { [KEY]: [own(host)] } });
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await page.getByTestId("owner-link").getByRole("button", { name: "Make a link" }).click();
   const link = await page.getByTestId("owner-link").getByRole("textbox").inputValue();
   const owner = await newUserPage(browser);
@@ -131,17 +131,17 @@ for (const locale of ["en-GB", "pl-PL"])
         }
       };
       const traffic = `/sites/${id}/traffic`;
-      await look("card-empty", `/sites/${id}/connect`);
+      await look("card-empty", `/sites/${id}/connect?others=open`);
       await page.getByTestId("owner-link").getByRole("button", { name: isPolish ? "Utwórz link" : "Make a link" }).click();
       await look("owner", new URL(await page.getByTestId("owner-link").getByRole("textbox").inputValue()).pathname);
       await look("traffic-empty", traffic);
       await control({ keys: { [KEY]: [own(host)] }, unknown: ["/nowa"], unvisited: ["/oferta"], broken: ["/stara"], silent: ["/cennik"] });
-      await page.goto(`/sites/${id}/connect`);
+      await page.goto(`/sites/${id}/connect?others=open`);
       await card(page).getByLabel(isPolish ? "Klucz API z Bing" : "API key from Bing").fill(KEY);
       await card(page).getByRole("button", { name: isPolish ? "Sprawdź i połącz" : "Check and connect" }).click();
       await expect(card(page).locator("dl")).toBeVisible();
       await read(id);
-      await look("card-connected", `/sites/${id}/connect`);
+      await look("card-connected", `/sites/${id}/connect?others=open`);
       await look("traffic", traffic);
       const pages = page.getByTestId("bing-pages");
       await expect(page.getByTestId("bing-sitemaps")).toContainText(isPolish ? "Stan: Success. Adresów w mapie: 14." : "State: Success. Addresses in it: 14.");
@@ -152,7 +152,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await look("page-sheet", `/sites/${id}?page=%2Fnowa`);
       await expect(page.getByTestId("page-bing")).toContainText(isPolish ? "Bing nie zna adresu." : "Bing does not know the address.");
       sql(`update site_source set state = 'needs_attention', last_error_code = 'bing_key_refused' where site_id = '${id}' and kind = 'bing'`);
-      await look("card-attention", `/sites/${id}/connect`);
+      await look("card-attention", `/sites/${id}/connect?others=open`);
       await look("traffic-attention", traffic);
       sql(`update site_source set state = 'not_connected', last_error_code = null where site_id = '${id}' and kind = 'bing'`);
       await look("traffic-gone", traffic);
@@ -172,7 +172,7 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   const id = createSite(host).split("\n")[0];
   studied(id, ["/", "/oferta", "/cennik"]);
   const panel = page.getByTestId("submit-indexnow");
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?others=open`);
   await expect(page.getByTestId("submit-bing")).toContainText("Connect Bing Webmaster Tools first.");
   await panel.getByRole("button", { name: "Make the key" }).press("Enter");
   const key = await panel.getByLabel("Content of the file").inputValue();
@@ -231,7 +231,7 @@ for (const locale of ["en-GB", "pl-PL"])
       const look = async (state: string) => {
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
-          await page.goto(`/sites/${id}/connect`);
+          await page.goto(`/sites/${id}/connect?others=open`);
           await page.waitForLoadState("networkidle");
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);

@@ -39,7 +39,8 @@ const isOffer = (address: string) => new URL(address).pathname === "/oferta";
 /** Two phrases read for 22 days with point zero in between: one left the first ten, one shows two pages in turn. */
 async function followed() {
   const addedBy = await newMember();
-  const { id } = await newSite("kowalski.example", { confirmedAt: new Date(), confirmedBy: addedBy, city: "Kraków", locationCode: 1011367 });
+  // The days below are counted in ZONE, so the site is in it too.
+  const { id } = await newSite("kowalski.example", { confirmedAt: new Date(), confirmedBy: addedBy, city: "Kraków", locationCode: 1011367, timeZone: ZONE });
   const [{ id: topicId }] = await db.insert(topic).values({ siteId: id, question: "Ile kosztuje przegląd?", key: "a", subject: "price", source: "phrase", sourceText: "a", scope: "price" }).returning();
   const texts = [{ text: "przegląd ekspresu", topicId }, { text: "naprawa młynka", topicId: null }];
   const phrases = await db.insert(phrase).values(texts.map((one) => ({ ...one, siteId: id, country: "PL", language: "pl", origin: "idea" as const, service: one.topicId && "przegląd" }))).returning();

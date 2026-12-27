@@ -1599,13 +1599,13 @@
   },
   "addSite": {
     "title": "Add a site",
-    "step": "Step {number} of {of}: give the address of your website.",
-    "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now.",
-    "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong.",
-    "stepQuestions": "Step {number} of {of}: put together the questions your customers ask.",
+    "step": "Step {number} of {of}: give the address of your website. Then: we read it and you check the facts of the firm.",
+    "stepReading": "Step {number} of {of}: the website is being read. You do not have to do anything now. Then: you check what was read.",
+    "stepConfirm": "Step {number} of {of}: check the profile of the firm and correct what is wrong. Then: the data from Google.",
+    "stepQuestions": "Step {number} of {of}: put together the questions your customers ask. Then: audit zero.",
     "saved": "The profile is saved. You can change it in the <link>settings of the site</link>.",
     "address": "Address of the website",
-    "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en.",
+    "addressHelp": "For example example.com. Each language version is a site of its own, for example example.com/en. Reading uses paid tools and starts only when you press the button.",
     "button": "Read the website",
     "starting": "Starting to read the website",
     "expect": "Usually up to 2 minutes. You can close this tab and come back later.",
@@ -1618,14 +1618,19 @@
     "stepTask": "Task {number} of {of}: {title}",
     "stepNothing": "There is nothing to do now. The next measurement may bring new tasks.",
     "openTask": "Start with task {number}",
-    "stepAudit": "The questions are approved, audit zero is left.",
+    "stepAudit": "The questions are approved, audit zero is left. Then: the result and the first tasks.",
     "audit": "Next: audit zero",
     "seeReport": "See the report",
-    "stepAuditRuns": "Audit zero is under way. The result and the first tasks appear on the overview when it ends.",
+    "stepAuditRuns": "Audit zero is under way. The result and the first tasks appear on the overview when it ends. You do not have to do anything. You can close the tab.",
     "stepAuditFailed": "Audit zero did not succeed. Start it again.",
     "stepAuditNoScore": "Audit zero ended without a score. What it collected is in the report.",
-    "stepData": "Step {number} of {of}: connect the site's data from Google, or skip it.",
-    "data": "Next: connect data"
+    "stepData": "Step {number} of {of}: connect the site's data from Google, or skip it. Then: the questions of customers.",
+    "data": "Next: connect data",
+    "stepQuestionsMeasured": "Step {number} of {of}: correct the questions and approve the new version. Then: the next measurement asks them.",
+    "stepAuditStopped": "Audit zero has stopped and waits for you. {reason}.",
+    "stepAuditPart": "Part of audit zero waits for a person. {reason}.",
+    "connectMeanwhile": "Have a minute? Connect Search Console",
+    "otherSources": "Other sources, can wait"
   },
   "reading": {
     "title": "What was read",
@@ -1712,7 +1717,9 @@
     "firmsOther": "The competitors were checked for another market. Read the website again to see the firms of this one.",
     "stops": "The chain stops here",
     "noVerdict": "No verdict yet",
-    "score": "{points} of {of}"
+    "score": "{points} of {of}",
+    "allRight": "All of it is right",
+    "fix": "Correct"
   },
   "register": {
     "list": {
@@ -1853,7 +1860,7 @@
     "toSettings": "Open settings",
     "draft": "Version {version, number}: to approve",
     "approved": "Version {version, number}: approved {when}",
-    "draftHelp": "Edit the questions so that they sound like a customer. Each one shows where it comes from.",
+    "draftHelp": "Make the questions sound like a customer. “Edit” opens a question and shows where it comes from.",
     "approvedHelp": "We ask these questions in every measurement. They cannot be changed, so that results can be compared.",
     "versions": "Changing the questions makes version {next, number}. Results of versions {version, number} and {next, number} are not compared.",
     "patterns": "The app made these questions from patterns, because the language model did not answer or is not connected. Correct the wording or collect the questions again.",
@@ -1990,7 +1997,12 @@
       "replace": "A new proposal will replace the questions you see above.",
       "keep": "New questions will go to the bank. The set you are working on will not change.",
       "version": "A proposal of version {next, number} will be made. The approved version will not change."
-    }
+    },
+    "edit": "Edit",
+    "editOf": "Edit question {code}",
+    "approvedList": "Questions we ask: {count, number}",
+    "searchedFolded": "What customers search for, phrases: {count, number}",
+    "searchedTop": "The table lists the {count, number} most searched."
   },
   "answers": {
     "link": "Answers: {done} of {total}",
@@ -3431,9 +3443,20 @@
     "reasons": "Why these verdicts",
     "incomplete": "This measurement is incomplete",
     "heldCount": "On hold: {count, number}",
-    "whyTask": "Why it matters",
+    "whyTask": "Why this is first",
     "watched": "See what is checked",
-    "noScore": "There is no score yet, measured {when}."
+    "noScore": "There is no score yet, measured {when}.",
+    "whyFirst": {
+      "accepted": "This task is already accepted.",
+      "bottleneck": "It belongs to the stage that holds the website back now: {name}.",
+      "quickWin": "Little work, with a medium or large effect.",
+      "impact": "Its effect is larger than that of the next task.",
+      "effort": "It takes less work than the next task.",
+      "confirmations": "More than one finding points to it: {count, number}.",
+      "demand": "People search for this subject: {count, plural, one {# search} other {# searches}} a month."
+    },
+    "nextPlanned": "Next planned reading: {what}, {when}.",
+    "nothingPlanned": "No reading is planned."
   },
   "tasks": {
     "back": "Back to the overview",
@@ -4176,7 +4199,8 @@
     "unknown": "No data on how often people search for it.",
     "cpc": "Advertisers pay {cpc} for a click.",
     "noCpc": "There is no data on the price of a click.",
-    "season": "Searched only in some months: “{phrase}” in {months, number} of {of, number} months, with at most {most, number} searches in one. The median is 0."
+    "season": "Searched only in some months: “{phrase}” in {months, number} of {of, number} months, with at most {most, number} searches in one. The median is 0.",
+    "folded": "Which service to put first, services: {count, number}"
   },
   "map": {
     "aside": "Set aside",
@@ -4248,7 +4272,9 @@
     "above": "That is above the limit of {limit}. The run will stop at the limit, and an admin can then raise it for this run.",
     "within": "The run stops at the limit of {limit}.",
     "unknown": "no data. No model is chosen or its price is not known, and nothing is sent without a price.",
-    "nothing": "no data. There is nothing to read yet."
+    "nothing": "no data. There is nothing to read yet.",
+    "lastAudit": "The last audit zero in this app cost {cost} at DataForSEO.",
+    "lastAuditUnknown": "Cost of the last audit zero at DataForSEO: no data."
   },
   "costs": {
     "atMost": "The language model costs at most {limit} in one run",
@@ -5229,6 +5255,7 @@
     "panel": {
       "title": "Link for the owner of the website",
       "about": "For somebody who has access to Google or Bing but no account here. The link opens one page, where they connect the data of this site and see nothing else. It can be used once and works for 7 days. Bing can be connected only through a link that an admin made.",
+      "point": "No access to the Google account? Send the owner of the website a link",
       "make": "Make a link",
       "once": "Copy it now: it is shown only once. Send it yourself, the app sends nothing.",
       "open": "A link works until {when}. Made by {name}.",

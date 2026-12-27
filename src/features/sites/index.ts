@@ -4,6 +4,7 @@ export { connectionsLeft, siteMenu, siteNames } from "./menu";
 export { BackgroundStrip } from "./ui/background-strip";
 export { AddSite } from "./ui/add-site";
 export { FactChoice } from "./ui/fact-choice";
+export { NextPlanned } from "./ui/next-planned";
 export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";
 export { ProfileStep, SetUp } from "./ui/set-up";

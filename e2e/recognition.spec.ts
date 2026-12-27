@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { add, anew, connected, forget, skipData } from "./invented";
 
 const notes = (page: Page) => page.getByTestId("reading-notes");
@@ -34,8 +34,12 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await expect(page.getByText("The profile waits to be checked")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "kowalski.example" }).click();
   await page.getByRole("link", { name: "Finish the profile" }).click();
+  // What was read is a list to check, and the fields wait under "Correct".
+  await expect(page.getByRole("main").locator("dl").getByText("Serwis Kowalski", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(brand(page)).toBeHidden();
+  await unfold(page, "Correct");
   await brand(page).fill("");
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await expect(page.getByText("Enter the brand.")).toBeVisible();
   await expect(brand(page)).toBeFocused();
   await page.keyboard.type("Serwis Kowalski Kraków");
@@ -60,7 +64,7 @@ test("[F0.1] [W1.3] [C2] the register shows contradictions side by side, takes t
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await connected(page);
   await add(page, "kowalski.example");
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await expect(toast(page, "The profile is saved")).toBeVisible();
   await page.goto("/sites");
   await page.getByRole("main").getByRole("link", { name: "kowalski.example" }).click();
@@ -114,11 +118,11 @@ test("a website that is hard to read reaches the same screen, with a note instea
   await add(page, "studio.example");
   await expect(notes(page)).toContainText("For “Studio” Google does not show this website among the first ten.");
   await expect(notes(page)).toContainText("The website names other cities too: Łodzi.");
-  // Two cities of one name: a person says which.
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  // Two cities of one name: a person says which. The field that is wrong is opened.
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await expect(page.getByText("There are several cities of this name.")).toBeVisible();
   await choose(page.getByLabel("Which of them?"), "Dabrowka, Podlaskie Voivodeship");
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await expect(toast(page, /^The profile is saved/)).toBeVisible();
 });
 
@@ -157,6 +161,8 @@ test("the screens of a new site pass axe and never scroll sideways, in both lang
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
+          // What waits closed is checked open.
+          if (path === unfinished) await unfoldAll(page);
           const at = `${path} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);

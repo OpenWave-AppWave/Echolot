@@ -1,17 +1,20 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { add, anew, approved, connected, forget, skipData } from "./invented";
+import { choose, createMember, expect, hydrated, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { add, anew, approved, connected, editQuestions, forget, skipData } from "./invented";
 
 /** A confirmed profile with its tools, and the questions collected from it. */
 async function collected(page: Page) {
   await connected(page);
   await add(page, "kowalski.example");
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await skipData(page);
   await page.getByRole("button", { name: "Collect questions" }).click();
   await expect(page.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });
 }
 const questions = (page: Page) => page.getByTestId("draft").getByRole("textbox");
+/** The rows of the draft, closed or open. */
+const listed = (page: Page) => page.getByTestId("draft").getByRole("listitem");
+const bankName = /^Question bank/;
 const filter = (page: Page, name: "On the list" | "Set aside" | "Not sorted yet") => page.getByRole("radiogroup", { name: "Which questions to show" }).getByRole("radio", { name: new RegExp(`^${name}`) });
 /** Questions found on search engines that nothing has sorted yet. */
 const unsorted = (siteId: string, ...texts: string[]) => sql(texts.map((text, i) => `insert into topic (site_id, question, key, subject, source, source_text) values ('${siteId}', '${text}', 'u${i}', 'other', 'people_also_ask', '${text}');`).join(" "));
@@ -23,11 +26,13 @@ test.afterAll(forget);
 test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, approved, and changed only as a new version", async ({ page }) => {
   test.setTimeout(180_000);
   await collected(page);
-  const count = await questions(page).count();
+  const count = await listed(page).count();
   expect(count).toBeGreaterThanOrEqual(15);
   expect(count).toBeLessThanOrEqual(20);
+  await editQuestions(page);
+  await expect(questions(page)).toHaveCount(count);
   for (const field of await questions(page).all()) await expect(field).toHaveAccessibleDescription(/\S/);
-  await expect(page.getByText(/Searches a month.*Poland.*12 months, Google Ads/).first()).toBeVisible();
+  await expect(page.getByText(/Searches a month.*Poland.*12 months, Google Ads/).filter({ visible: true }).first()).toBeVisible();
   await expect(approve(page)).toBeEnabled();
 
   // A broken rule is named with the number of the question, and keeps the set from being approved.
@@ -56,17 +61,20 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await page.keyboard.type("Jak często czyścić ekspres w biurze?");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(toast(page, "Changes saved")).toBeVisible();
-  // Saved once more without leaving the page.
+  // Saved once more without leaving the page: a question that was saved reads as a row again.
+  await page.getByRole("button", { name: `Edit question P${count}` }).click();
   await page.getByLabel(`Question P${count}`, { exact: true }).fill("Jak często trzeba czyścić ekspres w biurze?");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toBeHidden();
   await page.reload();
+  await expect(listed(page).last()).toContainText("Jak często trzeba czyścić ekspres w biurze?");
+  await editQuestions(page);
   await expect(page.getByLabel(`Question P${count}`, { exact: true })).toHaveValue("Jak często trzeba czyścić ekspres w biurze?");
   await expect(page.getByTestId("draft").getByText("Added by the team")).toBeVisible();
 
   // Leaving with unsaved words asks first.
   // Before React takes the page over, a field loses its selection and the words land next to the old ones.
-  await expect.poll(() => first.evaluate((field) => Object.keys(field).some((key) => key.startsWith("__reactProps")))).toBe(true);
+  await hydrated(first);
   await first.fill(`${was} `);
   await menu(page).getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
@@ -77,6 +85,7 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await approve(page).click();
   await expect(toast(page, "Questions approved")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
+  await unfold(page, `Questions we ask: ${count}`);
   await expect(page.getByTestId("approved").getByRole("listitem")).toHaveCount(count);
   await expect(page.getByText("The questions are approved, audit zero is left.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start audit zero" })).toBeEnabled();
@@ -84,7 +93,7 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
 
   await page.getByRole("button", { name: "Change the questions" }).click();
   await expect(page.getByRole("heading", { name: "Version 2: to approve" })).toBeVisible();
-  await expect(questions(page)).toHaveCount(count);
+  await expect(listed(page)).toHaveCount(count);
   await page.getByRole("button", { name: "Discard version 2" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard version 2" }).click();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
@@ -122,6 +131,7 @@ test("[E.3] one button approves the questions and starts audit zero, by keyboard
 test("[T.1] questions pasted from customers enter the bank with their source and subject, and a line with personal data stays out", async ({ page }) => {
   test.setTimeout(120_000);
   await collected(page);
+  await unfold(page, bankName);
   await page.getByLabel("Questions from customers").fill("Czy naprawiacie ekspresy na miejscu?\nProszę dzwonić: 600 700 800, ile to potrwa?\nCzy naprawiacie ekspresy na miejscu?");
   await page.getByRole("button", { name: "Add to the bank" }).click();
   await expect(page.getByText(/^Added: 1\./)).toBeVisible();
@@ -131,9 +141,9 @@ test("[T.1] questions pasted from customers enter the bank with their source and
   await expect(pasted).toContainText("Question from a customer");
   await choose(pasted.getByLabel(/^Subject of the question/), "problems");
   await expect.poll(() => sql("select subject from topic where source = 'customer'")).toBe("problems");
-  const count = await questions(page).count();
+  const count = await listed(page).count();
   await pasted.getByRole("button", { name: /^Add to the set/ }).click();
-  await expect(questions(page)).toHaveCount(count + 1);
+  await expect(listed(page)).toHaveCount(count + 1);
   await expect(page.locator("textarea:focus")).toHaveValue("Czy naprawiacie ekspresy na miejscu?");
   await expect(pasted).toContainText("In the set");
 });
@@ -144,6 +154,7 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   const siteId = approved("kowalski.example");
   await page.goto(`/sites/${siteId}/questions`);
   const [bank, out] = [page.getByTestId("bank"), page.getByTestId("bank-out")];
+  await unfold(page, bankName);
   await expect(bank.getByRole("listitem")).toHaveCount(3);
   // Nothing is out of the list, so there is nothing to choose from.
   await expect(filter(page, "Set aside")).toHaveCount(0);
@@ -163,6 +174,7 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   const [WEATHER, WHERE] = ["Jaka będzie pogoda w weekend?", "Gdzie w Krakowie oddać młynek?"];
   unsorted(siteId, WEATHER, WHERE);
   await page.reload();
+  await unfold(page, bankName);
   await filter(page, "Not sorted yet").click();
   await expect(page.getByText("Until then no new task comes from them.")).toBeVisible();
   await expect(out.getByRole("listitem")).toHaveCount(2);
@@ -180,6 +192,7 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   // The next collecting sorts what waits, and does not take back what a person said.
   await page.getByRole("button", { name: "Collect questions again" }).click();
   await expect(page.getByRole("heading", { name: "Version 2: to approve" })).toBeVisible({ timeout: 60_000 });
+  await unfold(page, bankName);
   await filter(page, "Set aside").click();
   await expect(out.getByRole("listitem").filter({ hasText: WEATHER })).toContainText("Not about this offer");
   await expect(out).not.toContainText(PAY);
@@ -195,7 +208,7 @@ test("the questions pass axe and never scroll sideways, in both languages and th
   sql(`update site set brand = 'Studio', services = '{logo}', country = 'PL', language = 'pl', confirmed_at = now() where id = '${empty}'`);
   await first.goto("/settings/tools");
   await add(first, "kowalski.example");
-  await first.getByRole("button", { name: "Save the profile" }).click();
+  await first.getByRole("button", { name: "All of it is right" }).click();
   await skipData(first);
   const path = await first.waitForURL(/\/questions$/).then(() => new URL(first.url()).pathname);
   const id = path.split("/")[2];
@@ -217,6 +230,10 @@ test("the questions pass axe and never scroll sideways, in both languages and th
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(state === "empty" ? `/sites/${empty}/questions` : path);
+          // Rows and parts that wait closed are checked open, once the page stands.
+          await page.waitForLoadState("networkidle");
+          if (state === "draft") await editQuestions(page);
+          await unfoldAll(page);
           const out = state === "aside" ? 1 : state === "unsorted" ? 2 : 0;
           if (out) {
             await page.getByRole("radiogroup", { name: /^(Which questions to show|Które pytania pokazać)/ }).getByRole("radio").nth(out).click();

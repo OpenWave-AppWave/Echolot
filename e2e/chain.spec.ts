@@ -15,7 +15,7 @@ test.afterAll(forget);
 async function added(page: Page) {
   await connected(page);
   await add(page, HOST);
-  await page.getByRole("button", { name: "Save the profile" }).click();
+  await page.getByRole("button", { name: "All of it is right" }).click();
   await skipData(page);
   await page.getByRole("button", { name: "Collect questions" }).click();
   await expect(page.getByRole("heading", { name: "Version 1: to approve" })).toBeVisible({ timeout: 60_000 });

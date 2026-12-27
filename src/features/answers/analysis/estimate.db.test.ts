@@ -1,10 +1,11 @@
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
+import { eq } from "drizzle-orm";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, appSetting, fact, modelCall, question, questionSet, run, runStep, site } from "@/platform/db/schema";
+import { answer, answerReading, appSetting, fact, modelCall, providerCall, question, questionSet, run, runStep, site } from "@/platform/db/schema";
 import { CHEAP, FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
 import { asked, newSite } from "@/test/sites";
 import { ReadingEstimate } from "../ui/estimate";
@@ -134,4 +135,23 @@ it("[U.5] a cycle reads no answers, so only the sorting of questions is estimate
   const text = await words({ siteId: of.siteId, kind: "cycle" });
   expect(text).toContain("about $0.015, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.");
   expect(text).not.toMatch(/0 answers|other work of the model|The run stops/);
+});
+
+it("says what the last finished audit zero of any site cost at DataForSEO, and no data before there is one", async () => {
+  const of = await siteWith(MIXED);
+  const shown = () => words({ siteId: of.siteId, kind: "point_zero", isDraft: true });
+  expect(await shown()).toContain("Cost of the last audit zero at DataForSEO: no data.");
+  const other = await siteWith();
+  await db.update(run).set({ kind: "point_zero" }).where(eq(run.id, other.runId));
+  const call = { siteId: other.siteId, runStepId: other.runStepId, endpoint: "example", mode: "live" as const, shared: false, state: "done" as const, readAt: new Date(), settledAt: new Date() };
+  await db.insert(providerCall).values({ ...call, unit: "a", cost: "1.25" });
+  expect(await shown()).toContain("The last audit zero in this app cost $1.25 at DataForSEO.");
+  await db.insert(providerCall).values({ ...call, unit: "b", cost: null });
+  expect(await shown()).toContain("cost at least $1.25 at DataForSEO");
+  // A newer one that ended with a step missing is the last one.
+  const partial = await siteWith();
+  await db.update(run).set({ kind: "point_zero", status: "partial" }).where(eq(run.id, partial.runId));
+  await db.insert(providerCall).values({ ...call, siteId: partial.siteId, runStepId: partial.runStepId, unit: "c", cost: "3.10" });
+  expect(await shown()).toContain("The last audit zero in this app cost $3.10 at DataForSEO.");
+  expect(await words({ siteId: of.siteId, kind: "cycle" })).not.toContain("audit zero");
 });

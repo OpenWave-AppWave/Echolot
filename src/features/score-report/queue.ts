@@ -31,6 +31,30 @@ function wantOf({ reasons }: Queued): [number, number] {
   return [demand ?? -1, vacant?.of ? vacant.hits / vacant.of : -1];
 }
 
+/**
+ * Why the task that leads the list stands above the next one: the first of the keys that order them in which they differ.
+ * Null: there is no next one, or that key is not in favour of the first and no sentence would be true.
+ */
+export function whyFirst(one: QueueTask, next: QueueTask | undefined, stages: StagePoints[]) {
+  if (!next) return null;
+  const bottleneck = bottleneckOf(stages);
+  const narrow = bottleneck.state === "known" ? bottleneck.stage : null;
+  const [demand] = wantOf(one);
+  const keys = [
+    [Number(next.strength === "cheap") - Number(one.strength === "cheap"), null],
+    [Number(one.state === "accepted") - Number(next.state === "accepted"), { key: "accepted" }],
+    [Number(isQuickWin(one, stages)) - Number(isQuickWin(next, stages)), { key: "quickWin" }],
+    [Number(narrow !== null && one.stage === narrow) - Number(narrow !== null && next.stage === narrow), { key: "bottleneck", stage: narrow! }],
+    [one.impact - next.impact, { key: "impact" }],
+    [EFFORTS.indexOf(next.effort) - EFFORTS.indexOf(one.effort), { key: "effort" }],
+    [one.reasons.length - next.reasons.length, { key: "confirmations", count: one.reasons.length }],
+    [Number(next.isGuess) - Number(one.isGuess), null],
+    [demand - wantOf(next)[0], { key: "demand", count: demand }],
+  ] as const;
+  const [difference, why] = keys.find(([difference]) => difference !== 0) ?? [0, null];
+  return difference > 0 ? why : null;
+}
+
 /** The whole queue in its order. */
 export function queueOf<T extends Queued>(tasks: T[], { stages, citedOn }: Around): T[] {
   const bottleneck = bottleneckOf(stages);

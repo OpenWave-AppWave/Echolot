@@ -45,6 +45,8 @@ async function confirmed() {
 /** A site whose questions are approved, with its point zero. */
 async function measured(status: "waiting" | "failed" | "done") {
   const { by, id } = await confirmed();
+  // A worker that reports: with a silent one the next step says that the audit waits for a person.
+  await db.update(site).set({ workerSeenAt: new Date() }).where(eq(site.id, id));
   const [set] = await db.insert(questionSet).values({ siteId: id, version: 1 }).returning();
   await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket: "buying" });
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));

@@ -13,7 +13,7 @@ import { sitePage } from "./site-parts";
  * site goes on above. `evidence`: of the stage that is open.
  */
 export async function SiteOverview({ id, task, estimate, start, conclusion, figures, result, panel, evidence }: { id: string; task: TaskStep; estimate: EstimateOf; start: ReactNode; conclusion: ReactNode; figures: ReactNode; result: ReactNode; panel: ReactNode; evidence: ReactNode }) {
-  const { site, rows, words: { t } } = await sitePage(id);
+  const { site, rows, words } = await sitePage(id);
   // Every visit starts a look: the strip says so, and the page stays as it was.
   const runs = rows.filter((row) => (row.kind === "step" || row.kind === "run") && !ROUTINE.includes(row.runKind));
   const underWay = runs.some((row) => "ended" in row && !row.ended);
@@ -22,7 +22,7 @@ export async function SiteOverview({ id, task, estimate, start, conclusion, figu
   return (
     <div className="grid min-w-0 gap-10">
       {site.confirmedAt && conclusion}
-      {!task && <NextStep site={site} t={t} start={start} />}
+      {!task && <NextStep site={site} rows={rows} words={words} start={start} />}
       {(underWay || broke) && (
         <>
           <SiteFlow id={id} estimate={estimate} />

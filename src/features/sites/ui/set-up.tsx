@@ -47,7 +47,7 @@ export async function ProfileStep({ id, nextStep }: { id: string; nextStep: Reac
       <p className="max-w-2xl text-sm" data-testid="step">{t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number: STEP_NUMBERS.site, of: STEPS })}</p>
       {reads && <RunProgress steps={profile.steps} starting={t("addSite.starting")} expect={t("addSite.expect")} />}
       {!profile.run && <div><RecogniseAgain siteId={id} first /></div>}
-      {!reads && <ReadingPanel profile={profile} words={words} />}
+      {!reads && <ReadingPanel profile={profile} words={words} folded />}
       <ProfilePanel profile={profile} words={words} ready={!reads} />
     </div>
   );

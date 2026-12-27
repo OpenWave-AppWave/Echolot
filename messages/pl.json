@@ -1599,13 +1599,13 @@
   },
   "addSite": {
     "title": "Dodaj stronę",
-    "step": "Krok {number} z {of}: podaj adres swojej strony.",
-    "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić.",
-    "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza.",
-    "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci.",
+    "step": "Krok {number} z {of}: podaj adres swojej strony. Potem: przeczytamy ją i sprawdzisz dane firmy.",
+    "stepReading": "Krok {number} z {of}: czytamy stronę. Nic nie musisz teraz robić. Potem: sprawdzisz, co przeczytaliśmy.",
+    "stepConfirm": "Krok {number} z {of}: sprawdź profil firmy i popraw, co się nie zgadza. Potem: dane z Google.",
+    "stepQuestions": "Krok {number} z {of}: ułóż pytania, które zadają Twoi klienci. Potem: audyt zero.",
     "saved": "Profil jest zapisany. Możesz go zmienić w <link>ustawieniach strony</link>.",
     "address": "Adres strony",
-    "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en.",
+    "addressHelp": "Na przykład example.com. Każda wersja językowa to osobna strona, na przykład example.com/en. Czytanie korzysta z płatnych narzędzi i zaczyna się dopiero po naciśnięciu przycisku.",
     "button": "Przeczytaj stronę",
     "starting": "Zaczynamy czytać stronę",
     "expect": "Zwykle do 2 minut. Możesz zamknąć tę kartę i wrócić później.",
@@ -1618,14 +1618,19 @@
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
     "openTask": "Zacznij od zadania {number}",
-    "stepAudit": "Pytania są zatwierdzone, zostaje audyt zero.",
+    "stepAudit": "Pytania są zatwierdzone, zostaje audyt zero. Potem: wynik i pierwsze zadania.",
     "audit": "Dalej: audyt zero",
     "seeReport": "Zobacz raport",
-    "stepAuditRuns": "Trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania.",
+    "stepAuditRuns": "Trwa audyt zero. Gdy się skończy, w przeglądzie zobaczysz wynik i pierwsze zadania. Nic nie musisz robić. Możesz zamknąć kartę.",
     "stepAuditFailed": "Audyt zero się nie udał. Zacznij go jeszcze raz.",
     "stepAuditNoScore": "Audyt zero skończył się bez wyniku. To, co zebrał, jest w raporcie.",
-    "stepData": "Krok {number} z {of}: połącz dane strony z Google albo pomiń.",
-    "data": "Dalej: połącz dane"
+    "stepData": "Krok {number} z {of}: połącz dane strony z Google albo pomiń. Potem: pytania klientów.",
+    "data": "Dalej: połącz dane",
+    "stepQuestionsMeasured": "Krok {number} z {of}: popraw pytania i zatwierdź nową wersję. Potem: zadamy je przy następnym pomiarze.",
+    "stepAuditStopped": "Audyt zero stanął i czeka na Ciebie. {reason}.",
+    "stepAuditPart": "Część audytu zero czeka na człowieka. {reason}.",
+    "connectMeanwhile": "Masz chwilę? Połącz Search Console",
+    "otherSources": "Inne źródła, można później"
   },
   "reading": {
     "title": "Co przeczytaliśmy",
@@ -1712,7 +1717,9 @@
     "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego.",
     "stops": "Tu łańcuch się zatrzymuje",
     "noVerdict": "Bez oceny",
-    "score": "{points} z {of}"
+    "score": "{points} z {of}",
+    "allRight": "Wszystko się zgadza",
+    "fix": "Popraw"
   },
   "register": {
     "list": {
@@ -1853,7 +1860,7 @@
     "toSettings": "Otwórz ustawienia",
     "draft": "Wersja {version, number}: do zatwierdzenia",
     "approved": "Wersja {version, number}: zatwierdzona {when}",
-    "draftHelp": "Popraw pytania tak, jak zadaje je klient. Każde pokazuje, skąd się wzięło.",
+    "draftHelp": "Popraw pytania tak, jak zadaje je klient. „Popraw” otwiera pytanie i pokazuje, skąd się wzięło.",
     "approvedHelp": "Te pytania zadajemy przy każdym pomiarze. Nie da się ich zmienić, żeby wyniki można było porównać.",
     "versions": "Zmiana pytań tworzy wersję {next, number}. Wyników wersji {version, number} i {next, number} nie porównamy ze sobą.",
     "patterns": "Pytania ułożyła aplikacja według wzorów, bo model językowy nie odpowiedział albo nie jest podłączony. Popraw ich brzmienie albo zbierz pytania jeszcze raz.",
@@ -1990,7 +1997,12 @@
       "replace": "Powstanie nowa propozycja i zastąpi pytania, które widzisz wyżej.",
       "keep": "Nowe pytania trafią do banku. Zestaw, nad którym pracujesz, się nie zmieni.",
       "version": "Powstanie propozycja wersji {next, number}. Zatwierdzona wersja się nie zmieni."
-    }
+    },
+    "edit": "Popraw",
+    "editOf": "Popraw pytanie {code}",
+    "approvedList": "Pytania, które zadajemy: {count, number}",
+    "searchedFolded": "Czego szukają klienci, frazy: {count, number}",
+    "searchedTop": "Tabela pokazuje {count, number} najczęściej szukanych."
   },
   "answers": {
     "link": "Odpowiedzi: {done} z {total}",
@@ -3431,9 +3443,20 @@
     "reasons": "Skąd te oceny",
     "incomplete": "Ten pomiar jest niepełny",
     "heldCount": "Wstrzymane: {count, number}",
-    "whyTask": "Dlaczego to ważne",
+    "whyTask": "Dlaczego to jest pierwsze",
     "watched": "Zobacz, co sprawdzamy",
-    "noScore": "Nie ma jeszcze wyniku, zmierzone {when}."
+    "noScore": "Nie ma jeszcze wyniku, zmierzone {when}.",
+    "whyFirst": {
+      "accepted": "To zadanie jest już przyjęte.",
+      "bottleneck": "Dotyczy etapu, który teraz zatrzymuje stronę: {name}.",
+      "quickWin": "Mały nakład pracy, a wpływ średni albo duży.",
+      "impact": "Ma większy wpływ niż następne zadanie.",
+      "effort": "Wymaga mniej pracy niż następne zadanie.",
+      "confirmations": "Wskazuje na to więcej niż jedno znalezisko: {count, number}.",
+      "demand": "Ludzie szukają tego tematu: {count, plural, one {# wyszukiwanie} few {# wyszukiwania} many {# wyszukiwań} other {# wyszukiwania}} w miesiącu."
+    },
+    "nextPlanned": "Następny zaplanowany odczyt: {what}, {when}.",
+    "nothingPlanned": "Żadnego odczytu nie zaplanowano."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
@@ -4176,7 +4199,8 @@
     "unknown": "Brak danych o tym, jak często ludzie jej szukają.",
     "cpc": "Reklamodawcy płacą {cpc} za kliknięcie.",
     "noCpc": "O cenie kliknięcia brak danych.",
-    "season": "Szukana tylko w części miesięcy: „{phrase}” w {months, number} z {of, number}, najwyżej {most, number} wyszukiwań w miesiącu. Mediana wynosi 0."
+    "season": "Szukana tylko w części miesięcy: „{phrase}” w {months, number} z {of, number}, najwyżej {most, number} wyszukiwań w miesiącu. Mediana wynosi 0.",
+    "folded": "Którą usługę wysunąć na przód, usługi: {count, number}"
   },
   "map": {
     "aside": "Odłożone",
@@ -4248,7 +4272,9 @@
     "above": "To więcej niż limit {limit}. Przebieg zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",
     "within": "Przebieg zatrzyma się przy limicie {limit}.",
     "unknown": "brak danych. Nie wybrano modelu albo jego cena nie jest znana, a bez ceny nic nie wysyłamy.",
-    "nothing": "brak danych. Nie ma jeszcze czego czytać."
+    "nothing": "brak danych. Nie ma jeszcze czego czytać.",
+    "lastAudit": "Ostatni audyt zero w tej aplikacji kosztował w DataForSEO {cost}.",
+    "lastAuditUnknown": "Koszt ostatniego audytu zero w DataForSEO: brak danych."
   },
   "costs": {
     "atMost": "Model językowy kosztuje w jednym przebiegu najwyżej {limit}",
@@ -5229,6 +5255,7 @@
     "panel": {
       "title": "Link dla właściciela strony",
       "about": "Dla osoby, która ma dostęp do Google albo Bing, ale nie ma tu konta. Link otwiera jedną stronę: można na niej połączyć dane tej strony i nic więcej nie widać. Działa raz, przez 7 dni. Bing można połączyć tylko przez link zrobiony przez administratora.",
+      "point": "Nie masz dostępu do konta Google? Wyślij link właścicielowi strony",
       "make": "Utwórz link",
       "once": "Skopiuj go teraz: pokazujemy go tylko raz. Wyślij go samodzielnie, aplikacja niczego nie wysyła.",
       "open": "Link działa do {when}. Utworzony przez: {name}.",

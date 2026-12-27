@@ -2,7 +2,8 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
-import { answerReading, fact, MEASUREMENTS, page, question, questionSet, run, type RunKind, topic } from "@/platform/db/schema";
+import { answerReading, fact, MEASUREMENTS, page, providerCall, question, questionSet, run, type RunKind, topic } from "@/platform/db/schema";
+import { runCostOf } from "@/platform/providers/costs";
 import { current } from "@/platform/providers/openrouter";
 import { AT_ONCE } from "@/platform/runs/joined-units";
 import { estimateReading, type ReadingEstimate, type ReadingPlan } from "@/platform/runs/reading-estimate";
@@ -24,6 +25,12 @@ const NAMED = { brand: 1, buying: 0.3, informational: 0.3 };
 /** Requests about unknown domains when a measurement brings a hundred of them, and pages of competitors. */
 const DOMAINS = Math.ceil(100 / AT_ONCE.domains);
 const FIRMS = 3;
+
+/** What DataForSEO charged for the newest audit zero of any site here that ended with a result, also in part: no price list, the last real sum. Null: there is none. */
+export async function lastAuditCost() {
+  const [last] = await db.select({ id: run.id }).from(run).where(and(eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))).orderBy(desc(run.createdAt)).limit(1);
+  return last ? runCostOf(providerCall, last.id) : null;
+}
 
 /** What the language model will cost in a run of this kind. Null: there is nothing to read or nobody to look for. */
 export async function estimateOf({ siteId, kind, zero, again, isDraft }: Of): Promise<ReadingEstimate | null> {

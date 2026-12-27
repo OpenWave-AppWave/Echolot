@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, steps, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, steps, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
@@ -330,6 +330,8 @@ for (const locale of ["en-GB", "pl-PL"])
             await page.setViewportSize({ width, height: 900 });
             await page.goto(path);
             await page.waitForLoadState("networkidle");
+            // What waits closed is checked open.
+            if (path.endsWith("/connect")) await unfoldAll(page);
             const at = `${state}: ${path} at ${width} px`;
             expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
             const cut = await page.locator("[data-slot=table-container], [data-testid=google-card] td").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).length);
@@ -358,7 +360,8 @@ for (const locale of ["en-GB", "pl-PL"])
 const ownerLink = (page: Page) => page.getByTestId("owner-link");
 /** A member makes the link on the page of a site; it is shown once. */
 async function linkFrom(page: Page, id: string, words = { make: "Make a link", field: "Link for the owner of the website" }) {
-  await page.goto(`/sites/${id}/connect`);
+  // The address asks for the other sources to stand open, also after the page is loaded again.
+  await page.goto(`/sites/${id}/connect?others=open`);
   await ownerLink(page).getByRole("button", { name: words.make }).click();
   await expect(ownerLink(page).getByRole("textbox", { name: words.field })).toBeFocused();
   return ownerLink(page).getByRole("textbox", { name: words.field }).inputValue();
@@ -460,6 +463,7 @@ test("@screen:connect [P.4] a member confirms a setting no API shows, with the d
   // They stand under the sources, also while connecting data is the next step.
   await page.goto(`/sites/${id}/connect`);
   await expect(card(page)).toContainText("Step 3 of 4");
+  await unfold(page, "Other sources, can wait");
   await expect(page.getByTestId("panel-settings")).toBeVisible();
   const setting = page.getByTestId("panel-gsc_ai");
   await expect(setting).toContainText("Not confirmed");
@@ -468,6 +472,7 @@ test("@screen:connect [P.4] a member confirms a setting no API shows, with the d
   await expect(setting).toContainText(member.name);
   await expect(setting).toContainText(`${new Date().getFullYear()}`);
   await page.reload();
+  await unfold(page, "Other sources, can wait");
   await setting.getByRole("button", { name: "Take back: Generative AI in Search Console" }).click();
   await expect(setting).toContainText("Not confirmed");
 });
@@ -486,6 +491,7 @@ for (const locale of ["en-GB", "pl-PL"])
           await page.setViewportSize({ width, height: 900 });
           if (path) await page.goto(path);
           await page.waitForLoadState("networkidle");
+          if (path?.endsWith("/connect")) await unfoldAll(page);
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await wcagViolations(page), at).toEqual([]);

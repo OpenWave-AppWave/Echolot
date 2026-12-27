@@ -19,17 +19,20 @@ From an empty instance to a colleague who is signed in.
    the tool wait for it. [Connect the tools](connect-tools.md) goes through each of them step by step, Google too.
 5. On the page "Sites" choose "Add a site" and type its address. Echolot reads the site map and up to eight pages, twice each
    (without JavaScript, as most bots of assistants do, and with it), and proposes the brand, the market and the competitors
-   with the reason for each. No competitor is ticked for you. You correct what is wrong and save. You may close the page while it reads. A site that cannot be
-   read, or a tool that is not connected, does not stop you: fill in the profile yourself.
+   with the reason for each. No competitor is ticked for you. What it read is a short list: press "All of it is right", or
+   open "Correct" to change a field first. You may close the page while it reads. A site that cannot be
+   read, or a tool that is not connected, does not stop you: the fields stand open, and you fill in the profile yourself.
    Until audit zero starts, the menu shows the four steps of setting up (Website, Firm, Data, Questions) and what is done;
    the other pages join it when they have something to show, the tasks after audit zero.
-6. Press "Next: questions" and "Collect questions". Echolot reads what people search for and ask Google about your services
-   and proposes 15 to 20 questions in three groups. Each shows where it comes from. Correct them, add your own, or paste
-   questions from customers' e-mails and calls. Questions that a customer of yours would not ask are set aside; the page
+6. The next step connects the data from Google, which you may skip; the other sources wait closed under "Other sources,
+   can wait". Then press "Collect questions". Echolot reads what people search for and ask Google about your services
+   and proposes 15 to 20 questions in three groups. "Edit" opens a question and shows where it comes from. Correct them, add
+   your own, or open "Question bank" and paste questions from customers' e-mails and calls. Questions that a customer of yours would not ask are set aside; the page
    shows them with the reason, and you can bring one back. The list above the button says what still breaks a rule. "Approve and
    start audit zero" freezes the set as version 1 and starts the measurement; "Only approve" leaves the start for later. A
-   later change makes version 2. Before the start the dialog says what the language model will cost, about, and the
-   [limit](#what-the-language-model-costs) at which it stops.
+   later change makes version 2. Before the start, under the button and in the dialog, the app says what the language model
+   will cost, about, the [limit](#what-the-language-model-costs) at which it stops, and what the last audit zero cost at
+   DataForSEO.
    Audit zero is measured once for a site, may take a few hours and uses your DataForSEO and OpenRouter accounts. When it
    ends, the overview opens with a sentence on how often assistants recommend your firm and what needs most work. Under
    it stand the figures, the recommendations question by question and the five stages, with the next step and its button

@@ -14,6 +14,7 @@ import { settle } from "@/lib/settle";
 import { type Demand, type QuestionSource, type SET_ASIDE_SCOPES, type Subject, SUBJECTS } from "@/platform/db/question-kinds";
 import { pasteAction, subjectAction } from "../actions/questions";
 import { Keep } from "./buttons";
+import { Fold } from "./fold";
 import { SourceLine } from "./source-line";
 
 export type BankTopic = { id: string; question: string; subject: Subject; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
@@ -35,8 +36,9 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
     if (shown > AT_ONCE) document.getElementById(`bank-${shown - AT_ONCE}`)?.focus();
   }, [shown]);
   return (
-    <>
-      <Panel variant="plain" title={t("bank", { count: topics.length })} description={t(`listHelp.${list}`)}>
+    <Fold title={t("bank", { count: topics.length })}>
+      <div className="min-w-0">
+        <p className="pb-2 text-xs text-muted-foreground">{t(`listHelp.${list}`)}</p>
         {out.length > 0 && (
           <div className="pb-2">
             <SegmentedControl
@@ -86,9 +88,9 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
             </Button>
           </div>
         )}
-      </Panel>
+      </div>
       <Paste siteId={siteId} />
-    </>
+    </Fold>
   );
 }
 

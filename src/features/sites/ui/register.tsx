@@ -53,7 +53,8 @@ function factOf(facts: Fact[], subject: string | null, { factId, value, address 
 
 /** What the app knows about the firm: what waits for a person, every fact with its source, and what to ask the owner. */
 export async function Register({ id, task, search }: { id: string; task: TaskStep; search: Record<string, string | string[] | undefined> }) {
-  const { site, words: { t, format } } = await sitePage(id);
+  const { site, rows, words } = await sitePage(id);
+  const { t, format } = words;
   const { facts, findings, questions, read, all } = await withoutQueryValues(registerOf(id));
   const shown = SHOWN.parse(search);
   const list = shown.list ?? (findings.length ? "decide" : "all");
@@ -155,7 +156,7 @@ export async function Register({ id, task, search }: { id: string; task: TaskSte
   const share = (label: string, value: number) => <Figure label={label} value={t("analysis.fraction", { hits: value, of: facts.length })} note={<Gauge value={value} of={facts.length} />} />;
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      <NextStep site={site} t={t} task={task} quiet />
+      <NextStep site={site} rows={rows} words={words} task={task} quiet />
       <div className="grid gap-2">
         <h2 className="max-w-4xl text-2xl font-medium text-balance" data-testid="conclusion">{conclusion}</h2>
         {isRead && read < all && <p className="text-sm text-text-secondary">{t("register.list.partly", { read, all })}</p>}

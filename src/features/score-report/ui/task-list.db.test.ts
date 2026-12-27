@@ -22,7 +22,8 @@ afterAll(async () => {
 
 /** A scored point zero of a website that keeps the bots out, so the tasks of stages 4 and 5 are held back. */
 async function shut() {
-  const { id: siteId } = await newSite("example.com");
+  // A fixed zone: a date of the reasons is checked, and the zone of other tests moves with the hour.
+  const { id: siteId } = await newSite("example.com", { timeZone: "Europe/Warsaw" });
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done" }).returning();
   const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: stage === 3 ? 0 : 2, verdict: "partial", decided: [], missing: [], unread: [] }));
   await db.insert(runScore).values({ siteId, runId, version: 1, rulesVersion: 3, score: 40, stages, gate: [], inputs: {} });

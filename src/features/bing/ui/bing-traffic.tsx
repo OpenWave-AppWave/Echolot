@@ -53,7 +53,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
   const [w, { source, state, readAt }, data, visits, pages, feeds, copies] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId)), withoutQueryValues(bingCopies(siteId, new Date()))]);
   const { t, format, day } = w;
   const back = `/sites/${siteId}/traffic`;
-  const connect = <Link href={`/sites/${siteId}/connect`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
+  const connect = <Link href={`/sites/${siteId}/connect?others=open`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
   const hasPages = pages.some(({ readAt }) => readAt);
   const shown = (metric: BingFigure, label: string, value: string | null, note: string) => (
     <Figure label={label} value={<span className={value === null ? "text-base text-text-secondary" : undefined}>{value ?? t("noData")}</span>} note={<>{note} <FigureLink metric={metric} href={`${back}?figure=${metric}`} /></>} />
