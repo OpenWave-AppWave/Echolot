@@ -19,8 +19,10 @@ const DAY = 86_400_000;
 /** How long before the run a sign still speaks of the same website, and how long after. */
 export const BEFORE_MS = 28 * DAY;
 export const AFTER_MS = 2 * DAY;
+/** A bot that got a page so shortly before the run is let in, whatever its borrowed name got. */
+const REAL_BEFORE_MS = 7 * DAY;
 const isAround = ({ from, until }: Seen, at: Date) => at.getTime() >= from.getTime() - BEFORE_MS && at.getTime() <= (until ?? from).getTime() + AFTER_MS;
-/** What the app saw on the website itself is overruled only by what came after. */
+/** What the app saw on the website itself is overruled only by what came after; a refusal of a borrowed name also by a real visit just before. */
 const isLater = ({ until }: Seen, at: Date | null | undefined) => !!until && !!at && at > until && at.getTime() <= until.getTime() + AFTER_MS;
 
 const GOOGLE: Store[] = ["positions", "search_console", "inspection", "ai_answers"];
@@ -38,7 +40,7 @@ export function nearest(seen: Seen | null | undefined, phrase: string): Sighting
 export const inBingSince = (seen: Seen, address: string, since: Date) =>
   seen.all.filter((one) => (one.store === "bing" || one.store === "copilot" || (one.store === "bots" && one.bot?.toLowerCase() === "bingbot")) && one.at >= since && pageKey(one.url ?? "", seen.host) === pageKey(address, seen.host));
 
-type Found = { by: Sighting[]; /** The pages the finding still stands on; none left: all of it is contradicted. */ left?: string[] };
+type Found = { by: Sighting[]; /** The pages, or the bots, the finding still stands on; none left: all of it is contradicted. */ left?: string[] };
 type Rule = (check: Check<string>, seen: Seen) => Found;
 const any = (by: Sighting[]): Found => ({ by });
 /** Each page of the finding for itself: the others are as broken as before. */
@@ -61,7 +63,12 @@ const RULES: Record<string, Rule> = {
   sitemap_missing: (_, seen) => any(seen.all.filter((one) => one.store === "sitemap_read" && isLater(seen, one.at))),
   noindex: indexed,
   wp_noindex_everywhere: (_, seen) => any(seen.all.filter((one) => one.store === "inspection" && isLater(seen, one.crawled))),
-  bot_refused: ({ details }, seen) => any(seen.all.filter((one) => one.store === "bots" && (details.bots as string[] | undefined)?.includes(one.bot!) && isLater(seen, one.at))),
+  // Each bot for itself: a firewall that lets one in may stop another.
+  bot_refused: ({ details }, seen) => {
+    const bots = (details.bots as string[] | undefined) ?? [];
+    const hit = (bot: string) => seen.all.find((one) => one.store === "bots" && one.kind === "page" && one.bot === bot && isAround(seen, one.at) && one.at.getTime() >= seen.from.getTime() - REAL_BEFORE_MS);
+    return { by: bots.flatMap((bot) => hit(bot) ?? []), left: bots.filter((bot) => !hit(bot)) };
+  },
   robots_unreadable: (_, seen) => any(seen.all.filter((one) => one.store === "bots" && one.kind === "robots" && isLater(seen, one.at))),
   about_contact: ({ details }, seen) => {
     const missing = (details.pagesMissing as string[] | undefined) ?? [];
@@ -72,6 +79,9 @@ const RULES: Record<string, Rule> = {
 
 /** Their signs are of the days of the run, so its reading was wrong. Those of the other rules came later, when the website may have been mended. */
 const OF_THOSE_DAYS = ["google_missing", "listing_missing", "about_contact"];
+
+/** Findings that name what they stand on in their details instead of pages. */
+const NAMED_IN: Record<string, string> = { about_contact: "pagesMissing", bot_refused: "bots" };
 
 /** How a sighting is kept in a check's details: the store, the moment and what it shows. */
 export const lineOf = ({ store, at, url, phrase, bot }: Sighting) => `${store}|${at.toISOString()}|${[phrase, url ?? bot].filter(Boolean).join(" — ")}`;
@@ -84,7 +94,7 @@ export function unlessSeen<One extends Check<string>>(check: One, seen: Seen | n
   const { by, left } = rule(check, seen);
   if (!by.length) return check;
   const contradicted = [...new Set(by.map(lineOf))].slice(0, SHOWN_SIGNS);
-  // For pages it stands on each by itself; `about_contact` names what is missing instead of pages.
-  if (left?.length) return { ...check, ...(check.code === "about_contact" ? { details: { ...check.details, pagesMissing: left, contradicted } } : { routes: left, details: { ...check.details, contradicted } }) };
+  const named = NAMED_IN[check.code];
+  if (left?.length) return { ...check, ...(named ? { details: { ...check.details, [named]: left, contradicted } } : { routes: left, details: { ...check.details, contradicted } }) };
   return { ...check, state: "unknown", details: { ...check.details, contradicted, ...(OF_THOSE_DAYS.includes(check.code) && { misread: 1 }) } };
 }

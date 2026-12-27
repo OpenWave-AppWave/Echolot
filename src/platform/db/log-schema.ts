@@ -45,6 +45,8 @@ export const botHit = pgTable(
     listAt: instant("list_at"),
     /** When the name of the address was asked for last. */
     checkedAt: instant("checked_at"),
+    /** The visit that a member asked for to prove the connection. Nobody was sent by it, so it is no live visit. */
+    isTest: boolean("is_test").default(false).notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.siteId, table.hash] }),
@@ -78,6 +80,12 @@ export const logSource = pgTable(
     /** What the sender on a server says of the log it reads: when it was written last, and how much of it was not sent yet. Null: it did not say, or the log is gone. */
     writtenAt: instant("written_at"),
     backlogBytes: bigint("backlog_bytes", { mode: "number" }),
+    /** When a member began to wait for a visit of ChatGPT. */
+    testStartedAt: instant("test_started_at"),
+    /** The last time lines were dropped because their day was full. */
+    limitedAt: instant("limited_at"),
+    /** The newest lines came from the future: the clock of the sender is ahead. Null once they no longer do. */
+    clockAheadAt: instant("clock_ahead_at"),
   },
   (table) => [check("log_source_kind_check", sql`${table.kind} in (${oneOf(LIVE_SOURCES)})`)],
 );

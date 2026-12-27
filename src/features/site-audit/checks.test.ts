@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOTS, checksOf, gateOf, isInner, isNoise, listedIn, type Got, type Material, type Route, verdictOf } from "./checks";
+import { BOTS, checksOf, gateOf, isInner, isNoise, listedIn, type Got, type Material, type Route, verdictOf, type Visits } from "./checks";
 import { type AuditCode, AUDIT_CODES } from "./codes";
 import { pageFacts } from "./page-facts";
 import type { Rendered } from "./rendering";
@@ -13,7 +13,7 @@ const route = (address: string, { head, body, page, ...more }: Partial<Route> & 
   return { address, url, kind: address === "/" ? "home" : "offer", got: got(url), facts: pageFacts(page ?? html(address, head, body), url), plain: rendered(address), js: rendered(address), renderedRawId: "render", asGptBot: null, asBingbot: null, ...more };
 };
 const clean = (more: Partial<Material> = {}): Material => ({
-  host: "firm.example", platform: null, logsConnected: false, routes: [route("/"), route("/oferta")],
+  host: "firm.example", platform: null, visits: null, routes: [route("/"), route("/oferta")],
   bots: BOTS.map(({ token }) => ({ bot: token, got: got(`${HOME}/`) })), secondPlace: { seen: "no_block_seen", rawId: "second" },
   robots: { ...got(`${HOME}/robots.txt`), text: `User-agent: *\nAllow: /\nSitemap: ${HOME}/sitemap.xml` },
   sitemap: { got: got(`${HOME}/sitemap.xml`), total: 2, listed: ["/", "/oferta"], noise: [], noisy: 0, inner: [], hreflang: false, partly: false },
@@ -50,7 +50,7 @@ describe("[W2.7] the verdict of the stage", () => {
     expect(verdict(clean({ routes: [route("/", { got: got(`${HOME}/`, { status: 403 }), facts: null })] })).verdict).toBe("needs_access");
   });
   it("nothing read is unknown, never in order", () => {
-    const nothing: Material = { host: "firm.example", platform: "wordpress", logsConnected: false, routes: [], bots: [], secondPlace: null, robots: null, sitemap: null, missing: null, http: null, otherHost: null, files: [], markdown: [], copies: null };
+    const nothing: Material = { host: "firm.example", platform: "wordpress", visits: null, routes: [], bots: [], secondPlace: null, robots: null, sitemap: null, missing: null, http: null, otherHost: null, files: [], markdown: [], copies: null };
     for (const platform of ["wordpress", "nextjs"] as const) expect(new Set(checksOf({ ...nothing, platform }).filter(({ code }) => code !== "real_bot_access").map(({ state }) => state))).toEqual(new Set(["unknown"]));
     const inTwo = clean({ platform: "nextjs", routes: [route("/"), route("/en", { page: html("/en").replace('"pl"', '"en"') })] });
     expect(new Set([...checksOf(nothing), ...checksOf(inTwo)].map(({ code }) => code))).toEqual(new Set(AUDIT_CODES));
@@ -75,6 +75,42 @@ it("[W2.3] [W2.6] [F8.2] a refusal is a block, a 200 proves nothing, and panels 
   expect(stateOf(clean(), "cloudflare_training")).toBe("good");
   expect(stateOf(clean({ routes: [route("/", { got: got(`${HOME}/`, { headers: { "cf-ray": "1" } }) })] }), "cloudflare_training")).toBe("access");
   expect(stateOf(clean({ bots: [{ bot: "GPTBot", got: got(`${HOME}/`, { status: null, problem: "website_too_slow" }) }] }), "bot_refused")).toBe("unknown");
+});
+
+describe("[W2.6] [F8.2] what real bots got decides over a borrowed name", () => {
+  const visits = (bot: string, more: Partial<Visits> = {}): Visits => ({ bot, requests: 5, refused: 0, opened: 5, isKeptOut: false, last: new Date(), ...more });
+  const shut = (bot: string) => visits(bot, { refused: 4, opened: 1, isKeptOut: true });
+  const closedHome = { routes: [route("/", { got: got(`${HOME}/`, { status: 403 }), facts: null })] };
+  it("a refused search or live bot is a finding with its counts", () => {
+    const one = clean({ visits: [shut("OAI-SearchBot"), shut("ChatGPT-User"), visits("bingbot")], visitsRawId: "logs" });
+    expect(check(one, "real_bot_access")).toMatchObject({ state: "wrong", strength: "strong", rawId: "logs", details: { bots: ["OAI-SearchBot", "ChatGPT-User"], refused: 8, requests: 10 } });
+    expect(verdict(one)).toEqual({ verdict: "partial", first: "real_bot_access" });
+  });
+  it("all search bots refused leave a gap, also together with what robots.txt or the probe says", () => {
+    const search = BOTS.filter(({ role }) => role === "search").map(({ token }) => token);
+    expect(verdict(clean({ visits: search.map(shut) }))).toEqual({ verdict: "gap", first: "real_bot_access" });
+    const bots = clean().bots.map((one) => (one.bot === search[0] ? { ...one, got: got(`${HOME}/`, { status: 403 }) } : one));
+    expect(verdict(clean({ bots, visits: search.slice(1).map(shut) }))).toEqual({ verdict: "gap", first: "bot_refused" });
+  });
+  it("a bot that trains models never counts, and one that nobody saw get a page proves nothing", () => {
+    expect(stateOf(clean({ visits: [shut("GPTBot"), visits("ClaudeBot")] }), "real_bot_access")).toBe("note");
+    expect(stateOf(clean({ visits: [] }), "real_bot_access")).toBe("note");
+    expect(stateOf(clean({ visits: [visits("Googlebot", { requests: 1, refused: 1, opened: 0 })] }), "real_bot_access")).toBe("note");
+    expect(verdict(clean({ visits: [shut("GPTBot")] })).verdict).toBe("works");
+  });
+  it("without logs it needs access; with a page fetched our own refusal asks for none", () => {
+    expect(stateOf(clean({ visits: [visits("bingbot")] }), "real_bot_access")).toBe("good");
+    expect(verdict(clean(closedHome))).toEqual({ verdict: "needs_access", first: "real_bot_access" });
+    expect(verdict(clean({ ...closedHome, visits: [] })).verdict).toBe("needs_access");
+    expect(verdict(clean({ ...closedHome, visits: [visits("bingbot")] }))).toEqual({ verdict: null, first: null });
+    expect(verdict(clean({ ...closedHome, visits: [shut("bingbot")] }))).toEqual({ verdict: "partial", first: "real_bot_access" });
+  });
+  it("a finding that a real visit took one bot from stands on the answer to another", () => {
+    const at = new Date("2026-12-10T10:00:00Z");
+    const bots = ["GPTBot", "ClaudeBot"].map((bot) => ({ bot: bot as "GPTBot", got: got(`${HOME}/`, { status: 403, rawId: bot }) }));
+    const one = clean({ bots, seen: { host: "firm.example", from: at, until: at, all: [{ store: "bots", kind: "page", bot: "GPTBot", at, url: `${HOME}/` }] } });
+    expect(check(one, "bot_refused")).toMatchObject({ state: "wrong", rawId: "ClaudeBot", details: { bots: ["ClaudeBot"] } });
+  });
 });
 
 it("[Q.1] a page that may not be quoted, and files a page needs that are closed", () => {
@@ -323,6 +359,11 @@ describe("[F5.G] the gate after work on a website", () => {
   });
   it("[W2.6] a website that keeps bots out does not pass, whatever a browser gets", () => {
     for (const closed of [robots("User-agent: *\nDisallow: /"), { routes: [route("/", { head: '<meta name="robots" content="noindex">' }), route("/oferta")] }, { bots: BOTS.map(({ token }) => ({ bot: token, got: got(`${HOME}/`, { status: 403 }) })) }]) expect(gate(clean(closed))).toMatchObject({ enters: false, passed: false });
+  });
+  it("[W2.6] nor does one whose logs show real bots refused; a website without logs is not held back", () => {
+    const refused = { bot: "ChatGPT-User", requests: 2, refused: 2, opened: 0, isKeptOut: true, last: new Date() };
+    expect(gate(clean({ visits: [refused] }))).toMatchObject({ enters: false, passed: false });
+    expect(gate(clean({ visits: null }))).toMatchObject({ enters: true });
   });
   it("what was not read is not known", () => {
     expect(gate(clean({ robots: null }))).toMatchObject({ enters: null, passed: null });

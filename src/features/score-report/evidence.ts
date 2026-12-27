@@ -11,7 +11,7 @@ export type Evidence = Found & { measuredAt: string };
 const FEWEST = 3;
 /** Lists that name each thing once, all of it about this task. A list cut short, or one shared by many pages, is no number of the task. */
 const LISTS: Record<string, string> = {
-  robots_blocks_bot: "bots", bot_refused: "bots", sitemap_route_missing: "routes", listing_fields: "missing",
+  robots_blocks_bot: "bots", bot_refused: "bots", real_bot_access: "bots", sitemap_route_missing: "routes", listing_fields: "missing",
   name_collision: "hosts", profiles_unlisted: "unlisted", contact_differs: "fields", contact_spelling: "fields", about_contact: "pagesMissing", behind_cited: "features", test_copy: "files",
 };
 const COUNTS = ["resources_blocked", "orphan_pages", "wp_sitemap_noise"];

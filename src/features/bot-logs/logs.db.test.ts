@@ -3,15 +3,17 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { addDays } from "@/lib/days";
 import { db } from "@/platform/db/client";
-import { botAddressList, botHit, logDay, siteSource } from "@/platform/db/schema";
+import { botAddressList, botHit, type LiveSource, logDay, logSource, siteSource } from "@/platform/db/schema";
 import { LIST_NAMES } from "@/platform/providers/bot-addresses";
 import { startFakeBotAddresses } from "@/test/bot-addresses/server";
 import { newSite } from "@/test/sites";
 import { caddy, CHATGPT, GOOGLE, GPT, nginx, PERSON, type Visit } from "./fixtures";
+import { takeBatch } from "./ingest";
 import { parseLine, writeLine } from "./parse";
 import { dropOldHits, storeLines } from "./store";
+import { startTest, testOf } from "./test-visit";
 import { askNames, judgeAgain } from "./verify";
-import { botVisits, pageVisits, runsOf } from "./view";
+import { botVisits, liveSource, logsOf, pageVisits, runsOf } from "./view";
 import { lookAfterLogs, readLists } from "./worker";
 
 const DAY = 86_400_000;
@@ -243,4 +245,124 @@ it("[W2.6] a name is not called false when the server names another visitor than
   expect((await hits(id)).map(({ verdict }) => verdict)).toEqual(["unverified"]);
   await judgeAgain();
   expect((await hits(id)).map(({ verdict }) => verdict)).toEqual(["unverified"]);
+});
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const after = (from: Date, ms: number) => new Date(from.getTime() + ms);
+/** A site whose server or app sends its logs. `call`: one batch, with a log written just now. */
+async function live(kind: LiveSource = "server", timeZone = "UTC") {
+  const { id } = await newSite(`logi-${randomBytes(4).toString("hex")}.example`, { timeZone, confirmedAt: new Date() });
+  const tokenHash = randomBytes(32).toString("hex");
+  await db.insert(logSource).values({ siteId: id, kind, tokenHash });
+  const call = (now: Date, visits: Visit[] = [], writtenAt: Date | null = now) => takeBatch({ siteId: id, kind, tokenHash }, Buffer.from(visits.map(own).join("\n")), now, kind === "server" ? { writtenAt, backlogBytes: 0 } : undefined);
+  return { id, call };
+}
+
+it("[F9.3] the source of the logs is connected while its sender calls, says when it fell silent, and is not connected without one", async () => {
+  const { id, call } = await live();
+  const state = async (now: Date) => {
+    await lookAfterLogs(now);
+    return (await db.select().from(siteSource).where(eq(siteSource.siteId, id)))[0];
+  };
+  const called = noon(yesterday);
+  // It never called.
+  expect(await state(called)).toMatchObject({ state: "not_connected", lastSuccessAt: null, lastErrorCode: null });
+  await call(called);
+  expect(await state(after(called, 3 * HOUR))).toMatchObject({ state: "connected", lastSuccessAt: called, lastErrorCode: null });
+  const late = after(called, 3 * HOUR + MINUTE);
+  expect(await state(late)).toMatchObject({ state: "needs_attention", lastSuccessAt: called, lastErrorCode: "logs_silent" });
+  expect((await liveSource(id, late))!.silentSince).toEqual(called);
+  // A file with newer visits is no call of the sender.
+  await storeLines(id, { lines: [own({ at: after(called, HOUR), agent: GPT })] }, "upload", late);
+  expect(await state(late)).toMatchObject({ lastSuccessAt: called });
+  await call(late);
+  expect(await state(late)).toMatchObject({ state: "connected", lastSuccessAt: late, lastErrorCode: null });
+  expect((await liveSource(id, late))!.silentSince).toBeNull();
+  await db.delete(logSource).where(eq(logSource.siteId, id));
+  expect(await state(late)).toMatchObject({ state: "not_connected", lastSuccessAt: late, lastErrorCode: null });
+});
+
+it("[F9.3] a day on which the sender was alive counts without a bot, and one with a gap or a log nobody writes stays no data", async () => {
+  // Midnight in Warsaw in winter.
+  const start = new Date("2026-12-09T23:00:00Z");
+  const day = async ({ id, call }: Awaited<ReturnType<typeof live>>, hours: number, writtenAt?: Date) => {
+    for (let hour = 0; hour < hours; hour++) await call(after(start, hour * HOUR), [], writtenAt);
+    return logsOf(id);
+  };
+  const whole = await live("server", "Europe/Warsaw");
+  expect(await day(whole, 20)).toBeNull();
+  expect(await day(whole, 21)).toMatchObject({ from: "2026-12-10", to: "2026-12-10", count: 1, last: null });
+  const data = (await botVisits(whole.id))!;
+  expect([data.week.days, data.week.sum("bot_search_visits"), data.quiet]).toEqual([1, 0, [{ from: "2026-12-10", to: "2026-12-10" }]]);
+  expect(await day(await live("server", "Europe/Warsaw"), 24, after(start, 2 * HOUR))).not.toBeNull();
+  expect(await day(await live("server", "Europe/Warsaw"), 24, after(start, -25 * HOUR))).toBeNull();
+  expect(await day(await live("app", "Europe/Warsaw"), 21)).not.toBeNull();
+});
+
+it("[W2.6] says that the clock of a server is ahead until it no longer is, and that a day was full", async () => {
+  const { id, call } = await live();
+  const now = noon(yesterday);
+  const flags = async () => (({ clockAheadAt, limitedAt }) => [clockAheadAt, limitedAt])((await liveSource(id, now))!);
+  await call(now, [{ at: after(now, 5 * MINUTE) }]);
+  expect(await flags()).toEqual([null, null]);
+  await call(now, [{ at: after(now, 6 * MINUTE) }]);
+  expect(await flags()).toEqual([now, null]);
+  // A sign of life says nothing of the clock.
+  await call(after(now, MINUTE));
+  expect(await flags()).toEqual([now, null]);
+  await call(after(now, 10 * MINUTE), [{ at: after(now, 9 * MINUTE) }]);
+  expect(await flags()).toEqual([null, null]);
+  // So far ahead that the line is not even taken.
+  await call(now, [{ at: after(now, 2 * DAY) }]);
+  expect(await flags()).toEqual([now, null]);
+  await db.execute(sql`insert into bot_hit (site_id, hash, at, bot, kind, method, path, user_agent, source, verdict) select ${id}::uuid, 'full-' || n, ${now.toISOString()}::timestamptz, 'GPTBot', 'page', 'GET', '/', 'GPTBot/1.4', 'server', 'spoofed' from generate_series(1, 20000) n`);
+  await call(now, [{ at: now, ip: FALSE_IP }]);
+  expect(await flags()).toEqual([null, now]);
+});
+
+it("[X.6] the first confirmed visit of ChatGPT proves the connection and is no live visit; the ones after it are", async () => {
+  const { id, call } = await live();
+  const began = noon(yesterday);
+  const visit = (minutes: number, more: Partial<Visit> = {}) => ({ at: after(began, minutes * MINUTE), agent: CHATGPT, ...more });
+  expect(await testOf(id, began)).toEqual({ state: "none" });
+  await call(began, [visit(-30)]);
+  expect(await startTest(id, began)).toBe(true);
+  // Before the test, sent late; of another bot; of a stranger.
+  await call(after(began, MINUTE), [visit(-20), visit(1, { agent: GPT }), visit(1, { ip: FALSE_IP })]);
+  expect(await testOf(id, after(began, MINUTE))).toEqual({ state: "pending", since: began });
+  // A redirect comes with its page: the page is the visit.
+  await call(after(began, 3 * MINUTE), [visit(2, { path: "/stara", status: 301 }), visit(2, { path: "/cennik" })]);
+  await call(after(began, 5 * MINUTE), [visit(4, { path: "/kontakt" })]);
+  expect(await testOf(id, after(began, DAY))).toEqual({ state: "arrived", at: visit(2).at, path: "/cennik" });
+  expect((await hits(id)).filter(({ isTest }) => isTest)).toMatchObject([{ path: "/cennik" }]);
+  // Two before the test and one after its visit.
+  expect((await botVisits(id))!.week.sum("bot_live_visits")).toBe(3);
+  // A new test waits for a new visit.
+  const again = after(began, HOUR);
+  await startTest(id, again);
+  expect(await testOf(id, again)).toEqual({ state: "pending", since: again });
+});
+
+it("[X.6] after 15 minutes the test says what did not arrive", async () => {
+  const began = noon(yesterday);
+  const end = after(began, 15 * MINUTE);
+  const waiting = async () => {
+    const one = await live();
+    await one.call(after(began, -MINUTE));
+    await startTest(one.id, began);
+    return one;
+  };
+  const silent = await waiting();
+  expect(await testOf(silent.id, after(end, -1))).toMatchObject({ state: "pending" });
+  expect(await testOf(silent.id, end)).toEqual({ state: "missing", reason: "silent" });
+  const nothing = await waiting();
+  await nothing.call(after(began, MINUTE));
+  // Too late to be the visit that was asked for.
+  await nothing.call(after(end, MINUTE), [{ at: end, agent: CHATGPT }]);
+  expect(await testOf(nothing.id, after(end, MINUTE))).toEqual({ state: "missing", reason: "nothing" });
+  const unverified = await waiting();
+  await unverified.call(after(began, MINUTE), [{ at: began, agent: CHATGPT, ip: "172.68.1.1" }]);
+  expect(await testOf(unverified.id, end)).toEqual({ state: "missing", reason: "unverified" });
+  expect(await startTest((await site()).id)).toBe(false);
 });

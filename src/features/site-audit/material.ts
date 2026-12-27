@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, between, count, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql } from "drizzle-orm";
+import { isOwn, type Own, ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
-import { page, SITE_KINDS, siteProbe, siteSource, site } from "@/platform/db/schema";
-import { type Bot, BOTS, type Got, type Material } from "./checks";
+import { botHit, finding, logDay, page, run, SITE_KINDS, siteProbe, site } from "@/platform/db/schema";
+import { type Bot, BOTS, type Got, type Material, type Visits } from "./checks";
 import type { ProbeFacts } from "./probe";
 import type { Rendered } from "./rendering";
 import { seenBy } from "./sightings";
@@ -16,13 +17,42 @@ const gotOf = ({ address, finalAddress, statusCode, problem, facts, rawResponseI
 const pageOf = (row: Row | undefined) => (row?.facts as Partial<ProbeFacts> | undefined)?.page ?? null;
 const FROM_PROVIDER = ["plain", "js", "plain_text", "js_text", "second_place"];
 
+const LOG_DAYS = 28;
+/** How nginx marks a visitor who left before the answer. */
+const HUNG_UP = 499;
+/** The page requests of confirmed bots that this website answered in the 28 days before the run ended. Null: no log was given. */
+async function answeredOf(siteId: string, runId: string, own: Own) {
+  const [[day], [of]] = await Promise.all([
+    db.select({ day: logDay.day }).from(logDay).where(eq(logDay.siteId, siteId)).limit(1),
+    db.select({ until: run.finishedAt }).from(run).where(eq(run.id, runId)),
+  ]);
+  if (!day) return null;
+  const until = of?.until ?? new Date();
+  const within = and(eq(botHit.siteId, siteId), eq(botHit.verdict, "verified"), eq(botHit.kind, "page"), isNotNull(botHit.status), ne(botHit.status, HUNG_UP), gte(botHit.at, new Date(until.getTime() - LOG_DAYS * 86_400_000)), lte(botHit.at, until));
+  const hosts = await db.selectDistinct({ host: botHit.host }).from(botHit).where(within);
+  // A line without a host was given to this website by a member.
+  return and(within, or(isNull(botHit.host), inArray(botHit.host, hosts.flatMap(({ host }) => (host && own.some(({ basePath }) => isOwn(`https://${host}${basePath}/`, own)) ? [host] : [])))))!;
+}
+const visitsIn = (answered: NonNullable<Awaited<ReturnType<typeof answeredOf>>>): Promise<Visits[]> => {
+  const refused = sql`${botHit.status} in (401, 403, 429)`;
+  return db
+    .select({
+      bot: botHit.bot, requests: count(), refused: sql<number>`count(*) filter (where ${refused})::int`,
+      opened: sql<number>`count(*) filter (where ${or(between(botHit.status, 200, 299), eq(botHit.status, 304))})::int`,
+      // One refusal alone may be a limit of requests.
+      isKeptOut: sql<boolean>`count(*) > 1 and false <> all((array_agg(${refused} order by ${botHit.at} desc, ${botHit.hash}))[1:2])`,
+      last: sql<Date>`${max(botHit.at)}`.mapWith(botHit.at),
+    })
+    .from(botHit).where(answered).groupBy(botHit.bot).orderBy(botHit.bot);
+};
+
 /** What one run stored about the website, in the form the checks read. Null when it asked nothing. */
 export async function materialOf(siteId: string, runId: string) {
-  const [[about], rows, pages, [logs]] = await Promise.all([
-    db.select({ host: site.host, platform: site.platform, displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)),
+  const [[about], rows, pages, [shut]] = await Promise.all([
+    db.select({ host: site.host, platform: site.platform, displayUrl: site.displayUrl, basePath: site.basePath, typedAddress: site.typedAddress }).from(site).where(eq(site.id, siteId)),
     db.select().from(siteProbe).where(and(eq(siteProbe.runId, runId), inArray(siteProbe.kind, SITE_KINDS))).orderBy(asc(siteProbe.at)),
     db.select().from(page).where(eq(page.siteId, siteId)).orderBy(asc(page.createdAt), asc(page.address)),
-    db.select({ state: siteSource.state }).from(siteSource).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs"))),
+    db.select({ rawId: finding.rawResponseId, tool: finding.tool, measuredAt: finding.measuredAt }).from(finding).where(and(eq(finding.runId, runId), eq(finding.code, "real_bot_access"), isNotNull(finding.rawResponseId))),
   ]);
   if (!about || !rows.length) return null;
   const find = (kind: Row["kind"], address: string, agent = "browser") => rows.find((row) => row.kind === kind && row.address === address && row.agent === agent);
@@ -45,11 +75,13 @@ export async function materialOf(siteId: string, runId: string) {
   const [home, robots, map, second, search] = [read[0]?.address ?? "/", find("file", "/robots.txt"), find("sitemap", "sitemap"), find("second_place", read[0]?.address ?? "/", "GPTBot"), find("search", "copies")];
   const list = (map?.facts as { about?: Omit<NonNullable<Material["sitemap"]>, "got"> } | undefined)?.about ?? { total: 0, listed: [], noise: [], noisy: 0, inner: [], hreflang: false, partly: false };
   const routes = read.map(({ address, kind }) => ({ address, url: new URL(address, about.displayUrl).href, kind, got: got("page", address), facts: pageOf(find("page", address)), plain: rendered("plain", address), js: rendered("js", address), renderedRawId: find("plain", address)?.rawResponseId ?? null, asGptBot: as("GPTBot", address), asBingbot: as("bingbot", address) }));
+  const answered = await answeredOf(siteId, runId, ownOf(about));
   const material: Material = {
     seen: await seenBy(siteId, runId),
     host: about.host,
     platform: about.platform,
-    logsConnected: logs?.state === "connected",
+    visits: answered && (await visitsIn(answered)),
+    visitsRawId: shut?.rawId,
     routes,
     bots: BOTS.flatMap(({ token }) => {
       const row = find("page", home, token);
@@ -66,5 +98,6 @@ export async function materialOf(siteId: string, runId: string) {
     copies: search ? { hosts: (search.facts as { hosts: string[] }).hosts, rawId: search.rawResponseId } : null,
   };
   const proofs = new Map<string, Proof>(rows.flatMap((row) => (row.rawResponseId ? [[row.rawResponseId, { tool: row.kind === "search" ? "google_results" : FROM_PROVIDER.includes(row.kind) ? "page_visit" : "read_website", measuredAt: row.at, parameters: { url: (row.facts as Partial<ProbeFacts>).asked ?? (row.address.startsWith("/") ? new URL(row.address, about.displayUrl).href : about.displayUrl), final: row.finalAddress, status: row.statusCode, hops: (row.facts as Partial<ProbeFacts>).hops ?? [], how: row.kind, agent: row.agent } }] as const] : [])));
-  return { material, proofs, pageIds: new Map(pages.map(({ id, address }) => [address, id])), rows };
+  if (shut) proofs.set(shut.rawId!, { tool: shut.tool!, measuredAt: shut.measuredAt!, parameters: {} });
+  return { material, proofs, answered, pageIds: new Map(pages.map(({ id, address }) => [address, id])), rows };
 }

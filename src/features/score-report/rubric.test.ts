@@ -120,6 +120,12 @@ describe("[W8a] stage 3", () => {
     expect(access("works", { title: "wrong", soft_404: "unknown" }).points).toBe(2);
     expect(access("works", { title: "wrong", no_https: "unknown" }).points).toBeNull();
   });
+  it("[W2.6] real bots that are refused take points as the flaw that the word rests on", () => {
+    const refused = { real_bot_access: { state: "wrong", strength: "strong" } } satisfies States;
+    expect(access("partial", refused, "real_bot_access")).toMatchObject({ points: 1, missing: ["real_bot_access"] });
+    expect(access("gap", refused, "real_bot_access")).toMatchObject({ points: 0, decided: [{ code: "real_bot_access" }] });
+    expect(access("works", { real_bot_access: "good" }).points).toBe(3);
+  });
   it("has no points when our own visit was refused", () => expect(access("needs_access", { page_status: "unknown" }, "real_bot_access")).toMatchObject({ points: null, verdict: "needs_access", unread: ["real_bot_access"] }));
   it("shows at most three things that are missing", () => expect(access("works", Object.fromEntries(["title", "description", "canonical", "sitemap_missing", "soft_404"].map((code) => [code, "wrong"])) as States).missing).toHaveLength(3));
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { createContext, type ReactNode, use, useEffect, useRef, useState, useTransition } from "react";
 import { CopyField } from "@/components/copy-field";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Textarea } from "@/components/textarea";
@@ -16,19 +16,25 @@ const PLACES = ["server", "next", "node"] as const;
 type Place = (typeof PLACES)[number];
 const kindOf = (place: Place): LiveSource => (place === "server" ? "server" : "app");
 
-/** Makes and withdraws the token with which the server or the app of the website sends visits of bots, and gives what sends them. `kind`: what the token is for that works now. */
-export function TokenButtons({ siteId, kind, snippets, tokenName, scriptUrl }: { siteId: string; kind: LiveSource | null; snippets: Record<Place, string>; tokenName: string; scriptUrl: string }) {
+/** Only in the page, and only until it is left: the server keeps a hash. */
+type Made = { token: string; place: Place };
+const Kept = createContext<[Made | undefined, (made: Made | undefined) => void] | null>(null);
+/** Holds the new token while the card draws its way in another place, which starts the buttons anew. */
+export const KeepToken = ({ children }: { children: ReactNode }) => <Kept value={useState<Made>()}>{children}</Kept>;
+
+/** Makes and withdraws the token with which the server or the app of the website sends visits of bots, and gives what sends them. `kind`: what the token is for that works now. `places`: what may be chosen here, first the one to start on. */
+export function TokenButtons({ siteId, kind, places = PLACES, snippets, tokenName, scriptUrl }: { siteId: string; kind: LiveSource | null; places?: readonly Place[]; snippets: Record<Place, string>; tokenName: string; scriptUrl: string }) {
   const [t, all, toast] = [useTranslations("botLogs.live"), useTranslations(), useToast()];
-  /** Only here, and only until the page is left: the server keeps a hash. */
-  const [token, setToken] = useState<string>();
-  const [place, setPlace] = useState<Place>(kind === "server" ? "server" : "next");
+  const own = useState<Made>();
+  const [held, setHeld] = use(Kept) ?? own;
+  const [place, setPlace] = useState<Place>(() => [held?.place, ...places].find((one) => one && places.includes(one) && kindOf(one) === kind) ?? places[0]);
   const [pending, startTransition] = useTransition();
   const [pressed, setPressed] = useState<"make" | "revoke">();
   const made = useRef<HTMLDivElement>(null);
   const isOn = kind !== null;
   /** The token that works now is for this place. */
   const isHere = kind === kindOf(place);
-  const shown = isHere ? token : undefined;
+  const shown = isHere ? held?.token : undefined;
   // The token is what the person made it for, and its button has just been replaced by one that asks first.
   useEffect(() => {
     if (shown) made.current?.querySelector("input")?.focus();
@@ -39,7 +45,7 @@ export function TokenButtons({ siteId, kind, snippets, tokenName, scriptUrl }: {
     setPressed("make");
     startTransition(async () => {
       const result = await settle(makeTokenAction)(siteId, kindOf(place));
-      if (result.ok) setToken(result.token);
+      if (result.ok) setHeld({ token: result.token, place });
       else toast({ title: all(`errors.${result.error}`), variant: "error" });
     });
   };
@@ -47,7 +53,7 @@ export function TokenButtons({ siteId, kind, snippets, tokenName, scriptUrl }: {
     setPressed("revoke");
     startTransition(async () => {
       const result = await settle(revokeTokenAction)(siteId);
-      if (result.ok) setToken(undefined);
+      if (result.ok) setHeld(undefined);
       toast(result.ok ? { title: t("revoked") } : { title: all(`errors.${result.error}`), variant: "error" });
     });
   };
@@ -58,7 +64,7 @@ export function TokenButtons({ siteId, kind, snippets, tokenName, scriptUrl }: {
   );
   return (
     <>
-      <SegmentedControl label={t("where")} items={PLACES.map((value) => ({ value, label: t(value) }))} value={place} onValueChange={(value) => setPlace(value as Place)} />
+      {places.length > 1 && <SegmentedControl label={t("where")} items={places.map((value) => ({ value, label: t(value) }))} value={place} onValueChange={(value) => setPlace(value as Place)} />}
       {place === "server" && (
         <p className="text-text-secondary">
           {t("serverAbout")}{" "}

@@ -66,7 +66,7 @@ describe("[U.2] results counted again after the upgrade", () => {
     expect(await historyOf(price)).toEqual([["accepted", by], ["withdrawn", null]]);
     expect(await historyOf(aside)).toEqual([["withdrawn", null]]);
     expect([await taskNow(done), await taskNow(dismissed)]).toEqual(closed);
-    expect((await db.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)))[0]).toMatchObject({ version: 2, rulesVersion: 3 });
+    expect((await db.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)))[0]).toMatchObject({ version: 2, rulesVersion: 4 });
     expect((await db.select({ code: finding.code }).from(finding)).map(({ code }) => code)).not.toContain("google_missing");
     expect(await paid()).toEqual(calls);
     expect(await stored()).toEqual(raws);

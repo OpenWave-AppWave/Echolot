@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 import { db } from "@/platform/db/client";
 import { botAddressList, botHit, logAlive, logSource, session, site as siteTable, siteSource, user } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
+import { startTestAction } from "./actions/test";
 import { makeTokenAction, revokeTokenAction } from "./actions/token";
 import { GPT, nginx, PERSON } from "./fixtures";
 import { makeToken, sourceOf, takeBatch } from "./ingest";
@@ -26,6 +27,7 @@ vi.mock("@/platform/auth/session", () => ({
     if (web.member?.user.role !== "admin") throw new Error("not an admin");
     return web.member;
   },
+  requireMember: async () => web.member,
   signedIn: ({ user: { id }, session: { id: sessionId } }: NonNullable<typeof web.member>) => ({ id, sessionId }),
 }));
 
@@ -179,6 +181,19 @@ it("[W2.6] only an admin makes and withdraws a token, and only its hash is store
   await signIn();
   for (let i = 0; i < 20; i++) await revokeTokenAction(randomUUID());
   for (const act of [makeAppToken, revokeTokenAction]) expect(await act(id)).toEqual({ ok: false, error: "rate_limited" });
+});
+
+it("[X.6] any member starts the test visit of a site that has a sender, and a new token knows nothing of it", async () => {
+  const { id } = await withToken();
+  for (const wrong of ["x", randomUUID(), (await site()).id]) expect(await startTestAction(wrong)).toEqual({ ok: false, error: "site_gone" });
+  await signIn("member");
+  expect(await startTestAction(id)).toEqual({ ok: true });
+  expect(await liveSource(id)).toMatchObject({ testStartedAt: expect.any(Date) });
+  for (let i = 0; i < 19; i++) await startTestAction(randomUUID());
+  expect(await startTestAction(id)).toEqual({ ok: false, error: "rate_limited" });
+  await signIn();
+  await makeTokenAction(id, "app");
+  expect(await liveSource(id)).toMatchObject({ testStartedAt: null });
 });
 
 it("[W2.6] holds a batch to its size, packed and unpacked, to its number of lines, and a line to its length", async () => {

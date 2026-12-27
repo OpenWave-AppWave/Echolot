@@ -1,7 +1,8 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { botAddressList, site, siteSource } from "@/platform/db/schema";
+import { botAddressList, logSource, site, siteSource } from "@/platform/db/schema";
 import { BotAddressError, LIST_NAMES, readList } from "@/platform/providers/bot-addresses";
+import { silentSince } from "./silence";
 import { askNames, judgeAgain } from "./verify";
 
 const HOUR = 3_600_000;
@@ -28,10 +29,23 @@ export async function readLists(now = new Date()): Promise<boolean> {
   return came;
 }
 
-/** Every five minutes: the lists, what they change, and the names of doubtful addresses. A site without logs gets the row that says so. */
-export async function lookAfterLogs() {
+/** Whether the logs keep coming. Files say what was, so a site that only gave files is not connected. */
+async function setStates(now: Date) {
+  const rows = await db.select({ siteId: siteSource.siteId, state: siteSource.state, code: siteSource.lastErrorCode, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt }).from(siteSource).leftJoin(logSource, eq(logSource.siteId, siteSource.siteId)).where(eq(siteSource.kind, "logs"));
+  for (const { siteId, kind, heartbeatAt, ...was } of rows) {
+    const isSilent = kind !== null && silentSince({ kind, heartbeatAt }, now) !== null;
+    const state = !heartbeatAt ? "not_connected" : isSilent ? "needs_attention" : "connected";
+    const code = isSilent ? "logs_silent" : null;
+    if (!heartbeatAt && was.state === state && was.code === code) continue;
+    await db.update(siteSource).set({ state, lastErrorCode: code, ...(heartbeatAt && { lastSuccessAt: isSilent ? heartbeatAt : sql`greatest(${siteSource.lastSuccessAt}, ${heartbeatAt.toISOString()}::timestamptz)` }) }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs")));
+  }
+}
+
+/** Every five minutes: the state of each sender, the lists, what they change, and the names of doubtful addresses. A site without logs gets the row that says so. */
+export async function lookAfterLogs(now = new Date()) {
   const without = await db.select({ siteId: site.id }).from(site).leftJoin(siteSource, and(eq(siteSource.siteId, site.id), eq(siteSource.kind, "logs"))).where(and(isNotNull(site.confirmedAt), isNull(siteSource.siteId)));
   if (without.length) await db.insert(siteSource).values(without.map(({ siteId }) => ({ siteId, kind: "logs" as const, state: "not_connected" as const }))).onConflictDoNothing();
+  await setStates(now);
   if (await readLists()) await judgeAgain();
   await askNames();
 }

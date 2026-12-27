@@ -58,7 +58,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const asideTopics = new Set(scopes.filter(({ scope }) => isSetAside(scope)).map(({ id }) => id));
   const asideQuestions = new Set(questions.filter(({ topicId }) => topicId && asideTopics.has(topicId)).map(({ id }) => id));
   const asideAnswers = new Set(answers.filter(({ questionId }) => asideQuestions.has(questionId)).map(({ id }) => id));
-  const symptoms = report ? symptomsOf({ us: report.us, answers: answers.filter(({ id }) => !asideAnswers.has(id)) }, types, refused.includes("wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
+  const symptoms = report ? symptomsOf({ us: report.us, answers: answers.filter(({ id }) => !asideAnswers.has(id)) }, types, refused.includes("wrong") || judged.access?.checks.some(({ code, state }) => code === "real_bot_access" && state === "wrong") ? true : refused.every((state) => state === "good") ? false : null) : [];
   const vacant = new Map(vacancies(answers).map(({ questionId, hits, of }) => [questionId, { hits, of }]));
   const topics: UnansweredTopic[] = (content?.topics ?? []).map((one) => {
     const its = questions.find(({ topicId }) => topicId === one.id);

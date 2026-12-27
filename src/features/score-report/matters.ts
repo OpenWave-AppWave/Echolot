@@ -31,7 +31,7 @@ type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | Citat
  * unnecessary stands here too: files for assistants, Markdown versions, lengths of titles.
  */
 export const NO_TASK = [
-  "real_bot_access", "cloudflare_training", "google_extended", "llms", "markdown", "index_size", "bing_seen",
+  "cloudflare_training", "google_extended", "llms", "markdown", "index_size", "bing_seen",
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
@@ -64,6 +64,7 @@ const TABLE: Record<TaskCode, Matter> = {
   robots_blocks_bot: does("robots", "site", 3, "s", "developer", "technical", "F5", "robots"),
   resources_blocked: does("robots", "site", 1, "s", "developer", "technical", "F5", "robots"),
   bot_refused: does("bot_access", "site", 3, "s", "developer", "technical", "F8", "bot"),
+  real_bot_access: does("bot_access", "site", 3, "s", "developer", "technical", "F8", "next_measurement"),
   noindex: does("noindex", "page", 3, "s", "developer", "technical", "F5", "page"),
   wp_noindex_everywhere: does("noindex", "site", 3, "s", "developer", "technical", "F5", "page"),
   snippet_blocked: does("snippet_blocked", "page", 3, "s", "developer", "technical", "F5", "page"),

@@ -47,6 +47,8 @@ it("[U.15] a task links only to a tutorial that does it", () => {
   for (const code of ["robots_blocks_bot", "bing_page_refused", "listing_twice", "listing_missing", "absent_listings", "noindex"]) expect(guideFor([{ code }], null), code).toBeNull();
   expect(guideFor([{ code: "bot_refused" }], null)).toBe("cloudflare");
   expect(guideFor([{ code: "noindex" }, { code: "bing_page_unknown" }], null)).toBe("indexnow");
-  expect(guideFor([{ code: "real_bot_access" }], "wordpress")).toBe("logs_wordpress");
+  // As a task it says that real bots are refused.
+  expect(guideFor([{ code: "real_bot_access" }], "wordpress")).toBe("cloudflare");
+  expect(guideFor([{ code: "bots_absent" }], "wordpress")).toBe("logs_wordpress");
   expect(guideFor([{ code: "bots_absent" }], null)).toBe("logs_server");
 });
