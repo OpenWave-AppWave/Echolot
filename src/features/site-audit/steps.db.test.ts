@@ -127,7 +127,8 @@ describe("[W2.1] [W2.3] [W2.7] the invented websites give what is known about th
 
 describe("[W2.6] [F8.2] stage 3 reads what real bots got", () => {
   const HOUR = 3_600_000;
-  const visit = (siteId: string, hash: string, hoursAgo: number, status: number | null, more: Partial<typeof botHit.$inferInsert> = {}): typeof botHit.$inferInsert => ({ siteId, hash, at: new Date(Date.now() - hoursAgo * HOUR), host: "wzor.example", bot: "OAI-SearchBot", kind: "page", method: "GET", path: "/", status, userAgent: "x", source: "upload", verdict: "verified", ...more });
+  const visit = (siteId: string, hash: string, hoursAgo: number, status: number | null, more: Partial<typeof botHit.$inferInsert> = {}): typeof botHit.$inferInsert => ({ siteId, hash, at: new Date(Date.now() - hoursAgo * HOUR), host: "wzor.example", bot: "OAI-SearchBot", kind: "page", method: "GET", path: "/", status, userAgent: "x", source: "upload", verdict: "verified", receivedAt: new Date(Date.now() - HOUR), ...more });
+  // Logs are received well before the run: its start is read to the millisecond.
   const withLogs = async (rows: (siteId: string) => (typeof botHit.$inferInsert)[]) => {
     const siteId = await known("wzor.example");
     await db.insert(logDay).values({ siteId, day: new Date().toISOString().slice(0, 10), receivedAt: new Date() });
@@ -164,8 +165,7 @@ describe("[W2.6] [F8.2] stage 3 reads what real bots got", () => {
     expect(await verdict(shut.siteId, shut.runId)).toEqual({ verdict: "partial", first: "real_bot_access" });
   });
   it("[W2.6] logs that come after a run do not change what it found", async () => {
-    // Received well before the run: the clock of a local database may step back a little.
-    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 9, 200, { receivedAt: new Date(Date.now() - HOUR) })]);
+    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 9, 200)]);
     await db.insert(botHit).values([visit(siteId, "b", 5, 403, { receivedAt: new Date(Date.now() + HOUR) }), visit(siteId, "c", 2, 403, { receivedAt: new Date(Date.now() + HOUR) })]);
     expect(await verdict(siteId, runId)).toEqual({ verdict: "works", first: null });
     expect((await materialOf(siteId, runId))!.material.visits!.map(({ requests, refused }) => [requests, refused])).toEqual([[1, 0]]);
