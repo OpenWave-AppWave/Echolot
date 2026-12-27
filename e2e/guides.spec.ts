@@ -2,7 +2,7 @@ import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import { CATALOG } from "../src/features/guides/catalog";
 import { GUIDES, INSTANCE_GUIDES } from "../src/features/guides/types";
-import { createMember, createSite, expect, hydrated, isShort, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, hydrated, isShort, newUserPage, signIn, sql, test, wcagViolations, toast } from "./fixtures";
 import { approved, FAKE } from "./invented";
 
 // The fake Bing and Google of compose.dev.yaml. Their settings are of the whole instance, so this runs with the tools.
@@ -103,6 +103,10 @@ test("[U.14] [U.15] Bing is connected from its tutorial by keyboard, goes on in 
   await page.keyboard.press("Enter");
   await expect(sheet.getByRole("status").filter({ hasText: "Connected" })).toBeVisible({ timeout: 30_000 });
 
+  // The message of the saved key lies on top and takes the first Escape.
+  await expect(toast(page, "Bing is connected")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toast(page, "Bing is connected")).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(link).toBeFocused();
