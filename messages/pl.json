@@ -1858,7 +1858,7 @@
     "collectAgain": "Zbierz pytania jeszcze raz",
     "starting": "Zaczynamy zbierać pytania",
     "expect": "Zwykle do 3 minut. Możesz zamknąć tę kartę i wrócić później.",
-    "cost": "To płatne odczyty w DataForSEO i zapytania do modelu językowego. Koszt zobaczysz w ustawieniach narzędzi.",
+    "cost": "Płatne: DataForSEO i model językowy. Koszt w ustawieniach narzędzi.",
     "noServices": "Najpierw dodaj usługi w ustawieniach strony. Z nich powstają pytania.",
     "toSettings": "Otwórz ustawienia",
     "draft": "Wersja {version, number}: do zatwierdzenia",
@@ -1997,7 +1997,7 @@
     "asOf": "Stan na {when}.",
     "againTitle": "Nowe odczyty",
     "again": {
-      "replace": "Powstanie nowa propozycja i zastąpi pytania, które widzisz wyżej.",
+      "replace": "Nowa propozycja zastąpi pytania widoczne wyżej.",
       "keep": "Nowe pytania trafią do banku. Zestaw, nad którym pracujesz, się nie zmieni.",
       "version": "Powstanie propozycja wersji {next, number}. Zatwierdzona wersja się nie zmieni."
     },

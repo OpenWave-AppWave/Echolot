@@ -1858,7 +1858,7 @@
     "collectAgain": "Collect questions again",
     "starting": "Starting to collect questions",
     "expect": "Usually up to 3 minutes. You can close this tab and come back later.",
-    "cost": "These are paid readings in DataForSEO and questions to the language model. You will see the cost in the settings of the tools.",
+    "cost": "Paid: DataForSEO and the language model. Costs are in the tool settings.",
     "noServices": "First add the services in the settings of the site. The questions are made from them.",
     "toSettings": "Open settings",
     "draft": "Version {version, number}: to approve",
@@ -1997,7 +1997,7 @@
     "asOf": "As of {when}.",
     "againTitle": "New reads",
     "again": {
-      "replace": "A new proposal will replace the questions you see above.",
+      "replace": "A new proposal replaces the questions above.",
       "keep": "New questions will go to the bank. The set you are working on will not change.",
       "version": "A proposal of version {next, number} will be made. The approved version will not change."
     },
