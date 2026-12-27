@@ -77,7 +77,7 @@ async function outOfIndex(siteId: string, zone: string, now: Date): Promise<Aler
     const [first, second] = [out.at(-1)!, out.at(-2)!];
     // Only the day of an inspection is stored, so it counts until that day ends.
     const end = localInstant(addDays(second.day, 1), "00:00", zone);
-    return [{ code: "out_of_index", since: localInstant(first.day, "00:00", zone), isDay: true, raisedAt: end < now ? end : now, values: { page: first.address }, href: `/sites/${siteId}/traffic` }];
+    return [{ code: "out_of_index", since: localInstant(first.day, "00:00", zone), isDay: true, raisedAt: end < now ? end : now, values: { page: first.address }, href: `/sites/${siteId}/traffic?part=google` }];
   });
 }
 
@@ -112,7 +112,7 @@ async function noBots(siteId: string, zone: string, now: Date): Promise<Alert[]>
   if (held < QUIET_DAYS || doubtful || (last && last >= start)) return [];
   // Nobody ever came: it is so since the logs began, and that day does not move.
   const first = addDays(today, -held);
-  return [{ code: "no_bot_visits", since: last ?? localInstant(first, "00:00", zone), isDay: !last, raisedAt: localInstant(last ? addDays(dayIn(last, zone), QUIET_DAYS + 1) : addDays(first, QUIET_DAYS), "00:00", zone), values: { days: QUIET_DAYS }, href: `/sites/${siteId}/traffic` }];
+  return [{ code: "no_bot_visits", since: last ?? localInstant(first, "00:00", zone), isDay: !last, raisedAt: localInstant(last ? addDays(dayIn(last, zone), QUIET_DAYS + 1) : addDays(first, QUIET_DAYS), "00:00", zone), values: { days: QUIET_DAYS }, href: `/sites/${siteId}/traffic?part=bots` }];
 }
 
 /** What changed after point zero and nobody said whether it was meant. A date that moved alone asks nobody. */

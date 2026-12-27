@@ -89,9 +89,10 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await expect.poll(() => sql(`select count(*) from run where site_id = '${id}' and kind = 'positions'`), { timeout: 60_000 }).toBe("1");
   await ended(id);
   await page.reload();
+  await unfold(page, "Where these numbers come from");
   await expect(page.getByTestId("phrases-read")).toContainText("Read today: 2 of 4.");
   await expect(row(page, "naprawa ekspresu kraków")).toContainText("1–3");
-  await expect(row(page, "naprawa ekspresu kraków")).toContainText("In the last 28 days, read on 1 of the 7 days needed.");
+  await expect(row(page, "naprawa ekspresu kraków")).toContainText("Days collected: 1 of 7");
   // Three places were read and the website is in none: that is not "not found".
   await expect(row(page, "młynek do kawy")).toContainText("No reading on ");
   await expect(row(page, "młynek do kawy")).not.toContainText("21+");
@@ -107,14 +108,18 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("figure-rows")).toHaveCount(0);
 
+  await unfold(page, "Add a phrase");
   await page.getByRole("combobox", { name: "Phrase to add" }).click();
   await page.getByPlaceholder("Search").fill("serwis");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(row(page, "serwis ekspresów")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Phrase to add" })).toBeFocused();
-  await page.getByRole("button", { name: "Stop following: serwis ekspresów" }).click();
+  await row(page, "serwis ekspresów").getByRole("link", { name: "serwis ekspresów" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Stop following: serwis ekspresów" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop following" }).click();
+  // The sheet goes with its phrase.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row(page, "serwis ekspresów")).toHaveCount(0);
 
   // The automatic reading is turned off beside its cost, and the screen of the phrases says so.
@@ -129,8 +134,9 @@ test("@screen:positions [G.1] [G.2] phrases are proposed, approved by keyboard, 
 
   sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done')`);
   await page.reload();
-  await expect(row(page, "młynek do kawy")).toContainText("point zero list");
-  await expect(positions(page).getByRole("button", { name: /^Stop following/ })).toHaveCount(0);
+  await row(page, "młynek do kawy").getByRole("link", { name: "młynek do kawy" }).click();
+  await expect(page.getByRole("dialog")).toContainText("point zero list");
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Stop following/ })).toHaveCount(0);
 });
 
 test("[G.1] without the database of rankings the other sources are proposed, and the screen says so", async ({ page }) => {
@@ -161,15 +167,18 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toContainText("Lasting changes: 1 higher, 1 lower. Not counted, without enough readings: 1.");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("positions-headline")).toContainText("Point zero: 3 of 4.");
-  await page.getByTestId("left-first-ten").getByRole("link", { name: /^naprawa ekspresu/ }).focus();
+  await expect(page.getByTestId("positions-headline")).toContainText("compared with point zero of");
+  // What left the first ten stands first.
+  const left = positions(page).getByRole("row").filter({ has: page.getByRole("rowheader"), visible: true }).first();
+  await expect(left).toContainText("Out of the first ten since");
+  await left.getByRole("link", { name: /^naprawa ekspresu/ }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toContainText("lower");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(page.getByTestId("positions-headline")).toContainText("3 of 4");
-  await expect(row(page, "przegląd ekspresu")).toContainText("In the last 28 days, read on 3 of the 7 days needed.");
+  await expect(row(page, "przegląd ekspresu")).toContainText("Days collected: 3 of 7");
   await expect(row(page, "młynek do kawy")).toContainText("35,000");
   await expect(row(page, "dostawa kawy")).toContainText("no data");
   await expect(row(page, "dostawa kawy")).toContainText("no lasting change");
@@ -219,15 +228,18 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await positions(page).getByRole("button", { name: "Propose phrases" }).click();
   await page.getByRole("button", { name: "Follow the chosen phrases" }).click();
   const maps = page.getByTestId("maps");
+  await page.getByRole("navigation", { name: "Results and Maps" }).getByRole("link", { name: "Maps", exact: true }).press("Enter");
+  await expect(positions(page)).toHaveCount(0);
   await expect(maps).toContainText("Maps show different firms depending on where the customer stands.");
   await expect.poll(() => sql(`select count(*) from run where site_id = '${id}' and kind = 'positions'`), { timeout: 60_000 }).toBe("1");
   await ended(id);
   await page.reload();
   // Only phrases of the offer.
   await expect(maps.getByRole("rowheader")).toHaveCount(4);
+  await unfold(page, "Where these numbers come from");
   await expect(page.getByTestId("maps-read")).toContainText("Read today: 4 of 4.");
   const found = maps.getByRole("row").filter({ hasText: "naprawa ekspresu kraków" });
-  await expect(found).toContainText("In the last 28 days, read on 1 of the 7 days needed.");
+  await expect(found).toContainText("Days collected: 1 of 7");
   await expect(found).toContainText("1–3");
   await found.getByRole("link", { name: "naprawa ekspresu kraków" }).focus();
   await page.keyboard.press("Enter");
@@ -282,7 +294,7 @@ test("every state reads well in both languages and themes, on a phone and a larg
       f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by) select id, '${unlisted}', 'offer', 'Kraków', 9000002, true, true, (select id from "user" limit 1) from p),
       r as (insert into run (site_id, kind, status) values ('${unlisted}', 'positions', 'done') returning id)
     insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
-  Object.assign(states, { maps: `/sites/${local}/google`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google`, paused: `/sites/${local}/cost` });
+  Object.assign(states, { maps: `/sites/${local}/google?surface=maps`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google?surface=maps`, paused: `/sites/${local}/cost` });
   const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows", paused: "readings-card" };
   for (const locale of ["en", "pl"] as const)
     for (const colorScheme of ["light", "dark"] as const) {

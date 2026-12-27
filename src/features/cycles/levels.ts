@@ -118,5 +118,5 @@ async function inPositions(siteId: string, zone: string, zeroAt: Date): Promise<
 /** The first month in which a customer named an assistant, as a person typed it in. Only the month is known, so the one of point zero counts as before it. */
 async function enquiry(siteId: string, zone: string, zeroAt: Date): Promise<Reached[]> {
   const [first] = await db.select({ month: enquiryCount.month }).from(enquiryCount).where(and(eq(enquiryCount.siteId, siteId), gt(enquiryCount.count, 0))).orderBy(asc(enquiryCount.month)).limit(1);
-  return first ? [{ key: "ai_enquiry", at: localInstant(first.month, "12:00", zone), isFromStart: first.month <= dayIn(zeroAt, zone), href: `/sites/${siteId}/traffic` }] : [];
+  return first ? [{ key: "ai_enquiry", at: localInstant(first.month, "12:00", zone), isFromStart: first.month <= dayIn(zeroAt, zone), href: `/sites/${siteId}/traffic?part=enquiries` }] : [];
 }

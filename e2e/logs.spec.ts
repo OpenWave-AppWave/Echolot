@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, unfold, wcagViolations } from "./fixtures";
+import { createMember, expect, newUserPage, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // Logs of an invented website. The fake lists of compose.dev.yaml give 192.0.2.0/24 to every bot.
@@ -13,7 +13,7 @@ const way = (page: Page, one: "server" | "app" | "upload") => card(page).getByTe
 const other = (page: Page) => unfold(page, /^(Another way|Inny sposób)$/);
 /** The connections of a site whose server is proposed, so the upload of files stands under "Another way". */
 async function toUpload(page: Page, id: string) {
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=logs`);
   await other(page);
 }
 const GPT = "Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)";
@@ -51,7 +51,7 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   test.setTimeout(120_000);
   await signIn(page, createMember("logs", "member"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/traffic`);
+  await page.goto(`/sites/${id}/traffic?part=bots`);
   await expect(bots(page)).toContainText("There are no logs yet");
   await bots(page).getByRole("link", { name: "Add logs" }).click();
   await expect(way(page, "server")).toBeVisible();
@@ -86,13 +86,16 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
 
   await card(page).getByRole("link", { name: "See which bots visit the website" }).press("Enter");
   await expect(bots(page)).toBeInViewport();
-  await expect(bots(page).getByRole("group", { name: "Pages opened because somebody asked an assistant" })).toContainText("at least 2");
-  await expect(bots(page).getByRole("group", { name: "Visits under a false name of a bot" })).toContainText("at least 1");
-  await expect(bots(page).getByRole("group", { name: "Pages that answered bots with an error" })).toContainText("All requests for pages: 5.");
-  await bots(page).getByRole("link", { name: /: Pages that answered bots with an error/ }).press("Enter");
+  const first = page.getByTestId("traffic-first");
+  await expect(first.getByRole("link", { name: /^Opened by assistants, at least 2, / })).toBeVisible();
+  await expect(bots(page).getByRole("row", { name: /^Visits under a false name of a bot/ })).toContainText("at least 1");
+  await expect(bots(page).getByRole("row", { name: /^Pages that answered bots with an error/ })).toContainText("All requests for pages: 5.");
+  await bots(page).getByRole("link", { name: /^Pages that answered bots with an error, / }).press("Enter");
   await expect(page.getByTestId("figure-rows")).toContainText("/stara");
   await expect(page.getByTestId("figure-rows")).toContainText("404");
-  await page.goto(`/sites/${id}/traffic`);
+  await page.goto(`/sites/${id}/traffic?part=bots`);
+  await page.waitForLoadState("networkidle");
+  await bots(page).locator("summary").filter({ hasText: "Other requests of bots" }).press("Enter");
   await bots(page).getByRole("link", { name: /: Requests for robots\.txt/ }).press("Enter");
   await expect(page.getByTestId("figure-rows")).toContainText("/robots.txt");
 });
@@ -156,7 +159,7 @@ test("[W2.6] the address that takes logs asks for a member, this origin and a kn
 test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits without a session, and ends when it is withdrawn", async ({ page, request }) => {
   await signIn(page, createMember("logstoken", "admin"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=logs`);
   await other(page);
   // It moves to the proposed place once the token is made.
   const live = way(page, "app").getByTestId("logs-live");
@@ -190,7 +193,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await signIn(page, createMember("logsserver", "admin"));
   const host = newHost();
   const id = approved(host);
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=logs`);
   const live = way(page, "server").getByTestId("logs-live");
   const link = live.getByRole("link", { name: "Read the script" });
   const script = await request.get((await link.getAttribute("href"))!);
@@ -215,7 +218,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
 
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
-  await page.goto(`/sites/${approved(newHost())}/connect?others=open`);
+  await page.goto(`/sites/${approved(newHost())}/connect?open=logs`);
   await expect(card(page)).toContainText("An admin makes the token");
   await expect(card(page).getByTestId("logs-live").getByRole("button")).toHaveCount(0);
 });
@@ -256,6 +259,7 @@ for (const locale of ["en-GB", "pl-PL"])
           await page.setViewportSize({ width, height: 900 });
           if (path) await page.goto(path);
           await page.waitForLoadState("networkidle");
+          if (path?.includes("/traffic")) await unfoldAll(page);
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await page.locator("[data-slot=table-container]").evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), at).toBe(0);
@@ -263,8 +267,8 @@ for (const locale of ["en-GB", "pl-PL"])
           await page.screenshot({ path: `e2e/results/logs/${locale}-${colorScheme}-${width}-${state}.png`, fullPage: true });
         }
       };
-      const traffic = `/sites/${id}/traffic`;
-      const connect = `/sites/${id}/connect?others=open`;
+      const traffic = `/sites/${id}/traffic?part=bots`;
+      const connect = `/sites/${id}/connect?open=logs`;
       const visitTest = page.getByTestId("logs-test");
       await look("card-empty", connect);
       await expect(way(page, "server")).toBeVisible();
@@ -277,9 +281,9 @@ for (const locale of ["en-GB", "pl-PL"])
       await expect(outcomes(page)).toHaveCount(2);
       await look("card-files", null);
       await look("traffic", traffic);
-      await expect(bots(page)).toContainText(isPolish ? "co najmniej 2" : "at least 2");
+      await expect(page.getByTestId("traffic-first").getByRole("link", { name: isPolish ? /co najmniej 2/ : /at least 2/ })).toBeVisible();
       await expect(bots(page)).toContainText(isPolish ? "Brak danych z dni" : "No data for days");
-      await look("sheet", `${traffic}?figure=bot_errors`);
+      await look("sheet", `/sites/${id}/traffic?figure=bot_errors`);
       await look("page", `/sites/${id}?page=%2Fcennik`);
       await expect(page.getByTestId("page-bots")).toContainText("ChatGPT-User");
 
@@ -306,5 +310,5 @@ for (const locale of ["en-GB", "pl-PL"])
       await look("silent", connect);
       await expect(card(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
       await look("traffic-silent", traffic);
-      await expect(bots(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await expect(page.getByTestId("traffic-first")).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
     });

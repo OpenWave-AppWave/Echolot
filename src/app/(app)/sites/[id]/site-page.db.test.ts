@@ -88,8 +88,8 @@ it("[T.3] a question of the bank outside the set is not measured, and one withou
   const { id, topicId } = await measured();
   const topics = [{ id: topicId, question: "Kto naprawi ekspres?", subject: "other" as const, demand: null }, { id: crypto.randomUUID(), question: "Ile kosztuje przegląd?", subject: "price" as const, demand: null }];
   const map = async (search: Record<string, string>) => words(await QuestionMap({ id, topics, search }));
-  expect(await map({})).toMatch(/Kto naprawi ekspres\? other Without the fact no data 0 of 3 answers 3 of 3 answers rywal\.example: 2 of 3 To do/);
-  expect(await map({})).toMatch(/Ile kosztuje przegląd\? price Not checked no data not measured not measured not measured none/);
+  expect(await map({})).toMatch(/Kto naprawi ekspres\? other Without the fact 3 of 3 To do/);
+  expect(await map({})).toMatch(/Ile kosztuje przegląd\? price Not checked not measured — none/);
   expect(await map({ subject: "price" })).not.toMatch(/Kto naprawi/);
   expect(await map({ topic: topicId })).toMatch(/Other websites cited How many answers [^.]+\. One answer may name several\. Other websites are counted [^.]+\. rywal\.example 2 of 3 answers/);
 });
@@ -198,7 +198,7 @@ it("[M.2] [F2.7] demand and the price of a click open their phrases, months and 
   const { id } = await measured();
   const months = Array.from({ length: 12 }, (_, i) => ({ year: 2026, month: i + 1, volume: i < 4 ? 5400 : 0 }));
   await db.insert(phrase).values({ siteId: id, text: "naprawa", service: "Naprawa", country: "PL", language: "pl", months, cpc: 1.5, origin: "suggested", readAt: new Date("2026-12-20T11:30:00Z") });
-  const screen = async (figure?: string) => words(await Questions({ id, search: { figure }, nextStep: null, map: () => null, startAudit: async () => ({ ok: true }), estimate: null }));
+  const screen = async (figure?: string) => words(await Questions({ id, search: { figure, part: "bank" }, nextStep: null, map: (_topics, frame) => frame(false).other, startAudit: async () => ({ ok: true }), estimate: null }));
   expect(await screen()).toMatch(/As of Dec 20, 2026\..*Searched only in some months: “naprawa” in 4 of 12 months, with at most 5,400 searches in one/);
   expect(opened(await screen("phrase_demand"))).toMatch(/Measured Dec 20, 2026 .*naprawa Jan 2026: 5,400, .*Dec 2026: 0 0/);
   expect(opened(await screen("phrase_cpc"))).toMatch(/Unit US dollars .*naprawa \$1\.50/);

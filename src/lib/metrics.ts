@@ -77,6 +77,8 @@ export const METRICS = {
   page_size: { unit: "kilobytes", source: "website", rhythm: "cycle" },
   home_words: { unit: "count", source: "website", rhythm: "reading" },
   facts: { unit: "count", source: "website", rhythm: "reading" },
+  /** Of all facts: those that a person confirmed. */
+  facts_confirmed: { unit: "share", source: "website", rhythm: "change" },
   contradictions: { unit: "count", source: "website", rhythm: "reading" },
   /** Of a competitor: searches with it among the first ten, of those that answered; the same for the maps. */
   firm_searches: { unit: "count", source: "google", rhythm: "reading" },
@@ -127,6 +129,10 @@ export const METRICS = {
   /** Of now and of later. */
   tasks_open: { unit: "count", source: "stages", rhythm: "change" },
   tasks_held: { unit: "count", source: "stages", rhythm: "change" },
+  /** Changes of a round with that verdict; what cannot be judged is in none of them and is named beside them. */
+  round_helped: { unit: "count", source: "answers", rhythm: "cycle" },
+  round_same: { unit: "count", source: "answers", rhythm: "cycle" },
+  round_worse: { unit: "count", source: "answers", rhythm: "cycle" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
   // `minimum`: answers to the same question from which a figure about buying questions speaks.
   brand_presence: { unit: "share", source: "answers", rhythm: "cycle" },
@@ -138,6 +144,8 @@ export const METRICS = {
   own_cited: { unit: "share", source: "answers", rhythm: "cycle" },
   /** Of statements, not of answers. */
   facts_correct: { unit: "share", source: "answers", rhythm: "cycle" },
+  /** Of different statements: one that many answers repeat counts once. */
+  claims_correct: { unit: "share", source: "answers", rhythm: "cycle" },
   titles_fresh: { unit: "share", source: "answers", rhythm: "cycle" },
   /** Of models that were asked without a search. */
   models_remember: { unit: "share", source: "answers", rhythm: "cycle" },
@@ -156,6 +164,9 @@ export const METRICS = {
   phrase_position: { unit: "place", source: "google", rhythm: "day", minimum: 7 },
   /** Of the phrases of the list of point zero: those with that median among the first ten. */
   phrases_first_ten: { unit: "share", source: "google", rhythm: "day", minimum: 7 },
+  /** Of the same phrases: those lastingly higher or lower than their reference. No data without one. */
+  phrases_lasting_up: { unit: "count", source: "google", rhythm: "day", minimum: 7 },
+  phrases_lasting_down: { unit: "count", source: "google", rhythm: "day", minimum: 7 },
   /** The same phrases by range, as point zero found them. */
   phrases_by_range: { unit: "share", source: "google", rhythm: "cycle", minimum: 3 },
   // The same in Google Maps, for a firm that serves a place, seen from the middle of its city.

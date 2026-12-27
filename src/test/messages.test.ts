@@ -58,8 +58,10 @@ it("[M.1] what waits to be submitted, the quota and the size of a sitemap in Bin
 it("[M.1] every figure of the logs is registered and opens its sheet, and every reason a file is not read is said in words", () => {
   for (const name of BOT_FIGURES) expect(METRICS).toHaveProperty(name);
   const screen = readFileSync("src/features/bot-logs/ui/bot-traffic.tsx", "utf8");
-  const [week, other] = ["WEEK_FIGURES", "OTHER_FIGURES"].map((list) => screen.includes(`${list}.map(`));
-  expect([week, other, screen.includes('open("bot_pages")'), screen.includes('open("bot_requests")')]).toEqual([true, true, true, true]);
+  // The large figure of the first view opens its sheet there; every other one of the week does in its row.
+  const isLargeOpen = screen.includes("<NumberLink metric={LARGE}");
+  const [week, other] = ["WEEK_FIGURES.filter((name) => name !== LARGE)", "OTHER_FIGURES"].map((list) => screen.includes(`${list}.map(`));
+  expect([week && isLargeOpen, other, screen.includes('open("bot_pages")'), screen.includes('open("bot_requests")')]).toEqual([true, true, true, true]);
   const sources = ["read-file", "send"].map((file) => readFileSync(`src/features/bot-logs/${file}.ts`, "utf8")).join("\n");
   for (const [, type] of sources.matchAll(/(?:type Problem = |readonly code: )((?:"\w+"(?: \| )?)+)/g)) for (const [, code] of type.matchAll(/"(\w+)"/g)) expect(en.botLogs.upload.problems, code).toHaveProperty(code);
 });

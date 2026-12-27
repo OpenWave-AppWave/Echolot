@@ -49,7 +49,7 @@ test("@screen:new [W0.1] [E.1] [E.2] a pasted address becomes a confirmed profil
   await expect(page.getByRole("link", { name: "Next: connect data" })).toBeVisible();
   await expect(page.getByText("Step 3 of 4: connect the site's data from Google, or skip it.")).toBeVisible();
   await skipData(page);
-  await expect(page.getByText("Step 4 of 4: put together the questions your customers ask.")).toBeVisible();
+  await expect(page.getByText("Step 4 of 4: write your customers’ questions.")).toBeVisible();
   // The same address again opens the site.
   await page.goto("/sites/new");
   await page.getByLabel("Address of the website").fill("www.kowalski.example");

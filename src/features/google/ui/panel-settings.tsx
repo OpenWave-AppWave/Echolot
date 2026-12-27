@@ -40,7 +40,8 @@ export async function ConfirmCloudflare({ siteId }: { siteId: string }) {
 export async function PanelSettings({ siteId, except, help }: { siteId: string; except?: "cloudflare"; help?: ReactNode }) {
   const [t, settings] = await Promise.all([getTranslations("panels"), withoutQueryValues(panelSettings(siteId))]);
   return (
-    <Panel title={t("title")} description={t("about")} data-testid="panel-settings">
+    <Panel data-testid="panel-settings">
+      <p className="max-w-[56ch] pb-4 text-xs text-muted-foreground">{t("about")}</p>
       <Table>
         <TableHeader>
           <TableRow>

@@ -39,8 +39,9 @@ export async function BingCard({ siteId, admin, help }: { siteId: string; admin:
     ? source?.dataUntil ? t("bing.dataUntil", { when: day(source.dataUntil) }) : readAt ? t("bing.noQueries", { when: format.dateTime(readAt, { dateStyle: "medium", timeStyle: "short" }) }) : t("bing.notRead")
     : state === "needs_attention" ? `${t("bing.stopped", { reason: reasonText(t, code) })}${source?.dataUntil ? ` ${t("google.kept")}` : ""}` : source?.dataUntil ? `${t("bing.gone")} ${t("google.kept")}` : t("bing.unknown");
   return (
-    <Panel title={t("bing.title")} description={t("bing.about")} data-testid="bing-card">
+    <Panel data-testid="bing-card">
       <div className="grid gap-5">
+        <p className="max-w-[56ch] text-xs text-muted-foreground">{t("bing.about")}</p>
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
           <div className="grid min-w-0 flex-1 basis-52 justify-items-start gap-1">
             <Badge variant={BADGE[state]}>{t(`google.states.${state}`)}</Badge>

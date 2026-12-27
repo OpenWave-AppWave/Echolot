@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, test, toast, unfold, wcagViolations } from "./fixtures";
 
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
@@ -27,7 +27,8 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     await page.getByTestId("site-status").getByRole("link", { name: "See the cost and the limit" }).click();
     const stop = page.getByRole("region", { name: "Stopped at the limit" });
     await expect(stop).toContainText("Reading the answers: 120 of 309 done, 189 left");
-    await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(5);
+    // Asked, but at a cost nobody knows: the sum of everything says that it is too low.
+    await expect(page.getByTestId("conclusion")).toHaveText(/^So far: at least .*1\.53\.$/);
 
     // Whether phrases are read on their own is chosen here too. The next step is a link, beside the one button of the stopped work.
     await expect(page.getByTestId("readings-card")).toBeVisible();
@@ -35,7 +36,9 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     const main = await primaries(page);
     expect(main.length, `${main}`).toBeLessThanOrEqual(1);
 
-    // What is spent on everything stands in the settings of the app.
+    // How often each thing is read, and that what is spent on everything stands in the settings of the app, is one press away.
+    await unfold(page, "Where these numbers come from");
+    await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(5);
     await expect(page.getByRole("main").getByRole("link", { name: "App settings", exact: true })).toHaveAttribute("href", "/settings/tools");
 
     // The sheet of a run, by keyboard, and the focus back on its link.
@@ -129,7 +132,7 @@ test("the page of the cost passes axe and never scrolls sideways, in both langua
           for (const width of [320, 390, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             await page.goto(path);
-            await expect(state === "sheet" ? page.getByRole("dialog") : state === "map" ? page.locator("[data-flow-card]") : page.getByTestId("rhythm")).toBeVisible();
+            await expect(state === "sheet" ? page.getByRole("dialog") : state === "map" ? page.locator("[data-flow-card]") : page.getByTestId("costs")).toBeVisible();
             const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
             expect(await sideways(page), at).toBe(0);
             if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);

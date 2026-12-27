@@ -4,13 +4,12 @@ import { renderToReadableStream } from "react-dom/server";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
-import { Traffic } from "@/features/google";
 import { QuestionMap } from "@/features/score-report";
-import { googleAbout, GoogleFigure, Maps, PagePhrases, PlaceRows, Positions, PositionsBefore, topicPlaces } from "@/features/search";
+import { Google, googleAbout, GoogleFigure, Maps, PagePhrases, PlaceRows, Positions, PositionsBefore, topicPlaces } from "@/features/search";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
-import { analyticsRow, finding, followedPhrase, googleSource, page, phrase, positionReading, run, runStep, searchRow, site, siteChange, siteSource, topic, topicAnswer } from "@/platform/db/schema";
+import { finding, followedPhrase, googleSource, page, phrase, positionReading, run, runStep, searchRow, site, siteChange, topic, topicAnswer } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
 
 const ZONE = "Europe/Warsaw";
@@ -73,7 +72,7 @@ it("[G.3] the first screen counts the phrases beside point zero, and the page Go
   expect(await googleAbout(id)).toMatchObject({ day: ago(0), first: 0, of: 2, paused: null, worse: { then: { hits: 2, of: 2 }, now: { hits: 1, of: 2 }, reason: en.compared.reasonUnknown } });
   const { google } = await rows(id);
   expect(google).toContain(`Phrases in Google’s first ten ${shown(0)}. Lasting changes: 0 higher, 1 lower. 1 of 2 2 of 2 —`);
-  expect(await words(await Positions({ siteId: id }))).toMatch(/Out of the first ten przegląd ekspresu since /);
+  expect(await words(await Positions({ siteId: id }))).toMatch(/przegląd ekspresu offer · Kraków 11–20 Worse Lasting change to a lower range: from 4–10 to 11–20\. 4–10 → 11–20 Out of the first ten since .* naprawa młynka /);
   // Too few days for a place: no zero, and the reason.
   await db.delete(positionReading).where(gt(positionReading.day, ago(20)));
   const early = await large(id);
@@ -122,10 +121,9 @@ it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the refe
   const { id, left, turns } = await followed();
   const text = await words(await Positions({ siteId: id }));
   // The table: the place, whether it moved and no more.
-  expect(text).toMatch(/przegląd ekspresu offer .*11–20 .*lower/);
-  expect(text).toContain("no lasting change");
-  // Once above the table: the days the places rest on and what a change is counted from.
-  expect(text).toMatch(/Readings from [^.]+\. Changes are counted from point zero\./);
+  expect(text).toMatch(/naprawa młynka offer · Kraków 1–3 .*no lasting change/);
+  // Once: what is compared, and in the closed part the days the places rest on.
+  expect(text).toContain(`Data from ${shown(0)}, compared with point zero of ${shown(14)}.`);
   expect(text.match(/Readings from/g)).toHaveLength(1);
   expect(text).not.toMatch(/Days with a reading|Last reading|kowalski\.example\/oferta/);
   // The rest is in the sheet of the phrase.
@@ -137,6 +135,8 @@ it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the refe
   expect(lower).toMatch(/Point zero: 4–10\. Days with a reading: 7 \([^)]+ – [^)]+\)\./);
   expect(lower).toContain(`11–20 Readings from ${shown(6)} to ${shown(0)} Last reading ${shown(0)}: 11–20`);
   expect(lower).toContain(`(${shown(21)} – ${shown(15)})`);
+  // What the line of the table leaves out: the service, the source and that the list is fixed.
+  expect(lower).toContain("offer · przegląd · collected with the questions · Kraków · on a phone · point zero list");
   expect(await sheetOf(turns)).toContain("https://kowalski.example/oferta");
   expect(text).toContain("Impressions and clicks for the phrases need Search Console.");
   expect(text).toContain("50% (1 of 2 phrases)");
@@ -144,8 +144,10 @@ it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the refe
   expect(text).toContain(en.positions.choose.none);
   expect(text).not.toContain(en.positions.add.why);
   // The filter for phrases that belong to no question, and a service that nobody has.
-  expect(await words(await Positions({ siteId: id, topic: "none" }))).not.toContain("question: Ile kosztuje przegląd?");
-  expect(await words(await Positions({ siteId: id, service: "nieznana" }))).toContain("question: Ile kosztuje przegląd?");
+  expect(await words(await Positions({ siteId: id, topic: "none" }))).not.toContain("przegląd ekspresu");
+  expect(await words(await Positions({ siteId: id, service: "nieznana" }))).toContain("przegląd ekspresu");
+  // A page that the table does not have is its last one.
+  expect(await words(await Positions({ siteId: id, rows: 9 }))).toContain("przegląd ekspresu");
 
   await db.insert(googleSource).values({ siteId: id, kind: "gsc", dataProperty: "sc-domain:kowalski.example" });
   const row = { siteId: id, scope: "all" as const, impressions: 40, clicks: 7, position: 1 };
@@ -173,13 +175,17 @@ it("[G.3] a cell names a missing reading in a few words, and the sheet gives the
 it("[G.3] the page Google opens with its conclusion: the count, or why there is none, and the sheet has the changes", async () => {
   const { id } = await followed();
   const text = await words(await Positions({ siteId: id }));
-  expect(text).toContain("In the first ten: 1 of 2 phrases. Phrases in Google’s first ten 1 of 2 Point zero: 2 of 2.");
+  expect(text.trim()).toMatch(/^In the first ten: 1 of 2 phrases\. In the top ten 1 of 2 Worse Worse: it was 2 of 2, now 1 of 2 against point zero Lastingly higher 0 Lastingly lower 1 Worse Worse Data from /);
   expect(text).not.toContain("Lasting changes");
+  // What it is compared with stands in the closed part.
+  expect(text.slice(text.indexOf(en.overview.whereFrom))).toContain("Point zero: 2 of 2.");
   expect(await words(await Positions({ siteId: id, figure: "phrases_first_ten" }))).toContain("Lasting changes: 0 higher, 1 lower.");
   await db.update(site).set({ autoPausedAt: new Date() }).where(eq(site.id, id));
   await db.delete(positionReading).where(gt(positionReading.day, ago(20)));
   const early = await words(await Positions({ siteId: id }));
-  expect(early).toContain(`In the last 28 days, read on 2 of the 7 days needed. Automatic readings have been off since ${shown(0)}. Phrases in Google’s first ten —`);
+  expect(early.trim()).toMatch(/^Days collected: 2 of 7 In the top ten — no data Lastingly higher — no data Lastingly lower — no data /);
+  expect(early).toContain(`Automatic readings have been off since ${shown(0)}. Data from ${shown(20)}.`);
+  expect(early).not.toContain(en.positions.course.title);
   expect(early).not.toContain("In the first ten: 0");
 });
 
@@ -194,34 +200,62 @@ it("[G.3] [G.5] with readings off nothing is said to be collected, and what is m
   const [{ id: pageId }] = await db.insert(page).values({ siteId: id, address: "/" }).returning();
   await db.insert(siteChange).values({ siteId: id, pageId, at: noon(5), planned: true });
   for (const screen of [await Positions({ siteId: id }), await Maps({ siteId: id })]) {
-    const [opening] = (await words(screen)).split(en.positions.how);
+    const [opening] = (await words(screen)).split(en.overview.whereFrom);
     expect(opening).not.toContain(en.positions.collectingReference);
     expect(opening.split(`Automatic readings have been off since ${shown(0)}.`)).toHaveLength(2);
   }
   // What to connect stands on the page, not in what is closed.
-  expect((await words(await Positions({ siteId: id }))).split(en.positions.how)[0]).toContain(en.positions.clicks.missing);
+  expect((await words(await Positions({ siteId: id }))).split(en.overview.whereFrom)[0]).toContain(en.positions.clicks.missing);
   await db.update(site).set({ autoPausedAt: null }).where(eq(site.id, id));
   expect(await words(await Positions({ siteId: id }))).toContain(en.positions.collectingReference);
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "positions", status: "done" }).returning();
   await db.insert(runStep).values({ runId, position: 1, key: "read_maps", status: "done", errorCode: "no_listing", finishedAt: new Date() });
-  expect(await words(await Maps({ siteId: id }))).toContain(en.positions.maps.fill);
+  expect((await words(await Maps({ siteId: id }))).split(en.overview.whereFrom)[0]).toContain(en.positions.maps.fill);
 });
 
-it("[K.2] the traffic page opens with the sessions from AI of all sessions, and says when they are not known", async () => {
-  const { id } = await newSite("example.com");
-  await db.insert(siteSource).values((["gsc", "ga4"] as const).map((kind) => ({ siteId: id, kind, state: "connected" as const })));
-  await db.insert(googleSource).values({ siteId: id, kind: "ga4", property: "properties/111", dataProperty: "properties/111", timeZone: ZONE, dataUntil: ago(1), confirmedAt: new Date(), confirmedBy: await newMember(), sync: { history: true, keyEvents: [] } });
-  const opening = async () => (await words(await Traffic({ siteId: id }))).trim();
-  expect(await opening()).toMatch(/^It is not known yet how many sessions came from AI\./);
-  await db.insert(analyticsRow).values([{ siteId: id, day: ago(28), report: "all", sessions: 40 }]);
-  expect(await opening()).toMatch(/^Google Analytics recorded no session from AI \(of 40\)\. .* A visitor who declines cookies is not counted\./);
-  await db.insert(analyticsRow).values([{ siteId: id, day: ago(28), report: "ai", source: "chatgpt.com", page: "/", sessions: 3 }]);
-  expect(await opening()).toMatch(/^At least 3 of 40 sessions came from AI\./);
-  await db.update(analyticsRow).set({ sessions: 0 });
-  expect(await opening()).toMatch(/^Google Analytics showed no session in this time\./);
-  await db.delete(googleSource).where(eq(googleSource.kind, "ga4"));
-  await db.update(siteSource).set({ state: "not_connected" }).where(and(eq(siteSource.siteId, id), eq(siteSource.kind, "ga4")));
-  expect(await opening()).toMatch(/^Without Google Analytics it is not known/);
+it("[G.3] without a reference, or on the day of point zero, higher and lower are no data and never 0", async () => {
+  const { id } = await followed();
+  const opening = async () => (await words(await Positions({ siteId: id }))).trim().split(" Data from ")[0];
+  // Point zero of today: a day is not compared with itself.
+  await db.update(run).set({ createdAt: noon(0) }).where(eq(run.siteId, id));
+  expect(await opening()).toBe("In the first ten: 1 of 2 phrases. In the top ten 1 of 2 Lastingly higher — Still collecting readings to compare with. Lastingly lower — Still collecting readings to compare with.");
+  await db.delete(run).where(eq(run.siteId, id));
+  expect(await opening()).toBe("In the first ten: 1 of 2 phrases. In the top ten 1 of 2 Lastingly higher — No reference yet Lastingly lower — No reference yet");
+  const sheet = await words(await Positions({ siteId: id, figure: "phrases_lasting_down" }));
+  expect(sheet.slice(sheet.indexOf(" | "))).toContain("Value no data");
+});
+
+it("[G.3] a figure of lasting changes opens the phrases it is counted from, those that moved that way first", async () => {
+  const { id } = await followed();
+  const text = await words(await Positions({ siteId: id, figure: "phrases_lasting_down" }));
+  const sheet = text.slice(text.indexOf(" | "));
+  expect(sheet).toContain("Value 1 Unit");
+  expect(sheet).toMatch(/Compared with Changes are counted from point zero\. .*przegląd ekspresu 4–10 → 11–20 lower .*naprawa młynka no lasting change/);
+});
+
+it("[G.3] a phrase that stays below its reference and still moves is not said to be unchanged", async () => {
+  const { id, turns } = await followed();
+  // Under point zero for good, first in one range and then in another.
+  for (const [from, rank] of [[12, 5], [5, 15]]) await db.update(positionReading).set({ rank }).where(and(eq(positionReading.followedId, turns), gt(positionReading.day, ago(from))));
+  const row = (await words(await Positions({ siteId: id }))).match(/naprawa młynka offer .*?(?=przegląd ekspresu|$)/)![0];
+  expect(row).toContain(en.positions.change.moving.zero.down);
+  expect(row).not.toContain(en.positions.change.same);
+});
+
+it("[G.5] the results and Maps are two tabs of a firm that is read there, and what got worse in Maps is said beside the results", async () => {
+  const { id, left } = await followed();
+  const tabs = "Google results Maps ";
+  // Without Maps there is nothing to choose between, whatever the address asks for.
+  expect((await words(await Google({ siteId: id, isMaps: true }))).trim()).toMatch(/^In the first ten: /);
+  await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, id));
+  await db.update(followedPhrase).set({ onMaps: true }).where(eq(followedPhrase.id, left));
+  await db.insert(positionReading).values(Array.from({ length: 22 }, (_, days) => ({ followedId: left, siteId: id, surface: "maps" as const, day: ago(days), rank: days < 12 ? 5 : 2, url: "https://www.google.com/maps?cid=1", otherUrls: [], depth: 40 })));
+  const results = (await words(await Google({ siteId: id, isMaps: false }))).trim();
+  expect(results.startsWith(`${tabs}In the first ten: 1 of 2 phrases.`)).toBe(true);
+  expect(results).toContain("Phrases in the first three of Maps: was 1 of 1, is 0 of 1. Maps");
+  const maps = (await words(await Google({ siteId: id, isMaps: true }))).trim();
+  expect(maps.startsWith(`${tabs}In the first three on Maps: 0 of 1 phrase.`)).toBe(true);
+  expect(maps).not.toContain("naprawa młynka");
 });
 
 it("[G.4] [D.2] a phrase opens its days, its two pages, what is not known, and the question it belongs to", async () => {
@@ -276,8 +310,8 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   await db.insert(positionReading).values(Array.from({ length: 22 }, (_, days) => ({ followedId: left, siteId: id, surface: "maps" as const, day: ago(days), rank: days < 12 ? 2 : 5, url: "https://www.google.com/maps?cid=1", otherUrls: [], depth: 40 })));
   const text = await words(await Maps({ siteId: id }));
   expect(text).toContain("Maps show different firms depending on where the customer stands.");
-  expect(text).toMatch(/In the first three on Maps: 1 of 1 phrase\. .*Phrases in the first three of Maps 1 of 1 Point zero: 0 of 1\. How it is counted/);
-  expect(text).toMatch(/przegląd ekspresu Kraków 1–3 .*higher/);
+  expect(text).toMatch(/In the first three on Maps: 1 of 1 phrase\. In the top three of Maps 1 of 1 Better Better: it was 0 of 1, now 1 of 1 against point zero Lastingly higher 1 Better Better Lastingly lower 0 Data from /);
+  expect(text).toMatch(/przegląd ekspresu Kraków 1–3 Better Lasting change to a higher range: from 4–10 to 1–3\./);
   expect(text).not.toMatch(/Days with a reading|Last reading/);
   expect(text).not.toContain("naprawa młynka");
   const sheet = await words(await Maps({ siteId: id, phrase: left }));
@@ -308,4 +342,5 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   expect(nothing).toContain(en.positions.maps.unlisted);
   expect(nothing).toContain("no data");
   expect(nothing).not.toContain("days needed");
+  expect((await words(await Maps({ siteId: id }))).trim()).toMatch(/^No listing with the address of this website was found\. In the top three of Maps — no data Lastingly higher — no data Lastingly lower — no data Add the phone and the address to the facts\. /);
 });

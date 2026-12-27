@@ -11,12 +11,13 @@ import { newMember, newSite } from "@/test/sites";
 import { markChangesAction } from "../actions/mark";
 import { rhythmAction } from "../actions/rhythm";
 import { ChangesAndAlerts, Rhythm, SinceVisit } from "..";
+import { changesNow } from "./changes-read";
 
 const about = { locale: "en", messages: en, timeZone: "UTC" } as const;
 const DEPS = { compare: async () => ({ state: "unread" as const }) };
 const { signedIn, stored } = vi.hoisted(() => ({ signedIn: { id: "", role: "member" }, stored: { alerts: [] as object[], since: { since: null as Date | null, lines: [] as object[] } } }));
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "changes") => createTranslator({ ...about, namespace }), getFormatter: async () => createFormatter(about) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({}), notFound: () => { throw new Error("not found"); } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", notFound: () => { throw new Error("not found"); } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: signedIn }), requireAdmin: async () => { if (signedIn.role !== "admin") throw new Error("not an admin"); return { user: signedIn }; } }));
 vi.mock("@/components/toast", () => ({ useToast: () => () => {} }));
@@ -34,12 +35,20 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function words(screen: ReactNode) {
+async function html(screen: ReactNode) {
   const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], screen));
   await stream.allReady;
-  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "");
 }
+const plain = (text: string) => text.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const words = async (screen: ReactNode) => plain(await html(screen));
 const changesPage = (siteId: string, search: Record<string, string> = {}) => words(createElement(ChangesAndAlerts, { siteId, deps: DEPS, search }));
+const changesHtml = (siteId: string, search: Record<string, string> = {}) => html(createElement(ChangesAndAlerts, { siteId, deps: DEPS, search }));
+/** What the page says first, and whether in green. */
+const first = async (siteId: string) => {
+  const [, inside] = (await changesHtml(siteId)).match(/data-testid="conclusion">(.*?)<\/h2>/)!;
+  return { said: plain(inside).trim(), isGreen: inside.includes("bg-success") };
+};
 const minutes = (ago: number) => new Date(Date.now() - ago * 60_000);
 
 /** A site after point zero, looked at three minutes ago. */
@@ -64,11 +73,14 @@ it("before point zero the page says from when the website is watched, and a stra
 it("[F8.1] the line of the website follows the stored visits: well, one missed, down, nobody looking, never looked", async () => {
   const { siteId } = await watched();
   await db.insert(runPlan).values({ siteId, kind: "drift", startsAt: new Date("2099-01-04T06:00:00Z") });
-  expect(await changesPage(siteId)).toMatch(/The website answers in 0\.42 sec , checked .* Next check for changes: Jan 4, 6:00 AM/);
+  expect(await changesPage(siteId)).toMatch(/Nothing needs your attention\. The website answers in 0\.42 sec , checked .* Next check for changes: Jan 4, 6:00 AM/);
   const [{ id }] = await db.insert(siteOutage).values({ siteId, agent: "browser", since: minutes(4) }).returning();
   expect(await changesPage(siteId)).toContain("No answer at the last try");
   await db.update(siteOutage).set({ confirmedAt: minutes(1) }).where(eq(siteOutage.id, id));
-  expect(await changesPage(siteId)).toContain("The website has not answered since");
+  // Said once at the top; since when and why stands in its alert.
+  const down = await changesPage(siteId);
+  expect(down).toContain(en.changes.said.down);
+  expect(down).not.toContain("The website has not answered since");
   await db.update(siteOutage).set({ second: "no_block_seen" });
   expect(await changesPage(siteId)).toContain("but from a second place the website opens");
   await db.update(siteOutage).set({ confirmedAt: null, second: null, problem: "reader_refused" });
@@ -80,7 +92,7 @@ it("[F8.1] the line of the website follows the stored visits: well, one missed, 
   expect(late).toMatch(/Nobody has checked whether the website answers since .* The last visit got no answer/);
   expect(late).not.toContain("The website has not answered since");
   await db.update(siteOutage).set({ until: new Date() });
-  expect(await changesPage(siteId)).toMatch(/Outages that have ended The website did not answer .* to /);
+  expect(await changesPage(siteId)).toMatch(/Outages that have ended \(1\) The website did not answer .* to /);
   await db.update(site).set({ probedAt: minutes(40) });
   expect(await changesPage(siteId)).toContain("Nobody has checked whether the website answers since");
   await db.update(site).set({ probedAt: null });
@@ -95,34 +107,94 @@ it("[F9.7] opens on what waits for a decision, keeps the rest one click away and
   await changed({ siteId, pageId, field: "date", before: "2026-12-01", after: "2026-12-20" });
   await changed({ siteId, pageId: null, field: "robots", before: "Allow: /", after: "Disallow: /" });
   stored.alerts = [alertOf(open), { code: "bots_refused", since: minutes(90), values: { from: "visit", status: 403, problem: "", second: "none", count: 0 }, href: `/sites/${siteId}/changes` }];
-  const first = await changesPage(siteId);
-  expect(first).toContain("The website turns bots away Status code: 403. Seen from one place.");
-  expect(first).toContain("The title changed: /offer");
-  expect(first).toContain("Before: Old title → Now: New title");
-  expect(first).not.toContain("The amounts changed");
-  expect(first).toContain("The title changed: /offer Not checked yet");
+  const opened = await changesPage(siteId);
+  expect(opened).toContain("The website turns bots away Status code: 403. Seen from one place.");
+  expect(opened).toContain("2 alerts are waiting.");
+  expect(opened).toContain("The title changed /offer");
+  expect(opened).toContain("Before: Old title → Now: New title");
+  expect(opened).not.toContain("The amounts changed");
+  expect(opened).toContain("New title Not checked yet");
   const all = await changesPage(siteId, { view: "all" });
   // Nothing is read again after a change of robots.txt or of a date alone.
   expect(all.match(/Not checked yet/g)).toHaveLength(1);
-  expect(all).toContain("The amounts changed: /offer Planned Needs a fix Before: 100 PLN → Now: 120 PLN Kept out of search (noindex). The old price still stands on: /prices");
+  expect(all).toContain("The amounts changed /offer Before: 100 PLN → Now: 120 PLN Kept out of search (noindex). The old price still stands on: /prices New price list Needs a fix");
   expect(all).toContain("New price list");
-  expect(all).toContain("The description changed: /offer Not planned Change checked");
+  expect(all).toContain("Change checked");
   expect(all).toContain("The robots.txt file changed");
   // The question about a date alone would lead nowhere.
-  expect(all).toContain("The date is new, the text is the same: /offer");
+  expect(all).toContain("The date is new, the text is the same /offer");
   expect(all.match(/ Decide /g)).toHaveLength(2);
   await db.insert(changeSubmission).values({ siteId, pageId, channel: "indexnow", url: "https://watched.example/offer", covers: new Date(), accepted: true, sentAt: new Date() });
-  expect(await changesPage(siteId, { view: "all" })).toContain("Not planned Checked and sent to search engines");
+  expect(await changesPage(siteId, { view: "all" })).toContain("Checked and sent to search engines");
 });
 
-it("[U.12] a rebuilt website: 25 changes at once, then pages, and one decision for all of them", async () => {
+it("a new price that the facts do not hold is something to check, and with a real fault beside it something to fix", async () => {
   const { siteId, pageId } = await watched();
+  const id = await changed({ siteId, pageId, field: "price", before: null, after: "220 pln", checked: { at: "", ok: false, codes: ["numbers_unregistered"], stale: [] } });
+  const seen = await changesPage(siteId);
+  expect(seen).toContain(`The new price is not among the facts ${en.register.toCheck}`);
+  expect(seen).not.toContain(en.changes.wrong);
+  for (const more of [{ codes: ["numbers_unregistered", "price_in_data"], stale: [] }, { codes: ["numbers_unregistered"], stale: ["/prices"] }]) {
+    await db.update(siteChange).set({ checked: { at: "", ok: false, ...more } }).where(eq(siteChange.id, id));
+    expect(await changesPage(siteId)).toContain(en.changes.wrong);
+  }
+});
+
+it("says that nothing needs attention, in green, only after point zero, with a visit of now that got an answer and without an alert", async () => {
+  const { id: early } = await newSite("early.example", { probedAt: minutes(1) });
+  expect(await first(early)).toEqual({ said: en.changes.afterZero, isGreen: false });
+  const { siteId, pageId } = await watched();
+  expect(await first(siteId)).toEqual({ said: en.changes.said.clear, isGreen: true });
+  await db.update(site).set({ probedAt: minutes(40) }).where(eq(site.id, siteId));
+  expect(await first(siteId)).toEqual({ said: en.changes.said.late, isGreen: false });
+  await db.update(site).set({ probedAt: minutes(3) }).where(eq(site.id, siteId));
+  const [{ id }] = await db.insert(siteOutage).values({ siteId, agent: "browser", since: minutes(4) }).returning();
+  expect(await first(siteId)).toEqual({ said: en.changes.said.failing, isGreen: false });
+  await db.update(siteOutage).set({ problem: "reader_refused" }).where(eq(siteOutage.id, id));
+  expect(await first(siteId)).toEqual({ said: en.changes.said.notLetIn, isGreen: false });
+  await db.delete(siteOutage);
+  stored.alerts = [alertOf(await changed({ siteId, pageId }))];
+  expect(await first(siteId)).toEqual({ said: "1 alert is waiting.", isGreen: false });
+});
+
+it("draws the changes by day, where a day without a look is a gap and never a zero", async () => {
+  const { siteId, pageId } = await watched();
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+  const look = (days: number, status: "done" | "failed" = "done") => db.insert(run).values({ siteId, kind: "drift", status, createdAt: daysAgo(days) });
+  await changed({ siteId, pageId, at: daysAgo(4) });
+  // One day alone is no course.
+  expect(await changesHtml(siteId)).not.toContain("changes-by-day");
+  for (const days of [40, 4, 3, 1]) await look(days);
+  await look(2, "failed");
+  const { course } = (await changesNow(siteId, { page: 1 }, DEPS, new Date()))!;
+  expect(course.map(({ count }) => count)).toEqual([1, 0, null, 0]);
+  const drawn = await changesHtml(siteId);
+  expect(drawn).toContain("changes-by-day");
+  // A daily check is no measurement.
+  expect(drawn).toContain("Last check, ");
+  expect(drawn).not.toContain("Last measurement");
+});
+
+it("[U.12] a rebuilt website: the same change on 27 pages is one row that opens, with one decision for all; other changes go on to the next page", async () => {
+  const { siteId, pageId } = await watched();
+  const at = minutes(60);
+  const pages = await db.insert(page).values(Array.from({ length: 27 }, (_, i) => ({ siteId, address: `/p${i}`, kind: "other" as const, studied: true }))).returning();
+  const alike = await Promise.all(pages.map(({ id }) => changed({ siteId, pageId: id, at })));
+  // The same page twice on one day is no second page.
+  const twice = await changed({ siteId, pageId: pages[0].id, at });
+  stored.alerts = [...alike, twice].map(alertOf);
+  const one = await changesPage(siteId);
+  expect(one).toContain("The title changed On 27 pages");
+  expect(one.match(/The title changed/g)).toHaveLength(2);
+  expect(one).toContain("/p26");
+  expect(one).toContain("Decide all (28)");
+  expect(one).not.toContain("Page 1 of");
+  await db.delete(siteChange);
   const ids: string[] = [];
-  for (let i = 0; i < 27; i++) ids.push(await changed({ siteId, pageId, at: minutes(i + 1) }));
+  for (let i = 0; i < 27; i++) ids.push(await changed({ siteId, pageId, at: minutes(i * 1440 + 60) }));
   stored.alerts = ids.map(alertOf);
   const seen = await changesPage(siteId);
-  expect(seen.match(/The title changed/g)!.length).toBeGreaterThanOrEqual(20);
-  expect(seen).toContain("Decide all (27)");
+  expect(seen.match(/The title changed/g)).toHaveLength(20);
   expect(seen).toContain("Page 1 of 2");
   // The last one of the second page was decided: what still waits is shown.
   stored.alerts = ids.slice(0, 20).map(alertOf);

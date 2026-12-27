@@ -1,13 +1,13 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { useFormatter, useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { Ledger } from "@/components/ledger";
-import { Panel } from "@/components/panel";
+import { SectionTabs } from "@/components/section-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "@/lib/metrics";
@@ -16,6 +16,7 @@ import { BASKETS, code, isSetAside, isWorking } from "@/platform/db/question-kin
 import { run, runStep } from "@/platform/db/schema";
 import { STEP_NUMBERS, STEPS } from "@/platform/runs/path";
 import { alreadyMeasured } from "@/platform/runs/start-run";
+import { Conclusion } from "@/platform/shell/calm";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { RunProgress } from "@/platform/shell/run-progress";
 import { demandOf } from "@/platform/db/question-kinds";
@@ -28,13 +29,35 @@ import { Bank, type BankTopic, type OutTopic } from "./bank";
 import { Collect, CollectAgain, NewVersion } from "./buttons";
 import { Editor } from "./editor";
 import { Fold } from "./fold";
-import { SourceLine } from "./source-line";
+import { Sourced } from "./source-line";
 
 const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
-/** The set of questions of a site: how it is made, the draft, the approved version, and the bank behind them. */
-export async function Questions({ id, search, nextStep, map, startAudit, estimate }: { id: string; search: Record<string, string | string[] | undefined>; /** What comes next on the way of the site, while nothing is to be done here. */ nextStep: ReactNode; /** What the website and the assistants do with the questions of the bank; other features know it. */ map: (topics: (BankTopic & { aside: boolean })[]) => ReactNode; startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]>; estimate: ReactNode }) {
+const PARTS = ["map", "set", "bank"] as const;
+type Part = (typeof PARTS)[number];
+/** The address is typed by anybody: what it does not say well is as if it said nothing. */
+const ASKED = z.object({ part: z.enum(PARTS).optional().catch(undefined), topic: z.string().optional().catch(undefined), subject: z.string().optional().catch(undefined), figure: z.string().optional().catch(undefined) });
+/** What an address without a part asks for: a sheet stands over the part it belongs to. */
+const partOf = ({ part, topic, subject, figure }: z.infer<typeof ASKED>): Part | undefined => part ?? (figure === "phrase_demand" || figure === "phrase_cpc" ? "bank" : topic || subject || figure ? "map" : undefined);
+
+/** What stands around the map. `head`: what the page says first while there is no map. `other`: the part that is shown in place of the map. `end`: the quiet way on. */
+export type Frame = { head?: ReactNode; step?: ReactNode; tabs?: ReactNode; other?: ReactNode; end?: ReactNode };
+type Shown = {
+  id: string;
+  search: Record<string, string | string[] | undefined>;
+  /** What comes next on the way of the site, while nothing is to be done here. */
+  nextStep: ReactNode;
+  /** The same as a link, once the site was measured. */
+  quietStep?: ReactNode;
+  /** What the website and the assistants do with the questions of the bank; other features know it, and whether there is anything to show. */
+  map: (topics: (BankTopic & { aside: boolean })[], frame: (isMapped: boolean) => Frame) => ReactNode;
+  startAudit: NonNullable<ComponentProps<typeof Editor>["startAudit"]>;
+  estimate: ReactNode;
+};
+
+/** The questions of customers in three parts: what is done with them, the set that is measured, and the bank behind it. */
+export async function Questions({ id, search, nextStep, quietStep, map, startAudit, estimate }: Shown) {
   if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations();
   const firm = await withoutQueryValues(firmNow(id));
@@ -55,85 +78,114 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
   const bank: BankTopic[] = all.filter(({ scope }) => isWorking(scope));
   const out = all.filter(({ scope }) => !isWorking(scope)) as OutTopic[];
   const none = firm.services.length === 0;
+  const format = await getFormatter();
+  const progress = held ? <p className="max-w-[56ch] text-sm">{t("questions.held")}</p> : works && <RunProgress steps={steps} starting={t("questions.starting")} expect={t("questions.expect")} />;
+  const empty = !draft && !approved && !works && (
+    <EmptyState
+      title={t(none || !last ? "questions.title" : "questions.failed")}
+      description={none ? t("questions.noServices") : `${t(last ? "questions.failedHelp" : "questions.intro")} ${t("questions.cost")}`}
+      action={none ? <Link href={`/sites/${id}/settings`} className={buttonVariants()}>{t("questions.toSettings")}</Link> : <Collect siteId={id} />}
+    />
+  );
+  const step = <p className="max-w-[56ch] text-sm" data-testid="step">{t(isMeasured ? "addSite.stepQuestionsMeasured" : "addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>;
+  const here = `/sites/${id}/questions`;
+  const searched = (
+    <div className="grid min-w-0">
+      <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={here} opened={search.figure} />
+      <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
+    </div>
+  );
+  if (!draft && !approved && !topics.length) return <div className="grid w-full max-w-work min-w-0 gap-10">{empty}{progress}{step}{searched}</div>;
+
+  const title = draft ? t("questions.draft", { version: draft.version }) : approved && t("questions.approved", { version: approved.version, when: format.dateTime(approved.approvedAt!, { dateStyle: "long", timeZone: firm.timeZone }) });
+  const set = (isMapped: boolean) => (
+    <>
+      {empty}
+      {draft && (
+        <>
+          <div className="grid gap-2">
+            {isMapped && <h2 className="text-base font-medium">{title}</h2>}
+            {step}
+            <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.draftHelp")}</p>
+            {approved && <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.versions", { version: approved.version, next: draft.version })}</p>}
+            {draft.wordedBy === "patterns" && <p className="max-w-[56ch] text-sm">{t("questions.patterns")}</p>}
+          </div>
+          <Editor
+            siteId={id}
+            firm={{ brands: firm.brands, services: firm.services, competitors: firm.competitors, language: firm.language }}
+            topics={bank}
+            out={out}
+            works={works}
+            startAudit={isMeasured ? null : startAudit}
+            estimate={isMeasured ? null : estimate}
+            set={{
+              id: draft.id, version: draft.version, seen: draft.editedAt?.toISOString() ?? null, before: approved?.version ?? null,
+              rows: draft.questions.map(({ id: questionId, topicId, text, basket, service, source, sourceText, demand }) => ({ questionId, topicId, text, basket, service, source, sourceText, demand })),
+            }}
+          />
+        </>
+      )}
+      {!draft && approved && <Approved set={approved} title={isMapped ? title : null} out={out} siteId={id} />}
+    </>
+  );
+  const frame = (isMapped: boolean): Frame => {
+    const isDone = isMapped && !!isMeasured;
+    const part = partOf(ASKED.parse(search)) ?? (isDone && !draft ? "map" : "set");
+    const tab = (one: Part) => `${here}?part=${one}`;
+    return {
+      head: title && <Conclusion>{title}</Conclusion>,
+      step: approved && !draft && !isDone && nextStep,
+      tabs: <SectionTabs label={t("map.tabs")} current={tab(part)} tabs={PARTS.map((one) => ({ href: tab(one), label: t(`map.tab.${one}`), count: one === "set" ? (draft ?? approved)?.questions.length : one === "bank" ? bank.length : undefined }))} />,
+      other: part === "set" ? set(isMapped) : part === "bank" && (
+        <>
+          <Bank siteId={id} topics={bank} out={out} used={new Set((draft ?? approved)?.questions.map(({ topicId }) => topicId))} isAlone />
+          {searched}
+          {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
+        </>
+      ),
+      end: isDone && !draft && quietStep,
+    };
+  };
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      {approved && !draft ? nextStep : <p className="max-w-[56ch] text-sm" data-testid="step">{t(isMeasured ? "addSite.stepQuestionsMeasured" : "addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
-      {!draft && !approved && !works && (
-        <EmptyState
-          title={t(none || !last ? "questions.title" : "questions.failed")}
-          description={none ? t("questions.noServices") : `${t(last ? "questions.failedHelp" : "questions.intro")} ${t("questions.cost")}`}
-          action={none ? <Link href={`/sites/${id}/settings`} className={buttonVariants()}>{t("questions.toSettings")}</Link> : <Collect siteId={id} />}
-        />
-      )}
-      {held ? <p className="max-w-[56ch] text-sm">{t("questions.held")}</p> : works && <RunProgress steps={steps} starting={t("questions.starting")} expect={t("questions.expect")} />}
-      {draft && (
-        <div className="grid gap-2">
-          <h2 className="text-base font-medium">{t("questions.draft", { version: draft.version })}</h2>
-          <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.draftHelp")}</p>
-          {approved && <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.versions", { version: approved.version, next: draft.version })}</p>}
-          {draft.wordedBy === "patterns" && <p className="max-w-[56ch] text-sm">{t("questions.patterns")}</p>}
-        </div>
-      )}
-      {draft && (
-        <Editor
-          siteId={id}
-          firm={{ brands: firm.brands, services: firm.services, competitors: firm.competitors, language: firm.language }}
-          topics={bank}
-          out={out}
-          works={works}
-          startAudit={isMeasured ? null : startAudit}
-          estimate={isMeasured ? null : estimate}
-          set={{
-            id: draft.id, version: draft.version, seen: draft.editedAt?.toISOString() ?? null, before: approved?.version ?? null,
-            rows: draft.questions.map(({ id: questionId, topicId, text, basket, service, source, sourceText, demand }) => ({ questionId, topicId, text, basket, service, source, sourceText, demand })),
-          }}
-        />
-      )}
-      {!draft && approved && map(all.map((one) => ({ ...one, aside: isSetAside(one.scope) })))}
-      <div className="grid min-w-0">
-        {!draft && approved && <Approved set={approved} out={out} siteId={id} timeZone={firm.timeZone} />}
-        {!draft && (approved || topics.length > 0) && <Bank siteId={id} topics={bank} out={out} used={new Set(approved?.questions.map(({ topicId }) => topicId))} />}
-        <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={`/sites/${id}/questions`} opened={search.figure} />
-        <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
-      </div>
-      {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
+      {progress}
+      {map(all.map((one) => ({ ...one, aside: isSetAside(one.scope) })), frame)}
     </div>
   );
 }
 
-function Approved({ set, out, siteId, timeZone }: { set: SetWithQuestions; out: OutTopic[]; siteId: string; timeZone: string }) {
-  const [t, format] = [useTranslations("questions"), useFormatter()];
+/** The set that is measured. `title`: null when the page says it already. */
+function Approved({ set, title, out, siteId }: { set: SetWithQuestions; title: ReactNode; out: OutTopic[]; siteId: string }) {
+  const t = useTranslations("questions");
   return (
-    <div className="grid min-w-0 gap-4" data-testid="approved">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-medium">{t("approved", { version: set.version, when: format.dateTime(set.approvedAt!, { dateStyle: "long", timeZone }) })}</h2>
+    <div className="grid min-w-0 gap-6" data-testid="approved">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          {title && <h2 className="text-base font-medium">{title}</h2>}
+          <p className="max-w-[56ch] text-xs text-muted-foreground">{t("approvedHelp")} {t("versions", { version: set.version, next: set.version + 1 })}</p>
+        </div>
         <NewVersion siteId={siteId} />
       </div>
-      <Fold title={t("approvedList", { count: set.questions.length })}>
-        <div className="grid gap-2">
-          <p className="max-w-[56ch] text-sm text-text-secondary">{t("approvedHelp")}</p>
-          <p className="max-w-[56ch] text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
-        </div>
-        {BASKETS.map((basket) => {
-          const here = set.questions.filter((one) => one.basket === basket);
-          return (
-            <Panel key={basket} variant="plain" headingLevel={3} title={t("basketTotal", { name: t(`baskets.${basket}`), count: here.length })}>
-              <ol className="grid">
-                {here.map((one) => (
-                  <li key={one.id} className="grid gap-x-2 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)]">
-                    <span className="font-mono text-xs leading-5 text-muted-foreground">{code(one.position)}</span>
-                    <div className="grid gap-1">
-                      <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.text}</p>
-                      <SourceLine {...one} />
-                      {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </Panel>
-          );
-        })}
-      </Fold>
+      {BASKETS.map((basket) => {
+        const here = set.questions.filter((one) => one.basket === basket);
+        if (!here.length) return null;
+        return (
+          <section key={basket} className="grid gap-1">
+            <h3 className="text-xs font-medium text-text-secondary">{t("basketTotal", { name: t(`baskets.${basket}`), count: here.length })}</h3>
+            <ol className="grid">
+              {here.map((one) => (
+                <li key={one.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-border py-2">
+                  <span className="font-mono text-xs leading-7 text-muted-foreground">{code(one.position)}</span>
+                  <div className="min-w-0">
+                    <Sourced text={one.text} from={one} />
+                    {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }

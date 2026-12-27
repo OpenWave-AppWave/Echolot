@@ -104,7 +104,32 @@ it("[U.5] [U.8] the next measurement stands with its estimate, and what is not p
   expect(on).toContain("Planned for Jan 4, 2027, 7:00 AM.");
   expect(on).toContain("14 days after a planned change, and 30 days after the last measurement at the latest. Paid. Next time: Jan 4, 2027, 7:00 AM.");
   await db.update(site).set({ autoPausedAt: new Date() });
-  expect(await words(siteId)).toContain("It waits: paid readings are switched off further down this page.");
+  expect(await words(siteId)).toContain("It waits: paid readings are switched off.");
+});
+
+it("begins with the sum of every run, also of those on the next page, and says when it is too low", async () => {
+  const { id: siteId } = await newSite("sum.example");
+  const paid = async (kind: "point_zero" | "analysis" | "positions", cost: string | null, day: number) => {
+    const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done", createdAt: new Date(Date.UTC(2026, 10, day, 12)) }).returning();
+    const [{ id: runStepId }] = await db.insert(runStep).values({ runId, position: 0, key: "read_answers", status: "done" }).returning();
+    await db.insert(modelCall).values({ siteId, runStepId, unit: "1", job: "read_answer", modelAsked: "example/reader", promptVersion: 1, ...(cost === null ? { state: "unknown" as const } : { state: "done" as const, modelReturned: "example/reader", tokensIn: 1, tokensOut: 1 }), cost, settledAt: new Date() });
+  };
+  // Nothing was run, so there is no sum, and no zero.
+  const before = await words(siteId);
+  expect(before).toContain("Nothing has been measured yet.");
+  expect(before).not.toMatch(/So far|Last measurement|\$0\.00/);
+  await paid("point_zero", "4.1246", 1);
+  await db.insert(run).values(Array.from({ length: 25 }, (_, i) => ({ siteId, kind: "analysis" as const, status: "done" as const, createdAt: new Date(Date.UTC(2026, 10, 2, i)) })));
+  await paid("analysis", "2", 4);
+  const seen = await words(siteId);
+  expect(seen).toMatch(/So far: \$6\.12\. Total \$ ?6\.12 Last measurement \$ ?4\.12 point zero, Nov 1 Next, estimate up to/);
+  expect((await costsOf(siteId, 1))?.pages).toBe(2);
+  // What is paid for besides, or not known, is in no row: the sum says so.
+  await paid("positions", "0.3", 5);
+  expect(await words(siteId)).toMatch(/So far: at least \$6\.12\. Total \$ ?6\.12 at least Last/);
+  await db.delete(run).where(eq(run.kind, "positions"));
+  await paid("analysis", null, 6);
+  expect(await words(siteId)).toContain("So far: at least $6.12.");
 });
 
 it("shows 25 runs at once and the rest on the next page; an address that is no site is not found", async () => {

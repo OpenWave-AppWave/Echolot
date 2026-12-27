@@ -38,7 +38,9 @@ async function html(screen: ReactNode) {
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "");
 }
 const plain = (text: string) => text.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
-const page = async (siteId: string, search: Record<string, string> = {}) => html(await RoundPage({ siteId, search, deps: DEPS }));
+const page = async (siteId: string, search: Record<string, string> = {}) => html(await RoundPage({ siteId, search, deps: DEPS, header: (title) => createElement("h1", null, title) }));
+/** What is seen before anything is opened. */
+const seen = (text: string) => plain(text.replace(/<details(?![^>]*open).*?<\/details>/g, " "));
 const primaries = (text: string) => text.match(/ bg-primary text-primary-foreground/g)?.length ?? 0;
 const days = (count: number) => new Date(Date.now() + count * 86_400_000);
 
@@ -59,8 +61,8 @@ const done = () => ({ closed: "done" as const, closedAt: days(-1) });
 it("[E.6] a round to do keeps its three tasks, marks the done ones and begins with the first open one", async () => {
   const { siteId, round } = await given({}, (i) => (i === 0 ? done() : {}));
   const text = await page(siteId);
-  expect(plain(text)).toContain("Round 1, tasks closed: 1 of 3");
-  expect(text.match(/<ol class="grid text-sm">.*?<\/ol>/)![0].match(/<li/g)).toHaveLength(3);
+  expect(plain(text)).toMatch(/Round 1 1 of 3 done\. /);
+  expect(text.match(/<ol class="grid divide-y divide-border text-sm">.*?<\/ol>/)![0].match(/<li/g)).toHaveLength(3);
   expect(plain(text)).toContain(en.rounds.closed.done);
   expect(text).toContain(`href="/sites/${siteId}/tasks/${round.tasks[1].id}">Go to task 2<`);
   expect(primaries(text)).toBe(1);
@@ -72,7 +74,8 @@ it("[E.7] a round that waits says until when nothing is to be done, what was see
   const { siteId, round } = await given({ state: "waiting", dueAt: due, watched: { pages: 3, kept: { seen: 3, of: 3, at: days(-1) }, google: 2, bing: 0, bots: null, cited: null } }, done);
   const text = await page(siteId);
   const date = createFormatter(about()).dateTime(due, { day: "numeric", month: "long" });
-  expect(plain(text)).toContain(`Nothing to do until ${date}`);
+  expect(plain(text)).toContain(`Round 1 Nothing to do until ${date}.`);
+  expect(plain(text)).toContain("5 of 14 days have passed");
   const watch = plain(text.split('data-testid="watch"')[1].split("</section>")[0]);
   expect(watch).toMatch(/still on the website 3 of 3 .*Google has read the changed pages 2 of 3 .*Bing has the new version of these pages not seen yet .*Connect the server logs to know .*cite these pages not known/);
   expect(primaries(text)).toBe(0);
@@ -102,8 +105,14 @@ it("[E.7] a judged round says in one sentence what came of it, each verdict with
   const { siteId, round, next } = await given({ state: "judged", result: { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: days(-30), isZero: true, compared: OK }, zero: OK, previous: null } }, (i) => ({ ...done(), ...verdicts[i] }));
   round.next = [next];
   const text = await page(siteId);
-  expect(plain(text)).toContain("1 change helped, 1 change has shown nothing yet, 1 change cannot be judged.");
-  expect(plain(text)).toMatch(/3 of 18 → 9 of 18 Helped .*3 of 18 → 4 of 18 No change .*Cannot be judged The figure got better, but no answer/);
+  // The verdicts add up: the three figures and what has none are all changes of the round.
+  expect(plain(text)).toMatch(/Result of round 1 1 change helped, 1 change has shown nothing yet, 1 without a verdict\. Helped 1 No change 1 Worse 0 Measured/);
+  expect(seen(text)).toMatch(/3 of 18 → 9 of 18 .*Helped .*3 of 18 → 4 of 18 .*No change .*Cannot be judged/);
+  expect(seen(text)).not.toContain("The figure got better, but no answer");
+  expect(plain(text)).toContain("The figure got better, but no answer");
+  // Nothing got worse, so what moved in the answers waits to be opened.
+  expect(seen(text)).not.toContain(en.compared.level.found);
+  expect(seen(text)).not.toContain(en.rounds.road.wait);
   expect(plain(text)).toContain("5 of 6 pairs");
   expect(plain(text)).toContain("it was 6 pp");
   expect(plain(text)).toContain(en.tasks.matter.sitemap.title);
@@ -112,7 +121,7 @@ it("[E.7] a judged round says in one sentence what came of it, each verdict with
   expect(primaries(text)).toBe(1);
   expect(plain(await html(await RoundPanel({ siteId, round })))).toContain("1 change helped, 1 change has shown nothing yet, 1 change cannot be judged.");
   at.locale = "pl";
-  expect(plain(await page(siteId))).toContain("1 zmiana pomogła, 1 zmiana jeszcze niczego nie pokazała, 1 zmiany nie da się ocenić.");
+  expect(plain(await page(siteId))).toContain("1 zmiana pomogła, 1 zmiana jeszcze niczego nie pokazała, 1 bez oceny.");
 });
 
 it("[E.7] from round 2 on the note is of the measurement the tasks are held against, and the answers stand against point zero and the one before", async () => {
@@ -120,7 +129,11 @@ it("[E.7] from round 2 on the note is of the measurement the tasks are held agai
   const zero: Compared = { ...OK, pairs: { shared: 20, of: 100 } };
   const result = { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: new Date("2026-11-03T10:00:00Z"), isZero: false, compared: before }, zero, previous: before };
   const { siteId, round } = await given({ number: 2, newest: 2, state: "judged", result }, () => ({ ...done(), moved: moved(3, 9, "better"), verdict: { word: "helped" } }));
-  const parts = async () => (await page(siteId)).split('data-testid="moved-answers"').map(plain);
+  const parts = async () => {
+    const [top, rest] = (await page(siteId)).split('data-testid="moved-answers"');
+    const [answers, from] = rest.split(en.overview.whereFrom);
+    return [top + from, answers].map(plain);
+  };
   const [table, answers] = await parts();
   expect(table).toContain("“Before” is the measurement of Nov 3, 2026.");
   expect(table).toContain("60 of 60 pairs");
@@ -136,6 +149,20 @@ it("[E.7] from round 2 on the note is of the measurement the tasks are held agai
   expect(below).toContain("it was 8 of 18, now 9 of 18");
   round.result = { ...result, previous: { state: "unread" } };
   expect((await parts())[1]).toContain(`Not compared with the previous measurement. ${en.rounds.why.unread}`);
+});
+
+it("[E.7] without any verdict there are no three zeros, and a fall that no task tells of is open at once", async () => {
+  const fell: Compared = { ...OK, levels: { ...OK.levels, mentioned: moved(9, 3, "worse") } };
+  const result = { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: days(-30), isZero: true, compared: fell }, zero: fell, previous: null };
+  const { siteId, round } = await given({ state: "judged", result }, (i) => ({ ...done(), verdict: i ? { word: "unknown", why: "no_data" } : { word: "too_early" } }));
+  const text = seen(await page(siteId));
+  expect(text).toContain("It is too early to judge 1 change, 2 changes cannot be judged. Measured");
+  expect(text).toMatch(/The firm is mentioned .*Worse: it was 9 of 18, now 3 of 18/);
+  // The row of the task says it already.
+  round.tasks[0] = { ...round.tasks[0], verdict: { word: "worse" }, moved: moved(9, 3, "worse"), move: { metric: "buying_presence", question: null, today: null, checkAt: null, isRepeated: true } };
+  const told = seen(await page(siteId));
+  expect(told).toContain("It is worse after 1 change, 2 without a verdict. Helped 0 No change 0 Worse 1");
+  expect(told).not.toContain(en.compared.level.mentioned);
 });
 
 it("[E.6] a round that waits a second time says at once that it is too early, on its page and on the overview", async () => {

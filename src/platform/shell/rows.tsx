@@ -1,8 +1,14 @@
 import type { ReactNode } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Explain } from "./explain";
 
-/** `isTitled`: off where the heading above already says what the rows are; the table keeps its name. */
-export function Rows({ label, head, rows, empty, isTitled = true }: { label: string; isTitled?: boolean; head: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
+/** `isTitled`: off where the heading above already says what the rows are; the table keeps its name. `isClosed`: they stand closed under their name, while there are any. `note`: what belongs to them, under them. */
+export function Rows({ isClosed, ...list }: Parameters<typeof Listed>[0] & { isClosed?: boolean }) {
+  if (!isClosed || !list.rows.length) return <Listed {...list} />;
+  return <Explain isWide label={list.label}><div className="pt-1 text-foreground"><Listed {...list} isTitled={false} /></div></Explain>;
+}
+
+function Listed({ label, head, rows, empty, isTitled = true, note }: { label: string; isTitled?: boolean; note?: ReactNode; head: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
   return (
     <section className="grid grid-cols-1 min-w-0 gap-2">
       {isTitled && <h3 className="text-sm font-medium">{label}</h3>}
@@ -36,6 +42,7 @@ export function Rows({ label, head, rows, empty, isTitled = true }: { label: str
           </TableBody>
         </Table>
       )}
+      {note}
     </section>
   );
 }

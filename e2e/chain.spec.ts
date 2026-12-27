@@ -84,7 +84,7 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
     await dismiss(page, "Not this month");
   }
   await page.goto(`/sites/${siteId}/round`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Nothing to do until/);
+  await expect(page.getByTestId("conclusion")).toHaveText(/^Nothing to do until/);
 
   // The assistant has read the mended page by the day of the planned measurement.
   await control({ of: "chat_gpt/llm_scraper", result: { markdown: "Polecam Ogrody Lipa. Projekt ogrodu kosztuje 1500 zł brutto.", sources: [{ type: "chat_gpt_source", title: "Projekt ogrodu", url: `https://${HOST}/oferta/projekt`, domain: HOST }] } });
@@ -93,7 +93,7 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await page.goto(`/sites/${siteId}/round`);
   await expect(page.getByTestId("round-judged")).toBeVisible();
   const mended = page.getByRole("row").filter({ hasText: "Give one price everywhere" });
-  await expect(mended).toContainText(/Correct facts.*\d+ of \d+ → \d+ of \d+/);
+  await expect(mended).toContainText(/\d+ of \d+ → \d+ of \d+.*Correct facts/);
   await expect(mended).toContainText("Helped");
   const chart = page.getByTestId("round-chart");
   await chart.getByText("Show table").click();

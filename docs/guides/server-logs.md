@@ -83,7 +83,7 @@ The files in which Docker keeps what a container prints (`<id>-json.log`) are re
 
 ## 2. Give them to Echolot
 
-1. Open the site, then its page with the connections, and find "Server logs". The card proposes one way: files for WordPress, code
+1. Open the page "Connections" of the site and its line "Server logs". The card proposes one way: files for WordPress, code
    in the app for a website on Vercel or Netlify, otherwise the script on the server. The rest are under "Another way".
 2. Under "Add log files" choose the files or drop them on the field. There can be many at once and each may have hundreds of megabytes.
 3. Tick that the logs are of this website and press "Read the logs". Keep the page open until it ends.
@@ -97,7 +97,7 @@ cookies. Lines of people stay on your computer. The files themselves are not sto
 If something interrupts it, give the same files again. What is already there is not added twice. The same goes for a new file that
 repeats a part of an older one.
 
-The result is on the page "Traffic and bots", under "Bots on the website", and in the sheet of each page.
+The result is on the page "Traffic and bots", in the part "AI bots", and in the sheet of each page.
 
 ## 3. Or let the server send them by itself
 

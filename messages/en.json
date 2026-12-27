@@ -12,7 +12,11 @@
     "description": "Add the address of your website. The app reads it and proposes a profile of the firm for you to check.",
     "list": "Sites",
     "site": "Site",
-    "now": "What is happening now"
+    "now": "What is happening now",
+    "said": "{count, plural, one {# website needs} other {# websites need}} attention.",
+    "calm": "Data collection works on all websites.",
+    "unfinished": "{count, plural, one {# website waits} other {# websites wait}} to be set up.",
+    "noData": "{count, plural, one {# website has} other {# websites have}} no data yet."
   },
   "runs": {
     "states": {
@@ -365,7 +369,9 @@
       "endedHelp": "The run ended before its first step started.",
       "noData": "Connected, no data yet",
       "readAt": "Read: {when}",
-      "stopped": "at the limit"
+      "stopped": "at the limit",
+      "said": "{hits, number} of {of, number} sources work.",
+      "needs": "{count, plural, one {# source needs} other {# sources need}} you"
     },
     "overdue": "Its time has passed: {when}, {run}",
     "goesOn": "{what}. Reason: {reason}. It goes on by itself",
@@ -1444,6 +1450,34 @@
     "bot_cached": {
       "name": "Answers from a cache",
       "what": "How many requests of confirmed bots in 28 days were answered from a cache. It is known only when the log holds the headers of the answer."
+    },
+    "claims_correct": {
+      "name": "Statements that match the facts",
+      "what": "How many different statements of the assistants match the register of facts. The same statement in many answers counts once."
+    },
+    "phrases_lasting_up": {
+      "name": "Phrases lastingly higher",
+      "what": "How many phrases stand lastingly higher in Google or in Maps than at their reference. Without a reference there is no such number."
+    },
+    "phrases_lasting_down": {
+      "name": "Phrases lastingly lower",
+      "what": "How many phrases stand lastingly lower in Google or in Maps than at their reference. Without a reference there is no such number."
+    },
+    "round_helped": {
+      "name": "Changes that helped",
+      "what": "How many changes of the round have the verdict “Helped”."
+    },
+    "round_same": {
+      "name": "Changes without an effect",
+      "what": "How many changes of the round have the verdict “No change”: the difference is within the usual spread."
+    },
+    "round_worse": {
+      "name": "Changes after which it is worse",
+      "what": "How many changes of the round have the verdict “Worse”. It does not prove that the change is the reason."
+    },
+    "facts_confirmed": {
+      "name": "Confirmed facts",
+      "what": "How many facts of the register a person confirmed."
     }
   },
   "tools": {
@@ -1744,7 +1778,7 @@
   "register": {
     "list": {
       "waiting": "{count, plural, one {# fact waits} other {# facts wait}} for you.",
-      "clear": "No fact waits. There are {count, number} of them.",
+      "clear": "No fact waits.",
       "unread": "Facts: {count, number}. The website has not been read yet.",
       "partly": "Pages read: {read, number} of {all, number}.",
       "label": "List of facts",
@@ -1839,7 +1873,18 @@
       "sourceDate": "Date",
       "dateLater": "Enter today or an earlier date."
     },
-    "notNow": "(this place was not checked this time)"
+    "notNow": "(this place was not checked this time)",
+    "figure": {
+      "confirmed": "Confirmed",
+      "differ": "Contradictions",
+      "all": "All facts"
+    },
+    "differ": "{count, plural, one {# contradiction is} other {# contradictions are}} waiting for you.",
+    "ofAll": "confirmed of all",
+    "versions": "Versions on the website",
+    "decision": "Decision",
+    "choose": "Choose",
+    "chooseOf": "Choose: {name}"
   },
   "owner": {
     "title": "Questions to the owner",
@@ -2021,7 +2066,6 @@
     },
     "edit": "Edit",
     "editOf": "Edit question {code}",
-    "approvedList": "Questions we ask: {count, number}",
     "searchedFolded": "What customers search for, phrases: {count, number}",
     "searchedTop": "The table lists the {count, number} most searched."
   },
@@ -2034,15 +2078,11 @@
     "starting": "Preparing the questions",
     "expect": "Some platforms answer after minutes, others after hours. You can close this page.",
     "held": "The measurement waits. The reason is above, next to the state of the site.",
-    "platforms": "Platforms",
     "list": "Answers",
-    "listHelp": "The newest first.",
     "filter": "Platform",
     "all": "All platforms",
     "none": "No answers here yet.",
     "more": "Show more",
-    "read": "Read the answer: {question}, {platform}",
-    "readShort": "Read",
     "collected": "{done} of {total} answers",
     "overviewNone": "{count, plural, one {Google showed no answer # time} other {Google showed no answer # times}}",
     "missing": "{count, plural, one {# answer missing} other {# answers missing}}",
@@ -2092,12 +2132,18 @@
       "claude_memory": "Claude, from memory"
     },
     "asking": "Asking the assistants",
-    "noneEnded": "No answers came. The reason is above, under Platforms.",
-    "some": "{done} of {total} answers collected. Incomplete: {platforms}.",
-    "allCollected": "All {total} answers collected.",
+    "noneEnded": "No answer came. The reason is above, beside the assistants.",
     "stopped": "The measurement stopped before its end.",
     "time": "answer {repetition} of {times}",
-    "noMemory": "Perplexity always searches the web, so it has no answer from memory."
+    "noMemory": "Perplexity always searches the web, so it has no answer from memory.",
+    "said": "{hits, number} of {of, number} answers collected.",
+    "byAssistant": "Collected by assistant",
+    "find": {
+      "allQuestions": "All questions",
+      "outcome": "Result",
+      "allOutcomes": "All results",
+      "nothing": "No answer matches the filters."
+    }
   },
   "analysis": {
     "views": {
@@ -2107,7 +2153,6 @@
     },
     "head": {
       "line": "{run} · {done, number} of {total, number} read",
-      "how": "How the answers are read",
       "failed": "Answers that could not be read: {count, number}.",
       "reasons": "Reasons: {reasons}."
     },
@@ -2126,12 +2171,8 @@
       "list": "Whom it recommends"
     },
     "claim": {
-      "known": "Details in the answers that agree with your facts: {hits, number} of {of, number} compared.",
-      "never": "No detail in the answers agrees with your facts (compared: {of, number}).",
-      "counted": "Every answer counts here; the list has each statement once.",
       "unknown": "No statement has been compared with your facts yet.",
       "unclear": "No judged statement is certain to be about your firm.",
-      "waits": "To settle: {count, number}.",
       "label": "Verdict on the statements",
       "tabs": {
         "decide": "To decide",
@@ -2140,9 +2181,7 @@
         "all": "All"
       },
       "empty": "There is no statement here.",
-      "ours": "yours <b>{value}</b>",
       "oursNone": "yours: none",
-      "theirs": "assistants <b>{value}</b>",
       "inAnswers": "in {count, plural, one {# answer} other {# answers}}",
       "settle": "Settle",
       "settleOf": "Settle: {about}",
@@ -2156,7 +2195,6 @@
       "never": "Assistants cite your website in none of {of, number} buying answers.",
       "none": "There are no buying answers whose sources can be counted.",
       "few": "Too few answers to say whom the assistants cite.",
-      "top": "The most cited is {host}.",
       "label": "Cited websites",
       "tabs": {
         "places": "Places",
@@ -2172,13 +2210,14 @@
       "kind": "Kind",
       "empty": "There is no website here.",
       "choose": "Choose competitors",
-      "database": "The provider’s database"
+      "database": "The provider’s database",
+      "sources": "Most cited sources",
+      "there": "you are there: {hits, number} of {of, number}"
     },
     "emptyTitle": "There is nothing to read yet",
     "emptyHelp": "After the first measurement you will see here how many answers name your firm, who is recommended instead and which facts are wrong.",
     "noAnswers": "No usable answer has arrived yet.",
     "notReadAll": "No answer has been read yet.",
-    "readMissing": "Unread: {count}.",
     "readBy": "Read by {model}, instructions {version}.",
     "domainsTyped": "Every cited source has its kind.",
     "domainsUntyped": "Sources of an unknown kind: {count}.",
@@ -2191,7 +2230,7 @@
     "figuresHelp": "Answers with a web search and answers from a model’s memory are counted separately, because they change at a different pace.",
     "searched": "With a web search",
     "memory": "From memory",
-    "fraction": "{hits} of {of}",
+    "fraction": "{hits, number} of {of, number}",
     "decidedOf": "of these confirmed by a person: {count}",
     "unconfirmed": "left out, as not compared with the whole register: {count}",
     "noise": "spread between repetitions: {points} pp",
@@ -2382,7 +2421,6 @@
       "body": "The current model reads the stored answers of point zero against the facts of that day. The earlier reading stays.",
       "due": "Comparisons wait for a new reading of point zero.",
       "partial": "The current model has not read some answers of point zero.",
-      "why": "Why",
       "waits": "Comparisons wait: point zero rests on another model or other instructions. The current ones have read {done} of {total} answers of point zero.",
       "missing": "{count} of {total} answers of point zero have no reading by the current model: it could not read them, or they became answers about the firm later.",
       "versions": "Two readings of the same answers",
@@ -2390,7 +2428,21 @@
       "figure": "Figure",
       "column": "{model}, instructions {version}, facts of {date}, read {done} of {total}",
       "noListing": "Without the listing of that day, ratings and review counts are not checked."
-    }
+    },
+    "byAssistant": "Recommendations by assistant",
+    "unreadLine": "{count, plural, one {# answer not read} other {# answers not read}}",
+    "said": {
+      "said": "{right, number} of {all, number} different statements of the assistants match the facts.",
+      "never": "None of the {of, number} statements compared with the facts matches them.",
+      "few": "{of, plural, one {# statement} other {# statements}} compared with the facts: too few for a conclusion.",
+      "bar": "Correct: {right, number}. Wrong: {wrong, number}. Incomplete: {part, number}. Of another firm: {other, number}. Nothing to compare with: {open, number}.",
+      "columns": {
+        "claim": "Statement",
+        "answers": "In answers",
+        "ours": "Your fact"
+      }
+    },
+    "barColour": "A bar is green when at least half of the answers recommend the firm, and red when fewer do. Grey means too few answers to judge."
   },
   "audit": {
     "title": "Can bots read the website?",
@@ -3605,7 +3657,8 @@
       "noStage": "There are no tasks at this stage.",
       "noStageList": "This list has no tasks at this stage.",
       "progress": "{done, number} of {of, number} done, held ones left out",
-      "effortIs": "{effort} effort"
+      "effortIs": "{effort} effort",
+      "same": "The same issue: {places}"
     },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",
@@ -4382,7 +4435,19 @@
     "answers": "{hits, number} of {of, number} answers",
     "demandOf": "Phrase “{phrase}”, the median of {months, number} months, Google Ads, read {when}.",
     "nobodyCited": "None of the {count, number} answers has another website in its list of sources.",
-    "noPhrase": "no phrase is followed"
+    "noPhrase": "no phrase is followed",
+    "said": "The website fully answers {hits, number} of {of, number} checked customer questions, {partly, number} without the detail.",
+    "saidFull": "The website fully answers {hits, number} of {of, number} checked customer questions.",
+    "tabs": "Parts of the page Questions",
+    "tab": {
+      "map": "Question map",
+      "set": "Measured set",
+      "bank": "Question bank"
+    },
+    "bySubject": "By subject",
+    "assistants": "In AI answers",
+    "google": "Google",
+    "later": "The map appears after audit zero."
   },
   "page": {
     "about": "Everything Echolot stored about this page.",
@@ -4445,9 +4510,9 @@
       "point_zero_when": "A person starts it, on the page Overview.",
       "cycle": "Next: another measurement with the approved questions.",
       "planned": "Planned for {when}.",
-      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below.",
+      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far is in the table.",
       "repeats_off": "It is not planned: repeating is switched off.",
-      "repeats_held": "It waits: paid readings are switched off further down this page.",
+      "repeats_held": "It waits: paid readings are switched off.",
       "repeats_on": "The date appears here within a few minutes."
     },
     "runs": "What it cost",
@@ -4503,7 +4568,7 @@
       "answers_held": "On hold together with the paid readings of phrases.",
       "positions": "Positions in Google",
       "positions_on": "Every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
-      "positions_off": "Switched off on the page “Cost and rhythm”, under “Automatic reading of phrases”.",
+      "positions_off": "Switched off on the page “Cost and rhythm”, with “Read the followed phrases automatically”.",
       "positions_none": "After phrases are approved on the page Google: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "nextTime": "Next time: {when}.",
       "changes": "Whether the website changed",
@@ -4532,7 +4597,16 @@
       "help": "The alert appears when the firm is in the answers this much less often than at point zero, and the difference is larger than the usual spread. From 1 to 100.",
       "value": "{points, number} pp",
       "saved": "The threshold of the alert is saved"
-    }
+    },
+    "said": "So far: {sum}.",
+    "figure": {
+      "total": "Total",
+      "last": "Last measurement",
+      "next": "Next, estimate"
+    },
+    "upTo": "up to {sum}",
+    "byRun": "Cost by measurement",
+    "nextAbout": "Language model only, without the questions to assistants"
   },
   "changes": {
     "up": "The website answers, checked <b>{when}</b>",
@@ -4643,7 +4717,21 @@
     },
     "alertsAbove": "Alerts to look at: {count, number}",
     "alertsWaiting": "{count, plural, one {# alert to check} other {# alerts to check}}",
-    "checkAlerts": "See what changed"
+    "checkAlerts": "See what changed",
+    "said": {
+      "waiting": "{count, plural, one {# alert is waiting} other {# alerts are waiting}}.",
+      "clear": "Nothing needs your attention.",
+      "down": "The website does not answer.",
+      "notLetIn": "The website does not let our reader in.",
+      "failing": "The website did not answer the last attempt.",
+      "late": "We do not know whether the website answers now."
+    },
+    "byDay": "Changes on the website by day",
+    "period": "The last 28 days",
+    "count": "{count, plural, one {# change} other {# changes}}",
+    "notLooked": "no check on that day",
+    "onPages": "On {count, plural, one {# page} other {# pages}}",
+    "lastLook": "Last check, {day}: {value}"
   },
   "report": {
     "title": "Audit zero",
@@ -5207,8 +5295,6 @@
     "noBefore": "No data for the 28 days before.",
     "before": "28 days before: {value}.",
     "until": "Data until {when}.",
-    "empty": "No data from Google yet",
-    "emptyHelp": "Connect Search Console and Google Analytics of this site, and what Google knows about its traffic appears here.",
     "connect": "Connect the sources",
     "fix": "Check the connection",
     "lost": "Echolot has lost access and has read nothing.",
@@ -5266,13 +5352,11 @@
     "analytics": {
       "title": "Google Analytics",
       "ai": "Sessions from AI assistants",
-      "partOf": "Of {count, plural, one {# session} other {# sessions}}.",
       "all": "All sessions",
       "direct": "Direct sessions",
       "enquiries": "Enquiries from search and AI",
       "lowerBound": "Sessions from AI are at least this many: a visitor who declines cookies is not counted.",
       "testOut": "{count, plural, one {# session of the connection test is taken out.} other {# sessions of connection tests are taken out.}}",
-      "daily": "Sessions from AI per day",
       "sources": "Sessions from AI by source",
       "pages": "Sessions from AI by landing page",
       "events": "Enquiries from search and AI by key event",
@@ -5336,7 +5420,24 @@
       "studied": "The studied pages, inspected in the Search Console property {property}.",
       "others": "{count, plural, one {# more query} other {# more queries}}",
       "typed": "Numbers typed in by members."
-    }
+    },
+    "parts": "Traffic sources",
+    "part": {
+      "google": "Google",
+      "analytics": "Analytics",
+      "bing": "Bing and Copilot",
+      "bots": "AI bots",
+      "enquiries": "Enquiries"
+    },
+    "fromAiShort": "Sessions from AI",
+    "clicksShort": "Clicks from Google",
+    "opened": "Opened by assistants",
+    "connectOne": "Connect",
+    "connectNamed": "Connect: {name}",
+    "lastDays": "{count, plural, one {# day} other {# days}}",
+    "overBefore": "{change} against the 28 days before",
+    "byDay": "By day",
+    "status": "Status in Google"
   },
   "botLogs": {
     "title": "Bots on the website",
@@ -5657,7 +5758,6 @@
     }
   },
   "positions": {
-    "how": "How we check",
     "firstTen": "In the first ten: {hits, number} of {of, plural, one {# phrase} other {# phrases}}.",
     "firstThree": "In the first three on Maps: {hits, number} of {of, plural, one {# phrase} other {# phrases}}.",
     "title": "Positions",
@@ -5797,7 +5897,6 @@
       "reference": "Compared with: {hits, number} of {of, number}."
     },
     "left": {
-      "title": "Phrases that left the first ten",
       "mark": "Out of the first ten",
       "since": "since {when}"
     },
@@ -5828,7 +5927,6 @@
     "topic": {
       "title": "Question of customers",
       "none": "no question assigned",
-      "of": "question: {topic}",
       "label": "Question the phrase belongs to",
       "pick": "Choose a question",
       "save": "Assign",
@@ -5881,7 +5979,6 @@
       "fill": "Add the phone and the address to the facts.",
       "listing": "Our listing in the results",
       "open": "Open in Google Maps",
-      "left": "Phrases that left the first ten in Maps",
       "course": "Share of phrases in the first three of Maps, per cent",
       "before": "Phrases in Google Maps: what they are compared with",
       "shortGap": "{when}: the map held only {depth, number} firms and we were not among them.",
@@ -5899,6 +5996,18 @@
       "zero": "Changes are counted from point zero.",
       "first": "Changes are counted from the first readings.",
       "row": "From the first readings."
+    },
+    "inTen": "In the top ten",
+    "inThree": "In the top three of Maps",
+    "up": "Lastingly higher",
+    "down": "Lastingly lower",
+    "noReference": "No reference yet",
+    "days": "Days collected: {count, number} of {of, number}",
+    "changed": "Change",
+    "tabs": "Results and Maps",
+    "tab": {
+      "google": "Google results",
+      "maps": "Maps"
     }
   },
   "rate": {
@@ -5946,7 +6055,11 @@
     "list": {
       "site": "For this website",
       "instance": "For the whole app"
-    }
+    },
+    "said": "{hits, number} of {of, number} done.",
+    "guide": "Tutorial",
+    "gives": "What it gives",
+    "time": "How long"
   },
   "rounds": {
     "title": "Round {number, number}",
@@ -6075,7 +6188,10 @@
       "change": "changes on the website: {count, number}",
       "model": "another model answers: {platforms}",
       "empty": "There is nothing to show yet."
-    }
+    },
+    "unjudged": "{count, number} without a verdict",
+    "doneOf": "{done, number} of {of, number} done.",
+    "waited": "{days, number} of {of, number} days have passed"
   },
   "compared": {
     "better": "Better",
@@ -6140,5 +6256,30 @@
       "level": "First level won",
       "all_levels": "All five levels won"
     }
+  },
+  "connections": {
+    "said": "{hits, number} of {of, number} sources connected.",
+    "list": "Data sources",
+    "source": "Source",
+    "gives": "What it gives",
+    "state": "Status",
+    "on": "Connected",
+    "off": "Not connected",
+    "broken": "Needs fixing",
+    "fix": "Fix",
+    "connect": "Connect",
+    "name": {
+      "gsc": "Google Search Console",
+      "ga4": "Google Analytics",
+      "bing": "Bing Webmaster Tools",
+      "logs": "Server logs"
+    },
+    "about": {
+      "gsc": "clicks and phrases from Google",
+      "ga4": "visits from AI assistants",
+      "bing": "the website in Bing and Copilot",
+      "logs": "which AI bots open the website"
+    },
+    "more": "Besides the sources"
   }
 }

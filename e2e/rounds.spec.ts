@@ -29,7 +29,7 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
     expect(await primaries(page)).toEqual([`Go to task ${i + 1}`]);
     await step.getByRole("link", { name: `Go to task ${i + 1}` }).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/tasks/${id}$`));
-    await expect(page.getByTestId("moves")).toBeVisible();
+    await expect(page.getByTestId("moves")).toBeAttached();
     if (i) await dismiss(page, "Not this month");
     // What the website of the fixture cannot show is taken on the word of a person.
     else {
@@ -45,7 +45,8 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
   await step.getByRole("link", { name: "See what we check" }).press("Enter");
   await expect(page.getByTestId("round-waiting")).toBeVisible();
   await expect(page.getByTestId("round-road")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Nothing to do until/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Round 1");
+  await expect(page.getByTestId("conclusion")).toHaveText(/^Nothing to do until/);
   // The day is that of the planned measurement.
   await expect.poll(() => (watch(), sql(`select (starts_at at time zone 'Europe/Warsaw')::date - (now() at time zone 'Europe/Warsaw')::date from run_plan where site_id = '${siteId}' and kind = 'cycle'`)), { timeout: 60_000, intervals: [3000] }).toBe("14");
 
@@ -72,7 +73,8 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
 
   await page.getByRole("button", { name: "Start round 2" }).press("Enter");
   await expect(toast(page, "Round 2 has started")).toBeVisible();
-  await expect(page.getByTestId("round-doing").getByRole("heading", { level: 1 })).toHaveText(/^Round 2, tasks closed: 0 of /);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Round 2");
+  await expect(page.getByTestId("round-doing").getByTestId("conclusion")).toHaveText(/^0 of \d done\.$/);
   expect(await focused(page)).toBe("round");
   await page.goto(`/sites/${siteId}`);
   await expect(page.getByTestId("round-line").filter({ visible: true })).toHaveText(/^Round 2: 0 of \d done$/);
@@ -184,11 +186,11 @@ test("[E.8] [R.14] [O.7] [M.4] a judged round credits only the page that better 
   const { siteId } = rounded("kowalski.example", "judged");
   const page = await newUserPage(browser, { reducedMotion: "reduce" });
   await signIn(page, member, { path: `/sites/${siteId}/round` });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 change helped, it is worse after 1 change.");
+  await expect(page.getByTestId("conclusion")).toHaveText("1 change helped, it is worse after 1 change.");
   const row = (place: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader").filter({ hasText: place }) });
-  await expect(row("/cennik")).toContainText(/14 of 36 → 24 of 36\s*Helped/);
+  await expect(row("/cennik")).toContainText(/14 of 36 → 24 of 36\s*Firm in buying answers\s*Helped/);
   await expect(row("/oferta")).toContainText("Worse");
-  await expect(row("/kontakt")).toContainText("The task was dismissed, so nothing was changed.");
+  await expect(row("/kontakt")).toContainText("Dismissed");
   await expect(page.getByText(/^At point zero it was|At point zero it was/).first()).toBeAttached();
   await page.goto(`/sites/${siteId}`);
   await expect(page.locator('[data-side="better"]').first()).toBeVisible();

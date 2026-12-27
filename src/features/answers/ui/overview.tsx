@@ -9,7 +9,7 @@ import type { Compared, FigureMoved } from "@/lib/comparison";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { comparedRuns } from "@/platform/db/measured-runs";
 import { siteChange } from "@/platform/db/schema";
-import { asUnit, Change, NumberLink, NumberRow, ShareBar, toneOf } from "@/platform/shell/calm";
+import { asUnit, Change, NumberLink, NumberRow, ShareRow, toneOf } from "@/platform/shell/calm";
 import { MovedWord, spreadText } from "@/platform/shell/moved";
 import { compare } from "../analysis/compare";
 import { partsOf, RANK_NEEDS } from "../analysis/figures";
@@ -198,12 +198,14 @@ export async function WeakestQuestions({ siteId }: { siteId: string }) {
       {weak.length ? (
         <ul className="grid gap-x-8 gap-y-3 @3xl/main:grid-cols-2">
           {weak.slice(0, WEAKEST).map(({ one, hits, of, isBroad }) => (
-            <li key={one.questionId} className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-baseline gap-x-4 gap-y-1.5 text-sm">
-              {/* The row of this question in the table, where each assistant opens its answers. */}
-              <Link href={rowOf(one)} title={one.question} lang={site.language ?? "und"} className="min-h-6 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:underline"><span className="line-clamp-2 @xl/main:line-clamp-1">{one.question}</span></Link>
-              <span className="tabular-nums">{t("analysis.fraction", { hits, of })}</span>
-              <div className="col-span-2"><ShareBar value={hits} of={of} tone={toneOf(hits, of, isBroad)} /></div>
-            </li>
+            <ShareRow
+              key={one.questionId}
+              // The row of this question in the table, where each assistant opens its answers.
+              label={<Link href={rowOf(one)} title={one.question} lang={site.language ?? "und"} className="min-h-6 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:underline"><span className="line-clamp-2 @xl/main:line-clamp-1">{one.question}</span></Link>}
+              value={hits}
+              of={of}
+              tone={toneOf(hits, of, isBroad)}
+            />
           ))}
         </ul>
       ) : (

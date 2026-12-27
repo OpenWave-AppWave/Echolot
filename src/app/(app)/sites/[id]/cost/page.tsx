@@ -14,9 +14,7 @@ export default async function CostPage({ params, searchParams }: { params: Promi
   return (
     <>
       <Header id={id} title="site.tabs.cost" />
-      {await nextStepOf(id, true)}
-      <CostAndRhythm siteId={id} search={search} estimate={(kind) => <ReadingEstimate siteId={id} kind={kind} />} rhythm={<Rhythm siteId={id} estimate={<ReadingEstimate siteId={id} kind="cycle" />} />} />
-      <ReadingsPanel siteId={id} admin={user.role === "admin"} />
+      <CostAndRhythm siteId={id} search={search} estimate={(kind) => <ReadingEstimate siteId={id} kind={kind} />} rhythm={<Rhythm siteId={id} estimate={<ReadingEstimate siteId={id} kind="cycle" />} />} readings={<ReadingsPanel siteId={id} admin={user.role === "admin"} />} nextStep={await nextStepOf(id, true)} />
     </>
   );
 }

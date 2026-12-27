@@ -3,17 +3,24 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { indexState, inspectionsOf } from "@/platform/db/inspections";
 import { type Metric, FigureSheet } from "@/platform/shell/figure-sheet";
 import { enquiryMonths } from "../enquiries";
-import type { TrafficFigure } from "../metrics";
+import { partOfFigure, type TrafficFigure } from "../metrics";
 import { analyticsTraffic, type Pair, type SearchTraffic, searchTraffic, sourceOf } from "../traffic";
-import { dayText, type Words } from "./figures";
+import { dayText, type Words, words } from "./figures";
+import { readTraffic } from "./read";
 import { Rows } from "@/platform/shell/rows";
 
 export type About = { id: string; host: string; basePath: string; displayUrl: string; timeZone: string };
 
+/** `to`: the last day of the window it was read from, when not the newest. */
+export async function TrafficSheet({ siteId, metric, to }: { siteId: string; metric: TrafficFigure; to?: string }) {
+  const [w, { about }] = await Promise.all([words(), readTraffic(siteId)]);
+  return about && <Sheet metric={metric} to={to} about={about} words={w} />;
+}
+
 /** What a figure means, what it was counted from and the stored days or rows behind it. */
-export async function Sheet({ metric, to, about, words: w }: { metric: TrafficFigure; to?: string; about: About; words: Words }) {
+async function Sheet({ metric, to, about, words: w }: { metric: TrafficFigure; to?: string; about: About; words: Words }) {
   const { t, format } = w;
-  const back = `/sites/${about.id}/traffic`;
+  const back = `/sites/${about.id}/traffic?part=${partOfFigure(metric)}`;
   const counted = (value: number | null | undefined) => (value === null || value === undefined ? null : format.number(value));
   const table = (first: string, rows: { key: string; value: number }[]) => (
     <Rows isTitled={false} label={t(`sheet.rows`)} empty={t("noRows")} head={[first, t("sheet.value")]} rows={rows.map(({ key, value }) => ({ key, cells: [key, format.number(value)] }))} />

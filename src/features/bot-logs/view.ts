@@ -7,7 +7,7 @@ import { LIST_NAMES } from "@/platform/providers/bot-addresses";
 import { BOTS, type BotClass, CLASSES, tokensOf } from "./bots";
 import { cleanPath } from "./clean";
 import { type BotFigure, WEEK_FIGURES } from "./metrics";
-import { silentSince } from "./silence";
+import { isLogStale, silentSince } from "./silence";
 import { FRESH_LIST_MS } from "./verify";
 
 // What the screens say of the visits. The database counts them; no screen loads them all. Every figure is a lower bound: an
@@ -59,6 +59,16 @@ export async function liveSource(siteId: string, now = new Date()) {
     .from(logSource)
     .where(eq(logSource.siteId, siteId));
   return found ? { ...found, silentSince: silentSince(found, now) } : null;
+}
+
+/** How the sender of a website stands. Null: there is none. */
+export const senderState = (source: Awaited<ReturnType<typeof liveSource>>, now: Date) => (!source ? null : !source.heartbeatAt ? "waiting" : source.silentSince ? "silent" : isLogStale(source, now) ? "stale" : "working");
+
+/** The logs as one of the sources of a website. Files say what was: they are given, and nothing is connected. */
+export async function logsState(siteId: string, now = new Date()) {
+  const [source, logs] = await Promise.all([liveSource(siteId, now), logsOf(siteId)]);
+  const sender = senderState(source, now);
+  return { state: sender === "working" ? ("on" as const) : sender === "silent" || sender === "stale" ? ("broken" as const) : ("off" as const), isWaiting: sender === "waiting", hasDays: logs !== null };
 }
 
 /** Lists that nobody could read for a week or ever: their bots cannot be confirmed now. */

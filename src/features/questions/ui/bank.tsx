@@ -15,7 +15,7 @@ import { type Demand, type QuestionSource, type SET_ASIDE_SCOPES, type Subject, 
 import { pasteAction, subjectAction } from "../actions/questions";
 import { Keep } from "./buttons";
 import { Fold } from "./fold";
-import { SourceLine } from "./source-line";
+import { Sourced } from "./source-line";
 
 export type BankTopic = { id: string; question: string; subject: Subject; service: string | null; source: QuestionSource; sourceText: string; demand: Demand | null };
 /** One that is not on the working list, with why it was set aside. Null: nothing has sorted it yet. */
@@ -23,8 +23,8 @@ export type OutTopic = BankTopic & { scope: (typeof SET_ASIDE_SCOPES)[number] | 
 const LISTS = ["working", "aside", "unsorted"] as const;
 const AT_ONCE = 20;
 
-/** The working list of questions, and on demand those that are not on it. Without `onUse` there is no draft to add one to. */
-export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; topics: BankTopic[]; out: OutTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void }) {
+/** The working list of questions, and on demand those that are not on it. Without `onUse` there is no draft to add one to. `isAlone`: it is what the page shows, so it is not folded. */
+export function Bank({ siteId, topics, out, used, onUse, isAlone }: { siteId: string; topics: BankTopic[]; out: OutTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void; isAlone?: boolean }) {
   const t = useTranslations("questions");
   const [shown, setShown] = useState(AT_ONCE);
   const [chosen, choose] = useState<(typeof LISTS)[number]>("working");
@@ -35,8 +35,8 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
     // The button moves away or is gone: the keyboard goes on from the first question it brought.
     if (shown > AT_ONCE) document.getElementById(`bank-${shown - AT_ONCE}`)?.focus();
   }, [shown]);
-  return (
-    <Fold title={t("bank", { count: topics.length })}>
+  const content = (
+    <>
       <div className="min-w-0">
         <p className="pb-2 text-xs text-muted-foreground">{t(`listHelp.${list}`)}</p>
         {out.length > 0 && (
@@ -61,12 +61,8 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
           <ul className="grid" data-testid="bank">
             {topics.slice(0, shown).map((one, i) => (
               <li key={one.id} id={`bank-${i}`} tabIndex={-1} className="grid gap-3 border-b border-border py-3 focus-visible:outline-offset-2 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
-                <div className="grid min-w-0 gap-1">
-                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.question}</p>
-                  <SourceLine {...one} />
-                </div>
+                <Sourced text={one.question} from={one} />
                 <div className="flex flex-wrap items-center gap-3">
-                  <SubjectOf siteId={siteId} topic={one} />
                   {used.has(one.id) ? (
                     <span className="text-sm text-text-secondary">{t("used")}</span>
                   ) : (
@@ -76,6 +72,7 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
                       </Button>
                     )
                   )}
+                  <SubjectOf siteId={siteId} topic={one} />
                 </div>
               </li>
             ))}
@@ -90,8 +87,9 @@ export function Bank({ siteId, topics, out, used, onUse }: { siteId: string; top
         )}
       </div>
       <Paste siteId={siteId} />
-    </Fold>
+    </>
   );
+  return isAlone ? <div className="grid min-w-0 gap-6">{content}</div> : <Fold title={t("bank", { count: topics.length })}>{content}</Fold>;
 }
 
 function Out({ siteId, topics }: { siteId: string; topics: OutTopic[] }) {
@@ -101,10 +99,7 @@ function Out({ siteId, topics }: { siteId: string; topics: OutTopic[] }) {
     <ul className="grid" data-testid="bank-out">
       {topics.map((one, i) => (
         <li key={one.id} id={`bank-${i}`} tabIndex={-1} className="grid gap-3 border-b border-border py-3 focus-visible:outline-offset-2 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
-          <div className="grid min-w-0 gap-1">
-            <p className="text-sm font-medium [overflow-wrap:anywhere]">{one.question}</p>
-            <SourceLine {...one} />
-          </div>
+          <Sourced text={one.question} from={one} />
           <div className="flex flex-wrap items-center gap-3">
             {one.scope && <span className="text-sm text-text-secondary">{t(`scopes.${one.scope}`)}</span>}
             <Keep siteId={siteId} topicId={one.id} label={t(one.scope ? "bringBack" : "addToList")} name={t(one.scope ? "bringBackOf" : "addToListOf", { question: one.question })} />

@@ -42,9 +42,11 @@ From an empty instance to a colleague who is signed in.
    To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
    trial gives a score and proposes no tasks. The page "What AI says" links to the answers, which show what came back, word for word.
    The model from OpenRouter then reads the answers. The page "What AI says" has three parts. "Whom they recommend" shows
-   how many answers name or recommend your firm, "What they say about the firm" which facts are wrong, and "Whom they cite"
-   where the answers come from. Under "What they say about the firm" confirm or correct the facts, and below them say which
-   mentions are of another firm. The tab "To decide" counts the wrong statements that you have not judged yet.
+   how many answers recommend your firm, for each assistant and each question, "What they say about the firm" which
+   statements are wrong, and "Whom they cite" which websites the answers come from. Under "What they say about the firm"
+   the tab "To decide" lists the wrong statements that you have not judged yet: press "Settle" beside one. Under "Where the
+   name appears" say which mentions are of another firm. The facts themselves are corrected on the page "Facts". After audit zero the page "Questions" opens on "Question map", which
+   shows what the website and the assistants do with each question; the set and the bank are the tabs beside it.
    The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the page "Overview" then
    shows five stages: whether search engines hold the current version, whether your firm shows up where customers search,
@@ -118,9 +120,13 @@ services" with a city in the profile) the first 20 phrases of the offer are also
 each of them at each reading (two when the answer fails), and one search for the firm's listing a week. Approve the list before point zero: only then do positions have
 a "before", and after point zero that list stays as it is.
 
-A place appears after seven days with a reading within 28 days. A phrase opens the days it comes from, the last reading, who
-is above and which page Google shows; there you can also assign the phrase to a question of customers. Impressions and clicks beside the phrases need
+A place appears after seven days with a reading within 28 days. The page begins with how many phrases are in the first ten
+and how many stand lastingly higher or lower than at their reference. In the table, phrases that got worse come first. A phrase
+opens the days it comes from, the last reading, who is above and which page Google shows; there you can also assign it to a
+question of customers or press "Stop following". "Add a phrase" is folded under the table. Clicks beside the phrases need
 Google Search Console.
+
+Maps are the second tab of the page, once phrases are read there.
 
 Maps need to know which listing is yours. Put the address of the website in the listing in Google Business Profile, or keep both
 the phone and the address in the facts about the firm. Without them the page says that no listing was found. If you want Maps in the
@@ -129,9 +135,9 @@ comparison, start point zero after seven days with readings in Maps too.
 ## Follow changes and alerts
 
 Once audit zero has ended, "Changes and alerts" in the menu shows whether the website answers, the open alerts and every
-change the app saw, with the number of open ones beside its name. The list opens on "To decide". Press "Decide", read the
-text before and after, add a note if you like and choose "Planned" or "Not planned"; either closes the alert. "Decide all"
-does it for everything that waits, for example after a relaunch. Any member can do this, and change it later. The overview
+change the app saw, with the number of open ones beside its name. The list opens on "To decide". The same change on several
+pages is one row that opens. Press "Decide", read the text before and after, add a note if you like and choose "Planned" or
+"Not planned"; either closes the alert. "Decide all" does it for everything that waits, for example after a relaunch. Any member can do this, and change it later. The overview
 says what is new "Since your last visit".
 
 To have the whole measurement repeated, an admin opens "Cost and rhythm" and sets "Repeating the measurement" to "After
@@ -181,10 +187,11 @@ and the limit. An admin types a higher amount (twice the old one is proposed) an
 The work goes on by itself within a minute: only the rest is read, and nothing is paid for twice. The new amount holds for
 that run only.
 
-**Cost and rhythm.** This page of a site also lists what each run cost at DataForSEO and at OpenRouter, the newest first.
-Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
-cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
-of everything is in App settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
+**Cost and rhythm.** This page of a site also shows what all runs cost, the last measurement and the most the language model
+may take in the next one. Its table lists what each run cost, the newest first. Open a row to see how much of it went to
+DataForSEO and to OpenRouter, each job with its calls and cost, and for the language model the tokens read, written and taken
+from the cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
+of everything is in App settings, Tools. "Where these numbers come from" also says what starts by itself: the assistants are asked only when a
 person starts a measurement or an admin has it repeated, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at every day and when
 somebody opens it, whether it answers every 5 minutes, and visits of bots arrive as the server sends its logs.
 

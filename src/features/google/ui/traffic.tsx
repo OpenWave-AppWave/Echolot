@@ -1,85 +1,68 @@
 import type { ReactNode } from "react";
-import { eq } from "drizzle-orm";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
-import { DayBars } from "@/components/day-bars";
-import { EmptyState } from "@/components/empty-state";
-import { FigureRow } from "@/components/figure";
 import { FormMessage } from "@/components/form-message";
-import { Gauge } from "@/components/gauge";
 import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { db, withoutQueryValues } from "@/platform/db/client";
+import { withoutQueryValues } from "@/platform/db/client";
 import { indexState, inspectionsOf, isAlert } from "@/platform/db/inspections";
-import { site } from "@/platform/db/schema";
+import { WhereFrom } from "@/platform/shell/calm";
 import { Explain } from "@/platform/shell/explain";
 import { FigureLink } from "@/platform/shell/figure-sheet";
+import { Rows } from "@/platform/shell/rows";
 import { AI_SOURCES } from "../analytics";
 import { enquiryMonths, monthsToType } from "../enquiries";
-import type { TrafficFigure } from "../metrics";
-import { type AnalyticsTraffic, analyticsTraffic, type SearchTraffic, searchTraffic, sourceOf, type SourceView } from "../traffic";
+import type { AnalyticsTraffic, SearchTraffic, SourceView } from "../traffic";
 import { lastTest } from "../visit-test";
-import { Count, dayText, figureHref, FIGURES, type Words, words } from "./figures";
-import { Rows } from "@/platform/shell/rows";
-import { type About, Sheet } from "./sheet";
+import { Days, dayText, figureHref, figureRows, type Words, words } from "./figures";
+import { readTraffic } from "./read";
+import type { About } from "./sheet";
 import { EnquiryForm, TestButtons } from "./traffic-controls";
 
+// The parts of the traffic page that are Google's. What the first view of the page says already is not said again.
+
 const link = "underline underline-offset-4";
+/** `help`: the way to the tutorial, while the source is not connected. */
+type Part = { siteId: string; help?: ReactNode };
 
-
-/**
- * The traffic of one site from Search Console and Analytics, each with how fresh it is. `figure`: the one whose definition
- * and days are asked for; `to`: the last day of the window it was read from, when not the newest.
- */
-export async function Traffic({ siteId, figure, to, help }: { siteId: string; figure?: TrafficFigure; to?: string; /** The way to the tutorial of each source that is not connected. */ help?: Help }) {
-  const [w, gsc, ga4, search, analytics, [about]] = await Promise.all([
-    words(),
-    withoutQueryValues(sourceOf(siteId, "gsc")),
-    withoutQueryValues(sourceOf(siteId, "ga4")),
-    withoutQueryValues(searchTraffic(siteId)),
-    withoutQueryValues(analyticsTraffic(siteId)),
-    withoutQueryValues(db.select({ id: site.id, host: site.host, basePath: site.basePath, displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId))),
-  ]);
+/** What Search Console says: how often Google shows the website, for what, and which studied pages it holds. */
+export async function GooglePart({ siteId, help }: Part) {
+  const [w, { gsc, search, about }, rows] = await Promise.all([words(), readTraffic(siteId), withoutQueryValues(inspectionsOf(siteId))]);
   if (!about) return null;
-  const { t } = w;
-  const unused = [gsc, ga4].every(({ state, until }) => (state === "not_connected" || state === "skipped") && !until);
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-10" data-testid="traffic">
-      {unused ? (
-        <>
-          <EmptyState title={t("empty")} description={t("emptyHelp")} action={<Link href={`/sites/${siteId}/connect`} className={buttonVariants()}>{t("connect")}</Link>} />
-          {help?.unused && <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">{help.unused}</div>}
-        </>
-      ) : (
-        <>
-          <FromAi source={ga4} data={analytics} words={w} />
-          <Search siteId={siteId} source={gsc} data={search} words={w} help={help?.gsc} />
-          <Index about={about} source={gsc} words={w} />
-          <Analytics siteId={siteId} source={ga4} data={analytics} about={about} words={w} help={help?.ga4} />
-          <ConnectionTest about={about} source={ga4} words={w} />
-          <Enquiries siteId={siteId} words={w} />
-        </>
+    <div className="grid grid-cols-1 min-w-0 gap-10">
+      <Search siteId={siteId} source={gsc} data={search} words={w} help={help} />
+      <Index about={about} source={gsc} rows={rows} words={w} />
+      {search && (
+        <WhereFrom>
+          <Fresh kind="gsc" source={gsc} words={w} />
+          <p>{w.t("search.anonymised")}</p>
+          {!!gsc.sync.cut?.length && <p>{w.t("cut")}</p>}
+        </WhereFrom>
       )}
-      {figure && <Sheet metric={figure} to={to} about={about} words={w} />}
     </div>
   );
 }
 
-/** `unused`: with nothing connected the two ways stand side by side, so each has to say what it is for. */
-type Help = { gsc?: ReactNode; ga4?: ReactNode; unused?: ReactNode };
-
-/** What the page says first: how many of all sessions came from AI, or why that is not known. */
-function FromAi({ source, data, words: w }: { source: SourceView; data: AnalyticsTraffic | null; words: Words }) {
-  const { t } = w;
-  const [ai, all] = [data?.ai.now ?? null, data?.sessions.now ?? null];
-  const isKnown = data !== null && ai !== null && all !== null;
-  const says = isKnown ? (!all ? "nothing" : ai ? "known" : "never") : source.state === "connected" ? "none" : "off";
+/** What Analytics says: the sessions beside those from AI, where they come from, and a test of the connection. */
+export async function AnalyticsPart({ siteId, help }: Part) {
+  const [w, { ga4, analytics: data, about }, test] = await Promise.all([words(), readTraffic(siteId), withoutQueryValues(lastTest(siteId))]);
+  if (!about) return null;
+  const { t, format } = w;
+  const keyEvents = ga4.sync.keyEvents;
   return (
-    <div className="grid max-w-2xl gap-2" data-testid="traffic-from-ai">
-      <h2 className="text-2xl font-medium text-balance">{t(`fromAi.${says}`, { hits: ai ?? 0, of: all ?? 0 })}</h2>
-      {isKnown && all > 0 && <Gauge value={ai} of={all} />}
-      {isKnown && <p className="text-xs text-muted-foreground">{dayText(data.from, w)} – {dayText(data.to, w)}. {t("fromAi.cookies")}</p>}
+    <div className="grid grid-cols-1 min-w-0 gap-10">
+      <Analytics siteId={siteId} source={ga4} data={data} about={about} words={w} help={help} />
+      {ga4.state === "connected" && <ConnectionTest about={about} test={test} words={w} />}
+      {(data || keyEvents) && (
+        <WhereFrom>
+          <Fresh kind="ga4" source={ga4} words={w} />
+          {data && <p>{t("analytics.lowerBound")}{data.removed > 0 && ` ${t("analytics.testOut", { count: data.removed })}`}</p>}
+          {keyEvents && <p className="[overflow-wrap:anywhere]" data-testid="key-events">{keyEvents.length ? t("analytics.definition", { events: format.list(keyEvents) }) : t("analytics.keyEventsHow")}</p>}
+          {data && !!ga4.sync.cut?.length && <p>{t("cut")}</p>}
+        </WhereFrom>
+      )}
     </div>
   );
 }
@@ -88,17 +71,18 @@ function FromAi({ source, data, words: w }: { source: SourceView; data: Analytic
 const Fresh = ({ kind, source, words: w }: { kind: "gsc" | "ga4"; source: SourceView; words: Words }) =>
   source.state === "connected" && source.until && <p data-testid="traffic-state">{w.t(kind === "gsc" ? "freshPacific" : "freshZone", { when: dayText(source.until, w), zone: source.zone ?? "" })}</p>;
 
-/** Where a source stands, in words, before any figure of it. Nothing when its figures say it themselves. */
-function State({ siteId, kind, source, words: w }: { siteId: string; kind: "gsc" | "ga4"; source: SourceView; words: Words }) {
+/** Where a source stands, in words, before any figure of it. Nothing when its figures say it themselves, or the first view does because it shows an old one. */
+function State({ siteId, kind, source, isShown, help, words: w }: { siteId: string; kind: "gsc" | "ga4"; source: SourceView; /** A large figure of it stands above. */ isShown: boolean; help?: ReactNode; words: Words }) {
   const { t } = w;
   const until = source.until ? dayText(source.until, w) : null;
   const connect = (
-    <Link href={`/sites/${siteId}/connect`} className={link}>
+    <Link href={`/sites/${siteId}/connect?open=google`} className={link}>
       {t(source.state === "needs_attention" ? "fix" : "connect")}
     </Link>
   );
-  if (source.state === "needs_attention") return <p className="text-sm text-destructive" data-testid="traffic-state">{until ? t("lostWith", { when: until }) : t("lost")} {connect}</p>;
-  if (source.state !== "connected") return <p className="text-sm text-text-secondary" data-testid="traffic-state">{until ? t("goneWith", { when: until }) : t(`unknown.${kind}`)} {connect}</p>;
+  if (until && isShown && source.state !== "connected") return null;
+  if (source.state === "needs_attention") return <><p className="text-sm text-destructive" data-testid="traffic-state">{until ? t("lostWith", { when: until }) : t("lost")} {connect}</p>{help}</>;
+  if (source.state !== "connected") return <><p className="text-sm text-text-secondary" data-testid="traffic-state">{until ? t("goneWith", { when: until }) : t(`unknown.${kind}`)} {connect}</p>{help}</>;
   return !until && <p className="text-sm text-text-secondary" data-testid="traffic-state">{t(source.sync.history ? "nothing" : "notRead")}</p>;
 }
 
@@ -112,43 +96,35 @@ function held(now: number, before: number | null, { t, format }: Words) {
   );
 }
 
-/** A day Google gave nothing for is not drawn: a bar at zero would say that there was nothing. */
-function Days({ label, days, from, to, words: w }: { label: string; days: { day: string; value: number }[]; from: string; to: string; words: Words }) {
-  const missing = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 - days.length;
-  if (!days.length) return null;
-  return (
-    <div className="grid grid-cols-1 min-w-0 gap-2">
-      <h3 className="text-sm font-medium">{label}</h3>
-      <DayBars label={`${label}, ${dayText(from, w)} – ${dayText(to, w)}`} points={days.map(({ day, value }) => ({ label: dayText(day, w, false), value }))} />
-      {missing > 0 && <p className="text-xs text-muted-foreground">{w.t("missingDays", { count: missing })}</p>}
-    </div>
-  );
+async function FigureTable({ label, rows }: { label: string; rows: ReturnType<typeof figureRows> }) {
+  const t = await getTranslations("overview.table");
+  return <Rows isTitled={false} label={label} empty="" head={[t("figure"), t("now"), t("previous")]} rows={rows} />;
 }
 
 function Search({ siteId, source, data, words: w, help }: { siteId: string; source: SourceView; data: SearchTraffic | null; words: Words; help?: ReactNode }) {
   const { t, format } = w;
-  const figure = (metric: TrafficFigure) => ({ words: w, until: source.until!, collected: data!.collected, href: figureHref(siteId, metric) });
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
+  const clicks = ({ impressions, clicks: { now } }: SearchTraffic["price"]) => (!impressions.now || now === null ? undefined : `${t("unit.clicks", { count: now })}.`);
   const table = (label: string, first: string, rows: SearchTraffic["queries"]) => (
-    <Rows label={`${label}, ${period}`} empty={t("noRows")} head={[first, t("column.impressions"), t("column.clicks")]}
+    <Rows isClosed label={`${label}, ${period}`} empty={t("noRows")} head={[first, t("column.impressions"), t("column.clicks")]}
       rows={rows.map((row) => ({ key: row.key, cells: [row.key, held(row.impressions, row.before, w), format.number(row.clicks)] }))} />
   );
   return (
     <Panel variant="plain" title={t("search.title")} data-testid="traffic-search">
       <div className="grid grid-cols-1 min-w-0 gap-6">
-        <State siteId={siteId} kind="gsc" source={source} words={w} />
-        {source.state !== "connected" && help}
+        <State siteId={siteId} kind="gsc" source={source} isShown={(data?.clicks.now ?? null) !== null} help={help} words={w} />
         {data && (
           <>
-            <FigureRow className={FIGURES}>
-              <Count metric="google_impressions" label={t("search.impressions")} unit="impressions" pair={data.impressions} {...figure("google_impressions")} />
-              <Count metric="google_clicks" label={t("search.clicks")} unit="clicks" pair={data.clicks} {...figure("google_clicks")} />
-              <Count metric="google_ai_impressions" label={t("search.ai")} unit="impressions" pair={data.ai} none={t("search.noAi")} lead={data.ai.now && data.impressions.now ? t("search.partOf", { count: data.impressions.now }) : undefined} {...figure("google_ai_impressions")} />
-              <Count metric="price_impressions" label={t("search.price")} unit="impressions" pair={data.price.impressions} none={t("search.noneReported")} lead={!data.price.impressions.now || data.price.clicks.now === null ? undefined : t("unit.clicks", { count: data.price.clicks.now }) + "."} {...figure("price_impressions")} />
-              {data.brand && <Count metric="brand_impressions" label={t("search.brand")} unit="impressions" pair={data.brand.impressions} none={t("search.noneReported")} lead={!data.brand.impressions.now || data.brand.clicks.now === null ? undefined : t("unit.clicks", { count: data.brand.clicks.now }) + "."} {...figure("brand_impressions")} />}
-            </FigureRow>
-            {!!source.sync.cut?.length && <p className="max-w-[56ch] text-sm">{t("cut")}</p>}
-            <Days label={t("search.daily")} days={data.days} from={data.from} to={data.to} words={w} />
+            <FigureTable
+              label={t("search.title")}
+              rows={figureRows([
+                { metric: "google_impressions", label: t("search.impressions"), unit: "impressions", pair: data.impressions },
+                { metric: "google_ai_impressions", label: t("search.ai"), unit: "impressions", pair: data.ai, none: t("search.noAi"), lead: data.ai.now && data.impressions.now ? t("search.partOf", { count: data.impressions.now }) : undefined },
+                { metric: "price_impressions", label: t("search.price"), unit: "impressions", pair: data.price.impressions, none: t("search.noneReported"), lead: clicks(data.price) },
+                ...(data.brand ? [{ metric: "brand_impressions", label: t("search.brand"), unit: "impressions", pair: data.brand.impressions, none: t("search.noneReported"), lead: clicks(data.brand) } as const] : []),
+              ], { siteId, collected: data.collected, words: w })}
+            />
+            {data.days.length > 0 && <Explain isWide label={t("search.daily")}><Days label={t("search.daily")} isTitled={false} days={data.days} from={data.from} to={data.to} words={w} /></Explain>}
             {/* A top list of fewer than 28 days would read as one of 28. */}
             {data.collected === null && (
               <>
@@ -156,10 +132,6 @@ function Search({ siteId, source, data, words: w, help }: { siteId: string; sour
                 {table(t("search.pages"), t("column.page"), data.pages)}
               </>
             )}
-            <Explain>
-              <Fresh kind="gsc" source={source} words={w} />
-              <p>{t("search.anonymised")}</p>
-            </Explain>
           </>
         )}
       </div>
@@ -167,15 +139,33 @@ function Search({ siteId, source, data, words: w, help }: { siteId: string; sour
   );
 }
 
-async function Index({ about, source, words: w }: { about: About; source: SourceView; words: Words }) {
+function Index({ about, source, rows, words: w }: { about: About; source: SourceView; rows: Awaited<ReturnType<typeof inspectionsOf>>; words: Words }) {
   const { t, format } = w;
-  const rows = await withoutQueryValues(inspectionsOf(about.id));
   const sitemaps = source.sync.sitemaps;
   if (source.state !== "connected" && !rows.some(({ day }) => day) && !sitemaps) return null;
   const out = rows.filter((one) => isAlert(one)).length;
   const address = (path: string) => new URL(path, about.displayUrl).href;
   /** Asking Google to index a page has no API: the inspection in Search Console has the button. */
   const inspect = (path: string) => `https://search.google.com/search-console/inspect?${new URLSearchParams({ resource_id: source.property ?? "", id: address(path) })}`;
+  const head = [t("column.page"), t("status")];
+  const listed = (state: "out" | "unknown" | "in", variant: "danger" | "neutral" | "success") =>
+    rows.filter(({ verdict }) => indexState(verdict) === state).map((one) => ({
+      key: one.pageId,
+      cells: [
+        <>
+          {one.address}
+          {one.day && <span className="block text-xs text-muted-foreground">{t("index.checked", { when: dayText(one.day, w), crawl: one.lastCrawl ? format.dateTime(one.lastCrawl, { dateStyle: "medium", timeZone: about.timeZone }) : t("noData") })}</span>}
+          {state === "out" && source.property && (
+            <a href={inspect(one.address)} target="_blank" rel="noreferrer" aria-label={`${t("index.request")}: ${address(one.address)}`} className={`${link} text-xs`}>
+              {t("index.request")}
+            </a>
+          )}
+        </>,
+        <Badge key="state" variant={variant}>{t(`index.${state}`)}</Badge>,
+      ],
+    }));
+  // Those Google holds need nobody, so they stand closed under the ones it does not.
+  const held = listed("in", "success");
   return (
     <Panel variant="plain" title={t("index.title")} data-testid="traffic-index">
       <div className="grid grid-cols-1 min-w-0 gap-4">
@@ -185,25 +175,8 @@ async function Index({ about, source, words: w }: { about: About; source: Source
             {t("index.count", { count: rows.filter(({ verdict }) => indexState(verdict) === "in").length, all: rows.length })} <FigureLink metric="pages_indexed" href={figureHref(about.id, "pages_indexed")} />
           </p>
         )}
-        {!rows.length ? (
-          <p className="text-sm text-text-secondary">{t("index.noPages")}</p>
-        ) : (
-          // A list, not a table: an address and its state do not fit side by side on a phone.
-          <ul aria-label={t("index.title")} className="grid grid-cols-1 gap-4 text-sm">
-            {rows.map((one) => (
-              <li key={one.pageId} className="grid grid-cols-1 justify-items-start gap-1">
-                <span className="[overflow-wrap:anywhere]">{address(one.address)}</span>
-                <Badge variant={({ in: "success", out: "danger", unknown: "neutral" } as const)[indexState(one.verdict)]}>{t(`index.${indexState(one.verdict)}`)}</Badge>
-                {one.day && <span className="text-xs text-muted-foreground">{t("index.checked", { when: dayText(one.day, w), crawl: one.lastCrawl ? format.dateTime(one.lastCrawl, { dateStyle: "medium", timeZone: about.timeZone }) : t("noData") })}</span>}
-                {indexState(one.verdict) === "out" && source.property && (
-                  <a href={inspect(one.address)} target="_blank" rel="noreferrer" aria-label={`${t("index.request")}: ${address(one.address)}`} className={`${link} text-xs`}>
-                    {t("index.request")}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {(!held.length || held.length < rows.length) && <Rows isTitled={false} label={t("index.title")} empty={t("index.noPages")} head={head} rows={[...listed("out", "danger"), ...listed("unknown", "neutral")]} />}
+        {held.length > 0 && <Rows isClosed label={`${t("index.in")} (${format.number(held.length)})`} empty="" head={head} rows={held} />}
         {sitemaps && (
           <section className="grid grid-cols-1 gap-2 text-sm">
             <h3 className="font-medium">{t("index.sitemaps")}</h3>
@@ -227,29 +200,29 @@ async function Index({ about, source, words: w }: { about: About; source: Source
 }
 
 function Analytics({ siteId, source, data, about, words: w, help }: { siteId: string; source: SourceView; data: AnalyticsTraffic | null; about: About; words: Words; help?: ReactNode }) {
-  const { t, format } = w;
-  const figure = (metric: TrafficFigure) => ({ words: w, until: source.until!, collected: data!.collected, href: figureHref(siteId, metric) });
+  const { t } = w;
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
   const table = (label: string, first: string, unit: "sessions" | "enquiries", rows: AnalyticsTraffic["sources"]) => (
-    <Rows label={`${label}, ${period}`} empty={t("noRows")} head={[first, t(`column.${unit}`)]} rows={rows.map((row) => ({ key: row.key, cells: [row.key, held(row.now, row.before, w)] }))} />
+    <Rows isClosed label={`${label}, ${period}`} empty={t("noRows")} head={[first, t(`column.${unit}`)]} rows={rows.map((row) => ({ key: row.key, cells: [row.key, held(row.now, row.before, w)] }))} />
   );
   const keyEvents = source.sync.keyEvents;
+  const isShown = (data?.ai.now ?? null) !== null && data?.sessions.now !== null;
   return (
     <Panel variant="plain" title={t("analytics.title")} data-testid="traffic-analytics">
       <div className="grid grid-cols-1 min-w-0 gap-6">
-        <State siteId={siteId} kind="ga4" source={source} words={w} />
-        {source.state !== "connected" && help}
-        {source.matches === false && <p className="text-sm text-destructive [overflow-wrap:anywhere]">{t("analytics.otherStream", { address: about.host + about.basePath })}</p>}
+        <State siteId={siteId} kind="ga4" source={source} isShown={isShown} help={help} words={w} />
+        {/* Of figures that are there the first view has said it. */}
+        {source.matches === false && !isShown && <p className="text-sm text-destructive [overflow-wrap:anywhere]">{t("analytics.otherStream", { address: about.host + about.basePath })}</p>}
         {data && (
           <>
-            <FigureRow className={FIGURES}>
-              <Count metric="ai_sessions" label={t("analytics.ai")} unit="sessions" pair={data.ai} lead={data.sessions.now === null ? undefined : t("analytics.partOf", { count: data.sessions.now })} {...figure("ai_sessions")} />
-              <Count metric="sessions" label={t("analytics.all")} unit="sessions" pair={data.sessions} {...figure("sessions")} />
-              <Count metric="direct_sessions" label={t("analytics.direct")} unit="sessions" pair={data.direct} {...figure("direct_sessions")} />
-              <Count metric="enquiries" label={t("analytics.enquiries")} unit="enquiries" pair={data.enquiries} {...figure("enquiries")} />
-            </FigureRow>
-            {!!source.sync.cut?.length && <p className="max-w-[56ch] text-sm">{t("cut")}</p>}
-            <Days label={t("analytics.daily")} days={data.days} from={data.from} to={data.to} words={w} />
+            <FigureTable
+              label={t("analytics.title")}
+              rows={figureRows([
+                { metric: "sessions", label: t("analytics.all"), unit: "sessions", pair: data.sessions },
+                { metric: "direct_sessions", label: t("analytics.direct"), unit: "sessions", pair: data.direct },
+                { metric: "enquiries", label: t("analytics.enquiries"), unit: "enquiries", pair: data.enquiries },
+              ], { siteId, collected: data.collected, words: w })}
+            />
             {data.collected === null && (
               <>
                 {table(t("analytics.sources"), t("column.source"), "sessions", data.sources)}
@@ -260,13 +233,6 @@ function Analytics({ siteId, source, data, about, words: w, help }: { siteId: st
           </>
         )}
         {keyEvents?.length === 0 && <p className="text-sm">{t("analytics.noKeyEvents")}</p>}
-        {(data || keyEvents) && (
-          <Explain>
-            <Fresh kind="ga4" source={source} words={w} />
-            {data && <p>{t("analytics.lowerBound")}{data.removed > 0 && ` ${t("analytics.testOut", { count: data.removed })}`}</p>}
-            {keyEvents && <p className="[overflow-wrap:anywhere]" data-testid="key-events">{keyEvents.length ? t("analytics.definition", { events: format.list(keyEvents) }) : t("analytics.keyEventsHow")}</p>}
-          </Explain>
-        )}
         {source.state === "connected" && (
           <Explain label={t("analytics.channel")}>
             <p>{t("analytics.channelWhy")}</p>
@@ -286,10 +252,8 @@ function Analytics({ siteId, source, data, about, words: w, help }: { siteId: st
   );
 }
 
-async function ConnectionTest({ about, source, words: w }: { about: About; source: SourceView; words: Words }) {
+function ConnectionTest({ about, test, words: w }: { about: About; test: Awaited<ReturnType<typeof lastTest>>; words: Words }) {
   const { t, format } = w;
-  if (source.state !== "connected") return null;
-  const test = await withoutQueryValues(lastTest(about.id));
   const when = (at: Date) => format.dateTime(at, { dateStyle: "medium", timeStyle: "short", timeZone: about.timeZone });
   const address = about.host + about.basePath;
   return (
@@ -315,9 +279,9 @@ async function ConnectionTest({ about, source, words: w }: { about: About; sourc
   );
 }
 
-async function Enquiries({ siteId, words: w }: { siteId: string; words: Words }) {
-  const { t, format } = w;
-  const [months, typed] = await withoutQueryValues(Promise.all([monthsToType(siteId), enquiryMonths(siteId)]));
+/** What Analytics counted beside what customers said, month by month. */
+export async function EnquiriesPart({ siteId }: { siteId: string }) {
+  const [{ t, format }, [months, typed]] = await Promise.all([words(), withoutQueryValues(Promise.all([monthsToType(siteId), enquiryMonths(siteId)]))]);
   const month = (day: string) => format.dateTime(new Date(`${day}T12:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <Panel variant="plain" title={t("enquiries.title")} data-testid="traffic-enquiries">
@@ -327,7 +291,7 @@ async function Enquiries({ siteId, words: w }: { siteId: string; words: Words })
           <Rows label={t("enquiries.table")} empty="" head={[t("enquiries.month"), t("enquiries.counted"), t("enquiries.named")]} rows={typed.map((one) => ({ key: one.month, cells: [month(one.month), one.counted === null ? t("noData") : format.number(one.counted), format.number(one.named)] }))} />
         )}
         <EnquiryForm siteId={siteId} months={months.map((value) => ({ value, label: month(value) }))} typed={Object.fromEntries(typed.map((one) => [one.month, one.named]))} />
-        <Explain><p>{t("enquiries.about")}</p></Explain>
+        <WhereFrom><p>{t("enquiries.about")}</p></WhereFrom>
       </div>
     </Panel>
   );
