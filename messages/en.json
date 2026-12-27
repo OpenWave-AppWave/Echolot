@@ -609,7 +609,7 @@
     },
     "changeSite": "Switch site: {name}",
     "counts": {
-      "tasks": "{count, plural, one {# task} other {# tasks}} to do",
+      "tasks": "{count, plural, one {# task} other {# tasks}} for now",
       "changes": "{count, plural, one {# thing} other {# things}} to look at",
       "ai": "{count, plural, one {# wrong statement} other {# wrong statements}} to judge",
       "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
@@ -1224,6 +1224,18 @@
     "site_score": {
       "name": "Score",
       "what": "The points of the five stages, each with its weight, as a number from 0 to 100. It compares the website only with itself at another time."
+    },
+    "tasks_done": {
+      "name": "Done",
+      "what": "Tasks closed as done. Some were closed on a person’s word, where the app cannot look."
+    },
+    "tasks_open": {
+      "name": "To do",
+      "what": "Open tasks for now and later. Held ones are not counted."
+    },
+    "tasks_held": {
+      "name": "On hold",
+      "what": "Tasks that wait until search engines and bots can use the website."
     },
     "questions_answered": {
       "name": "Questions answered",
@@ -3480,6 +3492,59 @@
     "nextPlanned": "Next planned reading: {what}, {when}.",
     "nothingPlanned": "No reading is planned."
   },
+  "overview": {
+    "whereFrom": "Where these numbers come from",
+    "firstTen": "Google top ten",
+    "outOf": "{score, number} out of 100",
+    "large": {
+      "of": "{hits, number}<unit> of {of, number}</unit>",
+      "outOf": "{score, number}<unit> out of 100</unit>"
+    },
+    "fresh": "Answers: {answers}. Google: {google}. Score: {score}.",
+    "against": "Compared with point zero of {when}.",
+    "isZero": "Point zero. The next measurement will show the change.",
+    "readPart": "{read, number} of all {all, number} answers read.",
+    "worse": "{name}: was {thenHits, number} of {thenOf, number}, is {hits, number} of {of, number}.",
+    "worseScore": "{name}: was {then, number} out of 100, is {now, number}.",
+    "notCompared": "Not compared",
+    "noWord": "The usual spread is not known, or one of the measurements has no data.",
+    "notAllChecked": "Not everything was checked",
+    "numberOf": "{name}, {value}, where this number comes from",
+    "funnel": {
+      "title": "From answer to recommendation",
+      "answers": "Buying answers",
+      "named": "Name you",
+      "recommended": "Recommend",
+      "first": "Put first",
+      "good": "half or more",
+      "bad": "over half lost",
+      "share": "{value} of the answers",
+      "step": "{value} of the one before",
+      "dropped": "{count, plural, one {# answer} other {# answers}} lost on the way",
+      "lost": {
+        "named": "Most is lost at the start: the answer does not name you.",
+        "recommended": "Most is lost between a mention and a recommendation.",
+        "first": "Most is lost before first place.",
+        "none": "Nothing is lost on the way."
+      },
+      "noneNamed": "No assistant names the firm.",
+      "few": "Too few answers to draw the way to a recommendation.",
+      "colour": "The colours of the funnel show the order of the steps, not a verdict. The word at a step says whether at least half of the one before is left. The sentence under the funnel names the step that loses the most answers."
+    },
+    "weakest": "Buying questions, weakest",
+    "barColour": "The bar of a question is green when at least half of the answers recommend the firm, and red when fewer do.",
+    "allQuestions": "All questions ({count, number})",
+    "stageTasks": "{count, plural, one {# task} other {# tasks}}",
+    "stageProof": "See the evidence",
+    "whyThis": "Why this one",
+    "table": {
+      "figure": "Figure",
+      "now": "Now",
+      "zero": "Point zero",
+      "previous": "Previous"
+    },
+    "roundLine": "Round {number, number}: {done, number} of {of, number} done"
+  },
   "tasks": {
     "back": "Back to the overview",
     "backToList": "Back to the tasks",
@@ -3506,6 +3571,34 @@
       "previous": "Previous",
       "next": "Next",
       "nowWhy": "Why at most three"
+    },
+    "group": {
+      "said": "To do: {tasks, plural, one {# task} other {# tasks}}, {kinds, plural, one {# kind of issue} other {# kinds of issue}}.",
+      "none": "There is nothing to do.",
+      "done": "Done",
+      "todo": "To do",
+      "held": "On hold",
+      "matter": "Issue",
+      "places": "Tasks",
+      "proof": "Evidence",
+      "effort": "Effort",
+      "first": "first: {proof}",
+      "queue": "in the queue {from, number} to {to, number}",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "topics": "{count, plural, one {# question} other {# questions}}",
+      "services": "{count, plural, one {# service} other {# services}}",
+      "mixed": "{count, plural, one {# task} other {# tasks}}",
+      "short": {
+        "s": "small",
+        "m": "medium",
+        "l": "large"
+      },
+      "range": "{least} to {most}",
+      "all": "All {count, number}",
+      "back": "All kinds of issue",
+      "stage": "Only stage {stage}: {name}",
+      "clear": "Show all",
+      "noStage": "There are no tasks at this stage."
     },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",

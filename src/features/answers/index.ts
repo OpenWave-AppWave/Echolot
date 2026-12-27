@@ -1,6 +1,7 @@
 export { collectedOf } from "./coverage";
 export { lastMeasured } from "./reports";
 export { Analysis, type View } from "./ui/analysis";
+export { AnswerFunnel, answerSteps } from "./ui/answer-funnel";
 export { Answers } from "./ui/answers";
 export { DomainType } from "./ui/corrections";
 export { estimateFor, ReadingEstimate } from "./ui/estimate";

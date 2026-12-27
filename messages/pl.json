@@ -609,7 +609,7 @@
     },
     "changeSite": "Zmień stronę: {name}",
     "counts": {
-      "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do zrobienia",
+      "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} na teraz",
       "changes": "{count, plural, one {# sprawa} few {# sprawy} many {# spraw} other {# sprawy}} do sprawdzenia",
       "ai": "{count, plural, one {# błędna informacja} few {# błędne informacje} many {# błędnych informacji} other {# błędnej informacji}} do oceny",
       "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
@@ -1224,6 +1224,18 @@
     "site_score": {
       "name": "Wynik strony",
       "what": "Punkty pięciu etapów, każdy ze swoją wagą, jako liczba od 0 do 100. Porównuje stronę tylko z nią samą w innym czasie."
+    },
+    "tasks_done": {
+      "name": "Zrobione",
+      "what": "Zadania zamknięte jako zrobione. Część zamknęło słowo osoby, bo aplikacja nie może tego sprawdzić."
+    },
+    "tasks_open": {
+      "name": "Do zrobienia",
+      "what": "Zadania otwarte na teraz i na później. Wstrzymanych nie liczymy."
+    },
+    "tasks_held": {
+      "name": "Wstrzymane",
+      "what": "Zadania, które czekają, aż strona będzie działać dla wyszukiwarek i botów."
     },
     "questions_answered": {
       "name": "Pytania z odpowiedzią",
@@ -3480,6 +3492,59 @@
     "nextPlanned": "Następny zaplanowany odczyt: {what}, {when}.",
     "nothingPlanned": "Żadnego odczytu nie zaplanowano."
   },
+  "overview": {
+    "whereFrom": "Skąd te liczby",
+    "firstTen": "Pierwsza dziesiątka Google",
+    "outOf": "{score, number} na 100",
+    "large": {
+      "of": "{hits, number}<unit> z {of, number}</unit>",
+      "outOf": "{score, number}<unit> na 100</unit>"
+    },
+    "fresh": "Odpowiedzi: {answers}. Google: {google}. Wynik: {score}.",
+    "against": "Wobec punktu zero z {when}.",
+    "isZero": "Punkt zero. Zmianę pokaże następny pomiar.",
+    "readPart": "Przeczytane {read, number} z {all, number} wszystkich odpowiedzi.",
+    "worse": "{name}: było {thenHits, number} z {thenOf, number}, jest {hits, number} z {of, number}.",
+    "worseScore": "{name}: było {then, number} na 100, jest {now, number}.",
+    "notCompared": "Nie porównujemy",
+    "noWord": "Nie znamy zwykłego rozrzutu albo w jednym z pomiarów brakuje danych.",
+    "notAllChecked": "Nie wszystko sprawdzono",
+    "numberOf": "{name}, {value}, skąd ta liczba",
+    "funnel": {
+      "title": "Od odpowiedzi do polecenia",
+      "answers": "Odpowiedzi zakupowe",
+      "named": "Wymieniają",
+      "recommended": "Polecają",
+      "first": "Na 1. miejscu",
+      "good": "co najmniej połowa",
+      "bad": "ponad połowa odpada",
+      "share": "{value} odpowiedzi",
+      "step": "{value} z poprzedniego",
+      "dropped": "{count, plural, one {# odpowiedź odpada} few {# odpowiedzi odpadają} many {# odpowiedzi odpada} other {# odpowiedzi odpada}} po drodze",
+      "lost": {
+        "named": "Najwięcej odpada na początku: firma nie pada w odpowiedzi.",
+        "recommended": "Najwięcej odpada między wzmianką a poleceniem.",
+        "first": "Najwięcej odpada przed pierwszym miejscem.",
+        "none": "Nic nie odpada po drodze."
+      },
+      "noneNamed": "Żaden asystent nie wymienia firmy.",
+      "few": "Za mało odpowiedzi, żeby narysować drogę do polecenia.",
+      "colour": "Kolory lejka pokazują kolejność kroków, nie ocenę. Słowo przy kroku mówi, czy zostaje co najmniej połowa poprzedniego. Zdanie pod lejkiem wskazuje krok, na którym odpada najwięcej odpowiedzi."
+    },
+    "weakest": "Pytania zakupowe, najsłabsze",
+    "barColour": "Pasek przy pytaniu jest zielony, gdy firmę poleca co najmniej połowa odpowiedzi, a czerwony, gdy mniej.",
+    "allQuestions": "Wszystkie pytania ({count, number})",
+    "stageTasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+    "stageProof": "Zobacz dowody",
+    "whyThis": "Dlaczego to",
+    "table": {
+      "figure": "Liczba",
+      "now": "Teraz",
+      "zero": "Punkt zero",
+      "previous": "Poprzednio"
+    },
+    "roundLine": "Runda {number, number}: {done, number} z {of, number} zrobione"
+  },
   "tasks": {
     "back": "Wróć do przeglądu",
     "backToList": "Wróć do zadań",
@@ -3506,6 +3571,34 @@
       "previous": "Poprzednie",
       "next": "Następne",
       "nowWhy": "Dlaczego najwyżej trzy"
+    },
+    "group": {
+      "said": "Do zrobienia: {tasks, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}, {kinds, plural, one {# rodzaj spraw} few {# rodzaje spraw} many {# rodzajów spraw} other {# rodzaju spraw}}.",
+      "none": "Nie ma nic do zrobienia.",
+      "done": "Zrobione",
+      "todo": "Do zrobienia",
+      "held": "Wstrzymane",
+      "matter": "Sprawa",
+      "places": "Zadania",
+      "proof": "Dowód",
+      "effort": "Nakład",
+      "first": "pierwsze: {proof}",
+      "queue": "w kolejce {from, number}–{to, number}",
+      "pages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
+      "topics": "{count, plural, one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}",
+      "services": "{count, plural, one {# usługa} few {# usługi} many {# usług} other {# usługi}}",
+      "mixed": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+      "short": {
+        "s": "mały",
+        "m": "średni",
+        "l": "duży"
+      },
+      "range": "od {least} do {most}",
+      "all": "Wszystkie: {count, number}",
+      "back": "Wszystkie rodzaje spraw",
+      "stage": "Tylko etap {stage}: {name}",
+      "clear": "Pokaż wszystkie",
+      "noStage": "Na tym etapie nie ma zadań."
     },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",

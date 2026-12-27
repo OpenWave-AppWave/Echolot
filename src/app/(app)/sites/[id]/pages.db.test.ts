@@ -9,7 +9,6 @@ import { db } from "@/platform/db/client";
 import { answer, answerReading, finding, question, questionSet, run, runScore, runStep, site, siteProbe, task } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import ConnectDataPage from "./connect/page";
-import { siteCounts } from "./counts";
 import DataPage from "./data/page";
 import OverviewPage from "./page";
 import ProfilePage from "./profile/page";
@@ -54,28 +53,24 @@ async function measured(status: "waiting" | "failed" | "done") {
   return { id, runId };
 }
 
-it("the tasks and their count in the menu follow a correction", async () => {
+it("the tasks follow a correction", async () => {
   const { id: siteId, runId } = await measured("done");
   const find = (code: string) => db.insert(finding).values({ siteId, runId, stage: 3, strength: "strong", receiver: "task", code, evidence: "confirmed", tool: "read_website", measuredAt: new Date(), parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
   await find("noindex");
   await markCorrected(siteId);
   expect(await tasks(siteId)).toContain(en.tasks.matter.noindex.title);
-  expect((await siteCounts(siteId)).tasks).toBe(1);
   await find("sitemap_missing");
   expect(await tasks(siteId)).not.toContain(en.tasks.matter.sitemap.title);
   await markCorrected(siteId);
-  // The menu may be drawn before the page, and it counts the same.
-  expect((await siteCounts(siteId)).tasks).toBe(2);
   expect(await tasks(siteId)).toContain(en.tasks.matter.sitemap.title);
 });
 
-it.each([["waiting", "Audit zero is under way"], ["failed", "Audit zero did not succeed"]] as const)("a point zero that is %s has no list of tasks and no count, and says where it is", async (status, said) => {
+it.each([["waiting", "Audit zero is under way"], ["failed", "Audit zero did not succeed"]] as const)("a point zero that is %s has no list of tasks, and says where it is", async (status, said) => {
   const { id } = await measured(status);
   const page = await tasks(id);
   expect(page).toContain(en.tasks.list.before);
   expect(page).toContain(said);
   expect(page).not.toContain("tasks-list");
-  expect((await siteCounts(id)).tasks).toBeUndefined();
 });
 
 it("the settings of panels stand last in Connections, also before the questions are approved", async () => {

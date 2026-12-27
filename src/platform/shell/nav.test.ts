@@ -99,8 +99,8 @@ describe("the count of an item", () => {
     expect(countOf("connections", counts, say("pl"))).toEqual({ count: 3, countLabel: "3 z 4 do połączenia" });
     expect(countOf("traffic", counts, say("en"))).toEqual({ count: 2, countLabel: "2 studied pages not in Google’s index" });
     expect(countOf("traffic", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 badane podstrony poza indeksem Google" });
-    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks to do" });
-    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań do zrobienia" });
+    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks for now" });
+    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań na teraz" });
     expect(countOf("changes", counts, say("en"))).toEqual({ count: 22, countLabel: "22 things to look at" });
     expect(countOf("changes", counts, say("pl"))).toEqual({ count: 22, countLabel: "22 sprawy do sprawdzenia" });
     expect(countOf("ai", counts, say("en"))).toEqual({ count: 47, countLabel: "47 wrong statements to judge" });

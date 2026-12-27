@@ -51,6 +51,12 @@ export async function openTasks(siteId: string) {
   return work && work.now.length + work.rest.length;
 }
 
+/** How many tasks of now are left: of the round, or without one the first of the queue. Null: before the score of point zero nobody knows. */
+export async function tasksOfNow(siteId: string, round: RoundView | null) {
+  const { work } = await resultNow(siteId);
+  return work && (round ? round.tasks.filter(({ closed }) => !closed).length : work.now.length);
+}
+
 const TONE = { works: "success", partial: "warning", gap: "danger", needs_access: "neutral" } as const;
 
 /** The five stages with the score they add up to. Nothing before the first measurement. `levels`: what a repeated measurement is held against. */
