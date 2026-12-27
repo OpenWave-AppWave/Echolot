@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.30.0...v0.31.0) (2026-12-27)
+
+
+### Features
+
+* show each connection step by step, with a check that says when it works ([#89](https://github.com/OpenWave-AppWave/Echolot/issues/89)) ([00eb223](https://github.com/OpenWave-AppWave/Echolot/commit/00eb22324ade94029d2de37d094c1182accb8106))
+
 ## [0.30.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.29.0...v0.30.0) (2026-12-27)
 
 
