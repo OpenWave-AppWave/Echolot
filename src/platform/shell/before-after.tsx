@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
+import { wordBeforeDifference } from "@/lib/text";
 import type { siteChange } from "@/platform/db/schema";
 
 type Change = Pick<typeof siteChange.$inferSelect, "field" | "before" | "after">;
@@ -11,16 +12,21 @@ export function BeforeAfter({ change: { field, before, after }, language, isShor
   const lang = (value: string | null) => (value && field !== "robots" && field !== "sitemap" && field !== "jsonld" ? (language ?? undefined) : undefined);
   // No more than the line can show: the rest would only be read aloud.
   const cut = (value: string) => (value.length > 40 ? `${value.slice(0, 39).trimEnd()}…` : value);
-  if (isShort)
+  if (isShort) {
+    // Two long texts that begin alike would be cut to the same words.
+    const [old, now] = [said(before), said(after)];
+    const from = Math.max(old.length, now.length) > 20 ? wordBeforeDifference(old, now) : 0;
+    const shown = (value: string) => (from ? `…${cut(value.slice(from))}` : cut(value));
     return (
       <span className="flex min-w-0 items-baseline gap-1.5 text-text-secondary">
         <span className="sr-only">{t("before")}: </span>
-        <span lang={lang(before)} className="line-clamp-1 max-w-1/2 [overflow-wrap:anywhere]">{cut(said(before))}</span>
+        <span lang={lang(before)} className="line-clamp-1 max-w-1/2 [overflow-wrap:anywhere]">{shown(old)}</span>
         <span aria-hidden>→</span>
         <span className="sr-only">{t("after")}: </span>
-        <span lang={lang(after)} className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere]">{cut(said(after))}</span>
+        <span lang={lang(after)} className="line-clamp-1 min-w-0 text-foreground [overflow-wrap:anywhere]">{shown(now)}</span>
       </span>
     );
+  }
   return (
     <dl className="grid gap-1 text-sm [overflow-wrap:anywhere]">
       {([["before", before], ["after", after]] as const).map(([name, value]) => (

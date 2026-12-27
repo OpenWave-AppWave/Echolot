@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import pl from "../../messages/pl.json";
-import { inFull, numbersIn, sentencesOf, tied, tiedAll } from "./text";
+import { inFull, numbersIn, sentencesOf, tied, tiedAll, wordBeforeDifference } from "./text";
 
 describe("numbers of a text", () => {
   it.each([
@@ -65,4 +65,11 @@ describe("no-break spaces of Polish", () => {
     read({ ...messages, broken: "{n, select, a\u00a0{x} other {y}}" }, []);
     expect(broken).toHaveLength(1);
   });
+});
+
+it("finds the word before the first difference of two texts", () => {
+  const before = "Przegląd ekspresu w Krakowie";
+  expect(before.slice(wordBeforeDifference(before, "Przegląd ekspresu automatycznego w Krakowie"))).toBe("ekspresu w Krakowie");
+  // Nothing to leave out: they differ in the first or second word, or have no words.
+  for (const [a, b] of [["Old title", "New title"], ["Tani serwis", "Tani przegląd"], ["/oferta/a", "/oferta/b"], ["", "x"]]) expect(wordBeforeDifference(a, b)).toBe(0);
 });

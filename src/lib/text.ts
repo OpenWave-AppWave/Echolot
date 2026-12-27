@@ -97,3 +97,11 @@ export const tied = (text: string) =>
 
 /** Every message of a tree of messages, tied. */
 export const tiedAll = <Tree>(tree: Tree): Tree => (typeof tree === "string" ? tied(tree) : Object.fromEntries(Object.entries(tree as object).map(([key, one]) => [key, tiedAll(one)]))) as Tree;
+
+/** Where the word before the first difference of two texts begins: what both say ahead of it can be left out. */
+export function wordBeforeDifference(a: string, b: string): number {
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  const word = a.lastIndexOf(" ", same - 1);
+  return word < 1 ? 0 : a.lastIndexOf(" ", word - 1) + 1;
+}
