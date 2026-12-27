@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.31.0...v0.32.0) (2026-12-27)
+
+
+### Features
+
+* **logs:** say when a sender is silent, prove it with a test visit, and let the audit read real visits ([#91](https://github.com/OpenWave-AppWave/Echolot/issues/91)) ([f15dd44](https://github.com/OpenWave-AppWave/Echolot/commit/f15dd4493cbd3ad248a3a272aca488f9621716fd))
+
 ## [0.31.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.30.0...v0.31.0) (2026-12-27)
 
 
