@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.35.0...v0.36.0) (2026-12-27)
+
+
+### Features
+
+* show the conclusion first on the remaining pages ([#100](https://github.com/OpenWave-AppWave/Echolot/issues/100)) ([a7f5588](https://github.com/OpenWave-AppWave/Echolot/commit/a7f55889ab650171b0ad91243882aa0dcf21869b))
+
 ## [0.35.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.34.0...v0.35.0) (2026-12-27)
 
 
