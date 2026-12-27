@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, guideStep, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteOutage, siteProbe, siteProposal, siteSource, siteVisit, statementDecision, user, pageCard, panelConfirmation, guideStep, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -86,6 +86,8 @@ async function fullSite(host: string) {
   await db.insert(guideStep).values({ siteId, guide: "bing", step: 2 });
   await db.insert(connectLink).values({ siteId, tokenHash: `hash-of-the-test-${siteId}`, createdBy: by, expiresAt: new Date() });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
+  await db.insert(siteOutage).values({ siteId, agent: "browser", since: new Date() });
+  await db.insert(siteVisit).values({ siteId, userId: by, seenAt: new Date() });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });
   await db.insert(runEventDaily).values({ siteId, day: "2025-01-01", type: "result_stored", count: 7 });
   const [raw] = await db.insert(rawResponse).values({ siteId, body: gzipSync(`{"of":"${host}"}`), bytes: 20 }).returning();
@@ -149,6 +151,10 @@ it("the download holds every record of the site and none of another", async () =
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);
+  // When members opened the site is about them and not about the website.
+  expect(counts.site_visit).toBe(1);
+  delete counts.site_visit;
+  expect(text).not.toContain("prevAt");
   const lists = Object.entries(file).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1]));
   expect(lists).toHaveLength(Object.keys(counts).length);
   // One raw answer is of a property chosen before, and stays out.

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { bingSource, changeSubmission, indexNow, rawResponse, runPlan, runStep, session, sitemapAddress, siteSource, user } from "@/platform/db/schema";
+import { bingSource, changeSubmission, indexNow, rawResponse, runPlan, runStep, session, siteChange, sitemapAddress, siteSource, user } from "@/platform/db/schema";
 import { newMember } from "@/test/sites";
 import { disconnectBing } from "./access";
 import { bing, changed, files, HOUR, index, KEY, newPages, planOf, sent, setupOf, signal, sitemap, submit, told, withBing, withFile, withIndexNow } from "./fixtures";
@@ -55,6 +55,14 @@ it("[F8.3] [C10] every changed page is told once, two changes of one address as 
   await changed(site, "/oferta", new Date(Date.now() + 1000));
   await submit(id);
   expect(sent()[1]).toEqual([at("/oferta")]);
+});
+
+it("[Q.5] a page of which only the date is new is told to nobody", async () => {
+  const site = await withIndexNow();
+  await db.insert(siteChange).values({ siteId: site.id, pageId: site.pageId["/oferta"], at: new Date(), field: "date", before: "2026-12-01", after: "2026-12-02", planned: false });
+  expect(await countWaiting(site.id, "indexnow")).toBe(0);
+  await changed(site, "/oferta");
+  expect(await waitingFor(site.id, "indexnow")).toMatchObject([{ url: site.at("/oferta") }]);
 });
 
 it("[C10] 202 is accepted while the key is checked; a refusal keeps the address waiting, and one about the key stops until a person checks again", async () => {

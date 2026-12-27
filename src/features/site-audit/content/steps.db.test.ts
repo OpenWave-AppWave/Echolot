@@ -36,7 +36,7 @@ const HOST = "ogrody.example";
 let said: Awaited<ReturnType<Joined["wrongStatements"]>>;
 const joined: Joined = { wrongStatements: async () => said, openDisagreements: async () => 0 };
 /** A confirmed firm whose assistants cite these addresses. */
-async function started({ kind = "trial" as "trial" | "point_zero", cited = ["https://zielen.example/", "https://trzeci.example/"], pages = ["/", "/oferta/projekt", "/oferta/nasadzenia"], text = "Tekst" } = {}) {
+async function started({ kind = "trial" as "trial" | "point_zero" | "cycle", cited = ["https://zielen.example/", "https://trzeci.example/"], pages = ["/", "/oferta/projekt", "/oferta/nasadzenia"], text = "Tekst" } = {}) {
   const by = await newMember();
   const { id: siteId } = await newSite(HOST, { brand: "Ogrody Lipa", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 2616, services: ["Projekt ogrodu", "Nasadzenia"] });
   await db.insert(page).values(pages.map((address) => ({ siteId, address, kind: address === "/" ? ("home" as const) : ("offer" as const), studied: true })));
@@ -53,7 +53,7 @@ const nothing = (key: string): StepDefinition => ({ key, units: () => ["none"], 
 const steps = [nothing("visit_cited"), nothing("snapshot_firms"), ...auditSteps([]), ...contentSteps([], joined)];
 /** The walk through the website waits in the provider's queue, so the run parks and goes on after the collector was there. */
 async function go(runId: string) {
-  const kinds = Object.fromEntries(["trial", "point_zero"].map((kind) => [kind, steps]));
+  const kinds = Object.fromEntries(["trial", "point_zero", "cycle"].map((kind) => [kind, steps]));
   for (let i = 0; i < 4; i++) {
     await executeRun(runId, kinds, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
     const [{ status, resumeAt }] = await db.select({ status: run.status, resumeAt: run.resumeAt }).from(run).where(eq(run.id, runId));
@@ -190,8 +190,8 @@ describe("a run reads the content of a website", () => {
     expect(content.firms.map(({ url }) => url)).toEqual(["https://zielen.example/"]);
   });
 
-  it("[W2.4] takes the middle of five measurements in point zero", async () => {
-    const { siteId, runId } = await started({ kind: "point_zero", pages: ["/"], cited: [] });
+  it.each(["point_zero", "cycle"] as const)("[W2.4] takes the middle of five measurements in every whole measurement: %s", async (kind) => {
+    const { siteId, runId } = await started({ kind, pages: ["/"], cited: [] });
     await go(runId);
     const [home] = (await contentNow(siteId, joined))!.content.pages;
     expect(home.lighthouse).toMatchObject({ times: 5, performance: 82, spread: [82, 82] });

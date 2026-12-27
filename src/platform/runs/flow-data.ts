@@ -6,6 +6,9 @@ import { lastWorkerReport } from "./status";
 
 export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** Search Console and Analytics are each connected, in need of attention or skipped. */ dataSettled: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
 
+/** The whole measurement repeats itself, and nothing holds it. */
+const repeats = ({ measureSince, autoPausedAt }: Pick<typeof site.$inferSelect, "measureSince" | "autoPausedAt">) => !!measureSince && !autoPausedAt;
+
 /** The flow of these sites, or of all of them. A site that is gone is absent. */
 export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteFlow[]> {
   if (ids?.length === 0) return [];
@@ -38,8 +41,9 @@ export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteF
         // The worker stamps a new site with its next report.
         workerSeenAt: one.workerSeenAt ?? worker?.reportedAt ?? null,
         sources: sources.filter(({ siteId }) => siteId === one.id),
-        // One that is held for a paused site is not announced.
-        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions")),
+        // One that is held, or was switched off since, is not announced.
+        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions") && !(kind === "cycle" && !repeats(one))),
+        repeats: repeats(one),
         runs: runs.filter(({ siteId }) => siteId === one.id).map((found) => ({ ...found, steps: steps.filter(({ runId }) => runId === found.id) })),
       },
       now,
@@ -74,8 +78,8 @@ export async function lastLook(siteId: string) {
     .select({
       id: runEvent.id, at: runEvent.at,
       changes: sql<number>`(select count(*)::int from ${runEvent} e where e.run_id = ${run.id} and e.type = 'site_changed')`,
-      pages: db.$count(siteProbe, eq(siteProbe.runId, run.id)),
-      closed: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), or(isNull(siteProbe.statusCode), ne(siteProbe.statusCode, 200), sql`${siteProbe.facts}->>'challenge' = 'true'`))),
+      pages: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), eq(siteProbe.kind, "page"))),
+      closed: db.$count(siteProbe, and(eq(siteProbe.runId, run.id), eq(siteProbe.kind, "page"), or(isNull(siteProbe.statusCode), ne(siteProbe.statusCode, 200), sql`${siteProbe.facts}->>'challenge' = 'true'`))),
       /** Without an earlier reading there was nothing to compare with. */
       compared: sql<boolean>`exists (select 1 from ${siteProbe} p where p.site_id = ${run.siteId} and p.run_id <> ${run.id} and p.kind = 'page' and p.agent = 'browser' and p.facts->>'page' is not null and p.at < ${run.createdAt})`,
     })

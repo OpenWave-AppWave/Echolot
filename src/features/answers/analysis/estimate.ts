@@ -7,6 +7,7 @@ import { runCostOf } from "@/platform/providers/costs";
 import { current } from "@/platform/providers/openrouter";
 import { AT_ONCE } from "@/platform/runs/joined-units";
 import { estimateReading, type ReadingEstimate, type ReadingPlan } from "@/platform/runs/reading-estimate";
+import { endedZero } from "@/platform/runs/start-run";
 import { questionsFor } from "../coverage";
 import { usOf } from "./material";
 import { PROMPT_VERSION } from "./prompt";
@@ -14,7 +15,7 @@ import { MOST_ROWS } from "./rows";
 import { lastAnswered } from "./versions";
 import { answersWith, zeroStanding } from "./zero";
 
-/** `zero`: point zero is read again. `again`: the run that is started once more, with its questions. `isDraft`: the newest questions, approved or not. Otherwise the newest approved ones. */
+/** `zero`: point zero is read again. `again`: the run that is started once more, with its questions. A cycle asks those of point zero. `isDraft`: the newest questions, approved or not. Otherwise the newest approved ones. */
 export type Of = { siteId: string; kind: RunKind; zero?: boolean; again?: string; isDraft?: boolean };
 /** The kinds of runs in which answers are read. */
 export const readsAnswers = (kind: RunKind) => kind === "analysis" || (MEASUREMENTS as readonly string[]).includes(kind);
@@ -38,8 +39,6 @@ export async function estimateOf({ siteId, kind, zero, again, isDraft }: Of): Pr
   if (!us) return null;
   const known = last ? await answersWith(us, last.id) : [];
   const about = { siteId, promptVersion: PROMPT_VERSION, length: known.length ? known.reduce((sum, { text }) => sum + text!.length, 0) / known.length : LENGTH, register, sent: MOST_ROWS };
-  // It stores the answers and reads none of them.
-  if (kind === "cycle") return estimateReading({ ...about, answers: 0, named: 0, isKnown: true, rest: { sort_questions: 1 } });
   if (kind === "analysis") {
     const [before] = again ? await db.select({ parameters: run.parameters }).from(run).where(eq(run.id, again)) : [];
     if (zero || before?.parameters.zero) {
@@ -51,7 +50,10 @@ export async function estimateOf({ siteId, kind, zero, again, isDraft }: Of): Pr
     const open = known.filter(({ id, isNamed }) => isNamed || !done.has(id));
     return known.length ? estimateReading({ ...about, answers: open.length, named: open.filter(({ isNamed }) => isNamed).length, isKnown: true, rest: { classify_source: DOMAINS } }) : null;
   }
-  const [set] = await db.select({ id: questionSet.id }).from(questionSet).where(and(eq(questionSet.siteId, siteId), again ? inArray(questionSet.id, db.select({ id: run.questionSetId }).from(run).where(eq(run.id, again))) : isDraft ? undefined : isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1);
+  // A cycle asks the questions of point zero, whatever was approved since.
+  const like = again ?? (kind === "cycle" ? (await endedZero(siteId))?.id : undefined);
+  if (kind === "cycle" && !like) return null;
+  const [set] = await db.select({ id: questionSet.id }).from(questionSet).where(and(eq(questionSet.siteId, siteId), like ? inArray(questionSet.id, db.select({ id: run.questionSetId }).from(run).where(eq(run.id, like))) : isDraft ? undefined : isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1);
   if (!set) return null;
   const [questions, pages, topics] = await Promise.all([
     db.select().from(question).where(eq(question.questionSetId, set.id)).orderBy(asc(question.position)),

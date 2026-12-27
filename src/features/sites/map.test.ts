@@ -4,7 +4,7 @@ import { mapRows } from "./map";
 
 const now = new Date("2026-12-28T06:00:00Z");
 const step = (id: string, key: string, status: "queued" | "running" | "done") => ({ id, key, platform: null, status, done: 1, total: 3, usualGapMs: null, errorCode: null, startedAt: now, lastEventAt: now });
-const rows = (values: Partial<FlowFacts>) => flowRows({ workerSeenAt: now, sources: [], runs: [], plans: [], ...values }, now);
+const rows = (values: Partial<FlowFacts>) => flowRows({ workerSeenAt: now, sources: [], runs: [], plans: [], repeats: false, ...values }, now);
 
 it("[S.1] shows what exists and nothing else", () => {
   expect(mapRows(rows({}))).toEqual({ sources: [], work: [], results: [] });

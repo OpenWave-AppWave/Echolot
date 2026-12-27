@@ -1,5 +1,6 @@
 import { ReadingEstimate } from "@/features/answers";
 import { CostAndRhythm } from "@/features/costs";
+import { Rhythm } from "@/features/cycles";
 import { ReadingsPanel } from "@/features/search";
 import { requireMember } from "@/platform/auth/session";
 import { Header, titled } from "../header";
@@ -14,7 +15,7 @@ export default async function CostPage({ params, searchParams }: { params: Promi
     <>
       <Header id={id} title="site.tabs.cost" />
       {await nextStepOf(id, true)}
-      <CostAndRhythm siteId={id} search={search} estimate={(kind) => <ReadingEstimate siteId={id} kind={kind} />} />
+      <CostAndRhythm siteId={id} search={search} estimate={(kind) => <ReadingEstimate siteId={id} kind={kind} />} rhythm={<Rhythm siteId={id} estimate={<ReadingEstimate siteId={id} kind="cycle" />} />} />
       <ReadingsPanel siteId={id} admin={user.role === "admin"} />
     </>
   );

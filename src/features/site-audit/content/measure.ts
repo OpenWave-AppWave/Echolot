@@ -16,7 +16,7 @@ import { citedPages, openedPages } from "./steps";
 
 const FIRMS = 2;
 /** One measurement of a page may differ from the next by ten points, so what is compared later is the middle of five. */
-const TIMES = { point_zero: 5, monthly: 5 } as Partial<Record<string, number>>;
+const TIMES = { point_zero: 5, cycle: 5 } as Partial<Record<string, number>>;
 
 async function chosen(runId: string) {
   const pages = await openedPages(runId);

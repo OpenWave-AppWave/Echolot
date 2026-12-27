@@ -2,7 +2,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { asked, newMember, newSite } from "@/test/sites";
 import { db } from "./client";
-import { finding, firm, page, question, questionSet, run, runEvent, site, siteChange } from "./schema";
+import { finding, firm, page, question, questionSet, run, runEvent, site, siteChange, siteOutage } from "./schema";
 
 afterAll(() => db.$client.end());
 
@@ -37,6 +37,21 @@ describe("[D.1] one record for one thing", () => {
     expect(new Set(results)).toEqual(new Set(["stored", "firm_active_limit"]));
     expect(await db.$count(firm, and(eq(firm.siteId, siteId), isNull(firm.until)))).toBe(5);
   });
+});
+
+it("a site is in one outage at a time under each name, and may be in another one after it ended", async () => {
+  const { id: siteId } = await newSite("outage.example");
+  const outage = { siteId, agent: "browser", since: new Date(), problem: "timeout" } as const;
+  const [first] = await db.insert(siteOutage).values(outage).returning();
+  expect(await refusal(db.insert(siteOutage).values(outage))).toBe("site_outage_open_idx");
+  expect(await refusal(db.insert(siteOutage).values({ ...outage, agent: "bot" }))).toBe("stored");
+  await db.update(siteOutage).set({ until: new Date() }).where(eq(siteOutage.id, first.id));
+  expect(await refusal(db.insert(siteOutage).values(outage))).toBe("stored");
+});
+
+it("a new site is not measured by itself", async () => {
+  const { id: siteId } = await newSite("rhythm-off.example");
+  expect(await db.select({ since: site.measureSince }).from(site).where(eq(site.id, siteId))).toEqual([{ since: null }]);
 });
 
 it("[W.A] a competitor needs a reason and a way to recognise it, and a finding needs one of the five stages", async () => {

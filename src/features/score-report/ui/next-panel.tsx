@@ -15,7 +15,7 @@ export async function NextPanel({ siteId, planned }: { siteId: string; planned?:
   if (!work) return null;
   const { now: [first, ...others], rest, waiting } = work;
   const proof = first && evidenceOf(first.reasons);
-  const why = first && scored && whyFirst(first, others[0] ?? rest[0], scored.stages);
+  const why = first && whyFirst(first, others[0] ?? rest[0], work.stages);
   // The day of a number that the newest result did not measure again, as on the list of tasks.
   const old = proof && scored && new Date(proof.measuredAt) < scored.at ? format.dateTime(new Date(proof.measuredAt), { dateStyle: "medium", timeZone }) : null;
   return (

@@ -10,7 +10,7 @@ export const SILENT_AFTER_MS = 2 * 60_000;
 /** The closed list of states: works, finished, waits, longer than usual, needs a person, not connected. */
 export type FlowState = "live" | "done" | "waiting" | "late" | "attention" | "off";
 
-/** `ended`: the run is over. `again`: it may be started once more; no measurement may once there is a point zero that did not fail. */
+/** `ended`: the run is over. `again`: it may be started once more; no trial and no point zero may once there is a point zero that did not fail; a cycle may while the measurement repeats itself. */
 type RunFacts = { runId: string; runKind: RunKind; ended: boolean; again: boolean };
 export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }
@@ -26,6 +26,8 @@ export type FlowFacts = {
   /** The newest run of each kind, the newest first. */
   runs: { id: string; kind: RunKind; status: RunStatus; steps: FlowStepFacts[] }[];
   plans: { kind: RunKind; startsAt: Date }[];
+  /** The measurement repeats itself, and paid readings are not stopped. */
+  repeats: boolean;
 };
 type FlowStepFacts = { id: string; key: string; platform: string | null; status: StepStatus; done: number; total: number | null; usualGapMs: number | null; errorCode: string | null; startedAt: Date | null; lastEventAt: Date | null };
 
@@ -38,14 +40,14 @@ export const workerIsAlive = (seenAt: Date | null, now: Date) => seenAt !== null
  * What is true about a site right now, from stored records alone. The sentence, the list of sites and the map all read these
  * rows, so they cannot disagree. Everything that exists has a row; what no feature does yet has none.
  */
-export function flowRows({ workerSeenAt, sources, runs, plans }: FlowFacts, now: Date): FlowRow[] {
+export function flowRows({ workerSeenAt, sources, runs, plans, repeats }: FlowFacts, now: Date): FlowRow[] {
   const alive = workerIsAlive(workerSeenAt, now);
   const rows: FlowRow[] = alive ? [] : [{ id: "worker", kind: "worker", state: "attention", since: workerSeenAt }];
   for (const { kind, state, lastSuccessAt, lastErrorCode } of sources) rows.push({ id: kind, kind: "source", source: kind, state: SOURCE_STATE[state], at: lastSuccessAt, code: lastErrorCode });
   const isMeasured = runs.some(({ kind, status }) => kind === "point_zero" && status !== "failed");
   for (const { id: runId, kind: runKind, status, steps } of runs) {
     const underWay = status === "queued" || status === "running" || status === "waiting";
-    const about = { runId, runKind, ended: !underWay, again: !underWay && !(isMeasured && (runKind === "trial" || runKind === "point_zero")) };
+    const about = { runId, runKind, ended: !underWay, again: !underWay && !(isMeasured && (runKind === "trial" || runKind === "point_zero")) && !(runKind === "cycle" && !repeats) };
     const isOver = !underWay && !about.again;
     const shown = steps
       // In a run that ended, a step nobody started waits for nothing: the row of the run says what happened.

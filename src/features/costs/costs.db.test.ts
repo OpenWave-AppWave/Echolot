@@ -30,7 +30,7 @@ afterAll(async () => {
 
 /** The words of the page, as somebody reads them. */
 async function words(siteId: string, search: Record<string, string> = {}) {
-  const page = createElement(CostAndRhythm, { siteId, search, estimate: (kind) => `[estimate of ${kind}]` });
+  const page = createElement(CostAndRhythm, { siteId, search, estimate: (kind) => `[estimate of ${kind}]`, rhythm: "[rhythm]" });
   const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
   await stream.allReady;
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
@@ -80,19 +80,28 @@ it("[U.5] a run opens into its jobs; a run of the version before, without tokens
   expect(await words(siteId, { run: old })).toMatch(/Reading the answers 1 call \$0\.05 11,000 800 no data/);
 });
 
-it("[U.5] the next measurement stands with its estimate, and what is not planned is not promised", async () => {
+it("[U.5] [U.8] the next measurement stands with its estimate, and what is not planned is not promised", async () => {
   const { id: siteId } = await newSite("next.example", { timeZone: "Europe/Warsaw" });
   const before = await words(siteId);
   expect(before).toContain("Next: audit zero.");
   expect(before).toContain("[estimate of point_zero]");
+  expect(before).not.toContain("[rhythm]");
   expect(before).toContain("Nothing has been measured yet.");
   expect(before).toContain("After phrases are approved on the page Google: every day for the first 7 days");
   await db.insert(run).values({ siteId, kind: "point_zero", status: "done" });
   const after = await words(siteId);
   expect(after).toContain("[estimate of cycle]");
-  expect(after).toContain("It is not planned");
+  expect(after).toContain("[rhythm]");
+  expect(after).toContain("It is not planned: repeating is switched off.");
+  // A plan left behind says nothing while the rhythm is off.
   await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt: new Date("2027-01-04T06:00:00Z") });
-  expect(await words(siteId)).toContain("Planned for Jan 4, 2027, 7:00 AM.");
+  expect(await words(siteId)).not.toContain("Planned for");
+  await db.update(site).set({ measureSince: new Date() });
+  const on = await words(siteId);
+  expect(on).toContain("Planned for Jan 4, 2027, 7:00 AM.");
+  expect(on).toContain("14 days after a planned change, and 30 days after the last measurement at the latest. Paid. Next time: Jan 4, 2027, 7:00 AM.");
+  await db.update(site).set({ autoPausedAt: new Date() });
+  expect(await words(siteId)).toContain("It waits: paid readings are switched off further down this page.");
 });
 
 it("shows 25 runs at once and the rest on the next page; an address that is no site is not found", async () => {

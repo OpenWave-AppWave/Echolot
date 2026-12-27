@@ -345,15 +345,18 @@ it("answers at most 30 briefs of one member in 10 minutes", async () => {
   expect(statuses.slice(29)).toEqual([404, 429]);
 });
 
-it("shows the same report, result and next task after a cycle, whose answers are only stored", async () => {
+it("shows the same report and next task after a cycle, and the same result while the cycle runs", async () => {
   const { id, runId } = await measured();
   const result = async () => new Response(await renderToReadableStream(createElement(NextIntlClientProvider, about() as unknown as Parameters<typeof NextIntlClientProvider>[0], await SiteResult({ id, search: {} })))).text();
   const shown = async () => ({ report: await html(id, runId), result: await result(), next: await nextTask(id) });
   const before = await shown();
   const [first] = await db.select().from(answer).where(eq(answer.runId, runId));
-  const [{ id: cycle }] = await db.insert(run).values({ siteId: id, kind: "cycle", status: "done", questionSetId: (await db.select().from(run).where(eq(run.id, runId)))[0].questionSetId }).returning();
+  const [{ id: cycle }] = await db.insert(run).values({ siteId: id, kind: "cycle", status: "running", questionSetId: (await db.select().from(run).where(eq(run.id, runId)))[0].questionSetId }).returning();
   await db.insert(answer).values({ ...first, id: undefined, runId: cycle, text: "Polecam tylko Rywal.", answeredAt: new Date() });
   expect(await shown()).toEqual(before);
+  await db.update(run).set({ status: "done" }).where(eq(run.id, cycle));
+  const { report, next } = await shown();
+  expect({ report, next }).toEqual({ report: before.report, next: before.next });
 });
 
 it("[C3] counts each fact once and compares them as the register does, in the brief and the report", async () => {

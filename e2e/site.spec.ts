@@ -9,7 +9,7 @@ test("[S.7] the page of a site shows a run live: the sentence, the map, and in t
   test.setTimeout(60_000);
   const [host, page] = [newHost("page"), await newUserPage(browser)];
   const id = createSite(host);
-  sql(`insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days 1 hour')`);
+  sql(`update site set measure_since = now() where id = '${id}'; insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days 1 hour')`);
   try {
     // The strip stands under the map: always on the page of the data, and on the overview while a run works.
     await signIn(page, createMember("page"), { path: `/sites/${id}/data` });
@@ -53,7 +53,7 @@ test("[S.4] a row of the map opens its last events, how it stands and its next t
     sql(`with r as (insert into run (site_id, kind, status, started_at, finished_at) values ('${id}', 'cycle', 'done', now(), now()) returning id),
            s as (insert into run_step (run_id, position, key, platform, status, done, total, started_at) select id, 0, 'test_ask', 'ChatGPT', 'done', 30, 30, now() from r returning id, run_id)
          insert into run_event (site_id, run_id, run_step_id, type, done, total) select '${id}', run_id, s.id, 'result_stored', n, 30 from s, generate_series(1, 30) n order by n;
-         insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days');
+         update site set measure_since = now() where id = '${id}'; insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days');
          insert into site_source (site_id, kind, state, last_success_at) values ('${id}', 'bing', 'connected', now())`);
     await signIn(page, createMember("evidence"), { path: `/sites/${id}/data` });
     const row = page.getByRole("button", { name: /^AI assistants/ });
@@ -203,7 +203,7 @@ for (const [locale, colorScheme, width] of [["pl-PL", "light", 390], ["pl-PL", "
              s as (insert into run_step (run_id, position, key, platform, status, done, total, started_at, error_code) select r.id, v.* from r, (values (0, 'test_read', null, 'done', 3, 3, now(), null), (1, 'test_ask', 'ChatGPT', 'waiting', 4, 6, now(), 'timeout'), (2, 'test_count', null, 'queued', 0, null::int, null::timestamptz, null)) v returning id, run_id, done, total)
            insert into run_event (site_id, run_id, run_step_id, type, done, total) select '${id}', run_id, id, 'result_stored', done, total from s where done > 0;
            insert into site_source (site_id, kind, state, last_success_at) values ('${id}', 'bing', 'connected', now()), ('${id}', 'logs', 'not_connected', null) on conflict (site_id, kind) do nothing;
-           insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days')`);
+           update site set measure_since = now() where id = '${id}'; insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days')`);
       const page = await newUserPage(browser, { locale, colorScheme, viewport: { width, height: 1000 } });
       await signIn(page, createMember("look"));
       for (const [part, title] of locale === "pl-PL" ? [["", "Przegląd"], ["/data", "Skąd są dane"], ["/settings", "Ustawienia"]] : [["", "Overview"], ["/data", "Where the data comes from"], ["/settings", "Settings"]]) {

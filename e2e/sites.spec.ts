@@ -9,7 +9,7 @@ test("a run streams to two open pages, also over a broken connection, and the se
   test.setTimeout(60_000);
   const [member, host] = [createMember("live"), newHost("live")];
   const id = createSite(host);
-  sql(`insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '40 days')`);
+  sql(`update site set measure_since = now() where id = '${id}'; insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '40 days')`);
   const [one, two] = [await newUserPage(browser), await newUserPage(browser)];
   try {
     for (const page of [one, two]) {

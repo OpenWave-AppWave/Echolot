@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { FigureRow } from "@/components/figure";
 import { AnswerFigures, AnswersMeasured, DomainType, estimateFor, QuestionBars } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
+import { SinceVisit } from "@/features/cycles";
 import { EnquiriesFigure } from "@/features/google";
 import { AccessStage, ContentStages, judgeAgainAction, OutsideStages, stageOf } from "@/features/site-audit";
 import { NextPanel, SiteConclusion, SiteResult, StartAudit } from "@/features/score-report";
@@ -49,7 +50,7 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
           </>
         }
         result={<><QuestionBars siteId={id} /><SiteResult id={id} search={search} /></>}
-        panel={<NextPanel siteId={id} planned={<NextPlanned id={id} />} />}
+        panel={<div className="grid gap-8"><NextPanel siteId={id} planned={<NextPlanned id={id} />} /><SinceVisit siteId={id} /></div>}
         evidence={
           <>
             <OutsideStages id={id} stage={stage} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />

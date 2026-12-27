@@ -389,6 +389,7 @@
     "tabs": {
       "overview": "Overview",
       "tasks": "Tasks",
+      "changes": "Changes and alerts",
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
@@ -609,6 +610,7 @@
     "changeSite": "Switch site: {name}",
     "counts": {
       "tasks": "{count, plural, one {# task} other {# tasks}} to do",
+      "changes": "{count, plural, one {# thing} other {# things}} to look at",
       "ai": "{count, plural, one {# wrong statement} other {# wrong statements}} to judge",
       "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
       "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
@@ -926,6 +928,7 @@
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
     "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "repeating_off": "The measurement of this site does not repeat itself now, so it cannot be started again. An admin can switch repeating and paid readings on, on the page Cost and rhythm.",
     "measurement_under_way": "The last measurement of this site has not ended yet, so its answers cannot be read separately. If it stopped at its limit, an admin can raise the limit on the page Cost and rhythm.",
     "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
@@ -2467,7 +2470,11 @@
       "title": "The title changed: {page}",
       "description": "The description changed: {page}",
       "canonical": "The canonical address changed: {page}",
-      "price": "The amounts changed: {page}"
+      "price": "The amounts changed: {page}",
+      "jsonld": "The structured data changed: {page}",
+      "robots": "The robots.txt file changed",
+      "sitemap": "The sitemap changed",
+      "date": "The date is new, the text is the same: {page}"
     },
     "before": "Before",
     "after": "Now",
@@ -4281,7 +4288,6 @@
   "estimate": {
     "counting": "Counting the cost…",
     "about": "about {cost} for {count, plural, one {# answer} other {# answers}} and the other work of the model.",
-    "sorting": "about {cost}, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.",
     "measured": "Counted from earlier readings with this model and these instructions.",
     "guess": "This is a first guess: there are not enough earlier readings with this model and these instructions.",
     "above": "That is above the limit of {limit}. The run will stop at the limit, and an admin can then raise it for this run.",
@@ -4299,9 +4305,11 @@
       "point_zero": "Next: audit zero.",
       "point_zero_when": "A person starts it, on the page Overview.",
       "cycle": "Next: another measurement with the same questions.",
-      "cycle_when": "It is not planned: the app does not yet start it by itself.",
       "planned": "Planned for {when}.",
-      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below."
+      "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below.",
+      "repeats_off": "It is not planned: repeating is switched off.",
+      "repeats_held": "It waits: paid readings are switched off further down this page.",
+      "repeats_on": "The date appears here within a few minutes."
     },
     "runs": "What it cost",
     "runsHelp": "Amounts charged by the providers, in US dollars. Open a row to see each job. Readings of positions in Google are not on this list: the sum of everything is in <link>App settings</link>, Tools.",
@@ -4351,17 +4359,135 @@
     "rhythm": {
       "title": "How often we measure",
       "answers": "Answers of the assistants",
-      "answersWhen": "Only when a person starts a measurement. The app does not repeat it by itself yet.",
+      "answers_on": "14 days after a planned change, and 30 days after the last measurement at the latest. Paid.",
+      "answers_off": "Only once an admin has the measurement repeated. Paid.",
+      "answers_held": "On hold together with the paid readings of phrases.",
       "positions": "Positions in Google",
       "positions_on": "Every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "positions_off": "Switched off on the page “Cost and rhythm”, under “Automatic reading of phrases”.",
       "positions_none": "After phrases are approved on the page Google: every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Paid.",
       "nextTime": "Next time: {when}.",
       "changes": "Whether the website changed",
-      "changesWhen": "When somebody opens this website in the app. No cost.",
+      "changes_on": "Every day at 6:00 and when somebody opens this website in the app. No cost.",
+      "changes_off": "When somebody opens this website in the app, and after audit zero also every day at 6:00. No cost.",
+      "uptime": "Whether the website answers",
+      "uptime_on": "Every 5 minutes. No cost; while the measurement is repeated, one paid reading from a second place confirms an outage.",
+      "uptime_off": "After audit zero: every 5 minutes. No cost.",
       "logs": "Visits of bots",
       "logsWhen": "As the server sends its logs. No cost.",
       "logsOff": "Not connected. No cost once the server sends its logs."
+    },
+    "repeat": {
+      "label": "Repeating the measurement",
+      "off": "Off",
+      "on": "After changes and every month",
+      "question": "Repeat the whole measurement?",
+      "body": "It starts by itself 14 days after a planned change, and 30 days after the previous one at the latest.",
+      "first": "The first time: {when}.",
+      "yes": "Switch repeating on",
+      "saidOn": "The measurement will be repeated",
+      "saidOff": "The measurement is no longer repeated"
+    }
+  },
+  "changes": {
+    "up": "The website answers, checked <b>{when}</b>",
+    "upIn": "The website answers in <b>{time}</b>, checked {when}",
+    "oneMissed": "No answer at the last try, <b>{when}</b>. We try again in a moment",
+    "down": "The website has not answered since <b>{when}</b>",
+    "downForUs": "Our visits have had no answer since <b>{when}</b>, but from a second place the website opens",
+    "notLetIn": "The website has not let our reader in since <b>{when}</b>, so we do not know whether it answers people",
+    "probeLate": "Nobody has checked whether the website answers since <b>{when}</b>",
+    "lastMissed": "The last visit got no answer",
+    "notProbed": "Whether the website answers: no data",
+    "nextLook": "Next check for changes: <b>{when}</b>",
+    "lookSoon": "The check for changes starts within a few minutes",
+    "afterZero": "We watch the website once audit zero has ended.",
+    "how": "How we check",
+    "howUptime": "Every 5 minutes we open the home page as a browser and as a bot. Only two failed tries in a row are an outage.",
+    "howLook": "Every day at 6:00 we compare the studied pages, robots.txt and the sitemap with the reading before.",
+    "howCheck": "Every changed page is read once more. A new date alone is no alert.",
+    "alerts": "Alerts",
+    "since": "since {when}",
+    "alert": {
+      "outage": "The website does not answer",
+      "out_of_index": "Not in Google’s index: {page}",
+      "bots_refused": "The website turns bots away",
+      "bot_errors": "Bots get errors",
+      "no_bot_visits": "No bot has come for 7 days"
+    },
+    "alertHelp": {
+      "out_of_index": "Google said so in the last two readings.",
+      "bots_refused": "{count, plural, one {# refusal} other {# refusals}} for confirmed bots within 24 hours.",
+      "bot_errors": "{count, plural, one {# error} other {# errors}} for confirmed bots on known pages within 24 hours: a page that is gone, a failure or a refusal.",
+      "no_bot_visits": "Logs arrive, but without visits of confirmed bots."
+    },
+    "reason": "Reason: {reason}.",
+    "code": "Status code: {status}.",
+    "second": {
+      "none": "Seen from one place.",
+      "unknown": "Seen from one place; the second gave no result.",
+      "blocked": "The same from a second place.",
+      "no_block_seen": "From a second place the website opens."
+    },
+    "alertLink": {
+      "out_of_index": "See the pages in the index",
+      "bots_refused": "See the visits of bots",
+      "bot_errors": "See the visits of bots",
+      "no_bot_visits": "See the visits of bots"
+    },
+    "ended": {
+      "title": "Outages that have ended",
+      "browser": "The website did not answer",
+      "bot": "The website turned bots away",
+      "when": "{from} to {to}"
+    },
+    "list": "Changes on the website",
+    "filter": "Which changes",
+    "view": {
+      "open": "To decide",
+      "all": "All"
+    },
+    "none": "We have not seen a change yet",
+    "noneHelp": "It appears here after the check that finds it.",
+    "nothingOpen": "Nothing waits for a decision.",
+    "mark": "Decide",
+    "again": "Change",
+    "markAll": "Decide all ({count, number})",
+    "question": "Was this change planned?",
+    "questionAll": "{count, plural, one {# change} other {# changes}}: planned?",
+    "movesCycle": "After a planned change the next measurement starts within 14 days of it.",
+    "closes": "Your answer closes the alert.",
+    "note": "Note (optional)",
+    "planned": "Planned",
+    "notPlanned": "Not planned",
+    "markedPlanned": "Marked as planned: {count, number}",
+    "markedNotPlanned": "Marked as not planned: {count, number}",
+    "checked": "Change checked",
+    "checkedSent": "Checked and sent to search engines",
+    "notChecked": "Not checked yet",
+    "wrong": "Needs a fix",
+    "stale": "The old price still stands on: {pages}",
+    "check": {
+      "page_status": "The page does not open",
+      "noindex": "Kept out of search (noindex)",
+      "page_empty": "No content without JavaScript",
+      "redirect_chain": "Too many redirects",
+      "data_broken": "An error in the structured data",
+      "price_in_data": "Another price in the structured data than in the text",
+      "bot_refused": "The website turns bots away",
+      "sitemap_missing": "There is no sitemap",
+      "sitemap_route_missing": "Not in the sitemap",
+      "numbers_unregistered": "The new price is not among the facts",
+      "other": "The page could not be read"
+    },
+    "visit": {
+      "title": "Since your last visit",
+      "nothing": "Nothing new.",
+      "needs_you": "{count, plural, one {# new thing} other {# new things}} to look at",
+      "outage": "The website did not answer{count, plural, one {} other { # times, the last time}} from {from} to {to}",
+      "failed": "{count, plural, one {# measurement} other {# measurements}} did not succeed",
+      "measurement": "{count, plural, one {# finished measurement} other {# finished measurements}}",
+      "change": "{count, plural, one {# change} other {# changes}} on the website"
     }
   },
   "report": {
@@ -5600,7 +5726,7 @@
     "paused": "Automatic readings have been off since {when}. Nothing new is read until an administrator turns them back on, on the page “Cost and rhythm”.",
     "readings": {
       "title": "Automatic reading of phrases",
-      "about": "The app looks up the followed phrases in Google and Maps every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Every look is paid. Turning it off stops that; data from Search Console, Analytics and Bing is still read, at no cost.",
+      "about": "The app looks up the followed phrases in Google and Maps every day for the first 7 days and for 7 days after a change on the website, otherwise on Monday and Thursday. Every look is paid. Turning it off stops these readings and the repeating of the measurement; data from Search Console, Analytics and Bing is still read, at no cost.",
       "label": "Read the followed phrases automatically",
       "on": "On.",
       "off": "Off."

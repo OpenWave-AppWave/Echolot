@@ -22,6 +22,9 @@ export function readingDay(from: string, first: string | null, changes: string[]
   return day;
 }
 
+/** The changes that bring daily readings and mark the charts: of a studied page, and more than a date that moved alone. */
+export const pageChanges = (siteId: string) => and(eq(siteChange.siteId, siteId), isNotNull(siteChange.pageId), sql`${siteChange.field} is distinct from 'date'`);
+
 /** The day of the first reading of a site, in Google or in Maps. */
 export async function firstDayOf(siteId: string) {
   const [{ first }] = await db.select({ first: min(positionReading.day) }).from(positionReading).where(and(eq(positionReading.siteId, siteId), isNull(positionReading.problem)));
@@ -42,7 +45,7 @@ export async function planPositions(now = new Date()) {
       db.select({ runs: count() }).from(run).where(and(eq(run.siteId, id), eq(run.kind, "positions"), gte(run.createdAt, localInstant(today, "00:00", zone)))),
       firstDayOf(id),
       // One day more than counts, and one for the hours of the zone.
-      db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)))),
+      db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(pageChanges(id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)))),
     ]);
     const day = readingDay(runs ? addDays(today, 1) : today, first, changes.map(({ at }) => dayIn(at, zone)));
     const morning = localInstant(day, FROM, zone);

@@ -53,6 +53,11 @@ export const site = pgTable(
     timeZone: text("time_zone").default("Europe/Warsaw").notNull(),
     /** Since when nothing that costs money starts by itself for this site. Null: it does. */
     autoPausedAt: instant("auto_paused_at"),
+    /** Since when the whole measurement is repeated by itself. Null: it is not. */
+    measureSince: instant("measure_since"),
+    /** When the home page was last visited to see whether it answers, and how long the answer took. */
+    probedAt: instant("probed_at"),
+    probeMs: integer("probe_ms"),
     /** When the worker last reported for this site: its mark pulses while this is fresh. */
     workerSeenAt: instant("worker_seen_at"),
     createdAt: createdAt(),
@@ -132,8 +137,8 @@ export const siteSource = pgTable(
 /** `test` is made of fake steps and runs only where the operator allowed it. */
 export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "google", "bing", "positions", "submission", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
-/** Runs that ask the assistants and read the whole website. `cycle` and `monthly` only ask: their answers are compared later. */
-export const MEASUREMENTS = ["trial", "point_zero"] as const satisfies RunKind[];
+/** Runs that ask the assistants and read the whole website. A `cycle` repeats point zero with the same questions. */
+export const MEASUREMENTS = ["trial", "point_zero", "cycle"] as const satisfies RunKind[];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
@@ -259,7 +264,9 @@ export const runPlan = pgTable("run_plan", { siteId: siteId(), kind: text("kind"
   check("run_plan_kind_check", sql`${table.kind} in (${oneOf(RUN_KINDS)})`),
 ]);
 
-export const CHANGED_FIELDS = ["title", "description", "canonical", "price"] as const;
+export const CHANGED_FIELDS = ["title", "description", "canonical", "price", "jsonld", "robots", "sitemap", "date"] as const;
+/** What reading a changed page again said: `codes` name what is wrong, `stale` the pages that still say the old thing. `once`: one reading saw it, unconfirmed; `done`: it is not read again. */
+export type ChangeCheck = { at: string; ok: boolean; codes: string[]; stale: string[]; once?: true; done?: true };
 
 /** Something changed on the measured website. The one record every chart, comparison and reaction refers to. */
 export const siteChange = pgTable(
@@ -275,8 +282,53 @@ export const siteChange = pgTable(
     after: text("after"),
     planned: boolean("planned").notNull(),
     note: text("note"),
+    /** When a member said whether it was planned. Null: nobody has. */
+    markedAt: instant("marked_at"),
+    markedBy: text("marked_by").references(() => user.id),
+    /** Null: the page was not read again yet. */
+    checked: jsonb("checked").$type<ChangeCheck>(),
   },
   (table) => [index("site_change_site_idx").on(table.siteId, table.at), check("site_change_field_check", sql`${table.field} in (${oneOf(CHANGED_FIELDS)})`)],
+);
+
+export const OUTAGE_AGENTS = ["browser", "bot"] as const;
+/** What a visit from a second place saw, as `readVisit` tells it. */
+export const SECOND_VISITS = ["blocked", "no_block_seen", "unknown"] as const;
+
+/** The home page did not answer. One failed visit opens a row, the second in a row confirms it, the first answer ends it. */
+export const siteOutage = pgTable(
+  "site_outage",
+  {
+    id: id(),
+    siteId: siteId(),
+    agent: text("agent", { enum: OUTAGE_AGENTS }).notNull(),
+    since: instant("since").notNull(),
+    confirmedAt: instant("confirmed_at"),
+    until: instant("until"),
+    status: integer("status"),
+    problem: text("problem"),
+    /** Null: seen from one place only. */
+    second: text("second", { enum: SECOND_VISITS }),
+  },
+  (table) => [
+    uniqueIndex("site_outage_open_idx").on(table.siteId, table.agent).where(sql`until is null`),
+    index("site_outage_site_idx").on(table.siteId, table.since),
+    check("site_outage_agent_check", sql`${table.agent} in (${oneOf(OUTAGE_AGENTS)})`),
+    check("site_outage_problem_check", sql`${table.problem} ~ '^\\w{1,40}$'`),
+    check("site_outage_second_check", sql`${table.second} in (${oneOf(SECOND_VISITS)})`),
+  ],
+);
+
+/** When a member opened the site last, and the time before: what is new is counted from there. */
+export const siteVisit = pgTable(
+  "site_visit",
+  {
+    siteId: siteId(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    seenAt: instant("seen_at").notNull(),
+    prevAt: instant("prev_at"),
+  },
+  (table) => [primaryKey({ columns: [table.siteId, table.userId] })],
 );
 
 export const EVIDENCE_LABELS = ["confirmed", "hypothesis", "needs_access"] as const;

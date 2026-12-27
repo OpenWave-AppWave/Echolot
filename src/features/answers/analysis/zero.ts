@@ -14,7 +14,7 @@ export async function rereadsOf(siteId: string, zeroId: string): Promise<Map<str
   const runs = await db.select({ id: run.id, parameters: run.parameters, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"), sql`${run.parameters} ? 'zero'`)).orderBy(asc(run.createdAt));
   const found = await Promise.all(runs.map(async ({ id, parameters, at }) => {
     const version = rereadWith(parameters);
-    return version && (await lastMeasuring(siteId, at))?.id === zeroId ? [[id, { ...version, at }] as const] : [];
+    return version && (await lastMeasuring(siteId, { before: at, isZero: true }))?.id === zeroId ? [[id, { ...version, at }] as const] : [];
   }));
   return new Map(found.flat());
 }
@@ -108,16 +108,16 @@ export async function readOfZero(siteId: string, us: Us, zeroId: string, version
   return new Set(rowsAlone(stored, zeroId, version, sets).flatMap(({ answerId, problem }) => (problem ? [] : [answerId])));
 }
 
-type Standing = { state: "none" | "due" | "partial" | "ready"; /** The current model and instructions. */ now: Version | null; /** Answers of point zero that they have read. */ done: number; total: number; unread: Awaited<ReturnType<typeof answersWith>> };
+type Standing = { /** The run it is about; null for `none`. */ zero: typeof run.$inferSelect | null; state: "none" | "due" | "partial" | "ready"; /** The current model and instructions. */ now: Version | null; /** Answers of point zero that they have read. */ done: number; total: number; unread: Awaited<ReturnType<typeof answersWith>> };
 /**
  * Whether later results may be compared with point zero. `due`: it speaks from another model or other instructions than the
  * current ones, until a person has it read again. `partial`: from the current ones, with more missing than a tenth or an
- * answer that has become ours. `ready`: from the current ones, and whole. `none`: the last measurement is no point zero, or
+ * answer that has become ours. `ready`: from the current ones, and whole. `none`: there is no point zero, a trial is newer, or
  * nobody can read. It never starts anything.
  */
 export async function zeroStanding(siteId: string): Promise<Standing> {
-  const none: Standing = { state: "none", now: null, done: 0, total: 0, unread: [] };
-  const [measured, us, { reading }] = await Promise.all([lastMeasuring(siteId), usOf(siteId), current()]);
+  const none: Standing = { zero: null, state: "none", now: null, done: 0, total: 0, unread: [] };
+  const [measured, us, { reading }] = await Promise.all([lastMeasuring(siteId, { isZero: true }), usOf(siteId), current()]);
   if (measured?.kind !== "point_zero" || (UNDER_WAY as readonly string[]).includes(measured.status) || !us || !reading) return none;
   const { answers, stored, rereads, outdated } = await zeroOf(siteId, us, measured.id);
   if (!answers.length) return none;
@@ -125,5 +125,5 @@ export async function zeroStanding(siteId: string): Promise<Standing> {
   const isNow = (one: Version | undefined) => !!one && versionOf(one) === versionOf(now);
   const chosen = choose(rowsAlone(stored, measured.id, now, { rereads, outdated }), answers.length);
   const unread = answers.filter(({ id }) => chosen?.readings.get(id)?.problem !== null);
-  return { state: !isNow(versionAlone(stored, answers.length, measured.id, rereads)) ? "due" : isWhole(chosen) ? "ready" : "partial", now, done: answers.length - unread.length, total: answers.length, unread };
+  return { zero: measured, state: !isNow(versionAlone(stored, answers.length, measured.id, rereads)) ? "due" : isWhole(chosen) ? "ready" : "partial", now, done: answers.length - unread.length, total: answers.length, unread };
 }

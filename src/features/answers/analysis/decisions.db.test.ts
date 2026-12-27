@@ -102,12 +102,17 @@ it("[R.7] the same wrong amount for two services is two claims, though both cost
   expect((await analysisOf(siteId))!.claims.map(({ known }) => known!.subject).sort()).toEqual(["Przegląd", "Wynajem"]);
 });
 
-it("[E.3] a newer cycle, whose answers nobody reads, leaves the screen on point zero", async () => {
+it("[E.3] a newer cycle takes the screen over only when it has ended with answers", async () => {
   const { siteId, runId, questions } = await read("cycle.example", [OURS]);
-  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", questionSetId: (await db.select().from(questionSet).where(eq(questionSet.siteId, siteId)))[0].id }).returning();
+  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", status: "running", questionSetId: (await db.select().from(questionSet).where(eq(questionSet.siteId, siteId)))[0].id }).returning();
   await db.insert(answer).values({ siteId, runId: cycle, questionId: questions.buying, platform: "gemini", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Polecam kogoś innego.", language: "pl", answeredAt: new Date() });
-  expect((await analysisOf(siteId))!.measured.run.id).toBe(runId);
-  expect((await lastAnswered(siteId))!.id).toBe(runId);
+  const shown = async () => [(await analysisOf(siteId))!.measured.run.id, (await lastAnswered(siteId))!.id];
+  expect(await shown()).toEqual([runId, runId]);
+  await db.update(run).set({ status: "partial" }).where(eq(run.id, cycle));
+  expect(await shown()).toEqual([cycle, cycle]);
+  // [W.R] One that broke off with a few answers leaves the measurement before it.
+  await db.update(run).set({ status: "failed" }).where(eq(run.id, cycle));
+  expect(await shown()).toEqual([runId, runId]);
 });
 
 it("[W8c] what ran later changes nothing in the figures of one run", async () => {

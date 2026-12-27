@@ -36,9 +36,9 @@ calls**. Point zero starts in the app only.
   is measured or under way. Before it queues the run, the command prints what the language model will cost, about, and the
   limit from App settings, Tools at which the run stops, or that there is no data about the cost. See
   [What the language model costs](../guides/getting-started.md#what-the-language-model-costs).
-- `cycle` asks the questions of point zero again, after it has ended. The answers are stored as they came and nothing else
-  happens yet: they are not read, not scored and make no task, and the app shows what it showed before. A question with the
-  name of the firm is asked three times at point zero and once in a cycle.
+- `cycle` measures again with the questions of point zero, after it has ended: the website, the search results and the answers
+  are read and scored. The tasks stay those of point zero. A question that looks for a firm is asked three times, the others
+  once. The app can also [repeat it by itself](../methodology.md#repeating-the-measurement).
 
 | Exit code | Meaning |
 |---|---|

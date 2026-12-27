@@ -19,10 +19,10 @@ import { knownType, type Seen, speaksOfOthers, typeQuestion } from "./sources";
 import { APP_UPDATED, lastMeasuring, rereadWith, type Version, versionOf } from "./versions";
 import { readOfZero, zeroStanding } from "./zero";
 
-/** The run whose answers are read: the run itself, or the newest that asked before it. One that starts meanwhile changes nothing. */
+/** The run whose answers are read: the run itself, or the newest that asked before it, or point zero when it is read again. One that starts meanwhile changes nothing. */
 async function measuredBy({ siteId, runId }: Pick<StepContext, "siteId" | "runId">) {
   const [own] = await db.select().from(run).where(eq(run.id, runId));
-  const measured = own && (MEASUREMENTS as readonly string[]).includes(own.kind) ? own : own && (await lastMeasuring(siteId, own.createdAt));
+  const measured = own && (MEASUREMENTS as readonly string[]).includes(own.kind) ? own : own && (await lastMeasuring(siteId, { before: own.createdAt, isZero: isZeroAgain(own) }));
   if (!measured) throw new StepError("skip", "no_answers");
   return measured;
 }

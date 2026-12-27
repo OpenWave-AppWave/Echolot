@@ -107,6 +107,11 @@ describe("[W2.6] what is kept", () => {
     const found = sift(parseLine(text)!, own, NOW);
     return "hit" in found ? `${found.hit.bot} ${found.hit.host} ${found.hit.target}` : found.skip;
   };
+  it("[F8.1] the visits with which the app watches a website are no visits of a bot", () => {
+    const own = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.4; +https://openai.com/gptbot";
+    expect(siftOf(nginx({ at: AT, agent: own }))).toBe("GPTBot null /");
+    expect(siftOf(nginx({ at: AT, agent: `${own} EcholotMonitor` }))).toBe("person");
+  });
   it("a line of a person, of another website and of a wrong clock is not kept", () => {
     expect(siftOf(nginx({ at: AT, agent: PERSON }))).toBe("person");
     expect(siftOf(caddy({ at: AT, host: "example.pl" }))).toBe("elsewhere");

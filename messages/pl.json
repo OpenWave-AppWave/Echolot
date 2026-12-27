@@ -389,6 +389,7 @@
     "tabs": {
       "overview": "Przegląd",
       "tasks": "Zadania",
+      "changes": "Zmiany i alerty",
       "data": "Skąd są dane",
       "settings": "Ustawienia",
       "questions": "Pytania",
@@ -609,6 +610,7 @@
     "changeSite": "Zmień stronę: {name}",
     "counts": {
       "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do zrobienia",
+      "changes": "{count, plural, one {# sprawa} few {# sprawy} many {# spraw} other {# sprawy}} do sprawdzenia",
       "ai": "{count, plural, one {# błędna informacja} few {# błędne informacje} many {# błędnych informacji} other {# błędnej informacji}} do oceny",
       "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
       "facts": "{count, plural, one {# sprzeczny fakt} few {# sprzeczne fakty} many {# sprzecznych faktów} other {# sprzecznego faktu}}",
@@ -926,6 +928,7 @@
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
     "already_measured": "Audyt zero mierzy się raz. Dla tej strony już się odbył albo trwa.",
+    "repeating_off": "Pomiar tej strony teraz się nie powtarza, więc nie można go zacząć od nowa. Administrator może włączyć powtarzanie i płatne odczyty na stronie Koszt i rytm.",
     "measurement_under_way": "Ostatni pomiar tej strony jeszcze się nie skończył, więc jego odpowiedzi nie można czytać osobno. Jeśli zatrzymał się przy limicie, administrator może podnieść limit na stronie Koszt i rytm.",
     "questions_not_approved": "Żaden zestaw pytań nie jest jeszcze zatwierdzony. Najpierw go zatwierdź.",
     "card_gone": "Tej karty już nie ma. Odśwież stronę.",
@@ -2467,7 +2470,11 @@
       "title": "Zmienił się tytuł: {page}",
       "description": "Zmienił się opis: {page}",
       "canonical": "Zmienił się adres kanoniczny: {page}",
-      "price": "Zmieniły się kwoty: {page}"
+      "price": "Zmieniły się kwoty: {page}",
+      "jsonld": "Zmieniły się dane strukturalne: {page}",
+      "robots": "Zmienił się plik robots.txt",
+      "sitemap": "Zmieniła się mapa witryny (sitemap)",
+      "date": "Data jest nowa, a tekst ten sam: {page}"
     },
     "before": "Było",
     "after": "Jest",
@@ -4281,7 +4288,6 @@
   "estimate": {
     "counting": "Liczymy koszt…",
     "about": "około {cost} za {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}} i pozostałą pracę modelu.",
-    "sorting": "około {cost}, tylko za posortowanie nowych pytań klientów. Taki pomiar zapisuje odpowiedzi i ich nie czyta.",
     "measured": "Policzone z wcześniejszych czytań tym modelem i tą instrukcją.",
     "guess": "To pierwsze przybliżenie: za mało jest wcześniejszych czytań tym modelem i tą instrukcją.",
     "above": "To więcej niż limit {limit}. Przebieg zatrzyma się przy limicie, a administrator będzie mógł go podnieść dla tego przebiegu.",
@@ -4299,9 +4305,11 @@
       "point_zero": "Następny: audyt zero.",
       "point_zero_when": "Uruchamia go człowiek, na stronie Przegląd.",
       "cycle": "Następny: kolejny pomiar z tymi samymi pytaniami.",
-      "cycle_when": "Nie jest zaplanowany: aplikacja jeszcze nie uruchamia go sama.",
       "planned": "Zaplanowany na {when}.",
-      "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej."
+      "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej.",
+      "repeats_off": "Nie jest zaplanowany: powtarzanie jest wyłączone.",
+      "repeats_held": "Czeka: płatne odczyty są wyłączone niżej na tej stronie.",
+      "repeats_on": "Termin pojawi się tu w ciągu kilku minut."
     },
     "runs": "Ile to kosztowało",
     "runsHelp": "Kwoty pobrane przez dostawców, w dolarach. Otwórz wiersz, żeby zobaczyć każde zadanie. Odczytów pozycji w Google nie ma na tej liście: suma wszystkiego jest w <link>Ustawieniach aplikacji</link>, w zakładce Narzędzia.",
@@ -4351,17 +4359,135 @@
     "rhythm": {
       "title": "Jak często mierzymy",
       "answers": "Odpowiedzi asystentów",
-      "answersWhen": "Tylko gdy człowiek uruchomi pomiar. Aplikacja jeszcze nie powtarza go sama.",
+      "answers_on": "14 dni po planowanej zmianie, a najpóźniej 30 dni po ostatnim pomiarze. Płatne.",
+      "answers_off": "Tylko gdy administrator włączy powtarzanie pomiaru. Płatne.",
+      "answers_held": "Wstrzymane razem z płatnymi odczytami fraz.",
       "positions": "Pozycje w Google",
       "positions_on": "Codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "positions_off": "Wyłączone na stronie „Koszt i rytm”, w części „Automatyczny odczyt fraz”.",
       "positions_none": "Gdy zatwierdzisz frazy na stronie Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "nextTime": "Następny raz: {when}.",
       "changes": "Czy strona się zmieniła",
-      "changesWhen": "Gdy ktoś otworzy tę stronę w aplikacji. Bez kosztu.",
+      "changes_on": "Codziennie o 6:00 i gdy ktoś otworzy tę stronę w aplikacji. Bez kosztu.",
+      "changes_off": "Gdy ktoś otworzy tę stronę w aplikacji, a po audycie zero także codziennie o 6:00. Bez kosztu.",
+      "uptime": "Czy strona odpowiada",
+      "uptime_on": "Co 5 minut. Bez kosztu, a przy włączonym powtarzaniu pomiaru awarię potwierdza jeden płatny odczyt z drugiego miejsca.",
+      "uptime_off": "Po audycie zero: co 5 minut. Bez kosztu.",
       "logs": "Wizyty botów",
       "logsWhen": "Na bieżąco, gdy serwer przysyła logi. Bez kosztu.",
       "logsOff": "Niepołączone. Bez kosztu, gdy serwer zacznie przysyłać logi."
+    },
+    "repeat": {
+      "label": "Powtarzanie pomiaru",
+      "off": "Wyłączone",
+      "on": "Po zmianach i co miesiąc",
+      "question": "Powtarzać cały pomiar?",
+      "body": "Pomiar ruszy sam 14 dni po planowanej zmianie, a najpóźniej 30 dni po poprzednim.",
+      "first": "Pierwszy raz: {when}.",
+      "yes": "Włącz powtarzanie",
+      "saidOn": "Powtarzanie pomiaru włączone",
+      "saidOff": "Powtarzanie pomiaru wyłączone"
+    }
+  },
+  "changes": {
+    "up": "Strona odpowiada, sprawdzone <b>{when}</b>",
+    "upIn": "Strona odpowiada w <b>{time}</b>, sprawdzone {when}",
+    "oneMissed": "Ostatnia próba bez odpowiedzi, <b>{when}</b>. Sprawdzamy ponownie za chwilę",
+    "down": "Strona nie odpowiada od <b>{when}</b>",
+    "downForUs": "Nasze wizyty są bez odpowiedzi od <b>{when}</b>, ale z drugiego miejsca strona się otwiera",
+    "notLetIn": "Strona nie wpuszcza naszego czytnika od <b>{when}</b>, więc nie wiemy, czy odpowiada ludziom",
+    "probeLate": "Nikt nie sprawdzał, czy strona odpowiada, od <b>{when}</b>",
+    "lastMissed": "Ostatnia wizyta była bez odpowiedzi",
+    "notProbed": "Czy strona odpowiada: brak danych",
+    "nextLook": "Następna kontrola zmian: <b>{when}</b>",
+    "lookSoon": "Kontrola zmian ruszy w ciągu kilku minut",
+    "afterZero": "Pilnujemy strony od zakończenia audytu zero.",
+    "how": "Jak to sprawdzamy",
+    "howUptime": "Co 5 minut otwieramy stronę główną jako przeglądarka i jako bot. Dopiero dwie nieudane próby z rzędu to awaria.",
+    "howLook": "Codziennie o 6:00 porównujemy badane podstrony, robots.txt i mapę witryny z poprzednim odczytem.",
+    "howCheck": "Każdą zmienioną podstronę czytamy jeszcze raz. Sama nowa data nie jest alertem.",
+    "alerts": "Alerty",
+    "since": "od {when}",
+    "alert": {
+      "outage": "Strona nie odpowiada",
+      "out_of_index": "Poza indeksem Google: {page}",
+      "bots_refused": "Strona odrzuca boty",
+      "bot_errors": "Boty dostają błędy",
+      "no_bot_visits": "Od 7 dni nie zajrzał żaden bot"
+    },
+    "alertHelp": {
+      "out_of_index": "Google podał to w dwóch ostatnich odczytach.",
+      "bots_refused": "{count, plural, one {# odmowa} few {# odmowy} many {# odmów} other {# odmowy}} dla potwierdzonych botów w ciągu 24 godzin.",
+      "bot_errors": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}} dla potwierdzonych botów na znanych podstronach w ciągu 24 godzin: brak podstrony, awaria albo odmowa.",
+      "no_bot_visits": "Logi przychodzą, ale bez wizyt potwierdzonych botów."
+    },
+    "reason": "Powód: {reason}.",
+    "code": "Kod odpowiedzi: {status}.",
+    "second": {
+      "none": "Widziane z jednego miejsca.",
+      "unknown": "Widziane z jednego miejsca, drugie nie dało wyniku.",
+      "blocked": "Tak samo z drugiego miejsca.",
+      "no_block_seen": "Z drugiego miejsca strona się otwiera."
+    },
+    "alertLink": {
+      "out_of_index": "Zobacz podstrony w indeksie",
+      "bots_refused": "Zobacz wizyty botów",
+      "bot_errors": "Zobacz wizyty botów",
+      "no_bot_visits": "Zobacz wizyty botów"
+    },
+    "ended": {
+      "title": "Zakończone awarie",
+      "browser": "Strona nie odpowiadała",
+      "bot": "Strona odrzucała boty",
+      "when": "{from} do {to}"
+    },
+    "list": "Zmiany na stronie",
+    "filter": "Które zmiany",
+    "view": {
+      "open": "Do decyzji",
+      "all": "Wszystkie"
+    },
+    "none": "Nie widzieliśmy jeszcze żadnej zmiany",
+    "noneHelp": "Pojawi się tu po kontroli, która ją znajdzie.",
+    "nothingOpen": "Nic nie czeka na decyzję.",
+    "mark": "Oceń",
+    "again": "Zmień",
+    "markAll": "Oceń wszystkie ({count, number})",
+    "question": "Czy ta zmiana była planowana?",
+    "questionAll": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}: planowane?",
+    "movesCycle": "Po planowanej zmianie następny pomiar ruszy najpóźniej 14 dni później.",
+    "closes": "Twoja odpowiedź zamknie alert.",
+    "note": "Notatka (opcjonalnie)",
+    "planned": "Planowana",
+    "notPlanned": "Nieplanowana",
+    "markedPlanned": "Oznaczone jako planowane: {count, number}",
+    "markedNotPlanned": "Oznaczone jako nieplanowane: {count, number}",
+    "checked": "Zmiana sprawdzona",
+    "checkedSent": "Sprawdzona i zgłoszona wyszukiwarkom",
+    "notChecked": "Jeszcze nie sprawdzona",
+    "wrong": "Do poprawy",
+    "stale": "Stara cena została na: {pages}",
+    "check": {
+      "page_status": "Podstrona się nie otwiera",
+      "noindex": "Zakaz indeksowania (noindex)",
+      "page_empty": "Bez JavaScript nie ma treści",
+      "redirect_chain": "Za dużo przekierowań",
+      "data_broken": "Błąd w danych strukturalnych",
+      "price_in_data": "Inna cena w danych strukturalnych niż w tekście",
+      "bot_refused": "Strona odrzuca boty",
+      "sitemap_missing": "Brak mapy witryny",
+      "sitemap_route_missing": "Brak w mapie witryny",
+      "numbers_unregistered": "Nowej ceny nie ma w faktach",
+      "other": "Nie udało się jej odczytać"
+    },
+    "visit": {
+      "title": "Od ostatniej wizyty",
+      "nothing": "Nic nowego.",
+      "needs_you": "{count, plural, one {# nowa sprawa} few {# nowe sprawy} many {# nowych spraw} other {# nowej sprawy}} do sprawdzenia",
+      "outage": "Strona nie odpowiadała{count, plural, one {} few { # razy, ostatnio} many { # razy, ostatnio} other { # razy, ostatnio}} od {from} do {to}",
+      "failed": "{count, plural, one {# pomiar się nie udał} few {# pomiary się nie udały} many {# pomiarów się nie udało} other {# pomiaru się nie udało}}",
+      "measurement": "{count, plural, one {# zakończony pomiar} few {# zakończone pomiary} many {# zakończonych pomiarów} other {# zakończonego pomiaru}}",
+      "change": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} na stronie"
     }
   },
   "report": {
@@ -5600,7 +5726,7 @@
     "paused": "Automatyczne odczyty są wyłączone od {when}. Nic nowego nie zostanie odczytane, dopóki administrator nie włączy ich na stronie „Koszt i rytm”.",
     "readings": {
       "title": "Automatyczny odczyt fraz",
-      "about": "Aplikacja sprawdza śledzone frazy w Google i Mapach codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Każde sprawdzenie jest płatne. Wyłączenie to zatrzymuje; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",
+      "about": "Aplikacja sprawdza śledzone frazy w Google i Mapach codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Każde sprawdzenie jest płatne. Wyłączenie zatrzymuje te odczyty i powtarzanie pomiaru; dane z Search Console, Analytics i Bing są nadal pobierane, bez kosztów.",
       "label": "Czytaj śledzone frazy automatycznie",
       "on": "Włączony.",
       "off": "Wyłączony."

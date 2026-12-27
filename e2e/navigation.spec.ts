@@ -13,6 +13,7 @@ type Locale = (typeof LOOKS)[number][0];
 const PAGES = [
   ["", "Overview", "Przegląd"],
   ["/tasks", "Tasks", "Zadania"],
+  ["/changes", "Changes and alerts", "Zmiany i alerty"],
   ["/ai", "What AI says", "Co mówi AI"],
   ["/google", "Google", "Google"],
   ["/questions", "Questions", "Pytania"],
@@ -27,7 +28,7 @@ const PAGES = [
 type Pages = readonly (typeof PAGES)[number][];
 const without = (pages: Pages, ...paths: string[]) => pages.filter(([path]) => !paths.includes(path));
 /** While audit zero runs, before it starts, and before the profile is confirmed: only what has something to show. */
-const AUDIT = without(PAGES, "/tasks");
+const AUDIT = without(PAGES, "/tasks", "/changes");
 const CONFIRMED = without(AUDIT, "/ai", "/questions", "/connect");
 const UNCONFIRMED = without(CONFIRMED, "/google", "/traffic", "/facts");
 const said = (locale: Locale, en: string, pl: string) => (locale === "pl-PL" ? pl : en);
@@ -85,7 +86,7 @@ for (const locale of ["en-GB", "pl-PL"] as const)
       const root = `/sites/${siteId}`;
       const page = await newUserPage(browser, { locale });
       await signIn(page, member, { path: root });
-      const [overview, tasks, ai, settings] = [PAGES[0], PAGES[1], PAGES[2], PAGES[PAGES.length - 1]].map(([, en, pl]) => said(locale, en, pl));
+      const [overview, tasks, ai, settings] = [PAGES[0], PAGES[1], PAGES[3], PAGES[PAGES.length - 1]].map(([, en, pl]) => said(locale, en, pl));
       const nested = [
         { path: `/tasks/${taskId}`, h1: said(locale, "Give the page a title of its own", "Nadaj podstronie własny tytuł"), current: tasks },
         { path: `/runs/${runId}`, h1: said(locale, "Audit zero", "Audyt zero"), current: overview },

@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, exists, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/platform/db/client";
+import { isEnded } from "@/platform/db/ended-run";
 import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
 
 const VERSION = z.object({ model: z.string(), canonical: z.string().nullable(), promptVersion: z.number() });
@@ -9,15 +10,19 @@ export type Version = z.infer<typeof VERSION>;
 /** What a run that reads point zero again was asked to read it with. Null for any other run. */
 export const rereadWith = (parameters: Record<string, unknown>): Version | null => VERSION.safeParse(parameters.zero).data ?? null;
 
-export async function lastMeasuring(siteId: string, before?: Date) {
-  const [found] = await db.select().from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
+const ended = () => and(isEnded(), exists(db.select().from(answer).where(eq(answer.runId, run.id))));
+/** The measurements of a site. A cycle starts by itself and takes hours: until it has ended with answers, everything stays on the one before it. */
+export const measurementsOf = (siteId: string) => and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), or(ne(run.kind, "cycle"), ended()));
+
+/** The newest measurement. `isZero`: no cycle, as point zero stays the one that others are compared with. */
+export async function lastMeasuring(siteId: string, { before, isZero }: { before?: Date; isZero?: boolean } = {}) {
+  const [found] = await db.select().from(run).where(and(measurementsOf(siteId), isZero ? ne(run.kind, "cycle") : undefined, before && lt(run.createdAt, before))).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 
 /** The last measurement that has ended and has answers, or this one: one that still runs has not asked everything. */
 export async function lastAnswered(siteId: string, runId?: string) {
-  const answers = db.select().from(answer).where(eq(answer.runId, run.id));
-  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial", "failed"]), exists(answers), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
+  const [found] = await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(measurementsOf(siteId), ended(), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   return found ?? null;
 }
 
