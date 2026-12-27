@@ -96,6 +96,24 @@ describe("[P.5] a changed page is read again", () => {
     expect(await checks(siteId)).toEqual({ title: { ok: false, codes: expect.arrayContaining(["page_status"]), stale: [] } });
   });
 
+  it("and is read at most twice: a website that shows another fault each time keeps nothing going", async () => {
+    const siteId = await measured();
+    editPage({ host: HOST, path: OFFER, from: '"title":"Stoły na wymiar"', to: '"title":"Stoły z dębu"' });
+    await go(siteId, "drift");
+    website.pages[OFFER].status = 502;
+    expect(await checkChanges(siteId)).toEqual([siteId]);
+    delete website.pages[OFFER].status;
+    website.sitemap = ["/"];
+    await minutesLater();
+    expect(await checkChanges(siteId)).toEqual([]);
+    // No verdict: the two readings do not agree.
+    expect(await checks(siteId)).toMatchObject({ title: { ok: false, codes: ["sitemap_route_missing"], once: true } });
+    await minutesLater();
+    const [before] = await db.select().from(siteChange).where(eq(siteChange.siteId, siteId));
+    await checkChanges(siteId);
+    expect((await db.select().from(siteChange).where(eq(siteChange.siteId, siteId)))[0].checked).toEqual(before.checked);
+  });
+
   it("finds a new price that the facts do not know, however many other numbers they do not know", async () => {
     const { id: siteId } = await newSite("kowalski.example", { confirmedAt: new Date() });
     const [{ id: pageId }] = await db.insert(page).values({ siteId, address: "/", kind: "home", studied: true }).returning();

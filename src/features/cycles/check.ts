@@ -15,11 +15,11 @@ const OF_SITEMAP = ["sitemap_missing", "sitemap_route_missing"];
 
 type Change = { id: string; siteId: string; pageId: string; address: string; field: string | null; before: string | null; after: string | null; checked: ChangeCheck | null };
 
-const isOpen = or(isNull(siteChange.checked), sql`${siteChange.checked}->>'once' = 'true'`);
+const isOpen = or(isNull(siteChange.checked), sql`${siteChange.checked}->>'once' = 'true' and ${siteChange.checked}->>'done' is null`);
 
 /**
- * Reads the changed pages again, of one site or of all, and stores what is wrong with each once two readings agree. What could
- * not be read waits for the next time. Gives the sites on which something was wrong for the first time: they are read again in some minutes.
+ * Reads the changed pages again, of one site or of all, and stores what is wrong with each once two readings agree. Two
+ * readings are the most: the website decides what it shows. What could not be read waits for the next time. Gives the sites on which something was wrong for the first time: they are read again in some minutes.
  */
 export async function checkChanges(siteId?: string): Promise<string[]> {
   const changes = await db
@@ -66,8 +66,8 @@ async function checkSite(siteId: string, changes: Change[]): Promise<boolean> {
       const isGood = !all.length && !stale.length;
       const both = { codes: all.filter((code) => last?.codes.includes(code)), stale: stale.filter((one) => last?.stale.includes(one)) };
       const isAgreed = both.codes.length > 0 || both.stale.length > 0;
-      const checked: ChangeCheck = { at: seen.at.toISOString(), ok: isGood, ...(isAgreed ? both : { codes: all, stale }), ...(!isGood && !isAgreed && { once: true }) };
-      isFirst ||= !!checked.once;
+      const checked: ChangeCheck = { at: seen.at.toISOString(), ok: isGood, ...(isAgreed ? both : { codes: all, stale }), ...(!isGood && !isAgreed && { once: true, ...(last && { done: true }) }) };
+      isFirst ||= !isGood && !last;
       await db.update(siteChange).set({ checked }).where(and(eq(siteChange.id, id), isOpen));
     }
   }
