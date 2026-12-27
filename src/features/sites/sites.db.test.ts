@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, user, pageCard, panelConfirmation, guideStep, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -83,6 +83,7 @@ async function fullSite(host: string) {
   await db.insert(connectionTest).values({ siteId, status: "pending" });
   await db.insert(enquiryCount).values({ siteId, month: "2026-11-01", count: 1 });
   await db.insert(panelConfirmation).values({ siteId, setting: "gsc_ai", by });
+  await db.insert(guideStep).values({ siteId, guide: "bing", step: 2 });
   await db.insert(connectLink).values({ siteId, tokenHash: `hash-of-the-test-${siteId}`, createdBy: by, expiresAt: new Date() });
   await db.insert(siteChange).values({ siteId, pageId: address.id, at: new Date(), planned: true });
   await db.insert(finding).values({ siteId, runId: started.runId, pageId: address.id, firmId: rival.id, stage: 1, strength: "cheap", receiver: "input", code: "x", evidence: "needs_access", missingAccess: "logs" });

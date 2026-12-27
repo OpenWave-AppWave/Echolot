@@ -8,6 +8,8 @@ give it to Echolot. It is optional. Your own server can also
 You need the **access log**, not the error log, and it has to hold the name of the browser (User-Agent). Old files are worth
 adding too: they show the time before you changed anything.
 
+The same steps, shorter, are in the app: "Tutorials" in the menu of a site.
+
 ## 1. Get the files
 
 ### nginx

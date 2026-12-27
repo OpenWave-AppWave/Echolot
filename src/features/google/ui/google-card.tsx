@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Facts } from "@/components/facts";
 import { FormMessage } from "@/components/form-message";
 import { Panel } from "@/components/panel";
@@ -25,11 +26,17 @@ type Shown = {
   step?: { said: string | null; next: { href: string; label: string }; approved: boolean };
   /** How a sign-in at Google ended, when it did not end well. */
   outcome?: "denied" | "failed";
+  /** The way to the tutorial of a source that is not connected; `saysUnknown`: the card says by itself what is not known. */
+  help?: (kind: "gsc" | "ga4", saysUnknown: boolean) => ReactNode;
+  /** While the app has no Google key: for an admin, the way to the tutorial of the client. */
+  keyHelp?: ReactNode;
+  /** One source without the panel around it, for the last step of its tutorial. */
+  only?: "gsc" | "ga4";
 };
 
 /** Search Console and Analytics of one site: what each source is, and the one step that goes on. */
-export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
-  const [t, format, connection, sources, [address]] = await Promise.all([
+export async function GoogleCard({ siteId, admin, step, outcome, help, keyHelp, only }: Shown) {
+  const [t, format, connection, all, [address]] = await Promise.all([
     getTranslations(),
     getFormatter(),
     withoutQueryValues(googleConnection()),
@@ -37,6 +44,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
     withoutQueryValues(db.select({ host: site.host, basePath: site.basePath }).from(site).where(eq(site.id, siteId))),
   ]);
   if (!address) return null;
+  const sources = all.filter(({ kind }) => !only || kind === only);
   const account = connection.account.name;
   const hasClient = connection.client.from !== null;
   const hasWay = account !== null || hasClient;
@@ -103,113 +111,142 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
     );
   };
 
-  return (
-    <Panel title={t("google.title")} description={t("google.about")} data-testid="google-card">
-      <div className="grid gap-5">
-        {step?.said && <p className="text-sm">{step.said}</p>}
-        <FormMessage error={outcome && open.length ? t(`google.signIn.${outcome}`) : null} />
-        {(hasWay || sources.some(({ row }) => row?.property)) && <GoogleWatch siteId={siteId} waits={account !== null && waiting.some(({ row }) => !isFound(row))} first={sources.every(({ row }) => !row)} />}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("google.source")}</TableHead>
-              <TableHead className="w-full">{t("google.state")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sources.map((one) => (
-              <TableRow key={one.kind} data-testid={`google-${one.kind}`}>
-                <TableCell className="align-top font-medium whitespace-normal">{nameOf(one.kind)}</TableCell>
-                <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
-                  {/* On a narrow screen the action goes under the words: beside them it would lie on the badge. */}
-                  <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-                    <div className="grid min-w-0 flex-1 basis-52 justify-items-start gap-1">
-                      <Badge variant={BADGE[one.state]}>{t(`google.states.${one.state}`)}</Badge>
-                      <span className="text-text-secondary">{about(one)}</span>
-                    </div>
-                    {action(one)}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-
-        {connected.length > 0 && (
-          <Facts
-            items={connected.map(({ kind, row }) => ({
-              key: kind,
-              label: t("google.property", { source: nameOf(kind) }),
-              value: (
-                <>
-                  {row!.property}
-                  {kind === "ga4" && row!.timeZone && <span className="block text-text-secondary">{t("google.timeZone", { zone: row!.timeZone })}</span>}
-                  {row!.facts.matches === false && <span className="block text-destructive">{t(`google.mismatch.${kind}`, { address: address.host + address.basePath })}</span>}
-                </>
-              ),
-            }))}
-          />
-        )}
-
-        {sees.length > 0 && (
-          <div className="grid justify-items-start gap-2">
-            <p className="text-sm [overflow-wrap:anywhere]">{t("google.seesNothing", { account: sees[0].email!, sources: sees.map(({ kind }) => nameOf(kind)).join(", ") })}</p>
-            <SignInButton siteId={siteId} variant={variant("other")} label={t("google.otherAccount")} />
-          </div>
-        )}
-        {hasChoices && choose}
-
-        {account && byAddress.length > 0 && (
-          <div className="grid gap-4">
-            <h3 className="text-sm font-medium">{t("google.byAddress")}</h3>
-            <AddressSteps kinds={byAddress.map(({ kind }) => kind)} account={account} t={t} />
-            {waiting.length > 0 && (
-              <>
-                {watched && <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>}
-                <div>
-                  <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
-                </div>
-              </>
-            )}
-          </div>
-        )}
-        {waiting.length > 0 && hasClient && !sees.length && (
-          <div className="grid justify-items-start gap-2">
-            {account && <h3 className="text-sm font-medium">{t("google.otherMethod")}</h3>}
-            <p className="text-sm text-text-secondary">{t("google.byButton")}</p>
-            <SignInButton siteId={siteId} variant={variant("signIn")} label={t("google.signIn.button")} />
-          </div>
-        )}
-        {!hasChoices && hasWay && numbered && choose}
-        {open.length > 0 && !hasWay && (
-          <p className="text-sm">
-            {t(admin ? "google.addKey" : "google.askAdmin")}{" "}
-            {admin && (
-              <Link href="/settings/tools" className="underline underline-offset-4">
-                {t("google.toTools")}
-              </Link>
-            )}
-          </p>
-        )}
-
-        {step &&
-          (settled ? (
-            <div>
-              <Link href={step.next.href} className={buttonVariants()}>
-                {step.next.label}
-              </Link>
+  const stateWords = (one: (typeof sources)[number]) => (
+    <div className="grid min-w-0 flex-1 basis-52 justify-items-start gap-1">
+      <Badge variant={BADGE[one.state]}>{t(`google.states.${one.state}`)}</Badge>
+      <span className="text-text-secondary">{about(one)}</span>
+      {one.state !== "connected" && help?.(one.kind, one.state === "skipped" || (!!step && !settled))}
+    </div>
+  );
+  const table = (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("google.source")}</TableHead>
+          <TableHead className="w-full">{t("google.state")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sources.map((one) => (
+          <TableRow key={one.kind} data-testid={`google-${one.kind}`}>
+            <TableCell className="align-top font-medium whitespace-normal">{nameOf(one.kind)}</TableCell>
+            <TableCell className="align-top whitespace-normal [overflow-wrap:anywhere]">
+              {/* On a narrow screen the action goes under the words: beside them it would lie on the badge. */}
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                {stateWords(one)}
+                {action(one)}
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+  const body = (
+    <div className="grid gap-5" data-testid={only && "google-connect"}>
+      {step?.said && <p className="text-sm">{step.said}</p>}
+      <FormMessage error={outcome && open.length ? t(`google.signIn.${outcome}`) : null} />
+      {(hasWay || sources.some(({ row }) => row?.property)) && <GoogleWatch siteId={siteId} waits={account !== null && waiting.some(({ row }) => !isFound(row))} first={sources.every(({ row }) => !row)} />}
+      {only
+        ? sources.map((one) => (
+            <div key={one.kind} className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm [overflow-wrap:anywhere]" data-testid={`google-${one.kind}`}>
+              {stateWords(one)}
+              {/* Skipping and disconnecting are not steps of a tutorial. */}
+              {(one.state === "skipped" || one.state === "needs_attention") && action(one)}
             </div>
-          ) : (
-            <form action={skipGoogleAction.bind(null, siteId)} className="grid justify-items-start gap-2">
-              <p className="max-w-[56ch] text-sm text-text-secondary">
-                {waiting.map(({ kind }) => t(`google.unknown.${kind}`)).join(" ")} {t("google.later")}
-              </p>
-              <Button type="submit" variant={variant("skip")}>
-                {t(step.approved ? "google.skipBack" : "google.skipOn")}
-              </Button>
-            </form>
-          ))}
-      </div>
+          ))
+        : table}
+      {account === null && admin && open.length > 0 && keyHelp}
+
+      {connected.length > 0 && (
+        <Facts
+          items={connected.map(({ kind, row }) => ({
+            key: kind,
+            label: t("google.property", { source: nameOf(kind) }),
+            value: (
+              <>
+                {row!.property}
+                {kind === "ga4" && row!.timeZone && <span className="block text-text-secondary">{t("google.timeZone", { zone: row!.timeZone })}</span>}
+                {row!.facts.matches === false && <span className="block text-destructive">{t(`google.mismatch.${kind}`, { address: address.host + address.basePath })}</span>}
+              </>
+            ),
+          }))}
+        />
+      )}
+
+      {sees.length > 0 && (
+        <div className="grid justify-items-start gap-2">
+          <p className="text-sm [overflow-wrap:anywhere]">{t("google.seesNothing", { account: sees[0].email!, sources: sees.map(({ kind }) => nameOf(kind)).join(", ") })}</p>
+          <SignInButton siteId={siteId} variant={variant("other")} label={t("google.otherAccount")} />
+        </div>
+      )}
+      {hasChoices && choose}
+
+      {only && waiting.length > 0 && account && (
+        <div>
+          <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
+        </div>
+      )}
+      {!only && account && byAddress.length > 0 && (
+        <div className="grid gap-4">
+          <h3 className="text-sm font-medium">{t("google.byAddress")}</h3>
+          <AddressSteps kinds={byAddress.map(({ kind }) => kind)} account={account} t={t} />
+          {waiting.length > 0 && (
+            <>
+              {watched && <p className="text-sm text-text-secondary">{t("google.addressNote")}</p>}
+              <div>
+                <CheckButton siteId={siteId} variant={variant("check")} label={t("google.checkNow")} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {waiting.length > 0 && hasClient && !sees.length && (
+        <div className="grid justify-items-start gap-2">
+          {!only && account && <h3 className="text-sm font-medium">{t("google.otherMethod")}</h3>}
+          {!only && <p className="text-sm text-text-secondary">{t("google.byButton")}</p>}
+          <SignInButton siteId={siteId} variant={variant("signIn")} label={t("google.signIn.button")} />
+        </div>
+      )}
+      {!hasChoices && hasWay && numbered && choose}
+      {open.length > 0 && !hasWay && (
+        <p className="text-sm">
+          {t(admin ? "google.addKey" : "google.askAdmin")}{" "}
+          {admin && (
+            <Link href="/settings/tools" className="underline underline-offset-4">
+              {t("google.toTools")}
+            </Link>
+          )}
+        </p>
+      )}
+
+      {step &&
+        (settled ? (
+          <div>
+            <Link href={step.next.href} className={buttonVariants()}>
+              {step.next.label}
+            </Link>
+          </div>
+        ) : (
+          <form action={skipGoogleAction.bind(null, siteId)} className="grid justify-items-start gap-2">
+            <p className="max-w-[56ch] text-sm text-text-secondary">
+              {waiting.map(({ kind }) => t(`google.unknown.${kind}`)).join(" ")} {t("google.later")}
+            </p>
+            <Button type="submit" variant={variant("skip")}>
+              {t(step.approved ? "google.skipBack" : "google.skipOn")}
+            </Button>
+          </form>
+        ))}
+    </div>
+  );
+  return only ? (
+    body
+  ) : (
+    <Panel title={t("google.title")} description={t("google.about")} data-testid="google-card">
+      {body}
     </Panel>
   );
 }
+
+/** The state of one source and the one step that connects it, for the last step of its tutorial. */
+export const GoogleConnect = ({ siteId, kind, admin }: { siteId: string; kind: "gsc" | "ga4"; admin: boolean }) => <GoogleCard siteId={siteId} admin={admin} only={kind} />;

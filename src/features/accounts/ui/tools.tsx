@@ -32,15 +32,20 @@ const ADVISED = ["key_limit", "guardrail_budget", "workspace_budget", "no_credit
 const dataforseoNeeds = ({ from, paused }: dataforseo.Connection) => from === null || paused?.code === REFUSED.dataforseo;
 const openrouterNeeds = ({ from, reading, paused }: openrouter.Connection) => from === null || reading === null || IN_FORM.includes(paused?.code ?? "");
 
+/** What a tutorial can finish: the tools with a login or a key, and the OAuth client of Google. */
+export type ConnectableTool = "dataforseo" | "openrouter" | "google_oauth";
+/** `help`: what stands on top of a tool's panel. `except`: the one whose form is open elsewhere, so its panel is left out. */
+type Slots = { help?: Partial<Record<ConnectableTool, ReactNode>>; except?: ConnectableTool };
+
 /** The tools of the instance with their state and cost. Everybody sees it; only an admin changes anything. `modelCheck`: whether a model may be chosen for reading, which another feature finds out. */
-export async function ToolsSettings({ admin, modelCheck }: { admin: boolean; modelCheck: ReactNode }) {
+export async function ToolsSettings({ admin, modelCheck, help, except }: { admin: boolean; modelCheck: ReactNode } & Slots) {
   return (
     <>
-      <Dataforseo admin={admin} />
-      <Openrouter admin={admin} />
+      {except !== "dataforseo" && <Dataforseo admin={admin} help={help?.dataforseo} />}
+      {except !== "openrouter" && <Openrouter admin={admin} help={help?.openrouter} />}
       {modelCheck}
       <ReadingLimit admin={admin} />
-      <Google admin={admin} />
+      {except !== "google_oauth" && <Google admin={admin} help={help?.google_oauth} />}
       <ToolCosts tool="dataforseo" costs={dataforseo.monthCosts} />
       <ToolCosts tool="openrouter" costs={openrouter.monthCosts} />
     </>
@@ -48,14 +53,14 @@ export async function ToolsSettings({ admin, modelCheck }: { admin: boolean; mod
 }
 
 /** The first screen of a new instance: the same rows, and a way past them. */
-export async function ConnectTools({ modelCheck }: { modelCheck: ReactNode }) {
+export async function ConnectTools({ modelCheck, help, except }: { modelCheck: ReactNode } & Slots) {
   const [t, data, model, google] = await Promise.all([getTranslations("tools"), withoutQueryValues(dataforseo.connection()), withoutQueryValues(openrouter.connection()), withoutQueryValues(googleConnection())]);
   return (
     <>
-      <Dataforseo admin />
-      <Openrouter admin />
+      {except !== "dataforseo" && <Dataforseo admin help={help?.dataforseo} />}
+      {except !== "openrouter" && <Openrouter admin help={help?.openrouter} />}
       {modelCheck}
-      <Google admin />
+      {except !== "google_oauth" && <Google admin help={help?.google_oauth} />}
       {data.from || model.from || google.account.from || google.client.from ? (
         // The next step is the tool that still needs something; without one it is the app.
         <Link href="/" className={buttonVariants({ variant: dataforseoNeeds(data) || openrouterNeeds(model) ? "secondary" : "default", className: "justify-self-start" })}>
@@ -177,7 +182,7 @@ async function GoogleStatus({ tool, way, admin }: { tool: "google" | "google_oau
 }
 
 /** One row for both ways: the address of a service account, and under it the client for the button. */
-async function Google({ admin }: { admin: boolean }) {
+async function Google({ admin, help }: { admin: boolean; help?: ReactNode }) {
   const [t, { account, client }] = await Promise.all([getTranslations("tools"), withoutQueryValues(googleConnection())]);
   return (
     <ToolPanel tool="google">
@@ -199,6 +204,7 @@ async function Google({ admin }: { admin: boolean }) {
           <h3 className="text-sm font-medium">{t("google_oauth.name")}</h3>
           <p className="text-sm text-text-secondary">{t("google_oauth.purpose")}</p>
         </div>
+        {help}
         <GoogleStatus tool="google_oauth" way={client} admin={admin} />
         {client.from !== "server" && admin && (
           <>
@@ -206,7 +212,7 @@ async function Google({ admin }: { admin: boolean }) {
               <p className="text-sm">{t("google_oauth.redirect")}</p>
               <CopyField value={callbackAddress()} label={t("google_oauth.redirect")} />
             </div>
-            <GoogleClient saved={client.stored !== null} attention={client.stored !== null && client.from === null} />
+            <ClientForm way={client} />
           </>
         )}
       </div>
@@ -215,10 +221,34 @@ async function Google({ admin }: { admin: boolean }) {
   );
 }
 
-async function Dataforseo({ admin }: { admin: boolean }) {
-  const state = await withoutQueryValues(dataforseo.connection());
+const ClientForm = ({ way }: { way: Way }) => <GoogleClient saved={way.stored !== null} attention={way.stored !== null && way.from === null} />;
+
+/** The state and the form of one tool without its panel, for the last step of its tutorial. */
+export async function ToolConnect({ tool, admin }: { tool: ConnectableTool; admin: boolean }) {
+  if (tool === "dataforseo") return <DataforseoBody admin={admin} />;
+  if (tool === "openrouter") return <OpenrouterBody admin={admin} />;
+  const { client } = await withoutQueryValues(googleConnection());
+  return (
+    <div className="grid gap-4">
+      <GoogleStatus tool="google_oauth" way={client} admin={admin} />
+      {client.from !== "server" && (admin ? <ClientForm way={client} /> : <AdminOnly />)}
+    </div>
+  );
+}
+
+async function Dataforseo({ admin, help }: { admin: boolean; help?: ReactNode }) {
   return (
     <ToolPanel tool="dataforseo">
+      {help}
+      <DataforseoBody admin={admin} />
+    </ToolPanel>
+  );
+}
+
+async function DataforseoBody({ admin }: { admin: boolean }) {
+  const state = await withoutQueryValues(dataforseo.connection());
+  return (
+    <div className="grid gap-5">
       {/* What is stored is there at once; what the provider says now comes when it answers. No button before that: it would take the focus with it. */}
       <Suspense fallback={<DataforseoState state={state} check="asking" admin={false} />}>
         <DataforseoNow state={state} admin={admin} />
@@ -230,7 +260,7 @@ async function Dataforseo({ admin }: { admin: boolean }) {
         </>
       )}
       {!admin && !state.from && <AdminOnly />}
-    </ToolPanel>
+    </div>
   );
 }
 
@@ -254,13 +284,22 @@ async function DataforseoState({ state, check, admin }: { state: dataforseo.Conn
   );
 }
 
-async function Openrouter({ admin }: { admin: boolean }) {
+async function Openrouter({ admin, help }: { admin: boolean; help?: ReactNode }) {
+  return (
+    <ToolPanel tool="openrouter">
+      {help}
+      <OpenrouterBody admin={admin} />
+    </ToolPanel>
+  );
+}
+
+async function OpenrouterBody({ admin }: { admin: boolean }) {
   const [state, format] = await Promise.all([withoutQueryValues(openrouter.connection()), getFormatter()]);
   // Not awaited: the form is there before the list is.
   const list = admin ? openrouter.listModels() : null;
   const options = list?.then((models) => models && modelOptions(format, models));
   return (
-    <ToolPanel tool="openrouter">
+    <div className="grid gap-5">
       <Suspense fallback={<OpenrouterState state={state} check="asking" models={null} admin={false} />}>
         <OpenrouterNow state={state} admin={admin} />
       </Suspense>
@@ -280,7 +319,7 @@ async function Openrouter({ admin }: { admin: boolean }) {
         </>
       )}
       {!admin && !state.from && <AdminOnly />}
-    </ToolPanel>
+    </div>
   );
 }
 

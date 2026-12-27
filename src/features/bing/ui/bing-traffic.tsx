@@ -47,7 +47,7 @@ function titleWords({ state, said, reading, copied }: BingCopies[number], { t, a
 }
 
 /** The part of Bing on the traffic page. Its weeks stand apart from the days of Google and are never added to them. */
-export async function BingTraffic({ siteId, figure }: { siteId: string; figure?: BingFigure }) {
+export async function BingTraffic({ siteId, figure, help }: { siteId: string; figure?: BingFigure; /** The way to the tutorial, while Bing is not connected. */ help?: ReactNode }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
   const [w, { source, state, readAt }, data, visits, pages, feeds, copies] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId)), withoutQueryValues(bingCopies(siteId, new Date()))]);
@@ -71,6 +71,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
         ) : (
           <p className={`text-sm ${state === "needs_attention" ? "text-destructive" : "text-text-secondary"}`}>{t(state === "needs_attention" ? "lost" : data ? "gone" : "unknown")}{data && ` ${t("keptUntil", { when: day(data.last) })}`} {connect}</p>
         )}
+        {state !== "connected" && help}
         {data && (
           <>
             <FigureRow className="grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-3">

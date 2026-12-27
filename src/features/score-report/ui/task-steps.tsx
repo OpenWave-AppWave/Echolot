@@ -25,7 +25,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
 }
 
 /** Copy, put it in its place, check. `places`: the pages and panels that open in a new tab; `more`: the pages without a button. */
-export function OwnSteps({ guide, places, more, ask, sentence, check, t }: { guide: Guide; places: { href: string; label: string }[]; more: number; ask: ReactNode; sentence: string; check: ReactNode; t: T }) {
+export function OwnSteps({ guide, places, more, help, ask, sentence, check, t }: { guide: Guide; places: { href: string; label: string }[]; more: number; help?: ReactNode; ask: ReactNode; sentence: string; check: ReactNode; t: T }) {
   const { copy } = guide;
   return (
     <ol className="grid gap-10">
@@ -49,6 +49,7 @@ export function OwnSteps({ guide, places, more, ask, sentence, check, t }: { gui
           </div>
         )}
         {more > 0 && <p className="text-text-secondary">{t("tasks.open.more", { count: more })}</p>}
+        {help}
       </Step>
       <Step number={3} title={t("tasks.check")}>
         <p className="max-w-[56ch]">{sentence}</p>

@@ -395,7 +395,8 @@
       "traffic": "Traffic and bots",
       "cost": "Cost and rhythm",
       "facts": "Facts",
-      "connections": "Connections"
+      "connections": "Connections",
+      "guides": "Tutorials"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -5567,5 +5568,43 @@
     "result": "Result",
     "events": "Events",
     "keys": "Left and right arrows move between measurements and events, Home and End go to the first and last."
+  },
+  "guides": {
+    "minutes": "Takes {count} min",
+    "step": "Step {step} of {count}",
+    "back": "Back",
+    "next": "Next",
+    "check": "Check now",
+    "open": "Open",
+    "newTab": "(in a new tab)",
+    "value": "To copy",
+    "noGoogle": "First an admin adds the Google key.",
+    "orButton": "You can also use “Connect with Google” in the last step.",
+    "signIn": "Press “Connect with Google” and sign in with an account that has access.",
+    "how": "How to do it",
+    "forAdmin": "An admin does this step. Send them the message below.",
+    "blocked": "I do not see this button",
+    "someoneElse": "Someone else will do it",
+    "message": {
+      "label": "Message",
+      "copy": "Copy the message",
+      "all": "Hi, I need your help. Task: {title}.",
+      "blocked": "Hi, I do not see the button I need. Task: {title}. Can you do it or give me access?"
+    },
+    "state": {
+      "connected": "Connected",
+      "switchedOn": "Switched on",
+      "found": "Firm found on Maps",
+      "read": "Read",
+      "gone": "Was connected, is not now",
+      "unchecked": "Not checked now",
+      "confirmed": "Confirmed: {when}, {name}",
+      "lost": "Stopped working",
+      "open": "Not yet"
+    },
+    "list": {
+      "site": "For this website",
+      "instance": "For the whole app"
+    }
   }
 }

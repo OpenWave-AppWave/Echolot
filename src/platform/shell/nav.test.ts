@@ -27,7 +27,7 @@ describe("the menu of a site", () => {
       [undefined, ["Przegląd", "Zadania"]],
       ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Ruch i boty"]],
       ["Moja firma", ["Fakty", "Połączenia"]],
-      ["Aplikacja", ["Skąd są dane", "Koszt i rytm", "Ustawienia"]],
+      ["Aplikacja", ["Samouczki", "Skąd są dane", "Koszt i rytm", "Ustawienia"]],
     ]);
   });
 
@@ -58,13 +58,14 @@ describe("the menu of a site", () => {
     ["/google", "Google"],
     ["/facts", "Facts"],
     ["/connect", "Connections"],
+    ["/guides", "Tutorials"],
     ["/settings", "Settings"],
     ["/profile", "Settings"],
   ])("on %s the current item is %s", (path, label) => {
     expect(current(`/sites/one${path}`)).toEqual([label]);
   });
 
-  const APP = ["Where the data comes from", "Cost and rhythm", "Settings"];
+  const APP = ["Tutorials", "Where the data comes from", "Cost and rhythm", "Settings"];
   it.each([
     ["setup", false, false, ["Overview", ...APP]],
     ["setup", false, true, ["Overview", "What AI says", ...APP]],

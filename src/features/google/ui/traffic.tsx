@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
@@ -31,7 +32,7 @@ const link = "underline underline-offset-4";
  * The traffic of one site from Search Console and Analytics, each with how fresh it is. `figure`: the one whose definition
  * and days are asked for; `to`: the last day of the window it was read from, when not the newest.
  */
-export async function Traffic({ siteId, figure, to }: { siteId: string; figure?: TrafficFigure; to?: string }) {
+export async function Traffic({ siteId, figure, to, help }: { siteId: string; figure?: TrafficFigure; to?: string; /** The way to the tutorial of each source that is not connected. */ help?: Help }) {
   const [w, gsc, ga4, search, analytics, [about]] = await Promise.all([
     words(),
     withoutQueryValues(sourceOf(siteId, "gsc")),
@@ -46,13 +47,16 @@ export async function Traffic({ siteId, figure, to }: { siteId: string; figure?:
   return (
     <div className="grid grid-cols-1 min-w-0 gap-10" data-testid="traffic">
       {unused ? (
-        <EmptyState title={t("empty")} description={t("emptyHelp")} action={<Link href={`/sites/${siteId}/connect`} className={buttonVariants()}>{t("connect")}</Link>} />
+        <>
+          <EmptyState title={t("empty")} description={t("emptyHelp")} action={<Link href={`/sites/${siteId}/connect`} className={buttonVariants()}>{t("connect")}</Link>} />
+          {help?.unused && <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">{help.unused}</div>}
+        </>
       ) : (
         <>
           <FromAi source={ga4} data={analytics} words={w} />
-          <Search siteId={siteId} source={gsc} data={search} words={w} />
+          <Search siteId={siteId} source={gsc} data={search} words={w} help={help?.gsc} />
           <Index about={about} source={gsc} words={w} />
-          <Analytics siteId={siteId} source={ga4} data={analytics} about={about} words={w} />
+          <Analytics siteId={siteId} source={ga4} data={analytics} about={about} words={w} help={help?.ga4} />
           <ConnectionTest about={about} source={ga4} words={w} />
           <Enquiries siteId={siteId} words={w} />
         </>
@@ -61,6 +65,9 @@ export async function Traffic({ siteId, figure, to }: { siteId: string; figure?:
     </div>
   );
 }
+
+/** `unused`: with nothing connected the two ways stand side by side, so each has to say what it is for. */
+type Help = { gsc?: ReactNode; ga4?: ReactNode; unused?: ReactNode };
 
 /** What the page says first: how many of all sessions came from AI, or why that is not known. */
 function FromAi({ source, data, words: w }: { source: SourceView; data: AnalyticsTraffic | null; words: Words }) {
@@ -118,7 +125,7 @@ function Days({ label, days, from, to, words: w }: { label: string; days: { day:
   );
 }
 
-function Search({ siteId, source, data, words: w }: { siteId: string; source: SourceView; data: SearchTraffic | null; words: Words }) {
+function Search({ siteId, source, data, words: w, help }: { siteId: string; source: SourceView; data: SearchTraffic | null; words: Words; help?: ReactNode }) {
   const { t, format } = w;
   const figure = (metric: TrafficFigure) => ({ words: w, until: source.until!, collected: data!.collected, href: figureHref(siteId, metric) });
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
@@ -130,6 +137,7 @@ function Search({ siteId, source, data, words: w }: { siteId: string; source: So
     <Panel variant="plain" title={t("search.title")} data-testid="traffic-search">
       <div className="grid grid-cols-1 min-w-0 gap-6">
         <State siteId={siteId} kind="gsc" source={source} words={w} />
+        {source.state !== "connected" && help}
         {data && (
           <>
             <FigureRow className={FIGURES}>
@@ -218,7 +226,7 @@ async function Index({ about, source, words: w }: { about: About; source: Source
   );
 }
 
-function Analytics({ siteId, source, data, about, words: w }: { siteId: string; source: SourceView; data: AnalyticsTraffic | null; about: About; words: Words }) {
+function Analytics({ siteId, source, data, about, words: w, help }: { siteId: string; source: SourceView; data: AnalyticsTraffic | null; about: About; words: Words; help?: ReactNode }) {
   const { t, format } = w;
   const figure = (metric: TrafficFigure) => ({ words: w, until: source.until!, collected: data!.collected, href: figureHref(siteId, metric) });
   const period = data ? `${dayText(data.from, w)} – ${dayText(data.to, w)}` : "";
@@ -230,6 +238,7 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
     <Panel variant="plain" title={t("analytics.title")} data-testid="traffic-analytics">
       <div className="grid grid-cols-1 min-w-0 gap-6">
         <State siteId={siteId} kind="ga4" source={source} words={w} />
+        {source.state !== "connected" && help}
         {source.matches === false && <p className="text-sm text-destructive [overflow-wrap:anywhere]">{t("analytics.otherStream", { address: about.host + about.basePath })}</p>}
         {data && (
           <>

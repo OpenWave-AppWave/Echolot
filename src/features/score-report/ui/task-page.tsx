@@ -39,7 +39,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
  * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
  * `nextStep`: what to go on with once nothing is left to do here.
  */
-export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode }) {
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
@@ -47,6 +47,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
   const { task, site, decisions, property } = now;
   const words: Words = { t, format, timeZone: site.timeZone, language: site.language };
   const guide = guideOf(now, words);
+  const tutorial = help?.(task.reasons);
   const here = `/sites/${siteId}/tasks/${taskId}`;
   const chosen = search.who === "me" || search.who === "other" ? search.who : null;
   const view = chosen ?? (task.owner === "developer" ? "other" : "me");
@@ -159,8 +160,8 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
             <SegmentedControl label={t("tasks.who.label")} value={view} items={(["me", "other"] as const).map((value) => ({ value, label: t(`tasks.who.${value === "me" && guide.isOutside ? "meOutside" : value}`), href: `${here}?who=${value}` }))} />
           </div>
           {view === "me"
-            ? <OwnSteps guide={guide} places={places()} more={Math.max(0, named.length - 3)} ask={ask} sentence={sentence} check={check("default")} t={t} />
-            : <Request message={messageOf(guide, site.host + site.basePath, named.map(({ url }) => url), t, panelOf(task, site, property).some(({ key }) => key === "business") ? t("tasks.panel.business") : null)} brief={markdownOf(guide, site.host + site.basePath, t)} ask={ask} sentence={sentence} check={check("secondary")} t={t} />}
+            ? <OwnSteps guide={guide} places={places()} more={Math.max(0, named.length - 3)} help={tutorial} ask={ask} sentence={sentence} check={check("default")} t={t} />
+            : <><Request message={messageOf(guide, site.host + site.basePath, named.map(({ url }) => url), t, panelOf(task, site, property).some(({ key }) => key === "business") ? t("tasks.panel.business") : null)} brief={markdownOf(guide, site.host + site.basePath, t)} ask={ask} sentence={sentence} check={check("secondary")} t={t} />{tutorial}</>}
         </>
       )}
 
