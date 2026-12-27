@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.29.0...v0.30.0) (2026-12-27)
+
+
+### Features
+
+* say what each count is out of, lead on from empty screens, and keep lines short ([#87](https://github.com/OpenWave-AppWave/Echolot/issues/87)) ([eda18d0](https://github.com/OpenWave-AppWave/Echolot/commit/eda18d049b2c434d625a80357f9fa37949141002))
+
 ## [0.29.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.28.0...v0.29.0) (2026-12-27)
 
 
