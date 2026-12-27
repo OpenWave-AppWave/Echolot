@@ -19,6 +19,7 @@ const PAGES = [
   ["/traffic", "Traffic and bots", "Ruch i boty"],
   ["/facts", "Facts", "Fakty"],
   ["/connect", "Connections", "Połączenia"],
+  ["/guides", "Tutorials", "Samouczki"],
   ["/data", "Where the data comes from", "Skąd są dane"],
   ["/cost", "Cost and rhythm", "Koszt i rytm"],
   ["/settings", "Settings", "Ustawienia"],
