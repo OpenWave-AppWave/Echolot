@@ -13,6 +13,7 @@ import { rhythmAction } from "../actions/rhythm";
 import { ChangesAndAlerts, Rhythm, SinceVisit } from "..";
 
 const about = { locale: "en", messages: en, timeZone: "UTC" } as const;
+const DEPS = { compare: async () => ({ state: "unread" as const }) };
 const { signedIn, stored } = vi.hoisted(() => ({ signedIn: { id: "", role: "member" }, stored: { alerts: [] as object[], since: { since: null as Date | null, lines: [] as object[] } } }));
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "changes") => createTranslator({ ...about, namespace }), getFormatter: async () => createFormatter(about) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), notFound: () => { throw new Error("not found"); } }));
@@ -38,7 +39,7 @@ async function words(screen: ReactNode) {
   await stream.allReady;
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 }
-const changesPage = (siteId: string, search: Record<string, string> = {}) => words(createElement(ChangesAndAlerts, { siteId, search }));
+const changesPage = (siteId: string, search: Record<string, string> = {}) => words(createElement(ChangesAndAlerts, { siteId, deps: DEPS, search }));
 const minutes = (ago: number) => new Date(Date.now() - ago * 60_000);
 
 /** A site after point zero, looked at three minutes ago. */
@@ -57,7 +58,7 @@ it("before point zero the page says from when the website is watched, and a stra
   expect(seen).toContain("We watch the website once audit zero has ended.");
   expect(seen).toContain("We have not seen a change yet");
   expect(seen).not.toContain("no data");
-  await expect(ChangesAndAlerts({ siteId: randomUUID(), search: {} })).rejects.toThrow("not found");
+  await expect(ChangesAndAlerts({ siteId: randomUUID(), deps: DEPS, search: {} })).rejects.toThrow("not found");
 });
 
 it("[F8.1] the line of the website follows the stored visits: well, one missed, down, nobody looking, never looked", async () => {
@@ -172,7 +173,7 @@ it("[U.8] only an admin has the measurement repeated, after seeing the first dat
 
 it("[S.5] the overview says what is new since the last visit, that nothing is, and nothing at all on the first visit", async () => {
   const { siteId } = await watched();
-  const seen = () => words(createElement(SinceVisit, { siteId }));
+  const seen = () => words(createElement(SinceVisit, { siteId, deps: DEPS }));
   expect(await seen()).toBe("");
   stored.since = { since: minutes(600), lines: [] };
   expect(await seen()).toContain("Nothing new.");

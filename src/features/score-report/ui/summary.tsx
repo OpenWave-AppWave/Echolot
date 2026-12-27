@@ -8,7 +8,7 @@ import { type Format, placeName, type T, titleOf } from "./guide-text";
 import { bottleneckText, toHeld } from "./site-result";
 
 /** The result in three sentences: what assistants say of the firm, what stops the website, what to do first. */
-export function Summary({ siteId, summary: { said: { buying, quote, counted, isNamed, leftOut }, first, waiting }, stages, language, t, format }: { siteId: string; summary: Data<TaskRow>; stages: StagePoints[]; language: string | null; t: T; format: Format }) {
+export function Summary({ siteId, isCycle, summary: { said: { buying, quote, counted, isNamed, leftOut }, first, waiting }, stages, language, t, format }: { siteId: string; isCycle: boolean; summary: Data<TaskRow>; stages: StagePoints[]; language: string | null; t: T; format: Format }) {
   const said = [
     ...(buying.state === "known" ? [t("report.recommended", buying.recommended), t("report.named", buying.named)] : [buying.state === "few" ? t("report.tooFew", { of: buying.of }) : t("report.notRecommended")]),
     quote ? t("report.quoted", { platform: t(`answers.platform.${quote.platform}`) }) : !counted ? t("report.nothingCounted") : t(isNamed ? "report.noQuote" : "report.nobodyNames", { count: counted }),
@@ -33,7 +33,7 @@ export function Summary({ siteId, summary: { said: { buying, quote, counted, isN
         </div>
         <p data-testid="bottleneck">{bottleneckText(stages, t, format)}</p>
         <p className="[overflow-wrap:anywhere]">
-          {!first ? waiting ? t.rich("score.shut", { count: waiting, link: toHeld(siteId) }) : t("report.noTask") : <>{t("report.first", { title: titleOf(first.task, t), place: placeName(first.task, t) })} {first.lifts && t("report.lifts", { ...first.lifts, name: t(`score.stage.${first.lifts.stage}`) })}</>}
+          {!first ? waiting ? t.rich("score.shut", { count: waiting, link: toHeld(siteId) }) : t("report.noTask") : <>{t("report.first", { title: titleOf(first.task, t), place: placeName(first.task, t) })} {first.lifts && t(isCycle ? "report.cycle.lifts" : "report.lifts", { ...first.lifts, name: t(`score.stage.${first.lifts.stage}`) })}</>}
         </p>
       </div>
     </Panel>

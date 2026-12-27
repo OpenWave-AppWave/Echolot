@@ -14,6 +14,8 @@ vi.stubEnv("WEBSITES_TEST_URL", data.url);
 vi.stubEnv("DATAFORSEO_LOGIN", FAKE_LOGIN.login);
 vi.stubEnv("DATAFORSEO_PASSWORD", FAKE_LOGIN.password);
 const HOST = "wzor.example";
+// Without a second measurement nothing is compared.
+const DEPS = { compare: async () => ({ state: "unread" as const }) };
 const website = siteAt(HOST)!;
 beforeEach(async () => {
   data.control({ reset: true });
@@ -39,7 +41,7 @@ async function watched(values: Parameters<typeof newSite>[1] = {}, isMeasured = 
   return id;
 }
 const outages = (siteId: string) => db.select({ agent: siteOutage.agent, since: siteOutage.since, confirmedAt: siteOutage.confirmedAt, until: siteOutage.until, status: siteOutage.status, problem: siteOutage.problem, second: siteOutage.second }).from(siteOutage).where(eq(siteOutage.siteId, siteId)).orderBy(asc(siteOutage.since), asc(siteOutage.agent));
-const codes = async (siteId: string, now: Date) => (await alertsOf(siteId, now)).map(({ code }) => code);
+const codes = async (siteId: string, now: Date) => (await alertsOf(siteId, DEPS, now)).map(({ code }) => code);
 const paid = (siteId: string) => db.$count(providerCall, eq(providerCall.siteId, siteId));
 
 describe("[F8.1] [F9.8] the home page is visited as a browser and as a bot", () => {
@@ -67,7 +69,7 @@ describe("[F8.1] [F9.8] the home page is visited as a browser and as a bot", () 
     await watchUptime(at(5));
     await watchUptime(at(10));
     expect(await outages(id)).toMatchObject([{ agent: "browser", since: START, confirmedAt: at(5), until: null }]);
-    expect(await alertsOf(id, at(10))).toMatchObject([{ code: "outage", since: START, raisedAt: at(5), values: { status: 503, second: "none" } }]);
+    expect(await alertsOf(id, DEPS, at(10))).toMatchObject([{ code: "outage", since: START, raisedAt: at(5), values: { status: 503, second: "none" } }]);
     delete website.pages["/"].status;
     await watchUptime(at(15));
     expect(await outages(id)).toMatchObject([{ until: at(15) }]);
@@ -98,7 +100,7 @@ describe("[F8.1] [F9.8] the home page is visited as a browser and as a bot", () 
     await watchUptime(START);
     await watchUptime(at(5));
     expect(await outages(id)).toMatchObject([{ agent: "bot", confirmedAt: at(5), problem: "reader_refused" }]);
-    expect(await alertsOf(id, at(5))).toMatchObject([{ code: "bots_refused", values: { from: "visit" } }]);
+    expect(await alertsOf(id, DEPS, at(5))).toMatchObject([{ code: "bots_refused", values: { from: "visit" } }]);
     // When nobody gets in there is one alert, not two.
     website.dead = true;
     await watchUptime(at(10));
@@ -119,7 +121,7 @@ describe("[F8.1] [F9.8] the home page is visited as a browser and as a bot", () 
     await watchUptime(at(20));
     expect(await codes(id, at(20))).toEqual([]);
     await watchUptime(at(25));
-    expect(await alertsOf(id, at(25))).toMatchObject([{ code: "outage", since: at(20) }]);
+    expect(await alertsOf(id, DEPS, at(25))).toMatchObject([{ code: "outage", since: at(20) }]);
     website.pages["/"].status = 403;
     await watchUptime(at(30));
     expect(await codes(id, at(30))).toEqual([]);

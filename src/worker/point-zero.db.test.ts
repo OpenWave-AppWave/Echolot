@@ -75,10 +75,10 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   expect(figures.filter(({ searched, memory }) => searched.state === "known" || memory.state === "known").length).toBeGreaterThanOrEqual(5);
 }, 120_000);
 
-it("[W.R] [W3.7] [F5.G] [F8.7] [F9.6] a cycle measures everything again with the questions of point zero and is scored, and point zero with its tasks stays as it was", async () => {
+it("[W.R] [W3.7] [F5.G] [F8.7] [F9.6] a cycle measures everything again with the questions of point zero and is scored, and point zero stays as it was while the tasks follow the cycle", async () => {
   const { siteId, set, runId } = await pointZero();
   expect(await toTheEnd(runId)).toBe("done");
-  const kept = async () => ({ tasks: await db.select().from(task).orderBy(task.id), analysis: await analysisOf(siteId, runId), scores: await db.select().from(runScore).where(eq(runScore.runId, runId)), gate: await gateOfRun(siteId, runId) });
+  const kept = async () => ({ analysis: await analysisOf(siteId, runId), scores: await db.select().from(runScore).where(eq(runScore.runId, runId)), gate: await gateOfRun(siteId, runId) });
   const before = await kept();
   // A month later: what the providers said then is not taken for today's, and one page is closed to search engines.
   await db.transaction(async (tx) => {
@@ -106,6 +106,7 @@ it("[W.R] [W3.7] [F5.G] [F8.7] [F9.6] a cycle measures everything again with the
   expect(judged.candidate!.checks.find(({ code }) => code === "reviews_below_median")).toMatchObject({ state: expect.stringMatching(/^(good|wrong)$/), details: { reviews: expect.any(Number), median: expect.any(Number) } });
 
   expect(await kept()).toEqual(before);
+  expect(await db.select().from(task).where(and(eq(task.siteId, siteId), eq(task.matter, "noindex")))).toMatchObject([{ lastRunId: cycle, state: "open" }]);
 }, 240_000);
 
 it.each(["point_zero", "cycle"] as const)("[U.5] every step of a %s that asks a model waits at the limit of the run, and none ends without its answers", async (kind) => {

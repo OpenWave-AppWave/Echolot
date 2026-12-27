@@ -41,8 +41,8 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
   const groups: Menu["nav"] = [
     {
       items: [
-        // A report is reached from the overview.
-        { href: root, label: t("site.tabs.overview"), icon: "overview", exact: true, also: [`${root}/runs`] },
+        // A report and a round are reached from the overview.
+        { href: root, label: t("site.tabs.overview"), icon: "overview", exact: true, also: [`${root}/runs`, `${root}/round`] },
         ...only(stage === "ready", { href: `${root}/tasks`, label: t("site.tabs.tasks"), icon: "tasks", counted: "tasks" }),
         // The website is watched from point zero on.
         ...only(stage === "ready", { href: `${root}/changes`, label: t("site.tabs.changes"), icon: "changes", counted: "changes", countTone: "attention" }),

@@ -10,6 +10,7 @@ import { StatusLine } from "@/components/status-line";
 import { TimelineEntry, TimelineList } from "@/components/timeline-list";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import type { RoundDeps } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
@@ -23,17 +24,17 @@ import { CHANGES_ID, MarkChanges } from "./mark-changes";
 const ASKED = z.object({ view: z.enum(["open", "all"]).optional().catch(undefined), page: z.coerce.number().int().min(1).max(10_000).catch(1) });
 const LINK = "underline underline-offset-4";
 /** What stops visitors stands in red, what may cost visibility in amber. */
-const MARK = { outage: "danger", bots_refused: "danger", out_of_index: "warning", bot_errors: "warning", no_bot_visits: "warning" } as const satisfies Record<Exclude<Alert["code"], "change">, string>;
+const MARK = { outage: "danger", bots_refused: "danger", out_of_index: "warning", bot_errors: "warning", no_bot_visits: "warning", presence_down: "danger", wrong_fact: "danger" } as const satisfies Record<Exclude<Alert["code"], "change">, string>;
 
 const isElsewhere = (code: keyof typeof MARK) => code !== "outage";
 
 /** Whether the website answers, what needs a decision and everything that changed on it. */
-export async function ChangesAndAlerts({ siteId, search }: { siteId: string; search: Record<string, string | string[] | undefined> }) {
+export async function ChangesAndAlerts({ siteId, deps, search }: { siteId: string; deps: Pick<RoundDeps, "compare">; search: Record<string, string | string[] | undefined> }) {
   await requireMember();
   if (!z.uuid().safeParse(siteId).success) notFound();
   const { view, page: asked } = ASKED.parse(search);
   const now = new Date();
-  const [t, format, found] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(changesNow(siteId, { view, page: asked }, now))]);
+  const [t, format, found] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(changesNow(siteId, { view, page: asked }, deps, now))]);
   if (!found) notFound();
   const { about: { timeZone, language, probedAt, probeMs, measureSince }, alerts, ended, open, shown, total, changes, page, pages, isWatched, nextLook, failing } = found;
   const when = (at: Date) => format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
@@ -55,6 +56,8 @@ export async function ChangesAndAlerts({ siteId, search }: { siteId: string; sea
   /** From where it was seen, and what was seen there. */
   const helpOf = ({ code, values }: { code: keyof typeof MARK; values: Alert["values"] }) => {
     if (code === "outage" || (code === "bots_refused" && values.from === "visit")) return [values.problem || !values.status ? t("changes.reason", { reason: reasonText(t, `${values.problem}`) }) : t("changes.code", { status: `${values.status}` }), t(`changes.second.${values.second as "none"}`)].join(" ");
+    if (code === "presence_down") return t("changes.alertHelp.presence_down", { ...values, figure: t(`metrics.${values.metric as "buying_presence"}.name`) });
+    if (code === "wrong_fact") return t(`changes.alertHelp.${values.known ? "wrong_fact" : "wrong_fact_unknown"}`, { ...values, platform: t(`answers.platform.${values.platform as "chatgpt"}`) });
     return code === "bots_refused" || code === "bot_errors" ? t(`changes.alertHelp.${code}`, { count: Number(values.count) }) : t(`changes.alertHelp.${code as "out_of_index"}`);
   };
   /** What is wrong with a page that was read again. */
@@ -79,13 +82,13 @@ export async function ChangesAndAlerts({ siteId, search }: { siteId: string; sea
       {alerts.length > 0 && (
         <Panel variant="plain" title={t("changes.alerts")} data-testid="alerts">
           <TimelineList label={t("changes.alerts")}>
-            {alerts.map(({ code, since, isDay, values, href }) => (
+            {alerts.map(({ code, since, isDay, measuredAt, values, href }) => (
               <TimelineEntry
-                key={`${code}-${since.toISOString()}-${values.page ?? ""}`}
+                key={`${code}-${since.toISOString()}-${values.page ?? values.key ?? ""}`}
                 at={since.toISOString()}
                 time={t("changes.since", { when: isDay ? day(since) : when(since) })}
                 marker={MARK[code]}
-                title={<><span className="block font-medium [overflow-wrap:anywhere]">{t(`changes.alert.${code}`, values)}</span><span className="block text-text-secondary">{helpOf({ code, values })}{isElsewhere(code) && !href.startsWith(here) && <> <Link href={href} className={LINK}>{t(`changes.alertLink.${code}`)}</Link></>}</span></>}
+                title={<><span className="block font-medium [overflow-wrap:anywhere]">{t(`changes.alert.${code}`, values)}</span><span className="block text-text-secondary">{helpOf({ code, values })}{measuredAt && ` ${t("rounds.result.measured", { when: day(measuredAt) })}`}{isElsewhere(code) && !href.startsWith(here) && <> <Link href={href} className={LINK}>{t(`changes.alertLink.${code}`)}</Link></>}</span></>}
               />
             ))}
           </TimelineList>

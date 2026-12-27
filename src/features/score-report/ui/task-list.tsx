@@ -8,13 +8,15 @@ import { Panel } from "@/components/panel";
 import { SectionTabs } from "@/components/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import type { RoundView } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { evidenceOf } from "../evidence";
 import type { Cause } from "../proposals";
-import { closedTasks, type OpenTask } from "../read";
+import { closedTasks, type OpenTask, type TaskRow } from "../read";
 import { placeName, type T, titleOf } from "./guide-text";
-import { resultNow, taskPath } from "./site-result";
+import { CLOSED } from "./next-panel";
+import { resultNow, roundTasks, taskPath } from "./site-result";
 import { StateText, withdrawalOf } from "./task-page";
 
 const LISTS = ["queue", "held", "closed"] as const;
@@ -22,8 +24,8 @@ const LISTS = ["queue", "held", "closed"] as const;
 const PAGE = 25;
 const ASKED = z.object({ list: z.enum(LISTS).catch("queue"), page: z.coerce.number().int().min(1).catch(1) });
 
-/** Every task of a site: what to do now, what comes later, what waits for the website, and what is closed. `nextStep`: what to go on with when there is no task to do. */
-export async function TaskList({ siteId, search, nextStep }: { siteId: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode }) {
+/** Every task of a site: what to do now, what comes later, what waits for the website, and what is closed. `nextStep`: what to go on with when there is no task to do. `round`: what stands first is its tasks, also the closed ones. */
+export async function TaskList({ siteId, search, nextStep, round }: { siteId: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode; round?: RoundView | null }) {
   const { user } = await requireMember();
   const [t, format, { timeZone, scored, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(siteId)]);
   if (!work)
@@ -35,7 +37,12 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
     );
 
   const { list, page: asked } = ASKED.parse(search);
-  const lists = { queue: work.rest, held: work.waiting, closed: await withoutQueryValues(closedTasks(siteId)) };
+  // What a member closed after the result of the round is in the lists below.
+  const tasks: TaskRow[] = round ? await roundTasks(siteId, round.tasks.map(({ id }) => id)) : work.now;
+  const closed = new Map(round?.tasks.map((one) => [one.id, one.closed]));
+  const first = round && round.state !== "doing" ? undefined : tasks.find(({ id }) => !closed.get(id));
+  const isOther = ({ id }: { id: string }) => !tasks.some((one) => one.id === id && !closed.get(id));
+  const lists = { queue: [...work.now, ...work.rest].filter(isOther), held: work.waiting.filter(isOther), closed: await withoutQueryValues(closedTasks(siteId)) };
   const pages = Math.max(1, Math.ceil(lists[list].length / PAGE));
   const page = Math.min(asked, pages);
   const from = (page - 1) * PAGE;
@@ -50,18 +57,19 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
 
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      {work.now.length ? (
-        <Panel title={t("tasks.list.now")} data-testid="tasks-now">
+      {round && !first && nextStep}
+      {tasks.length ? (
+        <Panel title={round ? t("rounds.progress", { number: round.number, done: round.tasks.filter((one) => one.closed).length, of: tasks.length }) : t("tasks.list.now")} action={round && <Link href={`/sites/${siteId}/round`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("rounds.open")}</Link>} data-testid="tasks-now">
           <ol className="-mx-2 grid">
-            {work.now.map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={i + 1} isNow={i === 0} since={since} t={t} />)}
+            {tasks.map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one as OpenTask} number={i + 1} isNow={one === first} closed={closed.get(one.id)} since={since} t={t} />)}
           </ol>
           <details className="pt-2 text-sm">
             <summary className="w-fit cursor-pointer">{t("tasks.list.nowWhy")}</summary>
-            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.nowHelp")}</p>
+            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.nowHelp")} {round && t("rounds.fixed")}</p>
           </details>
         </Panel>
       ) : (
-        nextStep
+        !round && nextStep
       )}
       <div className="grid min-w-0 gap-4" data-testid="tasks-list">
         <SectionTabs label={t("tasks.list.label")} current={address(list)} tabs={LISTS.map((one) => ({ href: address(one), label: t(`tasks.list.${one}`), count: lists[one].length }))} />
@@ -75,7 +83,7 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
           <EmptyState compact title={t(`tasks.list.empty.${list}`)} description={t(`tasks.list.emptyHelp.${list}`)} />
         ) : list === "queue" ? (
           <ol className="-mx-2 grid">
-            {cut(lists.queue).map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={work.now.length + from + i + 1} since={since} t={t} />)}
+            {cut(lists.queue).map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={(round ? 0 : work.now.length) + from + i + 1} since={since} t={t} />)}
           </ol>
         ) : list === "held" ? (
           <>
@@ -120,8 +128,8 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
 const ROW = "relative grid min-w-0 gap-x-4 gap-y-1 px-2 py-2.5 text-sm [overflow-wrap:anywhere] hover:bg-accent lg:items-baseline";
 const NAME = "min-w-0 font-medium outline-offset-2 after:absolute after:inset-0";
 
-/** A task that is not closed. `number`: its place in the queue, for one that is in it. `isNow`: the one to begin with. */
-function QueueRow({ siteId, task, number, isNow, since, t }: { siteId: string; task: OpenTask; number?: number; isNow?: boolean; since: (measuredAt: string) => string | null; t: T }) {
+/** A task that is not closed. `number`: its place in the queue, for one that is in it. `isNow`: the one to begin with. `closed`: how it left the round it stands in. */
+function QueueRow({ siteId, task, number, isNow, closed, since, t }: { siteId: string; task: OpenTask; number?: number; isNow?: boolean; closed?: keyof typeof CLOSED | null; since: (measuredAt: string) => string | null; t: T }) {
   const proof = evidenceOf(task.reasons);
   const old = proof && since(proof.measuredAt);
   return (
@@ -133,7 +141,7 @@ function QueueRow({ siteId, task, number, isNow, since, t }: { siteId: string; t
       </p>
       <span className="min-w-0 text-muted-foreground lg:truncate">{placeName(task, t)}</span>
       <span className="min-w-0 tabular-nums empty:hidden lg:empty:block">{proof && t(`tasks.proof.${proof.key}`, proof.values)}{old && <span className="text-xs text-muted-foreground"> ({old})</span>}</span>
-      <span className="lg:justify-self-end">{isNow ? <Badge variant="info">{t("tasks.list.now")}</Badge> : <span className="text-xs text-muted-foreground">{t(`tasks.effort.${task.effort}`)}</span>}</span>
+      <span className="lg:justify-self-end">{closed ? <Badge variant={CLOSED[closed]}>{t(`rounds.closed.${closed}`)}</Badge> : isNow ? <Badge variant="info">{t("tasks.list.now")}</Badge> : <span className="text-xs text-muted-foreground">{t(`tasks.effort.${task.effort}`)}</span>}</span>
     </li>
   );
 }

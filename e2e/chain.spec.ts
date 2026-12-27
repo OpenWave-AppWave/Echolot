@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { expect, test, toast } from "./fixtures";
-import { FAKE, add, anew, connected, ended, forget, skipData } from "./invented";
+import { expect, sql, test, toast } from "./fixtures";
+import { FAKE, add, anew, connected, dismiss, ended, forget, later, repeated, skipData, watch } from "./invented";
 
 const HOST = "ogrody.example";
 const control = (body: object) => fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify(body) });
@@ -24,9 +24,9 @@ async function added(page: Page) {
   return /\/sites\/([0-9a-f-]{36})/.exec(page.url())![1];
 }
 
-test("[D.8] from a new site to a mended price: the answer, one task with its reasons, the change and the check", async ({ page }) => {
-  // The set collected from the screen has some 20 questions, each asked of every assistant.
-  test.setTimeout(900_000);
+test("[D.8] from a new site to a mended price: the answer, one task with its reasons, the change, the check, the next measurement and the verdict", async ({ page }) => {
+  // The set collected from the screen has some 20 questions, each asked of every assistant, twice.
+  test.setTimeout(1_800_000);
   await edit("/oferta/nasadzenia", "</h4>", `</h4><p>${OLD}</p>`);
   const answer = `Polecam Ogrody Lipa. ${OLD}`;
   await control({ of: "chat_gpt/llm_scraper", result: { markdown: answer } });
@@ -35,6 +35,9 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await page.getByRole("alertdialog").getByRole("button", { name: "Start audit zero" }).click();
   await expect(toast(page, "Audit zero has started")).toBeVisible();
   await ended(siteId, 700_000);
+
+  sql(`update site set measure_since = now() where id = '${siteId}'`);
+  await expect.poll(() => (watch(), sql(`select count(*) from round where site_id = '${siteId}'`)), { timeout: 60_000, intervals: [3000] }).toBe("1");
 
   await page.goto(`/sites/${siteId}`);
   await page.getByRole("link", { name: "Get the PDF report" }).click();
@@ -71,4 +74,28 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   await expect(task).not.toContainText(/assistants (now )?know/i);
   await task.getByText("About this task", { exact: true }).click();
   await expect(task.getByText("Assistants may learn of the change only after days or weeks.")).toBeVisible();
+
+  // It was a task of the round; the other ones are left for another time.
+  const priceId = page.url().split("/tasks/")[1];
+  const others = sql(`select taken from round, unnest(task_ids) taken where site_id = '${siteId}' and taken <> '${priceId}'`).split("\n");
+  expect(others).toHaveLength(2);
+  for (const id of others) {
+    await page.goto(`/sites/${siteId}/tasks/${id}`);
+    await dismiss(page, "Not this month");
+  }
+  await page.goto(`/sites/${siteId}/round`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Nothing to do until/);
+
+  // The assistant has read the mended page by the day of the planned measurement.
+  await control({ of: "chat_gpt/llm_scraper", result: { markdown: "Polecam Ogrody Lipa. Projekt ogrodu kosztuje 1500 zł brutto.", sources: [{ type: "chat_gpt_source", title: "Projekt ogrodu", url: `https://${HOST}/oferta/projekt`, domain: HOST }] } });
+  later(siteId, 15);
+  await repeated(siteId, 700_000);
+  await page.goto(`/sites/${siteId}/round`);
+  await expect(page.getByTestId("round-judged")).toBeVisible();
+  const mended = page.getByRole("row").filter({ hasText: "Give one price everywhere" });
+  await expect(mended).toContainText(/Correct facts.*\d+ of \d+ → \d+ of \d+/);
+  await expect(mended).toContainText("Helped");
+  const chart = page.getByTestId("round-chart");
+  await chart.getByText("Show table").click();
+  await expect(chart.getByRole("table").getByRole("row")).not.toHaveCount(0);
 });

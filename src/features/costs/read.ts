@@ -12,7 +12,7 @@ const PAGE = 25;
 export async function costsOf(siteId: string, page: number) {
   const listed = and(eq(run.siteId, siteId), notInArray(run.kind, [...ROUTINE]));
   const [[found], runs, all, stops, [measured], plans, followed, senders] = await Promise.all([
-    db.select({ zone: site.timeZone, pausedAt: site.autoPausedAt, measureSince: site.measureSince }).from(site).where(eq(site.id, siteId)),
+    db.select({ zone: site.timeZone, pausedAt: site.autoPausedAt, measureSince: site.measureSince, dropPoints: site.alertDropPoints }).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, status: run.status, at: run.createdAt }).from(run).where(listed).orderBy(desc(run.createdAt)).limit(PAGE).offset((page - 1) * PAGE),
     db.$count(run, listed),
     db.select({ runId: run.id, kind: run.kind, limit: run.readingLimit, key: runStep.key, platform: runStep.platform, done: runStep.done, total: runStep.total, code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), inArray(run.status, ["queued", "running", "waiting"]), eq(runStep.status, "waiting"), inArray(runStep.errorCode, [AT_LIMIT, LIMIT_RAISED]))).orderBy(desc(run.createdAt), runStep.position),
@@ -37,10 +37,12 @@ export async function costsOf(siteId: string, page: number) {
   };
   return {
     zone: found.zone,
+    /** From how many points under point zero the presence in the answers is an alert. */
+    dropPoints: found.dropPoints,
     stopped,
     runs: runs.map((one) => ({ ...one, state: stateOf(one), dataforseo: of(one.id, "dataforseo"), openrouter: of(one.id, "openrouter") })),
     pages: Math.max(1, Math.ceil(all / PAGE)),
-    // Point zero is measured once; what follows it asks the same questions.
+    // Point zero is measured once; what follows it asks the approved questions.
     next: { kind: measured ? ("cycle" as const) : ("point_zero" as const), at: found.measureSince && !found.pausedAt ? planned(["cycle"]) : null, repeats: !found.measureSince ? ("off" as const) : found.pausedAt ? ("held" as const) : ("on" as const) },
     /** The website is looked at by itself once point zero has ended. */
     isWatched: measured?.status === "done" || measured?.status === "partial",

@@ -4,7 +4,9 @@ import { DeltaChip } from "@/components/delta-chip";
 import { Figure } from "@/components/figure";
 import { RateLine } from "@/components/rate-line";
 import { Badge } from "@/components/ui/badge";
+import { dayIn } from "@/lib/days";
 import { withoutQueryValues } from "@/platform/db/client";
+import { comparedRuns } from "@/platform/db/measured-runs";
 import { FigureLink } from "@/platform/shell/figure-sheet";
 import { DAYS_NEEDED } from "../history";
 import { hasNoListing, type Positions, positionsOf, type Surface } from "../view";
@@ -83,8 +85,16 @@ export function LeftFirstTen({ siteId, now, surface = "google", words: { t, day 
   );
 }
 
-/** A figure of the first screen: the count, its day, point zero and the lasting changes. All the rest is in its sheet and on the page "Google". */
-function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { siteId: string; now: Positions; surface?: Surface; /** Why Maps are not read, when they are not. */ unlisted?: ReactNode; words: Words }) {
+/** The count as it stood at the measurement before the newest one. Null: that was point zero, or nothing was read by then. */
+async function previousOf(siteId: string, { course, zone }: Positions) {
+  const previous = (await withoutQueryValues(comparedRuns(siteId)))?.previous;
+  if (!previous) return null;
+  const day = dayIn(previous.at, zone);
+  return course.findLast((one) => one.day <= day && one.isRead && one.of > 0) ?? null;
+}
+
+/** A figure of the first screen: the count, its day, point zero, the measurement before and the lasting changes. All the rest is in its sheet and on the page "Google". */
+async function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { siteId: string; now: Positions; surface?: Surface; /** Why Maps are not read, when they are not. */ unlisted?: ReactNode; words: Words }) {
   const { t, day } = w;
   const { figure } = OF[surface];
   const { hits, of, all, collected, before, ...changed } = now.headline;
@@ -93,6 +103,7 @@ function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { 
   // Part of the phrases is held against first readings of their own, so the count is not of point zero alone.
   const reference = before && before.first > 0 && before.first < of ? t("positions.headline.reference", { hits: before.hits, of }) : zeroText(now, w);
   const sides = (["up", "down"] as const).filter((side) => of && before && changed[side]);
+  const previous = of ? await previousOf(siteId, now) : null;
   return (
     // The rows of FigureRow go through the wrapper, so that the numbers of all figures stand on one line.
     <div className="row-span-3 grid min-w-0 grid-rows-subgrid" data-testid={`${surface}-figure`}>
@@ -102,6 +113,7 @@ function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { 
         value={of ? t("audit.of", { count: hits, all: of }) : null}
         note={<>
           <p>{of ? `${newest ? `${day(newest)}. ` : ""}${now.pausedSince ? `${t("positions.headline.off", { when: day(now.pausedSince) })} ` : ""}${now.pausedSince && !sides.length ? "" : (reference ?? t("positions.headline.noZero"))}` : missing()}</p>
+          {previous && <p>{t("compared.before", { hits: previous.hits, of: previous.of })}</p>}
           {unlisted && <p data-testid="no-listing">{unlisted}</p>}
           {sides.length > 0 && <p className="flex flex-wrap gap-1 py-1">{sides.map((side) => <DeltaChip key={side} direction={side} verdict={side === "up" ? "better" : "worse"} text={String(changed[side])} verdictText={t(`positions.change.${side}`)} sentence={t(`positions.headline.for.${side}`, { count: changed[side] })} />)}</p>}
           <FigureLink metric={figure} href={`/sites/${siteId}/google?figure=${figure}`} />

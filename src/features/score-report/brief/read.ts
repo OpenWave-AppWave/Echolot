@@ -1,14 +1,56 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { analysisOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { site } from "@/platform/db/schema";
+import { isEnded } from "@/platform/db/ended-run";
+import { page, phrase, question, questionSet, run, site, topic, topicAnswer } from "@/platform/db/schema";
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { notCheckedOf } from "../not-checked";
-import { confirmedPanels, connectedSources, plannedTasks, pointZeroOf, readSources, scoredRun } from "../read";
-import { briefOf, type Words } from "./brief";
+import { TOPIC_CODE } from "../matters";
+import { confirmedPanels, connectedSources, plannedTasks, pointZeroOf, readSources, scoredRun, type TaskRow } from "../read";
+import { briefOf, textOf, type Words } from "./brief";
+import { commonParts, contentMarkdown, contentOf, ownParts, type TopicKnown } from "./content";
 import type { BriefData, BriefDeps } from "./data";
+import { sorted } from "./stated";
+
+/** What is stored about the questions behind these tasks. The page is the one the last measurement found a part of the answer on; the rest of its verdict stands with the task. */
+async function topicsOf(siteId: string, tasks: TaskRow[]): Promise<TopicKnown[]> {
+  const ids = tasks.flatMap(({ topicId, state }) => (topicId && state !== "done" ? [topicId] : []));
+  if (!ids.length) return [];
+  const topics = await db.select({ topic, country: site.country, language: site.language }).from(topic).innerJoin(site, eq(site.id, topic.siteId)).where(and(eq(topic.siteId, siteId), inArray(topic.id, ids)));
+  const [{ country, language } = { country: null, language: null }] = topics;
+  const services = [...new Set(topics.flatMap(({ topic: { service } }) => service ?? []))];
+  const [answers, [set], phrases] = await Promise.all([
+    db.selectDistinctOn([topicAnswer.topicId], { topicId: topicAnswer.topicId, state: topicAnswer.state, page: page.address }).from(topicAnswer).innerJoin(run, eq(run.id, topicAnswer.runId)).leftJoin(page, eq(page.id, topicAnswer.pageId)).where(and(eq(run.siteId, siteId), isEnded(), inArray(topicAnswer.topicId, ids))).orderBy(topicAnswer.topicId, desc(run.createdAt)),
+    db.select({ id: questionSet.id }).from(questionSet).where(and(eq(questionSet.siteId, siteId), isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1),
+    // A phrase that belongs to another question stands in the brief of that one.
+    country && language ? db.select({ topicId: phrase.topicId, service: phrase.service, text: phrase.text, months: phrase.months, origin: phrase.origin }).from(phrase).where(and(eq(phrase.siteId, siteId), eq(phrase.country, country), eq(phrase.language, language), or(inArray(phrase.topicId, ids), and(isNull(phrase.topicId), inArray(phrase.service, services))))) : [],
+  ]);
+  const asked = new Set(set ? (await db.select({ topicId: question.topicId }).from(question).where(eq(question.questionSetId, set.id))).map(({ topicId }) => topicId) : []);
+  return tasks.flatMap(({ id, topicId, reasons }) => {
+    const own = topics.find((one) => one.topic.id === topicId)?.topic;
+    if (!own) return [];
+    const { missing = null, demand = null, vacant = null } = (reasons.find(({ code }) => code === TOPIC_CODE)?.details ?? {}) as Partial<Pick<TopicKnown, "missing" | "demand" | "vacant">>;
+    const { question: words, subject, source, sourceText, service } = own;
+    return [{
+      taskId: id, question: words, subject, source, sourceText, service, missing, demand, vacant,
+      page: answers.find((one) => one.topicId === own.id && one.state === "partly")?.page ?? null,
+      isAsked: asked.has(own.id),
+      phrases: phrases.filter((one) => one.topicId === own.id || (!one.topicId && !!service && one.service === service)),
+    }];
+  });
+}
+
+/** The brief of the answer that one task asks for, for the screen and to copy; null when its question is not there any more. */
+export async function contentFor(siteId: string, task: TaskRow, deps: Pick<BriefDeps, "registerOf" | "contradictions">, { t, format, locale }: Words) {
+  const [[topic], [about]] = await Promise.all([topicsOf(siteId, [task]), db.select({ services: site.services, city: site.city, language: site.language, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId))]);
+  if (!topic || !about) return null;
+  const register = await registerFor(siteId, deps);
+  const words = { t, format, text: textOf(locale), day: (date: Date) => format.dateTime(date, { dateStyle: "long", timeZone: about.timeZone }) };
+  const content = contentOf(topic, { stated: sorted(register).stated, register: register.facts, site: about });
+  return { question: topic.question, parts: [...ownParts(content, { ...words, mark: (text) => text }), ...commonParts(words, content.where.kind === "new")], markdown: contentMarkdown(content, words) };
+}
 
 /** Everything the brief says. Figures come from point zero alone; facts and tasks are as they are now. Null: not an ended point zero of this site. */
 export async function briefData(siteId: string, runId: string, { openDisagreements, ...sites }: BriefDeps, today = new Date()): Promise<BriefData | null> {
@@ -26,7 +68,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     confirmedPanels(siteId),
   ]);
   if (!about) return null;
-  const [{ judged }, done] = await Promise.all([judgedRun(siteId, runId, scored?.businessType ?? about.businessType), doneOf(siteId, zero, disagreements === null ? null : register, today)]);
+  const [{ judged }, done, topics] = await Promise.all([judgedRun(siteId, runId, scored?.businessType ?? about.businessType), doneOf(siteId, zero, disagreements === null ? null : register, today), topicsOf(siteId, tasks)]);
   const answers = analysis?.report.answers ?? [];
   const cited = new Set([...answers.flatMap(({ rivals }) => rivals), ...(analysis?.report.us.rivals.filter(({ name }) => analysis.domains.all.some(({ rival }) => rival === name)).map(({ id }) => id) ?? [])]);
   const chosen = analysis?.report.chosen;
@@ -40,6 +82,7 @@ export async function briefData(siteId: string, runId: string, { openDisagreemen
     isReread: !!analysis?.report.readAgain,
     register,
     tasks,
+    topics,
     scored,
     access: judged.access?.checks ?? null,
     competitors: analysis?.report.rivals.length ? analysis.report.rivals.filter(({ id }) => cited.has(id)).map(({ name, host: at }) => ({ name, host: at })) : null,

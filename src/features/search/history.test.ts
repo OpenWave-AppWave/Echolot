@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/days";
-import { beforeZero, byPlace, courseOf, firstReadings, headlineOf, leftFirstTen, mediansOf, placeOf, type Read, rivalsOf, shortMaps, valueOn, verdictOf } from "./history";
+import { beforeZero, byPlace, courseOf, firstReadings, headlineOf, leftFirstTen, mediansOf, movedOf, placeOf, type Read, rivalsOf, shortMaps, valueOn, verdictOf } from "./history";
 
 const FIRST = "2026-12-01";
 const dec = (day: number) => addDays(FIRST, day - 1);
@@ -216,4 +216,11 @@ describe("[G.4] two of our pages for one phrase", () => {
 it("[G.5] the days a short map did not hold the firm are counted, of the last two weeks only", () => {
   const day = (n: number, problem: string | null, surface = "maps") => ({ day: dec(n), surface, problem });
   expect(shortMaps([day(1, "cut_short"), day(2, "cut_short"), day(9, null), day(10, "partial"), day(12, "cut_short"), day(13, "cut_short", "google"), day(15, "cut_short")], dec(15))).toBe(3);
+});
+
+it("the headline is better or worse only when its count changed and phrases moved that way for good", () => {
+  const head = (hits: number, before: number, up: number, down: number) => movedOf({ hits, of: 10, few: 0, before: { hits: before, first: 0 }, up, down, wavering: { up: 1, down: 1 } });
+  expect(head(6, 4, 2, 0)).toEqual({ then: { hits: 4, of: 10 }, now: { hits: 6, of: 10 }, noise: null, side: "better" });
+  expect([head(3, 4, 0, 1), head(6, 4, 0, 0), head(4, 4, 1, 0)].map((one) => one?.side)).toEqual(["worse", "same", "same"]);
+  expect(movedOf({ hits: 1, of: 1, few: 0, before: null, up: 0, down: 0, wavering: { up: 0, down: 0 } })).toBeNull();
 });

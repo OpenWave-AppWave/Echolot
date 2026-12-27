@@ -1,5 +1,5 @@
 import { createMember, choose, expect, hydrated, isShort, menu, newUserPage, primaries, signIn, sql, test, toast, unfoldAll, wcagViolations } from "./fixtures";
-import { anew, approved, auditZero, connected, createAuditedSite, FAKE, forget, studied } from "./invented";
+import { anew, approved, auditZero, connected, createAuditedSite, FAKE, forget, studied, watch } from "./invented";
 
 const HOST = "wzor.example";
 const OFFER = "/oferta/stoly";
@@ -7,8 +7,6 @@ const OFFER = "/oferta/stoly";
 test.beforeEach(anew);
 test.afterAll(forget);
 
-/** The job that plans the measurement and the look and visits the home pages, five minutes early. */
-const watch = () => sql(`insert into pgboss.job (name) values ('watch')`);
 /** The daily look, as if it were six in the morning. The app stores times to the millisecond and takes a plan by its time. */
 const look = (siteId: string) => sql(`insert into run_plan (site_id, kind, starts_at) values ('${siteId}', 'drift', date_trunc('milliseconds', now())) on conflict (site_id, kind) do update set starts_at = excluded.starts_at`);
 const looks = (siteId: string) => expect.poll(() => sql(`select count(*) from run where site_id = '${siteId}' and kind = 'drift' and status = 'done'`), { timeout: 90_000 });

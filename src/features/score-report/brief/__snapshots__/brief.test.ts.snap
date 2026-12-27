@@ -43,6 +43,8 @@ Names and addresses only. Do not copy their sentences or figures: every claim on
 - \`Rywal\`: \`https://rywal.example\`"
 `;
 
+exports[`[C3] [C12] the agent brief of a fixture site > has the section content as it was 1`] = `""`;
+
 exports[`[C3] [C12] the agent brief of a fixture site > has the section facts as it was 1`] = `
 "## 1. Register of facts
 
@@ -767,4 +769,120 @@ Poza lukami poniżej: aplikacja nie wykonała ani nie sprawdziła przeglądu prz
 - Pierwszy pomiar po wdrożeniu porównany z punktem zero: **Niesprawdzone**. Przyjdzie później. (Stan na dziś, 24 grudnia 2026)
 - Raport końcowy mówi, czego nie sprawdzono: **Sprawdzone**. Ten raport wymienia, czego nie sprawdzono. (Punkt zero, 1 grudnia 2026)
 "
+`;
+
+exports[`[T.4] the briefs of answers in the agent brief > [O.2] stand in the order of demand, then of answers that recommend nobody, without the ones that are done 1`] = `
+"## 4. Content briefs
+
+One plan for each question the website does not answer in full. These are not finished texts. State only the confirmed facts; the rest is a question to the owner first.
+
+#### Twelve rules of a text that can be cited
+
+1. One sentence, one fact, full context: it has to make sense when cut out of the page.
+2. The answer stands in the first words: a figure, "Yes" or "No". The reasons follow.
+3. Every figure has its unit and condition: tax, currency, for what, what it depends on.
+4. Proper names instead of pronouns in key places: the firm, the person, the city.
+5. Questions in the words of customers.
+6. What sets the firm apart is named in one sentence, the same everywhere.
+7. What the firm does not do is a fact too: say it.
+8. No adjective without proof.
+9. One grammatical person on the whole website.
+10. Correct typography: spaces in amounts, quotation marks, dashes.
+11. One version of the truth: the same figure in the text, the structured data, the listing and the profiles.
+12. Dates: the year at the price list, the day of the last change at what gets old.
+
+#### Consents
+
+- Before you publish a logo, a review or a photo, get the consent of its owner. Without it, leave it out.
+- The app cannot check consents.
+
+### 1. \`Ile kosztuje vacant?\`
+
+#### Where the question comes from
+
+- Question from a customer: \`e-mail\`
+
+#### How to answer honestly: price
+
+- Give a range with its unit and condition, from confirmed facts only.
+- Say what raises the price and what lowers it.
+
+#### Where on the website
+
+- Add a section to \`/oferta\`, with the question as its heading. That page already speaks of the service.
+
+#### Confirmed facts
+
+- price, \`Projekt ogrodu\`: \`1 500 zł brutto\` (the owner: \`rozmowa\`, 2026-12-01)
+
+#### Questions to the owner
+
+We do not know these facts. Do not write them until the owner has answered.
+
+- What are the terms: payment, warranty, cancellation? (\`Projekt ogrodu\`)
+
+#### What will show that it worked
+
+- The next measurement reads the website again and checks whether an answer with a fact stands at the start of a section.
+- The assistants are asked this question too: the measurement shows whether their answers cite the page.
+
+### 2. \`Ile kosztuje claimed?\`
+
+#### Where the question comes from
+
+- Question from a customer: \`e-mail\`
+
+#### How to answer honestly: price
+
+- Give a range with its unit and condition, from confirmed facts only.
+- Say what raises the price and what lowers it.
+
+#### Where on the website
+
+- Add a section to \`/oferta\`, with the question as its heading. That page already speaks of the service.
+
+#### Confirmed facts
+
+- price, \`Projekt ogrodu\`: \`1 500 zł brutto\` (the owner: \`rozmowa\`, 2026-12-01)
+
+#### Questions to the owner
+
+We do not know these facts. Do not write them until the owner has answered.
+
+- What are the terms: payment, warranty, cancellation? (\`Projekt ogrodu\`)
+
+#### What will show that it worked
+
+- The next measurement reads the website again and checks whether an answer with a fact stands at the start of a section.
+- The assistants are asked this question too: the measurement shows whether their answers cite the page.
+
+### 3. \`Ile kosztuje rare?\`
+
+#### Where the question comes from
+
+- Question from a customer: \`e-mail\`
+
+#### How to answer honestly: price
+
+- Give a range with its unit and condition, from confirmed facts only.
+- Say what raises the price and what lowers it.
+
+#### Where on the website
+
+- Add a section to \`/oferta\`, with the question as its heading. That page already speaks of the service.
+
+#### Confirmed facts
+
+- price, \`Projekt ogrodu\`: \`1 500 zł brutto\` (the owner: \`rozmowa\`, 2026-12-01)
+
+#### Questions to the owner
+
+We do not know these facts. Do not write them until the owner has answered.
+
+- What are the terms: payment, warranty, cancellation? (\`Projekt ogrodu\`)
+
+#### What will show that it worked
+
+- The next measurement reads the website again and checks whether an answer with a fact stands at the start of a section.
+- The assistants are asked this question too: the measurement shows whether their answers cite the page."
 `;

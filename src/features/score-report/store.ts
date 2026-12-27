@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
-import { figure, reportOf, vacancies, wrongIn } from "@/features/answers/server";
+import { figure, reportOf, vacancies, versionOf, wrongIn } from "@/features/answers/server";
 import { type Check, inBingSince, judgedRun, seenBy } from "@/features/site-audit/server";
 import { isOwn } from "@/lib/own-address";
 import { BING_HOLDS_MS, type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
@@ -14,6 +14,10 @@ import { READING_VERSION, RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
 
 // One derivation of a run: its score, and the work that follows from it. Everything is counted from what is stored.
+
+/** The measurements that advise: the tasks follow the newest of them that has ended. A trial advises nothing. */
+export const ADVISING = ["point_zero", "cycle"] as const;
+const isAdvising = (kind: string) => (ADVISING as readonly string[]).includes(kind);
 
 /** The register of facts belongs to the feature of the sites, which this one may not import: the worker passes it in. */
 export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; findings: (typeof finding.$inferSelect)[] }> };
@@ -30,8 +34,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   if (!about || !own) return null;
   const { businessType } = about;
   const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes] = await Promise.all([
-    // Every later result is compared with point zero, so a later reading does not move it.
-    reportOf(siteId, runId, own.kind === "point_zero"),
+    // Results are compared with each other, so a later reading moves none of them.
+    reportOf(siteId, runId, isAdvising(own.kind)),
     registerOf(siteId),
     db.select({ id: page.id, address: page.address }).from(page).where(eq(page.siteId, siteId)),
     db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host))),
@@ -99,20 +103,20 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const bottleneck = bottleneckOf(stages);
   return {
     about,
-    isZero: own.kind === "point_zero",
+    isKept: isAdvising(own.kind),
     readBy: report?.readBy ?? new Set<string>(),
-    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
+    result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** The model and the instructions that read the answers, null when nobody did: results of two readers are not compared. */ reader: report?.chosen ? versionOf(report.chosen.version) : null, /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
     proposals,
     now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
 }
 
-/** Scores a run and, when it is the newest point zero of the site, brings the tasks up to date: nothing is advised before it. Returns what to store. `rereadBy`: another run read its answers again, and point zero keeps the score it has unless it waited for one of those readings. */
+/** Scores a run and, when it is the newest that advises, brings the tasks up to date: nothing is advised before point zero. Returns what to store. `rereadBy`: another run read its answers again, and point zero or a cycle keeps the score it has unless it waited for one of those readings. */
 export async function scoring(siteId: string, runId: string, deps: Deps, rereadBy?: string): Promise<((tx: Tx) => Promise<void>) | null> {
   const began = new Date();
   const derived = await derive(siteId, runId, deps);
   if (!derived) return null;
-  const { about, isZero, readBy, result, proposals, now } = derived;
+  const { about, isKept, readBy, result, proposals, now } = derived;
   return async (tx) => {
     // Two steps of one site never weave their tasks together.
     // Not "for update": who holds the run and writes a finding needs the key of the site, and would wait for us as we wait.
@@ -125,9 +129,10 @@ export async function scoring(siteId: string, runId: string, deps: Deps, rereadB
     const [before] = await tx.select().from(runScore).where(eq(runScore.runId, runId)).orderBy(desc(runScore.version)).limit(1);
     const same = before && before.rulesVersion === result.rulesVersion && isDeepStrictEqual([before.score, before.bottleneck, before.stages, before.gate, before.inputs], JSON.parse(JSON.stringify([result.score, result.bottleneck, result.stages, result.gate, result.inputs])));
     const isReadAnew = !isDeepStrictEqual(before?.inputs.readWith, result.inputs.readWith);
-    // A point zero that was counted from a reading keeps that score, whoever reads its answers again. Only a reading that stands in for one of its own changes it, or a whole one that a person asked for.
-    if (!same && !(rereadBy && isZero && !isReadAnew && before?.inputs.isRead && !readBy.has(rereadBy))) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
-    const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"))).orderBy(desc(run.createdAt)).limit(1);
+    // One that was counted from a reading keeps that score, whoever reads its answers again. Only a reading that stands in for one of its own changes it, or a whole one that a person asked for.
+    if (!same && !(rereadBy && isKept && !isReadAnew && before?.inputs.isRead && !readBy.has(rereadBy))) await tx.insert(runScore).values({ siteId, runId, version: (before?.version ?? 0) + 1, ...result });
+    // A cycle that still runs or failed takes the tasks away from nobody; at its own last step it counts already.
+    const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...ADVISING]), or(eq(run.id, runId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"])))).orderBy(desc(run.createdAt)).limit(1);
     const isCorrection = !!before && before.rulesVersion < READING_VERSION;
     if (newest?.id === runId) await keep(tx, siteId, runId, about.services, proposals, { ...now, isCorrection });
   };

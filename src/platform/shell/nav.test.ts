@@ -49,6 +49,7 @@ describe("the menu of a site", () => {
   it.each([
     ["", "Overview"],
     ["/runs/two", "Overview"],
+    ["/round", "Overview"],
     ["/tasks", "Tasks"],
     ["/tasks/two", "Tasks"],
     ["/changes", "Changes and alerts"],

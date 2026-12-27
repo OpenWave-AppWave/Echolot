@@ -4,7 +4,7 @@ import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
 import { questionSet, site } from "@/platform/db/schema";
 import { queue } from "@/platform/runs/queue";
-import { alreadyMeasured, endedZero, startRun } from "@/platform/runs/start-run";
+import { alreadyMeasured, cycleSet, startRun } from "@/platform/runs/start-run";
 
 const REASONS: Record<string, string> = {
   test_run_refused: "the test run works only locally, with ALLOW_TEST_RUNS=1",
@@ -15,8 +15,8 @@ const REASONS: Record<string, string> = {
 };
 
 /**
- * Puts a trial run or a cycle of a site in the worker's queue. A cycle measures again with the questions of point
- * zero. Both make paid calls. Point zero starts in the app, never here.
+ * Puts a trial run or a cycle of a site in the worker's queue. A cycle measures again with the newest
+ * approved questions. Both make paid calls. Point zero starts in the app, never here.
  */
 export async function measure(values: { site?: string; kind?: string }, refuse: (message: string) => number): Promise<number> {
   const address = siteAddress(values.site ?? "");
@@ -38,12 +38,11 @@ export async function measure(values: { site?: string; kind?: string }, refuse: 
     questionSetId = set.id;
   }
   if (kind === "cycle") {
-    const zero = await endedZero(found.id);
-    if (!zero?.questionSetId) {
+    questionSetId = await cycleSet(found.id);
+    if (!questionSetId) {
       console.error("no point zero of this site has ended: measure it in the app first");
       return 2;
     }
-    questionSetId = zero.questionSetId;
   }
   if (kind !== "test") {
     const estimate = await estimateOf({ siteId: found.id, kind });

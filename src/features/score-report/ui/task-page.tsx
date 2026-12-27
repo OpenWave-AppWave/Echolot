@@ -1,4 +1,4 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,6 +13,8 @@ import { hitClass } from "@/components/ui/control";
 import { cn } from "cn";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import type { BriefDeps } from "../brief/data";
+import { contentFor } from "../brief/read";
 import type { Checked } from "../check";
 import { evidenceOf } from "../evidence";
 import { canLook, checkOf } from "../matters";
@@ -20,7 +22,7 @@ import { type Cause, placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
 import { evidenceHref, pagesOf, panelOf } from "../where";
 import { guideOf, markdownOf, messageOf, type T, titleOf, type Words } from "./guide-text";
-import { CheckButton, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
+import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
 import { factOf, LastCheck, OwnSteps, Request } from "./task-steps";
 
 const taskNow = async (siteId: string, taskId: string) => (z.uuid().safeParse(siteId).success && z.uuid().safeParse(taskId).success ? withoutQueryValues(taskOf(siteId, taskId)) : null);
@@ -39,7 +41,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
  * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
  * `nextStep`: what to go on with once nothing is left to do here.
  */
-export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode }) {
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, moves, register }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The figure this task should move, its value today and the day of the check. */ moves?: ReactNode; /** The facts of the site as another feature keeps them. Without them no brief is shown, for nobody could say which facts are disputed. */ register?: Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
@@ -61,6 +63,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
   const isWithdrawn = !!withdrawalOf(now);
   // Nothing can be written before somebody answers, and the facts can hold the answer.
   const asking = isOpen && !guide.fresh.length && guide.ask?.inFacts ? guide.ask : null;
+  const content = isOpen && task.topicId && register ? await withoutQueryValues(contentFor(siteId, task, register, { t, format, locale: await getLocale() })) : null;
   const act = { siteId, taskId, seen: decisions[0]?.id ?? null };
   const looks = task.reasons.some(canLook);
   const checked = decisions.find(({ kind }) => kind === "checked");
@@ -103,6 +106,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
         <div className="grid min-w-0 gap-2">
           <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{asking && !task.isGuess ? asking.question : guide.title}</h1>
           <p className="text-sm text-text-secondary [overflow-wrap:anywhere]">{task.topicId ? guide.place : pageName(task.place) ?? guide.place} · {t(`tasks.effort.${task.effort}`)}</p>
+          {isOpen && moves}
         </div>
         {/* An open task says its state only aloud: the focus comes here when the pressed button is gone. */}
         <div id={TASK_STATE_ID} tabIndex={-1} className={cn("grid justify-items-start gap-2 text-sm", isOpen && task.state === "open" && "sr-only")} data-testid="task-state">
@@ -173,6 +177,28 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
       )}
 
       <div className="grid min-w-0 border-b border-border">
+        {content && (
+          <Folded title={t("tasks.brief.title")}>
+            <div className="grid justify-items-start gap-3" data-testid="content-brief">
+              <p className="max-w-[56ch] text-text-secondary">{t("tasks.brief.help")}</p>
+              <CopyTask text={content.markdown} label={t("tasks.brief.copy")} />
+            </div>
+            <section className="grid gap-2">
+              <h3 className="font-medium">{t("tasks.brief.question")}</h3>
+              <p lang={site.language ?? "und"} className="max-w-[56ch]">{content.question}</p>
+            </section>
+            {content.parts.map(({ key, title, help: about, items, isNumbered }) => {
+              const List = isNumbered ? "ol" : "ul";
+              return (
+                <section key={key} className="grid gap-2">
+                  <h3 className="font-medium">{title}</h3>
+                  {about && <p className="max-w-[56ch] text-text-secondary">{about}</p>}
+                  {items.length > 0 && <List className={cn("grid max-w-[56ch] gap-1 pl-5 marker:text-muted-foreground", isNumbered ? "list-decimal" : "list-disc")}>{items.map((one, i) => <li key={`${i} ${one}`}>{one}</li>)}</List>}
+                </section>
+              );
+            })}
+          </Folded>
+        )}
         <Folded title={t("tasks.folded.found", { count: guide.reasons.length })} isOpen={!isOpen}>
           {isWithdrawn && <p className="max-w-[56ch]">{t("tasks.whyThen")}</p>}
           {/* Where the proof above is not shown, its sentence stands here. */}

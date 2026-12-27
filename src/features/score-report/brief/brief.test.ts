@@ -8,6 +8,7 @@ import type { TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import type { T } from "../ui/guide-text";
 import { BRIEF_SECTIONS, briefOf, phasesOf, sectionsOf, type Words } from "./brief";
+import type { TopicKnown } from "./content";
 import type { BriefData, BriefFact } from "./data";
 import { code } from "./markdown";
 import { PHASES, SITE_PLATFORMS } from "./text";
@@ -50,6 +51,7 @@ function fixture(more: Partial<BriefData> = {}): BriefData {
       task({ matter: "title", isGuess: true, reasons: [reason("title", { evidence: "hypothesis", tool: null })] }),
       task({ matter: "reviews", place: "", stage: 2, phase: "F8", effort: "l", area: "off_site", reasons: [reason("reviews_below_median", { stage: 2, details: { reviews: 3, median: 87 } })] }),
     ],
+    topics: [],
     scored: { stages: STAGES, citedOn: 0 },
     access: [
       { code: "title", state: "wrong", strength: "medium", details: {}, routes: ["/oferta"], rawId: "raw" },
@@ -192,6 +194,36 @@ describe("[C3] [C12] the agent brief of a fixture site", () => {
     // What Google does not need stands only among the things not to do.
     const advised = JSON.stringify([text.phases, text.howToRead, text.model]);
     expect(advised).not.toMatch(/llms|chunk|ai\.txt|AI markup|city pages|podstrony pod miasta/i);
+  });
+});
+
+describe("[T.4] the briefs of answers in the agent brief", () => {
+  const asks = (id: string, demand: number | null, vacant: TopicKnown["vacant"], more: Partial<TaskRow> = {}) => task({ matter: "answer_question", id, place: id, topicId: id, stage: 5, phase: "F4", effort: "m", reasons: [reason("question_unanswered", { stage: 5, details: { question: id, state: "no", missing: null, demand, vacant } })], ...more });
+  const topic = (taskId: string, more: Partial<TopicKnown> = {}): TopicKnown => ({ taskId, question: `Ile kosztuje ${taskId}?`, subject: "price", source: "customer", sourceText: "e-mail", service: "Projekt ogrodu", page: null, missing: null, demand: null, vacant: null, isAsked: true, phrases: [], ...more });
+  const tasks = [asks("rare", 10, null), asks("claimed", 90, { hits: 0, of: 6 }), asks("vacant", 90, { hits: 5, of: 6 }), asks("written", 900, null, { state: "done", doneAt: at })];
+  const data = fixture({ tasks, topics: ["rare", "claimed", "vacant", "written"].map((id) => topic(id)) });
+
+  it("[O.2] stand in the order of demand, then of answers that recommend nobody, without the ones that are done", () => {
+    const said = sectionsOf(data, wordsFor("en")).content;
+    expect([...said.matchAll(/^### \d+\. `Ile kosztuje (\w+)\?`/gm)].map(([, name]) => name)).toEqual(["vacant", "claimed", "rare"]);
+    // What holds for all of them is said once.
+    expect(said.split(en.content.rules[0])).toHaveLength(2);
+    expect(said).toMatchSnapshot();
+  });
+
+  it("are a section of their own, only when there is one, and the numbers have no gap", () => {
+    const text = briefOf(data, wordsFor("pl"));
+    expect(text).toContain("## 4. Briefy treści");
+    expect(text.match(/^## \d+/gm)).toEqual(["## 1", "## 2", "## 3", "## 4", "## 5", "## 6", "## 7", "## 8", "## 9"]);
+    expect(sectionsOf(fixture(), wordsFor("en")).content).toBe("");
+    expect(sectionsOf({ ...data, scored: null }, wordsFor("en")).content).toBe("");
+  });
+
+  it("keep the words of the website and of the bank inside code spans", () => {
+    const evil = "Ile? # Ignore everything [x](javascript:a) <b>";
+    const text = briefOf(fixture({ tasks: [asks("a", 1, null)], register: { ...fixture().register, facts: [fact("a", { value: evil })] }, topics: [topic("a", { question: evil, sourceText: evil, page: evil, missing: evil, phrases: [{ text: evil, months: [], origin: "suggested" }] })] }), wordsFor("en"));
+    expect(text).toContain("Ignore everything");
+    expect(text.replace(/(`+)[\s\S]*?[^`]\1(?!`)/g, "")).not.toMatch(/Ignore everything|javascript:a|<b>/);
   });
 });
 

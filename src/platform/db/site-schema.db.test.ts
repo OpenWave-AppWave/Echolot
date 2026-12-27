@@ -2,7 +2,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { asked, newMember, newSite } from "@/test/sites";
 import { db } from "./client";
-import { finding, firm, page, question, questionSet, run, runEvent, site, siteChange, siteOutage } from "./schema";
+import { finding, firm, page, question, questionSet, round, run, runEvent, site, siteChange, siteOutage } from "./schema";
 
 afterAll(() => db.$client.end());
 
@@ -47,6 +47,22 @@ it("a site is in one outage at a time under each name, and may be in another one
   expect(await refusal(db.insert(siteOutage).values({ ...outage, agent: "bot" }))).toBe("stored");
   await db.update(siteOutage).set({ until: new Date() }).where(eq(siteOutage.id, first.id));
   expect(await refusal(db.insert(siteOutage).values(outage))).toBe("stored");
+});
+
+it("a site has one open round of one to three tasks, and the next one after it closed", async () => {
+  const { id: siteId } = await newSite("round.example");
+  const ids = Array.from({ length: 4 }, () => crypto.randomUUID());
+  const open = (number: number, count: number) => refusal(db.insert(round).values({ siteId, number, taskIds: ids.slice(0, count) }));
+  expect([await open(1, 0), await open(1, 4), await open(0, 1)]).toEqual(["round_tasks_check", "round_tasks_check", "round_number_check"]);
+  expect([await open(1, 3), await open(2, 1)]).toEqual(["stored", "round_open_idx"]);
+  await db.update(round).set({ closedAt: new Date() }).where(eq(round.siteId, siteId));
+  expect([await open(1, 1), await open(2, 1)]).toEqual(["round_number", "stored"]);
+});
+
+it("the alert about a drop starts at 20 points, and takes 1 to 100", async () => {
+  const { id: siteId, alertDropPoints } = await newSite("threshold.example");
+  expect(alertDropPoints).toBe(20);
+  expect(await refusal(db.update(site).set({ alertDropPoints: 0 }).where(eq(site.id, siteId)))).toBe("site_alert_drop_check");
 });
 
 it("a new site is not measured by itself", async () => {

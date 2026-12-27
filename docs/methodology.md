@@ -344,6 +344,12 @@ taken from a website or an answer are marked as data, not instructions. The inst
 profile of the site (Next.js or WordPress, otherwise general); it is never guessed. Figures come from point zero; facts and
 tasks are those of the day of the download.
 
+**Content briefs.** An open task about a question that the website does not answer has a brief, on the task and in this file:
+the question and its source, how to answer it honestly, where it goes, the confirmed facts, the phrases with a proposed place,
+the rules of a text that can be cited, the consents to have, and what will show that it worked. A section of an existing page comes
+before a new page. A fact that nobody confirmed, or that something contradicts, is a question to the owner without its
+value. The brief is a plan and holds no finished text.
+
 ## Where the assistants search
 
 The report says only what each maker documents about its own product (checked on 24 December 2026):
@@ -626,14 +632,70 @@ A position changes no point of the score.
 The whole measurement can repeat itself. This is off until an admin switches it on for a site on the page "Cost and
 rhythm", where the dialog first shows the date of the first one and what it will cost, about.
 
-- A repeated measurement asks the questions of point zero, reads the website, the search results and the answers, and gets
-  a score. The questions that look for a firm are asked three times, the others once. The tasks stay those of point zero.
+- A repeated measurement asks the newest approved questions, reads the website, the search results and the answers, and gets
+  a score. The questions that look for a firm are asked three times, the others once.
+- Once it has ended, the queue of tasks follows it. A task marked done comes back when the problem is still there, and one
+  that is no longer seen leaves. While a measurement runs, or when it failed, the last finished result stays on the screen.
 - It comes 14 days after the newest planned change of the website or the newest task marked done, and 30 days after the
-  previous measurement at the latest, at six in the morning in the site's time zone. It never starts on the day of switching
+  previous measurement at the latest, at six in the morning in the site's time zone. A round that waits for its result adds
+  its own day, see [Rounds](#rounds). It never starts on the day of switching
   it on. A change that nobody marked as planned does not move it.
 - One that failed is not repeated at once: the next one keeps to the same days. A member can start the newest one again
   while repeating is on and the paid readings are not off.
 - Switching it off removes the planned one. While the paid readings of a site are off, it waits.
+
+## Comparing two measurements
+
+- Only what both measurements have is compared: the same question, in the same basket, on the same platform, asked from the
+  same place in the same language, answered and read both times. The screen says how many of how many pairs that is.
+- The noise is the spread between the three repetitions at point zero, counted over the same pairs. A difference that is not
+  larger reads "No change, within the noise" and has no arrow and no colour. When the noise is not known, or the answers are
+  too few, both numbers are shown without a word.
+- Point zero asks about the firm three times and a repeated measurement once. Figures that add up all kinds of questions, such as
+  the own website as a source, are counted from the same repetitions on both sides, and so is their noise.
+- Answers read by different models or with different instructions are not compared. The comparison comes back once point zero is
+  read again the new way.
+- "Better" and "Worse" stand with both numbers, against point zero and against the previous measurement, and are equally
+  large. The likely reason beside "Worse" is, in this order, another model that answers, or changes on the website since; when neither is
+  stored, the screen says that the reason is not known. It is likely, not proven.
+- A movement is named at its level: the website is a source, the firm is mentioned, recommended, or comes first.
+- Points of the score move by fixed rules, so any difference is a change. Points counted by other rules are not compared.
+  The score and the stages that rest on answers are not compared either when other questions were asked or another model read,
+  and the screen says so.
+- Positions in Google and Maps keep [their own rule](#positions-in-google). Enquiries are shown month beside month, without a word.
+
+A repeated measurement has its own report with a column against point zero, the presence of each source, and the mentions of
+the firm then and now. The line over time shows point zero, the band of the noise, the rounds, the changes on the
+website and another model that answers, with the same numbers in a table. A measurement that shares only a part of the pairs has
+its place on the line only when these pairs were like the whole at point zero; otherwise its numbers stand in the table alone.
+
+## Rounds
+
+A round is at most three tasks, a date and a result.
+
+- The first round opens by itself after point zero has a score and tasks. Its tasks stay the same until it ends; new
+  matters wait in the queue. Before a task is done, it names the figure it should move, today's value and when that is checked.
+- When each task is done, dismissed or gone, the round waits until 14 days after the last one was done. The screen shows what is
+  seen meanwhile: the changes still on the website, and whether Google, Bing, bots or answers came back to the changed pages. A
+  source that is not connected is "not known", and so are citations until an assistant was asked again. When every task was dismissed there is nothing to judge, and the next round can start at once.
+- The result needs a measurement on or after that day. While repeating is off, the round has no date and the screen says so.
+- When nobody was seen reading a changed page by then, it is too early, and one more measurement comes 28 days after the last
+  change. After that the task "cannot be judged".
+
+| Verdict | When |
+|---|---|
+| Helped | the figure of the task got better beyond the noise, an answer that got better cites the changed page (for a change of the whole website, any page of it), no other task done meanwhile should move the same figure, the same models answered and nothing else changed on the website, planned or not |
+| No change | the difference is within the noise |
+| Worse | the figure got worse beyond the noise |
+| Too early | nobody was seen reading the changed page, before day 28 |
+| Cannot be judged | anything else, with the reason: still there, no sign of reading, no comparison, no data, no citation, other changes, or a change outside the website |
+
+Verdicts are counted when they are shown, so a correction by a person changes them. The next round opens when a person
+presses "Start round 2"; not pressing it is fine, and measuring goes on.
+
+**Levels and milestones.** A stage with all three points is a level that is won. A lost one says when and why, an open one what it
+lacks. Milestones, such as the first citation of the website, are named once with the date and a link to the proof; what was
+true at point zero already reads "so from the start".
 
 ## Watching the website
 
@@ -670,6 +732,11 @@ nobody has looked for 15 minutes, the page says that and an earlier outage is no
 | Bots get errors | two other errors for confirmed bots on known pages within 24 hours, such as a page that is gone |
 | Not in Google's index | the two newest inspections did not find an offer page |
 | No bot has come for 7 days | the logs hold every one of those days and no confirmed bot, nor one that could not be confirmed |
+| The firm appears less often in the answers | its presence in buying or brand answers is lower than at point zero by the threshold of the site (20 percentage points unless an admin changes it on "Cost and rhythm") and by more than the noise |
+| An assistant states a new wrong fact | the newest measurement has a wrong statement about the firm that point zero, or the measurement before it, did not have |
+
+An alert about the answers names the day of its measurement. A newer one that nobody read, or that cannot be compared, takes it
+back as little as one in which the question with the wrong fact was not answered.
 
 They are shown in the app only. The overview lists what is new since the member's last visit; coming back within an hour is
 the same visit.

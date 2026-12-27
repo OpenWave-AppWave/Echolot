@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { RoundPage } from "@/features/cycles";
+import { requireMember } from "@/platform/auth/session";
+import { Header } from "../header";
+import { nextOf } from "../next";
+import { roundDeps } from "../round-deps";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations())("rounds.list") };
+}
+
+export default async function SiteRoundPage({ params, searchParams }: Props) {
+  await requireMember();
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  // A correction by a member is counted in first.
+  await nextOf(id);
+  return <><Header id={id} /><RoundPage siteId={id} search={search} deps={roundDeps} /></>;
+}

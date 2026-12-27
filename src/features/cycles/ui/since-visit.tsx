@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { Panel } from "@/components/panel";
 import { TimelineEntry, TimelineList } from "@/components/timeline-list";
+import type { RoundDeps } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
@@ -12,9 +13,9 @@ import { VisitMark } from "./visit-mark";
 const MARK = { needs_you: "warning", outage: "danger", failed: "danger", measurement: "success", change: "neutral" } as const;
 
 /** What is new on a site since this member opened it last. Nothing on the first visit: there is no time to count from. */
-export async function SinceVisit({ siteId }: { siteId: string }) {
+export async function SinceVisit({ siteId, deps }: { siteId: string; deps: Pick<RoundDeps, "compare"> }) {
   const { user } = await requireMember();
-  const [t, format, { since, lines }, [about]] = await Promise.all([getTranslations("changes.visit"), getFormatter(), withoutQueryValues(sinceOf(siteId, user.id)), withoutQueryValues(db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)))]);
+  const [t, format, { since, lines }, [about]] = await Promise.all([getTranslations("changes.visit"), getFormatter(), withoutQueryValues(sinceOf(siteId, user.id, deps)), withoutQueryValues(db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)))]);
   const when = (at: Date) => format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: about?.timeZone });
   return (
     <>

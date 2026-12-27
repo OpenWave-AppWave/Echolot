@@ -11,8 +11,8 @@ const STEP = { site: "addSite.stepConfirm", data: "addSite.stepData", questions:
 /** Where audit zero is. One that ended without a score has no task either, so its report is what is left to see. */
 const AUDIT = { queued: "Runs", running: "Runs", waiting: "Runs", failed: "Failed", done: "NoScore", partial: "NoScore" } as const;
 
-/** The first thing to do now, or `nothing` once a measurement was scored and left none. Another feature knows the tasks, so the page hands it in. */
-export type TaskStep = { title: string; href: string; number: number; of: number } | "nothing" | null;
+/** The first thing to do now, with the round it belongs to; or where a round without an open task stands, in its own words; or `nothing` once a measurement was scored and left none. Other features know them, so the page hands it in. */
+export type TaskStep = { title: string; href: string; number: number; of: number; round?: number } | { said: string; label: string; href: string; isQuiet: boolean } | "nothing" | null;
 
 /** `start`: the control that starts audit zero, on the pages that have it. `rows`: the flow of the site, as already read. */
 type Shown = { site: SiteFlow["site"]; words: Words; rows?: FlowRow[]; task?: TaskStep; quiet?: boolean; start?: ReactNode };
@@ -21,6 +21,13 @@ export function NextStep({ site, words, rows, task = null, quiet = false, start 
   const { t } = words;
   const { key, number, of } = nextStep(site);
   if (key === "audit" && task === "nothing") return <p className="max-w-[56ch] text-sm" data-testid="next-step">{t("addSite.stepNothing")}</p>;
+  if (key === "audit" && task !== null && typeof task === "object" && "said" in task)
+    return (
+      <div className={quiet ? "text-sm" : "grid justify-items-start gap-3"} data-testid="next-step">
+        <p className="max-w-[56ch] text-sm">{task.said}</p>
+        <Link href={task.href} className={quiet ? "inline-flex min-h-6 items-center underline underline-offset-4" : buttonVariants(task.isQuiet ? { variant: "secondary" } : {})}>{task.label}</Link>
+      </div>
+    );
   const audit = key === "audit" && site.pointZero ? AUDIT[site.pointZero.status] : null;
   // A step only a person can start again, or a silent worker: then nothing may be promised.
   const stuck = audit === "Runs" ? rows?.find((row) => row.state === "attention" && "runId" in row && row.runId === site.pointZero!.id) : undefined;
@@ -29,8 +36,8 @@ export function NextStep({ site, words, rows, task = null, quiet = false, start 
   const isStopped = !!stuck && site.pointZero!.status === "waiting";
   const offersSearchConsole = audit === "Runs" && !isStopped && !!rows && !rows.some((row) => row.kind === "source" && row.source === "gsc" && row.state !== "off");
   // What was measured already gives work to do; until then the way of the site goes on.
-  const isTask = key === "audit" && task !== null && task !== "nothing";
-  const said = isTask ? t("addSite.stepTask", { number: task.number, of: task.of, title: task.title }) : number !== undefined ? t(STEP[key], { number, of }) : held ? t(isStopped ? "addSite.stepAuditStopped" : "addSite.stepAuditPart", { reason: flowText(held, words) }) : t(`addSite.stepAudit${audit ?? ""}`);
+  const isTask = key === "audit" && task !== null && task !== "nothing" && "title" in task;
+  const said = isTask ? (task.round ? t("rounds.step", { number: task.round, task: task.number, of: task.of, title: task.title }) : t("addSite.stepTask", { number: task.number, of: task.of, title: task.title })) : number !== undefined ? t(STEP[key], { number, of }) : held ? t(isStopped ? "addSite.stepAuditStopped" : "addSite.stepAuditPart", { reason: flowText(held, words) }) : t(`addSite.stepAudit${audit ?? ""}`);
   if (quiet && key !== "site")
     return (
       <p className="max-w-[56ch] text-sm" data-testid="next-step">

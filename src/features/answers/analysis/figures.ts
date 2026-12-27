@@ -21,6 +21,8 @@ export type Judged = {
 };
 export const FIGURES = ["brand_presence", "buying_presence", "answers_recommended", "answers_first", "share_of_voice", "own_cited", "facts_correct", "titles_fresh", "models_remember", "answers_vacant"] as const;
 export type FigureName = (typeof FIGURES)[number];
+/** Figures that exist on one side alone. */
+export const ONLY: Partial<Record<FigureName, Side>> = { models_remember: "memory", own_cited: "searched", titles_fresh: "searched" };
 /** Always a count and what it is counted from. `of` 0: there is no data, which is not zero. */
 export type Fraction = { hits: number; of: number };
 

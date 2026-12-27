@@ -45,7 +45,7 @@ it("starts a trial with the newest approved questions, refuses it without them, 
   await db.delete(site).where(eq(site.id, siteId));
 });
 
-it("starts a cycle with the questions of point zero, only once it has ended, and tries nothing out after it", async () => {
+it("starts a cycle with the newest approved questions, only once point zero has ended, and tries nothing out after it", async () => {
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "log").mockImplementation(() => {});
   const memberId = await newMember();
@@ -59,9 +59,9 @@ it("starts a cycle with the questions of point zero, only once it has ended, and
   expect(await cycle()).toBe(2);
   expect(said.mock.calls.filter(([line]) => line === refusal)).toHaveLength(2);
   await db.update(run).set({ status: "partial" }).where(eq(run.id, zero));
-  await newSet(2);
+  const changed = await newSet(2);
   expect(await cycle()).toBe(0);
-  expect(await db.select({ questionSetId: run.questionSetId }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "cycle")))).toEqual([{ questionSetId: asked }]);
+  expect(await db.select({ questionSetId: run.questionSetId }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "cycle")))).toEqual([{ questionSetId: changed }]);
   expect(await cycle()).toBe(2);
   expect(said).toHaveBeenCalledWith("a run of this kind is already under way for this site");
   expect(await measure({ site: "cycle.example", kind: "trial" }, () => 64)).toBe(2);

@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/days";
+import type { Moved } from "@/lib/comparison";
 import { pageOf } from "@/lib/own-address";
 import { type Range, rangeOf } from "@/lib/ranges";
 import { PLACES_READ, type positionReading, type SURFACES } from "@/platform/db/schema";
@@ -129,6 +130,13 @@ export function headlineOf(rows: Counted[], isMeasured: boolean, isHit = HIT.goo
     /** On one side of the reference long enough to count, and not yet in one range. */
     wavering: { up: held("moving", "up"), down: held("moving", "down") },
   };
+}
+
+/** The headline against point zero. A count that changed says so only when phrases moved that way for good. Null: nothing to hold it against. */
+export function movedOf({ hits, of, before, up, down }: ReturnType<typeof headlineOf>): Moved | null {
+  if (!before) return null;
+  const side = hits > before.hits && up ? "better" : hits < before.hits && down ? "worse" : "same";
+  return { then: { hits: before.hits, of }, now: { hits, of }, noise: null, side };
 }
 
 export type CourseDay = { day: string; hits: number; of: number; /** Something was read on it. */ isRead: boolean };

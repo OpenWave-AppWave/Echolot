@@ -73,7 +73,8 @@ Where something is not connected, the screen links to a tutorial. All of them ar
 | Make and withdraw a connect link for the owner of a website, confirm settings looked at by hand | yes | yes |
 | See the state and cost of the tools, the reading limit and what each run cost | yes | yes |
 | Say whether a change of the website was planned | yes | yes |
-| Set the reading limit, raise it for a stopped run, have the measurement repeated | yes | no |
+| Start the next round | yes | yes |
+| Set the reading limit, raise it for a stopped run, have the measurement repeated, set the threshold of the alert | yes | no |
 | Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 
 Nobody changes their own role or access, so an instance always keeps an admin.
@@ -90,6 +91,21 @@ A task that needs an answer asks first. When two or three versions are known, pr
 about the firm, or, when the facts hold several, the others are marked as no longer true. When none is known, answer in
 "Facts". Why the task is there, what was found and what happened are folded under the steps. "This is not for me" takes the
 task out of the queue, and you can restore it.
+
+## Go through a round
+
+After audit zero the app takes up to three tasks as round 1. The overview and every page of the site name the next one.
+
+1. Close each task: do it, or take it out with "This is not for me".
+2. The overview then says until when there is nothing to do. "See what we check" shows whether Google, Bing, bots and
+   assistants came back to the changed pages. A source that is missing has a link to connect it.
+3. The result needs a new measurement, so an admin switches on "Repeating the measurement" on "Cost and rhythm". Without it
+   the round has no date.
+4. When the result is there, open it: one line for each task with the numbers before and after and the verdict. "Start round 2"
+   takes the next tasks. You can also stop here; measuring goes on.
+
+[Rounds](../methodology.md#rounds) says how a verdict is reached, and
+[Comparing two measurements](../methodology.md#comparing-two-measurements) when a difference counts.
 
 ## Follow positions in Google
 

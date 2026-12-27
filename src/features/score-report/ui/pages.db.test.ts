@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import type { LevelsView, RoundView } from "@/lib/comparison";
 import { db } from "@/platform/db/client";
 import { fact, run, runScore, site, task, taskDecision, type TaskReason } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
@@ -25,7 +26,7 @@ afterAll(async () => {
 });
 
 const shown = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
-async function measured(siteId: string, minutesAgo: number, { isScored = true, kind = "trial" as "trial" | "point_zero" } = {}) {
+async function measured(siteId: string, minutesAgo: number, { isScored = true, kind = "trial" as "trial" | "point_zero" | "cycle" } = {}) {
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done", createdAt: new Date(Date.now() - minutesAgo * 60_000) }).returning();
   const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: 3, verdict: "works", decided: [], missing: [], unread: [] }));
   if (isScored) await db.insert(runScore).values({ siteId, runId, version: 1, rulesVersion: 1, score: 100, stages, gate: [], inputs: {} });
@@ -55,7 +56,7 @@ it("[E.1] says behind the score of every run that scores are compared later, and
   const { id: siteId } = await newSite("example.com");
   for (const minutes of [9, 5]) {
     await measured(siteId, minutes);
-    expect(shown(await SiteResult({ id: siteId, search: { figure: "site_score" } }))).toContain("Comparing scores over time comes in a later version.");
+    expect(shown(await SiteResult({ id: siteId, search: { figure: "site_score" } }))).toContain("The score compares the website only with itself.");
   }
   await measured(siteId, 1, { isScored: false });
   const html = shown(await SiteResult({ id: siteId, search: {} }));
@@ -258,4 +259,54 @@ it("[U.13] with more than three pages says how many have no button", async () =>
   const html = await taskShown(siteId, await work(siteId, { matter: "sitemap", place: "", reasons: [reason("sitemap_route_missing", { routes: ["/a", "/b", "/c", "/d", "/e"] })] }), { who: "me" });
   expect(html).toContain("More pages to change: 2.");
   expect(html).toContain("opens in a new tab");
+});
+
+const roundOf = (tasks: [string, RoundView["tasks"][number]["closed"]][]): RoundView => ({ number: 2, newest: 2, openedAt: new Date(), closedAt: null, state: "doing", tasks: tasks.map(([id, closed]) => ({ id, closed, closedAt: closed && new Date(), move: null, moved: null, verdict: null })), dueAt: null, isSecondWait: false, held: null, watched: { pages: 0, kept: null, google: null, bing: null, bots: null, cited: null }, result: null, next: [] });
+
+it("[E.1] [E.6] the panel and the next step follow the round: its first open task has the one button, a closed one a word, and a new matter waits", async () => {
+  const { id: siteId } = await newSite("example.com");
+  await measured(siteId, 5, { kind: "point_zero" });
+  const [first, second, third] = [await work(siteId, { state: "done", doneHow: "seen", doneAt: new Date() }), await work(siteId, {}), await work(siteId, {})];
+  // It would be first in the queue.
+  const fresh = await work(siteId, { stage: 1, impact: 3, strength: "strong" });
+  const round = roundOf([[first, "done"], [second, null], [third, null]]);
+  const html = shown(await NextPanel({ siteId, round, alerts: "[alerts]", moves: (id, isShort) => `[moves ${id === second ? "second" : "other"} ${isShort}]`, road: "[road]" }));
+  expect(html).toContain("Round 2, task 2 of 3");
+  expect(html.match(/data-slot="button"|bg-primary text-primary-foreground/g)).toHaveLength(1);
+  expect(html).toContain("Start with task 2");
+  expect(html).toContain(`>${en.rounds.closed.done}<`);
+  expect(html).not.toContain(fresh);
+  expect(html).toContain("[moves second false]");
+  expect(html).toContain("[moves other true]");
+  expect(html).toContain("[road]");
+  expect(html.indexOf("[alerts]")).toBeLessThan(html.indexOf("Round 2, task 2 of 3"));
+  expect(await nextTask(siteId, round)).toMatchObject({ id: second, number: 2, of: 3, round: 2 });
+});
+
+it("[E.8] score and stages say what moved since point zero, worse as plainly as better, with its reason", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const levels: LevelsView = {
+    levels: ([1, 2, 3, 4, 5] as const).map((stage) => ({ stage, now: stage === 3 ? 1 : 3, zero: stage === 2 ? 1 : 3, previous: null, sinceZero: stage === 3 ? "worse" : stage === 2 ? "better" : "same", sincePrevious: null, differs: null, isWon: stage !== 3, lost: null, missing: [] })),
+    score: { now: 60, zero: 80, previous: 60, sinceZero: "worse", sincePrevious: "same", differs: null, best: null }, milestones: [],
+  };
+  const result = async () => shown(await SiteResult({ id: siteId, search: {}, levels }));
+  await measured(siteId, 9, { kind: "point_zero" });
+  // Point zero has nothing before it.
+  expect(await result()).not.toContain("data-side");
+  await measured(siteId, 5, { kind: "cycle" });
+  const repair = await work(siteId, { stage: 3 });
+  const html = await result();
+  const score = html.split('data-testid="score-moved"')[1].split("</p></div>")[0];
+  expect(score).toContain("Worse: it was 80, now 60");
+  expect(score).toContain(`A likely reason: ${en.score.stage[3]}.`);
+  expect(html.match(/data-side="worse"/g)).toHaveLength(2);
+  expect(html.match(/data-side="better"/g)).toHaveLength(1);
+  expect(html).toContain(en.compared.reasonUnknown);
+  expect(html).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
+  // Without a word it says why there is none.
+  Object.assign(levels.score, { sinceZero: null, sincePrevious: null, differs: "questions" });
+  Object.assign(levels.levels[4], { sinceZero: null, differs: "reading" });
+  const silent = await result();
+  expect(silent.split('data-testid="score-moved"')[1]).toMatch(/^>\s*<p[^>]*>Not compared with point zero: other questions were asked\./);
+  expect(silent).toContain("Not compared with point zero: another model or other instructions read the answers.");
 });

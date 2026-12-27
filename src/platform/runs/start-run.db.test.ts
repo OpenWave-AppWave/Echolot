@@ -28,18 +28,19 @@ describe("[W3.7] a planned cycle", () => {
     const approved = { siteId, approvedAt: new Date(), approvedBy: await newMember() };
     const [first] = await db.insert(questionSet).values({ ...approved, version: 1 }).returning();
     await db.insert(run).values({ siteId, kind: "point_zero", status: "partial", questionSetId: first.id });
-    await db.insert(questionSet).values({ ...approved, version: 2 });
+    const [newest] = await db.insert(questionSet).values({ ...approved, version: 2 }).returning();
+    await db.insert(questionSet).values({ siteId, version: 3 });
     await db.insert(runPlan).values({ siteId, kind: "cycle", startsAt });
     await startDuePlans(boss, startsAt);
-    return { siteId, first: first.id, cycles: () => db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "cycle"))) };
+    return { siteId, newest: newest.id, cycles: () => db.select().from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "cycle"))) };
   }
-  it("asks the questions of point zero, whatever was approved since, and one that failed can be started again", async () => {
-    const { siteId, first, cycles } = await planned({ measureSince: new Date() });
+  it("[F9.1] asks the questions that were approved last, not a draft, and one that failed is started again with the same", async () => {
+    const { siteId, newest, cycles } = await planned({ measureSince: new Date() });
     const [cycle] = await cycles();
-    expect(cycle.questionSetId).toBe(first);
+    expect(cycle.questionSetId).toBe(newest);
     await db.update(run).set({ status: "failed" }).where(eq(run.id, cycle.id));
     expect(await runAgain(boss, siteId, cycle.id)).toMatchObject({ ok: true });
-    expect((await cycles()).map(({ questionSetId }) => questionSetId)).toEqual([first, first]);
+    expect((await cycles()).map(({ questionSetId }) => questionSetId)).toEqual([newest, newest]);
   });
   it("[F9.r] is not started again by a member once it was repeated, where the rhythm is off or paid readings are stopped", async () => {
     const { siteId, cycles } = await planned({ measureSince: new Date() });

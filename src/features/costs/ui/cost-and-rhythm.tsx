@@ -16,6 +16,7 @@ import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { costsOf, type SiteCosts } from "../read";
 import { RaiseLimit } from "./raise-limit";
+import { ThresholdForm } from "./threshold-form";
 
 const ASKED = z.object({ run: z.uuid().optional().catch(undefined), page: z.coerce.number().int().min(1).max(10_000).catch(1) });
 const LIST = "costs-list";
@@ -48,6 +49,8 @@ export async function CostAndRhythm({ siteId, search, estimate, rhythm }: { site
       <Panel variant="plain" title={t("costs.atMost", { limit: money(format, limit) })} description={t("costs.atMostHelp")}>
         <div className="grid max-w-[56ch] justify-items-start gap-3 text-sm" data-testid="next-measurement">
           {next.kind === "cycle" && rhythm}
+          {/* Beside point zero alone there is nothing to fall from. */}
+          {next.kind === "cycle" && (isAdmin ? <ThresholdForm siteId={siteId} points={costs.dropPoints} /> : <p>{t("costs.threshold.label")}: <span className="font-medium">{t("costs.threshold.value", { points: costs.dropPoints })}</span></p>)}
           <p>
             <span className="font-medium">{t(`costs.next.${next.kind}`)}</span> {next.at ? t("costs.next.planned", { when: when(next.at) }) : t(next.kind === "cycle" ? `costs.next.repeats_${next.repeats}` : "costs.next.point_zero_when")}
             {estimate(next.kind)}

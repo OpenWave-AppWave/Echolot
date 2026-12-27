@@ -8,6 +8,7 @@ import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
 import { askedOf } from "./question-map";
 import { doNow, type QueueTask } from "./queue";
+import { ADVISING } from "./store";
 import { READING_VERSION, type Stage, type StagePoints, STAGES, stagesOf } from "./rubric";
 
 // What the screens show, from what is stored. Nothing here changes anything.
@@ -44,9 +45,9 @@ export const readSources = async (siteId: string, at: Date) =>
 /** The settings of panels that a person of the team confirmed. */
 export const confirmedPanels = (siteId: string) => db.select({ setting: panelConfirmation.setting, at: panelConfirmation.at }).from(panelConfirmation).where(eq(panelConfirmation.siteId, siteId));
 
-/** The newest score of a site, of this run alone or of a kind of runs; null when there is none. A newer version of one run wins over an older one, and a newer run over an older run. */
-export async function scoredRun(siteId: string, runId?: string, kind?: RunKind) {
-  const [last] = await db.select({ row: runScore, at: run.createdAt, kind: run.kind }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(and(eq(runScore.siteId, siteId), runId ? eq(runScore.runId, runId) : undefined, kind && eq(run.kind, kind))).orderBy(desc(run.createdAt), desc(runScore.version)).limit(1);
+/** The newest score of a site, of this run alone or of these kinds of runs; null when there is none. A cycle that failed hides no earlier result. A newer version of one run wins over an older one, and a newer run over an older run. */
+export async function scoredRun(siteId: string, runId?: string, kinds?: readonly RunKind[]) {
+  const [last] = await db.select({ row: runScore, at: run.createdAt, kind: run.kind }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(and(eq(runScore.siteId, siteId), runId ? eq(runScore.runId, runId) : or(ne(run.kind, "cycle"), ne(run.status, "failed")), kinds && inArray(run.kind, [...kinds]))).orderBy(desc(run.createdAt), desc(runScore.version)).limit(1);
   if (!last) return null;
   const { businessType = null, citedOn = 0, notChecked = [], bing = false, readWith = null } = last.row.inputs as { businessType?: BusinessType | null; citedOn?: number; notChecked?: string[]; bing?: boolean; readWith?: { model: string; canonical: string | null; promptVersion: number } | null };
   return { runId: last.row.runId, kind: last.kind, at: last.at, score: last.row.score, stages: last.row.stages as StagePoints[], gate: last.row.gate as GateReason[], businessType, citedOn, notChecked, bing, readWith, recounted: await recountedAt(last.row.runId) };
@@ -67,40 +68,42 @@ async function withdrawnOf(siteId: string, runId: string) {
 
 /**
  * The result of a site: the newest score, the stages of a measurement that is going on, and what to do now. `uncounted`:
- * a run that nobody has scored yet stands without a score. `work` is null before point zero: a trial advises nothing, and
- * a cycle leaves the tasks and their order as they are.
+ * a run that nobody has scored yet stands without a score. `work` is null before point zero: a trial advises nothing.
+ * After a cycle it rests on that cycle.
  */
 export async function resultOf(siteId: string) {
   const runs = await db.select({ id: run.id, kind: run.kind, status: run.status, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]))).orderBy(desc(run.createdAt)).limit(20);
   // A cycle starts by itself: the last result stays until there is a new one.
   const live = runs[0] && runs[0].kind !== "cycle" && (UNDER_WAY as readonly string[]).includes(runs[0].status) ? runs[0] : null;
   const ended = runs.find(({ status }) => status === "done" || status === "partial") ?? null;
-  const [[about], stages, scored, zero, tasks] = await Promise.all([
+  const [[about], stages, scored, advising, tasks] = await Promise.all([
     db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)),
     live ? underWay(siteId, live.id) : null,
     scoredRun(siteId),
-    scoredRun(siteId, undefined, "point_zero"),
+    scoredRun(siteId, undefined, ADVISING),
     db.select().from(task).where(and(eq(task.siteId, siteId), inArray(task.state, ["open", "accepted"]), isNull(task.goneAt))),
   ]);
   return {
     timeZone: about?.timeZone,
-    withdrawn: zero ? await withdrawnOf(siteId, zero.runId) : [],
+    withdrawn: advising ? await withdrawnOf(siteId, advising.runId) : [],
     live: stages,
     /** The newest measurement that ended, when its score is not there yet. */
     uncounted: ended && ended.id !== scored?.runId ? ended.at : null,
     scored,
     /** `stages`: those that the order of the tasks rests on. */
-    work: zero ? { ...doNow(tasks as OpenTask[], zero), stages: zero.stages } : null,
+    work: advising ? { ...doNow(tasks as OpenTask[], advising), stages: advising.stages } : null,
   };
 }
+/** The tasks to do now, at most three, in their order. Empty before point zero is scored. */
+export const doNowIds = async (siteId: string) => (await resultOf(siteId)).work?.now.map(({ id }) => id) ?? [];
 export type SiteResult = Awaited<ReturnType<typeof resultOf>>;
 
-/** A point zero with the site it is of and the number of its questions; null for any other run and for a run of another site. */
-export async function pointZeroOf(siteId: string, runId: string) {
+/** A point zero with the site it is of and the number of its questions; null for a run of another kind than `kinds` and for a run of another site. */
+export async function pointZeroOf(siteId: string, runId: string, kinds: readonly (typeof ADVISING)[number][] = ["point_zero"]) {
   const [found] = await db
-    .select({ id: run.id, status: run.status, at: run.createdAt, questions: db.$count(question, eq(question.questionSetId, run.questionSetId)), site: { address: site.displayUrl, brand: site.brand, country: site.country, city: site.city, language: site.language, timeZone: site.timeZone } })
+    .select({ id: run.id, kind: run.kind, status: run.status, at: run.createdAt, questions: db.$count(question, eq(question.questionSetId, run.questionSetId)), site: { address: site.displayUrl, brand: site.brand, country: site.country, city: site.city, language: site.language, timeZone: site.timeZone } })
     .from(run).innerJoin(site, eq(site.id, run.siteId))
-    .where(and(eq(run.id, runId), eq(run.siteId, siteId), eq(run.kind, "point_zero")));
+    .where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.kind, [...kinds])));
   return found ?? null;
 }
 /** What the plan of a report is made of: each task as it is now, without those that were dismissed or that nothing shows any more. */
@@ -160,9 +163,9 @@ export async function mapOf(siteId: string, runId?: string) {
 
 /** The tasks about one page, whichever address of it they name. Null: point zero is not scored yet, so nobody knows. */
 export async function tasksOn(siteId: string, isPage: (address: string) => boolean) {
-  const [[about], [scored], tasks] = await Promise.all([
+  const [[about], scored, tasks] = await Promise.all([
     db.select({ host: site.host, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)),
-    db.select({ at: run.createdAt }).from(runScore).innerJoin(run, eq(run.id, runScore.runId)).where(and(eq(runScore.siteId, siteId), eq(run.kind, "point_zero"))).orderBy(desc(run.createdAt)).limit(1),
+    scoredRun(siteId, undefined, ADVISING),
     db.select({ task, address: page.address }).from(task).leftJoin(page, eq(page.id, task.pageId)).where(and(eq(task.siteId, siteId), isNull(task.goneAt))).orderBy(desc(task.impact), asc(task.createdAt)),
   ]);
   if (!about || !scored) return null;

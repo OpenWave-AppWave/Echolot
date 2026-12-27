@@ -981,7 +981,10 @@
     "copilot_period": "Give the first and the last day of the period. The last one may not be later than today.",
     "check_under_way": "A check is already running.",
     "check_not_started": "The check did not start: the key is missing or the model is not on the list. Reload the page.",
-    "zero_reading_due": "Read point zero with the current model first."
+    "zero_reading_due": "Read point zero with the current model first.",
+    "round_changed": "This round changed in the meantime or has no result yet. Reload the page.",
+    "round_nothing_to_do": "There are no tasks in the queue now, so there is nothing to start.",
+    "threshold_out_of_range": "Enter a whole number from 1 to 100."
   },
   "notFound": {
     "title": "There is no such page",
@@ -3372,7 +3375,7 @@
     "unit": "Of 100, measured {when}.",
     "recounted": "We changed how results are counted and on {when} counted what was already stored again. Nothing was measured anew.",
     "withdrawn": "Withdrawn tasks: {count, number}",
-    "comparedLater": "Comparing scores over time comes in a later version. The score compares the website only with itself.",
+    "comparedLater": "The score compares the website only with itself.",
     "live": "It is counted when the measurement ends.",
     "notCounted": "The measurement of {when} ended without a score.",
     "noPoints": "There is no score yet. Without points: {stages}. Measured {when}.",
@@ -3428,7 +3431,7 @@
       "questions": "an approved set of questions"
     },
     "now": "Do now",
-    "nowHelp": "At most three things at once. The next one comes when one is done or dismissed.",
+    "nowHelp": "At most three things at once.",
     "more": "Waiting in the queue: {count, number}.",
     "shut": "<link>{count, plural, one {# task} other {# tasks}} of stages 4 and 5</link> will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
@@ -4154,6 +4157,26 @@
     },
     "panel": {
       "business": "Google Business Profile"
+    },
+    "brief": {
+      "title": "Content brief",
+      "help": "A plan of one answer for a customer. It is not a finished text.",
+      "copy": "Copy the brief",
+      "question": "The customer’s question",
+      "source": "Where the question comes from",
+      "topic": "How to answer honestly",
+      "where": "Where on the website",
+      "facts": "Confirmed facts",
+      "noFacts": "There are no confirmed facts about this yet.",
+      "missing": "Questions to the owner",
+      "missingHelp": "We do not know these facts. Do not write them until the owner has answered.",
+      "sections": "Ten sections of a service page",
+      "rules": "Twelve rules of a text that can be cited",
+      "phrases": "Phrases and where they go",
+      "phrase": "Phrase",
+      "use": "Use",
+      "consents": "Consents",
+      "worked": "What will show that it worked"
     }
   },
   "figure": {
@@ -4304,7 +4327,7 @@
     "next": {
       "point_zero": "Next: audit zero.",
       "point_zero_when": "A person starts it, on the page Overview.",
-      "cycle": "Next: another measurement with the same questions.",
+      "cycle": "Next: another measurement with the approved questions.",
       "planned": "Planned for {when}.",
       "apart": "The questions to the assistants are paid to DataForSEO and are not in this estimate. What they cost so far stands below.",
       "repeats_off": "It is not planned: repeating is switched off.",
@@ -4382,11 +4405,17 @@
       "off": "Off",
       "on": "After changes and every month",
       "question": "Repeat the whole measurement?",
-      "body": "It starts by itself 14 days after a planned change, and 30 days after the previous one at the latest.",
+      "body": "It starts by itself 14 days after a planned change, and 30 days after the previous one at the latest. When it is too early for the result of a round, it starts once more 28 days after the change.",
       "first": "The first time: {when}.",
       "yes": "Switch repeating on",
       "saidOn": "The measurement will be repeated",
       "saidOff": "The measurement is no longer repeated"
+    },
+    "threshold": {
+      "label": "Alert about a drop in presence, in percentage points",
+      "help": "The alert appears when the firm is in the answers this much less often than at point zero, and the difference is larger than the usual spread. From 1 to 100.",
+      "value": "{points, number} pp",
+      "saved": "The threshold of the alert is saved"
     }
   },
   "changes": {
@@ -4413,13 +4442,18 @@
       "out_of_index": "Not in Google’s index: {page}",
       "bots_refused": "The website turns bots away",
       "bot_errors": "Bots get errors",
-      "no_bot_visits": "No bot has come for 7 days"
+      "no_bot_visits": "No bot has come for 7 days",
+      "presence_down": "The firm appears less often in the answers of assistants",
+      "wrong_fact": "An assistant states a new wrong fact about the firm"
     },
     "alertHelp": {
       "out_of_index": "Google said so in the last two readings.",
       "bots_refused": "{count, plural, one {# refusal} other {# refusals}} for confirmed bots within 24 hours.",
       "bot_errors": "{count, plural, one {# error} other {# errors}} for confirmed bots on known pages within 24 hours: a page that is gone, a failure or a refusal.",
-      "no_bot_visits": "Logs arrive, but without visits of confirmed bots."
+      "no_bot_visits": "Logs arrive, but without visits of confirmed bots.",
+      "presence_down": "{figure}: {hits, number} of {of, number}, and {thenHits, number} of {thenOf, number} at point zero.",
+      "wrong_fact": "{platform}: “{value}”. The facts of the website say: {known}.",
+      "wrong_fact_unknown": "{platform}: “{value}”. The facts of the website do not hold this."
     },
     "reason": "Reason: {reason}.",
     "code": "Status code: {status}.",
@@ -4433,7 +4467,9 @@
       "out_of_index": "See the pages in the index",
       "bots_refused": "See the visits of bots",
       "bot_errors": "See the visits of bots",
-      "no_bot_visits": "See the visits of bots"
+      "no_bot_visits": "See the visits of bots",
+      "presence_down": "See the answers",
+      "wrong_fact": "See the answer"
     },
     "ended": {
       "title": "Outages that have ended",
@@ -4488,7 +4524,8 @@
       "failed": "{count, plural, one {# measurement} other {# measurements}} did not succeed",
       "measurement": "{count, plural, one {# finished measurement} other {# finished measurements}}",
       "change": "{count, plural, one {# change} other {# changes}} on the website"
-    }
+    },
+    "alertsAbove": "Alerts to look at: {count, number}"
   },
   "report": {
     "title": "Audit zero",
@@ -4718,6 +4755,19 @@
     "bing": {
       "untold": "The Bing API gives no title, and nobody has confirmed in its panel that Bing shows today’s title of every offer and pricing page.",
       "later": "Bing was connected after this measurement. It is a new source for the next one, so a difference at stage 1 may come from it."
+    },
+    "cycle": {
+      "title": "Report of a measurement",
+      "date": "Measurement",
+      "lifts": "It belongs to stage {stage}, “{name}”, which had {points} of 3 points in this measurement.",
+      "readLater": "They were read on {when}, after the measurement, and compared with the website of that day.",
+      "asOf": "Measurement, {when}",
+      "then": "Point zero",
+      "now": "This measurement",
+      "change": "Against point zero",
+      "sources": "Sources of the answers",
+      "mentions": "Mentions outside the website",
+      "gate": "Google and Bing in this measurement"
     }
   },
   "google": {
@@ -5782,6 +5832,195 @@
     "list": {
       "site": "For this website",
       "instance": "For the whole app"
+    }
+  },
+  "rounds": {
+    "title": "Round {number, number}",
+    "progress": "Round {number, number}, tasks closed: {done, number} of {of, number}",
+    "step": "Round {number, number}, task {task, number} of {of, number}: {title}",
+    "fixed": "These tasks stay the same until the round ends. New matters wait in the queue.",
+    "list": "This round",
+    "open": "See the round",
+    "empty": "There is no round yet",
+    "emptyHelp": "The first one starts by itself once audit zero has a score and tasks.",
+    "closed": {
+      "done": "Done",
+      "dismissed": "Dismissed",
+      "gone": "No longer seen"
+    },
+    "road": {
+      "title": "Where the round is",
+      "zero": "Audit zero",
+      "tasks": "Tasks",
+      "wait": "Waiting",
+      "result": "Result",
+      "count": "{count, plural, one {# task} other {# tasks}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "noDate": "no date"
+    },
+    "wait": {
+      "title": "Nothing to do until {date}",
+      "why": "Assistants have to read the website again. We judge the result 14 days after the last change. Before that the numbers would be chance.",
+      "again": "It is still too early for a result: we have not seen anybody read the changed pages. We check once more 28 days after the last change.",
+      "see": "See what we check",
+      "seeResult": "See the result of the round",
+      "off": "The result needs a new measurement",
+      "offHelp": "Repeating the measurement is off, so this round has no date for its result. An admin switches it on.",
+      "offLink": "Go to “Cost and rhythm”",
+      "paused": "Paid readings of this website are switched off, so the measurement for this round does not start.",
+      "running": "The measurement that will show the result of this round is under way.",
+      "limit": "Reading the answers stopped at the cost limit. The result comes once an admin raises it."
+    },
+    "watch": {
+      "title": "What we check in the meantime",
+      "kept": "Whether the changes are still on the website",
+      "google": "Whether Google has read the changed pages",
+      "bing": "Whether Bing has the new version of these pages",
+      "bots": "Whether bots of assistants came back to these pages",
+      "cited": "Whether assistants cite these pages",
+      "of": "{seen, number} of {of, number}",
+      "at": "as of {when}",
+      "notYet": "not seen yet",
+      "unknown": "not known",
+      "connectGoogle": "Connect Search Console to know",
+      "connectBing": "Connect Bing to know",
+      "connectLogs": "Connect the server logs to know",
+      "noPages": "These tasks are not about particular pages, so we do not wait for anybody to read them."
+    },
+    "result": {
+      "title": "Result of round {number, number}",
+      "helped": "{count, plural, one {# change helped} other {# changes helped}}",
+      "no_change": "{count, plural, one {# change has shown nothing yet} other {# changes have shown nothing yet}}",
+      "worse": "it is worse after {count, plural, one {# change} other {# changes}}",
+      "too_early": "it is too early to judge {count, plural, one {# change} other {# changes}}",
+      "unknown": "{count, plural, one {# change} other {# changes}} cannot be judged",
+      "nothing": "All tasks were dismissed, so there is nothing to judge.",
+      "tasks": "What was changed and what came of it",
+      "task": "Task",
+      "fromTo": "Before and after",
+      "verdict": "Verdict",
+      "measured": "Measured {when}.",
+      "beforeZero": "“Before” is point zero of {when}.",
+      "beforeCycle": "“Before” is the measurement of {when}.",
+      "moved": "What moved in the answers",
+      "pairs": {
+        "zero": "Against point zero: {shared, number} of {of, number} pairs of a question and a platform.",
+        "previous": "Against the previous measurement: {shared, number} of {of, number} pairs of a question and a platform."
+      },
+      "notPrevious": "Not compared with the previous measurement. {why}",
+      "next": "Tasks of the next round",
+      "start": "Start round {number, number}",
+      "starting": "Starting…",
+      "started": "Round {number, number} has started",
+      "optional": "You can stop here. Measuring goes on as before.",
+      "noNext": "Nothing waits in the queue, so there is nothing to start. The next measurement may bring new tasks.",
+      "earlier": "Other rounds"
+    },
+    "verdict": {
+      "helped": "Helped",
+      "no_change": "No change",
+      "worse": "Worse",
+      "too_early": "Too early",
+      "unknown": "Cannot be judged",
+      "none": "Not judged"
+    },
+    "why": {
+      "dismissed": "The task was dismissed, so nothing was changed.",
+      "left": "The task left the queue before anybody did it.",
+      "still_there": "The measurement still sees the same problem, so the task is back in the queue.",
+      "no_sign": "For 28 days we did not see anybody read the changed page.",
+      "reading_differs": "The two measurements were read by another model or with other instructions, so we do not compare them.",
+      "unread": "The answers of one of the measurements are not read yet.",
+      "nothing_shared": "The two measurements do not share a single question on the same platform.",
+      "no_noise": "We do not know how much answers differ between repetitions, so we cannot tell whether this is a change.",
+      "no_data": "There is no data to count this figure before or after the change.",
+      "not_cited": "The figure got better, but no answer that changed cites the corrected page.",
+      "other_changes": "The figure got better, but something else changed in the same time: the website, another task or the model that answers.",
+      "off_site": "The figure got better, but the change was made outside the website, and whether it helped cannot be checked."
+    },
+    "moves": {
+      "label": "What should get better",
+      "today": "{figure}: {hits, number} of {of, number} today.",
+      "noData": "{figure}: no data today.",
+      "question": "Only answers to the question: <q>{question}</q>",
+      "on": "We check on {date}.",
+      "after": "We check 14 days after the last change of the round.",
+      "off": "The next measurement checks it, but repeating is off."
+    },
+    "chart": {
+      "title": "From point zero to today: {figure}",
+      "point": "{share} ({hits, number} of {of, number} answers)",
+      "part": "{share} ({hits, number} of {of, number} answers); compared over {shared, number} of {all, number} pairs, where point zero had {thenHits, number} of {thenOf, number}",
+      "gapPart": "not on the line, because only {shared, number} of {all, number} pairs can be compared: in them {thenHits, number} of {thenOf, number} at point zero, {hits, number} of {of, number} now",
+      "gap": "cannot be compared with point zero",
+      "zero": "point zero: {hits, number} of {of, number}",
+      "noise": "the usual spread of answers",
+      "round": "round {number, number} starts",
+      "change": "changes on the website: {count, number}",
+      "model": "another model answers: {platforms}",
+      "empty": "There is nothing to show yet."
+    }
+  },
+  "compared": {
+    "better": "Better",
+    "worse": "Worse",
+    "same": "No change",
+    "within": "No change, within the noise",
+    "fromTo": "{thenHits, number} of {thenOf, number} → {hits, number} of {of, number}",
+    "said": "{word}: it was {thenHits, number} of {thenOf, number}, now {hits, number} of {of, number}",
+    "points": "{then, number} → {now, number}",
+    "pointsSaid": "{word}: it was {then, number}, now {now, number}",
+    "pointsNot": {
+      "questions": "Not compared with point zero: other questions were asked.",
+      "reading": "Not compared with point zero: another model or other instructions read the answers.",
+      "other": "Not compared with point zero: it was counted by other rules or from other sources."
+    },
+    "zero": "against point zero",
+    "previous": "against the previous measurement",
+    "before": "The previous measurement: {hits, number} of {of, number}.",
+    "pairs": "We compare only what both measurements have: {shared, number} of {of, number} pairs of a question and a platform.",
+    "noise": "“No change” means that the difference is within the usual spread of answers. At point zero it was {points} pp.",
+    "noNoise": "We do not know the usual spread of answers, so we give the numbers without a verdict.",
+    "reasonUnknown": "We do not know the reason.",
+    "reasonModel": "A likely reason: another model answers ({platforms}).",
+    "reasonChange": "A likely reason: changes on the website in that time ({count, number}).",
+    "reasonMissing": "A likely reason: {list}.",
+    "toTask": "See the task",
+    "not": {
+      "reading_differs": "Not compared with point zero: another model or other instructions read the answers. The comparison comes back once point zero is read again.",
+      "unread": "Not compared with point zero: the answers are not read yet.",
+      "nothing_shared": "Not compared with point zero: the measurements share no question on the same platform."
+    },
+    "level": {
+      "found": "The website is a source",
+      "mentioned": "The firm is mentioned",
+      "recommended": "The firm is recommended",
+      "first": "The firm comes first"
+    }
+  },
+  "levels": {
+    "title": "Levels and milestones",
+    "won": "Won",
+    "open": "To win it: {list}",
+    "openUnknown": "Not won",
+    "unread": "Not known",
+    "lost": "Lost on {when}: {list}",
+    "lostUnknown": "Lost on {when}. We do not know the reason.",
+    "best": "Best score: {score, number} of 100, {when}",
+    "milestones": "Milestones",
+    "none": "The first milestone appears here with its date and proof.",
+    "fromStart": "so from the start",
+    "proof": "See the proof",
+    "milestone": {
+      "named": "First answer to a buying question that names the firm",
+      "cited": "First citation of your website",
+      "first_place": "First recommendation in first place",
+      "facts_correct": "All checked facts about the firm correct",
+      "phrase_top3": "First phrase in the first three of Google",
+      "maps_top3": "First phrase in the first three of Maps",
+      "ai_enquiry": "First enquiry from a person sent by an AI assistant",
+      "level": "First level won",
+      "all_levels": "All five levels won"
     }
   }
 }

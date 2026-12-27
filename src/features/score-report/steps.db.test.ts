@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { bingPage, finding, page, run, runScore, site, task, taskDecision } from "@/platform/db/schema";
+import { bingPage, bingSource, bingTitle, finding, page, run, runScore, site, siteProbe, task, taskDecision } from "@/platform/db/schema";
 import { markCorrected } from "@/platform/db/corrected";
-import { newSite } from "@/test/sites";
+import { newMember, newSite } from "@/test/sites";
+import { decide } from "./decide";
 import { freshen, rescore, scoreStep } from "./steps";
 
 const deps = { registerOf: async () => ({ isBuilt: false, findings: [] }) };
@@ -59,28 +60,82 @@ describe("[F1.G] the score of a run and its tasks", () => {
     expect(await db.select({ since: site.correctedAt }).from(site)).toEqual([{ since: null }]);
   });
 
-  it.each(["trial", "point_zero", "cycle"] as const)("[E.3] is the last step of a %s, and only point zero makes tasks", async (kind) => {
+  it.each(["trial", "point_zero", "cycle"] as const)("[E.3] is the last step of a %s, and point zero and a cycle make tasks", async (kind) => {
     const { siteId, runId } = await measured(kind);
     const step = scoreStep([], deps);
     const store = await step.run("score", { siteId, runId, runStepId: runId, parameters: {}, signal: new AbortController().signal });
     await db.transaction(async (tx) => void (await store!(tx)));
     expect(await scores(runId)).toHaveLength(1);
-    expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
+    expect(await tasks(siteId)).toHaveLength(kind === "trial" ? 0 : 1);
     await rescore(siteId, deps);
-    expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
+    expect(await tasks(siteId)).toHaveLength(kind === "trial" ? 0 : 1);
   });
 
-  it("after a cycle a correction counts both results again, and the tasks still follow point zero", async () => {
+  /** A flaw that a run found a moment after it began. */
+  const flaw = (siteId: string, runId: string, code: string, at = new Date()) => db.insert(finding).values({ siteId, runId, stage: 3, strength: "strong", receiver: "task", code, evidence: "confirmed", tool: "read_website", measuredAt: at, parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
+  const later = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+  const repeated = async (siteId: string, minutes: number, status: "done" | "running" | "failed" = "done") => (await db.insert(run).values({ siteId, kind: "cycle", status, createdAt: later(minutes) }).returning())[0].id;
+
+  it("[D.5] a cycle brings the queue up to date with all reasons: a new matter comes, one seen again takes its new reasons, and what nobody looked at stays", async () => {
     const { siteId, runId } = await measured();
+    await flaw(siteId, runId, "sitemap_missing");
     await rescore(siteId, deps);
-    const [cycle] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: new Date(Date.now() + 60_000) }).returning();
-    await db.delete(finding);
+    const cycle = await repeated(siteId, 1);
+    await flaw(siteId, cycle, "noindex", later(2));
+    await flaw(siteId, cycle, "canonical_differs", later(2));
     await rescore(siteId, deps);
-    expect([(await scores(runId)).length, (await scores(cycle.id)).length]).toEqual([1, 1]);
+    expect([(await scores(runId)).length, (await scores(cycle)).length]).toEqual([1, 1]);
+    const [canonical, index, sitemap] = (await tasks(siteId)).sort((a, b) => a.matter.localeCompare(b.matter));
+    expect(canonical).toMatchObject({ lastRunId: cycle, state: "open", reasons: [{ code: "canonical_differs" }] });
+    expect(index).toMatchObject({ matter: "noindex", lastRunId: cycle, goneAt: null });
+    expect(new Date(index.reasons[0].measuredAt).getTime()).toBeGreaterThan(later(1).getTime());
+    expect(sitemap).toMatchObject({ lastRunId: runId, state: "open", goneAt: null });
+  });
+
+  it("[R.8] a matter that was done and is still seen by a cycle comes back, a dismissed one does not, and who decided what and when stays", async () => {
+    const { siteId, runId } = await measured();
+    await flaw(siteId, runId, "sitemap_missing");
+    await rescore(siteId, deps);
+    const by = await newMember();
+    const [index, sitemap] = (await tasks(siteId)).sort((a, b) => a.matter.localeCompare(b.matter));
+    await db.update(task).set({ state: "done", doneHow: "person", doneAt: new Date() }).where(eq(task.id, index.id));
+    await db.insert(taskDecision).values({ taskId: index.id, kind: "done", by });
+    expect(await decide(siteId, by, { what: "dismissed", reason: "an archive", taskId: sitemap.id, seen: null })).toEqual({ ok: true });
+    const kept = await db.select().from(taskDecision).orderBy(taskDecision.at);
+    const cycle = await repeated(siteId, 1);
+    for (const code of ["noindex", "sitemap_missing"]) await flaw(siteId, cycle, code, later(2));
+    await rescore(siteId, deps);
+    expect((await tasks(siteId)).sort((a, b) => a.matter.localeCompare(b.matter)).map(({ state, doneAt }) => [state, doneAt])).toEqual([["open", null], ["dismissed", null]]);
+    const all = await db.select().from(taskDecision).orderBy(taskDecision.at);
+    expect(all).toEqual([...kept, expect.objectContaining({ taskId: index.id, kind: "reopened", by: null })]);
+    expect(kept).toMatchObject([{ kind: "done", by, at: expect.any(Date) }, { kind: "dismissed", by, reason: "an archive", at: expect.any(Date) }]);
+  });
+
+  it("a cycle that still runs or failed takes the tasks from no measurement before it", async () => {
+    const { siteId, runId } = await measured();
+    await repeated(siteId, 1, "failed");
+    await repeated(siteId, 2, "running");
+    await rescore(siteId, deps);
     expect(await tasks(siteId)).toMatchObject([{ matter: "noindex", lastRunId: runId }]);
-    await db.insert(finding).values({ siteId, runId: cycle.id, stage: 3, strength: "strong", receiver: "task", code: "sitemap_missing", evidence: "confirmed", tool: "read_website", measuredAt: new Date(), parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
+  });
+
+  it("[F8.G] the gate on Bing is judged for a cycle as it found it, and point zero keeps its own", async () => {
+    const { siteId, runId } = await measured();
+    const by = await newMember();
+    await db.update(site).set({ confirmedAt: new Date(), confirmedBy: by }).where(eq(site.id, siteId));
+    const [{ id: pageId }] = await db.insert(page).values({ siteId, address: "/oferta", kind: "offer", studied: true }).returning();
+    await db.insert(bingSource).values({ siteId, siteUrl: "https://example.com/", sealedKey: "sealed", confirmedAt: later(-60) });
+    await db.update(run).set({ createdAt: later(-40), finishedAt: later(-30) }).where(eq(run.id, runId));
+    // Between the two a person copied from Bing the title that the page has today.
+    await db.insert(bingTitle).values({ siteId, pageId, by, said: "Cennik 2026", today: "Cennik 2026", at: later(-20) });
+    const cycle = await repeated(siteId, -10);
+    await db.update(run).set({ finishedAt: later(-5) }).where(eq(run.id, cycle));
+    for (const id of [runId, cycle]) await db.insert(siteProbe).values({ siteId, runId: id, kind: "google", address: "brand", facts: { organic: [] }, at: later(-35) });
     await rescore(siteId, deps);
-    expect((await tasks(siteId)).map(({ matter }) => matter)).toEqual(["noindex"]);
+    const unread = async (id: string) => (await scores(id))[0].inputs.notChecked as string[];
+    expect(await unread(runId)).toContain("bing_current");
+    expect(await unread(cycle)).not.toContain("bing_current");
+    expect((await scores(cycle))[0].gate).toEqual(expect.arrayContaining(["facts"]));
   });
 
   it("[F9.5] a page Bing does not know or could not open is one task, which leaves once Bing has it, and never moves the score", async () => {
