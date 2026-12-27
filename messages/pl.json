@@ -231,7 +231,9 @@
       "model_not_checked": "najpierw sprawdź ten model",
       "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
-      "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem"
+      "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem",
+      "logs_silent": "serwer albo aplikacja przestała wysyłać",
+      "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -380,6 +382,7 @@
     "missed": "{what}. Nie udało się: {reason}",
     "seeSource": "Zobacz połączenie",
     "readAt": "{what}, ostatni odczyt: {when}",
+    "lastSignal": "ostatni sygnał: {when}",
     "seeCost": "Zobacz koszt i limit"
   },
   "site": {
@@ -2574,7 +2577,9 @@
       "bank": "Pytania w banku",
       "times": "Pomiary każdej podstrony",
       "ahead": "Co ma tylko ta strona",
-      "answered": "Kod odpowiedzi"
+      "answered": "Kod odpowiedzi",
+      "refused": "Odrzucone zapytania o podstrony",
+      "requests": "Zapytania o podstrony ze znaną odpowiedzią"
     },
     "yes": "jest",
     "no": "nie ma",
@@ -2595,7 +2600,8 @@
       "brand_mentions": "Baza tekstów DataForSEO",
       "lighthouse": "Lighthouse przez DataForSEO",
       "site_crawl": "Czytnik całej witryny DataForSEO",
-      "page_picture": "Zrzut ekranu DataForSEO"
+      "page_picture": "Zrzut ekranu DataForSEO",
+      "server_logs": "Logi serwera strony"
     },
     "evidenceTool": "Skąd",
     "evidenceAt": "Kiedy",
@@ -2637,7 +2643,7 @@
       },
       "real_bot_access": {
         "name": "Wejścia prawdziwych botów",
-        "what": "Odpowiedź pod pożyczoną nazwą bota mówi tylko, że nie widać blokady. Zapora rozpoznaje boty po adresie, więc pewność dają dopiero logi serwera."
+        "what": "Tylko logi serwera pokazują, co dostają prawdziwe boty, bo zapora rozpoznaje je po adresie. Jeśli dostają odmowę, dopuść boty asystentów i wyszukiwarek w zaporze, w CDN albo na hostingu."
       },
       "cloudflare_training": {
         "name": "Blokada botów w Cloudflare",
@@ -3564,6 +3570,7 @@
       "card_low": "Treść podstrony: {hits, number} z {of, number} punktów",
       "robots_blocks_bot": "{count, plural, one {# bot zablokowany} few {# boty zablokowane} many {# botów zablokowanych} other {# bota zablokowanego}} w robots.txt",
       "bot_refused": "{count, plural, one {# bot} few {# boty} many {# botów} other {# boty}} bez dostępu do strony",
+      "real_bot_access": "{count, plural, one {# prawdziwy bot} few {# prawdziwe boty} many {# prawdziwych botów} other {# prawdziwego bota}} z odmową",
       "sitemap_route_missing": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}} poza mapą witryny",
       "listing_twice": "{count, plural, one {# wizytówka} few {# wizytówki} many {# wizytówek} other {# wizytówki}} tej firmy",
       "listing_fields": "{count, plural, one {# puste pole} few {# puste pola} many {# pustych pól} other {# puste pola}} w wizytówce",
@@ -5042,6 +5049,15 @@
     "unknown": "Nie ma jeszcze żadnych logów, więc nie wiadomo, które boty pobierają stronę.",
     "toConnect": "Dodaj logi",
     "addMore": "Dodaj nowsze logi",
+    "toCard": "Zobacz połączenie",
+    "silent": "Brak danych z serwera albo aplikacji od {when}.",
+    "stale": "Skrypt się zgłasza, ale ostatni zapis w logu, który czyta, to {when}. Sprawdź, czy to ten log, do którego serwer teraz pisze.",
+    "noLog": "Skrypt się zgłasza, ale nie znajduje logu, który ma czytać. Uruchom go na serwerze jeszcze raz i wybierz log.",
+    "check": {
+      "server": "Sprawdź na serwerze, czy skrypt nadal działa (journalctl), łączy się z Echolotem i ma obecny token.",
+      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token."
+    },
+    "connectedNoDay": "Połączone. Nie ma jeszcze dnia z danymi.",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
     "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej CDN (na przykład Cloudflare) nie widać w logach serwera.",
     "doubtful": "Żadnej wizyty z tych dni nie udało się potwierdzić.",
@@ -5110,6 +5126,21 @@
       "about": "Opcjonalnie. Tylko one pokazują, które boty naprawdę pobierają stronę.",
       "given": "Logi dodane",
       "notGiven": "Bez logów",
+      "states": {
+        "waiting": "Czeka na pierwszy sygnał",
+        "working": "Działa",
+        "silent": "Nie wysyła",
+        "stale": "Log bez zapisów"
+      },
+      "proposed": {
+        "server": "Niech serwer sam wysyła logi",
+        "app": "Niech aplikacja zgłasza boty",
+        "upload": "Dodaj pliki logów"
+      },
+      "other": "Inny sposób",
+      "lastSeen": "Ostatni {bot}: {when}.",
+      "clockAhead": "Zegar serwera spieszy się o ponad 5 minut (zauważono {when}). Ustaw go, bo wizyty dostają zły czas.",
+      "limited": "Część wizyt przysłanych {day} pominęliśmy: dzień osiągnął swój limit.",
       "days": "Logi z okresu {from} – {to}, dni z danymi: {count, number}. Ostatnio dodano {when}.",
       "byFile": "Nowe dni pojawią się dopiero, gdy dodasz kolejny plik.",
       "last": "Ostatnia potwierdzona wizyta: {bot}, {when}.",
@@ -5189,8 +5220,7 @@
       "unanswered": "odpowiedź nieznana: {count, number}"
     },
     "live": {
-      "title": "Bez plików: serwer albo aplikacja zgłasza boty sama",
-      "about": "Wysyłane są tylko wizyty botów, wizyty ludzi nigdy. Liczby to „co najmniej”: podstrony podanej z pamięci podręcznej CDN nie widzi ani serwer, ani aplikacja.",
+      "about": "Wysyłane są tylko wizyty botów, wizyty ludzi nigdy.",
       "heartbeat": "Ostatni sygnał",
       "line": "Ostatnia linia bota",
       "forAdmin": "Token do tego tworzy administrator.",
@@ -5223,6 +5253,27 @@
       "serverHelp": "Drugie pokazuje skrypt, żeby można go było najpierw przeczytać. Trzecie zapyta o token: nigdy nie wpisuj go w poleceniu.",
       "onceServer": "Skopiuj go teraz: pokazujemy go tylko raz. Skrypt o niego zapyta. Nie wpisuj go w poleceniu.",
       "copyCommands": "Kopiuj polecenia"
+    },
+    "test": {
+      "title": "Sprawdź połączenie",
+      "ask": "Naciśnij przycisk, a potem zapytaj ChatGPT:",
+      "askNow": "Teraz zapytaj ChatGPT:",
+      "question": "Pytanie do ChatGPT",
+      "prompt": "Otwórz {address} i powiedz mi w jednym zdaniu, o czym jest ta strona.",
+      "start": "Czekaj na wizytę",
+      "waiting": "Czekamy od {when}, przez 15 minut. Możesz opuścić tę stronę.",
+      "arrived": {
+        "opened": "Test zaliczony: ChatGPT otworzył {path}, {when}. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta.",
+        "answered": "Wizyta dotarła, więc logi przychodzą. Ale na {path} ChatGPT dostał odpowiedź {status} ({when}), a nie stronę. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta.",
+        "unknown": "Wizyta dotarła: ChatGPT poprosił o {path}, {when}. Nie wiadomo, co odpowiedziała strona. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta."
+      },
+      "missing": {
+        "silent": "Wizyta nie dotarła: serwer albo aplikacja nic nie wysłała. Sprawdź, czy nadal działa.",
+        "quiet": "Z aplikacji nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo aplikacja przestała wysyłać. Zapytaj go jeszcze raz.",
+        "stale": "Wizyta nie dotarła: od początku testu nic nie zapisano w logu na serwerze. Sprawdź, czy skrypt czyta log, do którego serwer teraz pisze.",
+        "unverified": "Wizyta dotarła, ale nie udało się potwierdzić jej adresu. Serwer może zapisywać adres serwera pośredniczącego zamiast adresu odwiedzającego.",
+        "nothing": "Serwer albo aplikacja działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
+      }
     }
   },
   "ownerLink": {

@@ -1,13 +1,15 @@
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { and, asc, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { finding, page, pageReading, type ProbeKind, site, siteProbe } from "@/platform/db/schema";
+import { botHit, finding, page, pageReading, type ProbeKind, rawResponse, site, siteProbe } from "@/platform/db/schema";
 import { type OwnReading, packedAnswer, readSitemap, visit } from "@/platform/net/visit-website";
 import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, readSerp, readVisit, storedAnswer } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { ABOUT, CONTACT } from "./content/site-checks";
 import { AGENTS } from "./agents";
-import { BOTS, type Check, checksOf, isInner, isNoise, listedIn } from "./checks";
+import { BOTS, type Check, checksOf, type Visits, isInner, isNoise, listedIn } from "./checks";
 import { AUDIT_CODES, type AuditCode, SETTLED_BY } from "./codes";
 import { materialOf, type Proof } from "./material";
 import { amountsIn } from "./page-facts";
@@ -189,14 +191,32 @@ export function findingsOf({ siteId, runId }: Pick<StepContext, "siteId" | "runI
   });
 }
 
+// shortcut: the newest 10 000 requests of the refused bots, beside the counts of all; more when somebody has to count them again from this copy.
+const REQUESTS_KEPT = 10_000;
+/** The requests on which "real bots are refused" stands, as a stored answer of its own: the logs go on and are deleted one day. */
+async function logReading(siteId: string, answered: SQL, visits: Visits[]) {
+  const rows = await db.select({ at: botHit.at, bot: botHit.bot, host: botHit.host, method: botHit.method, path: botHit.path, status: botHit.status, source: botHit.source }).from(botHit).where(and(answered, inArray(botHit.bot, visits.map(({ bot }) => bot)))).orderBy(desc(botHit.at), botHit.hash).limit(REQUESTS_KEPT);
+  const body = Buffer.from(JSON.stringify({ visits, rows }));
+  return { id: randomUUID(), siteId, body: gzipSync(body), bytes: body.length };
+}
+
 /** The findings of stage 3 from what the run stored, in place of those it had. */
 export async function judgedAccess(siteId: string, runId: string) {
   const found = await materialOf(siteId, runId);
   if (!found) throw new StepError("final", "site_not_read");
-  const { material, proofs, pageIds } = found;
-  const rows = findingsOf({ siteId, runId }, { stage: FETCH, checks: checksOf(material), proofs, pageIdOf: (address) => pageIds.get(address), openedBy: (code) => (code === "cloudflare_training" ? "cloudflare" : "logs"), settledBy: (code) => SETTLED_BY[code as AuditCode] });
+  const { material, proofs, answered, pageIds } = found;
+  const checks = checksOf(material);
+  const shut = checks.find(({ code, state }) => code === "real_bot_access" && state === "wrong");
+  const visits = shut ? material.visits!.filter(({ bot }) => (shut.details.bots as string[]).includes(bot)) : [];
+  const reading = shut && (await logReading(siteId, answered!, visits));
+  if (shut && reading) {
+    shut.rawId = reading.id;
+    proofs.set(reading.id, { tool: "server_logs", measuredAt: new Date(Math.max(...visits.map(({ last }) => last.getTime()))), parameters: {} });
+  }
+  const rows = findingsOf({ siteId, runId }, { stage: FETCH, checks, proofs, pageIdOf: (address) => pageIds.get(address), openedBy: (code) => (code === "cloudflare_training" ? "cloudflare" : "logs"), settledBy: (code) => SETTLED_BY[code as AuditCode] });
   return async (tx: Pick<typeof db, "delete" | "insert">) => {
     await tx.delete(finding).where(and(eq(finding.runId, runId), inArray(finding.code, [...AUDIT_CODES])));
+    if (reading) await tx.insert(rawResponse).values(reading);
     if (rows.length) await tx.insert(finding).values(rows);
   };
 }

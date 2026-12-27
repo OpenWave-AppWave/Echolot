@@ -231,7 +231,9 @@
       "model_not_checked": "check this model first",
       "model_below_threshold": "it agreed on less than 90% in the check",
       "zero_as_it_was": "point zero is read with the data of that day",
-      "zero_reading_due": "read point zero with the current model first"
+      "zero_reading_due": "read point zero with the current model first",
+      "logs_silent": "the server or the app has stopped sending",
+      "logs_stale": "the script calls, but its log is not written"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -380,6 +382,7 @@
     "missed": "{what}. Did not succeed: {reason}",
     "seeSource": "See the connection",
     "readAt": "{what}, last read: {when}",
+    "lastSignal": "last signal: {when}",
     "seeCost": "See the cost and the limit"
   },
   "site": {
@@ -2574,7 +2577,9 @@
       "bank": "Questions in the bank",
       "times": "Measurements of each page",
       "ahead": "What only this website has",
-      "answered": "Response code"
+      "answered": "Response code",
+      "refused": "Refused requests for pages",
+      "requests": "Requests for pages with a known answer"
     },
     "yes": "yes",
     "no": "no",
@@ -2595,7 +2600,8 @@
       "brand_mentions": "DataForSEO database of texts",
       "lighthouse": "Lighthouse, through DataForSEO",
       "site_crawl": "The DataForSEO walk through the website",
-      "page_picture": "The DataForSEO picture"
+      "page_picture": "The DataForSEO picture",
+      "server_logs": "Logs of the website’s server"
     },
     "evidenceTool": "Source",
     "evidenceAt": "When",
@@ -2637,7 +2643,7 @@
       },
       "real_bot_access": {
         "name": "Visits by real bots",
-        "what": "An answer under a borrowed name of a bot only says that no block was seen. A firewall knows bots by their address, so only the logs of the server prove access."
+        "what": "Only the logs of the server show what real bots get, because a firewall knows bots by their address. If they are refused, let the bots of the assistants and search engines in at the firewall, the CDN or the hosting."
       },
       "cloudflare_training": {
         "name": "Bot blocking in Cloudflare",
@@ -3564,6 +3570,7 @@
       "card_low": "Content of the page: {hits, number} of {of, number} points",
       "robots_blocks_bot": "{count, plural, one {# bot} other {# bots}} blocked in robots.txt",
       "bot_refused": "{count, plural, one {# bot} other {# bots}} kept out",
+      "real_bot_access": "{count, plural, one {# real bot} other {# real bots}} refused",
       "sitemap_route_missing": "{count, plural, one {# page} other {# pages}} missing from the sitemap",
       "listing_twice": "{count, plural, one {# listing} other {# listings}} of this firm",
       "listing_fields": "{count, plural, one {# empty field} other {# empty fields}} in the listing",
@@ -5042,6 +5049,15 @@
     "unknown": "There are no logs yet, so nobody knows which bots fetch the website.",
     "toConnect": "Add logs",
     "addMore": "Add newer logs",
+    "toCard": "See the connection",
+    "silent": "No data from the server or the app since {when}.",
+    "stale": "The script calls, but the log it reads was last written {when}. Check that it is the log the web server writes now.",
+    "noLog": "The script calls, but it does not find the log it reads. Run it again on the server and choose the log.",
+    "check": {
+      "server": "Check on the server that the script still runs (journalctl), reaches Echolot and has the present token.",
+      "app": "Check that the app still runs, reaches Echolot and has the present token."
+    },
+    "connectedNoDay": "Connected. There is no day with data yet.",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
     "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
     "doubtful": "No visit of these days could be confirmed.",
@@ -5110,6 +5126,21 @@
       "about": "Optional. Only they show which bots really fetch the website.",
       "given": "Logs added",
       "notGiven": "No logs",
+      "states": {
+        "waiting": "Waiting for the first signal",
+        "working": "Works",
+        "silent": "Not sending",
+        "stale": "Log not written"
+      },
+      "proposed": {
+        "server": "Let the server send the logs",
+        "app": "Let the app report bots",
+        "upload": "Add log files"
+      },
+      "other": "Another way",
+      "lastSeen": "Last {bot}: {when}.",
+      "clockAhead": "The clock of the server runs more than 5 minutes ahead (seen {when}). Set it right, or visits get a wrong time.",
+      "limited": "Some of the visits that came on {day} were left out: a day had reached its limit.",
       "days": "Logs from {from} to {to}, days with data: {count, number}. Added last on {when}.",
       "byFile": "New days appear only when you add another file.",
       "last": "The last confirmed visit: {bot}, {when}.",
@@ -5189,8 +5220,7 @@
       "unanswered": "answer not known: {count, number}"
     },
     "live": {
-      "title": "Without files: the server or the app reports bots by itself",
-      "about": "Only visits of bots are sent; visits of people never are. The numbers are “at least”: neither the server nor the app sees a page served from the cache of a CDN.",
+      "about": "Only visits of bots are sent, never those of people.",
       "heartbeat": "Last signal",
       "line": "Last line of a bot",
       "forAdmin": "An admin makes the token for this.",
@@ -5223,6 +5253,27 @@
       "serverHelp": "The second one shows the script, so that you can read it first. The third one asks for the token: never put it in a command.",
       "onceServer": "Copy it now: it is shown only once. The script asks for it. Do not type it into a command.",
       "copyCommands": "Copy the commands"
+    },
+    "test": {
+      "title": "Test the connection",
+      "ask": "Press the button, then ask ChatGPT this:",
+      "askNow": "Now ask ChatGPT this:",
+      "question": "Question for ChatGPT",
+      "prompt": "Open {address} and tell me in one sentence what this website is about.",
+      "start": "Watch for the visit",
+      "waiting": "Watching since {when}, for 15 minutes. You may leave this page.",
+      "arrived": {
+        "opened": "The test passed: ChatGPT opened {path} on {when}. This visit is not counted among the pages opened on a question.",
+        "answered": "The visit arrived, so the logs come. But ChatGPT was answered {status} for {path} on {when}: it did not get the page. This visit is not counted among the pages opened on a question.",
+        "unknown": "The visit arrived: ChatGPT asked for {path} on {when}. The answer of the website is not known. This visit is not counted among the pages opened on a question."
+      },
+      "missing": {
+        "silent": "The visit did not arrive: the server or the app sent nothing. Check that it still runs.",
+        "quiet": "No visit of ChatGPT came from the app. ChatGPT may have answered without opening the website, or the app no longer sends. Ask it once more.",
+        "stale": "The visit did not arrive: the log on the server was not written since the test began. Check that the script reads the log the web server writes now.",
+        "unverified": "A visit came, but its address could not be confirmed. The server may write the address of a proxy instead of the visitor’s.",
+        "nothing": "The server or the app works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
+      }
     }
   },
   "ownerLink": {

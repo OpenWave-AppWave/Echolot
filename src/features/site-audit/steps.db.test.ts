@@ -1,7 +1,8 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
-import { finding, page, providerCall, providerError, rawResponse, run, runEvent, runResult, runStep, site, siteChange, siteProbe, websiteTurn } from "@/platform/db/schema";
+import { botHit, finding, logDay, page, providerCall, providerError, rawResponse, run, runEvent, runResult, runStep, site, siteChange, siteProbe, websiteTurn } from "@/platform/db/schema";
 import { pauseProvider } from "@/platform/providers/errors";
 import { lastLook } from "@/platform/runs/flow-data";
 import { executeRun } from "@/platform/runs/execute-run";
@@ -121,6 +122,53 @@ describe("[W2.1] [W2.3] [W2.7] the invented websites give what is known about th
     expect(await codes(runId)).toEqual([]);
     // It was asked once and not forty times.
     expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), eq(siteProbe.problem, "connection_refused")))).toBe(1);
+  });
+});
+
+describe("[W2.6] [F8.2] stage 3 reads what real bots got", () => {
+  const HOUR = 3_600_000;
+  const visit = (siteId: string, hash: string, hoursAgo: number, status: number | null, more: Partial<typeof botHit.$inferInsert> = {}): typeof botHit.$inferInsert => ({ siteId, hash, at: new Date(Date.now() - hoursAgo * HOUR), host: "wzor.example", bot: "OAI-SearchBot", kind: "page", method: "GET", path: "/", status, userAgent: "x", source: "upload", verdict: "verified", receivedAt: new Date(Date.now() - HOUR), ...more });
+  // Logs are received well before the run: its start is read to the millisecond.
+  const withLogs = async (rows: (siteId: string) => (typeof botHit.$inferInsert)[]) => {
+    const siteId = await known("wzor.example");
+    await db.insert(logDay).values({ siteId, day: new Date().toISOString().slice(0, 10), receivedAt: new Date() });
+    await db.insert(botHit).values(rows(siteId));
+    return { siteId, runId: await measured(siteId) };
+  };
+  it("two refusals in a row are a confirmed finding with the requests it stands on", async () => {
+    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 9, 200), visit(id, "b", 5, 403), visit(id, "c", 2, 429, { host: null }), visit(id, "d", 1, 499), visit(id, "e", 1, null), visit(id, "f", 1, 200, { verdict: "unverified" }), visit(id, "g", 1, 200, { host: "inna.example" }), visit(id, "h", 1, 200, { kind: "robots" }), visit(id, "i", 24 * 30, 403)]);
+    expect(await verdict(siteId, runId)).toEqual({ verdict: "partial", first: "real_bot_access" });
+    const [one, ...others] = await findingsOf(runId);
+    expect(others).toEqual([]);
+    expect(one).toMatchObject({ code: "real_bot_access", evidence: "confirmed", receiver: "task", tool: "server_logs", details: { bots: ["OAI-SearchBot"], refused: 2, requests: 3 } });
+    const [raw] = await db.select().from(rawResponse).where(eq(rawResponse.id, one.rawResponseId!));
+    const kept = JSON.parse(gunzipSync(raw.body).toString()) as { rows: { status: number; at: string }[] };
+    expect(kept.rows.map(({ status }) => status)).toEqual([429, 403, 200]);
+    expect(one.measuredAt!.toISOString()).toBe(kept.rows[0].at);
+    // The screen names the same stored answer.
+    const { material, proofs } = (await materialOf(siteId, runId))!;
+    expect(proofs.get(checksOf(material).find(({ code }) => code === "real_bot_access")!.rawId!)).toMatchObject({ tool: "server_logs" });
+  });
+  it("a page that a bot got since is no refusal, and one refusal alone is none", async () => {
+    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 5, 403), visit(id, "b", 2, 403), visit(id, "c", 1, 304), visit(id, "d", 1, 403, { bot: "bingbot" })]);
+    expect(await verdict(siteId, runId)).toEqual({ verdict: "works", first: null });
+    expect(await findingsOf(runId)).toEqual([]);
+    expect((await materialOf(siteId, runId))!.material.visits!.map(({ bot, requests, refused, opened, isKeptOut }) => [bot, requests, refused, opened, isKeptOut]).sort()).toEqual([["OAI-SearchBot", 3, 2, 1, false], ["bingbot", 1, 1, 0, false]]);
+  });
+  it("[W2.6] [F8.2] a page closed to everybody refuses no bot, and one that a bot got before does", async () => {
+    const closed = await withLogs((id) => [visit(id, "a", 9, 200), visit(id, "b", 8, 200), visit(id, "c", 2, 403, { path: "/wp-admin/" }), visit(id, "d", 1, 401, { path: "/konto" })]);
+    expect(await verdict(closed.siteId, closed.runId)).toEqual({ verdict: "works", first: null });
+    expect(await findingsOf(closed.runId)).toEqual([]);
+    // The run did not open this page: another bot getting it says that it is public.
+    await db.delete(site);
+    const shut = await withLogs((id) => [visit(id, "a", 9, 200, { bot: "Googlebot", path: "/blog/wpis" }), visit(id, "b", 2, 403, { path: "/blog/wpis/" }), visit(id, "c", 1, 403, { path: "/blog/wpis?utm_source=x" })]);
+    expect(await verdict(shut.siteId, shut.runId)).toEqual({ verdict: "partial", first: "real_bot_access" });
+  });
+  it("[W2.6] logs that come after a run do not change what it found", async () => {
+    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 9, 200)]);
+    await db.insert(botHit).values([visit(siteId, "b", 5, 403, { receivedAt: new Date(Date.now() + HOUR) }), visit(siteId, "c", 2, 403, { receivedAt: new Date(Date.now() + HOUR) })]);
+    expect(await verdict(siteId, runId)).toEqual({ verdict: "works", first: null });
+    expect((await materialOf(siteId, runId))!.material.visits!.map(({ requests, refused }) => [requests, refused])).toEqual([[1, 0]]);
   });
 });
 

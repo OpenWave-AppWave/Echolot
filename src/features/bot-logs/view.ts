@@ -7,6 +7,7 @@ import { LIST_NAMES } from "@/platform/providers/bot-addresses";
 import { BOTS, type BotClass, CLASSES, tokensOf } from "./bots";
 import { cleanPath } from "./clean";
 import { type BotFigure, WEEK_FIGURES } from "./metrics";
+import { silentSince } from "./silence";
 import { FRESH_LIST_MS } from "./verify";
 
 // What the screens say of the visits. The database counts them; no screen loads them all. Every figure is a lower bound: an
@@ -51,8 +52,14 @@ export async function logsOf(siteId: string) {
   return days.from && days.to ? { from: days.from, to: days.to, count: days.count, receivedAt: days.receivedAt!, last: last ?? null } : null;
 }
 
-/** What sends lines of this site by itself, without its token. Null: nothing may. */
-export const liveSource = async (siteId: string) => (await db.select({ kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt, writtenAt: logSource.writtenAt, backlogBytes: logSource.backlogBytes }).from(logSource).where(eq(logSource.siteId, siteId)))[0] ?? null;
+/** What sends lines of this site by itself, without its token. Null: nothing may. `silentSince`: its last call, once it is too long ago. */
+export async function liveSource(siteId: string, now = new Date()) {
+  const [found] = await db
+    .select({ kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, lineAt: logSource.lineAt, writtenAt: logSource.writtenAt, backlogBytes: logSource.backlogBytes, testStartedAt: logSource.testStartedAt, limitedAt: logSource.limitedAt, clockAheadAt: logSource.clockAheadAt })
+    .from(logSource)
+    .where(eq(logSource.siteId, siteId));
+  return found ? { ...found, silentSince: silentSince(found, now) } : null;
+}
 
 /** Lists that nobody could read for a week or ever: their bots cannot be confirmed now. */
 async function listsOf(now: Date) {
@@ -64,7 +71,7 @@ async function listsOf(now: Date) {
 }
 
 const FIGURE: Record<BotFigure, SQL> = {
-  bot_live_visits: and(isPage, isOpened, inClass("live"))!,
+  bot_live_visits: and(isPage, isOpened, inClass("live"), eq(botHit.isTest, false))!,
   bot_search_visits: and(isPage, isOpened, inClass("search"))!,
   bot_training_visits: and(isPage, isOpened, inClass("training"))!,
   bot_errors: and(isPage, isError)!,

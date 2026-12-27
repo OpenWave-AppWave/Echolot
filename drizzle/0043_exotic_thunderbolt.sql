@@ -1,0 +1,1 @@
+ALTER TABLE "log_source" ADD COLUMN "lost_at" timestamp with time zone;

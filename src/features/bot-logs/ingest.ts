@@ -1,18 +1,24 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
+import { addDays, dayIn } from "@/lib/days";
+import { localInstant } from "@/lib/local-time";
 import { adminChange, type Result, type SignedIn } from "@/platform/auth/access";
 import { createInviteToken, hashInviteToken } from "@/platform/auth/tokens";
-import { db } from "@/platform/db/client";
-import { type LiveSource, logAlive, logSource, site } from "@/platform/db/schema";
+import { db, type Tx } from "@/platform/db/client";
+import { type LiveSource, logAlive, logDay, logSource, site } from "@/platform/db/schema";
 import { MOST_LINES } from "./read-file";
+import { isLogStale } from "./silence";
 import { storeLines } from "./store";
+import { markTest } from "./test-visit";
 
 // Lines that a server or an app sends by itself, with a token of its site.
 
 const MOST_UNPACKED = 50 * 1024 * 1024;
 const MOST_IN_BATCH = 50_000;
 const HOUR = 3_600_000;
+/** Of a day, after which one without a bot counts as none and not as no data. */
+const ALIVE_HOURS = 21;
 const unpack = promisify(gunzip);
 
 /** The token is given here and never again. The one before stops working, and nothing is known of the new one yet. */
@@ -22,7 +28,7 @@ export const makeToken = (siteId: string, kind: LiveSource, by: SignedIn): Promi
     const [found] = await tx.select({ id: site.id }).from(site).where(eq(site.id, siteId)).for("no key update");
     if (!found) return { ok: false, error: "site_gone" };
     const { token, tokenHash } = createInviteToken();
-    const values = { kind, tokenHash, heartbeatAt: null, lineAt: null, writtenAt: null, backlogBytes: null };
+    const values = { kind, tokenHash, heartbeatAt: null, lineAt: null, writtenAt: null, backlogBytes: null, testStartedAt: null, limitedAt: null, clockAheadAt: null, lostAt: null };
     await tx.insert(logSource).values({ siteId, ...values }).onConflictDoUpdate({ target: logSource.siteId, set: values });
     return { ok: true, token };
   });
@@ -46,6 +52,18 @@ export async function sourceOf(authorization: string | null): Promise<Sender | n
 /** How the log is that the sender reads. */
 export type LogState = { writtenAt: Date | null; backlogBytes: number };
 
+/** The day of the site is in its logs once the sender was alive for nearly all of it, also when no bot came. Not when visits of that day were lost. */
+async function coverDay(tx: Tx, siteId: string, now: Date) {
+  const [found] = await tx.select({ timeZone: site.timeZone, lostAt: logSource.lostAt }).from(site).innerJoin(logSource, eq(logSource.siteId, site.id)).where(eq(site.id, siteId));
+  // The token was withdrawn while the lines were stored.
+  if (!found) return;
+  const { timeZone, lostAt } = found;
+  const day = dayIn(now, timeZone);
+  const start = (of: string) => localInstant(of, "00:00", timeZone);
+  const alive = await tx.$count(logAlive, and(eq(logAlive.siteId, siteId), gte(logAlive.hour, start(day)), lt(logAlive.hour, start(addDays(day, 1)))));
+  if (alive >= ALIVE_HOURS && !(lostAt && lostAt >= start(day))) await tx.insert(logDay).values({ siteId, day, receivedAt: now }).onConflictDoNothing();
+}
+
 /**
  * Takes one batch: lines, also as gzip, or nothing at all, which only says that the sender works. A batch may come again:
  * a line is stored once. "ended": the token stopped working meanwhile. "unreadable": no line could be read. `log`: only when the sender says it.
@@ -62,13 +80,13 @@ export async function takeBatch({ siteId, kind, tokenHash }: Sender, body: Buffe
   const parts = text.toString("utf8").split("\n", MOST_IN_BATCH + 2);
   const lines = parts.flatMap((one) => one.trim() || []);
   if (parts.length > MOST_IN_BATCH + 1 || lines.length > MOST_IN_BATCH) return "too_large";
-  const holds = await db.transaction(async (tx) => {
-    const found = await tx.update(logSource).set({ heartbeatAt: now, ...log }).where(eq(logSource.tokenHash, tokenHash)).returning({ siteId: logSource.siteId });
-    if (found.length) await tx.insert(logAlive).values({ siteId, hour: new Date(Math.floor(now.getTime() / HOUR) * HOUR) }).onConflictDoNothing();
-    return found.length > 0;
+  const sender = await db.transaction(async (tx) => {
+    const [found] = await tx.update(logSource).set({ heartbeatAt: now, ...log }).where(eq(logSource.tokenHash, tokenHash)).returning({ writtenAt: logSource.writtenAt, lineAt: logSource.lineAt });
+    if (found) await tx.insert(logAlive).values({ siteId, hour: new Date(Math.floor(now.getTime() / HOUR) * HOUR) }).onConflictDoNothing();
+    return found;
   });
-  if (!holds) return "ended";
-  let [bots, unreadable] = [0, 0];
+  if (!sender) return "ended";
+  let [bots, unreadable, limited, future, elsewhere, isAhead] = [0, 0, 0, 0, 0, false];
   // In parts, so that the app answers others in between.
   for (let from = 0; from < lines.length; from += MOST_LINES) {
     const stored = await storeLines(siteId, { lines: lines.slice(from, from + MOST_LINES) }, kind, now);
@@ -76,7 +94,19 @@ export async function takeBatch({ siteId, kind, tokenHash }: Sender, body: Buffe
     if (stored === "no_lists") return stored;
     bots += stored.added + stored.known + stored.limited;
     unreadable += stored.unreadable ?? 0;
+    limited += stored.limited;
+    future += stored.future ?? 0;
+    elsewhere += stored.elsewhere ?? 0;
+    isAhead ||= !!stored.ahead;
   }
-  if (bots) await db.update(logSource).set({ lineAt: now }).where(eq(logSource.tokenHash, tokenHash));
+  // Lines of another website are usual in a log that several share, so they count only while none of this one ever came.
+  const isLost = !bots && (future + unreadable > 0 || (elsewhere > 0 && !sender.lineAt));
+  await db.transaction(async (tx) => {
+    if (bots || isAhead || isLost)
+      await tx.update(logSource).set({ ...((bots || isAhead) && { clockAheadAt: isAhead ? now : null }), ...(bots && { lineAt: now }), ...(limited && { limitedAt: now }), ...(isLost && { lostAt: now }) }).where(eq(logSource.tokenHash, tokenHash));
+    // Only after the lines: a day whose visits were thrown away is not a day without a bot.
+    if (!isLogStale({ kind, writtenAt: sender.writtenAt }, now)) await coverDay(tx, siteId, now);
+  });
+  if (bots) await markTest(siteId);
   return lines.length && unreadable === lines.length ? "unreadable" : "taken";
 }

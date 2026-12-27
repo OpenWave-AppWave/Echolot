@@ -1,26 +1,30 @@
+import { eq } from "drizzle-orm";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DayBars } from "@/components/day-bars";
 import { FigureRow, Figure } from "@/components/figure";
 import { Panel } from "@/components/panel";
-import { withoutQueryValues } from "@/platform/db/client";
+import { db, withoutQueryValues } from "@/platform/db/client";
+import { site } from "@/platform/db/schema";
 import { Explain } from "@/platform/shell/explain";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { BOTS } from "../bots";
 import { type BotFigure, OTHER_FIGURES, WEEK_FIGURES } from "../metrics";
-import { type BotVisits, botVisits, isOfWeek, PERIOD_DAYS } from "../view";
+import { type BotVisits, botVisits, isOfWeek, liveSource, PERIOD_DAYS } from "../view";
 import { wordsOf } from "./words";
 
 type Words = Awaited<ReturnType<typeof wordsOf>>;
 
 /** Which bots read the website, from the logs of its server. Only visits from an address of the bot's owner count as the bot's. */
 export async function BotTraffic({ siteId, figure, help }: { siteId: string; figure?: BotFigure; /** The way to the tutorial, while there are no logs. */ help?: ReactNode }) {
-  const data = await withoutQueryValues(botVisits(siteId, figure));
-  const w = await wordsOf(data?.timeZone ?? "UTC");
+  const [data, source, [about]] = await Promise.all([withoutQueryValues(botVisits(siteId, figure)), withoutQueryValues(liveSource(siteId)), withoutQueryValues(db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)))]);
+  const w = await wordsOf(about?.timeZone ?? "UTC");
   const { t, format, day, at, period, atLeast, nameOf } = w;
   const back = `/sites/${siteId}/traffic`;
-  const connect = <Link href={`/sites/${siteId}/connect?others=open#logs`} className="underline underline-offset-4">{t(data ? "addMore" : "toConnect")}</Link>;
+  const connect = <Link href={`/sites/${siteId}/connect?others=open#logs`} className="underline underline-offset-4">{t(source ? "toCard" : data ? "addMore" : "toConnect")}</Link>;
+  const trouble = w.trouble(source);
+  const silent = trouble && <p className="text-sm text-warning">{trouble}</p>;
   /** Under the name of their row. */
   const parts = (counts: Record<string, number>) => <span className="block text-xs text-muted-foreground empty:hidden">{w.parts(counts)}</span>;
   const open = (metric: BotFigure) => <FigureLink metric={metric} href={`${back}?figure=${metric}`} />;
@@ -28,12 +32,14 @@ export async function BotTraffic({ siteId, figure, help }: { siteId: string; fig
     <Panel id="bots" className="scroll-mt-20" variant="plain" title={t("title")} data-testid="traffic-bots">
       {!data ? (
         <div className="grid justify-items-start gap-1">
-          <p className="text-sm text-text-secondary">{t("unknown")} {connect}</p>
-          {help}
+          {silent}
+          <p className="text-sm text-text-secondary">{!silent && `${t(source?.heartbeatAt ? "connectedNoDay" : "unknown")} `}{connect}</p>
+          {!source && help}
         </div>
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-6">
           <div className="grid max-w-[56ch] gap-2 text-sm text-text-secondary">
+            {silent}
             <p>{t("span", { period: period(data.week) })} {connect}</p>
             {data.isDoubtful && <p className="text-warning">{t("doubtful")}</p>}
             {data.lists.stale.length > 0 && <p className="text-warning">{t("staleLists", { bots: format.list(data.lists.stale) })}</p>}

@@ -3,7 +3,7 @@ import type { Check, JudgedRun, JudgedStage, OnOffer, StageVerdict } from "@/fea
 // How many of three points a stage has. The table below is the only place that says it, and no language model takes part.
 
 /** Raised with every change of what gives points, a word, a weight or a bottleneck: older results keep theirs. */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 /** The first version that denies nothing on half a reading. What was counted before it is read again from what is stored. */
 export const READING_VERSION = 3;
 export const STAGES = [1, 2, 3, 4, 5] as const;
@@ -39,7 +39,7 @@ const CONTENT = ["page_status", "robots_unreadable", "robots_blocks_bot", "bot_r
 const EMPTY = ["page_empty", "noindex", "bot_refused", "robots_unreadable"];
 /** The rest of the list that the third point of stage 3 needs. */
 const SMALL = ["title", "description", "canonical", "canonical_differs", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "resources_blocked", "soft_404", "two_addresses"];
-/** Noted or known only from inside: they never change the points. */
+/** Noted or known only from inside: they change the points only when the word of the stage rests on them. */
 const APART = ["real_bot_access", "cloudflare_training", "google_extended", "llms", "markdown"];
 
 const onOffer = (code: string, { holds, address, quote }: OnOffer, more: Seen["details"] = {}): Condition => ({ code, holds, seen: { code, state: holds ? "good" : holds === null ? "unknown" : "wrong", details: { ...(quote && { sentences: [quote] }), ...more }, routes: address ? [address] : [], rawId: null } });

@@ -20,7 +20,11 @@ Keep it in an environment variable or in a file that only the sender can read, n
 | `X-Log-Age`, `X-Log-Backlog` | Optional, together: how many seconds ago the log was written last, and how many bytes of it wait to be sent. Without a log write `unknown` as the age. The card shows both |
 | Body | Lines, each ended with a line feed, in UTF-8. As they are or packed with gzip, which is known by its first bytes |
 
-An **empty body** is a sign of life: it says that the sender works although no bot came. Send one every few minutes.
+An **empty body** is a sign of life: it says that the sender works although no bot came. Send one every few minutes. A server that
+did not call for 3 hours, or an app for 24, is shown as silent since its last call. A day with signs of life in at least 21 of its
+hours counts as a day of the logs, with or without bots; for a server only when `X-Log-Age` says that the log was written within
+24 hours. A sender with a token for a server that leaves these two headers out, or whose log is older than that, is shown as
+"Log not written".
 
 ```
 grep GPTBot access.log | gzip | curl --data-binary @- -H "Content-Type: text/plain" \
@@ -70,3 +74,6 @@ The same batch may be sent again after any failure: a line is stored once.
 | Requests of one site | 600 a minute, 2 at the same time; 4 of all sites together |
 | Visits kept for a day | 200,000 confirmed, 20,000 in doubt |
 | Time of a visit | At most 24 hours ahead and 24 months back |
+
+The answer stays 204 when visits are left out over the limit of a day; the card says so. It also warns when a line is more than
+5 minutes ahead.

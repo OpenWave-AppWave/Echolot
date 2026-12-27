@@ -207,6 +207,12 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Amounts with and without JavaScript are compared on one page. Headings about cookies and privacy are left out.
 - An answer under a borrowed name says "no block seen" and nothing more: a firewall knows bots by their address. Only the
   logs of the server prove that the real bot gets in.
+- From the logs, only confirmed visits of search engines and of assistants answering a person count, over the 28 days before the
+  run ended, from the logs that were there when the run began. A bot is refused when its last two answered requests for pages
+  both got 401, 403 or 429. A refusal counts only on a public page: the home page, a page the run opened, or one that a confirmed
+  bot got; a closed page refuses everybody. That is a finding, and a refused bot of a search engine counts in the verdict like one
+  refused under a borrowed name. Bots that train models are left out.
+- A refusal under a borrowed name is set aside, bot by bot, when the real bot got a page from 7 days before the run to 2 days after.
 - The verdict is one of: works, partial, gap, needs access. A website that did not answer gets none. What could not be
   checked is listed, and the list is never empty.
 - Next to the verdict stands a stricter test: nothing seen keeps bots out, every studied page opens, nothing differs without JavaScript, and the facts
@@ -519,7 +525,12 @@ was and change no score.
 
 **Every figure is "at least".** A page that a CDN serves from its cache never reaches the server. Two equal requests from one address
 within a second count once: that is also how the same line from two files, or from a file and a server, stays one visit. A day
-without any line is "no data"; a day with lines and no bot is named as such, and neither is a zero.
+without any line is "no data"; a day with lines and no bot is named as such, and neither is a zero. A sender that gave a sign of life
+in at least 21 hours of a day covers that day also without a line; on a server the log must have been written within 24 hours.
+
+**The test visit.** A member may ask ChatGPT to open the website to see that the logs come. The first confirmed visit of
+ChatGPT-User made within 15 minutes is marked, also when it arrives or is confirmed later, and left out of the pages opened on a
+question to an assistant.
 
 ## Positions in Google
 

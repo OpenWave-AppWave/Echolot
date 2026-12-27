@@ -14,6 +14,8 @@ import { addressLists, judge, RECENT_MS, visitorOf } from "./verify";
  */
 const MOST = { inDoubt: 20_000, passedOn: 20_000, confirmed: 200_000 };
 const ROWS_AT_ONCE = 1000;
+/** Clocks differ a little; a line further in the future says that the one of the server is wrong. */
+const CLOCK_MS = 5 * 60_000;
 
 /**
  * The same visit gives the same hash from a file, from the server or from the app. The host and the size are left out,
@@ -21,8 +23,8 @@ const ROWS_AT_ONCE = 1000;
  */
 const hashOf = (siteId: string, { at, method, target, status, agent }: Hit, ip: string | null) => createHash("sha256").update(JSON.stringify([siteId, at, method, target, status, agent, ip])).digest("base64url").slice(0, 22);
 
-/** `known`: were there already. `limited`: over what a day may hold. */
-export type Stored = { added: number; known: number; limited: number; verified: number; unverified: number; spoofed: number } & Partial<Record<Skip, number>>;
+/** `known`: were there already. `limited`: over what a day may hold. `ahead`: a line is from the future; there only when so. */
+export type Stored = { added: number; known: number; limited: number; verified: number; unverified: number; spoofed: number; ahead?: true } & Partial<Record<Skip, number>>;
 
 /** Stores the lines of bots among these and drops the rest. `days`: those the log covers, also when no bot came; without them, those of the lines. Null: the site is gone. "no_lists": nobody could tell a real bot yet. */
 export async function storeLines(siteId: string, { lines, ...given }: { lines: string[]; days?: string[]; until?: Date }, source: HitSource, now = new Date(), most = MOST): Promise<Stored | null | "no_lists"> {
@@ -85,12 +87,12 @@ export async function storeLines(siteId: string, { lines, ...given }: { lines: s
     if (covered.length) await tx.insert(logDay).values(covered.map((day) => ({ siteId, day, receivedAt: now }))).onConflictDoUpdate({ target: [logDay.siteId, logDay.day], set: { receivedAt: now } });
     if (covered.length || bots) {
       const lastSuccessAt = until < now ? until : now;
-      // Files say what was, not that logs keep coming: the source stays as it is.
-      await tx.insert(siteSource).values({ siteId, kind: "logs", state: "not_connected", lastSuccessAt }).onConflictDoUpdate({ target: [siteSource.siteId, siteSource.kind], set: { lastSuccessAt: sql`greatest(${siteSource.lastSuccessAt}, excluded.last_success_at)` } });
+      // Files say what was, not that logs keep coming: the source stays as it is. Of a silent sender the time stays its last call.
+      await tx.insert(siteSource).values({ siteId, kind: "logs", state: "not_connected", lastSuccessAt }).onConflictDoUpdate({ target: [siteSource.siteId, siteSource.kind], set: { lastSuccessAt: sql`case when ${siteSource.state} = 'needs_attention' then ${siteSource.lastSuccessAt} else greatest(${siteSource.lastSuccessAt}, excluded.last_success_at) end` } });
     }
     const verdicts = { verified: 0, unverified: 0, spoofed: 0 };
     for (const { verdict } of added) verdicts[verdict]++;
-    return { added: added.length, known: bots - rows.size, limited: rows.size - added.length, ...verdicts, ...skipped };
+    return { added: added.length, known: bots - rows.size, limited: rows.size - added.length, ...verdicts, ...skipped, ...((skipped.future || newest > now.getTime() + CLOCK_MS) && { ahead: true as const }) };
   });
 }
 

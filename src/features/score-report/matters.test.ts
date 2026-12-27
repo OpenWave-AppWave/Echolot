@@ -26,7 +26,7 @@ it("[W8b] a finding belongs to the phase that the method gives it", () => {
     F4: ["card_low", "page_elements", "absent_prices"],
     F5: ["content_needs_js", "page_empty", "same_everywhere", "title", "data_by_script", "robots_unreadable", "robots_blocks_bot", "sitemap_missing", "sitemap_unlisted", "sitemap_route_missing", "canonical", "canonical_differs", "price_in_data", "price_in_file", "price_differs"],
     F6: ["accessibility", "image_alt", "no_names", "not_links", "page_outline"],
-    F8: ["google_missing", "google_title_old", "cited_title_old", "facts_old", "listing_missing", "listing_fields", "reviews_below_median", "contact_differs", "absent_listings", "absent_rankings", "bot_refused", "page_status"],
+    F8: ["google_missing", "google_title_old", "cited_title_old", "facts_old", "listing_missing", "listing_fields", "reviews_below_median", "contact_differs", "absent_listings", "absent_rankings", "bot_refused", "real_bot_access", "page_status"],
   };
   for (const [phase, codes] of Object.entries(ROWS)) for (const code of codes) expect(MATTERS[code].phase, code).toBe(phase);
 });

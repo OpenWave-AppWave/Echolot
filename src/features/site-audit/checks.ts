@@ -16,10 +16,15 @@ export type Bot = (typeof BOTS)[number]["token"];
 /** One request and what came back. `asked`: the whole address. `rawId`: where the answer is kept. */
 export type Got = { address: string; asked: string; final: string | null; status: number | null; problem: string | null; challenge: boolean; headers: Record<string, string>; hops: { address: string; status: number }[]; rawId: string | null; at: Date };
 export type Route = { address: string; url: string; kind: string | null; got: Got | null; facts: PageFacts | null; plain: Rendered | null; js: Rendered | null; renderedRawId: string | null; asGptBot: { facts: PageFacts; rawId: string | null } | null; asBingbot: { facts: PageFacts } | null };
+/** `requests`: those the server answered, `refused` and `opened` among them. `isKeptOut`: its last two were both refused. */
+export type Visits = { bot: string; requests: number; refused: number; opened: number; isKeptOut: boolean; last: Date };
 export type Material = {
   host: string;
   platform: "nextjs" | "wordpress" | "other" | null;
-  logsConnected: boolean;
+  /** What each confirmed bot got of the pages, as the logs show it. Null: no log was given. */
+  visits: Visits[] | null;
+  /** Where the visits behind the stored finding are kept. */
+  visitsRawId?: string | null;
   routes: Route[];
   bots: { bot: Bot; got: Got }[];
   /** The home page under the name of GPTBot from the provider's address. */
@@ -129,7 +134,12 @@ export function checksOf(m: Material): Check[] {
   if (!browserIn || !m.bots.length) say("bot_refused", "unknown", "strong");
   else if (kept.length || second?.seen === "blocked") say("bot_refused", "wrong", "strong", { rawId: kept[0]?.got.rawId ?? second?.rawId ?? null, details: { bots: kept.length ? kept.map(({ bot }) => bot) : ["GPTBot"], places: Number(kept.length > 0) + Number(second?.seen === "blocked") } });
   else say("bot_refused", m.bots.length === BOTS.length && m.bots.every(({ got }) => got.status === 200) && second?.seen === "no_block_seen" ? "good" : "unknown", "strong");
-  say("real_bot_access", m.logsConnected ? "note" : "access", "strong");
+  // Who trains models may be kept out on purpose.
+  const real = m.visits?.filter(({ bot }) => BOTS.some(({ token, role }) => token === bot && role !== "training"));
+  const shut = real?.filter(({ isKeptOut }) => isKeptOut) ?? [];
+  const sum = (what: "refused" | "requests") => shut.reduce((all, one) => all + one[what], 0);
+  if (shut.length) say("real_bot_access", "wrong", "strong", { rawId: m.visitsRawId, details: { bots: shut.map(({ bot }) => bot), refused: sum("refused"), requests: sum("requests") } });
+  else say("real_bot_access", !real ? "access" : real.some(({ opened }) => opened > 0) ? "good" : "note", "strong");
   if (!home?.got || home.got.status === null) say("cloudflare_training", "unknown", "strong");
   else say("cloudflare_training", home.got.headers["cf-ray"] ? "access" : "good", "strong");
 
@@ -254,7 +264,11 @@ export function checksOf(m: Material): Check[] {
   const there = ({ status, headers }: Got) => status === 200 && !/text\/html/i.test(headers["content-type"] ?? "");
   say("llms", answered.length ? "note" : "unknown", "cheap", { details: answered.length ? { files: answered.filter(({ got }) => there(got)).map(({ path }) => path) } : {} });
   say("markdown", m.markdown.some(({ got }) => got.status !== null) ? "note" : "unknown", "cheap", { routes: [...new Set(m.markdown.filter(({ got }) => there(got)).map(({ address }) => address))] });
-  return found.map((check) => unlessSeen({ ...check, rawId: check.rawId ?? null }, m.seen));
+  return found.map((check) => {
+    const held = unlessSeen({ ...check, rawId: check.rawId ?? null }, m.seen);
+    // The answer it stands on is of a bot that it still names.
+    return held.code === "bot_refused" && held.state === "wrong" ? { ...held, rawId: kept.find(({ bot }) => (held.details.bots as string[]).includes(bot))?.got.rawId ?? held.rawId } : held;
+  });
 }
 
 /** An address only its developer can open, or a preview of the hosting provider. */
@@ -270,10 +284,11 @@ export const isInner = (url: string, host: string) => {
  */
 export function gateOf(m: Material, checks: Check[], disagreements: number | null) {
   const all = (states: (boolean | null)[]) => (states.includes(false) ? false : !states.length || states.includes(null) ? null : true);
-  const enters = all((["robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex"] as const).map((code) => {
+  // A refusal seen in the logs shuts it; logs that are not there hold nothing back.
+  const enters = all([...(["robots_unreadable", "robots_blocks_bot", "bot_refused", "noindex"] as const).map((code) => {
     const state = checks.find((one) => one.code === code)?.state;
     return state === "wrong" ? false : state === "good" ? true : null;
-  }));
+  }), checks.find((one) => one.code === "real_bot_access")?.state !== "wrong"]);
   const opens = all(m.routes.map((route) => (isPage(route) ? true : route.got && route.got.status !== null ? false : null)));
   const same = all([...m.routes.map((route) => {
     const { state } = compareRendering(route.plain, route.js, m.routes.filter((one) => one !== route).map(({ plain }) => plain));
@@ -297,8 +312,9 @@ export function verdictOf(m: Material, checks: Check[]): { verdict: StageVerdict
   const home = m.routes.find(({ kind }) => kind === "home");
   const is = (code: AuditCode) => checks.find((one) => one.code === code)?.state === "wrong";
   if (!home?.got || (home.got.status === null && !home.got.challenge)) return { verdict: null, first: null };
-  // Our own visit was refused as well: whether the bots get in, only the owner can see.
-  if (refused(home.got)) return { verdict: "needs_access", first: "real_bot_access" };
+  const real = checks.find((one) => one.code === "real_bot_access");
+  // Our own visit was refused as well: whether the bots get in, only the logs can say.
+  if (refused(home.got) && real?.state !== "good" && real?.state !== "wrong") return { verdict: "needs_access", first: "real_bot_access" };
   const onHome = (code: AuditCode) => is(code) && checks.find((one) => one.code === code)!.routes.includes(home.address);
   const closedBy = closedTo(m);
   const turnedAway = checks.find((one) => one.code === "bot_refused");
@@ -306,12 +322,12 @@ export function verdictOf(m: Material, checks: Check[]): { verdict: StageVerdict
   const stopped = (check: Check | undefined) => (check?.state === "wrong" ? (check.details.bots as string[]) : []);
   // A bot banned from another page still reads this one.
   const banned = search.filter((bot) => closedBy(bot)?.includes(home.address));
-  const closed = new Set<string>([...banned, ...stopped(turnedAway)]);
+  const closed = new Set<string>([...banned, ...stopped(turnedAway), ...stopped(real)]);
   const isOutOfSearch = !!home.facts && [["robots"], ["googlebot", "bingbot"]].some((all) => all.every((name) => home.facts!.directives.some(({ of, asks: said }) => of === name && (said.includes("noindex") || said.includes("none")))));
   const gaps: [AuditCode, boolean][] = [
     ["page_status", onHome("page_status")],
     ["robots_unreadable", is("robots_unreadable") && checks.find((one) => one.code === "robots_unreadable")!.strength === "strong"],
-    ["robots_blocks_bot", search.every((bot) => closed.has(bot)) && banned.length > 0], ["bot_refused", search.every((bot) => closed.has(bot))],
+    ["robots_blocks_bot", search.every((bot) => closed.has(bot)) && banned.length > 0], [is("bot_refused") ? "bot_refused" : "real_bot_access", search.every((bot) => closed.has(bot))],
     ["noindex", isOutOfSearch && onHome("noindex")], ["page_empty", onHome("page_empty")], ["same_everywhere", is("same_everywhere")],
   ];
   const gap = gaps.find(([, holds]) => holds);

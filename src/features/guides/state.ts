@@ -38,7 +38,7 @@ export function offeredFor({ platform, behindCloudflare, servesPlace }: Facts, a
 const BY_REASON: Record<string, GuideKey | "logs"> = {
   bot_refused: "cloudflare",
   cloudflare_training: "cloudflare",
-  real_bot_access: "logs",
+  real_bot_access: "cloudflare",
   bots_absent: "logs",
   bing_page_unknown: "indexnow",
 };

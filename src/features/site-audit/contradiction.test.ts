@@ -35,6 +35,13 @@ describe("[U.2] a finding does not stand against a stored reading that shows the
     expect(after("sitemap_missing", { store: "sitemap_read", at: at(1) }).state).toBe("unknown");
     expect(unlessSeen(check("page_status", { routes: ["/x"] }), { ...seen(visit(1)), until: null }).state).toBe("wrong");
   });
+  it("[W2.6] a refusal of a borrowed name is set aside bot by bot by a page the real one got around those days", () => {
+    const visit = (days: number, more: Partial<Sighting> = {}): Sighting => ({ store: "bots", at: at(days), url: "https://wzor.example/x", kind: "page", bot: "GPTBot", ...more });
+    const refused = (sign: Sighting, ...bots: string[]) => after("bot_refused", sign, { details: { bots } });
+    expect(refused(visit(-6), "GPTBot")).toMatchObject({ state: "unknown", details: { bots: ["GPTBot"], contradicted: [expect.stringContaining("bots|")] } });
+    expect(refused(visit(-6), "GPTBot", "ClaudeBot")).toMatchObject({ state: "wrong", details: { bots: ["ClaudeBot"], contradicted: [expect.stringContaining("bots|")] } });
+    for (const sign of [visit(-8), visit(3), visit(0, { kind: "robots" })]) expect(refused(sign, "GPTBot").state).toBe("wrong");
+  });
   it("says the reading was wrong only for a sign of its own days, not for one that came later", () => {
     const visit: Sighting = { store: "bots", at: at(1), url: "https://wzor.example/x", kind: "page", bot: "GPTBot" };
     expect(after("bot_refused", visit, { details: { bots: ["GPTBot"] } }).details).not.toHaveProperty("misread");
