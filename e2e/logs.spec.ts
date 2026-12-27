@@ -1,13 +1,21 @@
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, expect, newUserPage, signIn, sql, test, unfold, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // Logs of an invented website. The fake lists of compose.dev.yaml give 192.0.2.0/24 to every bot.
 const forget = () => sql("delete from site where host like 'e2e-logs-%'");
 const card = (page: Page) => page.getByTestId("logs-card");
 const bots = (page: Page) => page.getByTestId("traffic-bots");
+/** One way to give the logs: the proposed one stands open, the others under "Another way". */
+const way = (page: Page, one: "server" | "app" | "upload") => card(page).getByTestId(`logs-way-${one}`);
+const other = (page: Page) => unfold(page, /^(Another way|Inny sposób)$/);
+/** The connections of a site whose server is proposed, so the upload of files stands under "Another way". */
+async function toUpload(page: Page, id: string) {
+  await page.goto(`/sites/${id}/connect?others=open`);
+  await other(page);
+}
 const GPT = "Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)";
 const CHATGPT = "Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)";
 const GOOGLE = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -19,6 +27,12 @@ function line(ago: number, second: number, agent: string, path = "/", { ip = "19
   const noon = new Date(Math.floor(Date.now() / DAY) * DAY - ago * DAY + DAY / 2 + second * 1000);
   const two = (value: number) => String(value).padStart(2, "0");
   return `${ip} - - [${two(noon.getUTCDate())}/${MONTHS[noon.getUTCMonth()]}/${noon.getUTCFullYear()}:12:${two(noon.getUTCMinutes())}:${two(noon.getUTCSeconds())} +0000] "GET ${path} HTTP/2.0" ${status} 512 "-" "${agent}" "-"`;
+}
+/** A visit made this moment, as the test visit has to be. */
+function lineNow(agent: string, path = "/") {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `192.0.2.10 - - [${two(now.getUTCDate())}/${MONTHS[now.getUTCMonth()]}/${now.getUTCFullYear()}:${two(now.getUTCHours())}:${two(now.getUTCMinutes())}:${two(now.getUTCSeconds())} +0000] "GET ${path} HTTP/2.0" 200 512 "-" "${agent}" "-"`;
 }
 const LOG = [
   line(1, 1, CHATGPT, "/cennik"), line(1, 2, GPT, "/cennik?klucz=tajne"), line(1, 3, GOOGLE, "/oferta"), line(1, 4, GOOGLE, "/stara", { status: 404 }), line(1, 5, PERSON, "/konto/sekret", { ip: "203.0.113.9" }),
@@ -40,6 +54,9 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await page.goto(`/sites/${id}/traffic`);
   await expect(bots(page)).toContainText("There are no logs yet");
   await bots(page).getByRole("link", { name: "Add logs" }).click();
+  await expect(way(page, "server")).toBeVisible();
+  await expect(way(page, "upload")).toBeHidden();
+  await card(page).locator("summary").filter({ hasText: "Another way" }).press("Enter");
   const [files, own, submit] = [card(page).getByLabel("Log files"), card(page).getByRole("checkbox"), card(page).getByRole("button", { name: "Read the logs" })];
   await submit.press("Enter");
   await expect(files).toBeFocused();
@@ -83,7 +100,7 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
 test("[F1.2] a file that is no log is refused with its first lines, and nothing is sent", async ({ page }) => {
   await signIn(page, createMember("logsbad"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await toUpload(page, id);
   await card(page).getByLabel("Log files").setInputFiles([file("orders.csv", "id;name\n1;x\n2;<b>y</b>\n3;z"), file("common.log", '192.0.2.1 - - [01/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 5'), file("logs.zip", "PK\u0003\u0004")]);
   await card(page).getByRole("checkbox").check();
   await card(page).getByRole("button", { name: "Read the logs" }).click();
@@ -102,7 +119,7 @@ test("[F1.2] a file that is no log is refused with its first lines, and nothing 
 test("[W2.6] visits from the address of a proxy are not confirmed, and are not called false", async ({ page }) => {
   await signIn(page, createMember("logsproxy"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await toUpload(page, id);
   await card(page).getByLabel("Log files").setInputFiles(file("access.log", [line(1, 1, GPT, "/", { ip: "172.18.0.2" }), line(1, 2, GPT, "/", { ip: "198.51.100.7" })].join("\n")));
   await card(page).getByRole("checkbox").check();
   await card(page).getByRole("button", { name: "Read the logs" }).click();
@@ -113,7 +130,7 @@ test("[W2.6] visits from the address of a proxy are not confirmed, and are not c
 test("[F1.2] a session that ended is said on the page, and the files stay chosen", async ({ page, context }) => {
   await signIn(page, createMember("logsout"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await toUpload(page, id);
   await card(page).getByLabel("Log files").setInputFiles(file("access.log", LOG.join("\n")));
   await card(page).getByRole("checkbox").check();
   await context.clearCookies();
@@ -140,7 +157,9 @@ test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits 
   await signIn(page, createMember("logstoken", "admin"));
   const id = approved(newHost());
   await page.goto(`/sites/${id}/connect?others=open`);
-  const live = page.getByTestId("logs-live");
+  await other(page);
+  // It moves to the proposed place once the token is made.
+  const live = way(page, "app").getByTestId("logs-live");
   const send = async (token: string, data = "") => (await request.post("/api/ingest/logs", { data, headers: { authorization: `Bearer ${token}`, "content-type": "text/plain" } })).status();
   expect(await send("x")).toBe(401);
   await live.getByRole("button", { name: "Make a token" }).press("Enter");
@@ -160,10 +179,10 @@ test("[F1.2] an admin makes a token by keyboard, it is shown once, takes visits 
   expect(await send(token, line(1, 1, GPT))).toBe(204);
   await page.reload();
   await expect(live).not.toContainText("no data");
-  await expect(card(page)).toContainText("The last confirmed visit: GPTBot");
+  await expect(card(page)).toContainText("Last GPTBot:");
   await live.getByRole("button", { name: "Withdraw the token" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw the token" }).click();
-  await expect(live.getByRole("button", { name: "Make a token" })).toBeVisible();
+  await expect(way(page, "server").getByRole("button", { name: "Make a token" })).toBeVisible();
   expect(await send(token)).toBe(401);
 });
 
@@ -172,8 +191,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   const host = newHost();
   const id = approved(host);
   await page.goto(`/sites/${id}/connect?others=open`);
-  const live = page.getByTestId("logs-live");
-  await live.getByRole("radio", { name: "My own server" }).click();
+  const live = way(page, "server").getByTestId("logs-live");
   const link = live.getByRole("link", { name: "Read the script" });
   const script = await request.get((await link.getAttribute("href"))!);
   expect([script.status(), script.headers()["content-type"]]).toEqual([200, "text/plain; charset=utf-8"]);
@@ -189,23 +207,24 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await expect(live).not.toContainText("The log was written lastno data");
   await expect(live).toContainText("Of the log not sent yet2.5 MB");
   // The app needs a token of its own.
-  await live.getByRole("radio", { name: "Next.js", exact: true }).click();
-  await expect(live).toContainText("The present token is for the server");
-  await expect(live.getByLabel("File proxy.ts")).toHaveCount(0);
+  await other(page);
+  const app = way(page, "app").getByTestId("logs-live");
+  await expect(app).toContainText("The present token is for the server");
+  await expect(app.getByLabel("File proxy.ts")).toHaveCount(0);
 });
 
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
   await page.goto(`/sites/${approved(newHost())}/connect?others=open`);
-  await expect(page.getByTestId("logs-live")).toContainText("An admin makes the token");
-  await expect(page.getByTestId("logs-live").getByRole("button")).toHaveCount(0);
+  await expect(card(page)).toContainText("An admin makes the token");
+  await expect(card(page).getByTestId("logs-live").getByRole("button")).toHaveCount(0);
 });
 
 test("[F1.2] a log of 200 MB is read without stopping the page", async ({ page }, info) => {
   test.setTimeout(240_000);
   await signIn(page, createMember("logslarge"));
   const id = approved(newHost());
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await toUpload(page, id);
   // Written in the page: Playwright hands over at most 50 MB.
   const people = `${Array.from({ length: 999 }, (_, i) => line(3, i % 3000, PERSON, `/${"x".repeat(60)}${i}`)).join("\n")}\n`;
   await page.evaluate(([people, visit]) => {
@@ -245,26 +264,47 @@ for (const locale of ["en-GB", "pl-PL"])
         }
       };
       const traffic = `/sites/${id}/traffic`;
-      await look("card-empty", `/sites/${id}/connect?others=open`);
-      await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz token" : "Make a token" }).click();
-      await expect(page.getByLabel(isPolish ? "Plik proxy.ts" : "File proxy.ts")).toBeVisible();
-      await look("card-token", null);
-      await page.getByTestId("logs-live").getByRole("radio", { name: isPolish ? "Własny serwer" : "My own server" }).click();
-      await page.getByTestId("logs-live").getByRole("button", { name: isPolish ? "Utwórz nowy token" : "Make a new token" }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: isPolish ? "Utwórz nowy token" : "Make a new token" }).click();
-      await expect(page.getByLabel(isPolish ? "Polecenia na serwer" : "Commands for the server")).toBeVisible();
-      await look("card-server", null);
+      const connect = `/sites/${id}/connect?others=open`;
+      const visitTest = page.getByTestId("logs-test");
+      await look("card-empty", connect);
+      await expect(way(page, "server")).toBeVisible();
+      await expect(way(page, "app")).toBeHidden();
       await look("traffic-empty", traffic);
-      await page.goto(`/sites/${id}/connect?others=open`);
+      await toUpload(page, id);
       await card(page).locator("#log-files").setInputFiles([file("access.log", LOG.join("\n")), file("zamówienia.csv", "a;b\n1;2")]);
       await card(page).getByRole("checkbox").check();
       await card(page).getByRole("button", { name: isPolish ? "Wczytaj logi" : "Read the logs" }).click();
       await expect(outcomes(page)).toHaveCount(2);
-      await look("card-read", null);
+      await look("card-files", null);
       await look("traffic", traffic);
       await expect(bots(page)).toContainText(isPolish ? "co najmniej 2" : "at least 2");
       await expect(bots(page)).toContainText(isPolish ? "Brak danych z dni" : "No data for days");
       await look("sheet", `${traffic}?figure=bot_errors`);
       await look("page", `/sites/${id}?page=%2Fcennik`);
       await expect(page.getByTestId("page-bots")).toContainText("ChatGPT-User");
+
+      // The server: a token, the first signal, the test visit and silence.
+      await page.goto(connect);
+      const server = way(page, "server").getByTestId("logs-live");
+      await server.getByRole("button", { name: isPolish ? "Utwórz token" : "Make a token" }).click();
+      const token = await server.getByRole("textbox", { name: "Token" }).inputValue();
+      await look("card-waiting", null);
+      const send = async (data: string) => expect((await page.request.post("/api/ingest/logs", { data, headers: { authorization: `Bearer ${token}`, "content-type": "text/plain", "x-log-age": "1", "x-log-backlog": "0" } })).status()).toBe(204);
+      await send("");
+      await look("card-working", connect);
+      await visitTest.getByRole("button", { name: isPolish ? "Czekaj na wizytę" : "Watch for the visit" }).click();
+      await expect(visitTest).toHaveAttribute("data-state", "pending");
+      await look("test-waiting", null);
+      await send(lineNow(CHATGPT, "/cennik"));
+      await look("test-arrived", connect);
+      await expect(visitTest).toContainText(isPolish ? "Test zaliczony" : "The test passed");
+      // A quarter of an hour that brought nothing.
+      sql(`update log_source set test_started_at = now() - interval '20 minutes' where site_id = '${id}'`);
+      await look("test-missing", connect);
+      await expect(visitTest).toHaveAttribute("data-state", "missing");
+      sql(`update log_source set heartbeat_at = now() - interval '5 hours' where site_id = '${id}'`);
+      await look("silent", connect);
+      await expect(card(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await look("traffic-silent", traffic);
+      await expect(bots(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
     });

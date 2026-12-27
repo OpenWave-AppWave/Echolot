@@ -23,7 +23,8 @@ export async function BotTraffic({ siteId, figure, help }: { siteId: string; fig
   const { t, format, day, at, period, atLeast, nameOf } = w;
   const back = `/sites/${siteId}/traffic`;
   const connect = <Link href={`/sites/${siteId}/connect?others=open#logs`} className="underline underline-offset-4">{t(source ? "toCard" : data ? "addMore" : "toConnect")}</Link>;
-  const silent = source?.silentSince && <p className="text-sm text-warning">{t("silent", { when: at(source.silentSince) })}</p>;
+  const trouble = w.trouble(source);
+  const silent = trouble && <p className="text-sm text-warning">{trouble}</p>;
   /** Under the name of their row. */
   const parts = (counts: Record<string, number>) => <span className="block text-xs text-muted-foreground empty:hidden">{w.parts(counts)}</span>;
   const open = (metric: BotFigure) => <FigureLink metric={metric} href={`${back}?figure=${metric}`} />;

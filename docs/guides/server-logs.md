@@ -151,7 +151,8 @@ A log inside a container has to be written to a folder that is mounted from the 
 Behind Cloudflare or another proxy the log has to hold the real address: see point 1.
 
 The card shows four facts: the last signal of the script, the last line of a bot, when the log was written last, and how much of it was
-not sent yet. A signal that keeps coming while the log was not written for long means that the web server writes somewhere else.
+not sent yet. A signal that keeps coming while the log was not written for 24 hours means that the web server writes somewhere else,
+and the card says "Log not written".
 
 ## 4. Or let the app report bots by itself
 
@@ -181,6 +182,8 @@ What to know about these numbers:
 - The app has to get the real address of the visitor in `X-Forwarded-For`, which Traefik, Caddy and most hostings set by themselves. In
   nginx add `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` and `proxy_set_header Host $host;`. Without them no bot
   can be confirmed.
+- Keep such a proxy in front. An app that visitors reach directly, but that sees a private address as the connection (a port
+  published by Docker, for example), takes `X-Forwarded-For` as the visitor wrote it, and anybody could pose as a bot.
 - Behind Cloudflare set `BEHIND_CLOUDFLARE` to `true` in the code, so that `CF-Connecting-IP` is read too. Leave it `false`
   otherwise: any visitor can write that header.
 - In a `proxy.ts` you had already, keep requests with a body out of its matcher, as the code does: Next.js holds such a body in
@@ -198,13 +201,16 @@ The card, the page "Traffic and bots" and the map of the data say how the sender
 | Waiting for the first signal | There is a token, and nothing has used it yet |
 | Works | The server called within the last 3 hours, or the app within the last 24. The code in Next.js calls only when somebody visits, so its time is longer |
 | Not sending, "No data from the server or the app since ..." | Nothing came for longer than that. The time without logs is "no data", never a zero |
+| Log not written | The script calls, but the log it reads was not written for 24 hours, or it does not find it |
 
 A day counts as a day of the logs once the sender gave a sign of life in at least 21 of its hours, also when no bot came. For a
-server the log must also have been written within 24 hours.
+server the log must also have been written within 24 hours. A day on which visits of bots came and none could be taken (all from
+the future, unreadable, or of another website while none of this one ever came) is not counted this way.
 
 **The test visit.** Once the sender has called, any member can press "Watch for the visit" and ask ChatGPT the question from the
-card. When a confirmed visit of ChatGPT comes within 15 minutes, the card shows its page and time, and that visit is not counted
-among the pages opened on a question. When none comes, the card says what is missing. The test is optional.
+card. When a confirmed visit of ChatGPT made within 15 minutes arrives, the card shows its page and time, and that visit is not
+counted among the pages opened on a question. It proves that the logs come; when the website answered with something else than the
+page, or the answer is not known, the card says that too. When none comes, the card says what is missing. The test is optional.
 
 **Two warnings.** The card says when the clock of the server runs more than 5 minutes ahead, and when visits were left out
 because a day had reached [its limit](../reference/ingest.md#limits).
@@ -228,8 +234,10 @@ because a day had reached [its limit](../reference/ingest.md#limits).
 | The script says "Echolot does not know this token" | A newer token was made or it was withdrawn. Make a new one and run the script again |
 | "The log was written last" is long ago | The web server writes to another file. Run the script again and choose that one |
 | "Not sending" | The server or the app stopped, cannot reach Echolot, or has an old token. On a server see `journalctl`, in point 3 |
+| "Log not written" | Run the script again and choose the log the web server writes now |
 | The test visit did not arrive, "the server or the app sent nothing" | The same |
 | The test visit came, "but its address could not be confirmed" | The log or the app gets the address of a proxy. See "Behind Cloudflare" and `X-Forwarded-For` in point 4 |
 | The test visit did not arrive, though the sender works | ChatGPT answered without opening the website. Ask it again to open the address |
+| The test visit did not arrive, "no visit of ChatGPT came from the app" | The same, or the app stopped: the code in Next.js calls only when somebody visits, so its silence shows late |
 | "The clock of the server runs more than 5 minutes ahead" | Set the clock of the server, for example with NTP |
 | "Echolot is busy" | On a new instance the worker first reads the lists of bot addresses. Try again in a few minutes |

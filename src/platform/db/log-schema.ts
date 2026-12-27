@@ -86,6 +86,8 @@ export const logSource = pgTable(
     limitedAt: instant("limited_at"),
     /** The newest lines came from the future: the clock of the sender is ahead. Null once they no longer do. */
     clockAheadAt: instant("clock_ahead_at"),
+    /** The last batch with visits of bots of which none could be taken: that day is not one without bots. */
+    lostAt: instant("lost_at"),
   },
   (table) => [check("log_source_kind_check", sql`${table.kind} in (${oneOf(LIVE_SOURCES)})`)],
 );

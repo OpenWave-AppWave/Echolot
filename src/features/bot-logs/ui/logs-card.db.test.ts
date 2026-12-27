@@ -25,10 +25,10 @@ const drawn = async (screen: React.ReactNode) => {
   await stream.allReady;
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "");
 };
-const card = async (siteId: string) => drawn(await LogsCard({ siteId, admin: true }));
+const card = async (siteId: string, admin = true) => drawn(await LogsCard({ siteId, admin }));
 /** What stands on the screen before anything is opened. */
 const atOnce = (html: string) => html.replace(/(<\/summary>)[^]*?<\/details>/g, "$1").replace(/<(script|template)[^]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const sends = (siteId: string, values: Partial<typeof logSource.$inferInsert>) => db.insert(logSource).values({ siteId, kind: "server", tokenHash: crypto.randomUUID(), ...values });
+const sends = (siteId: string, values: Partial<typeof logSource.$inferInsert>) => db.insert(logSource).values({ siteId, kind: "server", tokenHash: crypto.randomUUID(), writtenAt: ago(0), ...values });
 
 it("[F9.3] without logs the card is short, proposes one way and closes the others", async () => {
   const { id } = await site();
@@ -70,7 +70,24 @@ it("[F9.3] a sender waits, works or is silent since a time, and none of it is a 
   const silent = await site();
   await sends(silent.id, { heartbeatAt: ago(5) });
   for (const text of [atOnce(await card(silent.id)), await traffic(silent.id)]) expect(text).toMatch(/Brak danych z serwera albo aplikacji od \d/);
-  expect(atOnce(await card(silent.id))).toContain(pl.botLogs.card.states.silent);
+  const quiet = await card(silent.id);
+  expect(atOnce(quiet)).toContain(pl.botLogs.card.states.silent);
+  expect(atOnce(quiet)).toContain(pl.botLogs.check.server);
+  expect(quiet).not.toContain(pl.botLogs.live.heartbeat);
+
+  const stale = await site();
+  await sends(stale.id, { heartbeatAt: ago(0), writtenAt: ago(120) });
+  expect(atOnce(await card(stale.id))).toContain(pl.botLogs.card.states.stale);
+  expect(await traffic(stale.id)).toContain("ostatni zapis w logu");
+});
+
+it("[F9.3] what holds for every way is said once, also to a member who is no admin", async () => {
+  const { id } = await site({ platform: "wordpress" });
+  for (const admin of [true, false]) {
+    const html = await card(id, admin);
+    expect(html.split(pl.botLogs.live.about)).toHaveLength(2);
+    expect(html.split(pl.botLogs.live.forAdmin)).toHaveLength(admin ? 1 : 2);
+  }
 });
 
 it("[X.6] the test says that it waits, what arrived, or what did not", async () => {
@@ -89,4 +106,8 @@ it("[X.6] the test says that it waits, what arrived, or what did not", async () 
   // Nor may a sender that has fallen silent since be said to work.
   await db.update(logSource).set({ testStartedAt: ago(6), heartbeatAt: ago(5) });
   expect(atOnce(await card(id))).not.toContain(pl.botLogs.test.missing.nothing);
+  // A refusal is an arrival, not an opening.
+  await db.update(logSource).set({ testStartedAt: ago(0), heartbeatAt: ago(0) });
+  await db.insert(botHit).values({ siteId: id, hash: "t", at: new Date(), bot: "ChatGPT-User", kind: "page", method: "GET", path: "/", status: 403, userAgent: "ChatGPT-User/1.0", source: "server", verdict: "verified", isTest: true });
+  expect(atOnce(await card(id))).toContain("ChatGPT dostał odpowiedź 403");
 });

@@ -1,9 +1,10 @@
 import { and, eq, gt, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { botAddressList, botHit, type HitVerdict } from "@/platform/db/schema";
+import { botAddressList, botHit, type HitVerdict, logSource } from "@/platform/db/schema";
 import { insideOf, isAddress } from "@/platform/net/net-guard";
 import { hasName } from "@/platform/providers/bot-addresses";
 import { BOTS } from "./bots";
+import { markTest } from "./test-visit";
 
 // A user agent is a claim. The address decides whether it is true, against what the owner of the bot publishes.
 
@@ -71,9 +72,11 @@ export async function judgeAgain(now = new Date()) {
         from unnest(${sql.param(known.map(({ bot }) => bot))}::text[], ${sql.param(known.map(({ ip }) => ip))}::inet[], ${sql.param(known.map(({ verdict }) => verdict))}::text[], ${sql.param(known.map(({ listAt }) => listAt!.toISOString()))}::timestamptz[]) as n(bot, ip, verdict, list_at)
         where h.bot = n.bot and h.ip = n.ip and h.verdict <> 'verified' and h.verdict <> n.verdict and (n.verdict = 'verified' or (h.at > ${new Date(now.getTime() - RECENT_MS).toISOString()}::timestamptz and not (h.is_forwarded and n.verdict = 'spoofed')))`);
     const end = pairs.at(-1);
-    if (!end || pairs.length < AT_ONCE) return;
+    if (!end || pairs.length < AT_ONCE) break;
     last = end;
   }
+  // The visit a test waits for may be confirmed only now.
+  for (const { siteId } of await db.select({ siteId: logSource.siteId }).from(logSource).where(isNotNull(logSource.testStartedAt))) await markTest(siteId);
 }
 
 const NAMES_AT_ONCE = 50;

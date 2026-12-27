@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { botAddressList, logSource, site, siteSource } from "@/platform/db/schema";
 import { BotAddressError, LIST_NAMES, readList } from "@/platform/providers/bot-addresses";
-import { silentSince } from "./silence";
+import { isLogStale, silentSince } from "./silence";
 import { askNames, judgeAgain } from "./verify";
 
 const HOUR = 3_600_000;
@@ -31,13 +31,14 @@ export async function readLists(now = new Date()): Promise<boolean> {
 
 /** Whether the logs keep coming. Files say what was, so a site that only gave files is not connected. */
 async function setStates(now: Date) {
-  const rows = await db.select({ siteId: siteSource.siteId, state: siteSource.state, code: siteSource.lastErrorCode, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt }).from(siteSource).leftJoin(logSource, eq(logSource.siteId, siteSource.siteId)).where(eq(siteSource.kind, "logs"));
-  for (const { siteId, kind, heartbeatAt, ...was } of rows) {
+  const rows = await db.select({ siteId: siteSource.siteId, state: siteSource.state, code: siteSource.lastErrorCode, kind: logSource.kind, heartbeatAt: logSource.heartbeatAt, writtenAt: logSource.writtenAt }).from(siteSource).leftJoin(logSource, eq(logSource.siteId, siteSource.siteId)).where(eq(siteSource.kind, "logs"));
+  for (const { siteId, kind, heartbeatAt, writtenAt, ...was } of rows) {
     const isSilent = kind !== null && silentSince({ kind, heartbeatAt }, now) !== null;
-    const state = !heartbeatAt ? "not_connected" : isSilent ? "needs_attention" : "connected";
-    const code = isSilent ? "logs_silent" : null;
+    const isStale = kind !== null && !!heartbeatAt && !isSilent && isLogStale({ kind, writtenAt }, now);
+    const state = !heartbeatAt ? "not_connected" : isSilent || isStale ? "needs_attention" : "connected";
+    const code = isSilent ? "logs_silent" : isStale ? "logs_stale" : null;
     if (!heartbeatAt && was.state === state && was.code === code) continue;
-    await db.update(siteSource).set({ state, lastErrorCode: code, ...(heartbeatAt && { lastSuccessAt: isSilent ? heartbeatAt : sql`greatest(${siteSource.lastSuccessAt}, ${heartbeatAt.toISOString()}::timestamptz)` }) }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs")));
+    await db.update(siteSource).set({ state, lastErrorCode: code, ...(heartbeatAt && { lastSuccessAt: isSilent ? heartbeatAt : isStale ? (writtenAt ?? undefined) : sql`greatest(${siteSource.lastSuccessAt}, ${heartbeatAt.toISOString()}::timestamptz)` }) }).where(and(eq(siteSource.siteId, siteId), eq(siteSource.kind, "logs")));
   }
 }
 

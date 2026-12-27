@@ -154,6 +154,20 @@ describe("[W2.6] [F8.2] stage 3 reads what real bots got", () => {
     expect(await findingsOf(runId)).toEqual([]);
     expect((await materialOf(siteId, runId))!.material.visits!.map(({ bot, requests, refused, opened, isKeptOut }) => [bot, requests, refused, opened, isKeptOut]).sort()).toEqual([["OAI-SearchBot", 3, 2, 1, false], ["bingbot", 1, 1, 0, false]]);
   });
+  it("[W2.6] [F8.2] a page closed to everybody refuses no bot, and one that a bot got before does", async () => {
+    const closed = await withLogs((id) => [visit(id, "a", 9, 200), visit(id, "b", 8, 200), visit(id, "c", 2, 403, { path: "/wp-admin/" }), visit(id, "d", 1, 401, { path: "/konto" })]);
+    expect(await verdict(closed.siteId, closed.runId)).toEqual({ verdict: "works", first: null });
+    expect(await findingsOf(closed.runId)).toEqual([]);
+    // The run did not open this page: another bot getting it says that it is public.
+    const shut = await withLogs((id) => [visit(id, "a", 9, 200, { bot: "Googlebot", path: "/blog/wpis" }), visit(id, "b", 2, 403, { path: "/blog/wpis/" }), visit(id, "c", 1, 403, { path: "/blog/wpis?utm_source=x" })]);
+    expect(await verdict(shut.siteId, shut.runId)).toEqual({ verdict: "partial", first: "real_bot_access" });
+  });
+  it("[W2.6] logs that come after a run do not change what it found", async () => {
+    const { siteId, runId } = await withLogs((id) => [visit(id, "a", 9, 200)]);
+    await db.insert(botHit).values([visit(siteId, "b", 5, 403, { receivedAt: new Date(Date.now() + HOUR) }), visit(siteId, "c", 2, 403, { receivedAt: new Date(Date.now() + HOUR) })]);
+    expect(await verdict(siteId, runId)).toEqual({ verdict: "works", first: null });
+    expect((await materialOf(siteId, runId))!.material.visits!.map(({ requests, refused }) => [requests, refused])).toEqual([[1, 0]]);
+  });
 });
 
 it("goes on after a restart without asking again", async () => {

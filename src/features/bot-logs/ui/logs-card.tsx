@@ -61,7 +61,8 @@ export async function LiveLogs({ siteId, admin, only, children }: { siteId: stri
       {source && (!only || only === source.kind) && (
         <Facts
           items={[
-            { key: "heartbeat", label: t("live.heartbeat"), value: source.heartbeatAt ? at(source.heartbeatAt) : t("noData") },
+            // Of a silent sender the card has said the time of its last call already.
+            ...(source.silentSince ? [] : [{ key: "heartbeat", label: t("live.heartbeat"), value: source.heartbeatAt ? at(source.heartbeatAt) : t("noData") }]),
             { key: "line", label: t("live.line"), value: source.lineAt ? at(source.lineAt) : t("noData") },
             // Only a sender on a server reads a log and says how it is.
             ...(source.kind === "server"
@@ -73,7 +74,9 @@ export async function LiveLogs({ siteId, admin, only, children }: { siteId: stri
           ]}
         />
       )}
-      {admin ? <TokenButtons siteId={siteId} kind={source?.kind ?? null} places={only && PLACES[only]} tokenName={TOKEN_NAME} scriptUrl={scriptUrl} snippets={{ server: commands, next: nextSnippet(url), node: nodeSnippet(url) }} /> : <p className="text-text-secondary">{t("live.forAdmin")}</p>}
+      {admin && <TokenButtons siteId={siteId} kind={source?.kind ?? null} places={only && PLACES[only]} tokenName={TOKEN_NAME} scriptUrl={scriptUrl} snippets={{ server: commands, next: nextSnippet(url), node: nodeSnippet(url) }} />}
+      {/* The card, which draws one way at a time, says it once for all of them. */}
+      {!admin && !only && <p className="text-text-secondary">{t("live.forAdmin")}</p>}
     </section>
   );
 }
@@ -86,15 +89,23 @@ export async function LogsCard({ siteId, admin, help }: { siteId: string; admin:
   const about = await siteOf(siteId);
   if (!about) return null;
   const now = new Date();
-  const [{ t, day, at, format }, logs, source, test, server] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(logsOf(siteId)), withoutQueryValues(liveSource(siteId, now)), withoutQueryValues(testOf(siteId, now)), withoutQueryValues(serverOf(siteId))]);
+  const [words, logs, source, test, server] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(logsOf(siteId)), withoutQueryValues(liveSource(siteId, now)), withoutQueryValues(testOf(siteId, now)), withoutQueryValues(serverOf(siteId))]);
+  const { t, day, at, format } = words;
   const proposed = proposedPath({ platform: about.platform, server, sender: source?.kind ?? null });
-  const state = !source ? null : !source.heartbeatAt ? "waiting" : source.silentSince ? "silent" : "working";
+  const trouble = words.trouble(source);
+  const state = !source ? null : !source.heartbeatAt ? "waiting" : source.silentSince ? "silent" : trouble ? "stale" : "working";
   const inFiles = logs && [t("card.days", { from: day(logs.from), to: day(logs.to), count: logs.count, when: at(logs.receivedAt) }), !source && t("card.byFile"), logs.last ? t("card.last", { bot: logs.last.bot, when: at(logs.last.at) }) : t("card.noneConfirmed")].filter(Boolean).join(" ");
-  const line = source?.silentSince ? t("silent", { when: at(source.silentSince) }) : state !== "working" ? (inFiles ?? t("unknown")) : logs?.last ? t("card.lastSeen", { bot: logs.last.bot, when: format.relativeTime(logs.last.at, now) }) : (inFiles ?? t("connectedNoDay"));
+  const line = trouble ?? (state !== "working" ? (inFiles ?? t("unknown")) : logs?.last ? t("card.lastSeen", { bot: logs.last.bot, when: format.relativeTime(logs.last.at, now) }) : (inFiles ?? t("connectedNoDay")));
   const flags = source ? [source.clockAheadAt && t("card.clockAhead", { when: at(source.clockAheadAt) }), source.limitedAt && now.getTime() - source.limitedAt.getTime() < PERIOD_DAYS * DAY && t("card.limited", { day: at(source.limitedAt) })].filter((one) => typeof one === "string") : [];
   // A test that failed long ago says nothing of the connection now, nor does one that found the sender working once it is silent.
-  const isStale = test.state === "missing" && (now.getTime() - source!.testStartedAt!.getTime() > DAY || (test.reason === "nothing" && !!source!.silentSince));
-  const said = isStale || test.state === "none" ? null : test.state === "pending" ? t("test.waiting", { when: at(test.since) }) : test.state === "arrived" ? t("test.arrived", { path: test.path, when: at(test.at) }) : t(`test.missing.${test.reason}`);
+  const isOld = test.state === "missing" && (now.getTime() - source!.testStartedAt!.getTime() > DAY || ((test.reason === "nothing" || test.reason === "quiet") && !!source!.silentSince));
+  // The logs come however the website answered, and only an answer with the page may be called an opening.
+  const answer = test.state !== "arrived" ? null : test.status === null ? "unknown" : (test.status >= 200 && test.status < 300) || test.status === 304 ? "opened" : "answered";
+  const said =
+    isOld || test.state === "none" ? null
+    : test.state === "pending" ? t("test.waiting", { when: at(test.since) })
+    : test.state === "arrived" ? t(`test.arrived.${answer!}`, { path: test.path, when: at(test.at), status: String(test.status) })
+    : t(`test.missing.${test.reason}`);
   const way = (one: Way) => {
     const title = <h3 className="font-medium">{t(`card.proposed.${one}`)}</h3>;
     return one === "upload" ? (
@@ -106,7 +117,6 @@ export async function LogsCard({ siteId, admin, help }: { siteId: string; admin:
       <div key={one} data-testid={`logs-way-${one}`}>
         <LiveLogs siteId={siteId} admin={admin} only={one}>
           {title}
-          <p className="text-text-secondary">{t("live.about")}</p>
         </LiveLogs>
       </div>
     );
@@ -116,13 +126,15 @@ export async function LogsCard({ siteId, admin, help }: { siteId: string; admin:
       <KeepToken>
         <div className="grid grid-cols-1 gap-5">
           <div className="grid max-w-[56ch] justify-items-start gap-1 text-sm">
-            <Badge variant={state === "silent" ? "warning" : state === "working" || (!state && logs) ? "success" : "neutral"}>{t(state ? `card.states.${state}` : logs ? "card.given" : "card.notGiven")}</Badge>
+            <Badge variant={state === "silent" || state === "stale" ? "warning" : state === "working" || (!state && logs) ? "success" : "neutral"}>{t(state ? `card.states.${state}` : logs ? "card.given" : "card.notGiven")}</Badge>
             <span className="text-text-secondary">{line}</span>
+            {state === "silent" && <span className="text-text-secondary">{t(`check.${source!.kind}`)}</span>}
             {flags.map((one) => <span key={one} className="text-warning">{one}</span>)}
+            <span className="text-text-secondary">{t("live.about")}{!admin && ` ${t("live.forAdmin")}`}</span>
           </div>
           {!logs && !source && help}
           {way(proposed)}
-          {source?.heartbeatAt && <TestVisit siteId={siteId} address={about.displayUrl} state={isStale ? "none" : test.state} said={said} />}
+          {source?.heartbeatAt && <TestVisit siteId={siteId} address={about.displayUrl} state={isOld ? "none" : test.state} said={said} isWarning={test.state === "missing" || answer === "answered"} />}
           <Closed title={t("card.other")}>{WAYS.filter((one) => one !== proposed).map(way)}</Closed>
           <Closed title={t("card.where")}>
             <div className="grid max-w-2xl gap-3 text-sm">

@@ -23,7 +23,8 @@ Keep it in an environment variable or in a file that only the sender can read, n
 An **empty body** is a sign of life: it says that the sender works although no bot came. Send one every few minutes. A server that
 did not call for 3 hours, or an app for 24, is shown as silent since its last call. A day with signs of life in at least 21 of its
 hours counts as a day of the logs, with or without bots; for a server only when `X-Log-Age` says that the log was written within
-24 hours.
+24 hours. A sender with a token for a server that leaves these two headers out, or whose log is older than that, is shown as
+"Log not written".
 
 ```
 grep GPTBot access.log | gzip | curl --data-binary @- -H "Content-Type: text/plain" \

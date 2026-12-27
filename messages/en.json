@@ -232,7 +232,8 @@
       "model_below_threshold": "it agreed on less than 90% in the check",
       "zero_as_it_was": "point zero is read with the data of that day",
       "zero_reading_due": "read point zero with the current model first",
-      "logs_silent": "the server or the app has stopped sending"
+      "logs_silent": "the server or the app has stopped sending",
+      "logs_stale": "the script calls, but its log is not written"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -5050,6 +5051,12 @@
     "addMore": "Add newer logs",
     "toCard": "See the connection",
     "silent": "No data from the server or the app since {when}.",
+    "stale": "The script calls, but the log it reads was last written {when}. Check that it is the log the web server writes now.",
+    "noLog": "The script calls, but it does not find the log it reads. Run it again on the server and choose the log.",
+    "check": {
+      "server": "Check on the server that the script still runs (journalctl), reaches Echolot and has the present token.",
+      "app": "Check that the app still runs, reaches Echolot and has the present token."
+    },
     "connectedNoDay": "Connected. There is no day with data yet.",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
     "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
@@ -5122,7 +5129,8 @@
       "states": {
         "waiting": "Waiting for the first signal",
         "working": "Works",
-        "silent": "Not sending"
+        "silent": "Not sending",
+        "stale": "Log not written"
       },
       "proposed": {
         "server": "Let the server send the logs",
@@ -5249,12 +5257,20 @@
     "test": {
       "title": "Test the connection",
       "ask": "Press the button, then ask ChatGPT this:",
+      "askNow": "Now ask ChatGPT this:",
+      "question": "Question for ChatGPT",
       "prompt": "Open {address} and tell me in one sentence what this website is about.",
       "start": "Watch for the visit",
       "waiting": "Watching since {when}, for 15 minutes. You may leave this page.",
-      "arrived": "The test passed: ChatGPT opened {path} on {when}. This visit is not counted among the pages opened on a question.",
+      "arrived": {
+        "opened": "The test passed: ChatGPT opened {path} on {when}. This visit is not counted among the pages opened on a question.",
+        "answered": "The visit arrived, so the logs come. But ChatGPT was answered {status} for {path} on {when}: it did not get the page. This visit is not counted among the pages opened on a question.",
+        "unknown": "The visit arrived: ChatGPT asked for {path} on {when}. The answer of the website is not known. This visit is not counted among the pages opened on a question."
+      },
       "missing": {
         "silent": "The visit did not arrive: the server or the app sent nothing. Check that it still runs.",
+        "quiet": "No visit of ChatGPT came from the app. ChatGPT may have answered without opening the website, or the app no longer sends. Ask it once more.",
+        "stale": "The visit did not arrive: the log on the server was not written since the test began. Check that the script reads the log the web server writes now.",
         "unverified": "A visit came, but its address could not be confirmed. The server may write the address of a proxy instead of the visitor’s.",
         "nothing": "The server or the app works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
       }

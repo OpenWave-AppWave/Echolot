@@ -334,7 +334,7 @@ it("[X.6] the first confirmed visit of ChatGPT proves the connection and is no l
   // A redirect comes with its page: the page is the visit.
   await call(after(began, 3 * MINUTE), [visit(2, { path: "/stara", status: 301 }), visit(2, { path: "/cennik" })]);
   await call(after(began, 5 * MINUTE), [visit(4, { path: "/kontakt" })]);
-  expect(await testOf(id, after(began, DAY))).toEqual({ state: "arrived", at: visit(2).at, path: "/cennik" });
+  expect(await testOf(id, after(began, DAY))).toEqual({ state: "arrived", at: visit(2).at, path: "/cennik", status: 200 });
   expect((await hits(id)).filter(({ isTest }) => isTest)).toMatchObject([{ path: "/cennik" }]);
   // Two before the test and one after its visit.
   expect((await botVisits(id))!.week.sum("bot_live_visits")).toBe(3);
@@ -365,4 +365,67 @@ it("[X.6] after 15 minutes the test says what did not arrive", async () => {
   await unverified.call(after(began, MINUTE), [{ at: began, agent: CHATGPT, ip: "172.68.1.1" }]);
   expect(await testOf(unverified.id, end)).toEqual({ state: "missing", reason: "unverified" });
   expect(await startTest((await site()).id)).toBe(false);
+});
+
+it("[X.6] the page that comes in a later batch than its redirect is the test visit, and is no live visit", async () => {
+  const { id, call } = await live();
+  const began = noon(yesterday);
+  await startTest(id, began);
+  await call(after(began, MINUTE), [{ at: after(began, MINUTE), agent: CHATGPT, path: "/", status: 301 }]);
+  await call(after(began, 2 * MINUTE), [{ at: after(began, MINUTE), agent: CHATGPT, path: "/pl" }]);
+  expect(await testOf(id, after(began, 2 * MINUTE))).toMatchObject({ state: "arrived", path: "/pl", status: 200 });
+  expect((await hits(id)).filter(({ isTest }) => isTest).map(({ path }) => path).sort()).toEqual(["/", "/pl"]);
+  expect((await botVisits(id))!.week.sum("bot_live_visits")).toBe(0);
+});
+
+it("[X.6] a visit of the test that is confirmed later, or brought later by its sender, still passes it and is no live visit", async () => {
+  const began = noon(yesterday);
+  const late = await live();
+  await startTest(late.id, began);
+  // The sender was away, and brings afterwards what was made while the test waited.
+  await late.call(after(began, 40 * MINUTE), [{ at: after(began, 3 * MINUTE), agent: CHATGPT }]);
+  expect(await testOf(late.id, after(began, 40 * MINUTE))).toMatchObject({ state: "arrived", at: after(began, 3 * MINUTE) });
+
+  const doubted = await live();
+  await startTest(doubted.id, began);
+  await doubted.call(after(began, MINUTE), [{ at: began, agent: CHATGPT, ip: FALSE_IP }]);
+  expect(await testOf(doubted.id, after(began, DAY))).toEqual({ state: "missing", reason: "unverified" });
+  fake.control({ ranges: ["192.0.2.0/24", "198.51.100.0/24"] });
+  await readLists(new Date(Date.now() + DAY + 1000));
+  await judgeAgain();
+  expect(await testOf(doubted.id, after(began, DAY))).toMatchObject({ state: "arrived" });
+  expect((await botVisits(doubted.id))!.week.sum("bot_live_visits")).toBe(0);
+});
+
+it("[F9.3] [X.6] a script beside a log nobody writes is not said to work, and an app that was quiet is not blamed", async () => {
+  const began = noon(yesterday);
+  const end = after(began, 15 * MINUTE);
+  const { id, call } = await live();
+  await call(after(began, -MINUTE), [], after(began, -5 * DAY));
+  await lookAfterLogs(began);
+  expect((await db.select().from(siteSource).where(eq(siteSource.siteId, id)))[0]).toMatchObject({ state: "needs_attention", lastErrorCode: "logs_stale" });
+  await startTest(id, began);
+  await call(after(began, MINUTE), [], after(began, -5 * DAY));
+  expect(await testOf(id, end)).toEqual({ state: "missing", reason: "stale" });
+
+  const app = await live("app");
+  await app.call(after(began, -2 * HOUR));
+  await startTest(app.id, began);
+  expect(await testOf(app.id, end)).toEqual({ state: "missing", reason: "quiet" });
+  expect(await testOf(app.id, after(began, DAY))).toEqual({ state: "missing", reason: "silent" });
+});
+
+it("[F9.3] a day whose visits of bots were all thrown away is no day without a bot", async () => {
+  // Midnight in UTC. The last call comes after the sender was alive for a whole day.
+  const start = new Date(`${addDays(yesterday, -1)}T00:00:00Z`);
+  const lost = async (first: Visit | string) => {
+    const { id, call } = await live();
+    const { tokenHash } = (await db.select().from(logSource).where(eq(logSource.siteId, id)))[0];
+    if (typeof first === "string") await takeBatch({ siteId: id, kind: "server", tokenHash }, Buffer.from(first), start, { writtenAt: start, backlogBytes: 0 });
+    else await call(start, [first]);
+    for (let hour = 1; hour < 24; hour++) await call(after(start, hour * HOUR));
+    return logsOf(id);
+  };
+  expect(await lost({ at: after(start, 2 * DAY), agent: GPT })).toBeNull();
+  expect(await lost("this is no line of a log")).toBeNull();
 });

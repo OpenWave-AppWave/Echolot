@@ -1,4 +1,4 @@
-import { and, asc, between, count, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql } from "drizzle-orm";
+import { and, asc, between, count, eq, gte, inArray, isNotNull, isNull, lte, max, ne, notInArray, or, sql } from "drizzle-orm";
 import { isOwn, type Own, ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
 import { botHit, finding, logDay, page, run, SITE_KINDS, siteProbe, site } from "@/platform/db/schema";
@@ -20,21 +20,34 @@ const FROM_PROVIDER = ["plain", "js", "plain_text", "js_text", "second_place"];
 const LOG_DAYS = 28;
 /** How nginx marks a visitor who left before the answer. */
 const HUNG_UP = 499;
-/** The page requests of confirmed bots that this website answered in the 28 days before the run ended. Null: no log was given. */
-async function answeredOf(siteId: string, runId: string, own: Own) {
-  const [[day], [of]] = await Promise.all([
-    db.select({ day: logDay.day }).from(logDay).where(eq(logDay.siteId, siteId)).limit(1),
-    db.select({ until: run.finishedAt }).from(run).where(eq(run.id, runId)),
+const REFUSALS = [401, 403, 429];
+const addressOf = sql<string>`rtrim(split_part(${botHit.path}, '?', 1), '/')`;
+/**
+ * The page requests of confirmed bots that this website answered in the 28 days before the run ended, from the logs it had when
+ * the run began: what comes later has no finding and waits for the next one. Null: it had none.
+ * A refusal counts only on a public page: the home page, one the run opened, or one a bot got. A closed one refuses everybody,
+ * and anybody can ask an assistant to open it.
+ */
+async function answeredOf(siteId: string, runId: string, own: Own, open: string[]) {
+  const [of] = await db.select({ from: run.createdAt, until: run.finishedAt }).from(run).where(eq(run.id, runId));
+  if (!of) return null;
+  // A day that was given again bears the later time, so a line counts as a sign of the logs as well.
+  const [[day], [line]] = await Promise.all([
+    db.select({ day: logDay.day }).from(logDay).where(and(eq(logDay.siteId, siteId), lte(logDay.receivedAt, of.from))).limit(1),
+    db.select({ at: botHit.at }).from(botHit).where(and(eq(botHit.siteId, siteId), lte(botHit.receivedAt, of.from))).limit(1),
   ]);
-  if (!day) return null;
-  const until = of?.until ?? new Date();
-  const within = and(eq(botHit.siteId, siteId), eq(botHit.verdict, "verified"), eq(botHit.kind, "page"), isNotNull(botHit.status), ne(botHit.status, HUNG_UP), gte(botHit.at, new Date(until.getTime() - LOG_DAYS * 86_400_000)), lte(botHit.at, until));
+  if (!day && !line) return null;
+  const until = of.until ?? new Date();
+  const within = and(eq(botHit.siteId, siteId), eq(botHit.verdict, "verified"), eq(botHit.kind, "page"), isNotNull(botHit.status), ne(botHit.status, HUNG_UP), gte(botHit.at, new Date(until.getTime() - LOG_DAYS * 86_400_000)), lte(botHit.at, until), lte(botHit.receivedAt, of.from));
   const hosts = await db.selectDistinct({ host: botHit.host }).from(botHit).where(within);
   // A line without a host was given to this website by a member.
-  return and(within, or(isNull(botHit.host), inArray(botHit.host, hosts.flatMap(({ host }) => (host && own.some(({ basePath }) => isOwn(`https://${host}${basePath}/`, own)) ? [host] : [])))))!;
+  const here = and(within, or(isNull(botHit.host), inArray(botHit.host, hosts.flatMap(({ host }) => (host && own.some(({ basePath }) => isOwn(`https://${host}${basePath}/`, own)) ? [host] : [])))))!;
+  const got = await db.selectDistinct({ address: addressOf }).from(botHit).where(and(here, or(between(botHit.status, 200, 299), eq(botHit.status, 304))));
+  const known = [...open.map((one) => one.replace(/\/+$/, "")), ...got.map(({ address }) => address)];
+  return and(here, or(notInArray(botHit.status, REFUSALS), sql`${addressOf} = any(${sql.param(known)}::text[])`))!;
 }
 const visitsIn = (answered: NonNullable<Awaited<ReturnType<typeof answeredOf>>>): Promise<Visits[]> => {
-  const refused = sql`${botHit.status} in (401, 403, 429)`;
+  const refused = inArray(botHit.status, REFUSALS);
   return db
     .select({
       bot: botHit.bot, requests: count(), refused: sql<number>`count(*) filter (where ${refused})::int`,
@@ -75,7 +88,7 @@ export async function materialOf(siteId: string, runId: string) {
   const [home, robots, map, second, search] = [read[0]?.address ?? "/", find("file", "/robots.txt"), find("sitemap", "sitemap"), find("second_place", read[0]?.address ?? "/", "GPTBot"), find("search", "copies")];
   const list = (map?.facts as { about?: Omit<NonNullable<Material["sitemap"]>, "got"> } | undefined)?.about ?? { total: 0, listed: [], noise: [], noisy: 0, inner: [], hreflang: false, partly: false };
   const routes = read.map(({ address, kind }) => ({ address, url: new URL(address, about.displayUrl).href, kind, got: got("page", address), facts: pageOf(find("page", address)), plain: rendered("plain", address), js: rendered("js", address), renderedRawId: find("plain", address)?.rawResponseId ?? null, asGptBot: as("GPTBot", address), asBingbot: as("bingbot", address) }));
-  const answered = await answeredOf(siteId, runId, ownOf(about));
+  const answered = await answeredOf(siteId, runId, ownOf(about), [home, ...routes.filter(({ got }) => got?.status === 200).map(({ address }) => address)]);
   const material: Material = {
     seen: await seenBy(siteId, runId),
     host: about.host,

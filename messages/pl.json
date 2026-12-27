@@ -232,7 +232,8 @@
       "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
       "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem",
-      "logs_silent": "serwer albo aplikacja przestała wysyłać"
+      "logs_silent": "serwer albo aplikacja przestała wysyłać",
+      "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -5050,6 +5051,12 @@
     "addMore": "Dodaj nowsze logi",
     "toCard": "Zobacz połączenie",
     "silent": "Brak danych z serwera albo aplikacji od {when}.",
+    "stale": "Skrypt się zgłasza, ale ostatni zapis w logu, który czyta, to {when}. Sprawdź, czy to ten log, do którego serwer teraz pisze.",
+    "noLog": "Skrypt się zgłasza, ale nie znajduje logu, który ma czytać. Uruchom go na serwerze jeszcze raz i wybierz log.",
+    "check": {
+      "server": "Sprawdź na serwerze, czy skrypt nadal działa (journalctl), łączy się z Echolotem i ma obecny token.",
+      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token."
+    },
     "connectedNoDay": "Połączone. Nie ma jeszcze dnia z danymi.",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
     "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej CDN (na przykład Cloudflare) nie widać w logach serwera.",
@@ -5122,7 +5129,8 @@
       "states": {
         "waiting": "Czeka na pierwszy sygnał",
         "working": "Działa",
-        "silent": "Nie wysyła"
+        "silent": "Nie wysyła",
+        "stale": "Log bez zapisów"
       },
       "proposed": {
         "server": "Niech serwer sam wysyła logi",
@@ -5249,12 +5257,20 @@
     "test": {
       "title": "Sprawdź połączenie",
       "ask": "Naciśnij przycisk, a potem zapytaj ChatGPT:",
+      "askNow": "Teraz zapytaj ChatGPT:",
+      "question": "Pytanie do ChatGPT",
       "prompt": "Otwórz {address} i powiedz mi w jednym zdaniu, o czym jest ta strona.",
       "start": "Czekaj na wizytę",
       "waiting": "Czekamy od {when}, przez 15 minut. Możesz opuścić tę stronę.",
-      "arrived": "Test zaliczony: ChatGPT otworzył {path}, {when}. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta.",
+      "arrived": {
+        "opened": "Test zaliczony: ChatGPT otworzył {path}, {when}. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta.",
+        "answered": "Wizyta dotarła, więc logi przychodzą. Ale na {path} ChatGPT dostał odpowiedź {status} ({when}), a nie stronę. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta.",
+        "unknown": "Wizyta dotarła: ChatGPT poprosił o {path}, {when}. Nie wiadomo, co odpowiedziała strona. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta."
+      },
       "missing": {
         "silent": "Wizyta nie dotarła: serwer albo aplikacja nic nie wysłała. Sprawdź, czy nadal działa.",
+        "quiet": "Z aplikacji nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo aplikacja przestała wysyłać. Zapytaj go jeszcze raz.",
+        "stale": "Wizyta nie dotarła: od początku testu nic nie zapisano w logu na serwerze. Sprawdź, czy skrypt czyta log, do którego serwer teraz pisze.",
         "unverified": "Wizyta dotarła, ale nie udało się potwierdzić jej adresu. Serwer może zapisywać adres serwera pośredniczącego zamiast adresu odwiedzającego.",
         "nothing": "Serwer albo aplikacja działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
       }
