@@ -1,73 +1,45 @@
-import Link from "next/link";
 import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { withoutQueryValues } from "@/platform/db/client";
 import { AddressSheet } from "@/platform/shell/address-sheet";
-import { Explain } from "@/platform/shell/explain";
-import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { FigureSheet } from "@/platform/shell/figure-sheet";
 import { DAYS_NEEDED, shortMaps, WITHIN_DAYS } from "../history";
 import type { MapsFigure } from "../metrics";
 import { aboveOnMap } from "../results";
-import { type Followed, hasNoListing, type Positions, positionsOf } from "../view";
-import { beside, Course, LeftFirstTen, MapsHeadline, referenceText } from "./headline";
+import { type Followed, hasNoListing, type Positions } from "../view";
+import { beside, placesNow, referenceText } from "./headline";
+import { Course, lastingOf, lastingReference, lastingRows, Opening, PlacesFrom, TextLink } from "./opening";
 import { PhraseDays } from "./phrase-sheet";
-import { Change, gapText, lastText, spanText, TableAbout, UnderPlace, valueText } from "./phrase-table";
+import { byNeed, Change, gapText, lastText, PhraseTable, spanText, valueText } from "./phrase-table";
 import { type Words, words } from "./words";
 
 const link = "inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]";
 
 /** Where the firm's listing stands in Google Maps. Nothing for a firm that serves no place, or while no phrase is read there. */
 export async function Maps({ siteId, figure, phrase }: { siteId: string; figure?: MapsFigure; phrase?: string }) {
-  const [w, now, isUnlisted] = await Promise.all([words(), withoutQueryValues(positionsOf(siteId, "maps")), withoutQueryValues(hasNoListing(siteId))]);
+  const [w, now, isUnlisted] = await Promise.all([words(), placesNow(siteId, "maps"), withoutQueryValues(hasNoListing(siteId))]);
   if (!now?.phrases.length) return null;
   const { t } = w;
   const { phrases } = now;
-  const here = `/sites/${siteId}/google`;
+  const here = `/sites/${siteId}/google?surface=maps`;
   const opened = phrases.find(({ id }) => id === phrase);
-  const read = readToday(now, w);
+  const isUnread = isUnlisted && !phrases.some(({ last }) => last);
+  const href = (metric: string) => `${here}&figure=${metric}`;
   return (
-    <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.maps.title")}</span>} data-testid="maps">
-      <div className="grid grid-cols-1 min-w-0 gap-8">
-        <div className="max-w-2xl" data-testid="maps-headline"><MapsHeadline siteId={siteId} now={now} isUnlisted={isUnlisted} words={w} /></div>
-        <LeftFirstTen siteId={siteId} now={now} surface="maps" words={w} />
-        <Course now={now} surface="maps" words={w} />
-        <div className="grid grid-cols-1 min-w-0 gap-3">
-          <p className="text-sm" data-testid="maps-read">{read} <FigureLink metric="maps_read" href={`${here}?figure=maps_read`} /></p>
-          <TableAbout phrases={phrases} words={w} />
-          <Table aria-label={t("positions.maps.title")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col" className="w-1/2">{t("positions.phrase")}</TableHead>
-                <TableHead scope="col" className="h-auto w-1/2 py-2 whitespace-normal">{t("metrics.maps_position.name")}<span className="block font-normal"><FigureLink metric="maps_position" href={`${here}?figure=maps_position`} /></span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {phrases.map((one) => (
-                <TableRow key={one.id}>
-                  <TableHead scope="row" className="h-auto min-w-32 py-2 align-top text-sm font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]">
-                    <Link id={`read-maps-${one.id}`} href={`${here}?maps=${one.id}`} scroll={false} className={link}>{one.text}</Link>
-                    <span className="block text-xs text-muted-foreground">{one.city}</span>
-                  </TableHead>
-                  <TableCell className="py-2 align-top whitespace-normal">
-                    {valueOrNot(one, w)}
-                    <UnderPlace phrase={one} phrases={phrases} words={w} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <Explain label={t("positions.how")}>
-          {isUnlisted && <p>{t("positions.maps.noListing")}</p>}
-          <p>{now.pausedSince ? t("positions.paused", { when: w.day(now.pausedSince) }) : t("positions.maps.about")}</p>
-          <p>{t("positions.single", { days: DAYS_NEEDED })}</p>
-          {now.course.length > 0 && <p>{t("positions.course.about")}</p>}
-        </Explain>
-      </div>
-      {figure && <MapsRows metric={figure} now={now} read={read} back={here} words={w} />}
+    <div className="grid grid-cols-1 min-w-0 gap-10" data-testid="maps">
+      {/* Nothing is being collected while no listing is known. */}
+      <Opening now={now} surface="maps" href={href} instead={isUnread ? t("positions.maps.unlisted") : undefined} words={w}>
+        {isUnlisted && <p className="max-w-[34em] text-sm" data-testid="no-listing">{!isUnread && t("positions.maps.unlisted")} {t("positions.maps.fill")} <TextLink href={`/sites/${siteId}/facts`}>{t("tasks.toFacts")}</TextLink></p>}
+      </Opening>
+      <Course now={now} surface="maps" words={w} />
+      <Panel variant="plain" title={<span id="maps-list" tabIndex={-1}>{t("positions.before.phrases")}</span>}>
+        <PhraseTable label={t("positions.maps.title")} id="maps" phrases={byNeed(phrases)} all={phrases} clicks={null} href={(id) => `${here}&maps=${id}`} words={w} />
+      </Panel>
+      <PlacesFrom now={now} surface="maps" href={href} words={w}>{isUnlisted && <p>{t("positions.maps.noListing")}</p>}</PlacesFrom>
+      {figure && <MapsRows metric={figure} now={now} back={here} words={w} />}
       {opened && !figure && <MapsSheet today={now.today} phrase={opened} back={here} words={w} />}
-    </Panel>
+    </div>
   );
 }
 
@@ -80,16 +52,19 @@ const shortNote = ({ days }: Followed, today: string, { t }: Words) => {
 const readToday = ({ phrases, today }: Positions, { t }: Words) => t("positions.readToday", { count: phrases.filter(({ last }) => last?.day === today).length, all: phrases.length });
 
 /** One figure of Maps with every phrase it was counted from. */
-function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; now: Positions; read: string; back: string; words: Words }) {
+function MapsRows({ metric, now, back, words: w }: { metric: MapsFigure; now: Positions; back: string; words: Words }) {
   const { t, day, baseline } = w;
   const { phrases, headline, today } = now;
   const isHeadline = metric === "maps_first_three";
-  const rows = isHeadline ? phrases.filter(({ core }) => core) : phrases;
+  const read = readToday(now, w);
+  const side = metric === "phrases_lasting_up" ? "up" : metric === "phrases_lasting_down" ? "down" : null;
+  const lasting = lastingOf(now);
+  const rows = side ? lastingRows(now, side) : isHeadline ? phrases.filter(({ core }) => core) : phrases;
   const newest = phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1);
-  const lines = (one: Followed) => (metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? (!one.last && t("positions.notYet"))), lastText(one, w)] : [valueOrNot(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
+  const lines = (one: Followed) => (side ? [<Change key="change" phrase={one} words={w} />, valueText(one, w), one.baseline && baseline(one.baseline)] : metric === "maps_read" ? [one.last?.day !== today && (gapText(one, w) ?? (!one.last && t("positions.notYet"))), lastText(one, w)] : [valueOrNot(one, w), spanText(one, w), one.baseline && baseline(one.baseline), one.isMoved && isHeadline && t("positions.moved"), lastText(one, w) ?? gapText(one, w)]).filter(Boolean);
   return (
-    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={isHeadline ? beside(now, w) : undefined} measured={newest ? day(newest) : null}
-      reference={isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "maps_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
+    <FigureSheet metric={metric} back={back} of={t("positions.sheet.of", { count: rows.length })} value={side ? lasting && w.format.number(lasting[side]) : isHeadline ? (headline.of ? t("audit.of", { count: headline.hits, all: headline.of }) : null) : metric === "maps_read" ? read : undefined} note={isHeadline ? beside(now, w) : undefined} measured={newest ? day(newest) : null}
+      reference={side ? lastingReference(now, w) : isHeadline ? (referenceText(now, w) ?? t("positions.headline.noZero")) : metric === "maps_position" ? t("positions.single", { days: DAYS_NEEDED }) : undefined}>
       <Table aria-label={t("figure.rows")}>
         <TableHeader>
           <TableRow>
@@ -103,7 +78,7 @@ function MapsRows({ metric, now, read, back, words: w }: { metric: MapsFigure; n
             return (
               <TableRow key={one.id}>
                 <TableHead scope="row" className="h-auto min-w-32 py-2 align-top text-sm font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]">{one.text}</TableHead>
-                <TableCell className="min-w-40 py-2 align-top whitespace-normal">{first}{rest.map((line) => <span key={`${line}`} className="block text-xs text-muted-foreground">{line}</span>)}</TableCell>
+                <TableCell className="min-w-40 py-2 align-top whitespace-normal">{first}{rest.map((line, i) => <span key={i} className="block text-xs text-muted-foreground">{line}</span>)}</TableCell>
               </TableRow>
             );
           })}

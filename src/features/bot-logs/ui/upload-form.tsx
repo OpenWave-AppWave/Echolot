@@ -148,7 +148,7 @@ export function UploadForm({ siteId, own, site, timeZone }: { siteId: string; ow
           </li>
         ))}
       </ul>
-      {!progress && outcomes.some(hasVisits) && <p className="text-sm">{t("next")} <Link href={`/sites/${siteId}/traffic#bots`} className="underline underline-offset-4">{t("toTraffic")}</Link></p>}
+      {!progress && outcomes.some(hasVisits) && <p className="text-sm">{t("next")} <Link href={`/sites/${siteId}/traffic?part=bots#bots`} className="underline underline-offset-4">{t("toTraffic")}</Link></p>}
     </form>
   );
 }

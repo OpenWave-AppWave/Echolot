@@ -1,25 +1,26 @@
 import { cn } from "cn";
 import Link from "next/link";
 import { z } from "zod";
-import { Gauge } from "@/components/gauge";
 import { Ledger } from "@/components/ledger";
 import { LinkChip } from "@/components/link-chip";
+import { Panel } from "@/components/panel";
+import { RankBars, rankRows } from "@/components/rank-bars";
 import { SectionTabs } from "@/components/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { code } from "@/platform/db/question-kinds";
 import { AddressSheet } from "@/platform/shell/address-sheet";
+import { Conclusion, NumberLink, ShareBar } from "@/platform/shell/calm";
 import { Closed } from "@/platform/shell/explain";
-import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { FigureSheet } from "@/platform/shell/figure-sheet";
 import type { Analysis as Data, Mention } from "../analysis/page";
 import type { Format, Shown, T } from "./analysis";
-import { Pages, ROWS } from "./claims";
+import { isBroad } from "./answer-funnel";
+import { Pages, STACKED } from "./claims";
 import { type Corrected, DomainType } from "./corrections";
 
 export const DOMAINS = 20;
 const LIST = "domains-list";
-/** Narrow: a row is one block, its parts under each other. The roles keep it a table for a screen reader. */
-const STACKED = "@max-3xl:block @max-3xl:h-auto @max-3xl:min-w-0 @max-3xl:py-0 @max-3xl:whitespace-normal";
 
 type Domain = Data["domains"]["all"][number];
 const TABS = {
@@ -35,8 +36,16 @@ export const kindOf = ({ rival, type }: Domain, t: T) => (rival ? t("analysis.ri
 /** Answers that cite the place and are known not to name the firm. An answer that nobody read is not one of them. */
 const without = ({ placed, named }: Domain) => placed - named;
 
-/** Whom the answers to buying questions cite: how often it is us, then every other website. */
-export function Sources({ data: { domains: { all, own, rows } }, id: siteId, corrected, here, search, phase, measuredAt, language, t }: Shown & { corrected: Corrected }) {
+/** Websites in the picture, and in the table under it on one page: together they stay short enough to be seen at once. */
+const TOP = 10;
+const ROWS = 15;
+
+/** That nobody cites it, or who is cited most, takes more than one question and more than one assistant to say (U.1). */
+const isEnough = ({ domains: { rows } }: Pick<Data, "domains">) => isBroad(rows.map(({ one }) => one));
+
+/** Whom the answers to buying questions cite: how often it is us, the websites cited most, then every other website. */
+export function Sources({ data, id: siteId, corrected, here, search, phase, under, next, measuredAt, language, t }: Shown & { corrected: Corrected }) {
+  const { domains: { all, own, rows }, report: { us } } = data;
   const { list, sites, host } = CITED.parse(search);
   const tab = list ?? (all.some(TABS.places) ? "places" : "all");
   const shown = all.filter(TABS[tab]).toSorted((a, b) => without(b) - without(a) || b.answers - a.answers);
@@ -46,26 +55,25 @@ export function Sources({ data: { domains: { all, own, rows } }, id: siteId, cor
     const query = new URLSearchParams(Object.entries(at).flatMap(([key, value]) => (value && value !== 1 ? [[key, `${value}`]] : []))).toString();
     return `${here}${query && `?${query}`}`;
   };
-  // The most cited is named only when no other website, ours among them, is cited as often.
-  const [first, second] = all;
-  const top = first && first.answers > Math.max(second?.answers ?? 0, own.cited) ? first.host : null;
-  // That nobody cites it, or who is cited most, takes more than one question and more than one assistant to say (U.1).
-  const isEnough = new Set(rows.map(({ one }) => one.questionId)).size > 1 && new Set(rows.map(({ one }) => one.platform)).size > 1;
-  const says = phase ? t(`score.conclusion.${phase}`) : !own.of ? t("analysis.cites.none") : !own.cited && !isEnough ? t("analysis.cites.few") : [t(own.cited ? "analysis.cites.known" : "analysis.cites.never", { hits: own.cited, of: own.of }), isEnough && top && t("analysis.cites.top", { host: top })].filter(Boolean).join(" ");
+  const enough = isEnough(data);
+  const says = phase ? `score.conclusion.${phase}` as const : !own.of ? "analysis.cites.none" as const : own.cited ? "analysis.cites.known" as const : enough ? "analysis.cites.never" as const : "analysis.cites.few" as const;
+  const top = phase || !enough ? [] : rankRows([
+    // That ours is not cited is said above; no bar repeats it.
+    ...(own.cited ? [{ key: us.host, name: us.host, count: own.cited, own: t("analysis.ownSite") }] : []),
+    ...all.map((one) => ({ key: one.host, name: one.host, count: one.answers, detail: one.placed ? t("analysis.cites.there", { hits: one.named, of: one.placed }) : undefined })),
+  ]).slice(0, TOP).map((one) => ({ ...one, text: t("analysis.fraction", { hits: one.count, of: own.of }) }));
   const opened = all.find((one) => one.host === host && !one.rival);
-  const share = (name: "cited" | "named", hits: number, of: number) => <span className="grid gap-1.5"><span className="@max-3xl:hidden">{t("analysis.fraction", { hits, of })}</span><span className="@3xl:hidden">{t(`analysis.cites.${name}`, { hits, of })}</span><Gauge value={hits} of={of} /></span>;
   return (
-    <section className="grid min-w-0 grid-cols-1 gap-6">
-      <div className="grid gap-2">
-        <h2 className="max-w-4xl text-2xl font-medium text-balance [overflow-wrap:anywhere]" data-testid="conclusion">{says}</h2>
-        {!phase && (own.cited > 0 || isEnough) && <Gauge value={own.cited} of={own.of} className="max-w-4xl" />}
-        {own.of > 0 && <p className="text-xs text-muted-foreground"><FigureLink metric="domain_answers" href={`${here}?figure=domain_answers`} /></p>}
+    <section className="grid min-w-0 grid-cols-1 gap-10">
+      <div className="grid gap-3">
+        <Conclusion>{t(says, { hits: own.cited, of: own.of })}</Conclusion>
+        {under}
+        {!phase && enough && !own.cited && !all.length && <p className="text-sm text-text-secondary">{t("analysis.noSources")}</p>}
       </div>
-      {!phase && isEnough && !own.cited && !all.length && <p className="text-sm text-text-secondary">{t("analysis.noSources")}</p>}
+      {top.length > 0 && <Panel variant="plain" title={t("analysis.cites.sources")} data-testid="top-sources"><RankBars label={t("analysis.cites.sources")} items={top} emptyNote={t("analysis.noSources")} /></Panel>}
       {all.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-2">
           <SectionTabs label={t("analysis.cites.label")} current={path({ list: tab })} tabs={NAMES.map((of) => ({ href: path({ list: of }), label: t(`analysis.cites.tabs.${of}`), count: all.filter(TABS[of]).length }))} />
-          {page === 1 && shown.length > 0 && without(shown[0]) > 0 && <p className="text-xs text-muted-foreground">{t("analysis.cites.order")}</p>}
           <div id={LIST} tabIndex={-1} data-testid="domains" className="min-w-0">
             {!shown.length ? (
               <p className="py-3 text-sm text-text-secondary">{t("analysis.cites.empty")}</p>
@@ -74,18 +82,18 @@ export function Sources({ data: { domains: { all, own, rows } }, id: siteId, cor
                 <TableHeader className="@max-3xl:hidden">
                   <TableRow>
                     <TableHead scope="col" className="w-full">{t("analysis.cites.site")}</TableHead>
-                    <TableHead scope="col" className="min-w-32">{t("analysis.cites.inAnswers")}</TableHead>
-                    <TableHead scope="col" className="min-w-32">{t("analysis.cites.withFirm")}</TableHead>
+                    <TableHead scope="col" className="text-right">{t("analysis.cites.inAnswers")}</TableHead>
+                    <TableHead scope="col" className="min-w-40">{t("analysis.cites.withFirm")}</TableHead>
                     <TableHead scope="col">{t("analysis.cites.kind")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody role="rowgroup" className="@max-3xl:block">
                   {shown.slice((page - 1) * ROWS, page * ROWS).map((one) => (
-                    <TableRow key={one.host} role="row" className="@max-3xl:grid @max-3xl:gap-2 @max-3xl:py-3">
+                    <TableRow key={one.host} role="row" className="@max-3xl:grid @max-3xl:grid-cols-[minmax(0,1fr)_auto] @max-3xl:items-center @max-3xl:gap-x-4 @max-3xl:gap-y-1.5 @max-3xl:py-3">
                       <TableHead scope="row" role="rowheader" className={cn(STACKED, "font-normal")}><LinkChip href={`https://${one.host}/`} newTab={t("register.newTab")}>{one.host}</LinkChip></TableHead>
-                      <TableCell role="cell" className={STACKED}>{share("cited", one.answers, own.of)}</TableCell>
-                      <TableCell role="cell" className={STACKED}>{one.placed ? share("named", one.named, one.placed) : <span className="text-text-secondary"><span className="@3xl:hidden">{t("analysis.cites.withFirm")}: </span>{t("tools.noData")}</span>}</TableCell>
-                      <TableCell role="cell" className={STACKED}>
+                      <TableCell role="cell" className={cn(STACKED, "text-right @max-3xl:order-3 @max-3xl:col-span-2")}><span className="@max-3xl:hidden">{t("analysis.fraction", { hits: one.answers, of: own.of })}</span><span className="@3xl:hidden">{t("analysis.cites.cited", { hits: one.answers, of: own.of })}</span></TableCell>
+                      <TableCell role="cell" className={cn(STACKED, "@max-3xl:order-4 @max-3xl:col-span-2")}>{one.placed ? <span className="grid gap-1.5 @3xl:grid-cols-[3.5rem_minmax(0,1fr)] @3xl:items-center"><span className="@max-3xl:hidden">{t("analysis.fraction", { hits: one.named, of: one.placed })}</span><span className="@3xl:hidden">{t("analysis.cites.named", { hits: one.named, of: one.placed })}</span><ShareBar value={one.named} of={one.placed} /></span> : <span className="text-text-secondary"><span className="@3xl:hidden">{t("analysis.cites.withFirm")}: </span>{t("tools.noData")}</span>}</TableCell>
+                      <TableCell role="cell" className={cn(STACKED, "@max-3xl:order-2")}>
                         {one.rival ? (
                           <Badge variant="secondary">{kindOf(one, t)}</Badge>
                         ) : (
@@ -101,7 +109,8 @@ export function Sources({ data: { domains: { all, own, rows } }, id: siteId, cor
           <Pages page={page} pages={pages} to={(number) => path({ list, sites: number })} t={t} />
         </div>
       )}
-      <Link href={`/sites/${siteId}/profile`} className="justify-self-start text-sm underline underline-offset-4">{t("analysis.cites.choose")}</Link>
+      <Link href={`/sites/${siteId}/profile`} className="inline-flex min-h-6 items-center justify-self-start text-sm underline underline-offset-4">{t("analysis.cites.choose")}</Link>
+      {next}
       {opened && (
         <AddressSheet key={opened.host} id={opened.host} list={LIST} name={opened.host} title={opened.host} about={t("analysis.sourcesHelp")} back={path({ list, sites: page })}>
           <DomainType siteId={siteId} host={opened.host} type={opened.type} corrected={corrected} />
@@ -125,6 +134,18 @@ export function Sources({ data: { domains: { all, own, rows } }, id: siteId, cor
         </FigureSheet>
       )}
     </section>
+  );
+}
+
+/** What explains the numbers of this view. */
+export function SourceNotes({ data: { domains: { own }, measured }, here, t }: Shown) {
+  const [name, value] = [t("metrics.domain_answers.name"), t("analysis.fraction", { hits: own.cited, of: own.of })];
+  return (
+    <>
+      {own.of > 0 && <p>{name}: <NumberLink metric="domain_answers" href={`${here}?figure=domain_answers`} label={name} value={value} /></p>}
+      <p>{t("metrics.domain_answers.what")} {t("analysis.cites.order")}</p>
+      {measured.run.kind === "point_zero" && <p>{t("analysis.noReference")}</p>}
+    </>
   );
 }
 

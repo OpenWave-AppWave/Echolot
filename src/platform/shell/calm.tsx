@@ -9,6 +9,9 @@ import type { NotCompared, Side } from "@/lib/comparison";
 import { Explain } from "./explain";
 import type { Metric } from "./figure-sheet";
 
+/** The one sentence that a page says first. */
+export const Conclusion = ({ children }: { children: ReactNode }) => <h2 className="max-w-3xl text-2xl font-normal text-balance [overflow-wrap:anywhere]" data-testid="conclusion">{children}</h2>;
+
 /** What a large number is counted from, in the small size: the tag `unit` of `overview.large.*`. */
 export const asUnit = (words: ReactNode) => <span className="unit">{words}</span>;
 
@@ -39,6 +42,19 @@ export function ShareBar({ value, of, tone = "neutral" }: { value: number; of: n
     <div aria-hidden className="h-2 bg-foreground/5 forced-color-adjust-none">
       <div className={cn("h-full", FILL[tone])} style={{ width: value > 0 ? `max(2px, ${Math.min(1, value / of) * 100}%)` : tone === "danger" ? "4px" : 0 }} />
     </div>
+  );
+}
+
+/** One share of a list: its name, the fraction and the bar under both. `label`: the name, or the link that is the name. `note`: what the fraction leaves out. */
+export function ShareRow({ label, value, of, tone, note }: { label: ReactNode; value: number; of: number; tone?: Tone; note?: ReactNode }) {
+  const t = useTranslations();
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-baseline gap-x-4 gap-y-1.5 text-sm">
+      {label}
+      <span className="tabular-nums">{of > 0 ? t("analysis.fraction", { hits: value, of }) : t("audit.noData")}</span>
+      <div className="col-span-2"><ShareBar value={value} of={of} tone={tone} /></div>
+      {note && <span className="col-span-2 text-xs text-muted-foreground">{note}</span>}
+    </li>
   );
 }
 

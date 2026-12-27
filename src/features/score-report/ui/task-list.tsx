@@ -14,7 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { RoundView } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
-import { ShareBar, WhereFrom } from "@/platform/shell/calm";
+import { Conclusion, ShareBar, WhereFrom } from "@/platform/shell/calm";
 import { stageOf } from "@/features/site-audit";
 import { evidenceOf } from "../evidence";
 import { groupsOf, type TaskGroup } from "../groups";
@@ -87,7 +87,7 @@ export async function TaskList({ siteId, search, nextStep, round }: { siteId: st
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
       <div className="grid gap-5">
-        <h2 className="max-w-3xl text-2xl font-normal text-balance" data-testid="conclusion">{open.length ? t("tasks.group.said", { tasks: open.length, kinds: groupsOf(open).length }) : t("tasks.group.none")}</h2>
+        <Conclusion>{open.length ? t("tasks.group.said", { tasks: open.length, kinds: groupsOf(open).length }) : t("tasks.group.none")}</Conclusion>
         <div className="grid gap-1.5" data-testid="tasks-figures">
           <FigureRow primary>
             {figures.map(([key, value, to]) => (

@@ -10,8 +10,8 @@ import { daysBehind, VALUE_DAYS } from "../history";
 import { resultsOf } from "../results";
 import { topicsOf } from "../topics";
 import type { Clicks, Followed } from "../view";
-import { AttachTopic } from "./phrase-controls";
-import { Change, countOf, gapText, lastText, spanText, valueText } from "./phrase-table";
+import { AttachTopic, StopButton } from "./phrase-controls";
+import { about, Change, countOf, gapText, lastText, spanText, valueText } from "./phrase-table";
 import type { Words } from "./words";
 
 const none = (text: string) => <p className="text-text-secondary">{text}</p>;
@@ -25,7 +25,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
   const page = (url: string) => <Link href={pageHref(url)} scroll={false} className={link}>{url}</Link>;
   const lastDay = one.last && day(one.last.day);
   return (
-    <AddressSheet key={one.id} id={`phrase-${one.id}`} list="positions-list" name={one.text} title={one.text} about={[t(`positions.purposes.${one.purpose}`), one.city ?? t("positions.country"), t("positions.phone")].join(" · ")} back={back}>
+    <AddressSheet key={one.id} id={`phrase-${one.id}`} list="positions-list" name={one.text} title={one.text} about={[t(`positions.purposes.${one.purpose}`), about(one, w), one.city ?? t("positions.country"), t("positions.phone"), ...(one.isFixed ? [t("positions.core")] : [])].join(" · ")} back={back}>
       <Facts
         items={[
           { key: "value", label: t("metrics.phrase_position.name"), value: <>{valueText(one, w)}<span className="block text-xs text-muted-foreground">{spanText(one, w)}</span><span className="block text-xs text-muted-foreground">{lastText(one, w)}</span><span className="block text-xs text-muted-foreground"><Change phrase={one} words={w} /></span></>, wide: true },
@@ -59,6 +59,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
         {topics.length ? <AttachTopic siteId={siteId} id={one.id} topicId={one.topicId} topics={topics} /> : none(t("positions.topic.empty"))}
       </section>
       <PhraseDays phrase={one} today={today} words={w} />
+      {!one.isFixed && <div className="-ml-3"><StopButton siteId={siteId} id={one.id} text={one.text} /></div>}
     </AddressSheet>
   );
 }

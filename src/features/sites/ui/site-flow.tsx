@@ -18,7 +18,7 @@ type View = ComponentProps<typeof FlowView>;
 const SHOWN = 20;
 
 /** Where the data comes from, what is done with it and what it says, with the evidence behind every row. */
-export async function SiteFlow({ id, estimate, leadsOn, isBelowStatus }: { id: string; estimate: EstimateOf; /** The page names no next step of its own. */ leadsOn?: boolean; /** The status line right above starts a run again already; one button is enough. */ isBelowStatus?: boolean }) {
+export async function SiteFlow({ id, estimate, leadsOn, isBelowStatus }: { id: string; estimate: EstimateOf; /** The page is of the map alone: it says how many sources work, and names no next step of its own. */ leadsOn?: boolean; /** The status line right above starts a run again already; one button is enough. */ isBelowStatus?: boolean }) {
   const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const map = mapRows(rows);
@@ -72,14 +72,24 @@ export async function SiteFlow({ id, estimate, leadsOn, isBelowStatus }: { id: s
     ...results.map((row, i) => evidence(row, row.asks, under(map.results[i].restsOn).flatMap(({ stepIds }) => stepIds), under(map.results[i].restsOn).map((source) => source.row))),
   ]);
   const ready = sources.filter(({ state }) => state === "done").length;
+  // A source that is read just now works too.
+  const works = sources.filter(({ state }) => state === "done" || state === "live").length;
+  const needs = sources.filter(({ state }) => state === "attention").length;
   const current = work.findIndex(({ state }) => state === "live" || state === "late");
   return (
-    <FlowView
-      still={user.reduceMotion}
-      sources={{ title: t("runs.map.from"), note: t("runs.map.ready", { ready, all: sources.length }), rows: sources }}
-      work={{ title: t("runs.map.through"), note: current >= 0 ? t("runs.map.step", { step: current + 1, all: work.length }) : t(work.length && work.every(({ state }) => state === "done") && !rows.some(({ kind }) => kind === "run") ? "runs.map.finished" : "runs.map.notRunning"), rows: work }}
-      results={{ title: t("runs.map.out"), note: t("runs.map.notCountedYet"), rows: results }}
-      evidence={Object.fromEntries(opened)}
-    />
+    <>
+      {leadsOn && (
+        <p className="text-sm" data-testid="sources-said">
+          {t("runs.map.said", { hits: works, of: sources.length })} {needs > 0 && <span className="text-destructive">{t("runs.map.needs", { count: needs })}.</span>}
+        </p>
+      )}
+      <FlowView
+        still={user.reduceMotion}
+        sources={{ title: t("runs.map.from"), note: t("runs.map.ready", { ready, all: sources.length }), rows: sources }}
+        work={{ title: t("runs.map.through"), note: current >= 0 ? t("runs.map.step", { step: current + 1, all: work.length }) : t(work.length && work.every(({ state }) => state === "done") && !rows.some(({ kind }) => kind === "run") ? "runs.map.finished" : "runs.map.notRunning"), rows: work }}
+        results={{ title: t("runs.map.out"), note: t("runs.map.notCountedYet"), rows: results }}
+        evidence={Object.fromEntries(opened)}
+      />
+    </>
   );
 }

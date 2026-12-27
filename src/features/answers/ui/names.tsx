@@ -45,7 +45,7 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
                 <li key={one.id} data-row tabIndex={-1} className="grid gap-x-6 gap-y-3 border-b border-border py-3 text-sm @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                   <Found answer={one} language={language} t={t} />
                   <div className="grid content-start justify-items-start gap-2">
-                    <Badge variant={one.outcome.standing === "ours" ? "success" : one.outcome.standing === "collision" ? "danger" : one.outcome.standing === "uncertain" ? "warning" : "neutral"}>{t(`analysis.standing.${one.outcome.standing}`)}</Badge>
+                    <Badge variant={one.outcome.standing === "ours" ? "success" : one.outcome.standing === "uncertain" ? "warning" : "neutral"}>{t(`analysis.standing.${one.outcome.standing}`)}</Badge>
                     {one.isUs !== null && <p className="text-xs text-muted-foreground">{t(one.isUs ? "analysis.ruledUs" : "analysis.ruledNotUs")}</p>}
                     <Rule siteId={id} answerId={one.id} about={`${code(one.position)}, ${t(`answers.platform.${one.platform}`)}, ${t("analysis.answerNumber", { number: one.repetition })}`} isUs={one.isUs} moves />
                   </div>

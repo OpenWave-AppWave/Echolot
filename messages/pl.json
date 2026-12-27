@@ -12,7 +12,11 @@
     "description": "Dodaj adres swojej strony. Aplikacja przeczyta ją i zaproponuje profil firmy, a Ty go sprawdzisz.",
     "list": "Strony",
     "site": "Strona",
-    "now": "Co się teraz dzieje"
+    "now": "Co się teraz dzieje",
+    "said": "{count, plural, one {# strona wymaga uwagi} few {# strony wymagają uwagi} many {# stron wymaga uwagi} other {# strony wymaga uwagi}}.",
+    "calm": "Zbieranie danych działa na wszystkich stronach.",
+    "unfinished": "{count, plural, one {# strona czeka} few {# strony czekają} many {# stron czeka} other {# strony czeka}} na dokończenie dodawania.",
+    "noData": "{count, plural, one {# strona nie ma} few {# strony nie mają} many {# stron nie ma} other {# strony nie ma}} jeszcze danych."
   },
   "runs": {
     "states": {
@@ -365,7 +369,9 @@
       "endedHelp": "Przebieg skończył się, zanim ruszył pierwszy krok.",
       "noData": "Połączone, danych jeszcze nie ma",
       "readAt": "Odczyt: {when}",
-      "stopped": "przy limicie"
+      "stopped": "przy limicie",
+      "said": "Działa {hits, number} z {of, number} źródeł.",
+      "needs": "{count, plural, one {# źródło wymaga} few {# źródła wymagają} many {# źródeł wymaga} other {# źródła wymaga}} Ciebie"
     },
     "overdue": "Termin minął: {when}, {run}",
     "goesOn": "{what}. Powód: {reason}. Dalej pójdzie samo",
@@ -1444,6 +1450,34 @@
     "bot_cached": {
       "name": "Odpowiedzi z pamięci podręcznej",
       "what": "Ile z zapytań potwierdzonych botów w 28 dniach obsłużyła pamięć podręczna. Wiadomo to tylko wtedy, gdy log zapisuje nagłówki odpowiedzi."
+    },
+    "claims_correct": {
+      "name": "Informacje zgodne z faktami",
+      "what": "Ile różnych informacji, które podają asystenci, zgadza się z rejestrem faktów. Ta sama informacja w wielu odpowiedziach liczy się raz."
+    },
+    "phrases_lasting_up": {
+      "name": "Frazy trwale wyżej",
+      "what": "Ile fraz ma trwale wyższe miejsce w Google albo w Mapach niż w punkcie odniesienia. Bez punktu odniesienia nie ma tej liczby."
+    },
+    "phrases_lasting_down": {
+      "name": "Frazy trwale niżej",
+      "what": "Ile fraz ma trwale niższe miejsce w Google albo w Mapach niż w punkcie odniesienia. Bez punktu odniesienia nie ma tej liczby."
+    },
+    "round_helped": {
+      "name": "Zmiany, które pomogły",
+      "what": "Ile zmian z rundy ma ocenę „Pomogło”."
+    },
+    "round_same": {
+      "name": "Zmiany bez efektu",
+      "what": "Ile zmian z rundy ma ocenę „Bez zmian”: różnica mieści się w zwykłym rozrzucie."
+    },
+    "round_worse": {
+      "name": "Zmiany, po których jest gorzej",
+      "what": "Ile zmian z rundy ma ocenę „Gorzej”. To nie dowód, że zmiana jest przyczyną."
+    },
+    "facts_confirmed": {
+      "name": "Potwierdzone fakty",
+      "what": "Ile faktów z rejestru potwierdził człowiek."
     }
   },
   "tools": {
@@ -1744,7 +1778,7 @@
   "register": {
     "list": {
       "waiting": "{count, plural, one {# fakt czeka} few {# fakty czekają} many {# faktów czeka} other {# faktu czeka}} na Ciebie.",
-      "clear": "Żaden fakt nie czeka. Mamy ich {count, number}.",
+      "clear": "Żaden fakt nie czeka.",
       "unread": "Mamy fakty: {count, number}. Strona nie jest jeszcze przeczytana.",
       "partly": "Przeczytane podstrony: {read, number} z {all, number}.",
       "label": "Lista faktów",
@@ -1839,7 +1873,18 @@
       "sourceDate": "Z dnia",
       "dateLater": "Podaj dzisiejszą albo wcześniejszą datę."
     },
-    "notNow": "(tym razem nie sprawdzono tego miejsca)"
+    "notNow": "(tym razem nie sprawdzono tego miejsca)",
+    "figure": {
+      "confirmed": "Potwierdzone",
+      "differ": "Sprzeczności",
+      "all": "Fakty razem"
+    },
+    "differ": "{count, plural, one {# sprzeczność czeka} few {# sprzeczności czekają} many {# sprzeczności czeka} other {# sprzeczności czeka}} na Ciebie.",
+    "ofAll": "potwierdzone ze wszystkich",
+    "versions": "Wersje na stronie",
+    "decision": "Decyzja",
+    "choose": "Wybierz",
+    "chooseOf": "Wybierz: {name}"
   },
   "owner": {
     "title": "Pytania do właściciela",
@@ -2021,7 +2066,6 @@
     },
     "edit": "Popraw",
     "editOf": "Popraw pytanie {code}",
-    "approvedList": "Pytania, które zadajemy: {count, number}",
     "searchedFolded": "Czego szukają klienci, frazy: {count, number}",
     "searchedTop": "Tabela pokazuje {count, number} najczęściej szukanych."
   },
@@ -2034,15 +2078,11 @@
     "starting": "Przygotowujemy pytania",
     "expect": "Jedne platformy odpowiadają po minutach, inne po godzinach. Możesz zamknąć tę stronę.",
     "held": "Pomiar czeka. Powód jest wyżej, przy stanie strony.",
-    "platforms": "Platformy",
     "list": "Odpowiedzi",
-    "listHelp": "Najnowsze na górze.",
     "filter": "Platforma",
     "all": "Wszystkie platformy",
     "none": "Nie ma tu jeszcze odpowiedzi.",
     "more": "Pokaż więcej",
-    "read": "Przeczytaj odpowiedź: {question}, {platform}",
-    "readShort": "Przeczytaj",
     "collected": "{done} z {total} odpowiedzi",
     "overviewNone": "{count, plural, one {Google nie pokazał odpowiedzi # raz} few {Google nie pokazał odpowiedzi # razy} many {Google nie pokazał odpowiedzi # razy} other {Google nie pokazał odpowiedzi # razy}}",
     "missing": "{count, plural, one {# odpowiedzi brakuje} few {# odpowiedzi brakuje} many {# odpowiedzi brakuje} other {# odpowiedzi brakuje}}",
@@ -2092,12 +2132,18 @@
       "claude_memory": "Claude, z pamięci"
     },
     "asking": "Pytamy asystentów",
-    "noneEnded": "Nie przyszła żadna odpowiedź. Powód jest wyżej, w części Platformy.",
-    "some": "Zebrano {done} z {total} odpowiedzi. Niepełne: {platforms}.",
-    "allCollected": "Zebrano wszystkie odpowiedzi: {total}.",
+    "noneEnded": "Nie przyszła żadna odpowiedź. Powód jest wyżej, przy asystentach.",
     "stopped": "Pomiar zatrzymał się przed końcem.",
     "time": "odpowiedź {repetition} z {times}",
-    "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci."
+    "noMemory": "Perplexity zawsze szuka w sieci, więc nie ma odpowiedzi z pamięci.",
+    "said": "Zebrano {hits, number} z {of, number} odpowiedzi.",
+    "byAssistant": "Zebrane według asystenta",
+    "find": {
+      "allQuestions": "Wszystkie pytania",
+      "outcome": "Wynik",
+      "allOutcomes": "Wszystkie wyniki",
+      "nothing": "Żadna odpowiedź nie pasuje do filtrów."
+    }
   },
   "analysis": {
     "views": {
@@ -2107,7 +2153,6 @@
     },
     "head": {
       "line": "{run} · przeczytane {done, number} z {total, number}",
-      "how": "Jak to czytamy",
       "failed": "Nie udało się przeczytać odpowiedzi: {count, number}.",
       "reasons": "Powody: {reasons}."
     },
@@ -2126,12 +2171,8 @@
       "list": "Kogo poleca"
     },
     "claim": {
-      "known": "Z Twoimi faktami zgadza się {hits, number} z {of, plural, one {# porównanej informacji} other {# porównanych informacji}} w odpowiedziach.",
-      "never": "Żadna informacja w odpowiedziach nie zgadza się z Twoimi faktami (porównane: {of, number}).",
-      "counted": "Tu liczy się każda odpowiedź, a na liście każde stwierdzenie raz.",
       "unknown": "Żadnego stwierdzenia nie porównaliśmy jeszcze z Twoimi faktami.",
       "unclear": "Żadne ocenione stwierdzenie nie mówi na pewno o Twojej firmie.",
-      "waits": "Do rozstrzygnięcia: {count, number}.",
       "label": "Ocena stwierdzeń",
       "tabs": {
         "decide": "Do decyzji",
@@ -2140,9 +2181,7 @@
         "all": "Wszystkie"
       },
       "empty": "Nie ma tu żadnego stwierdzenia.",
-      "ours": "u Ciebie <b>{value}</b>",
       "oursNone": "u Ciebie brak",
-      "theirs": "asystenci <b>{value}</b>",
       "inAnswers": "w {count, plural, one {# odpowiedzi} other {# odpowiedziach}}",
       "settle": "Rozstrzygnij",
       "settleOf": "Rozstrzygnij: {about}",
@@ -2156,7 +2195,6 @@
       "never": "Asystenci nie cytują Twojej strony w żadnej z {of, number} odpowiedzi zakupowych.",
       "none": "Nie ma odpowiedzi zakupowych, w których można policzyć źródła.",
       "few": "Za mało odpowiedzi, by powiedzieć, kogo cytują asystenci.",
-      "top": "Najczęściej cytują {host}.",
       "label": "Cytowane strony",
       "tabs": {
         "places": "Miejsca",
@@ -2172,13 +2210,14 @@
       "kind": "Rodzaj",
       "empty": "Nie ma tu żadnej strony.",
       "choose": "Wybierz konkurentów",
-      "database": "Baza dostawcy"
+      "database": "Baza dostawcy",
+      "sources": "Najczęstsze źródła",
+      "there": "firma jest tam: {hits, number} z {of, number}"
     },
     "emptyTitle": "Nie ma jeszcze czego czytać",
     "emptyHelp": "Po pierwszym pomiarze zobaczysz tu, w ilu odpowiedziach jest Twoja firma, kto jest polecany zamiast niej i które fakty się nie zgadzają.",
     "noAnswers": "Nie przyszła jeszcze żadna odpowiedź, z której można skorzystać.",
     "notReadAll": "Żadnej odpowiedzi jeszcze nie przeczytaliśmy.",
-    "readMissing": "Nieprzeczytane: {count}.",
     "readBy": "Czytał {model}, instrukcja {version}.",
     "domainsTyped": "Każde podane źródło ma swój rodzaj.",
     "domainsUntyped": "Źródła bez rozpoznanego rodzaju: {count}.",
@@ -2191,7 +2230,7 @@
     "figuresHelp": "Odpowiedzi z wyszukiwaniem i z pamięci modelu liczymy osobno, bo zmieniają się w innym tempie.",
     "searched": "Z wyszukiwaniem",
     "memory": "Z pamięci",
-    "fraction": "{hits} z {of}",
+    "fraction": "{hits, number} z {of, number}",
     "decidedOf": "w tym potwierdzone przez człowieka: {count}",
     "unconfirmed": "pominięte, bo nieporównane z całym rejestrem: {count}",
     "noise": "rozrzut między powtórzeniami: {points} p.p.",
@@ -2382,7 +2421,6 @@
       "body": "Obecny model przeczyta zapisane odpowiedzi punktu zero i porówna je z faktami z tamtego dnia. Poprzedni odczyt zostaje.",
       "due": "Porównania czekają na nowy odczyt punktu zero.",
       "partial": "Obecny model nie przeczytał części odpowiedzi punktu zero.",
-      "why": "Dlaczego",
       "waits": "Porównania czekają: punkt zero opiera się na innym modelu lub innej instrukcji. Obecne przeczytały {done} z {total} odpowiedzi punktu zero.",
       "missing": "{count} z {total} odpowiedzi punktu zero nie ma odczytu obecnego modelu: nie udało się ich odczytać albo dotyczą firmy dopiero od późniejszej zmiany.",
       "versions": "Dwa odczyty tych samych odpowiedzi",
@@ -2390,7 +2428,21 @@
       "figure": "Wskaźnik",
       "column": "{model}, instrukcja {version}, fakty z {date}, przeczytane {done} z {total}",
       "noListing": "Bez wizytówki z tamtego dnia nie sprawdzamy ocen i liczby opinii."
-    }
+    },
+    "byAssistant": "Polecenia według asystenta",
+    "unreadLine": "{count, plural, one {# odpowiedź nieprzeczytana} few {# odpowiedzi nieprzeczytane} many {# odpowiedzi nieprzeczytanych} other {# odpowiedzi nieprzeczytanej}}",
+    "said": {
+      "said": "Z faktami zgadza się {right, number} z {all, number} różnych informacji, które podają asystenci.",
+      "never": "Żadna z {of, number} informacji porównanych z faktami nie jest z nimi zgodna.",
+      "few": "{of, plural, one {# informacja porównana} few {# informacje porównane} many {# informacji porównanych} other {# informacji porównanej}} z faktami: to za mało na wniosek.",
+      "bar": "Zgodne: {right, number}. Błędne: {wrong, number}. Niepełne: {part, number}. O innej firmie: {other, number}. Bez porównania: {open, number}.",
+      "columns": {
+        "claim": "Stwierdzenie",
+        "answers": "W odpowiedziach",
+        "ours": "U Ciebie"
+      }
+    },
+    "barColour": "Pasek jest zielony, gdy firmę poleca co najmniej połowa odpowiedzi, a czerwony, gdy mniej. Szary znaczy, że odpowiedzi jest za mało na ocenę."
   },
   "audit": {
     "title": "Czy boty mogą przeczytać stronę?",
@@ -3605,7 +3657,8 @@
       "noStage": "Na tym etapie nie ma zadań.",
       "noStageList": "Na tej liście nie ma zadań tego etapu.",
       "progress": "Zrobione {done, number} z {of, number}, bez wstrzymanych",
-      "effortIs": "nakład {effort}"
+      "effortIs": "nakład {effort}",
+      "same": "Ta sama sprawa: {places}"
     },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
@@ -4382,7 +4435,19 @@
     "answers": "{hits, number} z {of, number} odpowiedzi",
     "demandOf": "Fraza „{phrase}”, mediana z {months, number} mies., Google Ads, odczyt {when}.",
     "nobodyCited": "Żadna odpowiedź nie ma innej strony na liście źródeł. Sprawdzone odpowiedzi: {count, number}.",
-    "noPhrase": "żadnej frazy nie śledzimy"
+    "noPhrase": "żadnej frazy nie śledzimy",
+    "said": "Strona w pełni odpowiada na {hits, number} z {of, number} sprawdzonych pytań klientów, na {partly, number} bez konkretu.",
+    "saidFull": "Strona w pełni odpowiada na {hits, number} z {of, number} sprawdzonych pytań klientów.",
+    "tabs": "Części strony Pytania",
+    "tab": {
+      "map": "Mapa pytań",
+      "set": "Zestaw do pomiaru",
+      "bank": "Bank pytań"
+    },
+    "bySubject": "Według tematu",
+    "assistants": "W odpowiedziach AI",
+    "google": "Google",
+    "later": "Mapa pojawi się po audycie zero."
   },
   "page": {
     "about": "Wszystko, co Echolot zapisał o tej podstronie.",
@@ -4445,9 +4510,9 @@
       "point_zero_when": "Uruchamia go człowiek, na stronie Przegląd.",
       "cycle": "Następny: kolejny pomiar z zatwierdzonymi pytaniami.",
       "planned": "Zaplanowany na {when}.",
-      "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej.",
+      "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać w tabeli.",
       "repeats_off": "Nie jest zaplanowany: powtarzanie jest wyłączone.",
-      "repeats_held": "Czeka: płatne odczyty są wyłączone niżej na tej stronie.",
+      "repeats_held": "Czeka: płatne odczyty są wyłączone.",
       "repeats_on": "Termin pojawi się tu w ciągu kilku minut."
     },
     "runs": "Ile to kosztowało",
@@ -4503,7 +4568,7 @@
       "answers_held": "Wstrzymane razem z płatnymi odczytami fraz.",
       "positions": "Pozycje w Google",
       "positions_on": "Codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
-      "positions_off": "Wyłączone na stronie „Koszt i rytm”, w części „Automatyczny odczyt fraz”.",
+      "positions_off": "Wyłączone na stronie „Koszt i rytm”, przełącznikiem „Czytaj śledzone frazy automatycznie”.",
       "positions_none": "Gdy zatwierdzisz frazy na stronie Google: codziennie przez pierwsze 7 dni i przez 7 dni po zmianie na stronie, a poza tym w poniedziałki i czwartki. Płatne.",
       "nextTime": "Następny raz: {when}.",
       "changes": "Czy strona się zmieniła",
@@ -4532,7 +4597,16 @@
       "help": "Alert pojawi się, gdy firma jest w odpowiedziach o tyle rzadziej niż w punkcie zero, a różnica jest większa niż zwykły rozrzut. Od 1 do 100.",
       "value": "{points, number} p.p.",
       "saved": "Próg alertu zapisany"
-    }
+    },
+    "said": "Do tej pory: {sum}.",
+    "figure": {
+      "total": "Razem",
+      "last": "Ostatni pomiar",
+      "next": "Następny, szacunek"
+    },
+    "upTo": "do {sum}",
+    "byRun": "Koszt według pomiaru",
+    "nextAbout": "Tylko model językowy, bez pytań do asystentów"
   },
   "changes": {
     "up": "Strona odpowiada, sprawdzone <b>{when}</b>",
@@ -4643,7 +4717,21 @@
     },
     "alertsAbove": "Alerty do sprawdzenia: {count, number}",
     "alertsWaiting": "{count, plural, one {# alert do sprawdzenia} few {# alerty do sprawdzenia} many {# alertów do sprawdzenia} other {# alertu do sprawdzenia}}",
-    "checkAlerts": "Zobacz, co się zmieniło"
+    "checkAlerts": "Zobacz, co się zmieniło",
+    "said": {
+      "waiting": "{count, plural, one {# alert czeka} few {# alerty czekają} many {# alertów czeka} other {# alertu czeka}}.",
+      "clear": "Nic nie wymaga uwagi.",
+      "down": "Strona nie odpowiada.",
+      "notLetIn": "Strona nie wpuszcza naszego czytnika.",
+      "failing": "Strona nie odpowiedziała na ostatnią próbę.",
+      "late": "Nie wiemy, czy strona teraz odpowiada."
+    },
+    "byDay": "Zmiany na stronie dzień po dniu",
+    "period": "Ostatnie 28 dni",
+    "count": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+    "notLooked": "brak kontroli tego dnia",
+    "onPages": "Na {count, plural, one {# podstronie} other {# podstronach}}",
+    "lastLook": "Ostatnia kontrola, {day}: {value}"
   },
   "report": {
     "title": "Audyt zero",
@@ -5207,8 +5295,6 @@
     "noBefore": "Brak danych z poprzednich 28 dni.",
     "before": "Poprzednie 28 dni: {value}.",
     "until": "Dane do {when}.",
-    "empty": "Nie ma jeszcze danych z Google",
-    "emptyHelp": "Połącz Search Console i Google Analytics tej strony, a zobaczysz tu, co Google wie o jej ruchu.",
     "connect": "Połącz źródła",
     "fix": "Sprawdź połączenie",
     "lost": "Echolot stracił dostęp i niczego nie odczytał.",
@@ -5266,13 +5352,11 @@
     "analytics": {
       "title": "Google Analytics",
       "ai": "Sesje od asystentów AI",
-      "partOf": "Z {count, plural, one {# sesji} other {# sesji}} łącznie.",
       "all": "Wszystkie sesje",
       "direct": "Wejścia bezpośrednie",
       "enquiries": "Zapytania od klientów (z wyszukiwarek i AI)",
       "lowerBound": "Sesji od AI jest co najmniej tyle: kto odrzuca pliki cookie, nie jest liczony.",
       "testOut": "{count, plural, one {# sesję testu połączenia odjęto od liczb.} few {# sesje testów połączenia odjęto od liczb.} many {# sesji testów połączenia odjęto od liczb.} other {# sesji testów połączenia odjęto od liczb.}}",
-      "daily": "Sesje od AI dziennie",
       "sources": "Sesje od AI według źródła",
       "pages": "Sesje od AI według strony wejścia",
       "events": "Zapytania od klientów według zdarzenia",
@@ -5336,7 +5420,24 @@
       "studied": "Badane podstrony sprawdzone w usłudze Search Console {property}.",
       "others": "{count, plural, one {# inne zapytanie} few {# inne zapytania} many {# innych zapytań} other {# innego zapytania}}",
       "typed": "Liczby wpisane przez członków zespołu."
-    }
+    },
+    "parts": "Źródła ruchu",
+    "part": {
+      "google": "Google",
+      "analytics": "Analytics",
+      "bing": "Bing i Copilot",
+      "bots": "Boty AI",
+      "enquiries": "Zapytania"
+    },
+    "fromAiShort": "Sesje od AI",
+    "clicksShort": "Kliknięcia z Google",
+    "opened": "Otwarcia przez asystentów",
+    "connectOne": "Połącz",
+    "connectNamed": "Połącz: {name}",
+    "lastDays": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "overBefore": "{change} wobec poprzednich 28 dni",
+    "byDay": "Dzień po dniu",
+    "status": "Stan w Google"
   },
   "botLogs": {
     "title": "Boty na stronie",
@@ -5657,7 +5758,6 @@
     }
   },
   "positions": {
-    "how": "Jak sprawdzamy",
     "firstTen": "W pierwszej dziesiątce: {hits, number} z {of, plural, one {# frazy} other {# fraz}}.",
     "firstThree": "W pierwszej trójce Map: {hits, number} z {of, plural, one {# frazy} other {# fraz}}.",
     "title": "Pozycje",
@@ -5797,7 +5897,6 @@
       "reference": "Punkt odniesienia: {hits, number} z {of, number}."
     },
     "left": {
-      "title": "Frazy, które wypadły z pierwszej dziesiątki",
       "mark": "Poza pierwszą dziesiątką",
       "since": "od {when}"
     },
@@ -5828,7 +5927,6 @@
     "topic": {
       "title": "Pytanie klientów",
       "none": "bez pytania",
-      "of": "pytanie: {topic}",
       "label": "Pytanie, do którego należy fraza",
       "pick": "Wybierz pytanie",
       "save": "Przypisz",
@@ -5881,7 +5979,6 @@
       "fill": "Uzupełnij telefon i adres w faktach.",
       "listing": "Nasza wizytówka w wynikach",
       "open": "Otwórz w Mapach Google",
-      "left": "Frazy, które wypadły z pierwszej dziesiątki w Mapach",
       "course": "Udział fraz w pierwszej trójce Map, w procentach",
       "before": "Frazy w Mapach Google: punkt odniesienia",
       "shortGap": "{when}: na mapie było tylko {depth, number} firm i nie było nas wśród nich.",
@@ -5899,6 +5996,18 @@
       "zero": "Zmiany liczymy od punktu zero.",
       "first": "Zmiany liczymy od pierwszych odczytów.",
       "row": "Od pierwszych odczytów."
+    },
+    "inTen": "W pierwszej dziesiątce",
+    "inThree": "W pierwszej trójce Map",
+    "up": "Trwale wyżej",
+    "down": "Trwale niżej",
+    "noReference": "Brak punktu odniesienia",
+    "days": "Zebrane dni: {count, number} z {of, number}",
+    "changed": "Zmiana",
+    "tabs": "Wyniki i Mapy",
+    "tab": {
+      "google": "Wyniki Google",
+      "maps": "Mapy"
     }
   },
   "rate": {
@@ -5946,7 +6055,11 @@
     "list": {
       "site": "Dla tej strony",
       "instance": "Dla całej aplikacji"
-    }
+    },
+    "said": "Zrobione {hits, number} z {of, number}.",
+    "guide": "Samouczek",
+    "gives": "Co daje",
+    "time": "Ile zajmie"
   },
   "rounds": {
     "title": "Runda {number, number}",
@@ -6075,7 +6188,10 @@
       "change": "zmiany na stronie: {count, number}",
       "model": "inny model odpowiada: {platforms}",
       "empty": "Nie ma jeszcze czego pokazać."
-    }
+    },
+    "unjudged": "{count, number} bez oceny",
+    "doneOf": "Zrobione {done, number} z {of, number}.",
+    "waited": "Minęło {days, number} z {of, number} dni"
   },
   "compared": {
     "better": "Lepiej",
@@ -6140,5 +6256,30 @@
       "level": "Pierwszy zaliczony poziom",
       "all_levels": "Wszystkie pięć poziomów zaliczone"
     }
+  },
+  "connections": {
+    "said": "Połączone źródła: {hits, number} z {of, number}.",
+    "list": "Źródła danych",
+    "source": "Źródło",
+    "gives": "Co daje",
+    "state": "Stan",
+    "on": "Połączone",
+    "off": "Niepołączone",
+    "broken": "Do naprawy",
+    "fix": "Napraw",
+    "connect": "Połącz",
+    "name": {
+      "gsc": "Google Search Console",
+      "ga4": "Google Analytics",
+      "bing": "Bing Webmaster Tools",
+      "logs": "Logi serwera"
+    },
+    "about": {
+      "gsc": "kliknięcia i frazy z Google",
+      "ga4": "wizyty od asystentów AI",
+      "bing": "strona w Bing i Copilocie",
+      "logs": "które boty AI otwierają stronę"
+    },
+    "more": "Poza źródłami"
   }
 }

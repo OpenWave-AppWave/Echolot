@@ -242,7 +242,8 @@ export async function GoogleCard({ siteId, admin, step, outcome, help, keyHelp, 
   return only ? (
     body
   ) : (
-    <Panel title={t("google.title")} description={t("google.about")} data-testid="google-card">
+    <Panel title={step && t("google.title")} description={step && t("google.about")} data-testid="google-card">
+      {!step && <p className="max-w-[56ch] pb-4 text-xs text-muted-foreground">{t("google.about")}</p>}
       {body}
     </Panel>
   );

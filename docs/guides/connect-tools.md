@@ -110,7 +110,7 @@ Console.
 ### Bing, optional
 
 Some assistants search through Bing. The key belongs to one website, so it is on the page "Connections" of
-the site, not in App settings, Tools. Only an admin can paste it, or the owner of the website through their link.
+the site, not in App settings, Tools. Each source there is one line that opens. Only an admin can paste it, or the owner of the website through their link.
 
 1. Is the website in [Bing Webmaster Tools](https://www.bing.com/webmasters/)? If not, importing it there from Google Search
    Console takes a minute.
@@ -127,7 +127,8 @@ compares them:
 
 1. In Bing Webmaster Tools open URL Inspection and paste the address of an offer or pricing page.
 2. Copy the title that Bing shows.
-3. In Echolot open the page "Traffic and bots" of the site, paste it under that page in the part "Bing" and press "Compare with the page".
+3. In Echolot open the page "Traffic and bots" of the site and its part "Bing and Copilot". Open the address there, paste the
+   title and press "Compare with the page".
 
 Do it before a measurement. A title counts for 90 days, or until the title of the page changes.
 
@@ -136,7 +137,7 @@ Do it before a measurement. A title counts for 90 days, or until the title of th
 This needs no key, only somebody who can open the website in Bing Webmaster Tools, set to English.
 
 1. There open AI Performance, choose the period and export the tables: days, grounding queries, pages.
-2. In Echolot open the page "Traffic and bots" of the site and find "Copilot citations". Choose a file or drop it on the field, tick that it is
+2. In Echolot open the page "Traffic and bots" of the site, its part "Bing and Copilot", and find "Copilot citations". Choose a file or drop it on the field, tick that it is
    of this website and press "Import".
 3. The files of queries and pages do not say which days they are of. Give the period you chose in Bing and press "Import" again.
 
@@ -144,7 +145,7 @@ Repeat it every two weeks. Days that came before are replaced, not counted twice
 
 ### Telling Bing and IndexNow about changes, optional
 
-On the same page, under "Tell search engines about changes". Both are off until you switch them on. "Accepted" means that the
+On the page "Connections", under "Tell search engines about changes". Both are off until you switch them on. "Accepted" means that the
 message was taken, not that the page is in the index.
 
 **Bing.** With Bing connected, an admin presses "Switch on for Bing". Changed offer and pricing pages are then sent within the

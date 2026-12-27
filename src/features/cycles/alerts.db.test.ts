@@ -57,7 +57,7 @@ describe("[F9.7] an alert", () => {
     await inspected(2, "NEUTRAL");
     expect(await codes(siteId)).toEqual([]);
     await inspected(1, "FAIL");
-    expect(await alertsOf(siteId, DEPS, NOW)).toMatchObject([{ code: "out_of_index", since: new Date(`${day(2)}T00:00:00Z`), raisedAt: new Date(`${day(0)}T00:00:00Z`), values: { page: "/oferta" }, href: `/sites/${siteId}/traffic` }]);
+    expect(await alertsOf(siteId, DEPS, NOW)).toMatchObject([{ code: "out_of_index", since: new Date(`${day(2)}T00:00:00Z`), raisedAt: new Date(`${day(0)}T00:00:00Z`), values: { page: "/oferta" }, href: `/sites/${siteId}/traffic?part=google` }]);
     await inspected(0, "PASS");
     expect(await codes(siteId)).toEqual([]);
   });

@@ -1,9 +1,10 @@
-import { Skeleton, SkeletonPage, SkeletonTable } from "@/components/skeleton";
+import { SkeletonPage, SkeletonTable } from "@/components/skeleton";
+import { FirstView } from "../first-view";
 
 export default function RoundLoading() {
   return (
-    <SkeletonPage>
-      <Skeleton className="h-20 max-w-work" />
+    <SkeletonPage className="max-w-work gap-10">
+      <FirstView />
       <SkeletonTable />
     </SkeletonPage>
   );

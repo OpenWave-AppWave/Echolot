@@ -350,7 +350,7 @@ test("what AI says stands on three pages, and the count of its list falls with e
 
     // Every statement that is counted is on one of the pages of the list.
     await views.nth(1).press("Enter");
-    const claims = page.getByTestId("claims").getByRole("listitem");
+    const claims = page.getByTestId("claims").locator("tbody").getByRole("row");
     const wrong = page.getByRole("navigation", { name: "Verdict on the statements" }).getByRole("link").first();
     await expect(wrong).toHaveText(/ ?27$/);
     await expect(claims).toHaveCount(25);
@@ -505,9 +505,9 @@ test("a page follows what a person does without loading again, and the menu says
     const stayed = () => page.evaluate(() => "stayed" in window);
     const notKnown = page.getByText(/^Count not known:/).filter({ visible: true });
 
-    await expect(page.getByTestId("contradictions").getByRole("link").first()).toBeVisible();
+    await expect(page.getByTestId("contradictions").locator("a[id^=read-]").first()).toBeVisible();
     await mark();
-    await page.getByTestId("contradictions").getByRole("link").first().press("Enter");
+    await page.getByTestId("contradictions").locator("a[id^=read-]").first().press("Enter");
     await page.getByRole("dialog").getByRole("button", { name: "No longer true: +48 600 100 200" }).click();
     await expect(toast(page, "The fact went to the history")).toBeVisible();
     await expect(page.getByTestId("contradictions")).toHaveCount(0);
@@ -517,7 +517,7 @@ test("a page follows what a person does without loading again, and the menu says
     pointZero(logs);
     const sender = `insert into log_source (site_id, kind, token_hash, heartbeat_at) values ('${logs}', 'app', '${randomBytes(32).toString("hex")}', now())`;
     sql(sender);
-    await page.goto(`/sites/${logs}/connect`);
+    await page.goto(`/sites/${logs}/connect?open=logs`);
     // Nobody has scored this website, which is not the same as nothing to do.
     await expect(notKnown).toHaveText("Count not known: Tasks");
     await expect(item(page, "Connections")).toHaveAccessibleName("Connections");

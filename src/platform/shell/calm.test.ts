@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { NOT_COMPARED } from "@/lib/comparison";
 import en from "../../../messages/en.json";
 import pl from "../../../messages/pl.json";
-import { Change, NumberLink, ShareBar, toneOf } from "./calm";
+import { Change, NumberLink, ShareBar, ShareRow, toneOf } from "./calm";
 
 const shown = (part: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "pl", messages: pl, timeZone: "Europe/Warsaw" } as unknown as Parameters<typeof NextIntlClientProvider>[0], part));
 
@@ -29,6 +29,13 @@ describe("the bar of a share", () => {
     expect(bar(9, 4)).toContain("100%");
     expect(bar(1, 4)).toContain("bg-success");
   });
+});
+
+it("a row of a share says no data without any, and never a zero", () => {
+  const row = (value: number, of: number) => shown(createElement(ShareRow, { label: "ChatGPT", value, of }));
+  expect(row(0, 0)).toContain(pl.audit.noData);
+  expect(row(0, 0)).not.toContain("0 z 0");
+  expect(row(12, 16)).toMatch(/ChatGPT.*12 z 16.*75%/);
 });
 
 it("a large number is a link whose name holds the name, the value and what it opens, and focus can come back to it", () => {

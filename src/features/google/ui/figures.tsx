@@ -1,5 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { DayBars } from "@/components/day-bars";
 import { Figure } from "@/components/figure";
+import { NumberLink } from "@/platform/shell/calm";
 import { FigureLink } from "@/platform/shell/figure-sheet";
 import type { TrafficFigure } from "../metrics";
 import type { Pair } from "../traffic";
@@ -18,6 +20,37 @@ export type Unit = "impressions" | "clicks" | "sessions" | "enquiries";
 
 /** Where a figure's definition and the days behind it are; `to`: the last day of a window other than the newest one. */
 export const figureHref = (siteId: string, metric: TrafficFigure, to?: string) => `/sites/${siteId}/traffic?figure=${metric}${to ? `&to=${to}` : ""}`;
+
+/** A day Google gave nothing for is not drawn: a bar at zero would say that there was nothing. `isTitled`: off where the heading above says what is drawn. */
+export function Days({ label, isTitled = true, days, from, to, words: w }: { label: string; isTitled?: boolean; days: { day: string; value: number }[]; from: string; to: string; words: Words }) {
+  const missing = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 - days.length;
+  if (!days.length) return null;
+  return (
+    <div className="grid grid-cols-1 min-w-0 gap-2">
+      {isTitled && <h3 className="text-sm font-medium">{label}</h3>}
+      <DayBars label={`${label}, ${dayText(from, w)} – ${dayText(to, w)}`} points={days.map(({ day, value }) => ({ label: dayText(day, w, false), value }))} />
+      {missing > 0 && <p className="text-xs text-muted-foreground">{w.t("missingDays", { count: missing })}</p>}
+    </div>
+  );
+}
+
+type Counted = { metric: TrafficFigure; label: string; unit: Unit; pair: Pair; /** What a counted zero reads instead of "0". */ none?: string; lead?: string };
+/** The figures of a part that are not among the large ones, as lines of `Rows`: the name, the number that opens what it is counted from, and that of the days before. */
+export const figureRows = (figures: Counted[], { siteId, collected, words: { t, format } }: { siteId: string; collected: number | null; words: Words }) =>
+  figures.map(({ metric, label, unit, pair, none, lead }) => {
+    const said = (count: number) => (count === 0 && none ? none : t(`unit.${unit}`, { count }));
+    return {
+      key: metric,
+      cells: [
+        <span key="name">{label}{lead && <span className="block text-xs text-muted-foreground">{lead}</span>}</span>,
+        // Some values are words.
+        <span key="now" className="block whitespace-normal @3xl/main:whitespace-nowrap">
+          <NumberLink metric={metric} href={figureHref(siteId, metric)} label={label} value={collected !== null ? t("collected", { days: collected }) : pair.now === null ? t("noData") : said(pair.now)} />
+        </span>,
+        <span key="before" className="block whitespace-normal @3xl/main:whitespace-nowrap">{pair.before === null ? t("noData") : pair.before === 0 && none ? none : format.number(pair.before)}</span>,
+      ],
+    };
+  });
 
 /**
  * One count with its unit, the days before and the day the data reach. Nothing to show says why; it is never a zero.

@@ -1,12 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
 import { FilterBar } from "@/components/filter-bar";
-import { Gauge } from "@/components/gauge";
 import { Ledger } from "@/components/ledger";
 import { LiveFilterForm } from "@/components/live-filter-form";
-import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +15,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { SUBJECTS } from "@/platform/db/question-kinds";
 import type { TaskState } from "@/platform/db/schema";
 import { AddressSheet } from "@/platform/shell/address-sheet";
+import { Conclusion, ShareRow, toneOf, WhereFrom } from "@/platform/shell/calm";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
 import { answeredBySubject, inOrder, type MapRow, type MapTopic, onMap } from "../question-map";
 import { mapOf } from "../read";
@@ -30,11 +30,18 @@ export const MARK = { yes: "success", partly: "warning", no: "danger" } as const
 
 type Row = MapRow & { quote: string | null; missing: string | null; page: string | null; task: { id: string; state: TaskState } | null; /** Where its phrases stand in Google, in words. Null: none is followed. */ google: string | null };
 
-/** Every known question of customers beside what the website and the assistants do with it. Nothing before a measurement held one of them against anything. */
-export async function QuestionMap({ id, topics, search, google }: { id: string; topics: MapTopic[]; search: Record<string, string | string[] | undefined>; /** What another feature says of Google, by topic. */ google?: { measured: string | null; topics: ReadonlyMap<string, string> } }) {
+/** What a page puts around the map. `head`: what it says first while there is no map. `other`: another part in place of the map. */
+type Frame = { head?: ReactNode; step?: ReactNode; tabs?: ReactNode; other?: ReactNode; end?: ReactNode };
+
+/** Every known question of customers beside what the website and the assistants do with it: first how many the website answers, then the questions. Before a measurement held one of them against anything it says that the map comes later. */
+export async function QuestionMap({ id, topics, search, google, frame = () => ({}) }: { id: string; topics: MapTopic[]; search: Record<string, string | string[] | undefined>; /** What another feature says of Google, by topic. */ google?: { measured: string | null; topics: ReadonlyMap<string, string> }; frame?: (isMapped: boolean) => Frame }) {
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(mapOf(id))]);
-  if (!now || !topics.length || (!now.held && !now.measured)) return null;
+  if (!now || !topics.length || (!now.held && !now.measured)) {
+    const { head, step, tabs, other } = frame(false);
+    return <>{(head || step) && <div className="grid gap-5">{head}{step}</div>}<div className="grid min-w-0 gap-6">{tabs}{other || <p className="max-w-[56ch] text-sm text-text-secondary">{t("map.later")}</p>}</div></>;
+  }
+  const { step, tabs, other, end } = frame(true);
   const { about: { timeZone, language }, held, measured, answered, asked, tasks } = now;
   const lang = language ?? undefined;
   const rows = inOrder(onMap(topics, asked).map((topic): Row => {
@@ -44,88 +51,97 @@ export async function QuestionMap({ id, topics, search, google }: { id: string; 
   const here = rows.filter(({ subject }) => !shown.subject || subject === shown.subject);
   const listed = here.slice(0, AT_ONCE * shown.show);
   const opened = rows.find((one) => one.id === shown.topic);
-  const address = (to: Record<string, string | number | undefined>) => {
-    const query = new URLSearchParams(Object.entries(to).flatMap(([name, value]) => (value && value !== 1 ? [[name, `${value}`]] : []))).toString();
-    return `/sites/${id}/questions${query ? `?${query}` : ""}`;
-  };
+  const address = (to: Record<string, string | number | undefined>) => `/sites/${id}/questions?${new URLSearchParams([["part", "map"], ...Object.entries(to).flatMap(([name, value]) => (value && value !== 1 ? [[name, `${value}`]] : []))])}`;
   const view = { subject: shown.subject, show: shown.show };
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
   const subjects = SUBJECTS.filter((one) => rows.some(({ subject }) => subject === one));
+  // The conclusion and the bars count the same questions: those that were held against the pages.
   const totals = answeredBySubject(rows);
-  const counted = (metric: NonNullable<typeof shown.figure>) => <span className="block font-normal"><FigureLink metric={metric} href={address({ ...view, figure: metric })} /></span>;
-  const word = (one: Row) => <Badge variant={one.state ? MARK[one.state] : "neutral"}>{websiteText(one, t)}</Badge>;
+  const checked = rows.filter(({ state }) => state);
+  const [hits, partly] = (["yes", "partly"] as const).map((state) => checked.filter((one) => one.state === state).length);
+  const unchecked = rows.filter(({ state, aside }) => !state && !aside);
+  const notChecked = unchecked.length > 0 && t("audit.questions.notChecked", { count: unchecked.length });
+  const heldAt = held && checked.length ? t("map.held", { when: day(held.at) }) : t("map.notHeld");
+  const columns = ["questions_answered", "question_ours", ...(google?.topics.size ? (["topic_in_google"] as const) : []), "answers_vacant", "others_cited"] as const;
   return (
-    <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("map.title")}</span>} description={[held ? t("map.held", { when: day(held.at) }) : t("map.notHeld"), measured ? t("map.asked", { when: day(measured.at) }) : t("map.notAsked")].join(" ")} data-testid="question-map">
-      <div className="grid min-w-0 gap-6">
+    <>
+      <div className="grid gap-5">
+        <Conclusion>{!checked.length ? heldAt : t(partly ? "map.said" : "map.saidFull", { hits, of: checked.length, partly })}</Conclusion>
+        {step}
         {totals.length > 0 && (
-          <section className="grid max-w-2xl gap-2">
-            <h3 className="text-sm font-medium">{t("map.totals")}</h3>
-            <p className="text-xs text-muted-foreground">{counted("questions_answered")}</p>
-            {/* The same mark as the recommendations by question: each topic against its own number of questions. */}
-            <ul aria-label={t("map.totals")} className="grid gap-3">
-              {totals.map(({ subject, hits, of, open }) => (
-                <li key={subject} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm">
-                  <span className="first-letter:uppercase">{t(`questions.subjects.${subject}`)}</span>
-                  <span className="tabular-nums">{t("audit.of", { count: hits, all: of })}</span>
-                  {open > 0 && <span className="col-span-2 text-xs text-muted-foreground">{t("audit.questions.notChecked", { count: open })}</span>}
-                  <Gauge value={hits} of={of} className="col-span-2" />
-                </li>
+          <section className="grid gap-4" data-testid="question-subjects">
+            <h2 className="text-base font-medium">{t("map.bySubject")}</h2>
+            <ul aria-label={t("map.totals")} className="grid gap-x-8 gap-y-4 @3xl/main:grid-cols-2">
+              {/* What the website leaves open most stands first. */}
+              {totals.toSorted((a, b) => a.hits / a.of - b.hits / b.of || b.of - a.of).map((one) => (
+                <ShareRow key={one.subject} label={<span className="font-medium first-letter:uppercase">{t(`questions.subjects.${one.subject}`)}</span>} value={one.hits} of={one.of} tone={toneOf(one.hits, one.of, one.of > 1)} />
               ))}
             </ul>
+            <p className="text-xs text-muted-foreground">{heldAt} {notChecked}</p>
           </section>
         )}
-        <div className="grid min-w-0 gap-3">
-          <FilterBar chips={shown.subject ? [{ key: "subject", label: t(`questions.subjects.${shown.subject}`), removeHref: address({}), removeLabel: t(`questions.subjects.${shown.subject}`) }] : []}>
-            <LiveFilterForm className="grid gap-1.5 sm:w-72">
-              <Label htmlFor="subject">{t("map.subject")}</Label>
-              <Select id="subject" name="subject" defaultValue={shown.subject ?? ""} markActive options={[{ value: "", label: t("map.all") }, ...subjects.map((value) => ({ value, label: t(`questions.subjects.${value}`) }))]} />
-            </LiveFilterForm>
-          </FilterBar>
-          {!listed.length ? <p className="text-sm text-text-secondary">{t("map.none")}</p> : (
-            <Table aria-label={t("map.title")}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">{t("analysis.question")}</TableHead>
-                  <TableHead scope="col" className="whitespace-normal">{t("map.website")}</TableHead>
-                  <TableHead scope="col" className="hidden text-right whitespace-normal @lg:table-cell">{t("metrics.phrase_demand.name")}</TableHead>
-                  {!!google?.topics.size && <TableHead scope="col" className="hidden whitespace-normal @xl:table-cell">{t("metrics.topic_in_google.name")}{counted("topic_in_google")}</TableHead>}
-                  <TableHead scope="col" className="hidden whitespace-normal @2xl:table-cell">{t("metrics.answers_vacant.name")}{counted("answers_vacant")}</TableHead>
-                  <TableHead scope="col" className="hidden whitespace-normal @3xl:table-cell">{t("metrics.question_ours.name")}{counted("question_ours")}</TableHead>
-                  <TableHead scope="col" className="hidden whitespace-normal @4xl:table-cell">{t("metrics.others_cited.name")}{counted("others_cited")}</TableHead>
-                  <TableHead scope="col" className="hidden @lg:table-cell">{t("map.task")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {listed.map((one) => (
-                  <TableRow key={one.id}>
-                    <TableCell className="min-w-40 whitespace-normal">
-                      <Link id={`read-topic-${one.id}`} href={address({ ...view, topic: one.id })} scroll={false} lang={lang} className="inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]">{one.question}</Link>
-                      <span className="block text-xs text-muted-foreground">{t(`questions.subjects.${one.subject}`)}</span>
-                    </TableCell>
-                    <TableCell>{word(one)}</TableCell>
-                    <TableCell className="hidden text-right @lg:table-cell">{one.demand ? format.number(one.demand.median) : t("audit.noData")}</TableCell>
-                    {!!google?.topics.size && <TableCell className="hidden whitespace-normal @xl:table-cell">{one.google ?? t("map.noPhrase")}</TableCell>}
-                    <TableCell className="hidden whitespace-normal @2xl:table-cell">{vacantText(one, t)}</TableCell>
-                    <TableCell className="hidden whitespace-normal @3xl:table-cell">{oursText(one, t)}</TableCell>
-                    <TableCell className="hidden whitespace-normal break-words @4xl:table-cell">{!one.asked ? t("map.notMeasured") : !one.asked.answers.length ? t("audit.noData") : one.asked.instead[0] ? `${one.asked.instead[0].host}: ${t("audit.of", { count: one.asked.instead[0].answers, all: one.asked.answers.length })}` : t("audit.nothing")}</TableCell>
-                    <TableCell className="hidden @lg:table-cell">{one.task ? <TaskLink siteId={id} row={one} t={t} /> : t("audit.nothing")}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-          {here.length > listed.length && <Link href={address({ ...view, show: shown.show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} justify-self-start`}>{t("map.more", { count: here.length - listed.length })}</Link>}
-        </div>
       </div>
+      <div className="grid min-w-0 gap-6">
+        {tabs}
+        {other || (
+          <div id={LIST} tabIndex={-1} role="region" aria-label={t("map.title")} className="grid min-w-0 gap-4 focus-visible:outline-offset-4" data-testid="question-map">
+            <FilterBar chips={shown.subject ? [{ key: "subject", label: t(`questions.subjects.${shown.subject}`), removeHref: address({}), removeLabel: t(`questions.subjects.${shown.subject}`) }] : []}>
+              <LiveFilterForm keep={["part"]} className="grid gap-1.5 sm:w-72">
+                <Label htmlFor="subject">{t("map.subject")}</Label>
+                <Select id="subject" name="subject" defaultValue={shown.subject ?? ""} markActive options={[{ value: "", label: t("map.all") }, ...subjects.map((value) => ({ value, label: t(`questions.subjects.${value}`) }))]} />
+              </LiveFilterForm>
+            </FilterBar>
+            {!listed.length ? <p className="text-sm text-text-secondary">{t("map.none")}</p> : (
+              <Table aria-label={t("map.title")}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{t("analysis.question")}</TableHead>
+                    <TableHead scope="col">{t("map.website")}</TableHead>
+                    <TableHead scope="col" className="hidden text-right @lg:table-cell">{t("map.assistants")}</TableHead>
+                    {!!google?.topics.size && <TableHead scope="col" className="hidden @3xl:table-cell">{t("map.google")}</TableHead>}
+                    <TableHead scope="col" className="hidden @xl:table-cell">{t("map.task")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {listed.map((one) => (
+                    <TableRow key={one.id} className="relative">
+                      <TableCell className="min-w-40 whitespace-normal">
+                        <Link id={`read-topic-${one.id}`} href={address({ ...view, topic: one.id })} scroll={false} lang={lang} className="font-medium underline-offset-4 outline-offset-2 [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline focus-visible:underline">{one.question}</Link>
+                        <span className="block text-xs text-muted-foreground">{t(`questions.subjects.${one.subject}`)}</span>
+                      </TableCell>
+                      <TableCell><Badge variant={one.state ? MARK[one.state] : "neutral"}>{websiteText(one, t)}</Badge></TableCell>
+                      <TableCell className="hidden text-right @lg:table-cell">{one.asked?.ours.of ? t("analysis.fraction", one.asked.ours) : <span className="text-xs text-muted-foreground">{oursText(one, t)}</span>}</TableCell>
+                      {!!google?.topics.size && <TableCell className="hidden whitespace-normal @3xl:table-cell">{one.google ?? <Dash means={t("map.noPhrase")} />}</TableCell>}
+                      <TableCell className="hidden @xl:table-cell">{one.task ? <TaskLink siteId={id} row={one} t={t} /> : <Dash means={t("audit.nothing")} />}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+            {here.length > listed.length && <Link href={address({ ...view, show: shown.show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} justify-self-start`}>{t("map.more", { count: here.length - listed.length })}</Link>}
+          </div>
+        )}
+      </div>
+      {end}
+      {!other && (
+        <WhereFrom>
+          <p>{measured ? t("map.asked", { when: day(measured.at) }) : t("map.notAsked")}</p>
+          {notChecked && totals.length > 0 && <p>{notChecked} {format.list(subjects.flatMap((one) => { const count = unchecked.filter(({ subject }) => subject === one).length; return count ? [t("questions.basketTotal", { name: t(`questions.subjects.${one}`), count })] : []; }))}</p>}
+          <Facts items={columns.map((metric) => ({ key: metric, label: t(`metrics.${metric}.name`), value: <>{t(`metrics.${metric}.what`)} <FigureLink metric={metric} href={address({ ...view, figure: metric })} /></>, wide: true }))} />
+        </WhereFrom>
+      )}
       {shown.figure && <MapFigure metric={shown.figure} rows={rows} href={(topic) => address({ ...view, topic })} measured={shown.figure === "topic_in_google" ? (google?.measured ?? null) : shown.figure === "questions_answered" ? (held && day(held.at)) : (measured && day(measured.at))} back={address(view)} lang={lang} t={t} />}
       {opened && (
         <AddressSheet key={opened.id} id={`topic-${opened.id}`} list={LIST} name={opened.question} title={<span lang={lang}>{opened.question}</span>} about={t("map.about", { subject: t(`questions.subjects.${opened.subject}`) })} back={address(view)}>
           <TopicSheet siteId={id} row={opened} lang={lang} timeZone={timeZone} t={t} format={format} />
         </AddressSheet>
       )}
-    </Panel>
+    </>
   );
 }
+
+/** Nothing stands here, which a screen reader hears in words. */
+const Dash = ({ means }: { means: string }) => <><span aria-hidden className="text-muted-foreground">—</span><span className="sr-only">{means}</span></>;
 
 /** What the website does with a question; one set aside is not held against it. */
 export const websiteText = ({ state, aside }: Pick<MapRow, "state" | "aside">, t: T) => (aside ? t("map.aside") : t(`audit.questions.${state ?? "unknown"}`));
@@ -136,7 +152,7 @@ export const oursText = ({ asked }: MapRow, t: T) => (!asked ? t("map.notMeasure
 const Meaning = ({ metric, t }: { metric: "answers_vacant" | "question_ours" | "others_cited" | "phrase_demand" | "topic_in_google"; t: T }) => <span className="block text-xs text-muted-foreground">{t(`metrics.${metric}.what`)}</span>;
 
 const TaskLink = ({ siteId, row: { task, question }, t }: { siteId: string; row: Row; t: T }) => (
-  <Link href={`/sites/${siteId}/tasks/${task!.id}`} className="inline-flex min-h-6 items-center underline underline-offset-4">{t(`tasks.state.${task!.state}`)}<span className="sr-only">: {question}</span></Link>
+  <Link href={`/sites/${siteId}/tasks/${task!.id}`} className="relative z-1 inline-flex min-h-6 items-center underline underline-offset-4">{t(`tasks.state.${task!.state}`)}<span className="sr-only">: {question}</span></Link>
 );
 
 /** One column of the map with every question behind it. The website is held against all of them, the assistants are asked only those of the set. */

@@ -21,8 +21,9 @@ export async function OwnerLink({ siteId, admin, pointTo, bare }: { siteId: stri
   if (pointTo) return <Link href={pointTo} className="w-fit text-sm underline underline-offset-4">{t("point")}</Link>;
   const day = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
   return (
-    <Panel title={t("title")} description={t("about")} data-testid="owner-link">
+    <Panel data-testid="owner-link">
       <div className="grid gap-4">
+        <p className="max-w-[56ch] text-xs text-muted-foreground">{t("about")}</p>
         {last && last.state !== "revoked" && <p className="text-sm">{t(last.state, { when: day(last.state === "used" ? last.usedAt! : last.expiresAt), name: last.by })}</p>}
         <OwnerLinkButtons siteId={siteId} isOpen={isOpen} canConnect={canConnect} />
       </div>

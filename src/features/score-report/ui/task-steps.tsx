@@ -28,7 +28,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
 export function OwnSteps({ guide, places, more, help, ask, sentence, check, t }: { guide: Guide; places: { href: string; label: string }[]; more: number; help?: ReactNode; ask: ReactNode; sentence: string; check: ReactNode; t: T }) {
   const { copy } = guide;
   return (
-    <ol className="grid gap-10">
+    <ol className="grid gap-8">
       <Step number={1} title={copy ? t(`tasks.step.copy.${copy.kind}`) : t("tasks.step.change")}>
         {copy ? copy.values.map(({ label, name, value }) => (
           <div key={`${label} ${value}`} className="grid w-full min-w-0 gap-1">

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
@@ -16,7 +17,8 @@ import { detailsIn, ReportComparison } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
 import { comparedRuns } from "@/platform/db/measured-runs";
 import { type PanelSetting, type SourceKind, UNDER_WAY } from "@/platform/db/schema";
-import { HORIZONS, horizonsOf } from "../horizons";
+import { groupsOf, type TaskGroup } from "../groups";
+import { HORIZONS, horizonsOf, type Waits } from "../horizons";
 import { notCheckedOf } from "../not-checked";
 import { doNow } from "../queue";
 import type { BriefDeps } from "../brief/data";
@@ -32,6 +34,7 @@ import { codeName, type Format, foundName, placeName, type T, titleOf } from "./
 import { PrintButton } from "./print-button";
 import { MARK, oursText, websiteText } from "./question-map";
 import { missingOf, stepOf, stopOf, taskPath } from "./site-result";
+import { FirstPage } from "./report-first";
 import { Summary } from "./summary";
 import { STATE } from "./task-page";
 
@@ -84,8 +87,9 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
   const noData = t("audit.noData");
   // Called here to know whether there is one: the contents name only what stands below.
   const comparison = await ReportComparison({ siteId, runId, joined });
-  // What follows the summary, in the order it is read. A part without a title is another feature's and is not in the contents.
+  // What follows the first page, in the order it is read. A part without a title is another feature's and is not in the contents.
   const parts: { id: string; title?: string; part: ReactNode }[] = [
+    { id: "report-summary", title: t("report.summary"), part: scored ? <Summary siteId={siteId} isCycle={isCycle} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel> },
     { id: "report-score", title: t("report.score"), part: <Score scored={scored} day={day} recounted={scored?.recounted ? format.dateTime(scored.recounted, { dateStyle: "long", timeZone: site.timeZone }) : null} language={language} t={t} format={format} /> },
     { id: "report-before", part: isCycle ? null : before?.(zero.at) },
     { id: "report-gate", title: t("report.cycle.gate"), part: isCycle && scored && <Gate scored={scored} t={t} /> },
@@ -104,11 +108,12 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
   ];
   const shown = parts.filter(({ part }) => part);
   return (
-    <article className="grid w-full max-w-work min-w-0 gap-10" data-testid="report">
+    <article className="grid w-full max-w-work min-w-0 gap-10 print:gap-6" data-testid="report">
       <header className="grid min-w-0 gap-5">
         <div className="grid gap-1">
           <h1 className="text-2xl font-medium">{title}</h1>
           <p className="text-sm [overflow-wrap:anywhere]">{site.brand ? `${site.brand}, ${site.address}` : site.address}</p>
+          <p className="text-xs text-muted-foreground">{t(isCycle ? "report.cycle.date" : "report.date")}: {day}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <PrintButton />
@@ -116,18 +121,17 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
           {!isCycle && <a href={`/api/sites/${siteId}/runs/${runId}/brief`} download className={buttonVariants({ variant: "secondary" })}>{t("report.brief")}</a>}
           {back}
         </div>
-        <Facts
-          items={[
-            { key: "date", label: t(isCycle ? "report.cycle.date" : "report.date"), value: day },
-            { key: "market", label: t("report.market"), value: place.country ? [place.city, regions.of(place.country) ?? place.country].filter(Boolean).join(", ") : noData },
-            { key: "language", label: t("report.language"), value: language ? (languages.of(language) ?? language) : noData },
-            { key: "questions", label: t("report.questions"), value: format.number(zero.questions) },
-            { key: "platforms", label: t("report.platforms"), value: asked.length ? asked.map(({ platform }) => t(`answers.platform.${platform}`)).join("; ") : noData, wide: true },
-          ]}
-        />
         {zero.status === "partial" && <p className="max-w-[56ch] text-sm" data-testid="partial">{t("report.partial")}</p>}
       </header>
-      {scored ? <Summary siteId={siteId} isCycle={isCycle} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
+      <FirstPage data={data} scored={scored} compared={compared} against={from && format.dateTime(from.at, { day: "numeric", month: "short", year: "numeric", timeZone: site.timeZone })} t={t} format={format} />
+      <Facts
+        items={[
+          { key: "market", label: t("report.market"), value: place.country ? [place.city, regions.of(place.country) ?? place.country].filter(Boolean).join(", ") : noData },
+          { key: "language", label: t("report.language"), value: language ? (languages.of(language) ?? language) : noData },
+          { key: "questions", label: t("report.questions"), value: format.number(zero.questions) },
+          { key: "platforms", label: t("report.platforms"), value: asked.length ? asked.map(({ platform }) => t(`answers.platform.${platform}`)).join("; ") : noData, wide: true },
+        ]}
+      />
       <nav aria-label={t("report.contents")} className="print:hidden">
         <Panel variant="plain" title={t("report.contents")} data-testid="report-contents">
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -238,18 +242,7 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
               <h3 className="pb-1 text-sm font-medium">{t(`report.horizon.${horizon}`)}</h3>
               {!plan[horizon].length ? <p className="text-sm text-text-secondary">{t("report.horizonEmpty")}</p> : (
                 <ol>
-                  {plan[horizon].map(({ task, waits }) => {
-                    const reason = task.reasons.find(({ evidence }) => evidence === "confirmed") ?? task.reasons[0];
-                    return (
-                      <li key={task.id} className="grid gap-1 break-inside-avoid border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><Link href={taskPath(siteId, task.id)} className="font-medium underline underline-offset-4">{titleOf(task, t)}</Link><Badge variant={STATE[task.state]}>{t(`tasks.state.${task.state}`)}</Badge></p>
-                        <p>{placeName(task, t)}</p>
-                        {reason && <p className="text-text-secondary">{t("report.evidence", { label: t(`tasks.evidence.${reason.evidence}`), what: `${foundName(reason, t)}, ${format.dateTime(new Date(reason.measuredAt), { dateStyle: "medium", timeZone })}` })}</p>}
-                        <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground"><span>{t(`report.phase.${task.phase}`)}</span><span>{t(`tasks.effort.${task.effort}`)}</span><span>{t(`tasks.owner.${task.owner}`)}</span></p>
-                        {waits && <p className="text-xs text-muted-foreground">{t(`report.waits.${waits}`)}</p>}
-                      </li>
-                    );
-                  })}
+                  {groupsOf(plan[horizon].map(({ task }) => task)).map((group) => <PlanGroup key={group.key} siteId={siteId} group={group} waits={new Map(plan[horizon].map(({ task, waits }) => [task.id, waits]))} timeZone={timeZone} t={t} format={format} />)}
                 </ol>
               )}
             </section>
@@ -257,6 +250,49 @@ function Plan({ siteId, tasks, scored, timeZone, t, format }: { siteId: string; 
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Tasks of one kind under one name, with every place. What is true of all of them is said once. */
+function PlanGroup({ siteId, group, waits, timeZone, t, format }: { siteId: string; group: TaskGroup<TaskRow>; waits: Map<string, Waits>; timeZone: string; t: T; format: Format }) {
+  const { tasks } = group;
+  const isOne = tasks.length === 1;
+  const evidenceIn = ({ reasons }: TaskRow) => {
+    const reason = reasons.find(({ evidence }) => evidence === "confirmed") ?? reasons[0];
+    return reason ? t("report.evidence", { label: t(`tasks.evidence.${reason.evidence}`), what: `${foundName(reason, t)}, ${format.dateTime(new Date(reason.measuredAt), { dateStyle: "medium", timeZone })}` }) : "";
+  };
+  const workOf = (task: TaskRow) => [t(`report.phase.${task.phase}`), t(`tasks.effort.${task.effort}`), t(`tasks.owner.${task.owner}`)].join(", ");
+  const waitsOf = ({ id }: TaskRow) => (waits.get(id) ? t(`report.waits.${waits.get(id)!}`) : "");
+  const isShared = (of: (task: TaskRow) => string) => tasks.every((task) => of(task) === of(tasks[0]));
+  const evidence = (of: TaskRow) => <p className="text-text-secondary empty:hidden">{evidenceIn(of)}</p>;
+  const small = (says: string) => <p className="text-xs text-muted-foreground empty:hidden">{says}</p>;
+  const badge = ({ state }: TaskRow) => <Badge variant={STATE[state]}>{t(`tasks.state.${state}`)}</Badge>;
+  const [evidenceShared, workShared, waitsShared] = [isShared(evidenceIn), isShared(workOf), isShared(waitsOf)];
+  return (
+    <li className={cn("grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]", isOne && "break-inside-avoid")}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {isOne ? <><Link href={taskPath(siteId, tasks[0].id)} className="font-medium underline-offset-4 hover:underline focus-visible:underline">{titleOf(group, t)}</Link>{badge(tasks[0])}</> : <><h4 className="font-medium">{titleOf(group, t, true)}</h4><span className="text-text-secondary">{t(`tasks.group.${group.unit}`, { count: tasks.length })}</span></>}
+      </div>
+      {isOne && <p>{placeName(tasks[0], t)}</p>}
+      {evidenceShared && evidence(tasks[0])}
+      {workShared && small(workOf(tasks[0]))}
+      {waitsShared && small(waitsOf(tasks[0]))}
+      {!isOne && (
+        <ul className="grid gap-x-8 pt-1 @2xl/main:grid-cols-2">
+          {tasks.map((task) => (
+            <li key={task.id} className="grid content-start break-inside-avoid py-1">
+              <div className="flex items-start justify-between gap-x-3">
+                <Link href={taskPath(siteId, task.id)} className="min-h-6 min-w-0 underline-offset-4 hover:underline focus-visible:underline">{placeName(task, t)}</Link>
+                {badge(task)}
+              </div>
+              {!evidenceShared && evidence(task)}
+              {!workShared && small(workOf(task))}
+              {!waitsShared && small(waitsOf(task))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 

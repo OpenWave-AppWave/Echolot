@@ -8,7 +8,7 @@ export async function Moves({ siteId, move, isShort = false }: { siteId: string;
   const figure = t(`metrics.${move.metric}.name`);
   const today = move.today?.of ? t("rounds.moves.today", { figure, hits: move.today.hits, of: move.today.of }) : t("rounds.moves.noData", { figure });
   const question = move.question && t.rich("rounds.moves.question", { question: move.question, q: (words) => <span lang={language}>{words}</span> });
-  if (isShort) return move.today?.of ? <p className="text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">{t("rounds.moves.short", { figure, hits: move.today.hits, of: move.today.of })}{question && <span className="line-clamp-1">{question}</span>}</p> : null;
+  if (isShort) return move.today?.of ? <p className="text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]" data-testid="moves-short">{t("rounds.moves.short", { figure, hits: move.today.hits, of: move.today.of })}{question && <span className="line-clamp-1">{question}</span>}</p> : null;
   return (
     <div className="grid gap-0.5 border-l border-border pl-4 text-sm [overflow-wrap:anywhere]" data-testid="moves">
       <p className="text-xs text-muted-foreground">{t("rounds.moves.label")}</p>

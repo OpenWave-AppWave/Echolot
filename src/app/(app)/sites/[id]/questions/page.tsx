@@ -19,7 +19,7 @@ export default async function QuestionsPage({ params, searchParams }: { params: 
   return (
     <>
       <Header id={id} title="site.tabs.questions" />
-      <Questions id={id} search={search} nextStep={await nextStepOf(id)} map={(topics) => <QuestionMap id={id} topics={topics} search={search} google={google} />} startAudit={startAuditAction} estimate={estimateFor({ siteId: id, kind: "point_zero", isDraft: true })} />
+      <Questions id={id} search={search} nextStep={await nextStepOf(id)} quietStep={await nextStepOf(id, true)} map={(topics, frame) => <QuestionMap id={id} topics={topics} search={search} google={google} frame={frame} />} startAudit={startAuditAction} estimate={estimateFor({ siteId: id, kind: "point_zero", isDraft: true })} />
       <SitePage id={id} search={search} here={`/sites/${id}/questions`} />
     </>
   );

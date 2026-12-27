@@ -65,7 +65,7 @@ it("two thousand facts stand 25 on a page, by kind, and a page that is not there
   expect(conclusion(text)).toBe("Facts: 2,000. The website has not been read yet.");
   expect(rows(text)).toBe(25);
   expect(text).toContain("Page 1 of 80");
-  expect(text).toContain("2000 of 2000");
+  expect(text).toMatch(/From you and from documents<[^]*?2,000 of 2,000/);
   const last = await html(siteId, { list: "all", type: "price", part: "999" });
   expect(rows(last)).toBe(5);
   expect(last).toContain("Page 2 of 2");
@@ -76,7 +76,7 @@ it("[F0.1] [W1.3] what waits for a decision is what the menu counts, with both v
   const { siteId, found } = await disagreeing(27);
   const text = await html(siteId);
   expect(await openDisagreements(siteId)).toBe(27);
-  expect(conclusion(text)).toBe("27 facts wait for you.");
+  expect(conclusion(text)).toBe("27 contradictions are waiting for you.");
   expect(rows(text)).toBe(25);
   expect(rows(await html(siteId, { part: "2" }))).toBe(2);
   expect(text).toMatch(/600 100 10<[^]*page=%2F"[^]*600 100 20<[^]*page=%2Fkontakt"/);
@@ -96,11 +96,16 @@ it("while no page could be read nobody says that nothing waits, and of some page
   for (const { id: pageId, address } of await db.select().from(page)) await db.insert(pageReading).values({ siteId, runId, pageId, address, how: "plain", problem: "no_answer", at: new Date() });
   const text = await html(siteId);
   expect(conclusion(text)).toBe("Facts: 1. The website has not been read yet.");
-  expect(text).toMatch(/To decide<[^]*?no data/);
+  expect(text).toMatch(/Contradictions<\/p><p[^>]*><span[^>]*>—<\/span><\/p><div[^>]*>no data/);
   await db.update(pageReading).set({ problem: null, words: 300, droppedClaims: 0 }).where(eq(pageReading.address, "/"));
   const partly = await html(siteId);
-  expect(conclusion(partly)).toBe("No fact waits. There are 1 of them.");
+  expect(conclusion(partly)).toBe("No fact waits.");
   expect(partly).toContain("Pages read: 1 of 2.");
+  // Green is only for a website that was read whole: a page nobody read may still disagree.
+  expect(text).not.toContain("facts-clear");
+  expect(partly).not.toContain("facts-clear");
+  await db.update(pageReading).set({ problem: null, words: 300, droppedClaims: 0 });
+  expect(await html(siteId)).toContain("facts-clear");
 });
 
 it("[F0.1] the sheet of a fact lists every page that says it, and somebody else's fact opens nothing", async () => {
@@ -126,4 +131,23 @@ it("a correction that changes nothing cannot be sent, and the button says why", 
   const sheet = (await html(siteId, { fact: id })).split("<dialog>")[1];
   expect(sheet).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="([^"]+)"[^]*<p id="\1"[^>]*>To correct it, change “Fact”/);
   expect(await html(siteId, { add: "1" })).not.toContain(en.register.list.unchanged);
+});
+
+it("[M.3] confirmed facts are counted of all facts, apart from contradictions, and the number opens them", async () => {
+  const { siteId, found } = await disagreeing(1);
+  await db.update(fact).set({ confirmedAt: new Date("2026-12-20T11:00:00Z") }).where(eq(fact.value, "600 100 10"));
+  const text = await html(siteId);
+  expect(conclusion(text)).toBe("1 contradiction is waiting for you.");
+  // One side of the contradiction is confirmed: it is a fact, and the contradiction is not.
+  expect(text).toMatch(/aria-label="Confirmed, 1 of 2, where this number comes from"/);
+  expect(text).toMatch(/aria-label="Contradictions: 1"/);
+  expect(text).toMatch(/aria-label="All facts: 2"/);
+  expect(text).not.toContain("facts-clear");
+  expect(text).toContain(`aria-label="Choose: ${en.register.codes.phone_differs}"`);
+  expect(text).toContain(`id="read-${found[0].id}"`);
+  const sheet = (await html(siteId, { figure: "facts_confirmed" })).split("<dialog>")[1];
+  for (const said of ["1 of 2", "All facts: 2", "600 100 10", "Dec 20, 2026"]) expect(sheet, said).toContain(said);
+  expect(sheet).not.toContain("600 100 20");
+  // Which one is not confirmed stands in the list of all.
+  expect(await html(siteId, { list: "all" })).toMatch(/600 100 20[^]*?Not confirmed/);
 });

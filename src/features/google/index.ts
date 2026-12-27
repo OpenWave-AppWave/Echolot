@@ -1,10 +1,13 @@
-export { TRAFFIC_FIGURES } from "./metrics";
+export { partOfFigure, TRAFFIC_FIGURES } from "./metrics";
 export { CONSENT_COOKIE, finishConsent, finishLinkConsent, isLinkReturn, LINK_CONSENT_COOKIE } from "./oauth";
 export { BeforePointZero } from "./ui/before";
 export { EnquiriesRow } from "./ui/enquiries-figure";
 export { GoogleCard, GoogleConnect } from "./ui/google-card";
 export { SignInButton as GoogleSignIn } from "./ui/google-controls";
-export { Traffic } from "./ui/traffic";
+export { TrafficFirstView } from "./ui/first-view";
+export { trafficPicture } from "./ui/read";
+export { TrafficSheet } from "./ui/sheet";
+export { AnalyticsPart, EnquiriesPart, GooglePart } from "./ui/traffic";
 export { OwnerLink } from "./ui/owner-link";
 export { OwnerPage } from "./ui/owner-page";
 export { ConfirmCloudflare, PanelSettings } from "./ui/panel-settings";

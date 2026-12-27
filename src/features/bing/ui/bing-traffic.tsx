@@ -3,13 +3,13 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DayBars } from "@/components/day-bars";
-import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { type BingCopies, bingCopies, type BingPage, bingFeedsOf, bingPagesOf, bingState, OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { Explain } from "@/platform/shell/explain";
-import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { NumberLink, WhereFrom } from "@/platform/shell/calm";
+import { FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { bingOf } from "../access";
 import type { BingFigure } from "../metrics";
@@ -50,17 +50,21 @@ function titleWords({ state, said, reading, copied }: BingCopies[number], { t, a
 export async function BingTraffic({ siteId, figure, help }: { siteId: string; figure?: BingFigure; /** The way to the tutorial, while Bing is not connected. */ help?: ReactNode }) {
   const [about] = await withoutQueryValues(db.select({ displayUrl: site.displayUrl, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [w, { source, state, readAt }, data, visits, pages, feeds, copies] = await Promise.all([wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId)), withoutQueryValues(bingCopies(siteId, new Date()))]);
+  const [table, w, { source, state, readAt }, data, visits, pages, feeds, copies] = await Promise.all([getTranslations("overview.table"), wordsOf(about.timeZone), withoutQueryValues(bingOf(siteId)), withoutQueryValues(bingTraffic(siteId)), withoutQueryValues(bingVisits(siteId)), withoutQueryValues(bingPagesOf(siteId)), withoutQueryValues(bingFeedsOf(siteId)), withoutQueryValues(bingCopies(siteId, new Date()))]);
   const { t, format, day } = w;
-  const back = `/sites/${siteId}/traffic`;
-  const connect = <Link href={`/sites/${siteId}/connect?others=open`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
+  const back = `/sites/${siteId}/traffic?part=bing`;
+  const connect = <Link href={`/sites/${siteId}/connect?open=bing#bing`} className={link}>{t(state === "needs_attention" ? "fix" : "toConnect")}</Link>;
   const hasPages = pages.some(({ readAt }) => readAt);
-  const shown = (metric: BingFigure, label: string, value: string | null, note: string) => (
-    <Figure label={label} value={<span className={value === null ? "text-base text-text-secondary" : undefined}>{value ?? t("noData")}</span>} note={<>{note} <FigureLink metric={metric} href={`${back}?figure=${metric}`} /></>} />
-  );
+  const shown = (metric: BingFigure, label: string, value: string | null, note: string) => ({
+    key: metric,
+    cells: [
+      <span key="name">{label}<span className="block text-xs text-muted-foreground empty:hidden">{note}</span></span>,
+      <span key="value" className="block whitespace-normal"><NumberLink metric={metric} href={`/sites/${siteId}/traffic?figure=${metric}`} label={label} value={value ?? t("noData")} /></span>,
+    ],
+  });
   const weekly = (metric: BingFigure, pair: Pair) => shown(metric, t(`figures.${metric}`), pair.now && w.sum(pair.now), `${w.weeks(pair.now)} ${t("before", { value: w.sum(pair.before) })}${w.weeks(pair.before)}`.trim());
-  const table = (label: string, first: string, rows: Top[]) => (
-    <Rows label={label} empty={t("noRows")} head={[first, t("impressions"), t("clicks")]}
+  const top = (label: string, first: string, rows: Top[]) => (
+    <Rows isClosed label={label} empty={t("noRows")} head={[first, t("impressions"), t("clicks")]}
       rows={rows.map((row) => ({ key: row.key, cells: [row.key, <>{format.number(row.impressions)}<span className="block text-xs whitespace-normal text-muted-foreground @3xl/main:whitespace-nowrap">{t("before", { value: row.before === null ? t("noData") : format.number(row.before) })}</span></>, format.number(row.clicks)] }))} />
   );
   return (
@@ -72,40 +76,36 @@ export async function BingTraffic({ siteId, figure, help }: { siteId: string; fi
           <p className={`text-sm ${state === "needs_attention" ? "text-destructive" : "text-text-secondary"}`}>{t(state === "needs_attention" ? "lost" : data ? "gone" : "unknown")}{data && ` ${t("keptUntil", { when: day(data.last) })}`} {connect}</p>
         )}
         {state !== "connected" && help}
+        {(data || visits) && (
+          <Rows
+            isTitled={false} label={t("title")} empty="" head={[table("figure"), table("now")]}
+            rows={[
+              ...(data ? [weekly("bing_impressions", data.impressions), weekly("bing_clicks", data.clicks), weekly("bing_price_impressions", data.price)] : []),
+              ...(visits
+                ? [
+                    shown("bing_crawled", t("figures.bing_crawled"), format.number(visits.crawled), `${t("crawlErrors", { value: visits.errors === null ? t("noData") : format.number(visits.errors) })} ${t("period", { from: day(visits.from), to: day(visits.last), days: visits.days.length })}`),
+                    shown("bing_known", t("figures.bing_known"), visits.known && format.number(visits.known.known!), visits.known ? t("knownOn", { when: day(visits.known.day) }) : ""),
+                  ]
+                : []),
+            ]}
+          />
+        )}
         {data && (
           <>
-            <FigureRow className="grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-3">
-              {weekly("bing_impressions", data.impressions)}
-              {weekly("bing_clicks", data.clicks)}
-              {weekly("bing_price_impressions", data.price)}
-            </FigureRow>
             {/* Bing may give pages and no query: a chart of nothing would read as zero. */}
             {data.weeks.length > 0 && (
-              <div className="grid grid-cols-1 min-w-0 gap-2">
-                <h3 className="text-sm font-medium">{t("byWeek")}</h3>
+              <Explain isWide label={t("byWeek")}>
                 <DayBars label={`${t("byWeek")}, ${day(data.weeks[0].day)} – ${day(data.last)}`} points={data.weeks.map((one) => ({ label: day(one.day), value: one.impressions }))} average={false} />
                 {data.missing > 0 && <p className="text-xs text-muted-foreground">{t("missing", { count: data.missing })}</p>}
-              </div>
+              </Explain>
             )}
-            {table(t("queries"), t("query"), data.queries)}
-            {table(t("pages"), t("pageColumn"), data.pages)}
-            <Explain>
-              <p>{t("topOnly")}</p>
-              {data.weeks.length > 0 && <p>{t("weekLabel")}</p>}
-              <p>{t("weekly")}</p>
-            </Explain>
+            {top(t("queries"), t("query"), data.queries)}
+            {top(t("pages"), t("pageColumn"), data.pages)}
           </>
-        )}
-        {visits && (
-          <FigureRow className="grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-3">
-            {shown("bing_crawled", t("figures.bing_crawled"), format.number(visits.crawled), `${t("crawlErrors", { value: visits.errors === null ? t("noData") : format.number(visits.errors) })} ${t("period", { from: day(visits.from), to: day(visits.last), days: visits.days.length })}`)}
-            {shown("bing_known", t("figures.bing_known"), visits.known && format.number(visits.known.known!), visits.known ? t("knownOn", { when: day(visits.known.day) }) : "")}
-          </FigureRow>
         )}
         {(state === "connected" || hasPages) && (
           <section className="grid grid-cols-1 gap-3 text-sm" data-testid="bing-pages">
             <h3 className="font-medium">{t("page.title")}</h3>
-            <Explain><p>{t("page.about")}</p></Explain>
             {state === "connected" && <Explain label={t("titles.how")}><p>{t("titles.about")}</p></Explain>}
             {!pages.length ? (
               <p className="text-text-secondary">{t("page.none")}</p>
@@ -120,7 +120,7 @@ export async function BingTraffic({ siteId, figure, help }: { siteId: string; fi
                       {url}
                       <span className={`text-xs ${["unknown", "refused"].includes(bingState(one) ?? "") ? "text-destructive" : "text-muted-foreground"}`}>{pageWords(one, w)}</span>
                       {copy && (isOffer || copy.state === "old") && <span aria-live="polite" className={`text-xs ${copy.state === "old" ? "text-destructive" : "text-muted-foreground"}`}>{titleWords(copy, w)}</span>}
-                      {copy && isOffer && state === "connected" && copy.state !== "current" && <TitleForm siteId={siteId} pageId={one.pageId} url={url} />}
+                      {copy && isOffer && state === "connected" && copy.state !== "current" && <Explain label={t("titles.field")}><TitleForm siteId={siteId} pageId={one.pageId} url={url} /></Explain>}
                     </li>
                   );
                 })}
@@ -145,6 +145,14 @@ export async function BingTraffic({ siteId, figure, help }: { siteId: string; fi
               </ul>
             )}
           </section>
+        )}
+        {(data || state === "connected" || hasPages) && (
+          <WhereFrom>
+            {data && <p>{t("topOnly")}</p>}
+            {data && data.weeks.length > 0 && <p>{t("weekLabel")}</p>}
+            {data && <p>{t("weekly")}</p>}
+            {(state === "connected" || hasPages) && <p>{t("page.about")}</p>}
+          </WhereFrom>
         )}
       </div>
       {figure && <Sheet {...{ figure, data, visits, siteUrl: source?.siteUrl ?? null, back, w }} />}

@@ -11,7 +11,7 @@ import { nextSnippet, nodeSnippet, TOKEN_NAME } from "../snippets";
 import { INSTALL_PATH } from "../install";
 import { proposedPath, type Way, WAYS } from "../path";
 import { testOf } from "../test-visit";
-import { liveSource, logsOf, PERIOD_DAYS } from "../view";
+import { liveSource, logsOf, PERIOD_DAYS, senderState } from "../view";
 import { TestVisit } from "./test-visit";
 import { KeepToken, TokenButtons } from "./token-buttons";
 import { UploadForm } from "./upload-form";
@@ -93,7 +93,7 @@ export async function LogsCard({ siteId, admin, help }: { siteId: string; admin:
   const { t, day, at, format } = words;
   const proposed = proposedPath({ platform: about.platform, server, sender: source?.kind ?? null });
   const trouble = words.trouble(source);
-  const state = !source ? null : !source.heartbeatAt ? "waiting" : source.silentSince ? "silent" : trouble ? "stale" : "working";
+  const state = senderState(source, now);
   const inFiles = logs && [t("card.days", { from: day(logs.from), to: day(logs.to), count: logs.count, when: at(logs.receivedAt) }), !source && t("card.byFile"), logs.last ? t("card.last", { bot: logs.last.bot, when: at(logs.last.at) }) : t("card.noneConfirmed")].filter(Boolean).join(" ");
   const line = trouble ?? (state !== "working" ? (inFiles ?? t("unknown")) : logs?.last ? t("card.lastSeen", { bot: logs.last.bot, when: format.relativeTime(logs.last.at, now) }) : (inFiles ?? t("connectedNoDay")));
   const flags = source ? [source.clockAheadAt && t("card.clockAhead", { when: at(source.clockAheadAt) }), source.limitedAt && now.getTime() - source.limitedAt.getTime() < PERIOD_DAYS * DAY && t("card.limited", { day: at(source.limitedAt) })].filter((one) => typeof one === "string") : [];
@@ -122,9 +122,10 @@ export async function LogsCard({ siteId, admin, help }: { siteId: string; admin:
     );
   };
   return (
-    <Panel id="logs" className="scroll-mt-20" title={t("card.title")} description={t("card.about")} data-testid="logs-card">
+    <Panel data-testid="logs-card">
       <KeepToken>
         <div className="grid grid-cols-1 gap-5">
+          <p className="max-w-[56ch] text-xs text-muted-foreground">{t("card.about")}</p>
           <div className="grid max-w-[56ch] justify-items-start gap-1 text-sm">
             <Badge variant={state === "silent" || state === "stale" ? "warning" : state === "working" || (!state && logs) ? "success" : "neutral"}>{t(state ? `card.states.${state}` : logs ? "card.given" : "card.notGiven")}</Badge>
             <span className="text-text-secondary">{line}</span>

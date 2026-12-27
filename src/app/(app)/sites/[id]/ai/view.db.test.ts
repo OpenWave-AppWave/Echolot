@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
@@ -8,6 +8,7 @@ import { type View } from "@/features/answers";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerStatement, appSetting, mentionData, question, questionSet, run, runStep, site } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
+import AnswersPage from "./answers/page";
 import { AiView } from "./view";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
@@ -30,7 +31,10 @@ afterAll(async () => {
 
 const VIEWS = ["recommended", "said", "cited"] as const;
 async function html(id: string, view: View, search: Record<string, string> = {}) {
-  const screen = await AiView({ view, params: Promise.resolve({ id }), searchParams: Promise.resolve(search) });
+  return drawn(await AiView({ view, params: Promise.resolve({ id }), searchParams: Promise.resolve(search) }));
+}
+const answersPage = async (id: string, search: Record<string, string> = {}) => drawn(await AnswersPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(search) }));
+async function drawn(screen: ReactNode) {
   const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], screen));
   await stream.allReady;
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/&#x27;/g, "'");
@@ -93,14 +97,21 @@ it("a name that no answer holds leads to the settings of the site", async () => 
 
 it("each block stands on one of the pages", async () => {
   const { id } = await measured({ prices: 1 });
+  // A wrong one alone in one answer is too few for the bar.
+  expect(await html(id, "said")).not.toContain('data-testid="fact-bar"');
+  await db.update(answerStatement).set({ verdict: "correct" });
   const pages = await all(id);
   const at = (mark: string) => VIEWS.filter((view) => pages[view].includes(mark));
   expect(at('data-testid="read"')).toEqual([...VIEWS]);
-  expect(at('data-testid="figures"')).toEqual(["recommended"]);
+  expect(at('data-testid="row-buying_presence"')).toEqual(["recommended"]);
+  expect(at('data-testid="row-facts_correct"')).toEqual(["recommended", "said"]);
   expect(at(en.analysis.tableHelp)).toEqual(["recommended"]);
-  expect(at(en.analysis.head.how)).toEqual([...VIEWS]);
-  // What explains the measurement comes after what it says.
-  for (const view of VIEWS) expect(pages[view], view).toMatch(/data-testid="conclusion"[^]*data-testid="read"/);
+  expect(at("example/reader")).toEqual([...VIEWS]);
+  expect(at('data-testid="assistants"')).toEqual(["recommended"]);
+  expect(at('data-testid="fact-bar"')).toEqual(["said"]);
+  // One closed block explains the numbers, and it comes after what they say.
+  for (const view of VIEWS) expect(pages[view].split(en.overview.whereFrom), view).toHaveLength(2);
+  for (const view of VIEWS) expect(pages[view], view).toMatch(/data-testid="conclusion"[^]*the next step[^]*data-testid="read"/);
   expect(at('data-testid="claims"')).toEqual(["said"]);
   expect(at('data-testid="names"')).toEqual(["said"]);
   // One answer is too few to say that nobody names a source.
@@ -118,7 +129,7 @@ it("every wrong statement stands once on the pages of the list", async () => {
   expect(past).toEqual(second);
 });
 
-it("[L.2] both readings of point zero stand under the figures, and that it waits for the current model stands on every page", async () => {
+it("[L.2] both readings of point zero stand where the numbers are explained, and that it waits for the current model stands on every page", async () => {
   const { id, read } = await measured({ prices: 1 });
   const other = { ...READER, model: "example/other", canonical: "example/other" };
   const [{ id: again }] = await db.insert(run).values({ siteId: id, kind: "analysis", status: "done", createdAt: new Date(Date.now() + 1000), parameters: { zero: other } }).returning();
@@ -127,8 +138,10 @@ it("[L.2] both readings of point zero stand under the figures, and that it waits
   await db.insert(appSetting).values({ name: "openrouter", value });
   const pages = await all(id);
   expect(VIEWS.filter((view) => pages[view].includes('data-testid="zero-versions"'))).toEqual(["recommended"]);
-  expect(pages.recommended.indexOf('data-testid="zero-versions"')).toBeGreaterThan(pages.recommended.indexOf('data-testid="figures"'));
+  expect(pages.recommended.indexOf('data-testid="zero-versions"')).toBeGreaterThan(pages.recommended.indexOf(en.overview.whereFrom));
   expect(VIEWS.filter((view) => pages[view].includes('data-testid="zero-waits"'))).toEqual([...VIEWS]);
+  // Why it waits is explained once, closed.
+  for (const view of VIEWS) expect(pages[view], view).toMatch(/data-testid="conclusion"[^]*data-testid="zero-waits"[^]*data-testid="zero-why"/);
 });
 
 it("[U.1] one question to one assistant is too few to say how often the firm is recommended, and a running measurement says so instead", async () => {
@@ -137,9 +150,11 @@ it("[U.1] one question to one assistant is too few to say how often the firm is 
   await db.update(run).set({ status: "running" }).where(eq(run.id, few.runId));
   const running = await all(few.id);
   for (const view of VIEWS) expect(running[view], view).toMatch(new RegExp(`data-testid="conclusion">${en.score.conclusion.running}<`));
+  // No share of an assistant is final yet.
+  expect(running.recommended).not.toContain('data-testid="assistants"');
 });
 
-it("what is counted from opens over the page of the statements, and answers that failed have their way out at the top", async () => {
+it("what is counted from opens over the page of the statements, and answers that failed have their way out right under the conclusion", async () => {
   const { id, runId } = await measured({ prices: 2 });
   expect(await html(id, "said", { figure: "facts_correct" })).toContain('href="/sites/' + id + '/ai/said?figure=facts_correct"');
   await db.update(run).set({ kind: "trial" }).where(eq(run.id, runId));
@@ -149,7 +164,9 @@ it("what is counted from opens over the page of the statements, and answers that
   await db.update(answerReading).set({ problem: "content_blocked", treatment: null });
   const failed = await html(id, "recommended");
   expect(failed.split(again)).toHaveLength(2);
-  expect(failed.indexOf(again)).toBeLessThan(failed.indexOf('data-testid="conclusion"'));
+  const at = ['data-testid="conclusion"', "1 answer not read", again, 'data-testid="read"'].map((mark) => failed.indexOf(mark));
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  expect(at[0]).toBeGreaterThan(-1);
 });
 
 it("[U.11] a field of squares says its count in words, and an address of a closed part finds that part open", async () => {
@@ -158,4 +175,66 @@ it("[U.11] a field of squares says its count in words, and an address of a close
   expect(page).toMatch(/aria-label="P01, ChatGPT: 1 of 1, missing: 2"/);
   expect(page).not.toMatch(/<details[^>]* open/);
   expect(await html(id, "recommended", { open: "figures" })).toMatch(/<details[^>]* open=""[^>]*><summary[^>]*><h2[^>]*>All figures/);
+});
+
+/** The part of a page with this mark, up to the end of the element that is named. */
+const part = (page: string, mark: string, end: string) => page.slice(page.indexOf(mark), page.indexOf(end, page.indexOf(mark)));
+
+it("an assistant without an answer that counts has no data and no bar, and too few answers have no colour anywhere", async () => {
+  const { id } = await measured({ prices: 0 });
+  const page = await html(id, "recommended");
+  const bars = part(page, 'data-testid="assistants"', "</section>");
+  expect(bars).toMatch(/ChatGPT<\/span><span class="tabular-nums">1 of 1</);
+  expect(bars).toMatch(new RegExp(`Gemini</span><span class="tabular-nums">${en.audit.noData}<`));
+  expect(page).toContain(en.score.conclusion.few);
+  expect(page).not.toMatch(/bg-destructive(?!-)/);
+  expect(bars).not.toContain("bg-success");
+});
+
+it("every figure of the answers stands in one table with what weakens it, and opens what it is counted from", async () => {
+  const { id } = await measured({ prices: 2 });
+  const table = part(await html(id, "recommended"), 'data-testid="figures"', "</table>");
+  for (const name of ["brand_presence", "answers_recommended", "answers_first", "own_cited", "facts_correct", "titles_fresh", "models_remember", "answers_vacant"] as const) {
+    expect(table, name).toContain(`data-testid="row-${name}"`);
+    expect(table, name).toContain(`href="/sites/${id}/ai?figure=${name}"`);
+  }
+  // Counted from nothing is no data, and never 0 of 0.
+  expect(part(table, 'data-testid="row-brand_presence"', "</tr>")).toContain(en.audit.noData);
+  expect(table).not.toContain("0 of 0");
+  expect(part(await html(id, "said"), 'data-testid="figures"', "</table>")).toContain('data-testid="row-facts_correct"');
+});
+
+it("the answers open with how many came, a bar for each assistant and why the rest is missing, and can be narrowed", async () => {
+  const { id, runId } = await measured({ prices: 0 });
+  const [{ questionId }] = await db.select({ questionId: answer.questionId }).from(answer).where(eq(answer.runId, runId));
+  await db.insert(answer).values({ siteId: id, runId, questionId, platform: "gemini", origin: "app", repetition: 1, attempt: 1, state: "error", reason: "content_blocked", language: "pl", answeredAt: new Date() });
+  const page = await answersPage(id);
+  expect(page).toMatch(/data-testid="conclusion">1 of \d+ answers collected\.</);
+  const at = ['data-testid="conclusion"', 'data-testid="platforms"', 'data-testid="answers"', "the next step", en.overview.whereFrom].map((mark) => page.indexOf(mark));
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  expect(at[0]).toBeGreaterThan(-1);
+  const list = (of: string) => part(of, 'data-testid="answers"', "</table>");
+  const rows = (of: string) => [...list(of).matchAll(/role="rowheader"/g)].length;
+  expect(rows(page)).toBe(2);
+  // One that broke is no result, which is not "does not recommend".
+  expect(list(page)).toContain(en.analysis.whom.gap);
+  expect(list(page)).not.toContain(`>${en.analysis.whom.miss}<`);
+  expect(rows(await answersPage(id, { platform: "chatgpt" }))).toBe(1);
+  expect(rows(await answersPage(id, { outcome: "hit", question: "1" }))).toBe(1);
+  const none = await answersPage(id, { outcome: "miss" });
+  expect(none).toContain(en.answers.find.nothing);
+  expect(none).toContain(`href="/sites/${id}/ai/answers">${en.filters.clear}<`);
+  // What the address does not say well is as if it said nothing.
+  expect(rows(await answersPage(id, { outcome: "x", question: "99", platform: "x", show: "-1" }))).toBe(2);
+});
+
+it("before a measurement the page of the answers says so, and one that runs says that too", async () => {
+  const { id } = await newSite("example.com");
+  expect(await answersPage(id)).toContain(en.answers.title);
+  await db.delete(site);
+  const one = await measured({ status: "waiting" });
+  await db.update(run).set({ status: "running" }).where(eq(run.id, one.runId));
+  const page = await answersPage(one.id);
+  expect(page).toContain(en.score.conclusion.running);
+  expect(page).toContain('role="progressbar"');
 });

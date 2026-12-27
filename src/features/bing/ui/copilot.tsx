@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { DayBars } from "@/components/day-bars";
-import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { dayIn } from "@/lib/days";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { site } from "@/platform/db/schema";
 import { Explain } from "@/platform/shell/explain";
-import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { NumberLink } from "@/platform/shell/calm";
+import { FigureSheet } from "@/platform/shell/figure-sheet";
 import { Rows } from "@/platform/shell/rows";
 import { type Copilot as Data, copilotOf, PERIOD_DAYS } from "../copilot";
 import type { CopilotFigure } from "../metrics";
@@ -17,30 +17,34 @@ import { CopilotForm } from "./copilot-form";
 export async function Copilot({ siteId, figure }: { siteId: string; figure?: CopilotFigure }) {
   const [about] = await withoutQueryValues(db.select({ host: site.host, basePath: site.basePath, timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)));
   if (!about) return null;
-  const [t, format, { reports, daily, queries, pages }] = await Promise.all([getTranslations("copilot"), getFormatter(), withoutQueryValues(copilotOf(siteId))]);
+  const [table, t, format, { reports, daily, queries, pages }] = await Promise.all([getTranslations("overview.table"), getTranslations("copilot"), getFormatter(), withoutQueryValues(copilotOf(siteId))]);
   const day = (value: string) => format.dateTime(new Date(`${value}T12:00:00Z`), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const at = (value: Date) => format.dateTime(value, { dateStyle: "medium", timeZone: about.timeZone });
   const period = (one: { from: string; to: string }) => t("period", { from: day(one.from), to: day(one.to) });
   const sum = (part: NonNullable<Data["daily"]>["before"]) => (part ? `${format.number(part.citations)} (${t("daysOf", { count: part.days, of: PERIOD_DAYS })})` : t("noData"));
-  const back = `/sites/${siteId}/traffic`;
-  const link = (metric: CopilotFigure) => <FigureLink metric={metric} href={`${back}?figure=${metric}`} />;
+  const back = `/sites/${siteId}/traffic?part=bing`;
+  const shown = (metric: CopilotFigure, value: number, note: string) => ({
+    key: metric,
+    cells: [
+      <span key="name">{t(`figures.${metric}`)}<span className="block text-xs text-muted-foreground">{note}</span></span>,
+      <NumberLink key="value" metric={metric} href={`/sites/${siteId}/traffic?figure=${metric}`} label={t(`figures.${metric}`)} value={format.number(value)} />,
+    ],
+  });
   const top = (report: "queries" | "pages", data: Data["queries"]) =>
     data && (
-      <div className="grid grid-cols-1 min-w-0 gap-2">
-        <Rows
-          label={t(`top.${report}`)} empty={t("noRows")}
-          head={[t(`column.${report}`), t("citations"), ...(data.top.some(({ share }) => share !== null) ? [t("share")] : [])]}
-          rows={data.top.map((one) => ({
-            key: one.key,
-            cells: [
-              one.key,
-              <>{format.number(one.citations)}{data.previous && <span className="block text-xs whitespace-normal text-muted-foreground @3xl/main:whitespace-nowrap">{t("fileBefore", { value: one.before === null ? t("noData") : format.number(one.before) })}</span>}</>,
-              ...(data.top.some(({ share }) => share !== null) ? [one.share === null ? t("noData") : format.number(one.share / 100, { style: "percent", maximumFractionDigits: 1 })] : []),
-            ],
-          }))}
-        />
-        <p className="text-xs text-muted-foreground">{period(data)} {t("shown", { count: data.top.length, of: data.count })}{data.previous && ` ${t("previous", { period: period(data.previous) })}`}</p>
-      </div>
+      <Rows
+        isClosed label={t(`top.${report}`)} empty={t("noRows")}
+        head={[t(`column.${report}`), t("citations"), ...(data.top.some(({ share }) => share !== null) ? [t("share")] : [])]}
+        rows={data.top.map((one) => ({
+          key: one.key,
+          cells: [
+            one.key,
+            <>{format.number(one.citations)}{data.previous && <span className="block text-xs whitespace-normal text-muted-foreground @3xl/main:whitespace-nowrap">{t("fileBefore", { value: one.before === null ? t("noData") : format.number(one.before) })}</span>}</>,
+            ...(data.top.some(({ share }) => share !== null) ? [one.share === null ? t("noData") : format.number(one.share / 100, { style: "percent", maximumFractionDigits: 1 })] : []),
+          ],
+        }))}
+        note={<p className="text-xs text-muted-foreground">{period(data)} {t("shown", { count: data.top.length, of: data.count })}{data.previous && ` ${t("previous", { period: period(data.previous) })}`}</p>}
+      />
     );
   return (
     <Panel variant="plain" title={t("title")} data-testid="traffic-copilot">
@@ -53,26 +57,27 @@ export async function Copilot({ siteId, figure }: { siteId: string; figure?: Cop
           ))}
         </ul>
         {(daily || pages) && (
-          <FigureRow className="grid-cols-1 @md/main:grid-cols-2">
-            {daily && <Figure label={t("figures.copilot_citations")} value={format.number(daily.now.citations)} note={<>{t("daysOf", { count: daily.now.days, of: PERIOD_DAYS })}, {period(daily)} {t("before", { value: sum(daily.before) })} {link("copilot_citations")}</>} />}
-            {pages && <Figure label={t("figures.copilot_cited_pages")} value={format.number(pages.count)} note={<>{period(pages)} {link("copilot_cited_pages")}</>} />}
-          </FigureRow>
+          <Rows
+            isTitled={false} label={t("title")} empty="" head={[table("figure"), table("now")]}
+            rows={[
+              ...(daily ? [shown("copilot_citations", daily.now.citations, `${t("daysOf", { count: daily.now.days, of: PERIOD_DAYS })}, ${period(daily)} ${t("before", { value: sum(daily.before) })}`)] : []),
+              ...(pages ? [shown("copilot_cited_pages", pages.count, period(pages))] : []),
+            ]}
+          />
         )}
         {daily && (
-          <div className="grid grid-cols-1 min-w-0 gap-2">
-            <h3 className="text-sm font-medium">{t("byDay")}</h3>
+          <Explain isWide label={t("byDay")}>
             {/* A day the files do not hold has no bar: one at zero would be a number. */}
             <DayBars label={`${t("byDay")}, ${day(daily.days[0].day)} – ${day(daily.to)}`} points={daily.days.map((one) => ({ label: day(one.day), value: one.citations }))} average={false} />
             <p className="text-xs text-muted-foreground">{t("freshness", { when: at(reports[0].last!.at) })}{daily.missing.length > 0 && ` ${t("missing", { days: format.list(daily.missing.map(day)) })}`}</p>
-          </div>
+          </Explain>
         )}
         {top("queries", queries)}
         {top("pages", pages)}
-        <section className="grid grid-cols-1 gap-3">
-          <h3 className="text-sm font-medium">{t("importTitle")}</h3>
+        <Explain isWide label={t("importTitle")}>
           <Explain label={t("how")}><p>{t.rich("about", { link: (words) => <a href="https://www.bing.com/webmasters/" target="_blank" rel="noreferrer" className="underline underline-offset-4">{words}</a> })}</p></Explain>
-          <CopilotForm siteId={siteId} site={`${about.host}${about.basePath}`} today={dayIn(new Date(), about.timeZone)} />
-        </section>
+          <div className="text-foreground"><CopilotForm siteId={siteId} site={`${about.host}${about.basePath}`} today={dayIn(new Date(), about.timeZone)} /></div>
+        </Explain>
       </div>
       {figure === "copilot_citations" && (
         <FigureSheet metric={figure} back={back} measured={daily && at(reports[0].last!.at)} value={daily && format.number(daily.now.citations)} of={daily ? period(daily) : t("noData")} reference={daily?.before ? t("before", { value: sum(daily.before) }) : undefined}>

@@ -67,8 +67,9 @@ export async function Submissions({ siteId, admin, help }: { siteId: string; adm
   const tellsBing = isOn && isConnected && !isHeld;
   const canSwitch = isHeld || (isConnected && (isOn || bing.matches));
   return (
-    <Panel title={t("submissions.title")} description={t("submissions.about")} data-testid="submissions">
+    <Panel data-testid="submissions">
       <div className="grid grid-cols-1 gap-8 text-sm">
+        <p className="max-w-[56ch] text-xs text-muted-foreground">{t("submissions.about")}</p>
         <section className="grid max-w-2xl grid-cols-1 justify-items-start gap-3" data-testid="submit-bing">
           <h3 className="font-medium">{t("bing.title")}</h3>
           {isHeld ? needsAttention(t) : badge(tellsBing)}

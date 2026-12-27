@@ -18,7 +18,9 @@ async function measured() {
 const view = (page: Page, name: "Whom they recommend" | "What they say about the firm" | "Whom they cite") => page.getByRole("main").getByRole("link", { name, exact: true }).click();
 /** What is closed under its name. */
 const open = (page: Page, name: string) => page.getByRole("main").locator("summary").filter({ hasText: name }).click();
-const figure = (page: Page, name: string) => page.getByTestId("figures").getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+const figure = (page: Page, name: string) => page.getByTestId("figures").getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${name}`) }) }).first();
+/** The one closed block that explains the numbers. */
+const NUMBERS = "Where these numbers come from";
 // The ten figures stand in a closed section.
 const allFigures = (page: Page) => page.locator("summary", { hasText: "All figures" }).click();
 
@@ -33,6 +35,9 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await expect(page.getByRole("heading", { name: "There is nothing to read yet" })).toBeVisible();
   const site = await measured();
   await page.goto(`/sites/${site}/ai`);
+  // The conclusion stands before everything else, and what explains it is closed.
+  await expect(page.getByTestId("assistants")).toBeVisible();
+  await open(page, NUMBERS);
   await expect(page.getByTestId("read")).toContainText(/\d+ of \d+ read/);
   await expect(page.getByTestId("read")).toContainText("Read by anthropic/claude-sonnet-5.6, instructions 2.");
   await expect(page.getByTestId("read")).toContainText("This is a single measurement.");
@@ -51,9 +56,9 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   const said = `/sites/${site}/ai/said?verdict=all`;
   await page.goto(said);
   const sheet = page.getByRole("dialog");
-  const claim = page.getByTestId("claims").getByRole("listitem").filter({ hasText: "199 zł" });
+  const claim = page.getByTestId("claims").getByRole("row").filter({ hasText: "199 zł" });
   await expect(claim).toContainText("Out of date");
-  await expect(claim).toContainText("yours 250 zł");
+  await expect(claim).toContainText("250 zł");
   await claim.getByRole("link", { name: "Settle: Przegląd ekspresu: 199 zł" }).press("Enter");
   await expect(sheet).toContainText("Proposed by the app");
   await expect(sheet).toContainText("In the register: Przegląd ekspresu: 250 zł");
@@ -75,6 +80,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   // What the conclusion is counted from opens over this page and closes to the same tab.
+  await open(page, NUMBERS);
   await page.locator("#read-figure-facts_correct").press("Enter");
   await expect(sheet.getByTestId("figure-rows")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -125,7 +131,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await page.reload();
   await expect(page.getByRole("link", { name: "Forum. Kind of source: poradnik.example" })).toBeVisible();
 
-  await open(page, "How the answers are read");
+  await open(page, NUMBERS);
   await page.getByRole("button", { name: "Read again" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Estimated cost of the language model: about $");
@@ -134,7 +140,7 @@ test("@screen:analysis [R.7] [W5b] [W5d] [X.4] what was read stands with its cou
   await ended(site);
   // The same reading stands in the list of answers.
   await page.goto(`/sites/${site}/ai/answers?platform=chatgpt`);
-  await page.getByRole("link", { name: /^Read the answer: P02, ChatGPT/ }).first().click();
+  await page.getByRole("link", { name: /^P02 .*, ChatGPT/ }).first().click();
   await expect(page.getByRole("dialog").getByText("What it says about the firm and prices")).toBeVisible();
 });
 
@@ -153,7 +159,7 @@ test("what the assistants say passes axe and never scrolls sideways, in both lan
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
-          await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "screen" ? "totals" : state === "cited" ? "domains" : state)).toBeVisible();
+          await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "screen" ? "totals" : state === "cited" ? "domains" : state).filter({ visible: true })).toBeVisible();
           const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
@@ -174,12 +180,14 @@ test("[L.2] after a change of the model point zero is read again on request, and
   // The same model could not read half of them: that blocks nothing, and what is missing can be read.
   sql(`update answer_reading set problem = 'content_blocked', treatment = null where id in (select id from answer_reading where site_id = '${siteId}' order by id limit (select count(*) / 2 from answer_reading where site_id = '${siteId}'))`);
   await page.reload();
-  await expect(page.getByTestId("zero-waits")).toContainText(/\d+ of \d+ answers of point zero have no reading by the current model/);
-  await open(page, "How the answers are read");
+  await expect(page.getByTestId("zero-waits")).toBeVisible();
+  await open(page, NUMBERS);
+  await expect(page.getByTestId("zero-why")).toContainText(/\d+ of \d+ answers of point zero have no reading by the current model/);
   for (const name of ["Read again", "Read point zero again"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   chooseModel("example/reader-small", "example/reader-small");
   await page.reload();
-  await expect(page.getByTestId("zero-waits")).toContainText(/The current ones have read 0 of \d+ answers of point zero/);
+  await expect(page.getByTestId("zero-waits")).toBeVisible();
+  await expect(page.getByTestId("zero-why")).toContainText(/The current ones have read 0 of \d+ answers of point zero/);
   await expect(page.getByRole("button", { name: "Read again", exact: true })).toBeHidden();
   // Each of the three pages says so.
   for (const part of ["said", "cited"]) {
@@ -205,7 +213,8 @@ test("[L.2] after a change of the model point zero is read again on request, and
     await signIn(other, createMember("zeroversions"));
     for (const width of [320, 390, 1440]) {
       await other.setViewportSize({ width, height: 900 });
-      await other.goto(`/sites/${siteId}/ai?open=figures`);
+      await other.goto(`/sites/${siteId}/ai`);
+      await other.getByTestId("read").locator("summary").first().click();
       const table = other.getByTestId("zero-versions");
       await expect(table.getByRole("columnheader")).toHaveCount(3);
       await expect(table.getByRole("columnheader").nth(1)).toContainText("anthropic/claude-sonnet-5.6");

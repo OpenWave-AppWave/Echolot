@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
-import { Gauge } from "@/components/gauge";
 import { SegmentedControl } from "@/components/segmented-control";
 import { TimelineList } from "@/components/timeline-list";
 import { Badge } from "@/components/ui/badge";
@@ -13,15 +12,18 @@ import { hitClass } from "@/components/ui/control";
 import { cn } from "cn";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { Conclusion, ShareBar } from "@/platform/shell/calm";
 import type { BriefDeps } from "../brief/data";
 import { contentFor } from "../brief/read";
 import type { Checked } from "../check";
 import { evidenceOf } from "../evidence";
+import { groupsOf } from "../groups";
 import { canLook, checkOf } from "../matters";
 import { type Cause, placeOf } from "../proposals";
 import { type TaskNow, taskOf } from "../read";
 import { evidenceHref, pagesOf, panelOf } from "../where";
 import { guideOf, markdownOf, messageOf, type T, titleOf, type Words } from "./guide-text";
+import { resultNow } from "./site-result";
 import { CheckButton, CopyTask, DecideButton, DismissTask, TASK_STATE_ID } from "./task-actions";
 import { factOf, LastCheck, OwnSteps, Request } from "./task-steps";
 
@@ -33,6 +35,24 @@ export async function taskTitle(siteId: string, taskId: string) {
   return now ? titleOf(now.task, t) : t("tasks.missingTitle");
 }
 
+/** Shares of something bad: the more of them, the worse. Any other share is only what the task is about, so its bar takes no side. */
+const BAD = new Set(["facts_old", "facts_invented", "absent_listings", "absent_prices", "absent_rankings", "bots_absent", "firm_confused", "vacant"]);
+
+/** Whether this task is to be done now, and the open ones of the same kind beside it, counted as the list of tasks shows them: those of now stand apart there. */
+async function placeInQueue(siteId: string, { id, matter, isGuess }: TaskNow["task"], ofRound?: string[]) {
+  const { work } = await resultNow(siteId);
+  if (!work) return { isNow: false, same: null };
+  const now = ofRound ?? work.now.map((one) => one.id);
+  const lists = [["", [...work.now, ...work.rest]], ["held", work.waiting]] as const;
+  for (const [list, tasks] of lists) {
+    const group = groupsOf(tasks.filter((one) => !now.includes(one.id))).find((one) => one.matter === matter && one.isGuess === isGuess);
+    if (!group?.tasks.some((one) => one.id !== id)) continue;
+    const query = new URLSearchParams({ ...(list && { list }), kind: matter, ...(isGuess && { guess: "1" }) });
+    return { isNow: now.includes(id), same: { unit: group.unit, count: group.tasks.length, href: `/sites/${siteId}/tasks?${query}#tasks-list` } };
+  }
+  return { isNow: now.includes(id), same: null };
+}
+
 /** The colour of a state, always beside its word. */
 export const STATE = { open: "neutral", accepted: "info", done: "success", dismissed: "neutral" } as const;
 
@@ -41,7 +61,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
  * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
  * `nextStep`: what to go on with once nothing is left to do here.
  */
-export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, moves, register }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The figure this task should move, its value today and the day of the check. */ moves?: ReactNode; /** The facts of the site as another feature keeps them. Without them no brief is shown, for nobody could say which facts are disputed. */ register?: Pick<BriefDeps, "registerOf" | "contradictions"> }) {
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, moves, movesAbout, ofRound, register }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The figure this task should move and its value today, in one line. */ moves?: ReactNode; /** The same with the day of the check. */ movesAbout?: ReactNode; /** The open tasks of the round. Without a round the first of the queue are those of now. */ ofRound?: string[]; /** The facts of the site as another feature keeps them. Without them no brief is shown, for nobody could say which facts are disputed. */ register?: Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
@@ -64,6 +84,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
   // Nothing can be written before somebody answers, and the facts can hold the answer.
   const asking = isOpen && !guide.fresh.length && guide.ask?.inFacts ? guide.ask : null;
   const content = isOpen && task.topicId && register ? await withoutQueryValues(contentFor(siteId, task, register, { t, format, locale: await getLocale() })) : null;
+  const { isNow, same } = isOpen ? await placeInQueue(siteId, task, ofRound) : { isNow: false, same: null };
   const act = { siteId, taskId, seen: decisions[0]?.id ?? null };
   const looks = task.reasons.some(canLook);
   const checked = decisions.find(({ kind }) => kind === "checked");
@@ -105,7 +126,10 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
         {back}
         <div className="grid min-w-0 gap-2">
           <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{asking && !task.isGuess ? asking.question : guide.title}</h1>
-          <p className="text-sm text-text-secondary [overflow-wrap:anywhere]">{task.topicId ? guide.place : pageName(task.place) ?? guide.place} · {t(`tasks.effort.${task.effort}`)}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="min-w-0 text-sm text-text-secondary [overflow-wrap:anywhere]">{task.topicId ? guide.place : pageName(task.place) ?? guide.place} · {t(`tasks.effort.${task.effort}`)}</p>
+            {isNow && <Badge variant="warning">{t("score.now")}</Badge>}
+          </div>
           {isOpen && moves}
         </div>
         {/* An open task says its state only aloud: the focus comes here when the pressed button is gone. */}
@@ -149,9 +173,9 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
         <>
           <section className="grid min-w-0 justify-items-start gap-4 [overflow-wrap:anywhere]">
             {proof && (
-              <div className="grid w-full max-w-2xl gap-2">
-                <p className="text-2xl text-balance tabular-nums">{t(`tasks.proof.${proof.key}`, proof.values)}</p>
-                {drawn && <Gauge {...drawn} className="max-w-sm" />}
+              <div className="grid w-full gap-2">
+                <Conclusion>{t(`tasks.proof.${proof.key}`, proof.values)}</Conclusion>
+                {drawn && <div className="max-w-2xl"><ShareBar {...drawn} tone={BAD.has(proof.key) ? "danger" : "neutral"} /></div>}
                 <p className="text-xs text-muted-foreground">{format.dateTime(new Date(proof.measuredAt), { dateStyle: "medium", timeZone: site.timeZone })}</p>
               </div>
             )}
@@ -175,6 +199,8 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
           <DismissTask {...act} />
         </div>
       )}
+
+      {same && <Link href={same.href} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")} data-testid="task-group">{t("tasks.group.same", { places: t(`tasks.group.${same.unit}`, { count: same.count }) })}</Link>}
 
       <div className="grid min-w-0 border-b border-border">
         {content && (
@@ -231,6 +257,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
             <li>{t(`tasks.effort.${task.effort}`)}</li>
             <li>{t(`tasks.owner.${task.owner}`)}</li>
           </ul>
+          {isOpen && movesAbout}
           {!isWithdrawn && (
             <>
               <p className="max-w-[56ch]">{guide.what}</p>

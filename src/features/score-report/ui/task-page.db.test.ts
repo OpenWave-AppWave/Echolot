@@ -73,6 +73,26 @@ it("[R.5] a price that is disputed or not confirmed stands in the brief as a que
   expect(await shown(siteId, taskId)).not.toContain(en.tasks.brief.title);
 });
 
+it("[U.11] a share of something bad is drawn in red, what should move is one line with its day further down, and other tasks of the kind are one press away", async () => {
+  const { siteId, taskId } = await measured();
+  const alone = await shown(siteId, taskId, { moves: "in one line", movesAbout: "with its day", ofRound: [taskId] });
+  expect(alone).toMatch(/data-testid="conclusion">[^<]*4 of 6 answers recommending nobody<\/h2>.*?bg-destructive/);
+  expect(alone).toContain(`>${en.score.now}<`);
+  expect(alone.indexOf("in one line")).toBeLessThan(alone.indexOf("<details"));
+  expect(alone.indexOf("with its day")).toBeGreaterThan(alone.indexOf(en.tasks.folded.about));
+  expect(alone).not.toContain("task-group");
+  const [one] = await db.select().from(task).where(eq(task.id, taskId));
+  await db.insert(task).values(["/a", "/b"].map((place) => ({ ...one, id: undefined, place, topicId: null, reasons: [{ ...one.reasons[0], code: "phrases_low", details: { ten: 1, read: 3 } }] })));
+  const [{ id: other }] = await db.select({ id: task.id }).from(task).where(eq(task.place, "/a"));
+  // The list shows the task of the round apart, so the line counts the other two.
+  expect(await shown(siteId, taskId, { ofRound: [taskId] })).toMatch(new RegExp(`href="/sites/${siteId}/tasks\\?kind=answer_question#tasks-list"[^>]*>The same issue: 2 `));
+  // A low share of something good is why the task is there, not a fault to paint red.
+  const neutral = await shown(siteId, other, { ofRound: [taskId] });
+  expect(neutral).toMatch(/1 of 3 phrases in the first ten<\/h2>.*?bg-chart-5/);
+  expect(neutral).not.toContain("bg-destructive");
+  expect(neutral).not.toContain(`>${en.score.now}<`);
+});
+
 it("shows no brief on a closed task or on one that is not about a question", async () => {
   const { siteId, taskId } = await measured();
   const deps = { register: register([]) };

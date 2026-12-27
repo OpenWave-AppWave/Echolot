@@ -2,13 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { analysisNow, isRead, isTooFew } from "@/features/answers";
 import { withoutQueryValues } from "@/platform/db/client";
 import { AT_LIMIT, LIMIT_RAISED } from "@/platform/runs/steps";
+import { Conclusion } from "@/platform/shell/calm";
 import { isRepeating } from "../read";
-import { type Conclusion, saidText } from "./conclusion";
+import { type Conclusion as Said, saidText } from "./conclusion";
 import { resultNow } from "./site-result";
 
 type Answers = NonNullable<Awaited<ReturnType<typeof analysisNow>>>;
 
-function phaseOf({ works, status, steps, measured }: Answers): Conclusion["phase"] {
+function phaseOf({ works, status, steps, measured }: Answers): Said["phase"] {
   if (!works) return null;
   const codes = status === "waiting" ? steps.flatMap((step) => (step.status === "waiting" && step.errorCode ? [step.errorCode] : [])) : [];
   if (codes.includes(AT_LIMIT)) return "stopped";
@@ -16,7 +17,8 @@ function phaseOf({ works, status, steps, measured }: Answers): Conclusion["phase
   return codes.some((code) => code !== LIMIT_RAISED) ? "waits" : measured.works ? "running" : "reading";
 }
 
-function buyingOf(data: Answers): Conclusion["buying"] {
+/** What may be said of the recommendations. The report asks this too, so that both pages say the same. */
+export function buyingOf(data: Pick<Answers, "figures" | "report">): Said["buying"] {
   const value = data.figures.find(({ name }) => name === "answers_recommended")!.searched;
   if (!isRead(data)) return { state: "unread" };
   if (value.state !== "known") return { state: value.state === "few" ? "few" : "unread" };
@@ -31,5 +33,5 @@ export async function SiteConclusion({ siteId }: { siteId: string }) {
   const [t, data, { live, scored }, isAgain] = await Promise.all([getTranslations(), analysisNow(siteId), resultNow(siteId), withoutQueryValues(isRepeating(siteId))]);
   const phase = (data ? phaseOf(data) : live ? "running" : null) ?? (isAgain ? "repeating" : null);
   if ((!data && !scored) || (phase === "running" && !scored)) return null;
-  return <h2 className="max-w-3xl text-2xl font-normal text-balance" data-testid="conclusion">{saidText({ phase, buying: data ? buyingOf(data) : { state: "unread" } }, t)}</h2>;
+  return <Conclusion>{saidText({ phase, buying: data ? buyingOf(data) : { state: "unread" } }, t)}</Conclusion>;
 }

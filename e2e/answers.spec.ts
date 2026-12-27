@@ -31,7 +31,7 @@ test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open 
   await expect(row("ChatGPT, from memory")).toContainText("1 of 1");
   await expect(row("Gemini")).toContainText("0 of 5");
   await expect(row("Gemini")).toContainText("the first two questions gave no usable answer, so the rest was not asked");
-  await expect(page.getByText(/^\d+ of 33 answers collected\. Incomplete: Gemini\./)).toBeVisible();
+  await expect(page.getByTestId("conclusion")).toHaveText(/^\d+ of 33 answers collected\.$/);
   await row("Gemini").getByText("5 answers missing").click();
   await expect(row("Gemini")).toContainText("P01: the answer was empty");
   await shot("partial");
@@ -39,9 +39,9 @@ test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open 
   // By keyboard: an answer opens, says where it comes from, and gives the focus back.
   await choose(page.getByLabel("Platform", { exact: true }), "ChatGPT");
   await expect(page).toHaveURL(/platform=chatgpt$/);
-  const answers = page.getByRole("list", { name: "Answers", exact: true }).getByRole("listitem");
+  const answers = page.getByTestId("answers").locator("tbody").getByRole("row");
   await expect(answers).toHaveCount(5);
-  const read = page.getByRole("link", { name: "Read the answer: P01, ChatGPT, About the firm" });
+  const read = answers.getByRole("link", { name: /^P01 Co wiesz o firmie Serwis Kowalski\? ?, ChatGPT, About the firm$/ });
   await read.focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog");
@@ -58,6 +58,14 @@ test("@screen:answers [W5b.rec] [W5.G] [S.4] a trial collects answers that open 
   await expect(sheet).toBeHidden();
   await expect(read).toBeFocused();
   await expect(page).toHaveURL(/platform=chatgpt$/);
+
+  // What nothing matches says so, with the way back to all of them.
+  await choose(page.getByLabel("Platform", { exact: true }), "Gemini");
+  await expect(page).toHaveURL(/platform=gemini$/);
+  await choose(page.getByLabel("Result", { exact: true }), "recommends");
+  await expect(page.getByText("No answer matches the filters.")).toBeVisible();
+  await page.getByRole("link", { name: "Clear filters" }).press("Enter");
+  await expect(page).toHaveURL(/\/ai\/answers$/);
 
   await page.getByTestId("site-status").getByRole("link", { name: "Where the data comes from", exact: true }).click();
   await page.getByRole("button", { name: /AI assistants/ }).click();

@@ -85,7 +85,6 @@ test("@screen:questions [W3.6] [W3.7] [D.2] collected questions are corrected, a
   await approve(page).click();
   await expect(toast(page, "Questions approved")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Version 1: approved/ })).toBeVisible();
-  await unfold(page, `Questions we ask: ${count}`);
   await expect(page.getByTestId("approved").getByRole("listitem")).toHaveCount(count);
   await expect(page.getByText("The questions are approved, audit zero is left.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start audit zero" })).toBeEnabled();
@@ -153,8 +152,8 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   await connected(page);
   const siteId = approved("kowalski.example");
   await page.goto(`/sites/${siteId}/questions`);
+  await page.getByRole("navigation", { name: "Parts of the page Questions" }).getByRole("link", { name: bankName }).press("Enter");
   const [bank, out] = [page.getByTestId("bank"), page.getByTestId("bank-out")];
-  await unfold(page, bankName);
   await expect(bank.getByRole("listitem")).toHaveCount(3);
   // Nothing is out of the list, so there is nothing to choose from.
   await expect(filter(page, "Set aside")).toHaveCount(0);
@@ -174,7 +173,6 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   const [WEATHER, WHERE] = ["Jaka będzie pogoda w weekend?", "Gdzie w Krakowie oddać młynek?"];
   unsorted(siteId, WEATHER, WHERE);
   await page.reload();
-  await unfold(page, bankName);
   await filter(page, "Not sorted yet").click();
   await expect(page.getByText("Until then no new task comes from them.")).toBeVisible();
   await expect(out.getByRole("listitem")).toHaveCount(2);
@@ -192,7 +190,6 @@ test("[U.3] the bank keeps apart what no customer asks and what is not sorted, a
   // The next collecting sorts what waits, and does not take back what a person said.
   await page.getByRole("button", { name: "Collect questions again" }).click();
   await expect(page.getByRole("heading", { name: "Version 2: to approve" })).toBeVisible({ timeout: 60_000 });
-  await unfold(page, bankName);
   await filter(page, "Set aside").click();
   await expect(out.getByRole("listitem").filter({ hasText: WEATHER })).toContainText("Not about this offer");
   await expect(out).not.toContainText(PAY);
@@ -229,7 +226,7 @@ test("the questions pass axe and never scroll sideways, in both languages and th
         await signIn(page, createMember("questionscreens"));
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
-          await page.goto(state === "empty" ? `/sites/${empty}/questions` : path);
+          await page.goto(state === "empty" ? `/sites/${empty}/questions` : state === "aside" || state === "unsorted" ? `${path}?part=bank` : path);
           // Rows and parts that wait closed are checked open, once the page stands.
           await page.waitForLoadState("networkidle");
           if (state === "draft") await editQuestions(page);

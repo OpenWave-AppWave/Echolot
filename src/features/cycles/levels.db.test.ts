@@ -115,7 +115,7 @@ describe("[E.9] milestones", () => {
     const { siteId } = await scored([{ points: [1, 1, 1, 1, 1] }]);
     await db.insert(enquiryCount).values([{ siteId, month: "2026-02-01", count: 0 }, { siteId, month: "2026-03-01", count: 2 }]);
     const first = async () => (await levelsOf(siteId, UNREAD))!.milestones;
-    expect(await first()).toEqual([{ key: "ai_enquiry", at: new Date(Date.UTC(2026, 2, 1, 12)), isFromStart: false, href: `/sites/${siteId}/traffic` }]);
+    expect(await first()).toEqual([{ key: "ai_enquiry", at: new Date(Date.UTC(2026, 2, 1, 12)), isFromStart: false, href: `/sites/${siteId}/traffic?part=enquiries` }]);
     await db.insert(enquiryCount).values({ siteId, month: "2026-01-01", count: 1 });
     expect(await first()).toMatchObject([{ isFromStart: true }]);
   });

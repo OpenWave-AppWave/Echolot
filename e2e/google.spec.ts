@@ -119,24 +119,24 @@ test("@screen:connect [K.1] [K.3] [F1.2] the address is added at Google, what is
   await card(page).getByRole("link", { name: "Next: questions" }).click();
   await expect(page).toHaveURL(/\/questions$/);
 
-  // The sources stand on Connections alone. After audit zero the menu has that page, with how many are left.
+  // The sources stand on Connections alone. After audit zero that page says how many of them are connected.
   await page.goto(`/sites/${id}/settings`);
   await expect(page.getByRole("heading", { level: 1, name: "Settings", exact: true })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done')`);
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?open=google`);
   await expect(gsc(page)).toContainText("Connected");
-  const connections = menu(page).getByRole("link", { name: /^Connections/ });
-  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
+  const connected = (count: number) => expect(page.getByRole("main").getByText(`${count} of 4 sources connected.`)).toBeVisible();
+  await connected(2);
   await disconnect();
-  await expect(connections).toHaveAccessibleName("Connections 3 of 4 to connect");
+  await connected(1);
   await choose(card(page).getByLabel("Google Analytics property"), "Serwis Kowalski (111)");
   await connect(page).click();
-  await expect(connections).toHaveAccessibleName("Connections 2 of 4 to connect");
+  await connected(2);
 
   // A source that lost its access can be checked again, disconnected or skipped.
   await control({ service: { sites: [], properties: [] } });
-  await page.goto(`/sites/${id}/connect`);
+  await page.goto(`/sites/${id}/connect?open=google`);
   await expect(gsc(page)).toContainText("Needs attention");
   await expect(gsc(page)).toContainText("What was collected stays.");
   await expect(gsc(page).getByRole("button", { name: "Disconnect: Search Console" })).toBeVisible();
@@ -171,26 +171,26 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await menu(page).getByRole("link", { name: /^Traffic and bots/ }).click();
 
   const search = page.getByTestId("traffic-search");
-  await expect(search.getByTestId("traffic-state")).toContainText(/Data until .*Pacific time/);
+  // How the numbers are counted waits closed under them.
+  await expect(page.getByTestId("traffic-state")).toContainText(/Data until .*Pacific time/);
   await expect(search).toContainText(/28 days before:/);
   await expect(search).toContainText(/Part of [\d,]+ impressions in total\./);
-  await expect(search).toContainText("Google leaves rare and private queries out");
+  await expect(page.getByTestId("traffic")).toContainText("Google leaves rare and private queries out");
   // Text of a visitor is text: no element and no link comes of it.
+  await unfold(page, /^Top queries/);
   await expect(search.getByRole("rowheader", { name: HOSTILE })).toBeVisible();
-  await expect(search.locator("img, [data-slot=table] a")).toHaveCount(0);
+  await expect(search.getByRole("table", { name: /^Top queries/ }).locator("img, a")).toHaveCount(0);
   const index = page.getByTestId("traffic-index");
   await expect(index.getByRole("alert")).toContainText("1 studied page is not in Google’s index.");
-  // The menu says the same number, as something that needs a person.
-  const mark = menu(page).getByRole("link", { name: "Traffic and bots 1 studied page not in Google’s index", exact: true });
-  await expect(mark).toHaveAttribute("aria-current", "page");
-  await expect(mark.locator(".text-destructive [aria-hidden=true]")).toHaveText("1");
   await expect(index.getByRole("link", { name: "Request indexing in Search Console" })).toHaveAttribute("href", /^https:\/\/search\.google\.com\/search-console\/inspect\?resource_id=sc-domain/);
+  const [first, tabs] = [page.getByTestId("traffic-first"), page.getByRole("navigation", { name: "Traffic sources" })];
+  await expect(first).toContainText(/At least [\d,]+ of [\d,]+ sessions came from AI\./);
+  await expect(first.getByRole("link", { name: "Connect: Server logs" })).toBeVisible();
+  await tabs.getByRole("link", { name: "Analytics" }).click();
   const analytics = page.getByTestId("traffic-analytics");
-  await expect(analytics).toContainText(/Of [\d,]+ sessions\./);
-  await expect(analytics).toContainText("at least this many");
+  await expect(page.getByTestId("traffic")).toContainText("at least this many");
   await expect(analytics).toContainText("generate_lead");
 
-  await expect(page.getByTestId("traffic-bots")).toContainText("There are no logs yet");
   // A figure says what it means and which days it is made of.
   await page.locator("#read-figure-google_clicks").press("Enter");
   const sheet = page.getByRole("dialog");
@@ -199,6 +199,9 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
+  // The figure opened the part it belongs to.
+  await expect(search).toBeVisible();
+  await tabs.getByRole("link", { name: "Analytics" }).click();
   const visit = page.getByTestId("traffic-test");
   await visit.getByRole("button", { name: "Start the test" }).focus();
   await page.keyboard.press("Enter");
@@ -208,6 +211,7 @@ test("@screen:traffic [F9.4] [F9.5] [F8.5] [X.6] [X.8] what was read, each figur
   await visit.getByRole("button", { name: "Check now" }).click();
   await expect(visit).toContainText("A ChatGPT session after the test started has arrived: page /cennik");
 
+  await tabs.getByRole("link", { name: "Enquiries" }).click();
   const enquiries = page.getByTestId("traffic-enquiries");
   await enquiries.getByLabel("How many customers named an AI assistant").fill("x");
   await enquiries.getByRole("button", { name: "Save" }).click();
@@ -223,9 +227,11 @@ test("[K.2] the traffic page of a site without Google says what stays unknown an
   await signIn(page, createMember("notraffic", "member"));
   const { id } = newSite();
   await page.goto(`/sites/${id}/traffic`);
-  await expect(page.getByTestId("traffic")).toContainText("No data from Google yet");
-  await expect(page.getByTestId("traffic").getByRole("link", { name: "Connect the sources" })).toHaveAttribute("href", `/sites/${id}/connect`);
-  await expect(page.getByTestId("traffic-search")).toHaveCount(0);
+  const first = page.getByTestId("traffic-first");
+  await expect(first).toContainText("Without Google Analytics it is not known how many sessions came from AI.");
+  for (const name of ["Google Analytics", "Google Search Console"]) await expect(first.getByRole("link", { name: `Connect: ${name}` })).toHaveAttribute("href", `/sites/${id}/connect?open=google`);
+  await expect(first.getByText("no data")).toHaveCount(3);
+  await expect(page.getByTestId("traffic").getByRole("table")).toHaveCount(0);
 });
 
 for (const locale of ["en-GB", "pl-PL"])
@@ -236,17 +242,18 @@ for (const locale of ["en-GB", "pl-PL"])
       const { id } = await readSite(admin, { queries: [HOSTILE, "naprawa ekspresu cena"], outOfIndex: ["/cennik"] });
       const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
       await signIn(page, createMember("trafficscreens"));
-      for (const width of [390, 1440]) {
+      for (const width of [390, 1440]) for (const part of ["google", "analytics", "enquiries"]) {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto(`/sites/${id}/traffic`);
-        await expect(page.getByTestId("traffic-enquiries")).toBeVisible();
+        await page.goto(`/sites/${id}/traffic?part=${part}`);
+        await expect(page.getByTestId(`traffic-${part === "google" ? "search" : part}`)).toBeVisible();
+        await unfoldAll(page);
         await page.waitForLoadState("networkidle");
         await expect(page.getByRole("heading", { level: 1, name: locale === "pl-PL" ? "Ruch i boty" : "Traffic and bots" })).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${part} at ${width} px`).toBe(0);
         const cut = await page.locator("[data-testid=traffic] [data-slot=table-container]").evaluateAll((tables) => tables.filter((table) => table.scrollWidth > table.clientWidth).map((table) => `${table.querySelector("table")?.getAttribute("aria-label")} ${table.scrollWidth}/${table.clientWidth}`));
-        expect(cut, `${width} px`).toEqual([]);
-        expect(await wcagViolations(page), `${width} px`).toEqual([]);
-        await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-traffic.png`, fullPage: true });
+        expect(cut, `${part} at ${width} px`).toEqual([]);
+        expect(await wcagViolations(page), `${part} at ${width} px`).toEqual([]);
+        await page.screenshot({ path: `e2e/results/google/${locale}-${colorScheme}-${width}-traffic-${part}.png`, fullPage: true });
       }
     });
 
@@ -360,8 +367,8 @@ for (const locale of ["en-GB", "pl-PL"])
 const ownerLink = (page: Page) => page.getByTestId("owner-link");
 /** A member makes the link on the page of a site; it is shown once. */
 async function linkFrom(page: Page, id: string, words = { make: "Make a link", field: "Link for the owner of the website" }) {
-  // The address asks for the other sources to stand open, also after the page is loaded again.
-  await page.goto(`/sites/${id}/connect?others=open`);
+  // The address asks for the row of the link to stand open, also after the page is loaded again.
+  await page.goto(`/sites/${id}/connect?open=owner`);
   await ownerLink(page).getByRole("button", { name: words.make }).click();
   await expect(ownerLink(page).getByRole("textbox", { name: words.field })).toBeFocused();
   return ownerLink(page).getByRole("textbox", { name: words.field }).inputValue();
@@ -464,6 +471,7 @@ test("@screen:connect [P.4] a member confirms a setting no API shows, with the d
   await page.goto(`/sites/${id}/connect`);
   await expect(card(page)).toContainText("Step 3 of 4");
   await unfold(page, "Other sources, can wait");
+  await unfold(page, "Settings to look at by hand");
   await expect(page.getByTestId("panel-settings")).toBeVisible();
   const setting = page.getByTestId("panel-gsc_ai");
   await expect(setting).toContainText("Not confirmed");
@@ -473,6 +481,7 @@ test("@screen:connect [P.4] a member confirms a setting no API shows, with the d
   await expect(setting).toContainText(`${new Date().getFullYear()}`);
   await page.reload();
   await unfold(page, "Other sources, can wait");
+  await unfold(page, "Settings to look at by hand");
   await setting.getByRole("button", { name: "Take back: Generative AI in Search Console" }).click();
   await expect(setting).toContainText("Not confirmed");
 });

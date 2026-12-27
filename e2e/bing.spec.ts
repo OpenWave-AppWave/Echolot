@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { choose, createMember, createSite, expect, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, createSite, expect, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { approved, FAKE, studied } from "./invented";
 
 // The fake Bing of compose.dev.yaml, with what its source gives (src/test/bing/server.ts).
@@ -32,7 +32,7 @@ test("@screen:connect [F1.2] a wrong key, another address and the right one, by 
   await signIn(page, createMember("bing"));
   const host = newHost();
   const id = createSite(host).split("\n")[0];
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=bing`);
   const key = card(page).getByLabel("API key from Bing");
   await expect(card(page)).toContainText("Not connected");
   await expect(card(page)).toContainText("Importing it there from Google Search Console takes a minute.");
@@ -83,7 +83,7 @@ test("@screen:connect [F1.2] a wrong key, another address and the right one, by 
 test("[F1.2] a member who is not an admin sees whom to ask, and no field", async ({ page }) => {
   await signIn(page, createMember("bingmember", "member"));
   const id = createSite(newHost()).split("\n")[0];
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=bing`);
   await expect(card(page)).toContainText("Only an admin can paste the key.");
   await expect(card(page).getByRole("textbox")).toHaveCount(0);
 });
@@ -93,7 +93,7 @@ test("@screen:owner [F1.2] the owner of the website pastes the key through the l
   const host = newHost();
   const id = createSite(host).split("\n")[0];
   await control({ keys: { [KEY]: [own(host)] } });
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=owner`);
   await page.getByTestId("owner-link").getByRole("button", { name: "Make a link" }).click();
   const link = await page.getByTestId("owner-link").getByRole("textbox").inputValue();
   const owner = await newUserPage(browser);
@@ -104,7 +104,7 @@ test("@screen:owner [F1.2] the owner of the website pastes the key through the l
   await expect(owner.getByTestId("owner-bing")).toContainText("There is nothing more to do here.");
   await owner.getByRole("button", { name: "Finish" }).press("Enter");
   await expect(owner.getByRole("heading", { level: 1 })).toHaveText("Thank you, the data is connected");
-  await page.reload();
+  await page.goto(`/sites/${id}/connect?open=bing`);
   await expect(card(page)).toContainText("Connected through the link for the owner of the website.");
 });
 
@@ -123,6 +123,7 @@ for (const locale of ["en-GB", "pl-PL"])
           await page.setViewportSize({ width, height: 900 });
           await page.goto(path);
           await page.waitForLoadState("networkidle");
+          if (path.includes("/traffic")) await unfoldAll(page);
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await page.locator("[data-slot=table-container]").evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), at).toBe(0);
@@ -130,29 +131,30 @@ for (const locale of ["en-GB", "pl-PL"])
           await page.screenshot({ path: `e2e/results/bing/${locale}-${colorScheme}-${width}-${state}.png`, fullPage: true });
         }
       };
-      const traffic = `/sites/${id}/traffic`;
-      await look("card-empty", `/sites/${id}/connect?others=open`);
+      const traffic = `/sites/${id}/traffic?part=bing`;
+      await look("card-empty", `/sites/${id}/connect?open=bing`);
+      await page.goto(`/sites/${id}/connect?open=owner`);
       await page.getByTestId("owner-link").getByRole("button", { name: isPolish ? "Utwórz link" : "Make a link" }).click();
       await look("owner", new URL(await page.getByTestId("owner-link").getByRole("textbox").inputValue()).pathname);
       await look("traffic-empty", traffic);
       await control({ keys: { [KEY]: [own(host)] }, unknown: ["/nowa"], unvisited: ["/oferta"], broken: ["/stara"], silent: ["/cennik"] });
-      await page.goto(`/sites/${id}/connect?others=open`);
+      await page.goto(`/sites/${id}/connect?open=bing`);
       await card(page).getByLabel(isPolish ? "Klucz API z Bing" : "API key from Bing").fill(KEY);
       await card(page).getByRole("button", { name: isPolish ? "Sprawdź i połącz" : "Check and connect" }).click();
       await expect(card(page).locator("dl")).toBeVisible();
       await read(id);
-      await look("card-connected", `/sites/${id}/connect?others=open`);
+      await look("card-connected", `/sites/${id}/connect?open=bing`);
       await look("traffic", traffic);
       const pages = page.getByTestId("bing-pages");
       await expect(page.getByTestId("bing-sitemaps")).toContainText(isPolish ? "Stan: Success. Adresów w mapie: 14." : "State: Success. Addresses in it: 14.");
       for (const words of isPolish ? ["Bing nie zna adresu.", "Bing zna adres i jeszcze go nie odwiedził.", /odpowiedź 200\./, /odpowiedź 404\./, "brak danych"] : ["Bing does not know the address.", "Bing knows the address and has not visited it.", /answer 200\./, /answer 404\./, "no data"]) await expect(pages).toContainText(words);
       await expect(page.getByTestId("traffic-bing")).toContainText(isPolish ? "co najmniej 120" : "at least 120");
-      await look("sheet", `${traffic}?figure=bing_price_impressions`);
+      await look("sheet", `/sites/${id}/traffic?figure=bing_price_impressions`);
       await expect(page.getByRole("dialog").getByRole("row").filter({ hasText: "naprawa ekspresu cena" })).toContainText("40");
       await look("page-sheet", `/sites/${id}?page=%2Fnowa`);
       await expect(page.getByTestId("page-bing")).toContainText(isPolish ? "Bing nie zna adresu." : "Bing does not know the address.");
       sql(`update site_source set state = 'needs_attention', last_error_code = 'bing_key_refused' where site_id = '${id}' and kind = 'bing'`);
-      await look("card-attention", `/sites/${id}/connect?others=open`);
+      await look("card-attention", `/sites/${id}/connect?open=bing`);
       await look("traffic-attention", traffic);
       sql(`update site_source set state = 'not_connected', last_error_code = null where site_id = '${id}' and kind = 'bing'`);
       await look("traffic-gone", traffic);
@@ -172,7 +174,7 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   const id = createSite(host).split("\n")[0];
   studied(id, ["/", "/oferta", "/cennik"]);
   const panel = page.getByTestId("submit-indexnow");
-  await page.goto(`/sites/${id}/connect?others=open`);
+  await page.goto(`/sites/${id}/connect?open=changes`);
   await expect(page.getByTestId("submit-bing")).toContainText("Connect Bing Webmaster Tools first.");
   await panel.getByRole("button", { name: "Make the key" }).press("Enter");
   const key = await panel.getByLabel("Content of the file").inputValue();
@@ -206,6 +208,7 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   expect(log.filter(({ body }) => body.host === host)).toMatchObject([{ body: { key, keyLocation: `https://${host}/${key}.txt`, urlList: [`https://${host}/oferta`] } }]);
 
   await control({ keys: { [KEY]: [own(host)] }, quota: 1 });
+  await page.locator("#bing summary").first().press("Enter");
   await card(page).getByLabel("API key from Bing").fill(KEY);
   await card(page).getByLabel("API key from Bing").press("Enter");
   await page.getByTestId("submit-bing").getByRole("button", { name: "Switch on for Bing" }).press("Enter");
@@ -231,7 +234,7 @@ for (const locale of ["en-GB", "pl-PL"])
       const look = async (state: string) => {
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
-          await page.goto(`/sites/${id}/connect?others=open`);
+          await page.goto(`/sites/${id}/connect?open=changes`);
           await page.waitForLoadState("networkidle");
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
@@ -295,11 +298,12 @@ test("@screen:traffic [F8.4] [F8.G] a member copies the title from Bing for an o
   studied(id, ["/", "/oferta"]);
   connectedInBing(id, host);
   readToday(id, "/oferta", "Naprawa ekspresów: cennik 2026");
-  await page.goto(`/sites/${id}/traffic`);
+  await page.goto(`/sites/${id}/traffic?part=bing`);
   await page.waitForLoadState("networkidle");
   const pages = page.getByTestId("bing-pages");
   const field = pages.getByLabel("Title that Bing shows");
-  // The home page sells nothing by itself.
+  // Closed until it is asked for. The home page sells nothing by itself.
+  await pages.locator("summary").filter({ hasText: "Title that Bing shows" }).press("Enter");
   await expect(field).toHaveCount(1);
   await expect(field).toHaveAccessibleName(`Title that Bing shows: https://${host}/oferta`);
   await expect(pages).toContainText("nobody knows which one Bing holds");
@@ -319,16 +323,19 @@ test("@screen:traffic [F9.5] the files of Copilot citations: refused, imported, 
   await signIn(page, createMember("copilot"));
   const host = newHost();
   const id = approved(host);
-  await page.goto(`/sites/${id}/traffic`);
+  await page.goto(`/sites/${id}/traffic?part=bing`);
   const panel = page.getByTestId("traffic-copilot");
   const file = panel.getByLabel("Exported file (CSV)");
   const submit = panel.getByRole("button", { name: "Import" });
   await expect(panel.getByTestId("copilot-files")).toContainText("Citations by day: not imported yet");
+  await unfold(page, "Import from Bing");
   await file.setInputFiles(csv("dni.csv", `Dzień;Cytowania\n${daysAgo(3)};4\n`));
   await submit.press("Enter");
   await expect(panel.getByRole("checkbox")).toBeFocused();
   await expect(panel.getByRole("checkbox")).toHaveAccessibleDescription(/tick the box/);
   await panel.getByRole("checkbox").press("Space");
+  // The answer is on the screen a moment before the button takes the next press.
+  await expect(submit).toBeEnabled();
   await submit.press("Enter");
   await expect(file).toHaveAccessibleDescription(/does not know these columns: Dzień, Cytowania\. Nothing was imported/);
   await file.setInputFiles(csv("days.csv", `Date,Citations\n${daysAgo(5)},4\n${daysAgo(3)},6\n`));
@@ -372,11 +379,12 @@ for (const locale of ["en-GB", "pl-PL"])
       const id = approved(host);
       studied(id, ["/", "/oferta", "/cennik"]);
       connectedInBing(id, host);
-      const look = async (state: string, query = "") => {
+      const look = async (state: string, query = "?part=bing") => {
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/sites/${id}/traffic${query}`);
           await page.waitForLoadState("networkidle");
+          await unfoldAll(page);
           const at = `${state} at ${width} px`;
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
           expect(await page.locator("[data-slot=table-container]").evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length), at).toBe(0);

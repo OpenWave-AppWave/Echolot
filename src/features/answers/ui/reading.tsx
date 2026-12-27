@@ -5,7 +5,8 @@ import { reasonText } from "@/platform/providers/reasons";
 import type { AnswerNow, StatementNow } from "../analysis/judged";
 import { Decide, Rule } from "./corrections";
 
-const MARK = { correct: "success", stale: "warning", incomplete: "warning", invented: "danger", collision: "danger" } as const satisfies Record<Verdict, string>;
+/** The colours of the bar over all statements: of another firm is no verdict about this one. */
+const MARK = { correct: "success", stale: "danger", incomplete: "warning", invented: "danger", collision: "neutral" } as const satisfies Record<Verdict, string>;
 
 /** The verdict in a word. */
 export function VerdictBadge({ verdict, unchecked }: Pick<StatementNow, "verdict" | "unchecked">) {

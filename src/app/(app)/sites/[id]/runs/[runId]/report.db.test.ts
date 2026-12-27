@@ -77,14 +77,39 @@ describe("[W8c] the report of point zero", () => {
     const { id, runId } = await measured();
     const text = await html(id, runId);
     const titles = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(([, title]) => plain(title).trim());
-    expect(titles).toEqual(["The result in three sentences", "Contents", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
+    expect(titles).toEqual(["Assistants recommend the firm in 1 of 3 buying answers.", en.overview.funnel.title, en.score.stages, "Contents", "The result in three sentences", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
     expect([...text.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(([, title]) => plain(title).trim())).toEqual(["Audit zero"]);
-    // The contents lead to every part under the summary, each by its own title.
+    // The contents lead to every part under the first page, each by its own title.
     const entries = [...text.split('data-testid="report-contents"')[1].split("</nav>")[0].matchAll(/href="#([^"]+)"[^>]*>([^<]+)</g)];
-    expect(entries.map(([, , title]) => plain(title))).toEqual(titles.slice(2));
+    expect(entries.map(([, , title]) => plain(title))).toEqual(titles.slice(4));
     for (const [, id, title] of entries) expect(plain(text.split(` id="${id}"`)[1].match(/<h2[^>]*>(.*?)<\/h2>/)![1])).toBe(plain(title));
     for (const said of ["Kraków, Poland", "Polish", "ChatGPT; Gemini", "61"]) expect(plain(text)).toContain(said);
     expect(text).not.toMatch(/AppWave|<select|<textarea/);
+  });
+
+  it("says first how often the firm is recommended, with three figures of this run, and denies nothing after one question", async () => {
+    const { id, runId } = await measured();
+    const first = async () => plain((await html(id, runId)).split('data-testid="report-first"')[1].split('data-testid="report-contents"')[0]);
+    const text = await first();
+    expect(text).toMatch(/recommend the firm in 1 of 3 buying answers\. Recommendations 1 of 3 Your website as a source — too few answers Score 61 out of 100/);
+    expect(text).toContain(en.score.stages);
+    // None of three answers to one question is no denial, neither in the sentence nor in the figure or the way.
+    await db.update(answerReading).set({ recommended: [] });
+    const none = await first();
+    expect(none).toContain("Too few answers to say how often assistants recommend the firm. Recommendations — too few answers");
+    expect(none).not.toMatch(/\b0 of/);
+    await db.delete(answerReading);
+    expect(await first()).toContain("It is not known yet whether assistants recommend the firm. Recommendations — answers not read yet");
+  });
+
+  it("names a kind of task once in the plan, with every place under it", async () => {
+    const { id, runId } = await measured();
+    await db.update(task).set({ goneAt: null, state: "open", doneHow: null, doneAt: null });
+    const text = plain((await html(id, runId)).split('data-testid="report-plan"')[1].split('data-testid="report-not-checked"')[0]);
+    for (const place of ["/otwarte", "/zrobione", "/odrzucone", "/zniknelo"]) expect(text).toContain(place);
+    expect(text).toContain("4 pages");
+    // What is true of all four is said once.
+    expect(text.match(/Confirmed: /g)).toHaveLength(1);
   });
 
   it("leads to the rest of the sources only while their page shows this run", async () => {

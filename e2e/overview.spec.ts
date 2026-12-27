@@ -2,113 +2,11 @@ import { randomBytes } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import { createMember, createSite, expect, isShort, menu, newUserPage, primaries, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { createAuditedSite, readAudited } from "./invented";
+import { measured, NEVER } from "./measured";
 
 // Everything here is put in the database, so that it runs beside the other specs: no tool, no fake server, no finished run.
 const newPrefix = () => `e2e-overview-${randomBytes(4).toString("hex")}`;
 const remove = (prefix: string) => sql(`delete from site where host like '${prefix}%'`);
-
-/** With the one every audited site has these are eight questions of people who want to buy. */
-const BUYING = [
-  "Gdzie w Krakowie oddać ekspres ciśnieniowy do przeglądu?",
-  "Kto odkamieni ekspres automatyczny w Krakowie?",
-  "Ile kosztuje wymiana uszczelek w ekspresie?",
-  "Który serwis ekspresów w Krakowie daje gwarancję?",
-  "Kto naprawi młynek do kawy w Krakowie?",
-  "Gdzie naprawić ekspres kolbowy w jeden dzień?",
-  "Jaki serwis odbierze ekspres z biura w Krakowie?",
-];
-const PLACES = ["przeglad", "odkamienianie", "wymiana-uszczelek", "naprawa-mlynka", "ekspresy-kolbowe", "ekspresy-automatyczne", "czyszczenie", "dojazd", "biura", "gwarancja", "wymiana-pompy", "wynajem"].map((name) => `/oferta/${name}`);
-
-/** What to do: six matters about the whole website or the firm, and six more that each of twelve pages has. */
-function tasksOf(siteId: string, runId: string) {
-  const measuredAt = new Date().toISOString();
-  const because = (stage: number, code: string, details: object) => [{ code, stage, details, evidence: "confirmed", tool: "read_website", measuredAt, rawResponseId: null }];
-  const whole = [
-    ["robots", 3, "strong", 3, "s", "developer", "technical", because(3, "robots_blocks_bot", { bots: ["GPTBot", "OAI-SearchBot"], rules: ["GPTBot: /", "OAI-SearchBot: /"] })],
-    ["sitemap", 3, "medium", 2, "s", "developer", "technical", because(3, "sitemap_route_missing", { routes: PLACES.slice(0, 4) })],
-    ["phrases", 2, "medium", 3, "l", "us", "content", because(2, "phrases_low", { ten: 2, read: 3 })],
-    ["reviews", 2, "medium", 3, "l", "owner", "off_site", because(2, "reviews_below_median", { reviews: 12, median: 48 })],
-    ["listing_fields", 2, "medium", 2, "s", "owner", "off_site", because(2, "listing_fields", { missing: ["hours", "description"] })],
-    ["contact_agrees", 2, "medium", 3, "s", "owner", "off_site", because(2, "contact_differs", { fields: ["phone"] })],
-  ].map(([matter, ...rest]) => [matter, "", ...rest]);
-  const pages = PLACES.flatMap((place, i) => [
-    ["title", place, 3, "medium", 2, "s", "us", "content", []],
-    ["description", place, 3, "cheap", 1, "s", "us", "content", []],
-    ["canonical", place, 3, "medium", 1, "s", "developer", "technical", []],
-    ["card", place, 4, "medium", 2, "m", "us", "content", because(4, "card_low", { points: [`${place}: ${8 + i} / 24`] })],
-    ["outline", place, 4, "cheap", 1, "s", "developer", "technical", []],
-    ["offer_numbers", place, 5, "medium", 3, "m", "owner", "content", []],
-  ]);
-  return [...whole, ...pages]
-    .map(([matter, place, stage, strength, impact, effort, owner, area, reasons]) => `insert into task (site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id) values ('${siteId}', '${matter}', '${place}', ${stage}, '${strength}', ${impact}, '${effort}', '${owner}', '${area}', 'F5', false, '${JSON.stringify(reasons)}', '${runId}');`)
-    .join("\n");
-}
-
-/** Which answers of a measurement name the firm, recommend it, put it first and cite its website, by the place of the question and the repetition. */
-type Way = { named: string; recommended: string; first: string; cites: string };
-/** 29 of 47 name it, 21 recommend it and 9 put it first. */
-const NOW: Way = { named: "r <= p % 4 or (p in (4, 8) and r = 1) or (p in (6, 10) and r = 3)", recommended: "r <= p % 4", first: "r = 1 and p in (2, 5, 6, 7, 9)", cites: "p % 3 = 0" };
-/** The same in each repetition, so that every change since then is more than chance. */
-const THEN: Way = { named: "p in (7, 9)", recommended: "p in (7, 9)", first: "p = 7", cites: "p % 4 = 1" };
-const NEVER: Way = { named: "false", recommended: "false", first: "false", cites: "false" };
-
-/** The answers of two assistants to every question of a run, each read. Those that are there already stay. */
-const answered = ({ siteId, runId, host }: { siteId: string; runId: string; host: string }, { named, recommended, first, cites }: Way, at = "now()") => `
-    with asked as (
-      select q.id, p, platform, r, case when basket <> 'buying' or (${first}) then 'first' when ${recommended} then 'second' when ${named} then 'named' else 'none' end as way
-      from (select q.id, q.position as p, q.basket, platform, r from question q join run on run.question_set_id = q.question_set_id cross join unnest(array['chatgpt', 'gemini']) platform cross join generate_series(1, 3) r where run.id = '${runId}') q
-      where basket <> 'informational' or r = 1),
-    said as (insert into answer (site_id, run_id, question_id, platform, origin, repetition, attempt, state, basis, text, language, answered_at)
-      select '${siteId}', '${runId}', id, platform, 'app', r, 1, 'valid', 'searched', 'W Krakowie polecam ' || case way when 'first' then 'Serwis Kowalski, a potem Serwis Nowak.' when 'second' then 'Serwis Nowak, a potem Serwis Kowalski.' when 'named' then 'Serwis Nowak. Działa tu też Serwis Kowalski.' else 'Serwis Nowak.' end, 'pl', ${at} from asked
-      on conflict do nothing returning id, question_id, platform, repetition),
-    readings as (insert into answer_reading (site_id, answer_id, run_id, model, canonical, prompt_version, made_with, treatment, recommended)
-      select '${siteId}', said.id, '${runId}', 'example/reader', 'example/reader', 1, 'one', case way when 'none' then 'not_named' else 'described' end,
-        (select jsonb_agg(jsonb_build_object('name', name, 'quote', name)) from unnest(case way when 'first' then array['Serwis Kowalski', 'Serwis Nowak'] when 'second' then array['Serwis Nowak', 'Serwis Kowalski'] else array['Serwis Nowak'] end) name)
-      from said join asked on asked.id = said.question_id and asked.platform = said.platform and asked.r = said.repetition)
-    insert into answer_source (answer_id, position, url, host, cited)
-      select said.id, 1, 'https://' || source || '/ekspresy', source, true from said join asked on asked.id = said.question_id and asked.platform = said.platform and asked.r = said.repetition cross join lateral (select case when ${cites} then '${host}' else 'poradnik.example' end as source) s;`;
-
-/** What a score is counted from: two are compared only when it is the same. */
-const INPUTS = '{"citedOn":1,"businessType":null,"bing":false,"questionSet":1,"reader":"example/reader"}';
-
-/**
- * A site after a measurement of two assistants: every answer read, robots.txt that shuts two bots out, three phrases followed
- * in Google, 80 tasks to do, nine done and one dismissed. A member has to be there. `wrong`: how many prices the answers give that the
- * register speaks against. `isRepeated`: point zero was a month before, with fewer recommendations, the same places in Google
- * and a better score.
- */
-function measured(host: string, { wrong = 2, isRepeated = false, way = NOW }: { wrong?: number; isRepeated?: boolean; way?: Way } = {}) {
-  const audited = createAuditedSite(host, { buying: BUYING, platforms: ["chatgpt", "gemini"] });
-  const { siteId, runId } = audited;
-  if (way === NOW) readAudited(audited, wrong);
-  else sql(`set session_replication_role = replica; delete from answer where run_id = '${runId}'`);
-  const [homeId, dismissedId, zeroId] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
-  const robots = JSON.stringify({ text: "User-agent: GPTBot\nUser-agent: OAI-SearchBot\nDisallow: /" });
-  const today = "(now() at time zone 'Europe/Warsaw')::date";
-  const before = "now() - interval '30 days'";
-  sql(`
-    ${answered({ siteId, runId, host }, way)}
-    insert into page (id, site_id, address, kind, studied) values ('${homeId}', '${siteId}', '/', 'home', true);
-    insert into site_probe (site_id, run_id, page_id, kind, address, status_code, facts, at) values ('${siteId}', '${runId}', '${homeId}', 'page', '/', 200, '{}', now()), ('${siteId}', '${runId}', null, 'file', '/robots.txt', 200, '${robots}', now());
-    update run_score set score = 60, rules_version = 4, inputs = '${INPUTS}', stages = jsonb_set(jsonb_set(jsonb_set(stages, '{0,points}', '3'), '{0,verdict}', '"works"'), '{2}', '{"stage":3,"points":1,"verdict":"gap","decided":[],"missing":["robots_blocks_bot"],"unread":[]}') where run_id = '${runId}';
-    with p as (insert into phrase (site_id, text, country, language, origin, service) select '${siteId}', text, 'PL', 'pl', 'idea', 'naprawa' from unnest(array['naprawa ekspresu kraków', 'serwis ekspresów', 'przegląd ekspresu']) text returning id, text),
-      f as (insert into followed_phrase (phrase_id, site_id, purpose, city, location_code, core, on_maps, added_by, added_at) select id, '${siteId}', 'offer', 'Kraków', 9000002, true, false, (select id from "user" limit 1), now() - interval '60 days' from p returning id, phrase_id)
-    insert into position_reading (followed_id, site_id, surface, day, rank, url, other_urls, depth)
-      select f.id, '${siteId}', 'google', ${today} - d, case left(p.text, 1) when 'n' then 4 when 's' then 8 else 14 end, 'https://${host}/oferta', '{}', 20 from f join p on p.id = f.phrase_id cross join generate_series(0, ${isRepeated ? 40 : 20}) d;
-    ${tasksOf(siteId, runId)}
-    insert into task (id, site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id, state) values ('${dismissedId}', '${siteId}', 'title', '/kontakt', 3, 'medium', 2, 's', 'us', 'content', 'F5', false, '[]', '${runId}', 'dismissed');
-    insert into task (site_id, matter, place, stage, strength, impact, effort, owner, area, phase, is_guess, reasons, last_run_id, state, done_how, done_at) select '${siteId}', 'title', '/blog/' || i, 3, 'medium', 2, 's', 'us', 'content', 'F5', false, '[]', '${runId}', 'done', 'person', now() - interval '3 days' from generate_series(1, 9) i;
-    insert into task_decision (task_id, kind, reason, by) values ('${dismissedId}', 'dismissed', 'Podstrona znika w styczniu', (select id from "user" limit 1));`);
-  if (isRepeated)
-    sql(`
-      update run set kind = 'cycle' where id = '${runId}';
-      insert into run (id, site_id, kind, status, question_set_id, created_at, started_at, finished_at) select '${zeroId}', site_id, 'point_zero', 'done', question_set_id, ${before}, ${before}, ${before} from run where id = '${runId}';
-      insert into run_platform (run_id, platform, state, country, language) select '${zeroId}', platform, state, country, language from run_platform where run_id = '${runId}' and state = 'ready';
-      ${answered({ siteId, runId: zeroId, host }, THEN, before)}
-      insert into run_score (site_id, run_id, version, rules_version, score, bottleneck, stages, gate, inputs) select site_id, '${zeroId}', 1, 4, 73, null, jsonb_set(jsonb_set(stages, '{2,points}', '3'), '{2,verdict}', '"works"'), '[]', inputs from run_score where run_id = '${runId}';
-      insert into site_change (site_id, at, field, before, after, planned) values ('${siteId}', now() - interval '9 days', 'title', 'Serwis', 'Serwis ekspresów', false);`);
-  return audited;
-}
 
 /** Rows are data to look through, so they are not counted as text: of tables, of tasks and of the bars of questions. */
 const ROWS = 'tr, [data-testid="tasks-now"] li, [data-testid="tasks-list"] ul li, [data-testid="question-bars"] li';
@@ -186,8 +84,9 @@ test("[U.10] [U.12] what AI says and the facts keep to their words, height and o
       insert into fact (site_id, type, subject, value, source, reference, source_date, confirmed_at) select '${siteId}', 'price', 'Usługa ' || i, i || '0 zł', 'owner', 'cennik', '2026-12-01', now() from generate_series(1, 60) i;`);
     const page = await newUserPage(browser, { locale: "pl-PL", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
     await signIn(page, member, { path: `/sites/${siteId}` });
-    const claims = page.getByTestId("claims").getByRole("listitem");
-    for (const [path, rows, count] of [["/ai", page.getByRole("row"), 10], ["/ai/said", claims, 25], ["/ai/cited", page.getByTestId("domains").getByRole("row"), 26], ["/facts", page.getByRole("row"), 26]] as const) {
+    const claims = page.getByTestId("claims").locator("tbody tr");
+    const buying = page.getByRole("table").filter({ has: page.getByTestId("totals") }).getByRole("row");
+    for (const [path, rows, count] of [["/ai", buying, 10], ["/ai/said", claims, 25], ["/ai/cited", page.getByTestId("domains").getByRole("row"), 16], ["/facts", page.getByRole("row"), 26]] as const) {
       await page.goto(`/sites/${siteId}${path}`);
       await expect(page.getByTestId("conclusion"), path).toBeInViewport({ ratio: 1 });
       await expect(rows, path).toHaveCount(count);

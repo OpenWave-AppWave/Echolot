@@ -9,7 +9,7 @@ import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { factsOfSite, SiteGuide } from "../../guide";
 import { Header } from "../../header";
-import { nextStepOf } from "../../next";
+import { nextStepOf, roundNow } from "../../next";
 import { roundDeps } from "../../round-deps";
 import { SitePage } from "../../site-page";
 
@@ -27,7 +27,7 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   // A correction may have changed what the task says.
   const next = await nextStepOf(id);
   const [choice, search] = await Promise.all([choiceOf(id, taskId), searchParams]);
-  const [facts, move] = await Promise.all([factsOfSite(id), z.uuid().safeParse(taskId).success ? withoutQueryValues(movesOf(id, taskId, roundDeps)) : null]);
+  const [facts, round, move] = await Promise.all([factsOfSite(id), roundNow(id), z.uuid().safeParse(taskId).success ? withoutQueryValues(movesOf(id, taskId, roundDeps)) : null]);
   /** The tutorial the task needs, when it fits this website. */
   const help = (reasons: Parameters<typeof guideFor>[0]) => {
     const guide = facts && guideFor(reasons, facts.platform);
@@ -38,7 +38,7 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   return (
     <>
       <Header id={id} />
-      <TaskPage siteId={id} taskId={taskId} nextStep={next} search={search} choose={choice && <FactChoice siteId={id} taskId={taskId} choice={choice} />} help={help} moves={move && <Moves siteId={id} move={move} />} register={{ registerOf, contradictions }} />
+      <TaskPage siteId={id} taskId={taskId} nextStep={next} search={search} choose={choice && <FactChoice siteId={id} taskId={taskId} choice={choice} />} help={help} moves={move && <Moves siteId={id} move={move} isShort />} movesAbout={move && <Moves siteId={id} move={move} />} ofRound={round?.tasks.flatMap(({ id, closed }) => (closed ? [] : [id]))} register={{ registerOf, contradictions }} />
       <SitePage id={id} search={search} here={`/sites/${id}/tasks/${taskId}`} />
       <SiteGuide id={id} search={search} here={`/sites/${id}/tasks/${taskId}`} />
     </>

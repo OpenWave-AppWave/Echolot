@@ -45,7 +45,8 @@ test("@screen:changes [F9.7] [U.8] repeating is switched on, a changed title rai
   // The first look has nothing to compare with. The visit of the home page is on the screen.
   await looks(siteId).toBe("1");
   await page.goto(`/sites/${siteId}/changes`);
-  await expect(page.getByTestId("watch-status")).toContainText(/The website answers in .*checked.*Next check for changes:/);
+  await expect(page.getByTestId("watch-status")).toContainText(/The website answers in .*checked/);
+  await expect(page.getByTestId("conclusion")).toHaveText("Nothing needs your attention.");
   await expect(page.getByRole("main")).toContainText("We have not seen a change yet");
 
   // A member was here before the owner of the website changes a title.
@@ -71,7 +72,7 @@ test("@screen:changes [F9.7] [U.8] repeating is switched on, a changed title rai
   const item = menu(page).getByRole("link", { name: /^Changes and alerts/ });
   await expect(item).toContainText("1");
   const list = page.getByRole("list", { name: "Changes on the website" });
-  const change = list.getByRole("listitem").filter({ hasText: `The title changed: ${OFFER}` });
+  const change = list.getByRole("listitem").filter({ hasText: "The title changed" }).filter({ hasText: OFFER });
   await expect(change).toContainText("Stoły na wymiar");
   await expect(change).toContainText("Stoły dębowe na wymiar");
   await expect(change).toContainText("Change checked");
@@ -113,6 +114,7 @@ function full(host: string, email: string) {
     insert into site_source (site_id, kind, state) values ('${siteId}', 'gsc', 'connected') on conflict (site_id, kind) do update set state = 'connected';
     insert into page_inspection (site_id, page_id, day, verdict) select site_id, id, current_date - d, 'NEUTRAL' from page cross join (values (1), (4)) days (d) where site_id = '${siteId}' and kind = 'offer';
     insert into run_plan (site_id, kind, starts_at) values ('${siteId}', 'cycle', now() + interval '10 days'), ('${siteId}', 'drift', now() + interval '9 hours') on conflict (site_id, kind) do update set starts_at = excluded.starts_at;
+    insert into run (site_id, kind, status, created_at) select '${siteId}', 'drift', 'done', now() - d * interval '1 day' from generate_series(1, 12) d where d <> 5;
     insert into site_change (site_id, page_id, at, field, before, after, planned, note, marked_at, checked)
       select '${siteId}', case when field in ('robots', 'sitemap') then null else p.id end, now() - n * interval '26 minutes', field, old, new, meant, note, case when marked then now() end, checked::jsonb
       from (values
@@ -134,11 +136,12 @@ for (const [locale, colorScheme] of [["en-GB", "light"], ["en-GB", "dark"], ["pl
     const [siteId, early] = [full("zgubiona.example", member.email), approved("wpis.example")];
     const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
     await signIn(page, member);
-    for (const [state, path, shown] of [["open", `/sites/${siteId}/changes`, "alerts"], ["all", `/sites/${siteId}/changes?view=all`, "changes"], ["before", `/sites/${early}/changes`, "watch-status"], ["overview", `/sites/${siteId}`, "since-visit"], ["cost", `/sites/${siteId}/cost`, "next-measurement"]])
+    for (const [state, path, shown] of [["open", `/sites/${siteId}/changes`, "alerts"], ["all", `/sites/${siteId}/changes?view=all`, "changes"], ["before", `/sites/${early}/changes`, "conclusion"], ["overview", `/sites/${siteId}`, "since-visit"], ["cost", `/sites/${siteId}/cost`, "next-measurement"]])
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
         await expect(page.getByTestId(shown)).toBeVisible();
+        if (state === "open") await expect(page.getByTestId("changes-by-day")).toBeVisible();
         const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
         expect((await primaries(page)).length, at).toBeLessThanOrEqual(1);
         if (width === 1440 && path.includes("/changes")) await isShort(page, { words: 600, height: 1800 }, ".no-row");
