@@ -125,9 +125,13 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
   };
 
   return (
-    <Panel variant="plain" title={t("score.stages")} data-testid="site-result">
-      <div className="grid gap-6">
-        <p className="text-sm" data-testid="held">{live ? t("score.under") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : heldText(heldOf(scored!.stages), t)}</p>
+    <Panel
+      variant="plain"
+      title={t("score.stages")}
+      description={<span className="text-sm text-foreground" data-testid="held">{live ? t("score.under") : uncounted ? t("score.notCounted", { when: day(uncounted) }) : heldText(heldOf(scored!.stages), t)}</span>}
+      data-testid="site-result"
+    >
+      <div className="grid gap-4">
         {stages && <StageProfile label={t("score.stages")} steps={stages.map(stepNow)} stopsAt={live ? undefined : stopOf(stages)} />}
         {(counted || scored?.recounted || withdrawn.length > 0) && (
           <Explain isWide label={t("score.reasons")}>

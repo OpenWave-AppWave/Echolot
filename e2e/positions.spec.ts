@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, menu, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { createMember, expect, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { anew, approved, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
@@ -14,6 +14,9 @@ const positions = (page: Page) => page.getByTestId("positions");
 const row = (page: Page, text: string) => positions(page).getByRole("row").filter({ has: page.getByRole("rowheader", { name: text }) });
 
 const DAY = "(now() at time zone 'Europe/Warsaw')::date";
+/** The score of a point zero, without which the overview has no figure at all. */
+const scored = (siteId: string, runId: string) =>
+  sql(`insert into run_score (site_id, run_id, version, rules_version, score, bottleneck, stages, gate, inputs) values ('${siteId}', '${runId}', 1, 4, 61, null, '${JSON.stringify([1, 2, 3, 4, 5].map((stage) => ({ stage, points: 2, verdict: "partial", decided: [], missing: [], unread: [] })))}', '[]', '{"citedOn":0}')`);
 /** Forty days of readings with point zero 28 days ago: one phrase left the first ten, one came in, one shows two pages in turn, one has a day that failed, one has too few days. */
 function followed(host: string) {
   const id = approved(host);
@@ -36,6 +39,7 @@ function followed(host: string) {
     insert into finding (site_id, run_id, stage, strength, receiver, code, details, evidence, tool, measured_at, parameters, raw_response_id)
       select '${id}', '${runId}', 2, 'medium', 'input', 'pages_compete', jsonb_build_object('followedId', f.id, 'phrase', p.text, 'topicId', null, 'how', 'returned', 'days', 13, 'pages', jsonb_build_array('https://${host}/oferta', 'https://${host}/blog/jak-czesto-serwisowac-ekspres-cisnieniowy')), 'confirmed', 'google_results', now(), '{}', gen_random_uuid()
       from f join p on p.id = f.phrase_id where p.text like 's%'`);
+  scored(id, runId);
   return { id, runId };
 }
 /** The same firm serves a city, so three of its phrases are read in Maps too: one came into the first three, one left the first ten, one has a day that failed. */
@@ -145,11 +149,13 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   const { id, runId } = followed("wzor.example");
   await signIn(page, createMember("positions"));
   await page.goto(`/sites/${id}`);
-  const figure = page.getByTestId("google-figure");
-  await expect(figure).toContainText("3 of 4");
-  for (const said of ["Point zero: 3 of 4.", "Higher for good: 1.", "Lower for good: 1."]) await expect(figure).toContainText(said);
+  const link = page.getByRole("main").getByRole("link", { name: "Google top ten, 3 of 4, where this number comes from", exact: true });
+  await expect(link).toBeVisible();
+  await unfold(page, "Where these numbers come from");
+  const figure = page.getByTestId("google-figure").filter({ visible: true });
+  for (const said of ["3 of 4", "Lasting changes: 1 higher, 1 lower."]) await expect(figure).toContainText(said);
   // The figure leads to the page "Google", which has the rest.
-  await figure.getByRole("link", { name: /^How it is counted/ }).press("Enter");
+  await link.press("Enter");
   await expect(page.getByRole("dialog").getByTestId("figure-rows")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/sites/${id}/google\\?figure=phrases_first_ten$`));
   await expect(page.getByRole("dialog")).toContainText("Lasting changes: 1 higher, 1 lower. Not counted, without enough readings: 1.");
@@ -236,11 +242,14 @@ test("[G.5] a firm that serves a city is read in Maps by its listing, a phrase o
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("figure-rows").getByRole("rowheader")).toHaveCount(4);
   await page.keyboard.press("Escape");
+  scored(id, sql(`insert into run (site_id, kind, status) values ('${id}', 'point_zero', 'done') returning id`));
   await page.goto(`/sites/${id}`);
+  await unfold(page, "Where these numbers come from");
   await expect(page.getByTestId("maps-figure")).toContainText("Phrases in the first three of Maps");
 
   sql(`update site set city = null, location_code = null where id = '${id}'`);
   await page.reload();
+  await unfold(page, "Where these numbers come from");
   await expect(page.getByTestId("google-figure")).toBeVisible();
   await expect(page.getByTestId("maps-figure")).toHaveCount(0);
   await page.goto(`/sites/${id}/google`);
@@ -286,6 +295,10 @@ test("every state reads well in both languages and themes, on a phone and a larg
           await page.goto(path);
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
           // A page still streaming in holds a second, hidden copy for a moment.
+          if (state === "first" || state === "mapsFirst") {
+            await expect(page.getByTestId("freshness")).toBeVisible();
+            await unfoldAll(page);
+          }
           await expect(page.getByTestId(seen[state] ?? "positions").filter({ visible: true }).first()).toBeVisible();
           if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
           const at = `${state} ${width} ${locale} ${colorScheme}`;

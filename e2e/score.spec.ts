@@ -37,7 +37,7 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
   await expect(primary(page)).toHaveCount(0);
 
-  const counted = page.getByTestId("score").getByRole("link", { name: /How it is counted/ });
+  const counted = page.getByRole("main").getByRole("link", { name: /^Score, .*, where this number comes from$/ });
   await counted.focus();
   await page.keyboard.press("Enter");
   await expect(sheet.getByRole("table", { name: "What it is counted from" })).toBeVisible();

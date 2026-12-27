@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createMember, createSite, expect, measure, newUserPage, signIn, sql, test, wcagViolations, web, worker } from "./fixtures";
+import { createMember, createSite, expect, measure, newUserPage, signIn, sql, test, unfold, wcagViolations, web, worker } from "./fixtures";
 import { anew, auditZero, connected, firm } from "./invented";
 
 test("a worker killed in the middle of a step loses nothing and repeats nothing", async () => {
@@ -55,12 +55,12 @@ test("[U.2] after an upgrade a result is counted again for free, and a task that
     const paid = () => sql("select (select count(*) from provider_call), (select count(*) from model_call)");
     const before = paid();
     worker("restart");
-    await expect.poll(() => sql(`select max(rules_version) from run_score where run_id = '${runId}'`), { timeout: 60_000 }).toBe("3");
+    await expect.poll(() => sql(`select max(rules_version) from run_score where run_id = '${runId}'`), { timeout: 60_000 }).toBe("4");
     expect(paid()).toBe(before);
 
     await page.goto(`/sites/${siteId}`);
     const recounted = page.getByTestId("recounted");
-    await recounted.getByText(/^Counted again on \w+ \d+, \d{4}$/).click();
+    await unfold(page, "Why these verdicts");
     await expect(recounted.getByText(/We changed how results are counted and on \w+ \d+, \d{4} counted what was already stored again\. Nothing was measured anew\./)).toBeVisible();
     await expect(page.getByTestId("do-now")).not.toContainText("Get the website into Google");
     expect(await wcagViolations(page)).toEqual([]);

@@ -39,7 +39,7 @@ export async function SiteOverview({ id, task, estimate, start, conclusion, figu
             {task && <div className="min-w-0 @3xl/main:col-span-2 @3xl/main:col-start-5 @3xl/main:row-span-2 @3xl/main:row-start-1">{panel}</div>}
             <div className={cn("grid min-w-0 content-start gap-10 empty:hidden", wide)}>{pictures}</div>
           </div>
-          <div className="grid min-w-0 gap-6 empty:hidden">{result}{whereFrom}</div>
+          <div className="grid min-w-0 gap-2 empty:hidden">{result}{whereFrom}</div>
           {!underWay && <div id="evidence" tabIndex={-1} className="min-w-0 scroll-mt-4 outline-none empty:hidden">{evidence}</div>}
         </>
       )}

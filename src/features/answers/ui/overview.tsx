@@ -187,7 +187,7 @@ export async function WeakestQuestions({ siteId }: { siteId: string }) {
   const rowOf = ({ questionId, platform }: (typeof rows)[number]["one"]) => `${here}${pageOf(questionId) > 1 ? `?page=${pageOf(questionId)}` : ""}#read-${questionId}-${platform}`;
   return (
     <Panel variant="plain" title={t("overview.weakest")} action={<Link href={`${here}#questions-table`} className="inline-flex min-h-6 items-center text-sm text-text-secondary underline-offset-4 hover:underline focus-visible:underline">{t("overview.allQuestions", { count: table.length })}</Link>} data-testid="question-bars">
-      <ul className="grid gap-4">
+      <ul className="grid gap-3">
         {rows.slice(0, WEAKEST).map(({ one, hits, of, isBroad }) => (
           <li key={one.questionId} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 text-sm">
             {/* The row of this question in the table, where each assistant opens its answers. */}
