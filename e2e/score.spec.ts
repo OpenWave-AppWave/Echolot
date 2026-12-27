@@ -34,10 +34,10 @@ test("@screen:score [E.1] [D.6] [T.3] [M.3] the score, the first task, its page 
   // The conclusion, the five stages and one button that leads on.
   await expect(page.getByTestId("conclusion")).toContainText("Too few answers to say how often assistants recommend the firm.");
   await expect(page.getByTestId("site-result").getByRole("list", { name: "The five stages" })).toBeVisible();
-  await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Start with task 1"]);
+  await expect(page.getByTestId("next-step").getByRole("link")).toHaveText(["Go to task 1"]);
   await expect(primary(page)).toHaveCount(0);
 
-  const counted = page.getByTestId("score").getByRole("link", { name: /How it is counted/ });
+  const counted = page.getByRole("main").getByRole("link", { name: /^Score, .*, where this number comes from$/ });
   await counted.focus();
   await page.keyboard.press("Enter");
   await expect(sheet.getByRole("table", { name: "What it is counted from" })).toBeVisible();

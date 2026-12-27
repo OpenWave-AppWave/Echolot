@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import en from "../../../messages/en.json";
 import pl from "../../../messages/pl.json";
 import { AppShell } from "@/components/app-shell";
-import { countOf, instanceNav, NAV_ICONS, siteNav, type SiteState } from "./nav";
+import { countOf, instanceNav, NAV_ICONS, siteNav, type SiteState, unknownIn } from "./nav";
 
 const at = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => at.path }));
@@ -91,32 +91,32 @@ describe("the menu of a site", () => {
 });
 
 describe("the count of an item", () => {
-  const counts = { tasks: 5, changes: 22, ai: 47, traffic: 2, facts: 0, connections: 3 };
   const say = (locale: "en" | "pl") => createTranslator({ locale, messages: locale === "en" ? en : (pl as unknown as typeof en), namespace: "nav" });
 
-  it("says what waits, and nothing when nothing does", () => {
-    expect(countOf("connections", counts, say("en"))).toEqual({ count: 3, countLabel: "3 of 4 to connect" });
-    expect(countOf("connections", counts, say("pl"))).toEqual({ count: 3, countLabel: "3 z 4 do połączenia" });
-    expect(countOf("traffic", counts, say("en"))).toEqual({ count: 2, countLabel: "2 studied pages not in Google’s index" });
-    expect(countOf("traffic", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 badane podstrony poza indeksem Google" });
-    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 5, countLabel: "5 tasks to do" });
-    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 5, countLabel: "5 zadań do zrobienia" });
+  it("says what waits, and nothing when nothing does or before the counts came", () => {
+    const counts = { tasks: 2, changes: 22 };
+    expect(countOf("tasks", counts, say("en"))).toEqual({ count: 2, countLabel: "2 tasks for now" });
+    expect(countOf("tasks", counts, say("pl"))).toEqual({ count: 2, countLabel: "2 zadania na teraz" });
     expect(countOf("changes", counts, say("en"))).toEqual({ count: 22, countLabel: "22 things to look at" });
     expect(countOf("changes", counts, say("pl"))).toEqual({ count: 22, countLabel: "22 sprawy do sprawdzenia" });
-    expect(countOf("ai", counts, say("en"))).toEqual({ count: 47, countLabel: "47 wrong statements to judge" });
-    expect(countOf("ai", counts, say("pl"))).toEqual({ count: 47, countLabel: "47 błędnych informacji do oceny" });
-    expect(countOf("facts", counts, say("en"))).toEqual({});
+    expect(countOf("tasks", { ...counts, tasks: 0 }, say("en"))).toEqual({});
     expect(countOf(undefined, counts, say("en"))).toEqual({});
-    expect(countOf("facts", undefined, say("en"))).toEqual({});
+    expect(countOf("tasks", undefined, say("en"))).toEqual({});
   });
 
-  it("an unknown one is said in words, without a number", () => {
-    expect(countOf("facts", { ...counts, facts: undefined }, say("en"))).toEqual({ countLabel: "not known how much waits" });
-    expect(countOf("facts", { ...counts, facts: undefined }, say("pl"))).toEqual({ countLabel: "nie wiadomo, ile czeka" });
+  it("an unknown one is said in words, without a number, and named in the line under the menu; none is not unknown", () => {
+    const counts = { tasks: 0, changes: undefined };
+    expect(countOf("changes", counts, say("en"))).toEqual({ countLabel: "not known how much waits" });
+    expect(countOf("changes", counts, say("pl"))).toEqual({ countLabel: "nie wiadomo, ile czeka" });
+    expect(unknownIn(menu("en"), counts)).toEqual(["Changes and alerts"]);
+    expect(unknownIn(menu("en"), { tasks: 0, changes: 0 })).toEqual([]);
+    expect(unknownIn(menu("en"), undefined)).toEqual([]);
+    // An item the menu does not have yet is not named.
+    expect(unknownIn(menu("en", { stage: "setup", isConfirmed: true, isMeasured: false }), counts)).toEqual([]);
   });
 
-  it("only alerts, wrong statements and pages out of the index need attention", () => {
-    expect(menu("en").flatMap(({ items }) => items).filter(({ countTone }) => countTone).map(({ counted }) => counted)).toEqual(["changes", "ai", "traffic"]);
+  it("stands on the tasks and on the alerts, and only the alerts need attention", () => {
+    expect(menu("en").flatMap(({ items }) => items).filter(({ counted }) => counted).map(({ counted, countTone }) => [counted, countTone])).toEqual([["tasks", undefined], ["changes", "attention"]]);
   });
 });
 

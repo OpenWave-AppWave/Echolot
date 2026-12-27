@@ -242,7 +242,7 @@ it("[E.3] point zero of a site is measured once: only a failed one starts again,
   expect(await db.$count(run, eq(run.siteId, siteId))).toBe(3);
 });
 
-it("the menu counts the sources a person still has to connect, and a register nobody built has no count", async () => {
+it("the sources a person still has to connect are counted, and a register nobody built has no count", async () => {
   const { id } = await newSite("menu.example.com");
   expect([await connectionsLeft(id), await openDisagreements(id)]).toEqual([4, null]);
   await db.insert(siteSource).values([{ siteId: id, kind: "gsc", state: "connected" }, { siteId: id, kind: "ga4", state: "needs_attention" }, { siteId: id, kind: "dataforseo", state: "connected" }]);

@@ -122,6 +122,11 @@ export const METRICS = {
   questions_answered: { unit: "share", source: "website", rhythm: "cycle" },
   /** The points of the five stages with their weights, from 0 to 100. None while a stage has no points. */
   site_score: { unit: "points", source: "stages", rhythm: "cycle" },
+  /** Tasks closed as done; dismissed and gone ones are not among them. */
+  tasks_done: { unit: "count", source: "stages", rhythm: "change" },
+  /** Of now and of later. */
+  tasks_open: { unit: "count", source: "stages", rhythm: "change" },
+  tasks_held: { unit: "count", source: "stages", rhythm: "change" },
   // Shares of the answers of one run. Each stands with its count and what it is counted from, for searched answers and for memory apart.
   // `minimum`: answers to the same question from which a figure about buying questions speaks.
   brand_presence: { unit: "share", source: "answers", rhythm: "cycle" },

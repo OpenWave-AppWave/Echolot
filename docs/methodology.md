@@ -294,6 +294,11 @@ Each stage gets 0 to 3 points from fixed rules; no language model takes part in 
 - A task is one matter on one place, and it stays the same task across measurements. "Do now" shows at most three;
   the page "Tasks" holds the whole queue, the tasks on hold and the closed ones, each with its date and reason.
   Cheap changes stand last. While the first or third stage has no points at all, work on the fourth and fifth waits.
+- The menu counts only what is yours now: the tasks of now that are not closed, and the open alerts. Nothing beside a name means none; a
+  count that could not be read is said in words. Wrong statements, contradictory facts, pages out of the index and missing
+  connections stand on their own pages.
+- The page "Tasks" shows tasks of one kind as one row, which opens into its places. That merges nothing: each task keeps its page,
+  its place in the queue and its history.
 - "Done, check it" reads one page again and answers for that page only. It never changes a score: the next measurement
   does. What the app cannot see it takes on your word and says so.
 - A task leaves the list only when its check came out fine, or when it rested on a wrong reading: its question is set
@@ -663,6 +668,15 @@ rhythm", where the dialog first shows the date of the first one and what it will
   The score and the stages that rest on answers are not compared either when other questions were asked or another model read,
   and the screen says so.
 - Positions in Google and Maps keep [their own rule](#positions-in-google). Enquiries are shown month beside month, without a word.
+
+**The funnel of the overview.** Four counts of the same answers, each a part of the one before: the buying answers that count, those
+that name the firm, those that recommend it and those that put it first. It is not drawn when the counts rest on different answers, or
+when a step is none and only one question or one assistant answered; without enough answers for a place it ends at the recommendation.
+The colours, from blue to green, show the order of the steps and no verdict. A step at which less than half of the one before is left
+has a red mark, and the sentence under the funnel names the step that loses the most answers and how many. Under it stand the
+questions at which fewer than half of the answers recommend the firm, five at most, with a red bar; the bar stays without a colour
+when none does and only one assistant answered. For the same reason the large figure then says "too few answers" and not "0"; the
+table of all numbers still counts it. No such mark or colour changes the score, a task or an alert.
 
 A repeated measurement has its own report with a column against point zero, the presence of each source, and the mentions of
 the firm then and now. The line over time shows point zero, the band of the noise, the rounds, the changes on the

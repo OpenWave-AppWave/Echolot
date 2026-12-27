@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { afterAll, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { estimateOf, zeroStanding } from "@/features/answers/server";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, appSetting, run, runScore, site, sourceDomain } from "@/platform/db/schema";
@@ -12,6 +12,8 @@ import { RUNS } from "./runs";
 const data = await startFake();
 const model = await startFakeModels();
 for (const [name, value] of Object.entries({ DATAFORSEO_TEST_URL: data.url, WEBSITES_TEST_URL: data.url, OPENROUTER_TEST_URL: model.url, OPENROUTER_API_KEY: FAKE_KEY, DATAFORSEO_LOGIN: FAKE_LOGIN.login, DATAFORSEO_PASSWORD: FAKE_LOGIN.password })) vi.stubEnv(name, value);
+// What another file left behind would take the address of this site.
+beforeEach(() => db.delete(site));
 afterAll(async () => {
   await db.delete(site);
   await db.delete(sourceDomain);

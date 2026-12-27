@@ -9,8 +9,8 @@ import { eventMark, eventText, flowText, siteTime } from "./flow-text";
 import { type FlowRow, ROUTINE } from "@/platform/runs/flow";
 import { sitePage } from "./site-parts";
 
-/** "In the background now": what runs, the last three things that happened, what comes next. Stored events and plans only. */
-export async function BackgroundStrip({ id }: { id: string }) {
+/** "In the background now": what runs, the last three things that happened, what comes next. Stored events and plans only. `isQuiet`: nothing at all while nothing has happened. */
+export async function BackgroundStrip({ id, isQuiet }: { id: string; isQuiet?: boolean }) {
   const { rows, words } = await sitePage(id);
   const [events, look] = await withoutQueryValues(Promise.all([recentEvents(id, 3), lastLook(id)]));
   const { t, now } = words;
@@ -28,6 +28,7 @@ export async function BackgroundStrip({ id }: { id: string }) {
     ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3),
     ...rows.filter((row) => row.kind === "plan").slice(0, 1).map((row) => entry(row.id, row.at, words.format.relativeTime(row.at, now), row.at > now ? "neutral" : "warning", row.at > now ? t("runs.then", { run: t(`runs.kinds.${row.runKind}`), when: siteTime(row.at, words) }) : flowText(row, words))),
   ];
+  if (isQuiet && !items.length) return null;
   return (
     <Panel title={t("runs.background")} variant="plain">
       {items.length ? <TimelineList label={t("runs.background")} items={items} /> : <p className="text-sm text-text-secondary">{t("runs.quiet")}</p>}

@@ -8,11 +8,12 @@ export function plannedText(rows: FlowRow[], words: Words) {
   const plans = rows.filter((row) => row.kind === "plan").filter(({ runKind }) => runKind !== "submission" && runKind !== "drift");
   const next = plans.find(({ at }) => at > words.now);
   if (next) return words.t("score.nextPlanned", { what: words.t(`runs.kinds.${next.runKind}`), when: siteTime(next.at, words) });
-  return plans.length ? flowText(plans[0], words) : words.t("score.nothingPlanned");
+  return plans.length ? flowText(plans[0], words) : null;
 }
 
-/** For a page with nothing else to do. */
+/** For a page with nothing else to do. That nothing is planned stands in the status line. */
 export async function NextPlanned({ id }: { id: string }) {
   const { rows, words } = await sitePage(id);
-  return <p className="text-text-secondary">{plannedText(rows, words)}</p>;
+  const said = plannedText(rows, words);
+  return said && <p className="text-text-secondary">{said}</p>;
 }

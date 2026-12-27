@@ -1,13 +1,14 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { cn } from "cn";
 
 /** How something is counted or checked: closed until it is asked for. */
-export function Explain({ label, children }: { /** "How it is counted" when left out. */ label?: string; children: ReactNode }) {
+export function Explain({ label, isWide, children }: { /** "How it is counted" when left out. */ label?: string; /** It holds a table; only its sentences keep the width of text. */ isWide?: boolean; children: ReactNode }) {
   const t = useTranslations("figure");
   return (
     <details className="text-sm">
       <summary className="w-fit cursor-pointer py-0.5">{label ?? t("open")}</summary>
-      <div className="grid max-w-[56ch] gap-2 pt-1 text-text-secondary">{children}</div>
+      <div className={cn("grid gap-2 pt-1 text-text-secondary", isWide ? "min-w-0 grid-cols-1 [&>p]:max-w-[56ch]" : "max-w-[56ch]")}>{children}</div>
     </details>
   );
 }

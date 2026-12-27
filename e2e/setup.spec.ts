@@ -90,7 +90,7 @@ test("[U.11] with nothing to do, the next step leads to what is checked", async 
   const page = await newUserPage(browser, POLISH);
   await signIn(page, member, { path: `/sites/${siteId}` });
   const next = page.getByTestId("next-step");
-  await expect(next).toContainText(/Następny zaplanowany odczyt|Żadnego odczytu nie zaplanowano/);
+  await expect(next).toContainText("Nie masz teraz zadań");
   await next.getByRole("link", { name: "Zobacz, co sprawdzamy" }).click();
   await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/data$`));
   await expect(page.getByRole("main").getByRole("group", { name: "Skąd są dane" })).toBeVisible();

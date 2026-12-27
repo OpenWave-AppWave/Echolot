@@ -1,14 +1,14 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { DeltaChip } from "@/components/delta-chip";
+import { cache, type ReactNode } from "react";
 import { Figure } from "@/components/figure";
 import { RateLine } from "@/components/rate-line";
 import { Badge } from "@/components/ui/badge";
 import { dayIn } from "@/lib/days";
 import { withoutQueryValues } from "@/platform/db/client";
 import { comparedRuns } from "@/platform/db/measured-runs";
+import { asUnit, Change, NumberLink, NumberRow } from "@/platform/shell/calm";
 import { FigureLink } from "@/platform/shell/figure-sheet";
-import { DAYS_NEEDED } from "../history";
+import { DAYS_NEEDED, movedOf } from "../history";
 import { hasNoListing, type Positions, positionsOf, type Surface } from "../view";
 import { type Words, words } from "./words";
 
@@ -93,48 +93,97 @@ async function previousOf(siteId: string, { course, zone }: Positions) {
   return course.findLast((one) => one.day <= day && one.isRead && one.of > 0) ?? null;
 }
 
-/** A figure of the first screen: the count, its day, point zero, the measurement before and the lasting changes. All the rest is in its sheet and on the page "Google". */
-async function ShortFigure({ siteId, now, surface = "google", unlisted, words: w }: { siteId: string; now: Positions; surface?: Surface; /** Why Maps are not read, when they are not. */ unlisted?: ReactNode; words: Words }) {
-  const { t, day } = w;
-  const { figure } = OF[surface];
-  const { hits, of, all, collected, before, ...changed } = now.headline;
-  const newest = now.phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1);
-  const missing = () => (unlisted && !newest ? null : now.pausedSince ? t("positions.headline.off", { when: day(now.pausedSince) }) : !all ? leftOut(now, w).join(" ") : collected < DAYS_NEEDED ? t("positions.collected", { count: collected, of: DAYS_NEEDED }) : t("positions.collectingReference"));
-  // Part of the phrases is held against first readings of their own, so the count is not of point zero alone.
-  const reference = before && before.first > 0 && before.first < of ? t("positions.headline.reference", { hits: before.hits, of }) : zeroText(now, w);
-  const sides = (["up", "down"] as const).filter((side) => of && before && changed[side]);
-  const previous = of ? await previousOf(siteId, now) : null;
+/** Read once per request: the figure, its row and the line about freshness speak of the same places. */
+const placesNow = cache((siteId: string, surface: Surface) => withoutQueryValues(positionsOf(siteId, surface)));
+const newestOf = ({ phrases }: Positions) => phrases.flatMap(({ last }) => last?.day ?? []).sort().at(-1) ?? null;
+/** The count against its reference. Null: there is none, or nothing was read since then, so that "no change" would only say that a day is like itself. */
+function changeOf(now: Positions) {
+  const { headline, phrases, zero } = now;
+  const isLater = phrases.some(({ core, isMoved, baseline, last }) => core && !isMoved && baseline && last && last.day > (baseline.kind === "zero" ? zero!.day : baseline.to));
+  return headline.of && isLater ? movedOf(headline) : null;
+}
+/** What the overview says in a line when the count got worse. */
+const worseOf = (now: Positions, name: string, { t }: Words) => {
+  const moved = changeOf(now);
+  return moved?.side === "worse" ? { name, then: moved.then, now: moved.now, isPrevious: false, reason: t("compared.reasonUnknown") } : null;
+};
+/** Why nothing can be counted. */
+const missingText = (now: Positions, w: Words) => pausedText(now, w) || (!now.headline.all ? leftOut(now, w).join(" ") : now.headline.collected < DAYS_NEEDED ? w.t("positions.collected", { count: now.headline.collected, of: DAYS_NEEDED }) : w.t("positions.collectingReference"));
+const sheetOf = (siteId: string, surface: Surface) => `/sites/${siteId}/google?figure=${OF[surface].figure}`;
+
+/** The large figure "Google" of the overview, with one word against its reference. Nothing while no phrase is followed. */
+export async function GoogleFigure({ siteId }: { siteId: string }) {
+  const [w, now] = await Promise.all([words(), placesNow(siteId, "google")]);
+  if (!now?.phrases.length) return null;
+  const { t } = w;
+  const { hits, of } = now.headline;
+  const moved = changeOf(now);
+  const label = t("overview.firstTen");
+  const link = { label, metric: OF.google.figure, href: sheetOf(siteId, "google") };
   return (
-    // The rows of FigureRow go through the wrapper, so that the numbers of all figures stand on one line.
-    <div className="row-span-3 grid min-w-0 grid-rows-subgrid" data-testid={`${surface}-figure`}>
-      <Figure
-        size="lg"
-        label={t(`metrics.${figure}.name`)}
-        value={of ? t("audit.of", { count: hits, all: of }) : null}
-        note={<>
-          <p>{of ? `${newest ? `${day(newest)}. ` : ""}${now.pausedSince ? `${t("positions.headline.off", { when: day(now.pausedSince) })} ` : ""}${now.pausedSince && !sides.length ? "" : (reference ?? t("positions.headline.noZero"))}` : missing()}</p>
-          {previous && <p>{t("compared.before", { hits: previous.hits, of: previous.of })}</p>}
-          {unlisted && <p data-testid="no-listing">{unlisted}</p>}
-          {sides.length > 0 && <p className="flex flex-wrap gap-1 py-1">{sides.map((side) => <DeltaChip key={side} direction={side} verdict={side === "up" ? "better" : "worse"} text={String(changed[side])} verdictText={t(`positions.change.${side}`)} sentence={t(`positions.headline.for.${side}`, { count: changed[side] })} />)}</p>}
-          <FigureLink metric={figure} href={`/sites/${siteId}/google?figure=${figure}`} />
-        </>}
-      />
-    </div>
+    <Figure
+      size="lg"
+      label={label}
+      value={of ? <NumberLink {...link} value={t("audit.of", { count: hits, all: of })}>{t.rich("overview.large.of", { hits, of, unit: asUnit })}</NumberLink> : <NumberLink {...link} value={t("audit.noData")}><span className="text-muted-foreground">—</span></NumberLink>}
+      note={of ? moved && <Change side={moved.side} said={moved.side ? `${t("compared.said", { word: t(`compared.${moved.side}`), thenHits: moved.then.hits, thenOf: moved.then.of, hits: moved.now.hits, of: moved.now.of })}${now.headline.before?.first ? "" : ` ${t("compared.zero")}`}` : undefined} /> : missingText(now, w)}
+    />
   );
 }
 
-/** The figure "Google" of the first screen. Nothing while no phrase is followed. */
-export async function GoogleFigure({ siteId }: { siteId: string }) {
-  const [w, now] = await Promise.all([words(), withoutQueryValues(positionsOf(siteId))]);
-  return now?.phrases.length ? <ShortFigure siteId={siteId} now={now} words={w} /> : null;
+/** What the overview says once about the places in Google. Null: no phrase is followed. `first`: how many of `of` phrases are held against first readings of their own and not against point zero; null when nothing is compared. `fell`: phrases that fell for good while the count itself did not get worse. */
+export async function googleAbout(siteId: string) {
+  const [w, now] = await Promise.all([words(), placesNow(siteId, "google")]);
+  if (!now?.phrases.length) return null;
+  const { of, before, up, down } = now.headline;
+  const moved = changeOf(now);
+  return {
+    day: newestOf(now),
+    first: moved && before ? before.first : null,
+    of,
+    /** Said beside a number; without one it is the reason that there is none. */
+    paused: of ? pausedText(now, w) : null,
+    worse: worseOf(now, w.t("overview.firstTen"), w),
+    fell: moved && moved.side !== "worse" && down ? { up, down } : null,
+  };
+}
+/** The count of Maps when it got worse; it is no large figure, and worse is said on the first view all the same. */
+export async function mapsWorse(siteId: string) {
+  const [w, now] = await Promise.all([words(), placesNow(siteId, "maps")]);
+  return now?.phrases.length ? worseOf(now, w.t("metrics.maps_first_three.name"), w) : null;
 }
 
-/** The figure "Maps" of the first screen. Nothing for a firm that serves no place, or while no phrase is read there. */
-export async function MapsFigure({ siteId }: { siteId: string }) {
-  const [w, now, isUnlisted] = await Promise.all([words(), withoutQueryValues(positionsOf(siteId, "maps")), withoutQueryValues(hasNoListing(siteId))]);
-  if (!now?.phrases.length) return null;
-  const unlisted = isUnlisted && <>{w.t("positions.maps.unlisted")} <Link href={`/sites/${siteId}/facts`} className={link}>{w.t("tasks.toFacts")}</Link></>;
-  return <ShortFigure siteId={siteId} now={now} surface="maps" unlisted={unlisted} words={w} />;
+/** The places in Google and in Maps for the table that explains the numbers. Maps have no row for a firm that serves no place, or while no phrase is read there. */
+export async function PlaceRows({ siteId, isLarge, hasPrevious }: { siteId: string; hasPrevious: boolean; /** The one of Google stands above as a large number, where its link is. */ isLarge: boolean }) {
+  const [w, google, maps, isUnlisted] = await Promise.all([words(), placesNow(siteId, "google"), placesNow(siteId, "maps"), withoutQueryValues(hasNoListing(siteId))]);
+  const { t, day } = w;
+  return ([["google", google], ["maps", maps]] as const).map(async ([surface, now]) => {
+    if (!now?.phrases.length) return null;
+    const { hits, of, before } = now.headline;
+    const [newest, previous] = [newestOf(now), of ? await previousOf(siteId, now) : null];
+    const label = t(`metrics.${OF[surface].figure}.name`);
+    const said = of ? t("audit.of", { count: hits, all: of }) : t("audit.noData");
+    const unlisted = surface === "maps" && isUnlisted;
+    const notes = of
+      ? [newest && `${day(newest)}.`, pausedText(now, w), !before && t("positions.headline.noZero"), before && before.first > 0 && before.first < of && t("positions.headline.someFirst", { count: before.first }), beside(now, w)]
+      : [!(unlisted && !newest) && missingText(now, w)];
+    return (
+      <NumberRow
+        key={surface}
+        id={`${surface}-figure`}
+        label={label}
+        notes={
+          <>
+            <span className="block text-xs text-muted-foreground">{notes.filter(Boolean).join(" ")}</span>
+            {unlisted && <span className="block text-xs text-muted-foreground" data-testid="no-listing">{t("positions.maps.unlisted")} <Link href={`/sites/${siteId}/facts`} className={link}>{t("tasks.toFacts")}</Link></span>}
+          </>
+        }
+        now={isLarge && surface === "google" ? said : <NumberLink metric={OF[surface].figure} href={sheetOf(siteId, surface)} label={label} value={said} />}
+        zero={!of || !before ? t("audit.noData") : before.first ? t(before.first === of ? "positions.headline.first" : "positions.headline.reference", { hits: before.hits, of }) : t("audit.of", { count: before.hits, all: of })}
+        previous={previous && t("audit.of", { count: previous.hits, all: previous.of })}
+        hasPrevious={hasPrevious}
+      />
+    );
+  });
 }
 
 /** The headline of Maps, and why nothing is read. Nothing is being collected while no listing is known. */

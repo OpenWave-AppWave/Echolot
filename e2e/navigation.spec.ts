@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, steps, test, toast, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, steps, test, toast, unfold, wcagViolations } from "./fixtures";
 import { approved, createAuditedSite, readAudited } from "./invented";
 
 // Everything here is put in the database, so that it runs beside the other specs: no tool, no fake server, no finished run.
@@ -123,7 +123,7 @@ for (const locale of ["en-GB", "pl-PL"] as const)
       // What is painted is what was counted above: the next step is the one button of the overview.
       await page.goto(root);
       await expect(page.getByTestId("next-step")).toBeVisible();
-      expect(await primaries(page)).toEqual([said(locale, "Start with task 1", "Zacznij od zadania 1")]);
+      expect(await primaries(page)).toEqual([said(locale, "Go to task 1", "Przejdź do zadania 1")]);
     } finally {
       remove(prefix);
     }
@@ -257,7 +257,7 @@ test("the tasks are in the menu once audit zero came to an end or waits for a pe
   }
 });
 
-test("every task is in one list, and the count of the menu follows a task that is dismissed", async ({ browser }) => {
+test("every task is in one list, tasks of one kind are one row, and the count of the menu follows a task that is dismissed", async ({ browser }) => {
   test.setTimeout(60_000);
   const prefix = newPrefix();
   const host = `${prefix}.example`;
@@ -270,8 +270,8 @@ test("every task is in one list, and the count of the menu follows a task that i
     const [now, list] = [page.getByTestId("tasks-now"), page.getByTestId("tasks-list")];
     await expect(now.getByRole("listitem")).toHaveCount(2);
     await expect(page.getByTestId("next-step")).toHaveCount(0);
-    expect(await primaries(page)).toEqual([]);
-    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 2 tasks to do");
+    expect(await primaries(page)).toEqual(["Go to task 1"]);
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 2 tasks for now");
 
     /** A page that is loaded again forgets this. */
     await page.evaluate(() => void Object.assign(window, { stayed: true }));
@@ -282,7 +282,7 @@ test("every task is in one list, and the count of the menu follows a task that i
     await dialog.getByLabel("Why").fill("The other page is an archive.");
     await dialog.getByRole("button", { name: "This is not for me", exact: true }).press("Enter");
     await expect(toast(page, "Task dismissed")).toBeVisible();
-    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 1 task to do");
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 1 task for now");
     await page.getByRole("link", { name: "Back to the tasks" }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
     await expect(now.getByRole("listitem")).toHaveCount(1);
@@ -293,29 +293,36 @@ test("every task is in one list, and the count of the menu follows a task that i
     await expect(closed).toContainText("Reason: The other page is an archive.");
     expect(await page.evaluate(() => "stayed" in window)).toBe(true);
 
-    // What the menu counts is what stands under Now and in the queue.
+    // What the menu counts is what stands under Now, however long the queue is.
     manyTasks(siteId, runId);
     await page.goto(root);
-    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 31 tasks to do");
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 3 tasks for now");
+    await unfold(page, "Why this one");
     await page.getByRole("main").getByRole("link", { name: "Waiting in the queue: 28." }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks$`));
     const rows = list.locator(`a[href^="${root}/tasks/"]`);
     await expect(now.getByRole("listitem")).toHaveCount(3);
+    await expect(list.locator("summary")).toHaveCount(1);
+    await expect(rows).toHaveCount(10);
+    await list.locator("summary").press("Enter");
+    await list.getByRole("link", { name: /^All 28/ }).press("Enter");
+    await expect(page).toHaveURL(/\?kind=title/);
     await expect(rows).toHaveCount(25);
     await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
     await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
     await expect(rows).toHaveCount(3);
     await page.goto(root);
+    await unfold(page, "Why this one");
     await page.getByRole("main").getByRole("link", { name: "On hold: 2" }).click();
     await expect(page).toHaveURL(new RegExp(`${root}/tasks\\?list=held$`));
-    await expect(list).toContainText("Stages 4 and 5 wait until the website is in Google and lets bots in.");
+    await expect(page.getByRole("main")).toContainText("Stages 4 and 5 wait until the website is in Google and lets bots in.");
     await expect(rows).toHaveCount(2);
   } finally {
     remove(prefix);
   }
 });
 
-test("what AI says stands on three pages, and the count of the menu falls with each statement that is judged", async ({ browser }) => {
+test("what AI says stands on three pages, and the count of its list falls with each statement that is judged", async ({ browser }) => {
   test.setTimeout(60_000);
   const prefix = newPrefix();
   const host = `${prefix}.example`;
@@ -326,7 +333,8 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     const root = `/sites/${audited.siteId}`;
     const page = await newUserPage(browser);
     await signIn(page, member, { path: root });
-    await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says 27 wrong statements to judge");
+    // The menu counts only what is for now.
+    await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says");
     await item(page, "What AI says").press("Enter");
     const views = page.getByRole("main").getByRole("navigation", { name: "What AI says" }).getByRole("link");
     await expect(views).toHaveText(["Whom they recommend", "What they say about the firm", "Whom they cite"]);
@@ -343,6 +351,8 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     // Every statement that is counted is on one of the pages of the list.
     await views.nth(1).press("Enter");
     const claims = page.getByTestId("claims").getByRole("listitem");
+    const wrong = page.getByRole("navigation", { name: "Verdict on the statements" }).getByRole("link").first();
+    await expect(wrong).toHaveText(/ ?27$/);
     await expect(claims).toHaveCount(25);
     await page.evaluate(() => void Object.assign(window, { stayed: true }));
     await claims.first().getByRole("link", { name: /^Settle: / }).press("Enter");
@@ -351,7 +361,7 @@ test("what AI says stands on three pages, and the count of the menu falls with e
     await expect(sheet).toContainText("Decided by");
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
-    await expect(item(page, "What AI says")).toHaveAccessibleName("What AI says 26 wrong statements to judge");
+    await expect(wrong).toHaveText(/ ?26$/);
     await page.getByRole("navigation", { name: "Pages of the list" }).getByRole("link", { name: "Next", exact: true }).click();
     await expect(page).toHaveURL(/\/ai\/said\?claims=2$/);
     await expect(claims).toHaveCount(1);
@@ -482,7 +492,7 @@ test("what is not there says so inside its site, a page that failed names the si
   }
 });
 
-test("the counts of the menu follow what a person does, without loading the page again", async ({ browser }) => {
+test("a page follows what a person does without loading again, and the menu says which count nobody knows", async ({ browser }) => {
   test.setTimeout(60_000);
   const prefix = newPrefix();
   try {
@@ -495,14 +505,12 @@ test("the counts of the menu follow what a person does, without loading the page
     const stayed = () => page.evaluate(() => "stayed" in window);
     const notKnown = page.getByText(/^Count not known:/).filter({ visible: true });
 
-    await expect(item(page, "Facts")).toHaveAccessibleName("Facts 1 contradictory fact");
-    await expect(notKnown).toHaveCount(0);
+    await expect(page.getByTestId("contradictions").getByRole("link").first()).toBeVisible();
     await mark();
     await page.getByTestId("contradictions").getByRole("link").first().press("Enter");
     await page.getByRole("dialog").getByRole("button", { name: "No longer true: +48 600 100 200" }).click();
     await expect(toast(page, "The fact went to the history")).toBeVisible();
     await expect(page.getByTestId("contradictions")).toHaveCount(0);
-    await expect(item(page, "Facts")).toHaveAccessibleName("Facts");
     expect(await stayed()).toBe(true);
 
     // The logs are connected once their sender has called. Connections is in the menu once audit zero has begun.
@@ -510,21 +518,14 @@ test("the counts of the menu follow what a person does, without loading the page
     const sender = `insert into log_source (site_id, kind, token_hash, heartbeat_at) values ('${logs}', 'app', '${randomBytes(32).toString("hex")}', now())`;
     sql(sender);
     await page.goto(`/sites/${logs}/connect`);
-    await expect(item(page, "Connections")).toHaveAccessibleName("Connections 3 of 4 to connect");
-    // Nobody has read this website, which is not the same as no contradiction.
-    await expect(item(page, "Facts")).toHaveAccessibleName("Facts");
-    await expect(notKnown).toHaveText("Count not known: Tasks, What AI says, Facts");
+    // Nobody has scored this website, which is not the same as nothing to do.
+    await expect(notKnown).toHaveText("Count not known: Tasks");
+    await expect(item(page, "Connections")).toHaveAccessibleName("Connections");
     await mark();
     await page.getByTestId("logs-live").getByRole("button", { name: "Withdraw the token" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw the token" }).click();
-    await expect(item(page, "Connections")).toHaveAccessibleName("Connections 4 of 4 to connect");
+    await expect(page.getByRole("main").getByRole("button", { name: "Withdraw the token" })).toHaveCount(0);
     expect(await stayed()).toBe(true);
-
-    // Nothing is left to connect, and nothing is said.
-    sql(`${sender}; insert into site_source (site_id, kind, state) values ${["gsc", "ga4", "bing"].map((kind) => `('${logs}', '${kind}', 'connected')`).join(", ")} on conflict (site_id, kind) do update set state = 'connected'`);
-    await page.goto(`/sites/${logs}/data`);
-    await expect(notKnown).toHaveText("Count not known: Tasks, What AI says, Facts");
-    await expect(item(page, "Connections")).toHaveAccessibleName("Connections");
   } finally {
     remove(prefix);
   }
@@ -615,12 +616,12 @@ test("the rail names every page and says a count in words, also one that nobody 
     await signIn(page, createMember("navrail", "member"), { path: `/sites/${siteId}` });
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await holdsAll(page, siteId, "en-GB");
-    for (const label of ["Tasks", "What AI says", "Facts"]) await expect(item(page, label)).toHaveAccessibleName(`${label}, not known how much waits`);
-    await expect(item(page, "Connections")).toHaveAccessibleName("Connections, 4 of 4 to connect");
-    await item(page, "Facts").focus();
-    await expect(page.getByRole("tooltip").filter({ hasText: "Facts, not known how much waits" })).toHaveCount(1);
+    await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks, not known how much waits");
+    for (const label of ["What AI says", "Facts", "Connections"]) await expect(item(page, label)).toHaveAccessibleName(label);
+    await item(page, "Tasks").focus();
+    await expect(page.getByRole("tooltip").filter({ hasText: "Tasks, not known how much waits" })).toHaveCount(1);
     await page.keyboard.press("Enter");
-    await isOpen(page, { h1: "Facts", of: `${prefix}.example`, current: "Facts" });
+    await isOpen(page, { h1: "Tasks", of: `${prefix}.example`, current: "Tasks" });
   } finally {
     remove(prefix);
   }

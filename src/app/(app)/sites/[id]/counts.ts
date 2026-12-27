@@ -1,13 +1,10 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { openWrong } from "@/features/answers";
+import { headers } from "next/headers";
 import { alertsOf } from "@/features/cycles";
-import { openTasks } from "@/features/score-report";
-import { connectionsLeft, openDisagreements } from "@/features/sites";
-import { db, withoutQueryValues } from "@/platform/db/client";
-import { pagesOutOfIndex } from "@/platform/db/inspections";
-import { run, UNDER_WAY } from "@/platform/db/schema";
+import { tasksOfNow } from "@/features/score-report";
+import type { Compared, RoundDeps } from "@/lib/comparison";
+import { withoutQueryValues } from "@/platform/db/client";
 import type { Counts } from "@/platform/shell/nav";
-import { nextOf } from "./next";
+import { nextOf, roundNow } from "./next";
 import { reused } from "./reused";
 import { roundDeps } from "./round-deps";
 
@@ -20,21 +17,23 @@ async function known(name: keyof Counts, work: Promise<number | null>) {
   }
 }
 
-/** After a correction was counted in, as the pages do it. */
+/** Those of the panel beside the figures, after a correction was counted in, as the pages do it. */
 const tasksNow = async (id: string) => {
   await nextOf(id);
-  return openTasks(id);
+  return tasksOfNow(id, await roundNow(id));
 };
 
-const [wrong, alerts] = [reused<number | null>(15_000), reused<number | null>(15_000)];
-
-/** The wrong statements and the alerts go through whole measurements, and while a run is under way every open page draws again up to once a second: then the last count serves for a while. */
-const isUnderWay = async (id: string) => !!(await db.$count(run, and(eq(run.siteId, id), inArray(run.status, [...UNDER_WAY]))));
-const wrongNow = async (id: string) => wrong(id, () => openWrong(id), await isUnderWay(id));
-const alertsNow = async (id: string) => alerts(id, async () => (await alertsOf(id, roundDeps)).length, await isUnderWay(id));
+/** Comparing goes through whole measurements, and every page of a site asks for it, while a run is under way up to once a second: open pages share one comparison and it serves for a while. What else makes an alert is cheap and read each time. */
+const compared = reused<Compared>(15_000);
+async function alertsNow(id: string) {
+  // A member who corrects something gets the page back within that request: there everything is compared again, and the next pages have it.
+  const isAction = (await headers()).has("next-action");
+  const compare: RoundDeps["compare"] = (siteId, base, run) => compared(`${siteId} ${base} ${run}`, () => roundDeps.compare(siteId, base, run), !isAction);
+  return (await alertsOf(id, { compare })).length;
+}
 
 /** What waits under the items of the menu. */
 export async function siteCounts(id: string): Promise<Counts> {
-  const [tasks, changes, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsNow(id)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
-  return { tasks, changes, ai, traffic, facts, connections };
+  const [tasks, changes] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsNow(id))]);
+  return { tasks, changes };
 }

@@ -4,7 +4,7 @@ import en from "../../../../messages/en.json";
 import pl from "../../../../messages/pl.json";
 import { STAGES } from "../rubric";
 import type { Bottleneck } from "../score";
-import { type Conclusion, conclusionText } from "./conclusion";
+import { type Conclusion, conclusionText, heldOf, heldText, saidText } from "./conclusion";
 import type { T } from "./guide-text";
 
 const failed = (error: Error) => {
@@ -31,6 +31,7 @@ describe("the conclusion above the figures", () => {
     ["no fault seen, not all checked", { stops: stopsAt({ isUnseen: true, needsAccess: true }) }, "Asystenci polecają firmę w 3 z 40 odpowiedzi zakupowych. Nie wszystko sprawdzono: dostęp botów do strony.", "Assistants recommend the firm in 3 of 40 buying answers. Not everything was checked: bot access to the website."],
     // What an earlier measurement found is not said while the next one works.
     ["running", { phase: "running" }, "Pomiar trwa, a wnioski pojawią się, gdy się skończy.", "The measurement is under way, and its conclusion appears when it ends."],
+    ["running again", { phase: "repeating" }, "Trwa nowy pomiar. Liczby są z poprzedniego.", "A new measurement is under way. The numbers are from the last one."],
     ["reading", { phase: "reading" }, "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.", "A model is reading the answers, and the conclusion appears when it ends."],
     ["stopped at the limit", { phase: "stopped" }, "Czytanie odpowiedzi czeka, aż administrator podniesie limit kosztów.", "Reading the answers waits until an admin raises the cost limit."],
     ["waits for a tool", { phase: "waits" }, "Pomiar stoi, bo jedno z narzędzi czeka na administratora.", "The measurement stands still, because one of the tools waits for an admin."],
@@ -43,9 +44,17 @@ describe("the conclusion above the figures", () => {
     const buying: Conclusion["buying"][] = [known(3), known(0), known(3, true), { state: "few" }, { state: "unread" }];
     const stops: Bottleneck[] = [{ state: "none" }, { state: "unknown", unread: [1] }, ...STAGES.flatMap((stage) => [stopsAt({ stage }), stopsAt({ stage, isWeakest: true }), stopsAt({ stage, isUnseen: true })])];
     for (const t of [PL, EN])
-      for (const conclusion of [...(["running", "reading", "stopped", "waits"] as const).map((phase) => given({ phase })), ...buying.flatMap((one) => stops.map((stop) => given({ buying: one, stops: stop })))]) {
+      for (const conclusion of [...(["running", "repeating", "reading", "stopped", "waits"] as const).map((phase) => given({ phase })), ...buying.flatMap((one) => stops.map((stop) => given({ buying: one, stops: stop })))]) {
         const text = conclusionText(conclusion, t);
         expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(20);
       }
+  });
+
+  it("says each half alone: the first one on top, the second one above the stages", () => {
+    for (const t of [PL, EN]) expect(`${saidText(given(), t)} ${heldText(given(), t)}`).toBe(conclusionText(given(), t));
+    const stage = (stage: 1 | 2 | 3 | 4 | 5, points: 0 | 1 | 2 | 3 | null) => ({ stage, points, verdict: null, decided: [], missing: [], unread: [] });
+    // What was judged and lacks points is named although another stage was not read.
+    expect(heldText(heldOf([stage(1, null), stage(2, 3), stage(3, 1), stage(4, 3), stage(5, 3)]), EN)).toBe("Certainly to improve: bot access to the website.");
+    expect(heldText(heldOf([1, 2, 3, 4, 5].map((one) => stage(one as 1, 3))), EN)).toBe("Nothing blocks it.");
   });
 });

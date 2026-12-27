@@ -1,7 +1,7 @@
 export { TRAFFIC_FIGURES } from "./metrics";
 export { CONSENT_COOKIE, finishConsent, finishLinkConsent, isLinkReturn, LINK_CONSENT_COOKIE } from "./oauth";
 export { BeforePointZero } from "./ui/before";
-export { EnquiriesFigure } from "./ui/enquiries-figure";
+export { EnquiriesRow } from "./ui/enquiries-figure";
 export { GoogleCard, GoogleConnect } from "./ui/google-card";
 export { SignInButton as GoogleSignIn } from "./ui/google-controls";
 export { Traffic } from "./ui/traffic";
