@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.28.0...v0.29.0) (2026-12-27)
+
+
+### Features
+
+* check a set-up step at a glance, and say plainly when an audit waits for a person ([#85](https://github.com/OpenWave-AppWave/Echolot/issues/85)) ([07b644e](https://github.com/OpenWave-AppWave/Echolot/commit/07b644e0f8f2fd1cf9841b6d7ad2ea45ab4d1fc4))
+
 ## [0.28.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.27.0...v0.28.0) (2026-12-26)
 
 
