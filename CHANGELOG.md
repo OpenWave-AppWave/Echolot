@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.33.0...v0.34.0) (2026-12-27)
+
+
+### Features
+
+* **cycles:** compare measurements with point zero and work in rounds ([#96](https://github.com/OpenWave-AppWave/Echolot/issues/96)) ([de7b6f2](https://github.com/OpenWave-AppWave/Echolot/commit/de7b6f222cd5f73f597d6b6ea1742c46235dcc3a))
+
 ## [0.33.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.32.0...v0.33.0) (2026-12-27)
 
 
