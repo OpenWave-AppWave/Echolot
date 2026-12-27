@@ -94,6 +94,8 @@ export async function resultOf(siteId: string) {
     work: advising ? { ...doNow(tasks as OpenTask[], advising), stages: advising.stages } : null,
   };
 }
+/** Whether the measurement is repeated right now, while the result is still the one before. One that waits for a person says so in its map. */
+export const isRepeating = async (siteId: string) => (await db.$count(run, and(eq(run.siteId, siteId), eq(run.kind, "cycle"), inArray(run.status, ["queued", "running"])))) > 0;
 /** The tasks to do now, at most three, in their order. Empty before point zero is scored. */
 export const doNowIds = async (siteId: string) => (await resultOf(siteId)).work?.now.map(({ id }) => id) ?? [];
 export type SiteResult = Awaited<ReturnType<typeof resultOf>>;

@@ -11,7 +11,7 @@ import { useToast } from "@/components/toast";
 import { GLYPHS, LogoMark } from "@/components/wave-mark";
 import { authClient } from "@/platform/auth/auth-client";
 import { brand } from "./brand";
-import { countOf, type Counts, type Menu, type MenuItem, NAV_ICONS, SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "./nav";
+import { countOf, type Counts, type Menu, type MenuItem, NAV_ICONS, SIDEBAR_COLLAPSED, SIDEBAR_COOKIE, unknownIn } from "./nav";
 import { OpenSite } from "./open-site";
 import { SetupSteps } from "./setup-steps";
 import { signOut } from "./sign-out";
@@ -45,7 +45,7 @@ export function FrameShell({ collapsed, user, nav, footer, site, counts, setup, 
   }, [counts]);
 
   const items = (links: MenuItem[]) => links.map(({ icon, counted, ...link }) => ({ ...link, icon: NAV_ICONS[icon], ...countOf(counted, known, t) }));
-  const unknown = known ? nav.flatMap((group) => group.items).filter(({ counted }) => counted && known[counted] === undefined).map(({ label }) => label) : [];
+  const unknown = unknownIn(nav, known);
   const note = unknown.length > 0 && t("unknown", { items: unknown.join(", ") });
   const leave = async () => {
     if (!(await signOut())) return toast({ variant: "error", title: t("signOutFailed") });

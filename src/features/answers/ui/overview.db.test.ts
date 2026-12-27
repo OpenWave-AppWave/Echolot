@@ -7,12 +7,13 @@ import en from "../../../../messages/en.json";
 import type { Compared, FigureMoved } from "@/lib/comparison";
 import { PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, question, questionSet, run, runPlatform, site, siteChange } from "@/platform/db/schema";
+import { answer, answerReading, question, questionSet, run, site, siteChange } from "@/platform/db/schema";
 import { asked, newSite } from "@/test/sites";
-import { AnswerFigures, AnswersMeasured, QuestionBars } from "./overview";
+import { AnswerFigure, AnswerNotes, AnswerRows, answersAbout, AnswerWay, WeakestQuestions } from "./overview";
+import { analysisNow } from "./now";
 
-const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
-vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about), getFormatter: async () => createFormatter(about) }));
+const intl = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
+vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(intl), getFormatter: async () => createFormatter(intl) }));
 // What it counts is tested beside it; here only its words are shown. By the run that is compared with.
 const against = vi.hoisted(() => ({ byBase: {} as Record<string, unknown> }));
 vi.mock("../analysis/compare", () => ({ compare: async (_: string, base: string) => against.byBase[base] ?? { state: "unread" } }));
@@ -25,13 +26,18 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-const html = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
+const html = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, intl as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
 const words = (page: ReactNode) => html(page).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const figures = async (siteId: string) => words(await AnswerFigures({ siteId }));
-const bars = async (siteId: string) => [...html(await QuestionBars({ siteId })).matchAll(/<li.*?<\/li>/g)].map(([row]) => ({ name: row.match(/Question \d+\?/)![0], said: row.match(/\d+ of \d+/)![0], width: row.match(/width:([\d.]+%)/)![1], href: row.match(/href="([^"]+)"/)![1] }));
+type Metric = "answers_recommended" | "answers_first" | "own_cited";
+const large = async (siteId: string, name: Metric = "answers_recommended") => words(await AnswerFigure({ siteId, name }));
+const table = async (siteId: string, taskOf?: (metric: string) => string | undefined) => html(await AnswerRows({ siteId, large: ["answers_recommended"], taskOf }));
+const row = async (siteId: string, name: Metric = "answers_recommended", taskOf?: (metric: string) => string | undefined) => (await table(siteId, taskOf)).match(new RegExp(`<tr[^>]*data-testid="row-${name}".*?</tr>`))?.[0] ?? "";
+const inRow = async (...of: Parameters<typeof row>) => (await row(...of)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const notes = async (siteId: string) => words(await AnswerNotes({ siteId }));
+const bars = async (siteId: string) => [...html(await WeakestQuestions({ siteId })).matchAll(/<li.*?<\/li>/g)].map(([one]) => ({ name: one.match(/>(Question \d+\?)</)![1], said: one.match(/\d+ of \d+/)![0], width: one.match(/width:([^"]+)"/)![1], tone: one.match(/h-full (bg-[a-z0-9-]+)/)![1], href: one.match(/href="([^"]+)"/)![1] }));
 
 /** Point zero of a site: for each buying question, how many of its three answers recommend the firm. `unread`: how many of the last answers nobody read. */
-async function zero(hits: number[], { isRead = true, repetitions = 3, unread = 0, problem = null as string | null } = {}) {
+async function zero(hits: number[], { isRead = true, repetitions = 3, unread = 0, problem = null as string | null, platforms = ["chatgpt"] as (typeof PLATFORMS)[number][] } = {}) {
   const { id: siteId } = await newSite("kowalski.example", { brand: "Serwis Kowalski", city: "Kraków", confirmedAt: new Date() });
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId: set.id, createdAt: new Date("2026-08-03T10:00:00Z") }).returning();
@@ -39,106 +45,124 @@ async function zero(hits: number[], { isRead = true, repetitions = 3, unread = 0
   for (const [i, count] of hits.entries()) {
     const [{ id: questionId }] = await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, `Question ${i + 1}?`)), basket: "buying" }).returning();
     questions.push(questionId);
-    for (let repetition = 1; repetition <= repetitions; repetition++) {
+    for (const platform of platforms) for (let repetition = 1; repetition <= repetitions; repetition++) {
       const name = repetition <= count ? "Serwis Kowalski" : "Serwis Nowak";
-      const [{ id: answerId }] = await db.insert(answer).values({ siteId, runId, questionId, platform: "chatgpt", origin: "app", repetition, attempt: 1, state: "valid", basis: "searched", text: `W Krakowie polecam ${name}.`, language: "pl", answeredAt: new Date() }).returning();
+      const [{ id: answerId }] = await db.insert(answer).values({ siteId, runId, questionId, platform, origin: "app", repetition, attempt: 1, state: "valid", basis: "searched", text: `W Krakowie polecam ${name}.`, language: "pl", answeredAt: new Date() }).returning();
       if (isRead && i * repetitions + repetition <= hits.length * repetitions - unread) await db.insert(answerReading).values({ siteId, answerId, runId, model: "example/reader", promptVersion: 1, madeWith: "one", refused: false, treatment: problem ? null : "described", quote: null, problem, recommended: problem ? [] : [{ name, quote: name }] });
     }
   }
   return { siteId, runId, questions };
 }
 
-it("[U.11] the bars of the questions add up to the figure of recommendations, and each leads to its question", async () => {
+it("[U.11] the large figure, the way and the questions are counted from the same answers as the analysis, and each leads to them", async () => {
   const { siteId, questions } = await zero([1, 3, 0]);
-  const text = await figures(siteId);
-  expect(text).toContain("Recommendations 4 of 9 answers to buying questions How it is counted");
-  // A place needs more answers than these, and is no zero.
-  expect(text).toMatch(/First place — \d+ of \d+, too few answers to give a place/);
-  // The day is said once for all of them, with what is missing.
-  const measured = words(await AnswersMeasured({ siteId }));
-  expect(measured).toContain("Answers of the assistants: point zero, Aug 3, 2026.");
-  expect(text).toContain("Your website as a source 0 of 9 answers with a web search");
-  expect(html(await AnswerFigures({ siteId }))).toContain(`href="/sites/${siteId}/ai?figure=answers_recommended"`);
-  const row = (i: number, said: string, width: string) => ({ name: `Question ${i}?`, said, width: expect.stringContaining(width), href: `/sites/${siteId}/ai#read-${questions[i - 1]}-chatgpt` });
-  expect(await bars(siteId)).toEqual([row(2, "3 of 3", "100%"), row(1, "1 of 3", "33.3"), row(3, "0 of 3", "0%")]);
+  const value = (await analysisNow(siteId))!.figures.find(({ name }) => name === "answers_recommended")!.searched;
+  expect(value).toMatchObject({ state: "known", fraction: { hits: 4, of: 9 } });
+  expect(await large(siteId)).toContain("Recommendations 4 of 9");
+  const figure = html(await AnswerFigure({ siteId, name: "answers_recommended" }));
+  expect(figure).toContain(`href="/sites/${siteId}/ai?figure=answers_recommended"`);
+  // The sheet gives the focus back to this one.
+  expect(figure).toContain('id="read-figure-answers_recommended"');
+  expect(await row(siteId)).not.toContain("read-figure");
+  const line = (i: number, said: string, width: string, tone: string) => ({ name: `Question ${i}?`, said, width: expect.stringContaining(width), tone, href: `/sites/${siteId}/ai#read-${questions[i - 1]}-chatgpt` });
+  // From the weakest. One assistant alone denies nothing, so none is not painted as bad.
+  expect(await bars(siteId)).toEqual([line(3, "0 of 3", "0", "bg-chart-5"), line(1, "1 of 3", "33.3", "bg-destructive"), line(2, "3 of 3", "100%", "bg-success")]);
 });
 
-it("shows the 12 weakest questions of more, and leads to all of them", async () => {
+it("[U.11] what left the first view stands in the table: every figure with its basis, its sheet and why it has no value", async () => {
+  const { siteId } = await zero([1, 3, 0]);
+  expect(await inRow(siteId)).toContain("Recommendations answers to buying questions 4 of 9 4 of 9");
+  // A place needs more answers than these, and is no zero.
+  const first = await inRow(siteId, "answers_first");
+  expect(first).toContain("First place So far first in 4 of 9 answers.");
+  expect(first).toContain("It takes 30 answers");
+  expect(first).toContain("no data");
+  expect(await inRow(siteId, "own_cited")).toContain("Your website as a source answers with a web search 0 of 9");
+  for (const name of ["answers_first", "own_cited"] as const) expect(await row(siteId, name)).toMatch(new RegExp(`id="read-figure-${name}".*href="/sites/${siteId}/ai\\?figure=${name}"`));
+  const said = await notes(siteId);
+  expect(said).toContain("Answers of the assistants: point zero, Aug 3, 2026.");
+  expect(said).toContain(en.overview.funnel.colour);
+  expect(said).toContain(en.overview.barColour);
+});
+
+it("none of several questions and assistants is bad, and the way says that nobody names the firm", async () => {
+  const { siteId } = await zero([0, 0], { platforms: ["chatgpt", "gemini"] });
+  expect((await bars(siteId)).map(({ said, tone }) => [said, tone])).toEqual([["0 of 6", "bg-destructive"], ["0 of 6", "bg-destructive"]]);
+  expect(words(await AnswerWay({ siteId }))).toContain(en.overview.funnel.noneNamed);
+  await db.delete(site);
+  // One assistant: no way is drawn with a step of none.
+  const { siteId: narrow } = await zero([0, 0]);
+  expect(words(await AnswerWay({ siteId: narrow }))).toContain(en.overview.funnel.few);
+});
+
+it("shows the 5 weakest questions, and leads to all of them", async () => {
   const { siteId } = await zero([3, ...Array<number>(12).fill(1)]);
   const rows = await bars(siteId);
-  expect(rows).toHaveLength(12);
-  expect(rows.map(({ name }) => name)).not.toContain("Question 1?");
-  expect(words(await QuestionBars({ siteId }))).toContain("All questions: 13");
-  expect(words(await QuestionBars({ siteId }))).toContain("Answers that recommend the firm, the weakest: 12");
+  expect(rows.map(({ name }) => name)).toEqual([2, 3, 4, 5, 6].map((i) => `Question ${i}?`));
+  const page = html(await WeakestQuestions({ siteId }));
+  expect(page).toContain("All questions (13)");
+  expect(page).toContain(`href="/sites/${siteId}/ai#questions-table"`);
 });
 
 it("leads to the page of the table that has the question", async () => {
   // 26 questions, the last one the weakest: the table gives it a second page.
   const { siteId, questions } = await zero([...Array<number>(25).fill(1), 0]);
   const hrefs = (await bars(siteId)).map(({ href }) => href);
-  expect(hrefs.at(-1)).toBe(`/sites/${siteId}/ai?page=2#read-${questions[25]}-chatgpt`);
-  expect(hrefs.at(-2)).toBe(`/sites/${siteId}/ai#read-${questions[24]}-chatgpt`);
-});
-
-it("no recommendation at all is zero of what was asked, with bars that are not filled", async () => {
-  const { siteId } = await zero([0, 0]);
-  expect(await figures(siteId)).toContain("Recommendations 0 of 6");
-  expect((await bars(siteId)).map(({ said, width }) => [said, width])).toEqual([["0 of 3", "0%"], ["0 of 3", "0%"]]);
-});
-
-it("only one platform answered: a figure is out of what answered, and the rest is said to be missing", async () => {
-  const { siteId, runId, questions } = await zero([2, 1]);
-  await db.insert(runPlatform).values(PLATFORMS.map((platform) => ({ runId, platform, language: "pl", state: platform === "chatgpt" || platform === "gemini" ? ("ready" as const) : ("not_asked" as const), reason: platform === "chatgpt" || platform === "gemini" ? null : "no_model" })));
-  await db.insert(answer).values(questions.flatMap((questionId) => [1, 2, 3].map((repetition) => ({ siteId, runId, questionId, platform: "gemini" as const, origin: "app" as const, repetition, attempt: 1, state: "error" as const, reason: "timeout", language: "pl", answeredAt: new Date() }))));
-  expect(await figures(siteId)).toContain("Recommendations 3 of 6 answers to buying questions How");
-  expect(words(await AnswersMeasured({ siteId }))).toContain("Missing: 6.");
+  expect(hrefs[0]).toBe(`/sites/${siteId}/ai?page=2#read-${questions[25]}-chatgpt`);
+  expect(hrefs[1]).toBe(`/sites/${siteId}/ai#read-${questions[0]}-chatgpt`);
 });
 
 it("answers that nobody read, or too few of them, are no figure and say why", async () => {
-  const unread = await zero([1], { isRead: false });
-  const text = await figures(unread.siteId);
-  expect(text.match(/— answers not read yet/g)).toHaveLength(3);
-  expect(text).not.toMatch(/\d of \d/);
+  const { siteId } = await zero([1], { isRead: false });
+  expect(await large(siteId)).toMatch(/— answers not read yet/);
+  expect((await table(siteId)).match(/answers not read yet/g)).toHaveLength(3);
+  expect(await table(siteId)).not.toMatch(/\d of \d/);
   // The page of the answers has no sheet to open yet.
-  expect(html(await AnswerFigures({ siteId: unread.siteId }))).not.toContain("href");
-  expect(await bars(unread.siteId)).toEqual([]);
+  expect(await table(siteId) + html(await AnswerFigure({ siteId, name: "answers_recommended" }))).not.toContain("href");
+  expect(await bars(siteId)).toEqual([]);
+  expect(html(await AnswerWay({ siteId }))).toBe("");
   await db.delete(site);
   const few = await zero([1], { repetitions: 2 });
-  expect(await figures(few.siteId)).toContain("Recommendations — too few answers");
+  expect(await large(few.siteId)).toContain("— too few answers");
   expect(await bars(few.siteId)).toEqual([]);
+  expect(words(await AnswerWay({ siteId: few.siteId }))).toContain(en.overview.funnel.few);
 });
 
+const nothing = async (siteId: string) => {
+  expect(await large(siteId)).toBe("");
+  expect(await table(siteId)).toBe("");
+  expect(await notes(siteId)).toBe("");
+  expect(html(await AnswerWay({ siteId }))).toBe("");
+  expect(await bars(siteId)).toEqual([]);
+  expect((await answersAbout(siteId, "answers_recommended")).at).toBeNull();
+};
 it("says nothing before the first measurement and while one still works", async () => {
-  const { id } = await newSite("example.com", { confirmedAt: new Date() });
-  expect(await figures(id)).toBe("");
+  await nothing((await newSite("example.com", { confirmedAt: new Date() })).id);
   const { siteId, runId } = await zero([1]);
   for (const status of ["queued", "running", "waiting"] as const) {
     await db.update(run).set({ status }).where(eq(run.id, runId));
-    expect(await figures(siteId)).toBe("");
-    expect(await bars(siteId)).toEqual([]);
+    await nothing(siteId);
   }
 });
 
 it("nothing is shown while a model still reads, and a part that was read says how much it is", async () => {
   const { siteId } = await zero([2, 1, 3], { unread: 3 });
-  const text = await figures(siteId);
-  expect(text).toContain("Recommendations 3 of 6 answers to buying questions, 6 of 9 read");
+  expect(await large(siteId)).toContain("3 of 6");
+  expect((await answersAbout(siteId, "answers_recommended")).read).toEqual({ read: 6, all: 9 });
+  expect(await inRow(siteId)).toContain("answers to buying questions, 6 of 9 read");
   // Whether the website is cited shows without a reading.
-  expect(text).toContain("0 of 9 answers with a web search How");
-  expect(words(await QuestionBars({ siteId }))).toContain("Answers that recommend the firm, 6 of 9 read");
+  expect(await inRow(siteId, "own_cited")).toContain("answers with a web search 0 of 9");
   const [{ id: reader }] = await db.insert(run).values({ siteId, kind: "analysis", status: "running" }).returning();
-  expect(await figures(siteId)).toBe("");
-  expect(words(await AnswersMeasured({ siteId }))).toBe("");
-  expect(await bars(siteId)).toEqual([]);
+  await nothing(siteId);
   await db.update(run).set({ status: "done" }).where(eq(run.id, reader));
-  expect(await figures(siteId)).toContain("3 of 6");
+  expect(await large(siteId)).toContain("3 of 6");
 });
 
 it("answers that a model could not read say so, and not that they wait to be read", async () => {
   const { siteId } = await zero([1], { problem: "invalid_answer" });
-  const text = await figures(siteId);
-  expect(text.match(/— the answers could not be read/g)).toHaveLength(3);
-  expect(text).not.toContain("not read yet");
+  expect(await large(siteId)).toContain("— the answers could not be read");
+  expect((await table(siteId)).match(/the answers could not be read/g)).toHaveLength(3);
+  expect(await table(siteId)).not.toContain("not read yet");
 });
 
 const fraction = (hits: number, of = 6) => ({ hits, of });
@@ -154,58 +178,75 @@ async function repeated(given: Awaited<ReturnType<typeof zero>>, day: string) {
   }
   return runId;
 }
-const chips = (page: string) => page.match(/data-side="(?:better|worse)"/g)?.length ?? 0;
+const chips = (page: string) => page.match(/bg-(?:success|destructive)-bg/g)?.length ?? 0;
+const drawn = async (siteId: string) => html(await AnswerFigure({ siteId, name: "answers_recommended" }));
+const about = (siteId: string) => answersAbout(siteId, "answers_recommended");
 
-it("[E.8] a difference within the noise has both numbers and no chip, and point zero alone is held against nothing", async () => {
+it("[E.8] a difference within the noise is no change with both numbers beside it, and point zero alone is held against nothing", async () => {
   const given = await zero([2, 1]);
-  expect(html(await AnswerFigures(given))).not.toContain('data-testid="against"');
+  const { siteId } = given;
+  expect(await large(siteId)).toMatch(/Recommendations 3 of 6 $/);
+  expect(await about(siteId)).toMatchObject({ isZero: true, isHeld: false, worse: null });
   await repeated(given, "2026-09-03");
   against.byBase[given.runId] = ok(moved(2, 3, "same"));
-  const page = html(await AnswerFigures(given));
-  expect(chips(page)).toBe(0);
-  expect(words(await AnswerFigures(given))).toContain("No change, within the noise: it was 2 of 6, now 3 of 6 against point zero");
-  // The usual spread is not known: the numbers stand without any word.
+  expect(chips(await drawn(siteId))).toBe(0);
+  expect(await large(siteId)).toContain("3 of 6 No change");
+  expect(await about(siteId)).toMatchObject({ isZero: false, isHeld: true, worse: null });
+  expect(await inRow(siteId)).toContain("No change, within the noise: it was 2 of 6, now 3 of 6 against point zero");
+  // The usual spread is not known: that is no word, and never "no change".
   against.byBase[given.runId] = ok(moved(2, 3, null, null));
-  expect(words(await AnswerFigures(given))).toContain("2 of 6 → 3 of 6 against point zero");
-  expect(words(await AnswerFigures(given))).not.toMatch(/No change|Better|Worse/);
-  expect(words(await AnswersMeasured(given))).toContain(en.compared.noNoise);
+  expect(await large(siteId)).toContain("3 of 6 Not compared");
+  expect((await about(siteId)).isHeld).toBe(false);
+  expect(await inRow(siteId)).toContain("2 of 6 → 3 of 6 against point zero");
+  expect(await large(siteId) + (await inRow(siteId))).not.toMatch(/No change|Better|Worse/);
+  expect(await notes(siteId)).toContain(en.compared.noNoise);
 });
 
-it("[E.8] worse is said the same way as better, with its reason or that nobody knows it, and leads to the task", async () => {
+it("[E.8] worse is said the same way as better, with its numbers, its reason or that nobody knows it, and leads to the task", async () => {
   const given = await zero([2, 1]);
+  const { siteId } = given;
   await repeated(given, "2026-09-03");
-  const said = async (figure: FigureMoved, more = {}) => {
-    against.byBase[given.runId] = ok(figure, more);
-    return html(await AnswerFigures({ ...given, taskOf: (metric) => (metric === "answers_recommended" ? "/the-task" : undefined) }));
-  };
-  const [better, worse] = [await said(moved(1, 5, "better")), await said(moved(5, 1, "worse"))];
+  const taskOf = (metric: string) => (metric === "answers_recommended" ? "/the-task" : undefined);
+  const size = (page: string) => page.match(/class="([^"]*bg-(?:success|destructive)-bg[^"]*)"/)![1].match(/(?:text|h|px|py)-(?:xs|sm|base|[\d.]+)(?= |$)/g);
+  against.byBase[given.runId] = ok(moved(1, 5, "better"));
+  const better = await drawn(siteId);
+  expect((await about(siteId)).worse).toBeNull();
+  expect(await row(siteId, "answers_recommended", taskOf)).not.toMatch(/the-task|do not know/);
+  against.byBase[given.runId] = ok(moved(5, 1, "worse"));
+  const worse = await drawn(siteId);
   expect([chips(better), chips(worse)]).toEqual([1, 1]);
-  const size = (page: string) => page.match(/data-side="(?:better|worse)"[^>]*>.*?<span[^>]*class="([^"]*)"/)![1].match(/(?:text|h|px|py)-(?:xs|sm|base|[\d.]+)(?= |$)/g);
   expect(size(worse)).toEqual(size(better));
-  expect(better).not.toContain(en.compared.reasonUnknown);
-  expect(better).not.toContain("/the-task");
-  expect(worse).toContain(en.compared.reasonUnknown);
-  expect(worse).toContain('href="/the-task"');
+  // The numbers are those that were compared, which may differ from the large one.
+  expect((await about(siteId)).worse).toEqual({ name: "Recommendations", then: fraction(5), now: fraction(1), isPrevious: false, reason: en.compared.reasonUnknown });
+  const said = await row(siteId, "answers_recommended", taskOf);
+  expect(said).toContain(en.compared.reasonUnknown);
+  expect(said).toContain('href="/the-task"');
   // A change of the website after point zero may be the reason, and another model comes before it.
-  await db.insert(siteChange).values({ siteId: given.siteId, planned: false, field: "title", before: "a", after: "b", at: new Date("2026-08-20T10:00:00Z") });
-  expect(await said(moved(5, 1, "worse"))).toContain("changes on the website in that time (1)");
-  expect(await said(moved(5, 1, "worse"), { models: [{ platform: "chatgpt", then: "a", now: "b" }] })).toContain("another model answers (ChatGPT)");
+  await db.insert(siteChange).values({ siteId, planned: false, field: "title", before: "a", after: "b", at: new Date("2026-08-20T10:00:00Z") });
+  expect((await about(siteId)).worse?.reason).toContain("changes on the website in that time (1)");
+  against.byBase[given.runId] = ok(moved(5, 1, "worse"), { models: [{ platform: "chatgpt", then: "a", now: "b" }] });
+  expect((await about(siteId)).worse?.reason).toContain("another model answers (ChatGPT)");
 });
 
 it("[E.8] says what is compared, why nothing is, and the number of the measurement before", async () => {
   const given = await zero([2, 1]);
+  const { siteId } = given;
   const previous = await repeated(given, "2026-09-03");
   const newest = await repeated(given, "2026-10-03");
   Object.assign(against.byBase, { [given.runId]: ok(moved(2, 3, "same"), { pairs: { shared: 1, of: 2 } }), [previous]: ok(moved(1, 3, "same")) });
-  expect(words(await AnswerFigures(given))).toContain("The previous measurement: 1 of 6.");
-  const measured = await AnswersMeasured(given);
-  expect(words(measured)).toContain("1 of 2 pairs");
-  expect(words(measured)).toContain("it was 6 pp");
-  expect(html(measured)).toContain(`href="/sites/${given.siteId}/runs/${newest}"`);
+  expect(await inRow(siteId)).toContain("it was 1 of 6, now 3 of 6 against the previous measurement");
+  const said = await notes(siteId);
+  expect(said).toContain("1 of 2 pairs");
+  expect(said).toContain("it was 6 pp");
+  expect(html(await AnswerNotes({ siteId }))).toContain(`href="/sites/${siteId}/runs/${newest}"`);
+  // Worse than the measurement before is said too when point zero was no better.
+  against.byBase[previous] = ok(moved(5, 3, "worse"));
+  expect((await about(siteId)).worse).toMatchObject({ then: fraction(5), now: fraction(3), isPrevious: true });
   for (const state of ["reading_differs", "unread", "nothing_shared"] as const) {
     against.byBase[given.runId] = { state };
-    expect(words(await AnswersMeasured(given))).toContain(en.compared.not[state]);
-    expect(chips(html(await AnswerFigures(given)))).toBe(0);
+    expect(await notes(siteId)).toContain(en.compared.not[state]);
+    expect(chips(await drawn(siteId))).toBe(0);
+    expect(await large(siteId)).toContain("Not compared");
   }
 });
 
@@ -214,7 +255,7 @@ it("[E.8] of the questions only one that moved beyond chance has a mark", async 
   await repeated(given, "2026-09-03");
   const of = (question: string, figure: FigureMoved) => ({ key: question, question, topicId: null, figures: [figure] });
   against.byBase[given.runId] = ok(moved(2, 3, "same"), { questions: [of("Question 1?", moved(3, 1, "worse")), of("Question 2?", moved(1, 2, "same"))] });
-  const rows = [...html(await QuestionBars(given)).matchAll(/<li.*?<\/li>/g)].map(([row]) => row);
-  expect(rows.find((row) => row.includes("Question 1?"))).toContain("Worse: it was 3 of 6, now 1 of 6");
-  expect(rows.find((row) => row.includes("Question 2?"))).not.toMatch(/Worse|Better|No change/);
+  const rows = [...html(await WeakestQuestions(given)).matchAll(/<li.*?<\/li>/g)].map(([one]) => one);
+  expect(rows.find((one) => one.includes("Question 1?"))).toContain("Worse: it was 3 of 6, now 1 of 6");
+  expect(rows.find((one) => one.includes("Question 2?"))).not.toMatch(/Worse|Better|No change/);
 });

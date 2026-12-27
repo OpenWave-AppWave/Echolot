@@ -23,14 +23,13 @@ export const figureHref = (siteId: string, metric: TrafficFigure, to?: string) =
  * One count with its unit, the days before and the day the data reach. Nothing to show says why; it is never a zero.
  * `collected`: how many of the 28 days there are, when not all of them; then they are said in place of the figure.
  */
-export function Count({ metric, href, label, unit, pair, collected, until, words: w, none, lead, size }: { size?: "lg"; metric: TrafficFigure; href: string; label: string; unit: Unit; pair: Pair; collected: number | null; until: string; words: Words; /** What a counted zero reads instead of "0". */ none?: string; lead?: string }) {
+export function Count({ metric, href, label, unit, pair, collected, until, words: w, none, lead }: { metric: TrafficFigure; href: string; label: string; unit: Unit; pair: Pair; collected: number | null; until: string; words: Words; /** What a counted zero reads instead of "0". */ none?: string; lead?: string }) {
   const { t } = w;
   const value = collected !== null ? t("collected", { days: collected }) : pair.now === null ? t("noData") : pair.now === 0 && none ? none : t(`unit.${unit}`, { count: pair.now });
   const before = collected !== null ? undefined : pair.before === null ? t("noBefore") : t("before", { value: pair.before === 0 && none ? none : t(`unit.${unit}`, { count: pair.before }) });
   const inWords = collected !== null || pair.now === null || (pair.now === 0 && !!none);
   return (
     <Figure
-      size={size}
       label={label}
       // A string keeps the unit small beside the number; words in place of a figure are set as text.
       value={inWords ? <span className="text-base whitespace-normal text-text-secondary">{value}</span> : value}

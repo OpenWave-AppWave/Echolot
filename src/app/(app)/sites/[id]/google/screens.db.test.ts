@@ -6,7 +6,7 @@ import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
 import { Traffic } from "@/features/google";
 import { QuestionMap } from "@/features/score-report";
-import { GoogleFigure, Maps, MapsFigure, PagePhrases, Positions, PositionsBefore, topicPlaces } from "@/features/search";
+import { googleAbout, GoogleFigure, Maps, PagePhrases, PlaceRows, Positions, PositionsBefore, topicPlaces } from "@/features/search";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
@@ -31,6 +31,12 @@ async function words(screen: ReactNode) {
   await stream.allReady;
   return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 }
+/** The large figure of Google, and the rows of the table that explains the numbers. */
+const large = async (siteId: string) => words(await GoogleFigure({ siteId }));
+const rows = async (siteId: string) => {
+  const parts = await Promise.all((await PlaceRows({ siteId, isLarge: true })).map(words));
+  return { google: parts[0], maps: parts[1] };
+};
 const ago = (days: number) => addDays(dayIn(new Date(), ZONE), -days);
 const noon = (days: number) => localInstant(ago(days), "12:00", ZONE);
 const shown = (days: number) => new Date(`${ago(days)}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -60,32 +66,44 @@ async function followed() {
 
 it("[G.3] the first screen counts the phrases beside point zero, and the page Google names the one that left the first ten", async () => {
   const { id } = await followed();
-  const text = await words(await GoogleFigure({ siteId: id }));
-  expect(text).toContain(`Phrases in Google’s first ten 1 of 2 ${shown(0)}. Point zero: 2 of 2.`);
-  expect(text).toContain("1 lower Lower for good: 1.");
-  expect(text).not.toContain("Higher for good");
+  // Both numbers are of the same phrases, and one that left for good makes it worse.
+  const text = await large(id);
+  expect(text).toContain("Google top ten 1 of 2 Worse Worse: it was 2 of 2, now 1 of 2 against point zero");
   expect(text).not.toContain("przegląd ekspresu");
+  expect(await googleAbout(id)).toMatchObject({ day: ago(0), first: 0, of: 2, paused: null, worse: { then: { hits: 2, of: 2 }, now: { hits: 1, of: 2 }, reason: en.compared.reasonUnknown } });
+  const { google } = await rows(id);
+  expect(google).toContain(`Phrases in Google’s first ten ${shown(0)}. Lasting changes: 0 higher, 1 lower. 1 of 2 2 of 2 —`);
   expect(await words(await Positions({ siteId: id }))).toMatch(/Out of the first ten przegląd ekspresu since /);
   // Too few days for a place: no zero, and the reason.
   await db.delete(positionReading).where(gt(positionReading.day, ago(20)));
-  const early = await words(await GoogleFigure({ siteId: id }));
-  expect(early).toContain("first ten — ");
-  expect(early).not.toContain("0 of");
-  expect((await words(await GoogleFigure({ siteId: (await newSite("example.pl")).id }))).trim()).toBe("");
+  const early = await large(id);
+  expect(early).toContain("top ten — ");
+  expect(early).toContain("read on 2 of the 7 days needed");
+  expect(early + (await rows(id)).google).not.toContain("0 of");
+  expect((await rows(id)).google).toContain("no data");
+  expect(await googleAbout(id)).toMatchObject({ first: null, worse: null });
+  const { id: other } = await newSite("example.pl");
+  expect((await large(other)).trim()).toBe("");
+  expect(await googleAbout(other)).toBeNull();
 });
 
 it("[G.2] [G.3] the first screen does not call a reference point zero when a part of it is later, nor hide that readings are off", async () => {
   const { id, turns } = await followed();
   await db.delete(positionReading).where(and(eq(positionReading.followedId, turns), lt(positionReading.day, ago(11))));
-  const mixed = await words(await GoogleFigure({ siteId: id }));
+  expect(await large(id)).toContain("Worse: it was 2 of 2, now 1 of 2");
+  expect(await large(id)).not.toContain("point zero");
+  expect(await googleAbout(id)).toMatchObject({ first: 1, of: 2 });
+  const mixed = (await rows(id)).google;
   expect(mixed).toContain("Compared with: 2 of 2.");
+  expect(mixed).toContain("Phrases compared with their own first readings: 1.");
   expect(mixed).not.toContain("Point zero");
   await db.update(site).set({ autoPausedAt: new Date() }).where(eq(site.id, id));
-  const off = await words(await GoogleFigure({ siteId: id }));
-  expect(off).toContain("1 of 2");
-  expect(off).toContain(`Automatic readings have been off since ${shown(0)}.`);
+  const off = `Automatic readings have been off since ${shown(0)}.`;
+  expect(await large(id)).toContain("1 of 2");
+  expect((await googleAbout(id))?.paused).toBe(off);
+  expect((await rows(id)).google).toContain(off);
   // A change for good stands beside it, so what it is compared with stays.
-  expect(off).toContain("Compared with: 2 of 2.");
+  expect((await rows(id)).google).toContain("Compared with: 2 of 2.");
 });
 
 it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the reference and last reading, and what Search Console needs", async () => {
@@ -258,15 +276,15 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   const figure = await words(await Maps({ siteId: id, figure: "maps_first_three" }));
   expect(figure).toContain(en.metrics.maps_first_three.what);
   expect(figure).toContain("Lasting changes: 1 higher, 0 lower.");
-  expect(await words(await MapsFigure({ siteId: id }))).toContain("1 of 1");
+  expect((await rows(id)).maps).toMatch(/Phrases in the first three of Maps .*Lasting changes: 1 higher, 0 lower\. 1 of 1 0 of 1 /);
   const report = await words(await PositionsBefore({ siteId: id, at: noon(14) }));
   expect(report).toMatch(/Phrases in Google Maps: what they are compared with.*1–3 0 of 1.*4–10 1 of 1/);
   // The figures of Google stay as they were.
-  expect(await words(await GoogleFigure({ siteId: id }))).toContain("Point zero: 2 of 2.");
+  expect((await rows(id)).google).toContain("1 of 2 2 of 2");
 
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "positions", status: "done" }).returning();
   await db.insert(runStep).values({ runId, position: 1, key: "read_maps", status: "done", errorCode: "no_listing", finishedAt: new Date() });
-  const unlisted = await words(await MapsFigure({ siteId: id }));
+  const unlisted = (await rows(id)).maps;
   expect(unlisted).toContain("1 of 1");
   expect(unlisted).toContain(en.positions.maps.unlisted);
   const listed = await words(await Maps({ siteId: id }));
@@ -274,7 +292,8 @@ it("[G.5] Maps stand beside Google only for a firm of a city: first three, refer
   expect(listed).toContain("has no listing with the address of this website");
   // With nothing read before, it is not said to be collecting.
   await db.delete(positionReading).where(eq(positionReading.surface, "maps"));
-  const nothing = await words(await MapsFigure({ siteId: id }));
-  expect(nothing).toContain(`— ${en.positions.maps.unlisted}`);
+  const nothing = (await rows(id)).maps;
+  expect(nothing).toContain(en.positions.maps.unlisted);
+  expect(nothing).toContain("no data");
   expect(nothing).not.toContain("days needed");
 });

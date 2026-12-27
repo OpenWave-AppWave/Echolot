@@ -9,6 +9,7 @@ import { db } from "@/platform/db/client";
 import { fact, run, runScore, site, task, taskDecision, type TaskReason } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
 import { MATTERS } from "../matters";
+import { ScoreFigure, ScoreWorse } from "./score-figure";
 import { nextTask, SiteResult } from "./site-result";
 import { TaskPage } from "./task-page";
 
@@ -96,22 +97,33 @@ it("[U.2] a withdrawn task says why, and the result says when it was counted aga
   expect(shown(await SiteResult({ id: fresh, search: {} }))).not.toContain("how results are counted");
 });
 
-it("each stage says its first flaw and how many more there are, opens its own evidence, and keeps the rest behind a press", async () => {
+it("leads with what holds the website back, sends each stage to its evidence, and keeps every reason in one closed block", async () => {
   const { id: siteId } = await newSite("example.com");
   const runId = await measured(siteId, 5);
-  const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: 1, verdict: "partial", decided: [], missing: stage === 3 ? ["noindex", "sitemap_missing", "price_shown"] : [], unread: [] }));
-  await db.update(runScore).set({ stages, gate: ["questions"] }).where(eq(runScore.runId, runId));
+  const stages = [1, 2, 3, 4, 5].map((stage) => ({ stage, points: stage === 5 ? null : 1, verdict: stage === 5 ? null : "partial", decided: [], missing: stage === 3 ? ["noindex", "sitemap_missing", "price_shown"] : [], unread: stage === 5 ? ["links"] : [] }));
+  await db.update(runScore).set({ stages, score: null, gate: ["questions"] }).where(eq(runScore.runId, runId));
   const html = shown(await SiteResult({ id: siteId, search: { stage: "3" } }));
   const [profile, more] = html.split("</ol>");
   const { noindex, sitemap_missing } = en.audit.checks;
-  expect(profile).toContain(`${noindex.name} (+2)`);
-  expect(profile).not.toContain(sitemap_missing.name);
-  expect(profile).toContain(`href="/sites/${siteId}?stage=5#evidence"`);
-  expect(more).toContain(sitemap_missing.name);
+  expect(html.indexOf('data-testid="held"')).toBeLessThan(html.indexOf("<ol"));
+  expect(profile).toContain("Certainly to improve");
+  expect(profile).toContain(`href="/sites/${siteId}?stage=4#evidence"`);
+  // Without a verdict there is no evidence, so the stage says why it has none.
+  expect(profile).not.toContain(`href="/sites/${siteId}?stage=5#evidence"`);
+  expect(profile).toContain("Not read");
+  for (const { name } of [noindex, sitemap_missing]) {
+    expect(profile).not.toContain(name);
+    expect(more).toContain(name);
+  }
+  expect(more).toContain(`href="/sites/${siteId}?stage=3#evidence"`);
   expect(more).toContain(en.report.gapHelp);
-  expect(more).not.toContain("<details open");
-  // The sheet of the score leaves the open stage open.
-  expect(html).toContain(`href="/sites/${siteId}?stage=3&amp;figure=site_score"`);
+  expect(html.match(/<details/g)).toHaveLength(1);
+  expect(html).not.toContain("<details open");
+  // The number of the score opens its sheet also when there is none, and leaves the open stage open.
+  const figure = shown(await ScoreFigure({ siteId, search: { stage: "3" } }));
+  expect(figure).toContain(`href="/sites/${siteId}?stage=3&amp;figure=site_score"`);
+  expect(figure).toContain(en.overview.notAllChecked);
+  expect(figure).not.toContain(">0<");
 });
 
 const reason = (code: string, details: Record<string, unknown> = {}): TaskReason => ({ code, stage: 3, details, evidence: "confirmed", tool: "answers", measuredAt: new Date().toISOString(), rawResponseId: null });
@@ -246,17 +258,32 @@ it("[E.8] score and stages say what moved since point zero, worse as plainly as 
   await measured(siteId, 5, { kind: "cycle" });
   const repair = await work(siteId, { stage: 3 });
   const html = await result();
-  const score = html.split('data-testid="score-moved"')[1].split("</p></div>")[0];
+  const [, more] = html.split("</ol>");
+  const score = more.split('data-testid="score-moved"')[1].split("</div>")[0];
   expect(score).toContain("Worse: it was 80, now 60");
   expect(score).toContain(`A likely reason: ${en.score.stage[3]}.`);
   expect(html.match(/data-side="worse"/g)).toHaveLength(2);
   expect(html.match(/data-side="better"/g)).toHaveLength(1);
+  // What did not move is said only behind the press.
+  expect(html.split("</ol>")[0]).not.toContain('data-side="same"');
+  expect(more).toContain("No change: it was 3, now 3");
   expect(html).toContain(en.compared.reasonUnknown);
   expect(html).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
+  const figure = async () => shown(await ScoreFigure({ siteId, search: {}, levels }));
+  expect(await figure()).toContain("Worse: it was 80, now 60");
+  const line = async () => shown(await ScoreWorse({ siteId, levels }));
+  expect(await line()).toMatch(/: was 80 out of 100, is 60\. A likely reason: /);
+  expect(await line()).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
   // Without a word it says why there is none.
   Object.assign(levels.score, { sinceZero: null, sincePrevious: null, differs: "questions" });
   Object.assign(levels.levels[4], { sinceZero: null, differs: "reading" });
   const silent = await result();
-  expect(silent.split('data-testid="score-moved"')[1]).toMatch(/^>\s*<p[^>]*>Not compared with point zero: other questions were asked\./);
+  expect(silent.split('data-testid="score-moved"')[1].split("</div>")[0]).toContain("Not compared with point zero: other questions were asked.");
   expect(silent).toContain("Not compared with point zero: another model or other instructions read the answers.");
+  expect(await figure()).toContain(en.overview.notCompared);
+  expect(await line()).toBe("");
+  // Worse only than the measurement before is said too, and with what it is compared.
+  Object.assign(levels.score, { sinceZero: "same", previous: 70, sincePrevious: "worse", differs: null });
+  expect(await figure()).toContain(en.compared.same);
+  expect(await line()).toMatch(/was 70 out of 100, is 60\. \(.*previous.*\)/);
 });

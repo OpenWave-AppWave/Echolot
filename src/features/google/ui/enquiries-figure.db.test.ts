@@ -6,13 +6,13 @@ import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
 import { analyticsRow, googleSource, siteSource } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
-import { EnquiriesFigure } from "./enquiries-figure";
+import { EnquiriesRow } from "./enquiries-figure";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "traffic") => createTranslator({ ...about, namespace }), getFormatter: async () => createFormatter(about) }));
 afterAll(() => db.$client.end());
 
-const shown = async (siteId: string) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await EnquiriesFigure({ siteId })));
+const shown = async (siteId: string) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await EnquiriesRow({ siteId })));
 
 it("shows the 28 days its sheet counts beside the 28 before, and nothing where enquiries are not counted", async () => {
   const { id } = await newSite(`enquiries-${crypto.randomUUID().slice(0, 8)}.example`);
@@ -30,7 +30,7 @@ it("shows the 28 days its sheet counts beside the 28 before, and nothing where e
   await enquiry("2026-11-22", 9);
   const alone = await shown(id);
   expect(alone).toContain("Enquiries from search and AI");
-  expect(alone).toMatch(/>4<span[^>]*> enquiries</);
+  expect(alone).toMatch(/>4 enquiries</);
   expect(alone).toContain("No data for the 28 days before. Data until Dec 20, 2026.");
   await stored("2026-10-20");
   expect(await shown(id)).toContain("28 days before: 9 enquiries.");

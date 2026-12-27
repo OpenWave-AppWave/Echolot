@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../../../messages/en.json";
-import { openWrong, type View } from "@/features/answers";
+import { type View } from "@/features/answers";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerStatement, appSetting, mentionData, question, questionSet, run, runStep, site } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
@@ -66,10 +66,9 @@ it("before a measurement each of the three pages says so, and a firm not to be c
   }
   expect(pages.said).toContain('id="lookalike-value"');
   expect(pages.said).not.toContain(en.analysis.foundEmpty);
-  expect(await openWrong(id)).toBeNull();
 });
 
-it("answers that nobody read or that are held leave no page blank and give no count", async () => {
+it("answers that nobody read or that are held leave no page blank", async () => {
   const unread = await measured({});
   await db.insert(mentionData).values({ runId: unread.runId, part: "named google", value: { about: "Serwis Kowalski", country: "PL", state: "empty" }, at: new Date() });
   const pages = await all(unread.id);
@@ -78,7 +77,6 @@ it("answers that nobody read or that are held leave no page blank and give no co
   // Whether the name is there is not known, which is not "no".
   expect(pages.said).not.toContain(en.analysis.foundEmpty);
   expect(pages.cited).toContain('data-testid="database"');
-  expect(await openWrong(unread.id)).toBeNull();
 
   await db.delete(site);
   const held = await measured({ status: "waiting" });
@@ -112,11 +110,11 @@ it("each block stands on one of the pages", async () => {
   expect(pages.said).toMatch(/id="names"[^]*data-testid="read"/);
 });
 
-it("the count of the menu equals the wrong statements on the pages of the list", async () => {
+it("every wrong statement stands once on the pages of the list", async () => {
   const { id } = await measured({ prices: 47 });
   const [first, second, past] = [values(await html(id, "said")), values(await html(id, "said", { claims: "2" })), values(await html(id, "said", { claims: "9" }))];
   expect([first.length, second.length]).toEqual([25, 22]);
-  expect(new Set([...first, ...second]).size).toBe(await openWrong(id));
+  expect(new Set([...first, ...second]).size).toBe(47);
   expect(past).toEqual(second);
 });
 

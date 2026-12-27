@@ -20,6 +20,8 @@ afterAll(async () => {
   await db.$client.end();
 });
 
+/** What is seen at once, and what is closed. */
+const parts = (html: string) => { const at = html.indexOf("<details"); return [html.slice(0, at), html.slice(at)]; };
 const shown = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], page));
 async function measured(siteId: string) {
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done" }).returning();
@@ -41,11 +43,15 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
   const first = await work(siteId, { impact: 3, reasons: [{ code: "facts_old", stage: 1, details: { hits: 7, of: 18 }, evidence: "confirmed", tool: "answers", measuredAt: new Date().toISOString(), rawResponseId: null }] });
   for (let i = 0; i < 4; i++) await work(siteId, {});
   const html = await panel();
-  expect(html).toContain(`Task 1 of 3: ${en.tasks.matter.title.title}`);
-  expect(html).toContain("Outdated: 7 of 18 answers about the firm");
+  expect(html).toMatch(new RegExp(`<h3[^>]*>${en.tasks.matter.title.title}</h3>`));
+  const [open, closed] = parts(html);
+  // The proof, the effort and what waits explain the task and are closed.
+  for (const said of ["Outdated: 7 of 18 answers about the firm", en.tasks.effort.s, "Waiting in the queue: 2."]) {
+    expect(closed).toContain(said);
+    expect(open).not.toContain(said);
+  }
   expect(html.match(/Start with task/g)).toHaveLength(1);
   expect(html).toMatch(new RegExp(`href="/sites/${siteId}/tasks/${first}"[^>]*>Start with task 1<`));
-  expect(html).toContain("Waiting in the queue: 2.");
   expect(html).not.toContain("On hold");
   // All are quick wins, and this one has the larger effect: said above why the matter counts.
   expect(html).toContain(`${en.score.whyFirst.impact}</p><p>${en.tasks.matter.title.why}`);
@@ -54,6 +60,19 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
   await db.update(runScore).set({ stages }).where(eq(runScore.runId, runId));
   await work(siteId, { stage: 4 });
   expect(await panel()).toMatch(/href="[^"]+\/tasks\?list=held"[^>]*>On hold: 1</);
+});
+
+it("two tasks of now with one name are told apart by their place, and one that stands alone is only named", async () => {
+  const { id: siteId } = await newSite("example.com");
+  await measured(siteId);
+  await work(siteId, { impact: 3, matter: "sitemap", place: "" });
+  await work(siteId, { place: "/one" });
+  await work(siteId, { place: "/two" });
+  const twins = shown(await NextPanel({ siteId })).match(/<ol.*<\/ol>/)![0];
+  expect(twins).toContain("/one");
+  expect(twins).toContain("/two");
+  await db.update(task).set({ matter: "description" }).where(eq(task.place, "/two"));
+  expect(shown(await NextPanel({ siteId })).match(/<ol.*<\/ol>/)![0]).not.toMatch(/\/one|\/two/);
 });
 
 const roundOf = (tasks: [string, RoundView["tasks"][number]["closed"]][]): RoundView => ({ number: 2, newest: 2, openedAt: new Date(), closedAt: null, state: "doing", tasks: tasks.map(([id, closed]) => ({ id, closed, closedAt: closed && new Date(), move: null, moved: null, verdict: null })), dueAt: null, isSecondWait: false, held: null, watched: { pages: 0, kept: null, google: null, bing: null, bots: null, cited: null }, result: null, next: [] });
@@ -66,15 +85,22 @@ it("[E.1] [E.6] the panel and the next step follow the round: its first open tas
   const fresh = await work(siteId, { stage: 1, impact: 3, strength: "strong" });
   const round = roundOf([[first, "done"], [second, null], [third, null]]);
   const html = shown(await NextPanel({ siteId, round, alerts: "[alerts]", moves: (id, isShort) => `[moves ${id === second ? "second" : "other"} ${isShort}]`, road: "[road]" }));
-  expect(html).toContain("Round 2, task 2 of 3");
   expect(html.match(/data-slot="button"|bg-primary text-primary-foreground/g)).toHaveLength(1);
   expect(html).toContain("Start with task 2");
-  expect(html).toContain(`>${en.rounds.closed.done}<`);
+  expect(html).toContain(`aria-label="${en.rounds.closed.done}"`);
+  const [open, closed] = parts(html);
   expect(html).not.toContain(fresh);
-  expect(html).toContain("[moves second false]");
-  expect(html).toContain("[moves other true]");
-  expect(html).toContain("[road]");
-  expect(html.indexOf("[alerts]")).toBeLessThan(html.indexOf("Round 2, task 2 of 3"));
+  // One line of what the task moves; the whole of it and why the tasks stay the same are closed.
+  expect(open).toContain("[moves second true]");
+  expect(closed).toContain("[moves second false]");
+  expect(closed).toContain(en.rounds.fixed);
+  expect(html).not.toContain("[moves other");
+  expect(open).toContain("[road]");
+  expect(html.indexOf("[alerts]")).toBeLessThan(html.indexOf("<h3"));
+  // The number of the menu is that of the open rows: the task with the button and the others without a mark.
+  const left = (page: string) => (page.match(/<h3/g)?.length ?? 0) + (page.match(/<span aria-hidden="true" class="pt-0.5/g)?.length ?? 0);
+  expect(left(html)).toBe(await tasksOfNow(siteId, round));
+  expect(shown(await NextPanel({ siteId, round: roundOf([[first, "done"], [second, null], [third, "dismissed"]]) }))).toContain(en.rounds.closed.dismissed);
   expect(await nextTask(siteId, round)).toMatchObject({ id: second, number: 2, of: 3, round: 2 });
 });
 

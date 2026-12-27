@@ -34,21 +34,22 @@ From an empty instance to a colleague who is signed in.
    will cost, about, the [limit](#what-the-language-model-costs) at which it stops, and what the last audit zero cost at
    DataForSEO.
    Audit zero is measured once for a site, may take a few hours and uses your DataForSEO and OpenRouter accounts. When it
-   ends, the overview opens with a sentence on how often assistants recommend your firm and what needs most work. Under
-   it stand the figures, the recommendations question by question and the five stages, with the next step and its button
-   "Start with task 1" beside them. "Get the PDF report" at the top opens the whole report; "Save as PDF" there opens the
+   ends, the overview opens with a sentence on how often assistants recommend your firm. Under it stand three figures
+   (recommendations, the first ten in Google and the score), the way from an answer to a recommendation, the five weakest questions and
+   the five stages, with the next step and its button "Start with task 1" beside them. Press a figure to see what it is counted
+   from; everything else about the numbers is folded under "Where these numbers come from". "Get the PDF report" at the top opens the whole report; "Save as PDF" there opens the
    print of your browser.
    To try the setup out before that, run `docker compose exec web node cli.mjs measure --site <address> --kind trial`. A
    trial gives a score and proposes no tasks. The page "What AI says" links to the answers, which show what came back, word for word.
    The model from OpenRouter then reads the answers. The page "What AI says" has three parts. "Whom they recommend" shows
    how many answers name or recommend your firm, "What they say about the firm" which facts are wrong, and "Whom they cite"
    where the answers come from. Under "What they say about the firm" confirm or correct the facts, and below them say which
-   mentions are of another firm. The menu counts the wrong statements that you have not judged yet.
+   mentions are of another firm. The tab "To decide" counts the wrong statements that you have not judged yet.
    The model was compared with a person before it was saved; [`model check`](../reference/cli.md#model-check) repeats it.
    The same measurement asks your website as a browser and under the names of the assistants' bots, and the page "Overview" then
    shows five stages: whether search engines hold the current version, whether your firm shows up where customers search,
    whether bots can read the website, whether its pages can be understood, and whether they give a reason to cite them. Press
-   a stage to see its evidence: what stops it and what could not be checked. In the fourth one, open a page to see its card with the sentences behind the
+   a stage to see its tasks; its evidence, what stops it and what could not be checked, is under "Why these verdicts". In the fourth one, open a page to see its card with the sentences behind the
    points; a point that the model judged can be changed and the change undone.
    For that DataForSEO also measures pages with Lighthouse, takes pictures of them and, at most once a week, walks through
    up to 500 addresses of the website. All of it is charged to your account. [How the results are
@@ -81,7 +82,7 @@ Nobody changes their own role or access, so an instance always keeps an admin.
 
 ## Do a task
 
-Open a task from "Tasks", or press "Start with task 1". The page shows what was found, then three steps: what to copy (a
+Open a task from "Tasks", where tasks of one kind stand in one row that opens, or press "Start with task 1". The page shows what was found, then three steps: what to copy (a
 confirmed fact or a question of customers; where nothing is ready, what to change), where to put it, with buttons that open
 the page or the panel, and "Done, check it", which reads the website again. Where the app cannot look, the button is "I did
 it". Under "Who will make the change?", "Somebody else" gives a message ready to send and a longer version for Claude Code;

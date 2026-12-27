@@ -610,11 +610,7 @@
     "changeSite": "Switch site: {name}",
     "counts": {
       "tasks": "{count, plural, one {# task} other {# tasks}} for now",
-      "changes": "{count, plural, one {# thing} other {# things}} to look at",
-      "ai": "{count, plural, one {# wrong statement} other {# wrong statements}} to judge",
-      "traffic": "{count, plural, one {# studied page} other {# studied pages}} not in Google’s index",
-      "facts": "{count, plural, one {# contradictory fact} other {# contradictory facts}}",
-      "connections": "{count} of {all} to connect"
+      "changes": "{count, plural, one {# thing} other {# things}} to look at"
     },
     "countUnknown": "not known how much waits",
     "unknown": "Count not known: {items}",
@@ -2370,16 +2366,12 @@
       "models": "models: {count}"
     },
     "overview": {
-      "title": "Recommendations by question",
-      "weakest": "the weakest: {count, number}",
-      "all": "All questions: {count, number}",
       "buying": "answers to buying questions",
       "searched": "answers with a web search",
       "unread": "answers not read yet",
       "few": "too few answers",
       "rank": "too few answers to give a place",
       "none": "no data",
-      "recommend": "Answers that recommend the firm",
       "partly": "{read, number} of {all, number} read",
       "failed": "the answers could not be read",
       "run": "Answers of the assistants: {run}.",
@@ -3463,6 +3455,7 @@
       "sure": "Certainly to improve: {name}.",
       "unknown": "Not every stage of the website is scored.",
       "running": "The measurement is under way, and its conclusion appears when it ends.",
+      "repeating": "A new measurement is under way, and the numbers below are from the previous one.",
       "reading": "A model is reading the answers, and the conclusion appears when it ends.",
       "stopped": "Reading the answers waits until an admin raises the cost limit.",
       "waits": "The measurement stands still, because one of the tools waits for an admin.",
@@ -3475,9 +3468,7 @@
       }
     },
     "reasons": "Why these verdicts",
-    "incomplete": "This measurement is incomplete",
     "heldCount": "On hold: {count, number}",
-    "whyTask": "Why this is first",
     "watched": "See what is checked",
     "noScore": "There is no score yet, measured {when}.",
     "whyFirst": {
@@ -3501,6 +3492,7 @@
       "outOf": "{score, number}<unit> out of 100</unit>"
     },
     "fresh": "Answers: {answers}. Google: {google}. Score: {score}.",
+    "freshNoGoogle": "Answers: {answers}. Score: {score}.",
     "against": "Compared with point zero of {when}.",
     "isZero": "Point zero. The next measurement will show the change.",
     "readPart": "{read, number} of all {all, number} answers read.",
@@ -3519,10 +3511,10 @@
       "good": "half or more",
       "bad": "over half lost",
       "share": "{value} of the answers",
-      "step": "{value} of the one before",
+      "step": "{value} of the previous",
       "dropped": "{count, plural, one {# answer} other {# answers}} lost on the way",
       "lost": {
-        "named": "Most is lost at the start: the answer does not name you.",
+        "named": "Most is lost at the start: you are not named.",
         "recommended": "Most is lost between a mention and a recommendation.",
         "first": "Most is lost before first place.",
         "none": "Nothing is lost on the way."
@@ -3567,10 +3559,8 @@
         "held": "Stages 4 and 5 wait here while Google or bots cannot reach the site.",
         "closed": "Done, dismissed and needless tasks stay with their date and reason."
       },
-      "recounted": "Counted again on {when}",
       "previous": "Previous",
-      "next": "Next",
-      "nowWhy": "Why at most three"
+      "next": "Next"
     },
     "group": {
       "said": "To do: {tasks, plural, one {# task} other {# tasks}}, {kinds, plural, one {# kind of issue} other {# kinds of issue}}.",
@@ -3598,7 +3588,8 @@
       "back": "All kinds of issue",
       "stage": "Only stage {stage}: {name}",
       "clear": "Show all",
-      "noStage": "There are no tasks at this stage."
+      "noStage": "There are no tasks at this stage.",
+      "noStageList": "This list has no tasks at this stage."
     },
     "guess": "To check: {title}",
     "wholeSite": "Whole website",
@@ -5769,10 +5760,6 @@
       "later": "Not counted, added after point zero: {count, number}.",
       "wavering": "Still moving: higher {up, number}, lower {down, number}.",
       "off": "Automatic readings have been off since {when}.",
-      "for": {
-        "up": "Higher for good: {count, number}.",
-        "down": "Lower for good: {count, number}."
-      },
       "reference": "Compared with: {hits, number} of {of, number}."
     },
     "left": {

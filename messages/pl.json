@@ -610,11 +610,7 @@
     "changeSite": "Zmień stronę: {name}",
     "counts": {
       "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} na teraz",
-      "changes": "{count, plural, one {# sprawa} few {# sprawy} many {# spraw} other {# sprawy}} do sprawdzenia",
-      "ai": "{count, plural, one {# błędna informacja} few {# błędne informacje} many {# błędnych informacji} other {# błędnej informacji}} do oceny",
-      "traffic": "{count, plural, one {# badana podstrona} few {# badane podstrony} many {# badanych podstron} other {# badanej podstrony}} poza indeksem Google",
-      "facts": "{count, plural, one {# sprzeczny fakt} few {# sprzeczne fakty} many {# sprzecznych faktów} other {# sprzecznego faktu}}",
-      "connections": "{count} z {all} do połączenia"
+      "changes": "{count, plural, one {# sprawa} few {# sprawy} many {# spraw} other {# sprawy}} do sprawdzenia"
     },
     "countUnknown": "nie wiadomo, ile czeka",
     "unknown": "Nie wiadomo, ile czeka: {items}",
@@ -2370,16 +2366,12 @@
       "models": "modele: {count}"
     },
     "overview": {
-      "title": "Polecenia według pytań",
-      "weakest": "najsłabsze: {count, number}",
-      "all": "Wszystkie pytania: {count, number}",
       "buying": "odpowiedzi na pytania zakupowe",
       "searched": "odpowiedzi z wyszukiwaniem",
       "unread": "odpowiedzi jeszcze nieprzeczytane",
       "few": "za mało odpowiedzi",
       "rank": "za mało odpowiedzi, żeby podać miejsce",
       "none": "brak danych",
-      "recommend": "Odpowiedzi, które polecają firmę",
       "partly": "przeczytano {read, number} z {all, number}",
       "failed": "nie udało się przeczytać odpowiedzi",
       "run": "Odpowiedzi asystentów: {run}.",
@@ -3463,6 +3455,7 @@
       "sure": "Na pewno do poprawy: {name}.",
       "unknown": "Nie wszystkie etapy strony mają ocenę.",
       "running": "Pomiar trwa, a wnioski pojawią się, gdy się skończy.",
+      "repeating": "Trwa nowy pomiar, a liczby poniżej pochodzą z poprzedniego.",
       "reading": "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.",
       "stopped": "Czytanie odpowiedzi czeka, aż administrator podniesie limit kosztów.",
       "waits": "Pomiar stoi, bo jedno z narzędzi czeka na administratora.",
@@ -3475,9 +3468,7 @@
       }
     },
     "reasons": "Skąd te oceny",
-    "incomplete": "Ten pomiar jest niepełny",
     "heldCount": "Wstrzymane: {count, number}",
-    "whyTask": "Dlaczego to jest pierwsze",
     "watched": "Zobacz, co sprawdzamy",
     "noScore": "Nie ma jeszcze wyniku, zmierzone {when}.",
     "whyFirst": {
@@ -3501,6 +3492,7 @@
       "outOf": "{score, number}<unit> na 100</unit>"
     },
     "fresh": "Odpowiedzi: {answers}. Google: {google}. Wynik: {score}.",
+    "freshNoGoogle": "Odpowiedzi: {answers}. Wynik: {score}.",
     "against": "Wobec punktu zero z {when}.",
     "isZero": "Punkt zero. Zmianę pokaże następny pomiar.",
     "readPart": "Przeczytane {read, number} z {all, number} wszystkich odpowiedzi.",
@@ -3567,10 +3559,8 @@
         "held": "Tu czekają etapy 4 i 5, gdy Google nie ma strony lub ona blokuje boty.",
         "closed": "Zrobione, odrzucone i niepotrzebne zostają tu z datą i powodem."
       },
-      "recounted": "Policzone od nowa {when}",
       "previous": "Poprzednie",
-      "next": "Następne",
-      "nowWhy": "Dlaczego najwyżej trzy"
+      "next": "Następne"
     },
     "group": {
       "said": "Do zrobienia: {tasks, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}, {kinds, plural, one {# rodzaj spraw} few {# rodzaje spraw} many {# rodzajów spraw} other {# rodzaju spraw}}.",
@@ -3593,12 +3583,13 @@
         "m": "średni",
         "l": "duży"
       },
-      "range": "od {least} do {most}",
+      "range": "{least}–{most}",
       "all": "Wszystkie: {count, number}",
       "back": "Wszystkie rodzaje spraw",
       "stage": "Tylko etap {stage}: {name}",
       "clear": "Pokaż wszystkie",
-      "noStage": "Na tym etapie nie ma zadań."
+      "noStage": "Na tym etapie nie ma zadań.",
+      "noStageList": "Na tej liście nie ma zadań tego etapu."
     },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
@@ -5769,10 +5760,6 @@
       "later": "Nie wliczamy, dodane po punkcie zero: {count, number}.",
       "wavering": "Jeszcze się waha: wyżej {up, number}, niżej {down, number}.",
       "off": "Automatyczne odczyty są wyłączone od {when}.",
-      "for": {
-        "up": "Trwale wyżej: {count, number}.",
-        "down": "Trwale niżej: {count, number}."
-      },
       "reference": "Punkt odniesienia: {hits, number} z {of, number}."
     },
     "left": {

@@ -6,8 +6,8 @@ import type { SourceKind } from "@/platform/db/schema";
 export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
-/** How much waits under an item. Undefined: nobody knows, which is not zero. */
-export type Counts = { tasks: number | undefined; changes: number | undefined; ai: number | undefined; traffic: number | undefined; facts: number | undefined; connections: number | undefined };
+/** What is to be done now and what is to be looked at; what else waits is counted on its own page. Undefined: nobody knows, which is not zero. */
+export type Counts = { tasks: number | undefined; changes: number | undefined };
 export type MenuItem = Pick<NavItem, "href" | "label" | "exact" | "also" | "countTone"> & { icon: keyof typeof NAV_ICONS; counted?: keyof Counts };
 export type Menu = {
   nav: { label?: string; items: MenuItem[] }[];
@@ -51,18 +51,18 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
     {
       label: t("nav.groups.evidence"),
       items: [
-        ...only(isMeasured, { href: `${root}/ai`, label: t("site.tabs.ai"), icon: "ai", counted: "ai", countTone: "attention" }),
+        ...only(isMeasured, { href: `${root}/ai`, label: t("site.tabs.ai"), icon: "ai" }),
         ...only(isConfirmed, { href: `${root}/google`, label: t("site.tabs.google"), icon: "google" }),
         // Until then the questions and the connections are steps of setting up.
         ...only(isSetUp, { href: `${root}/questions`, label: t("site.tabs.questions"), icon: "questions" }),
-        ...only(isConfirmed, { href: `${root}/traffic`, label: t("site.tabs.traffic"), icon: "traffic", counted: "traffic", countTone: "attention" }),
+        ...only(isConfirmed, { href: `${root}/traffic`, label: t("site.tabs.traffic"), icon: "traffic" }),
       ],
     },
     {
       label: t("nav.groups.firm"),
       items: [
-        ...only(isConfirmed, { href: `${root}/facts`, label: t("site.tabs.facts"), icon: "facts", counted: "facts" }),
-        ...only(isSetUp, { href: `${root}/connect`, label: t("site.tabs.connections"), icon: "connections", counted: "connections" }),
+        ...only(isConfirmed, { href: `${root}/facts`, label: t("site.tabs.facts"), icon: "facts" }),
+        ...only(isSetUp, { href: `${root}/connect`, label: t("site.tabs.connections"), icon: "connections" }),
       ],
     },
     {
@@ -79,12 +79,15 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
 }
 
 /** What an item says of its count: nothing at zero or before the counts came, and in words that nobody knows. */
-export function countOf(counted: keyof Counts | undefined, known: Counts | undefined, t: (key: `counts.${keyof Counts}` | "countUnknown", values?: { count: number; all: number }) => string): Pick<NavItem, "count" | "countLabel"> {
+export function countOf(counted: keyof Counts | undefined, known: Counts | undefined, t: (key: `counts.${keyof Counts}` | "countUnknown", values?: { count: number }) => string): Pick<NavItem, "count" | "countLabel"> {
   if (!counted || !known) return {};
   const count = known[counted];
   if (count === undefined) return { countLabel: t("countUnknown") };
-  return count > 0 ? { count, countLabel: t(`counts.${counted}`, { count, all: CONNECTIONS.length }) } : {};
+  return count > 0 ? { count, countLabel: t(`counts.${counted}`, { count }) } : {};
 }
+
+/** The items whose count nobody knows, for the line that says so. */
+export const unknownIn = (nav: Menu["nav"], known: Counts | undefined) => (known ? nav.flatMap(({ items }) => items).filter(({ counted }) => counted && known[counted] === undefined).map(({ label }) => label) : []);
 
 // Read by the server so the first render has the chosen sidebar width.
 export const SIDEBAR_COOKIE = "sidebar";

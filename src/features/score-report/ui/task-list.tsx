@@ -3,7 +3,10 @@ import { cn } from "cn";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { z } from "zod";
+import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { Facts } from "@/components/facts";
+import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { SectionTabs } from "@/components/section-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -11,20 +14,26 @@ import { buttonVariants } from "@/components/ui/button";
 import type { RoundView } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import { ShareBar, WhereFrom } from "@/platform/shell/calm";
+import { stageOf } from "@/features/site-audit";
 import { evidenceOf } from "../evidence";
+import { groupsOf, type TaskGroup } from "../groups";
 import type { Cause } from "../proposals";
 import { closedTasks, type OpenTask, type TaskRow } from "../read";
 import { placeName, type T, titleOf } from "./guide-text";
 import { CLOSED } from "./next-panel";
-import { resultNow, roundTasks, taskPath } from "./site-result";
+import { LINK, resultNow, roundTasks, taskPath } from "./site-result";
 import { StateText, withdrawalOf } from "./task-page";
 
 const LISTS = ["queue", "held", "closed"] as const;
+type List = (typeof LISTS)[number];
 /** Rows on the page at once. */
 const PAGE = 25;
-const ASKED = z.object({ list: z.enum(LISTS).catch("queue"), page: z.coerce.number().int().min(1).catch(1) });
+/** Tasks of one kind that open in its row; the rest stands on a page of its own. */
+const IN_ROW = 10;
+const ASKED = z.object({ list: z.enum(LISTS).catch("queue"), page: z.coerce.number().int().min(1).catch(1), kind: z.string().optional().catch(undefined), guess: z.literal("1").optional().catch(undefined) });
 
-/** Every task of a site: what to do now, what comes later, what waits for the website, and what is closed. `nextStep`: what to go on with when there is no task to do. `round`: what stands first is its tasks, also the closed ones. */
+/** What a site has to do: how much of it, the tasks of now, then what comes later and what waits by its kind, and what is closed. `nextStep`: what to go on with when there is no task to do. `round`: what stands first is its tasks, also the closed ones. */
 export async function TaskList({ siteId, search, nextStep, round }: { siteId: string; search: Record<string, string | string[] | undefined>; nextStep: ReactNode; round?: RoundView | null }) {
   const { user } = await requireMember();
   const [t, format, { timeZone, scored, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(siteId)]);
@@ -36,90 +45,145 @@ export async function TaskList({ siteId, search, nextStep, round }: { siteId: st
       </div>
     );
 
-  const { list, page: asked } = ASKED.parse(search);
+  const { list, page: asked, kind, guess } = ASKED.parse(search);
+  const stage = stageOf(search);
+  const inStage = (one: { stage: number | null }) => !stage || one.stage === stage;
   // What a member closed after the result of the round is in the lists below.
   const tasks: TaskRow[] = round ? await roundTasks(siteId, round.tasks.map(({ id }) => id)) : work.now;
   const closed = new Map(round?.tasks.map((one) => [one.id, one.closed]));
   const first = round && round.state !== "doing" ? undefined : tasks.find(({ id }) => !closed.get(id));
   const isOther = ({ id }: { id: string }) => !tasks.some((one) => one.id === id && !closed.get(id));
-  const lists = { queue: [...work.now, ...work.rest].filter(isOther), held: work.waiting.filter(isOther), closed: await withoutQueryValues(closedTasks(siteId)) };
-  const pages = Math.max(1, Math.ceil(lists[list].length / PAGE));
+  const queue = [...work.now, ...work.rest].filter(isOther);
+  // Counted before anything is left out: a filter changes no place in the queue.
+  const numbers = new Map(queue.map(({ id }, i) => [id, (round ? 0 : work.now.length) + i + 1]));
+  const allClosed = await withoutQueryValues(closedTasks(siteId));
+  const now = tasks.filter(inStage);
+  const lists = { queue: queue.filter(inStage), held: work.waiting.filter(isOther).filter(inStage), closed: allClosed.filter(({ task }) => inStage(task)) };
+  const isNoneHere = !!stage && ![now, ...Object.values(lists)].some(({ length }) => length);
+
+  const groups = list === "closed" ? [] : groupsOf(lists[list], ({ id }) => numbers.get(id));
+  // One that nothing belongs to, or that is spelled wrongly, is as if it was not asked for.
+  const one = groups.find((group) => group.matter === kind && group.isGuess === !!guess);
+  const count = one ? one.tasks.length : list === "closed" ? lists.closed.length : groups.length;
+  const pages = Math.max(1, Math.ceil(count / PAGE));
   const page = Math.min(asked, pages);
-  const from = (page - 1) * PAGE;
-  const cut = <Task,>(all: Task[]) => all.slice(from, from + PAGE);
-  const address = (to: (typeof LISTS)[number], number = 1) => {
-    const query = new URLSearchParams([...(to === "queue" ? [] : [["list", to]]), ...(number > 1 ? [["page", `${number}`]] : [])]).toString();
+  const cut = <Row,>(all: Row[]) => all.slice((page - 1) * PAGE, page * PAGE);
+  const address = (to: List, { at = 1, group, of = stage }: { at?: number; group?: TaskGroup<OpenTask>; of?: typeof stage } = {}) => {
+    const query = new URLSearchParams([...(to === "queue" ? [] : [["list", to]]), ...(of ? [["stage", `${of}`]] : []), ...(group ? [["kind", group.matter]] : []), ...(group?.isGuess ? [["guess", "1"]] : []), ...(at > 1 ? [["page", `${at}`]] : [])]).toString();
     return `/sites/${siteId}/tasks${query && `?${query}`}`;
   };
   const day = (at: Date) => format.dateTime(at, { dateStyle: "long", timeZone });
   /** The day of a number that the newest result did not measure again. */
   const since = (measuredAt: string) => (scored && new Date(measuredAt) < scored.at ? format.dateTime(new Date(measuredAt), { dateStyle: "medium", timeZone }) : null);
 
+  // The figures count the whole website, whatever the lists leave out.
+  const open = [...work.now, ...work.rest];
+  const done = allClosed.filter(({ task }) => task.state === "done").length;
+  const figures = [["done", done, "closed", "tasks_done"], ["todo", open.length, "queue", "tasks_open"], ["held", work.waiting.length, "held", "tasks_held"]] as const;
+
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
+      <div className="grid gap-5">
+        <h2 className="max-w-3xl text-2xl font-normal text-balance" data-testid="conclusion">{open.length ? t("tasks.group.said", { tasks: open.length, kinds: groupsOf(open).length }) : t("tasks.group.none")}</h2>
+        <div className="grid gap-1" data-testid="tasks-figures">
+          <FigureRow primary>
+            {figures.map(([key, value, to]) => (
+              <Figure
+                key={key}
+                size="lg"
+                label={t(`tasks.group.${key}`)}
+                value={<Link href={`${address(to, { of: null })}#tasks-list`} aria-label={`${t(`tasks.group.${key}`)}: ${format.number(value)}`} className="inline-block min-h-6 underline-offset-4 hover:underline focus-visible:underline">{format.number(value)}</Link>}
+              />
+            ))}
+          </FigureRow>
+          {/* Neutral: a task may be closed on a person's word, and green means something that was measured. */}
+          <ShareBar value={done} of={done + open.length} />
+        </div>
+      </div>
       {round && !first && nextStep}
-      {tasks.length ? (
+      {stage && (
+        <p className="flex flex-wrap items-center gap-x-4 text-sm" data-testid="tasks-stage">
+          <span className="font-medium">{t("tasks.group.stage", { stage, name: t(`score.stage.${stage}`) })}</span>
+          <Link href={address(list, { of: null })} className={LINK}>{t("tasks.group.clear")}</Link>
+        </p>
+      )}
+      {now.length > 0 && (
         <Panel title={round ? t("rounds.progress", { number: round.number, done: round.tasks.filter((one) => one.closed).length, of: tasks.length }) : t("tasks.list.now")} action={round && <Link href={`/sites/${siteId}/round`} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">{t("rounds.open")}</Link>} data-testid="tasks-now">
           <ol className="-mx-2 grid">
-            {tasks.map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one as OpenTask} number={i + 1} isNow={one === first} closed={closed.get(one.id)} since={since} t={t} />)}
+            {now.map((one) => <QueueRow key={one.id} siteId={siteId} task={one as OpenTask} number={tasks.indexOf(one) + 1} isNow={one === first} closed={closed.get(one.id)} effort={t(`tasks.effort.${one.effort}`)} since={since} t={t} />)}
           </ol>
-          <details className="pt-2 text-sm">
-            <summary className="w-fit cursor-pointer">{t("tasks.list.nowWhy")}</summary>
-            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.nowHelp")} {round && t("rounds.fixed")}</p>
-          </details>
         </Panel>
-      ) : (
-        !round && nextStep
       )}
-      <div className="grid min-w-0 gap-4" data-testid="tasks-list">
-        <SectionTabs label={t("tasks.list.label")} current={address(list)} tabs={LISTS.map((one) => ({ href: address(one), label: t(`tasks.list.${one}`), count: lists[one].length }))} />
-        {list === "closed" && scored?.recounted && (
-          <details className="text-sm">
-            <summary className="w-fit cursor-pointer">{t("tasks.list.recounted", { when: day(scored.recounted) })}</summary>
-            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
-          </details>
-        )}
-        {!lists[list].length ? (
-          <EmptyState compact title={t(`tasks.list.empty.${list}`)} description={t(`tasks.list.emptyHelp.${list}`)} />
-        ) : list === "queue" ? (
-          <ol className="-mx-2 grid">
-            {cut(lists.queue).map((one, i) => <QueueRow key={one.id} siteId={siteId} task={one} number={(round ? 0 : work.now.length) + from + i + 1} since={since} t={t} />)}
-          </ol>
-        ) : list === "held" ? (
-          <>
-            <p className="max-w-[56ch] text-sm">{t("tasks.list.heldWhy")}</p>
+      {!tasks.length && !round && nextStep}
+      {isNoneHere ? (
+        <p className="text-sm">{t("tasks.group.noStage")}</p>
+      ) : (
+        <div id="tasks-list" className="grid min-w-0 scroll-mt-4 gap-4" data-testid="tasks-list">
+          <SectionTabs label={t("tasks.list.label")} current={address(list)} tabs={LISTS.map((one) => ({ href: address(one), label: t(`tasks.list.${one}`), count: lists[one].length }))} />
+          {!lists[list].length ? (
+            // "Nothing waits" would not be true of the other stages.
+            stage ? <p className="py-2 text-sm text-text-secondary">{t("tasks.group.noStageList")}</p> : <EmptyState compact title={t(`tasks.list.empty.${list}`)} description={t(`tasks.list.emptyHelp.${list}`)} />
+          ) : list === "closed" ? (
             <ul className="-mx-2 grid">
-              {cut(lists.held).map((one) => <QueueRow key={one.id} siteId={siteId} task={one} since={since} t={t} />)}
+              {cut(lists.closed).map(({ task, decisions, at }) => {
+                const withdrawal = withdrawalOf({ task, decisions });
+                const state = withdrawal ? t("tasks.kind.withdrawn") : task.goneAt ? t("tasks.list.gone") : t(`tasks.state.${task.state}`);
+                return (
+                  <li key={task.id} className={cn(ROW, "lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)_16rem]")}>
+                    <Link href={taskPath(siteId, task.id)} className={NAME}>{titleOf(task, t)}</Link>
+                    <span className="min-w-0 text-muted-foreground lg:truncate">{placeName(task, t)}</span>
+                    {/* The badge says that it was withdrawn, so the row says only why. */}
+                    <div className="min-w-0 text-text-secondary lg:[&>p]:truncate">{withdrawal?.reason ? <p>{t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}</p> : <StateText now={{ task, decisions }} userId={user.id} t={t} />}</div>
+                    <p className="flex flex-wrap items-center gap-x-3 lg:justify-end">
+                      {at && <span className="text-xs text-muted-foreground">{day(at)}</span>}
+                      <Badge variant="neutral">{state}</Badge>
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
-          </>
-        ) : (
-          <ul className="-mx-2 grid">
-            {cut(lists.closed).map(({ task, decisions, at }) => {
-              const withdrawal = withdrawalOf({ task, decisions });
-              const state = withdrawal ? t("tasks.kind.withdrawn") : task.goneAt ? t("tasks.list.gone") : t(`tasks.state.${task.state}`);
-              return (
-                <li key={task.id} className={cn(ROW, "lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)_16rem]")}>
-                  <Link href={taskPath(siteId, task.id)} className={NAME}>{titleOf(task, t)}</Link>
-                  <span className="min-w-0 text-muted-foreground lg:truncate">{placeName(task, t)}</span>
-                  {/* The badge says that it was withdrawn, so the row says only why. */}
-                  <div className="min-w-0 text-text-secondary lg:[&>p]:truncate">{withdrawal?.reason ? <p>{t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}</p> : <StateText now={{ task, decisions }} userId={user.id} t={t} />}</div>
-                  <p className="flex flex-wrap items-center gap-x-3 lg:justify-end">
-                    {at && <span className="text-xs text-muted-foreground">{day(at)}</span>}
-                    <Badge variant="neutral">{state}</Badge>
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {pages > 1 && (
-          <nav aria-label={t("costs.pages")} className="flex flex-wrap items-center gap-3 text-sm">
-            {page > 1 && <Link href={address(list, page - 1)} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("tasks.list.previous")}</Link>}
-            <span>{t("costs.pageOf", { page, pages })}</span>
-            {page < pages && <Link href={address(list, page + 1)} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("tasks.list.next")}</Link>}
-          </nav>
-        )}
-      </div>
+          ) : (
+            <>
+              {one && (
+                <div className="grid justify-items-start gap-1">
+                  <Link href={`${address(list)}#tasks-list`} className={cn(LINK, "text-sm")}>{t("tasks.group.back")}</Link>
+                  <h2 className="text-base font-medium [overflow-wrap:anywhere]">{titleOf(one, t)}</h2>
+                  <p className="text-xs text-muted-foreground">{t(`tasks.group.${one.unit}`, { count: one.tasks.length })}</p>
+                </div>
+              )}
+              <div className="min-w-0">
+                <div aria-hidden className={cn("-mx-2 hidden gap-x-4 px-2 pb-2 pl-10 text-xs text-muted-foreground lg:grid", COLUMNS)}>
+                  <span>{t(one ? "tasks.where" : "tasks.group.matter")}</span>
+                  <span>{!one && t("tasks.group.places")}</span>
+                  <span>{t("tasks.group.proof")}</span>
+                  <span className="text-right">{t("tasks.group.effort")}</span>
+                </div>
+                <ul className="-mx-2 grid">
+                  {one
+                    ? cut(one.tasks).map((task) => <MemberRow key={task.id} siteId={siteId} task={task} number={numbers.get(task.id)} hasEffort since={since} t={t} />)
+                    : cut(groups).map((group) =>
+                        group.tasks.length === 1
+                          ? <QueueRow key={group.key} siteId={siteId} task={group.tasks[0]} number={group.queue?.[0]} effort={<Effort group={group} t={t} />} since={since} t={t} />
+                          : <GroupRow key={group.key} siteId={siteId} group={group} numbers={numbers} all={`${address(list, { group })}#tasks-list`} since={since} t={t} />)}
+                </ul>
+              </div>
+            </>
+          )}
+          {pages > 1 && (
+            <nav aria-label={t("costs.pages")} className="flex flex-wrap items-center gap-3 text-sm">
+              {page > 1 && <Link href={address(list, { at: page - 1, group: one })} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("tasks.list.previous")}</Link>}
+              <span>{t("costs.pageOf", { page, pages })}</span>
+              {page < pages && <Link href={address(list, { at: page + 1, group: one })} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("tasks.list.next")}</Link>}
+            </nav>
+          )}
+        </div>
+      )}
+      <WhereFrom>
+        <Facts items={figures.map(([key, , , metric]) => ({ key, label: t(`metrics.${metric}.name`), value: t(`metrics.${metric}.what`), wide: true }))} />
+        <p>{t("score.nowHelp")} {round && t("rounds.fixed")}</p>
+        {work.waiting.length > 0 && <p>{t("tasks.list.heldWhy")}</p>}
+        {scored?.recounted && <p>{t("score.recounted", { when: day(scored.recounted) })}</p>}
+      </WhereFrom>
     </div>
   );
 }
@@ -128,20 +192,76 @@ export async function TaskList({ siteId, search, nextStep, round }: { siteId: st
 const ROW = "relative grid min-w-0 gap-x-4 gap-y-1 px-2 py-2.5 text-sm [overflow-wrap:anywhere] hover:bg-accent lg:items-baseline";
 const NAME = "min-w-0 font-medium outline-offset-2 after:absolute after:inset-0";
 
-/** A task that is not closed. `number`: its place in the queue, for one that is in it. `isNow`: the one to begin with. `closed`: how it left the round it stands in. */
-function QueueRow({ siteId, task, number, isNow, closed, since, t }: { siteId: string; task: OpenTask; number?: number; isNow?: boolean; closed?: keyof typeof CLOSED | null; since: (measuredAt: string) => string | null; t: T }) {
+const COLUMNS = "lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)_9rem]";
+
+type Since = (measuredAt: string) => string | null;
+
+/** What was measured for this very task, with the day of a number that is older than the result. */
+function Proof({ task, since, isFirst, t }: { task: OpenTask; since: Since; /** It speaks for a whole group. */ isFirst?: boolean; t: T }) {
   const proof = evidenceOf(task.reasons);
   const old = proof && since(proof.measuredAt);
+  const said = proof && t(`tasks.proof.${proof.key}`, proof.values);
+  return <span className="min-w-0 tabular-nums empty:hidden lg:empty:block">{said && (isFirst ? t("tasks.group.first", { proof: said }) : said)}{old && <span className="text-xs text-muted-foreground"> ({old})</span>}</span>;
+}
+
+/** The short word of the effort. Its name stands above the column on a wide screen, and before the word anywhere else. */
+function Effort({ group: { effort: [least, most] }, t }: { group: Pick<TaskGroup<OpenTask>, "effort">; t: T }) {
+  const [from, to] = [t(`tasks.group.short.${least}`), t(`tasks.group.short.${most}`)];
+  return <><span className="lg:sr-only">{t("tasks.group.effort")}: </span>{least === most ? from : t("tasks.group.range", { least: from, most: to })}</>;
+}
+
+/** A task that is not closed. `number`: its place in the queue, for one that is in it. `isNow`: the one to begin with. `closed`: how it left the round it stands in. */
+function QueueRow({ siteId, task, number, isNow, closed, effort, since, t }: { siteId: string; task: OpenTask; number?: number; isNow?: boolean; closed?: keyof typeof CLOSED | null; effort: ReactNode; since: Since; t: T }) {
   return (
-    <li className={cn(ROW, "lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,4fr)_9rem]", number && "pl-10")}>
-      {number && <span aria-hidden className="absolute top-2.5 left-2 text-muted-foreground tabular-nums">{number}</span>}
+    <li className={cn(ROW, COLUMNS, "pl-10")}>
+      {number && <span className="absolute top-2.5 left-2 text-muted-foreground tabular-nums">{number}</span>}
       <p className="flex min-w-0 flex-wrap items-center gap-x-3">
         <Link href={taskPath(siteId, task.id)} className={NAME}>{titleOf(task, t)}</Link>
         {task.state === "accepted" && <Badge variant="neutral">{t("tasks.state.accepted")}</Badge>}
       </p>
       <span className="min-w-0 text-muted-foreground lg:truncate">{placeName(task, t)}</span>
-      <span className="min-w-0 tabular-nums empty:hidden lg:empty:block">{proof && t(`tasks.proof.${proof.key}`, proof.values)}{old && <span className="text-xs text-muted-foreground"> ({old})</span>}</span>
-      <span className="lg:justify-self-end">{closed ? <Badge variant={CLOSED[closed]}>{t(`rounds.closed.${closed}`)}</Badge> : isNow ? <Badge variant="info">{t("tasks.list.now")}</Badge> : <span className="text-xs text-muted-foreground">{t(`tasks.effort.${task.effort}`)}</span>}</span>
+      <Proof task={task} since={since} t={t} />
+      <span className="lg:justify-self-end">{closed ? <Badge variant={CLOSED[closed]}>{t(`rounds.closed.${closed}`)}</Badge> : isNow ? <Badge variant="info">{t("tasks.list.now")}</Badge> : <span className="text-xs text-muted-foreground">{effort}</span>}</span>
+    </li>
+  );
+}
+
+/** Several tasks of one kind as one row, which opens into them. `all`: where every one of them stands. */
+function GroupRow({ siteId, group, numbers, all, since, t }: { siteId: string; group: TaskGroup<OpenTask>; numbers: Map<string, number>; all: string; since: Since; t: T }) {
+  const { tasks, unit, queue } = group;
+  return (
+    <li>
+      <details className="group">
+        <summary className={cn(ROW, COLUMNS, "cursor-pointer list-none pl-10 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden")}>
+          <ChevronRight aria-hidden className="absolute top-3 left-2 size-4 text-muted-foreground group-open:rotate-90" />
+          <span className="min-w-0">
+            <span className="block font-medium">{titleOf(group, t)}</span>
+            {queue && <span className="block text-xs text-muted-foreground tabular-nums">{t("tasks.group.queue", { from: queue[0], to: queue[1] })}</span>}
+          </span>
+          <span className="min-w-0 tabular-nums">{t(`tasks.group.${unit}`, { count: tasks.length })}</span>
+          <Proof task={tasks[0]} since={since} isFirst t={t} />
+          <span className="text-xs text-muted-foreground lg:justify-self-end"><Effort group={group} t={t} /></span>
+        </summary>
+        <ul className="grid pb-3">
+          {tasks.slice(0, IN_ROW).map((task) => <MemberRow key={task.id} siteId={siteId} task={task} number={numbers.get(task.id)} hasEffort={group.effort[0] !== group.effort[1]} since={since} t={t} />)}
+        </ul>
+        {tasks.length > IN_ROW && <Link href={all} className={cn(LINK, "mb-3 ml-10 text-sm")}>{t("tasks.group.all", { count: tasks.length })}<span className="sr-only">: {titleOf(group, t)}</span></Link>}
+      </details>
+    </li>
+  );
+}
+
+/** One task under the name of its kind: only what sets it apart. `hasEffort`: the row of its kind does not say it already. */
+function MemberRow({ siteId, task, number, hasEffort, since, t }: { siteId: string; task: OpenTask; number?: number; hasEffort: boolean; since: Since; t: T }) {
+  return (
+    <li className={cn(ROW, COLUMNS, "py-1.5 pl-10")}>
+      <p className="flex min-w-0 gap-x-3">
+        {number && <span className="min-w-6 shrink-0 text-muted-foreground tabular-nums">{number}</span>}
+        <Link href={taskPath(siteId, task.id)} className="min-w-0 outline-offset-2 after:absolute after:inset-0">{placeName(task, t)}</Link>
+      </p>
+      <span className="empty:hidden lg:empty:block">{task.state === "accepted" && <Badge variant="neutral">{t("tasks.state.accepted")}</Badge>}</span>
+      <Proof task={task} since={since} t={t} />
+      {hasEffort && <span className="text-xs text-muted-foreground lg:justify-self-end"><Effort group={{ effort: [task.effort, task.effort] }} t={t} /></span>}
     </li>
   );
 }

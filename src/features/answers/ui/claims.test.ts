@@ -7,11 +7,9 @@ import type { AnswerNow } from "../analysis/judged";
 import type { Claim } from "../analysis/page";
 import type { Shown } from "./analysis";
 import { claimAt, Claims, SAID, saidPath } from "./claims";
-import { openWrong } from "./now";
 
-const now = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock("@/platform/db/client", () => ({ withoutQueryValues: (work: Promise<unknown>) => work }));
-vi.mock("../analysis/page", () => ({ analysisOf: async () => now.data }));
+vi.mock("../analysis/page", () => ({ analysisOf: async () => null }));
 vi.mock("./corrections", () => ({ Decide: () => null }));
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
@@ -25,12 +23,11 @@ function shown(claims: Claim[], search: Shown["search"], { figures = [], answers
   return { values: [...html.matchAll(/>(value-\d+)\.</g)].map(([, value]) => value), pages: [...(html.match(/<nav aria-label="Pages of the list".*?<\/nav>/)?.[0] ?? "").matchAll(/href="([^"]+)"/g)].map(([, href]) => href.replaceAll("&amp;", "&")), counts: [...html.matchAll(/tabular-nums">(\d+)<\/span>/g)].map(([, count]) => Number(count)), html };
 }
 
-it("every wrong statement that the menu counts is on the first tab, and a page past the end shows the last", async () => {
+it("every wrong statement that nobody judged is on the first tab, once, and a page past the end shows the last", async () => {
   const claims = [...Array.from({ length: 47 }, (_, i) => claim(i)), claim(47, { verdict: "correct" }), claim(48, { decided: { by: "Ola", at: new Date() } }), claim(49, { verdict: null, unchecked: "no_listing" })];
-  now.data = { claims, report: { chosen: { read: 3, failed: 1 } } };
   const [first, second] = [shown(claims, {}), shown(claims, { claims: "2", show: "3" })];
   expect([first.values.length, second.values.length]).toEqual([25, 22]);
-  expect(new Set([...first.values, ...second.values]).size).toBe(await openWrong("one"));
+  expect(new Set([...first.values, ...second.values]).size).toBe(47);
   expect(first.counts).toEqual([47, 1, 1, 50]);
   expect(first.pages).toEqual(["/sites/one/ai/said?claims=2"]);
   // The names below keep how many of them were asked for.
@@ -77,13 +74,4 @@ it("the address of a claim stands when it is judged, and one of another reading 
   expect(SAID.parse({ claim: `${id}.1` }).claim).toBe(`${id}.1`);
   expect(claimAt(`${id}.1`, claims, answers)).toBe(claims[0]);
   for (const other of [`${id}.0`, `${id}.7`, "00000000-0000-4000-8000-000000000002.1"]) expect(claimAt(other, claims, answers)).toBeUndefined();
-});
-
-it("without a reading nobody knows how many statements are wrong", async () => {
-  for (const chosen of [null, { read: 2, failed: 2 }]) {
-    now.data = { claims: [], report: { chosen } };
-    expect(await openWrong("two")).toBeNull();
-  }
-  now.data = null;
-  expect(await openWrong("three")).toBeNull();
 });

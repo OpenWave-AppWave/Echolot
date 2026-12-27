@@ -8,7 +8,7 @@ import type { Compared, History, LevelsView, Moved, RoundTask, RoundView } from 
 import { db } from "@/platform/db/client";
 import { run, site, task } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
-import { AlertsAbove, Moves, RoundPage, RoundPanel, roundStep } from "..";
+import { AlertsAbove, Moves, RoundLine, RoundPage, RoundPanel, roundStep } from "..";
 
 const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", round: null as unknown, history: null as unknown, levels: null as unknown, alerts: [] as object[] }));
 const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (pl as unknown as typeof en), timeZone: "UTC" });
@@ -196,6 +196,31 @@ it("[E.9] shows the course against point zero with its events, and levels, best 
   expect(await page(siteId)).not.toContain("round-chart");
 });
 
+it("[E.6] [E.7] beside the figures a round is one line: how many tasks are done, or the day of its result, and no day that is not certain", async () => {
+  const { siteId, round } = await given({}, (i) => (i === 0 ? done() : i === 1 ? { closed: "dismissed", closedAt: days(-1) } : {}));
+  const line = async (more: Partial<RoundView> = {}) => plain(await html(await RoundLine({ siteId, round: { ...round, ...more } }))).trim();
+  const day = (at: Date) => createFormatter(about()).dateTime(at, { day: "numeric", month: "short", timeZone: "UTC" });
+  // A task that was dismissed is not done.
+  expect(await line()).toBe("Round 1: 1 of 3 done");
+  expect(await html(await RoundLine({ siteId, round }))).toContain(`href="/sites/${siteId}/round"`);
+  expect(await line({ state: "waiting", dueAt: days(9) })).toBe(`Result: ${day(days(9))}`);
+  for (const more of [{ dueAt: days(-1) }, { dueAt: days(9), held: "paused" as const }, { held: "off" as const }]) expect(await line({ state: "waiting", ...more })).toBe("Round 1: 1 of 3 done");
+  expect(await line({ state: "judged", result: { runId: "a", at: days(-2), before: { at: days(-30), isZero: true, compared: OK }, zero: OK, previous: null } })).toBe(`Result: ${day(days(-2))}`);
+  at.locale = "pl";
+  expect(await line()).toBe("Runda 1: 1 z 3 zrobione");
+});
+
+it("[E.7] the panel of a round that waits or is judged has one button at most, one line of the round and why closed", async () => {
+  const { siteId, round } = await given({ state: "waiting", dueAt: days(9) }, done);
+  const waits = await html(await RoundPanel({ siteId, round }));
+  expect(primaries(waits)).toBe(0);
+  expect(waits.match(/data-testid="round-line"/g)).toHaveLength(1);
+  expect(waits).not.toContain("round-road");
+  expect(waits).toMatch(new RegExp(`<details[^>]*><summary[^>]*>${en.overview.whyThis}</summary>`));
+  expect(plain(waits.split("<details")[1])).toContain(en.rounds.wait.why);
+  expect(primaries(await html(await RoundPanel({ siteId, round: { ...round, state: "judged" } })))).toBe(1);
+});
+
 it("[M.4] a task names the figure it should move, its value today and the day of the check, or that nothing checks it", async () => {
   const { siteId } = await given();
   const move = { metric: "answers_recommended" as const, question: "Who repairs coffee machines?", today: { hits: 3, of: 18 }, checkAt: new Date("2026-12-14T06:00:00Z"), isRepeated: true };
@@ -205,6 +230,10 @@ it("[M.4] a task names the figure it should move, its value today and the day of
   expect(await said({ checkAt: null, isRepeated: false })).toContain(en.rounds.moves.off);
   expect(await said({ today: null })).toContain("no data today");
   expect(await Moves({ siteId, move: null })).toBeNull();
+  // In short too it says when the number is of one question alone, or it would contradict the figure of all of them.
+  const short = plain(await html(await Moves({ siteId, move, isShort: true })));
+  expect(short).toMatch(/3 of 18 today\. .*Who repairs coffee machines\?/);
+  expect(short).not.toContain("We check");
 });
 
 it("[F9.1] what assistants do worse stands above the tasks with its name, and no alert takes no room", async () => {

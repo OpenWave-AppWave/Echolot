@@ -4,7 +4,7 @@ import { and, count, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { analyticsRow, googleSource, page, pageInspection, rawResponse, run, runPlan, runStep, searchRow, siteSource } from "@/platform/db/schema";
-import { pagesOutOfIndex } from "@/platform/db/inspections";
+import { inspectionsOf, isAlert } from "@/platform/db/inspections";
 import { executeRun } from "@/platform/runs/execute-run";
 import { type Behaviour, startFakeGoogle } from "@/test/google/server";
 import { newMember, newSite } from "@/test/sites";
@@ -177,7 +177,7 @@ it("[F8.5] studied pages are inspected once a day; a page out of the index is co
   await db.insert(page).values([{ siteId: id, address: "/", studied: true }, { siteId: id, address: "/cennik", kind: "offer", studied: true }, { siteId: id, address: "/blog", studied: false }]);
   expect((await read(id)).status).toBe("done");
   expect((await db.select().from(pageInspection).where(eq(pageInspection.siteId, id))).map(({ verdict }) => verdict).sort()).toEqual(["NEUTRAL", "PASS"]);
-  expect(await pagesOutOfIndex(id)).toBe(1);
+  expect((await inspectionsOf(id)).filter((one) => isAlert(one)).map(({ address }) => address)).toEqual(["/cennik"]);
   const inspections = () => fake.asked.filter((one) => one.includes("index:inspect")).length;
   const before = inspections();
   await read(id);
