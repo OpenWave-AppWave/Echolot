@@ -26,13 +26,15 @@ const tasksNow = async (id: string) => {
   return openTasks(id);
 };
 
-const wrong = reused<number | null>(15_000);
+const [wrong, alerts] = [reused<number | null>(15_000), reused<number | null>(15_000)];
 
-/** The wrong statements go through the whole measurement, and while a run is under way every open page draws again up to once a second: then the last count serves for a while. */
-const wrongNow = async (id: string) => wrong(id, () => openWrong(id), !!(await db.$count(run, and(eq(run.siteId, id), inArray(run.status, [...UNDER_WAY])))));
+/** The wrong statements and the alerts go through whole measurements, and while a run is under way every open page draws again up to once a second: then the last count serves for a while. */
+const isUnderWay = async (id: string) => !!(await db.$count(run, and(eq(run.siteId, id), inArray(run.status, [...UNDER_WAY]))));
+const wrongNow = async (id: string) => wrong(id, () => openWrong(id), await isUnderWay(id));
+const alertsNow = async (id: string) => alerts(id, async () => (await alertsOf(id, roundDeps)).length, await isUnderWay(id));
 
 /** What waits under the items of the menu. */
 export async function siteCounts(id: string): Promise<Counts> {
-  const [tasks, changes, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsOf(id, roundDeps).then(({ length }) => length)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
+  const [tasks, changes, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsNow(id)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
   return { tasks, changes, ai, traffic, facts, connections };
 }

@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import type { RoundView } from "@/lib/comparison";
 import { db } from "@/platform/db/client";
 import { run, runScore, site, task, taskDecision } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
@@ -32,8 +33,8 @@ async function shut() {
 const work = (siteId: string, places: string[], more: Partial<typeof task.$inferInsert> = {}) =>
   db.insert(task).values(places.map((place) => ({ siteId, matter: "title", place, stage: 3, strength: "medium" as const, impact: 2, effort: "s" as const, owner: "us" as const, area: "content" as const, phase: "F5", isGuess: false, reasons: [], ...more }))).returning();
 const places = (name: string, count: number) => Array.from({ length: count }, (_, i) => `/${name}-${i}`);
-const shown = async (siteId: string, search: Record<string, string> = {}) =>
-  renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await TaskList({ siteId, search, nextStep: "what comes next" })));
+const shown = async (siteId: string, search: Record<string, string> = {}, round?: RoundView) =>
+  renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await TaskList({ siteId, search, nextStep: "what comes next", round })));
 /** The tasks of a part of the page, in their order. */
 const tasksIn = (html: string) => [...html.matchAll(/\/tasks\/([\w-]{36})"/g)].map(([, id]) => id);
 const parts = (html: string) => {
@@ -127,4 +128,19 @@ it("before point zero is scored it shows no list and no count", async () => {
   expect(html).toContain("what comes next");
   expect(html).not.toContain("tasks-list");
   expect(await openTasks(siteId)).toBeNull();
+});
+
+it("[E.6] a round keeps its tasks above and the rest in the queue; once it waits, only its next step stands above", async () => {
+  const { siteId } = await shut();
+  const [first, second, third, fourth] = (await work(siteId, places("ready", 4))).map(({ id }) => id);
+  const round = { number: 1, newest: 1, state: "doing", tasks: [second, third, fourth].map((id, i) => ({ id, closed: i ? null : "dismissed", closedAt: null, move: null, moved: null, verdict: null })) } as unknown as RoundView;
+  const page = await shown(siteId, {}, round);
+  expect(parts(page).now.slice(0, 3)).toEqual([second, third, fourth]);
+  expect(parts(page).list).toContain(first);
+  expect(page).toContain("Round 1, tasks closed: 1 of 3");
+  expect(page).toContain(en.rounds.closed.dismissed);
+  expect(page).toContain(`href="/sites/${siteId}/round"`);
+  expect(page).not.toContain("what comes next");
+  const waiting = await shown(siteId, {}, { ...round, state: "waiting" });
+  expect(waiting).toContain("what comes next");
 });

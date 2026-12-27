@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { isOwn } from "@/lib/own-address";
+import { isOwn, type Own } from "@/lib/own-address";
 import { loose } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { mentionData, run, runStep, sourceDomain } from "@/platform/db/schema";
 import { lastMeasured, type Measured } from "../reports";
 import { isOpen } from "./checked";
-import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, partsOf, rankBasis, vacancies } from "./figures";
+import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, ONLY, partsOf, rankBasis, vacancies } from "./figures";
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
@@ -15,7 +15,6 @@ import { rereadsOf } from "./zero";
 
 /** `few`: a buying question has not got its three answers yet. `none`: nothing to count. `apart`: it is not counted on this side. `rank`: too few answers to speak of a place. */
 export type Value = ({ state: "known"; fraction: Fraction; noise: number | null; decided: number; /** Answers to these questions that are left out, as nobody can tell whose name stands in them. */ unclear: number } | { state: "rank"; fraction: Fraction; cited: number; platforms: number } | { state: "few" | "none" | "apart" }) & { /** Statements about the firm that are left out: they were not compared with the whole register. */ unconfirmed?: number };
-const ONLY: Partial<Record<FigureName, Side>> = { models_remember: "memory", own_cited: "searched", titles_fresh: "searched" };
 
 const LEAVES_OUT: Partial<Record<FigureName, AnswerNow["basket"]>> = { brand_presence: "brand", buying_presence: "buying", answers_recommended: "buying", answers_first: "buying" };
 
@@ -46,23 +45,30 @@ function claimsOf(answers: AnswerNow[]): Claim[] {
 }
 
 type Domain = { host: string; type: SourceType | null; typedBy: (typeof sourceDomain.$inferSelect)["typedBy"] | null; /** One of the competitors a person confirmed. */ rival: string | null; answers: number; named: number; /** Answers of these that were read and show whose name stands in them. */ placed: number };
+/** The answers to buying questions that searched, by each website of others that they rest on. */
+export function restingOn(answers: AnswerNow[], own: Own) {
+  const buying = answers.filter(({ basket, basis, outcome }) => basket === "buying" && sideOf(basis) === "searched" && outcome.standing !== "refused");
+  const pairs = buying.flatMap((one) => [...new Set(one.sources.filter(({ cited, url }) => cited && !isOwn(url, own)).map(({ host }) => host))].map((host) => ({ host, one })));
+  return { buying, by: Map.groupBy(pairs, ({ host }) => host) };
+}
+/** Of answers to buying questions: those that name the firm, of those that were read and show whose name stands in them. */
+export const presenceIn = (of: { one: AnswerNow }[]): Fraction => ({ hits: of.filter(({ one }) => one.outcome.standing === "ours").length, of: of.filter(({ one: { outcome } }) => outcome.standing !== "unread" && outcome.standing !== "uncertain").length });
+
 /** What the answers to buying questions rest on, and how often the firm is named in those that rest on it. */
 async function domainsOf({ answers, us }: Report) {
-  const buying = answers.filter(({ basket, basis, outcome }) => basket === "buying" && sideOf(basis) === "searched" && outcome.standing !== "refused");
-  const pairs = buying.flatMap((one) => [...new Set(one.sources.filter(({ cited, url }) => cited && !isOwn(url, us.own)).map(({ host }) => host))].map((host) => ({ host, one })));
-  const by = Map.groupBy(pairs, ({ host }) => host);
+  const { buying, by } = restingOn(answers, us.own);
   const typed = by.size ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, [...by.keys()])) : [];
-  const isPlaced = ({ outcome }: AnswerNow) => outcome.standing !== "unread" && outcome.standing !== "uncertain";
   const all = [...by].map(([host, of]): Domain => {
     const known = typed.find((one) => one.host === host);
     const rival = us.rivals.find((one) => one.host && (host === one.host || host.endsWith(`.${one.host}`)))?.name ?? null;
-    return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named: of.filter(({ one }) => one.outcome.standing === "ours").length, placed: of.filter(({ one }) => isPlaced(one)).length };
+    const { hits: named, of: placed } = presenceIn(of);
+    return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named, placed };
   }).sort((a, b) => b.answers - a.answers || a.host.localeCompare(b.host));
   return { all, untyped: all.filter(({ type }) => !type).length, own: { cited: buying.filter(({ outcome }) => outcome.cited).length, found: buying.filter(({ outcome }) => outcome.found).length, of: buying.length }, /** The answers these are counted from, each with the domains it names. */ rows: buying.map((one) => ({ one, hosts: [...(one.outcome.cited ? [us.host] : []), ...new Set(one.sources.flatMap(({ cited, url, host }) => (cited && !isOwn(url, us.own) ? [host] : [])))] })) };
 }
 
 /** The newest answer of the provider's database to each part, whichever run asked, or what this run was told. */
-async function mentionsOf(siteId: string, runId?: string) {
+export async function mentionsOf(siteId: string, runId?: string) {
   const [last] = await db.select({ runId: mentionData.runId }).from(mentionData).innerJoin(run, eq(run.id, mentionData.runId)).where(and(eq(run.siteId, siteId), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1);
   const rows = last ? await db.select().from(mentionData).where(eq(mentionData.runId, last.runId)).orderBy(asc(mentionData.part)) : [];
   return rows.flatMap(({ part, value, at }) => {

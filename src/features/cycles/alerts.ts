@@ -1,12 +1,13 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne, sql } from "drizzle-orm";
 import { REFUSALS } from "@/features/site-audit/server";
 import { addDays, dayIn } from "@/lib/days";
-import type { RoundDeps } from "@/lib/comparison";
+import type { Compared, RoundDeps } from "@/lib/comparison";
 import { localInstant } from "@/lib/local-time";
 import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { indexState, isAlert } from "@/platform/db/inspections";
 import { botHit, logDay, page, pageInspection, run, site, siteChange, siteOutage, siteSource } from "@/platform/db/schema";
+import { measuredRuns } from "./round-state";
 
 export type Alert = {
   code: "change" | "outage" | "out_of_index" | "bots_refused" | "bot_errors" | "no_bot_visits" | "presence_down" | "wrong_fact";
@@ -38,15 +39,15 @@ export const isLate = (probedAt: Date | null, now: Date) => !probedAt || now.get
 /** The open alerts of a site, told from what is stored: the page, the overview and the menu count the same ones. What stops visitors comes first. */
 export async function alertsOf(siteId: string, deps: Pick<RoundDeps, "compare">, now = new Date()): Promise<Alert[]> {
   const [[about], [zero]] = await Promise.all([
-    db.select({ zone: site.timeZone, probedAt: site.probedAt }).from(site).where(eq(site.id, siteId)),
+    db.select({ zone: site.timeZone, probedAt: site.probedAt, dropPoints: site.alertDropPoints }).from(site).where(eq(site.id, siteId)),
     db.select({ at: run.finishedAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))),
   ]);
   if (!about || !zero) return [];
-  const [outages, gone, refused, quiet, changes] = await Promise.all([isLate(about.probedAt, now) ? [] : outagesOf(siteId), outOfIndex(siteId, about.zone, now), refusedBots(siteId, now), noBots(siteId, about.zone, now), unmarked(siteId, zero.at, now)]);
+  const [outages, gone, refused, quiet, changes, said] = await Promise.all([isLate(about.probedAt, now) ? [] : outagesOf(siteId), outOfIndex(siteId, about.zone, now), refusedBots(siteId, now), noBots(siteId, about.zone, now), unmarked(siteId, zero.at, now), worseSaid(siteId, about.dropPoints, deps)]);
   // While nobody gets in, bots do not either: that is one alert and not two.
   const isDown = outages.some(({ code }) => code === "outage");
   const bots = isDown ? [] : outages.length ? outages : refused;
-  return [...outages.filter(({ code }) => code === "outage"), ...bots, ...gone, ...quiet, ...changes];
+  return [...outages.filter(({ code }) => code === "outage"), ...bots, ...said, ...gone, ...quiet, ...changes];
 }
 
 /** What a second place did not see is no alert: the website may turn away only us. */
@@ -121,4 +122,44 @@ async function unmarked(siteId: string, zeroAt: Date | null, now: Date): Promise
     .where(and(eq(siteChange.siteId, siteId), eq(siteChange.planned, false), isNull(siteChange.markedAt), isNotNull(siteChange.field), ne(siteChange.field, "date"), gte(siteChange.at, from)))
     .orderBy(desc(siteChange.at), siteChange.id);
   return rows.map(({ id, at, field, address }) => ({ code: "change", since: at, raisedAt: at, values: { field: field!, page: address ?? "" }, href: `/sites/${siteId}/changes`, changeId: id }));
+}
+
+/** Figures whose drop is an alert. Answers from memory do not follow the website. */
+const WATCHED = ["buying_presence", "brand_presence"] as const;
+type Said = Pick<Alert, "code" | "values" | "href">;
+/** What is worse in a measurement than at point zero, by a key that stays from one measurement to the next. */
+function worseIn(compared: Compared, siteId: string, dropPoints: number): Map<string, Said> {
+  if (compared.state !== "ok") return new Map();
+  const drops = WATCHED.flatMap((metric) => compared.figures.filter((one) => one.metric === metric && one.basis === "searched" && one.side === "worse" && Math.round((one.then.hits / one.then.of - one.now.hits / one.now.of) * 1000) >= dropPoints * 10));
+  return new Map([
+    ...drops.map(({ metric, then, now }): [string, Said] => [`presence ${metric}`, { code: "presence_down", values: { metric, hits: now.hits, of: now.of, thenHits: then.hits, thenOf: then.of, key: metric }, href: `/sites/${siteId}/ai` }]),
+    ...wrongIn(compared, siteId),
+  ]);
+}
+const wrongIn = (compared: Compared, siteId: string) =>
+  compared.state === "ok" ? compared.wrong.map(({ key, platform, value, known, answerId }): [string, Said] => [`fact ${key}`, { code: "wrong_fact", values: { platform, value, known: known ?? "", key }, href: `/sites/${siteId}/ai/answers?answer=${answerId}` }]) : [];
+
+/** What assistants say worse than at point zero, or wrong for the first time. Each stands once, from the measurement that found it first, until one no longer does. */
+async function worseSaid(siteId: string, dropPoints: number, { compare }: Pick<RoundDeps, "compare">): Promise<Alert[]> {
+  const [zero, ...cycles] = await measuredRuns(siteId);
+  const newest = cycles.pop();
+  if (!newest) return [];
+  const previous = cycles.at(-1);
+  const [sinceZero, sincePrevious] = await Promise.all([compare(siteId, zero.id, newest.id), previous ? compare(siteId, previous.id, newest.id) : null]);
+  const open = worseIn(sinceZero, siteId, dropPoints);
+  const first = new Map([...open.keys()].map((key) => [key, newest]));
+  // How long it has been so: back to the measurement that did not show it.
+  let left = [...open.keys()];
+  for (const one of cycles.toReversed()) {
+    if (!left.length) break;
+    const then = worseIn(await compare(siteId, zero.id, one.id), siteId, dropPoints);
+    left = left.filter((key) => then.has(key));
+    for (const key of left) first.set(key, one);
+  }
+  // Wrong at point zero, right in between and wrong again.
+  if (sincePrevious) for (const [key, said] of wrongIn(sincePrevious, siteId)) if (!open.has(key)) open.set(key, said);
+  return [...open].map(([key, said]) => {
+    const { at, finishedAt } = first.get(key) ?? newest;
+    return { ...said, since: at, raisedAt: finishedAt ?? at };
+  });
 }

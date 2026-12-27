@@ -1,0 +1,173 @@
+import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
+import { createElement, type ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import en from "../../../../messages/en.json";
+import pl from "../../../../messages/pl.json";
+import type { Compared, History, LevelsView, Moved, RoundTask, RoundView } from "@/lib/comparison";
+import { db } from "@/platform/db/client";
+import { run, site, task } from "@/platform/db/schema";
+import { newSite } from "@/test/sites";
+import { AlertsAbove, Moves, RoundPage, RoundPanel, roundStep } from "..";
+
+const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", round: null as unknown, history: null as unknown, levels: null as unknown, alerts: [] as object[] }));
+const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (pl as unknown as typeof en), timeZone: "UTC" });
+vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about()), getFormatter: async () => createFormatter(about()) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), notFound: () => { throw new Error("not found"); } }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member" } }), requireAdmin: async () => ({}) }));
+vi.mock("@/components/toast", () => ({ useToast: () => () => {} }));
+// What they say is tested beside them; here it is only shown.
+vi.mock("../rounds", () => ({ roundOf: async (_: string, n?: number) => (n && n > 9 ? null : at.round), historyOf: async () => at.history, movesOf: async () => null }));
+vi.mock("../levels", () => ({ levelsOf: async () => at.levels }));
+vi.mock("../alerts", async (original) => ({ ...(await original<typeof import("../alerts")>()), alertsOf: async () => at.alerts }));
+
+beforeEach(async () => {
+  Object.assign(at, { locale: "en", round: null, history: null, levels: null, alerts: [] });
+  await db.delete(site);
+});
+afterAll(async () => {
+  await db.delete(site);
+  await db.$client.end();
+});
+
+const DEPS = { compare: async (): Promise<Compared> => ({ state: "unread" }), phrases: async () => null };
+async function html(screen: ReactNode) {
+  const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about() as unknown as Parameters<typeof NextIntlClientProvider>[0], screen));
+  await stream.allReady;
+  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "");
+}
+const plain = (text: string) => text.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const page = async (siteId: string, search: Record<string, string> = {}) => html(await RoundPage({ siteId, search, deps: DEPS }));
+const primaries = (text: string) => text.match(/ bg-primary text-primary-foreground/g)?.length ?? 0;
+const days = (count: number) => new Date(Date.now() + count * 86_400_000);
+
+const NOTHING = { pages: 0, kept: null, google: null, bing: null, bots: null, cited: null };
+const moved = (then: number, now: number, side: Moved["side"]): Moved => ({ then: { hits: then, of: 18 }, now: { hits: now, of: 18 }, noise: 0.06, side });
+/** A measured site with a round of three tasks and one more that waits. */
+async function given(change: Partial<RoundView> = {}, each: (i: number) => Partial<RoundTask> = () => ({})) {
+  const { id: siteId } = await newSite("rounds.example", { timeZone: "UTC" });
+  await db.insert(run).values({ siteId, kind: "point_zero", status: "done" });
+  const rows = await db.insert(task).values(["title", "description", "noindex", "sitemap"].map((matter, i) => ({ siteId, matter, place: `/p${i}`, stage: 3, strength: "medium" as const, impact: 2, effort: "s" as const, owner: "us" as const, area: "content" as const, phase: "F5" as const, isGuess: false, reasons: [] }))).returning();
+  const tasks = rows.slice(0, 3).map(({ id }, i): RoundTask => ({ id, closed: null, closedAt: null, move: { metric: "own_cited", question: null, today: { hits: 3, of: 18 }, checkAt: null, isRepeated: true }, moved: null, verdict: null, ...each(i) }));
+  const round: RoundView = { number: 1, newest: 1, openedAt: days(-20), closedAt: null, state: "doing", tasks, dueAt: null, isSecondWait: false, held: null, watched: NOTHING, result: null, next: [], ...change };
+  at.round = round;
+  return { siteId, round, next: rows[3].id };
+}
+const done = () => ({ closed: "done" as const, closedAt: days(-1) });
+
+it("[E.6] a round to do keeps its three tasks, marks the done ones and begins with the first open one", async () => {
+  const { siteId, round } = await given({}, (i) => (i === 0 ? done() : {}));
+  const text = await page(siteId);
+  expect(plain(text)).toContain("Round 1, tasks closed: 1 of 3");
+  expect(text.match(/<ol class="grid text-sm">.*?<\/ol>/)![0].match(/<li/g)).toHaveLength(3);
+  expect(plain(text)).toContain(en.rounds.closed.done);
+  expect(text).toContain(`href="/sites/${siteId}/tasks/${round.tasks[1].id}">Start with task 2<`);
+  expect(primaries(text)).toBe(1);
+  expect(text).toMatch(/aria-current="step"[^>]*>.*?Tasks/);
+});
+
+it("[E.7] a round that waits says until when nothing is to be done, what was seen, and how to know the rest", async () => {
+  const due = days(9);
+  const { siteId, round } = await given({ state: "waiting", dueAt: due, watched: { pages: 3, kept: { seen: 3, of: 3, at: days(-1) }, google: 2, bing: 0, bots: null, cited: null } }, done);
+  const text = await page(siteId);
+  const date = createFormatter(about()).dateTime(due, { day: "numeric", month: "long" });
+  expect(plain(text)).toContain(`Nothing to do until ${date}`);
+  const watch = plain(text.split('data-testid="watch"')[1].split("</section>")[0]);
+  expect(watch).toMatch(/still on the website 3 of 3 .*Google has read the changed pages 2 of 3 .*Bing has the new version of these pages not seen yet .*Connect the server logs to know .*cite these pages not known/);
+  expect(primaries(text)).toBe(0);
+  expect(await roundStep(siteId, round)).toMatchObject({ said: `Nothing to do until ${date}`, isQuiet: true, href: `/sites/${siteId}/round` });
+});
+
+it("[E.7] without the rhythm no day is named, and the one button leads to where it is switched on", async () => {
+  const { siteId, round } = await given({ state: "waiting", held: "off" }, done);
+  const text = await page(siteId);
+  expect(plain(text)).toContain(en.rounds.wait.off);
+  expect(plain(text)).not.toContain("Nothing to do until");
+  expect(plain(text)).toContain(en.rounds.road.noDate);
+  expect(plain(text)).toContain(en.rounds.watch.noPages);
+  expect(text).toContain(`href="/sites/${siteId}/cost"`);
+  expect(primaries(text)).toBe(1);
+  const panel = await html(await RoundPanel({ siteId, round }));
+  expect(panel).toContain(`href="/sites/${siteId}/cost"`);
+  expect(primaries(panel)).toBe(1);
+  // One that is under way needs nobody, and a day that has passed is not promised again.
+  expect(await roundStep(siteId, { ...round, held: "running" })).toMatchObject({ said: en.rounds.wait.running, isQuiet: true });
+  expect((await roundStep(siteId, { ...round, held: null, dueAt: days(-1) })).said).not.toContain("Nothing to do until");
+});
+
+const OK: Compared = { state: "ok", pairs: { shared: 5, of: 6 }, figures: [], levels: { found: moved(3, 9, "better"), mentioned: moved(3, 9, "better"), recommended: moved(3, 9, "better"), first: moved(3, 9, "better") }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [] };
+it("[E.7] a judged round says in one sentence what came of it, each verdict with both numbers, and starts the next one with one button", async () => {
+  const verdicts = [{ moved: moved(3, 9, "better"), verdict: { word: "helped" as const } }, { moved: moved(3, 4, "same"), verdict: { word: "no_change" as const } }, { moved: moved(3, 9, "better"), verdict: { word: "unknown" as const, why: "not_cited" as const } }];
+  const { siteId, round, next } = await given({ state: "judged", result: { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), zero: OK, previous: null } }, (i) => ({ ...done(), ...verdicts[i] }));
+  round.next = [next];
+  const text = await page(siteId);
+  expect(plain(text)).toContain("1 change helped, 1 change has shown nothing yet, 1 change cannot be judged.");
+  expect(plain(text)).toMatch(/3 of 18 → 9 of 18 Helped .*3 of 18 → 4 of 18 No change .*Cannot be judged The figure got better, but no answer/);
+  expect(plain(text)).toContain("5 of 6 pairs");
+  expect(plain(text)).toContain("it was 6 pp");
+  expect(plain(text)).toContain(en.tasks.matter.sitemap.title);
+  expect(plain(text)).toContain("Start round 2");
+  expect(text).toContain(`href="/sites/${siteId}/runs/11111111-1111-4111-8111-111111111111"`);
+  expect(primaries(text)).toBe(1);
+  expect(plain(await html(await RoundPanel({ siteId, round })))).toContain("1 change helped, 1 change has shown nothing yet, 1 change cannot be judged.");
+  at.locale = "pl";
+  expect(plain(await page(siteId))).toContain("1 zmiana pomogła, 1 zmiana jeszcze niczego nie pokazała, 1 zmiany nie da się ocenić.");
+});
+
+it("[E.7] a round of dismissed tasks has nothing to judge; an earlier round starts none, and one that never was is not found", async () => {
+  const { siteId, next, round } = await given({ state: "judged" }, () => ({ closed: "dismissed", closedAt: days(-1) }));
+  const text = plain(await page(siteId));
+  expect(text).toContain(en.rounds.result.nothing);
+  expect(text.match(/Not judged/g)).toHaveLength(3);
+  expect(text).toContain(en.rounds.result.noNext);
+  Object.assign(round, { newest: 2, next: [next] });
+  const earlier = await page(siteId, { n: "1" });
+  expect(plain(earlier)).not.toContain("Start round");
+  expect(earlier).toContain(`href="/sites/${siteId}/round">Round 2<`);
+  await expect(page(siteId, { n: "10" })).rejects.toThrow("not found");
+  at.round = null;
+  expect(plain(await page(siteId))).toContain(en.rounds.empty);
+});
+
+it("[E.9] shows the course against point zero with its events, and levels, best score and milestones with their proof", async () => {
+  const { siteId } = await given();
+  const history: History = { metric: "answers_recommended", points: [{ runId: "a", at: days(-60), value: { hits: 3, of: 18 } }, { runId: "b", at: days(-30), value: null }, { runId: "c", at: days(-1), value: { hits: 9, of: 18 } }], zero: { hits: 3, of: 18 }, noise: 0.06, events: [{ at: days(-59), kind: "round", number: 1 }, { at: days(-31), kind: "model", platforms: ["chatgpt"] }] };
+  const level = (stage: 1 | 2 | 3 | 4 | 5) => ({ stage, now: 3, zero: 3, previous: null, sinceZero: "same" as const, sincePrevious: null, isWon: true, lost: null, missing: [] });
+  const levels: LevelsView = { levels: [{ ...level(1), now: 2, isWon: false, lost: { at: days(-1), why: ["noindex"] } }, level(2), { ...level(3), now: null, isWon: false }, { ...level(4), now: 1, isWon: false, missing: ["title"] }, level(5)], score: { now: 61, zero: 50, previous: null, sinceZero: "better", sincePrevious: null, best: { score: 70, at: days(-30) } }, milestones: [{ key: "cited", at: days(-60), isFromStart: true, href: "/proof" }] };
+  Object.assign(at, { history, levels });
+  const text = await page(siteId);
+  expect(plain(text)).toContain(`From point zero to today: ${en.metrics.answers_recommended.name}`);
+  expect(plain(text)).toContain("50% (9 of 18 answers)");
+  expect(plain(text)).toContain("point zero: 3 of 18");
+  expect(plain(text)).toMatch(/Lost on [^:]+: /);
+  expect(plain(text).split("Lost on ")[1]).toContain(`: ${en.audit.checks.noindex.name}`);
+  expect(plain(text)).toContain(en.levels.unread);
+  expect(plain(text)).toContain(`To win it: ${en.audit.checks.title.name}`);
+  expect(plain(text)).toContain("Best score: 70 of 100");
+  expect(plain(text)).toMatch(/First citation of your website , so from the start/);
+  expect(text).toContain('href="/proof"');
+  // With point zero alone there is no course to draw.
+  at.history = { ...history, points: history.points.slice(0, 1) };
+  expect(await page(siteId)).not.toContain("round-chart");
+});
+
+it("[M.4] a task names the figure it should move, its value today and the day of the check, or that nothing checks it", async () => {
+  const { siteId } = await given();
+  const move = { metric: "answers_recommended" as const, question: "Who repairs coffee machines?", today: { hits: 3, of: 18 }, checkAt: new Date("2026-12-14T06:00:00Z"), isRepeated: true };
+  const said = async (more: Partial<Omit<typeof move, "checkAt" | "today">> & { checkAt?: null; today?: null }) => plain(await html(await Moves({ siteId, move: { ...move, ...more } })));
+  expect(await said({})).toMatch(/3 of 18 today\. .*Who repairs coffee machines\? We check on December 14\./);
+  expect(await said({ checkAt: null })).toContain(en.rounds.moves.after);
+  expect(await said({ checkAt: null, isRepeated: false })).toContain(en.rounds.moves.off);
+  expect(await said({ today: null })).toContain("no data today");
+  expect(await Moves({ siteId, move: null })).toBeNull();
+});
+
+it("[F9.1] what assistants do worse stands above the tasks with its name, and no alert takes no room", async () => {
+  const { siteId } = await given();
+  expect(await AlertsAbove({ siteId, deps: DEPS })).toBeNull();
+  at.alerts = [{ code: "change" }, { code: "presence_down" }];
+  const text = plain(await html(await AlertsAbove({ siteId, deps: DEPS })));
+  expect(text).toContain(en.changes.alert.presence_down);
+  expect(text).toContain("Alerts to look at: 2");
+});

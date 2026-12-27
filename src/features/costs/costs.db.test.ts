@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
 import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -8,13 +9,15 @@ import { db } from "@/platform/db/client";
 import { logSource, modelCall, run, runPlan, runStep, site } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
 import { CostAndRhythm } from ".";
+import { thresholdAction } from "./actions/threshold";
 import { costsOf } from "./read";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
 const { member } = vi.hoisted(() => ({ member: { role: "member" } }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about), getFormatter: async () => createFormatter(about) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), notFound: () => { throw new Error("not found"); } }));
-vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: member }) }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: member }), requireAdmin: async () => { if (member.role !== "admin") throw new Error("admins only"); } }));
 vi.mock("./actions/raise", () => ({ raiseLimitAction: vi.fn() }));
 vi.mock("@/components/toast", () => ({ useToast: () => () => {} }));
 // The real one draws into the page of a browser.
@@ -121,4 +124,21 @@ it("says the logs arrive once a sender has called, though the source keeps no su
   expect((await costsOf(siteId, 1))?.hasLogs).toBe(false);
   await db.update(logSource).set({ heartbeatAt: new Date() });
   expect((await costsOf(siteId, 1))?.hasLogs).toBe(true);
+});
+
+it("[F9.1] an admin sets from how many points a drop is an alert, a member only sees it, and nobody sets nonsense", async () => {
+  const { id: siteId } = await newSite("threshold.example");
+  const [{ id: other }, stored] = [await newSite("other.example"), async (id: string) => (await db.select({ points: site.alertDropPoints }).from(site).where(eq(site.id, id)))[0].points];
+  await db.insert(run).values({ siteId, kind: "point_zero", status: "done" });
+  const seen = await words(siteId);
+  expect(seen).toContain(`${en.costs.threshold.label}: 20 pp`);
+  expect(seen).not.toContain(en.costs.threshold.help);
+  await expect(thresholdAction(siteId, 10)).rejects.toThrow("admins only");
+  member.role = "admin";
+  expect(await words(siteId)).toContain(en.costs.threshold.help);
+  for (const wrong of [0, 101, 2.5, NaN, "10" as unknown as number]) expect(await thresholdAction(siteId, wrong), String(wrong)).toEqual({ ok: false, error: "threshold_out_of_range" });
+  for (const nobody of ["x", randomUUID()]) expect(await thresholdAction(nobody, 10)).toEqual({ ok: false, error: "site_gone" });
+  expect(await stored(siteId)).toBe(20);
+  expect(await thresholdAction(siteId, 10)).toEqual({ ok: true });
+  expect([await stored(siteId), await stored(other)]).toEqual([10, 20]);
 });

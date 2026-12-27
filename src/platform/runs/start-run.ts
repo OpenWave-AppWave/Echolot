@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { MEASUREMENTS, providerError, run, type RunKind, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
+import { MEASUREMENTS, providerError, questionSet, run, type RunKind, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { AT_LIMIT, queueOf } from "./steps";
@@ -59,7 +59,7 @@ export async function startDuePlans(boss: PgBoss, now = new Date()) {
     try {
       await db.transaction(async (tx) => {
         const taken = await tx.delete(runPlan).where(and(eq(runPlan.siteId, due.siteId), eq(runPlan.kind, due.kind), eq(runPlan.startsAt, due.startsAt))).returning();
-        if (taken.length) await queueRun(tx, boss, { ...due, questionSetId: due.kind === "cycle" ? (await endedZero(due.siteId, tx))?.questionSetId : null });
+        if (taken.length) await queueRun(tx, boss, { ...due, questionSetId: due.kind === "cycle" ? await cycleSet(due.siteId, tx) : null });
       });
     } catch (error) {
       // One of this kind is still under way: the plan stays and starts right after it.
@@ -97,10 +97,17 @@ export async function dropRunJobs(tx: Tx, runIds: string[]) {
   if (rows[0].there && runIds.length) await tx.execute(sql`delete from pgboss.job where data->>'runId' in ${runIds}`);
 }
 
-/** The point zero of a site that has ended with a result. A cycle asks its questions, or the two could not be compared. */
+/** The point zero of a site that has ended with a result. */
 export async function endedZero(siteId: string, conn: Pick<Tx, "select"> = db) {
   const [zero] = await conn.select({ id: run.id, questionSetId: run.questionSetId }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))).orderBy(desc(run.createdAt)).limit(1);
   return zero;
+}
+
+/** The questions a new cycle asks: the newest that a person approved. The comparison takes only what both measurements asked. Null: there is no point zero to compare with. */
+export async function cycleSet(siteId: string, conn: Pick<Tx, "select"> = db): Promise<string | null> {
+  if (!(await endedZero(siteId, conn))) return null;
+  const [set] = await conn.select({ id: questionSet.id }).from(questionSet).where(and(eq(questionSet.siteId, siteId), isNotNull(questionSet.approvedAt))).orderBy(desc(questionSet.version)).limit(1);
+  return set?.id ?? null;
 }
 
 /** For `unless`: point zero is measured once, and nothing is tried out after it. Only a failed one may be started again. */

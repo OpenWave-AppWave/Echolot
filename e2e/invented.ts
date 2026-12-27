@@ -127,3 +127,38 @@ export async function auditZero(page: Page, siteId: string) {
   await ended(siteId);
   return sql(`select id from run where site_id = '${siteId}' and kind = 'point_zero'`);
 }
+
+/** The job that plans the next measurement and opens the first round, up to five minutes early. */
+export const watch = () => sql(`insert into pgboss.job (name) values ('watch')`);
+
+/** As if so many days had passed for a site: every moment stored about it moves back, also where the app never changes a row. */
+export const later = (siteId: string, days: number) =>
+  sql(`
+    set session_replication_role = replica;
+    do $$ declare one record; begin
+      for one in select c.table_name, string_agg(format('%1$I = %1$I - make_interval(days => ${days})', c.column_name), ', ') as moves from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+        where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.data_type = 'timestamp with time zone' and exists (select from information_schema.columns o where o.table_schema = 'public' and o.table_name = c.table_name and o.column_name = 'site_id') group by c.table_name
+      loop execute format('update %I set %s where site_id = %L', one.table_name, one.moves, '${siteId}'); end loop;
+    end $$;
+    update task_decision set at = at - make_interval(days => ${days}) where task_id in (select id from task where site_id = '${siteId}');
+    update site set measure_since = measure_since - make_interval(days => ${days}) where id = '${siteId}';`);
+
+/** The planned measurement of a site as if it were six in the morning of its day, up to its end. The app takes a plan by its time, to the millisecond. */
+export async function repeated(siteId: string, timeout = 240_000) {
+  const count = () => Number(sql(`select count(*) from run where site_id = '${siteId}' and kind = 'cycle'`));
+  const before = count();
+  sql(`insert into run_plan (site_id, kind, starts_at) values ('${siteId}', 'cycle', date_trunc('milliseconds', now())) on conflict (site_id, kind) do update set starts_at = excluded.starts_at`);
+  await expect.poll(() => (watch(), count()), { timeout: 90_000, intervals: [3000] }).toBe(before + 1);
+  await ended(siteId, timeout);
+}
+
+/** Takes the open task out by keyboard, with the reason of a person. */
+export async function dismiss(page: Page, reason: string) {
+  const button = page.getByTestId("task").getByRole("button", { name: "This is not for me" });
+  await hydrated(button);
+  await button.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Why").fill(reason);
+  await dialog.getByRole("button", { name: "This is not for me" }).press("Enter");
+  await expect(toast(page, "Task dismissed")).toBeVisible();
+}

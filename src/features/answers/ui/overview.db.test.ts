@@ -4,15 +4,22 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import type { Compared, FigureMoved } from "@/lib/comparison";
 import { PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, question, questionSet, run, runPlatform, site } from "@/platform/db/schema";
+import { answer, answerReading, question, questionSet, run, runPlatform, site, siteChange } from "@/platform/db/schema";
 import { asked, newSite } from "@/test/sites";
 import { AnswerFigures, AnswersMeasured, QuestionBars } from "./overview";
 
 const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const;
 vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about), getFormatter: async () => createFormatter(about) }));
-beforeEach(async () => void (await db.delete(site)));
+// What it counts is tested beside it; here only its words are shown. By the run that is compared with.
+const against = vi.hoisted(() => ({ byBase: {} as Record<string, unknown> }));
+vi.mock("../analysis/compare", () => ({ compare: async (_: string, base: string) => against.byBase[base] ?? { state: "unread" } }));
+beforeEach(async () => {
+  against.byBase = {};
+  await db.delete(site);
+});
 afterAll(async () => {
   await db.delete(site);
   await db.$client.end();
@@ -132,4 +139,82 @@ it("answers that a model could not read say so, and not that they wait to be rea
   const text = await figures(siteId);
   expect(text.match(/— the answers could not be read/g)).toHaveLength(3);
   expect(text).not.toContain("not read yet");
+});
+
+const fraction = (hits: number, of = 6) => ({ hits, of });
+const moved = (then: number, now: number, side: FigureMoved["side"], noise: number | null = 0.06): FigureMoved => ({ metric: "answers_recommended", basis: "searched", then: fraction(then), now: fraction(now), noise, side });
+const ok = (figure: FigureMoved, more: Partial<Extract<Compared, { state: "ok" }>> = {}): Compared => ({ state: "ok", pairs: { shared: 2, of: 2 }, figures: [figure], levels: { found: figure, mentioned: figure, recommended: figure, first: figure }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [], ...more });
+/** A measurement that repeats point zero, with the same answers. */
+async function repeated(given: Awaited<ReturnType<typeof zero>>, day: string) {
+  const [first] = await db.select().from(run).where(eq(run.id, given.runId));
+  const [{ id: runId }] = await db.insert(run).values({ siteId: given.siteId, kind: "cycle", status: "done", questionSetId: first.questionSetId, createdAt: new Date(`${day}T10:00:00Z`) }).returning();
+  for (const { id, ...one } of await db.select().from(answer).where(eq(answer.runId, given.runId))) {
+    const [{ id: answerId }] = await db.insert(answer).values({ ...one, runId }).returning();
+    for (const { id: old, ...reading } of await db.select().from(answerReading).where(eq(answerReading.answerId, id))) if (old) await db.insert(answerReading).values({ ...reading, runId, answerId });
+  }
+  return runId;
+}
+const chips = (page: string) => page.match(/data-side="(?:better|worse)"/g)?.length ?? 0;
+
+it("[E.8] a difference within the noise has both numbers and no chip, and point zero alone is held against nothing", async () => {
+  const given = await zero([2, 1]);
+  expect(html(await AnswerFigures(given))).not.toContain('data-testid="against"');
+  await repeated(given, "2026-09-03");
+  against.byBase[given.runId] = ok(moved(2, 3, "same"));
+  const page = html(await AnswerFigures(given));
+  expect(chips(page)).toBe(0);
+  expect(words(await AnswerFigures(given))).toContain("No change, within the noise: it was 2 of 6, now 3 of 6 against point zero");
+  // The usual spread is not known: the numbers stand without any word.
+  against.byBase[given.runId] = ok(moved(2, 3, null, null));
+  expect(words(await AnswerFigures(given))).toContain("2 of 6 → 3 of 6 against point zero");
+  expect(words(await AnswerFigures(given))).not.toMatch(/No change|Better|Worse/);
+  expect(words(await AnswersMeasured(given))).toContain(en.compared.noNoise);
+});
+
+it("[E.8] worse is said the same way as better, with its reason or that nobody knows it, and leads to the task", async () => {
+  const given = await zero([2, 1]);
+  await repeated(given, "2026-09-03");
+  const said = async (figure: FigureMoved, more = {}) => {
+    against.byBase[given.runId] = ok(figure, more);
+    return html(await AnswerFigures({ ...given, taskOf: (metric) => (metric === "answers_recommended" ? "/the-task" : undefined) }));
+  };
+  const [better, worse] = [await said(moved(1, 5, "better")), await said(moved(5, 1, "worse"))];
+  expect([chips(better), chips(worse)]).toEqual([1, 1]);
+  const size = (page: string) => page.match(/data-side="(?:better|worse)"[^>]*>.*?<span[^>]*class="([^"]*)"/)![1].match(/(?:text|h|px|py)-(?:xs|sm|base|[\d.]+)(?= |$)/g);
+  expect(size(worse)).toEqual(size(better));
+  expect(better).not.toContain(en.compared.reasonUnknown);
+  expect(better).not.toContain("/the-task");
+  expect(worse).toContain(en.compared.reasonUnknown);
+  expect(worse).toContain('href="/the-task"');
+  // A change of the website after point zero may be the reason, and another model comes before it.
+  await db.insert(siteChange).values({ siteId: given.siteId, planned: false, field: "title", before: "a", after: "b", at: new Date("2026-08-20T10:00:00Z") });
+  expect(await said(moved(5, 1, "worse"))).toContain("changes on the website in that time (1)");
+  expect(await said(moved(5, 1, "worse"), { models: [{ platform: "chatgpt", then: "a", now: "b" }] })).toContain("another model answers (ChatGPT)");
+});
+
+it("[E.8] says what is compared, why nothing is, and the number of the measurement before", async () => {
+  const given = await zero([2, 1]);
+  const previous = await repeated(given, "2026-09-03");
+  const newest = await repeated(given, "2026-10-03");
+  Object.assign(against.byBase, { [given.runId]: ok(moved(2, 3, "same"), { pairs: { shared: 1, of: 2 } }), [previous]: ok(moved(1, 3, "same")) });
+  expect(words(await AnswerFigures(given))).toContain("The previous measurement: 1 of 6.");
+  const measured = await AnswersMeasured(given);
+  expect(words(measured)).toContain("1 of 2 pairs");
+  expect(words(measured)).toContain("it was 6 pp");
+  expect(html(measured)).toContain(`href="/sites/${given.siteId}/runs/${newest}"`);
+  for (const state of ["reading_differs", "unread", "nothing_shared"] as const) {
+    against.byBase[given.runId] = { state };
+    expect(words(await AnswersMeasured(given))).toContain(en.compared.not[state]);
+    expect(chips(html(await AnswerFigures(given)))).toBe(0);
+  }
+});
+
+it("[E.8] of the questions only one that moved beyond chance has a mark", async () => {
+  const given = await zero([2, 1]);
+  await repeated(given, "2026-09-03");
+  const of = (question: string, figure: FigureMoved) => ({ key: question, question, topicId: null, figures: [figure] });
+  against.byBase[given.runId] = ok(moved(2, 3, "same"), { questions: [of("Question 1?", moved(3, 1, "worse")), of("Question 2?", moved(1, 2, "same"))] });
+  const rows = [...html(await QuestionBars(given)).matchAll(/<li.*?<\/li>/g)].map(([row]) => row);
+  expect(rows.find((row) => row.includes("Question 1?"))).toContain("Worse: it was 3 of 6, now 1 of 6");
+  expect(rows.find((row) => row.includes("Question 2?"))).not.toMatch(/Worse|Better|No change/);
 });

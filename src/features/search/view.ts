@@ -97,10 +97,24 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
   };
 }
 const CHART_DAYS = 60;
-/** The core phrases in the first ten of Google, now and at point zero. */
-export async function phrasesMoved(siteId: string) {
-  const now = await positionsOf(siteId);
-  return now && movedOf(now.headline);
+/** The core phrases in the first ten of Google: today against point zero, or at two moments. The day of point zero keeps the reference it always has. */
+export async function phrasesMoved(siteId: string, between?: { from: Date; to: Date }) {
+  if (!between) {
+    const now = await positionsOf(siteId);
+    return now && movedOf(now.headline);
+  }
+  const history = await historyOf(siteId, "google");
+  if (!history?.zero) return null;
+  const { zero, zone, changeDays } = history;
+  const [from, to] = [dayIn(between.from, zone), dayIn(between.to, zone)];
+  const rows = history.phrases.filter(({ core, isMoved, endedAt }) => core && !isMoved && (!endedAt || endedAt > between.to)).map((one) => {
+    const read = one.read.filter(({ day }) => day <= to);
+    const [value, place, behind] = [valueOn(read, to), valueOn(read, from), daysBehind(read, from)];
+    const then: Baseline | null = place && { kind: "first", place, days: behind.length, from: behind[0].day, to: behind.at(-1)!.day };
+    const baseline = from === zero.day ? (one.before ?? firstReadings(read, changeDays)) : then;
+    return { value, baseline, verdict: value && baseline ? verdictOf(mediansOf(read), baseline) : null };
+  });
+  return movedOf(headlineOf(rows, true));
 }
 export type Positions = NonNullable<Awaited<ReturnType<typeof positionsOf>>>;
 export type Followed = Positions["phrases"][number];

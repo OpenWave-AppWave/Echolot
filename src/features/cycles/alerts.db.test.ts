@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { addDays } from "@/lib/days";
+import type { Compared, FigureMoved, RoundDeps } from "@/lib/comparison";
 import { db } from "@/platform/db/client";
-import { botHit, logDay, page, pageInspection, run, site, siteChange, siteOutage, siteSource, siteVisit } from "@/platform/db/schema";
-import { newMember, newSite } from "@/test/sites";
+import { answer, botHit, logDay, page, pageInspection, question, questionSet, run, site, siteChange, siteOutage, siteSource, siteVisit } from "@/platform/db/schema";
+import { asked, newMember, newSite } from "@/test/sites";
 import { alertsOf } from "./alerts";
 import { markVisit, sinceOf } from "./visits";
 
@@ -124,6 +125,62 @@ describe("[F9.7] an alert", () => {
   });
 });
 
+describe("[F9.1] an alert about the answers", () => {
+  /** Point zero and repeated measurements with answers, one a week, the last a day ago. */
+  async function repeated(cycles: number) {
+    const { siteId } = await measured();
+    const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
+    const [{ id: questionId }] = await db.insert(question).values(await asked(siteId, set.id, 1, "Kogo polecasz?")).returning();
+    const more = Array.from({ length: cycles }, (_, i) => ago((1 + 7 * (cycles - 1 - i)) * DAY));
+    const runs = [...(await db.select().from(run)), ...(cycles ? await db.insert(run).values(more.map((at) => ({ siteId, kind: "cycle" as const, status: "done" as const, createdAt: at, finishedAt: new Date(at.getTime() + 3_600_000) }))).returning() : [])];
+    await db.insert(answer).values(runs.map(({ id }) => ({ siteId, runId: id, questionId, platform: "chatgpt" as const, origin: "app" as const, repetition: 1, attempt: 1, state: "valid" as const, basis: "searched" as const, text: "Polecam.", language: "pl", answeredAt: NOW })));
+    return { siteId, ids: runs.map(({ id }) => id) };
+  }
+  const presence = (hits: number, side: FigureMoved["side"], more: Partial<FigureMoved> = {}): FigureMoved => ({ metric: "buying_presence", basis: "searched", then: { hits: 20, of: 40 }, now: { hits, of: 40 }, noise: 0.05, side, ...more });
+  const wrong = (key: string, known: string | null = null) => ({ key, answerId: "a1", platform: "chatgpt", question: "?", quote: "199 zł", value: "199 zł", known, at: NOW });
+  /** By "base>run", as the numbers of the measurements. */
+  const depsOf = (ids: string[], pairs: Record<string, { figures?: FigureMoved[]; wrong?: ReturnType<typeof wrong>[] }>): Pick<RoundDeps, "compare"> => ({
+    compare: async (_, base, id) => ({ state: "ok", figures: [], wrong: [], ...pairs[`${ids.indexOf(base)}>${ids.indexOf(id)}`] }) as unknown as Compared,
+  });
+
+  it("is raised once for a drop beyond noise, stands since the measurement that found it first, and goes with it", async () => {
+    const { siteId, ids } = await repeated(3);
+    const drop = { figures: [presence(8, "worse"), presence(0, "worse", { basis: "memory" }), presence(0, "worse", { metric: "own_cited" })] };
+    expect(await alertsOf(siteId, depsOf(ids, { "0>2": drop, "0>3": drop }), NOW)).toEqual([
+      { code: "presence_down", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), values: { metric: "buying_presence", hits: 8, of: 40, thenHits: 20, thenOf: 40, key: "buying_presence" }, href: `/sites/${siteId}/ai` },
+    ]);
+    expect(await alertsOf(siteId, depsOf(ids, { "0>2": drop }), NOW)).toEqual([]);
+  });
+
+  it("follows the number of points of the site, and says nothing of a drop within the noise", async () => {
+    const { siteId, ids } = await repeated(1);
+    const alerts = async (figure: FigureMoved) => (await alertsOf(siteId, depsOf(ids, { "0>1": { figures: [figure] } }), NOW)).length;
+    expect(await alerts(presence(12, "worse"))).toBe(1);
+    expect(await alerts(presence(13, "worse"))).toBe(0);
+    expect(await alerts(presence(8, "same"))).toBe(0);
+    expect(await alerts(presence(8, null))).toBe(0);
+    await db.update(site).set({ alertDropPoints: 10 });
+    expect(await alerts(presence(13, "worse"))).toBe(1);
+  });
+
+  it("names each wrong fact once, new against point zero or the measurement before, with a way to the answer", async () => {
+    const { siteId, ids } = await repeated(2);
+    const alerts = await alertsOf(siteId, depsOf(ids, { "0>1": { wrong: [wrong("old")] }, "0>2": { wrong: [wrong("old", "249 zł")] }, "1>2": { wrong: [wrong("back")] } }), NOW);
+    expect(alerts).toEqual([
+      { code: "wrong_fact", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), values: { platform: "chatgpt", value: "199 zł", known: "249 zł", key: "old" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
+      { code: "wrong_fact", since: ago(DAY), raisedAt: ago(DAY - 1), values: { platform: "chatgpt", value: "199 zł", known: "", key: "back" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
+    ]);
+  });
+
+  it("is not raised at point zero nor by measurements that cannot be compared", async () => {
+    const zero = await repeated(0);
+    expect(await alertsOf(zero.siteId, { compare: async () => { throw new Error("nothing to compare"); } }, NOW)).toEqual([]);
+    await db.delete(site);
+    const { siteId } = await repeated(2);
+    expect(await alertsOf(siteId, DEPS, NOW)).toEqual([]);
+  });
+});
+
 describe("[S.5] since the last visit", () => {
   it("counts from the visit before this one, however often the page is drawn again", async () => {
     const [{ siteId }, userId] = [await measured(), await newMember()];
@@ -150,17 +207,17 @@ describe("[S.5] since the last visit", () => {
     await change(siteId, pageId, 5);
     await change(siteId, pageId, 4, { markedAt: NOW });
     await change(siteId, pageId, 3, { field: "date" });
-    await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: ago(8), finishedAt: ago(7) });
+    const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: ago(8), finishedAt: ago(7) }).returning();
     const { lines } = await sinceOf(siteId, userId, DEPS, NOW);
     expect(lines).toEqual([
       { kind: "needs_you", count: 2, at: ago(5), href: `/sites/${siteId}/changes` },
-      { kind: "measurement", count: 1, at: ago(7), href: `/sites/${siteId}/ai` },
+      { kind: "measurement", count: 1, at: ago(7), href: `/sites/${siteId}/runs/${cycle}` },
       { kind: "change", count: 2, at: ago(3), href: `/sites/${siteId}/changes?view=all` },
     ]);
     expect(lines.length).toBeLessThanOrEqual(5);
   });
 
-  it("names an outage that is over and a measurement that failed, and leads to the report of point zero only", async () => {
+  it("names an outage that is over and a measurement that failed, and leads to a report where there is one", async () => {
     const [{ siteId }, userId] = [await measured(), await newMember()];
     await markVisit(siteId, userId, ago(10));
     await db.insert(siteOutage).values([
@@ -177,5 +234,7 @@ describe("[S.5] since the last visit", () => {
     ]);
     const [zero] = await db.update(run).set({ finishedAt: ago(1) }).where(eq(run.kind, "point_zero")).returning();
     expect((await sinceOf(siteId, userId, DEPS, NOW)).lines.at(-1)).toMatchObject({ kind: "measurement", href: `/sites/${siteId}/runs/${zero.id}` });
+    await db.insert(run).values({ siteId, kind: "trial", status: "done", createdAt: ago(0.6), finishedAt: ago(0.5) });
+    expect((await sinceOf(siteId, userId, DEPS, NOW)).lines.at(-1)).toMatchObject({ kind: "measurement", count: 2, href: `/sites/${siteId}/ai` });
   });
 });

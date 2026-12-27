@@ -23,9 +23,10 @@ type Standing = "ours" | "unknown" | "collision" | "uncertain" | "absent" | "ref
 export type Outcome = { standing: Standing; described: boolean; recommended: boolean; first: boolean; /** Among the firms it offers, from 1. */ place: number | null; /** One of our addresses is a source of the answer. */ cited: boolean; /** Our pages were found and not used. */ found: boolean; list: string[]; matches: Match[] };
 
 const LINKS = /https?:\/\/[^\s)>\]"]+/g;
-/** Whether an answer names such an address as a source, in its list of sources or as a link in its text. */
-export const cites = ({ text, sources }: Pick<Given, "text" | "sources">, isIt: (url: string) => boolean) =>
-  sources.some(({ cited, url }) => cited && isIt(url)) || (text.match(LINKS) ?? []).some((url) => isIt(url.replace(/[.,;:!?*'’”»]+$/, "")));
+/** The addresses an answer names as its sources, in its list of sources or as links in its text. */
+export const citedBy = ({ text, sources }: Pick<Given, "text" | "sources">) => [...sources.flatMap(({ cited, url }) => (cited ? [url] : [])), ...(text.match(LINKS) ?? []).map((url) => url.replace(/[.,;:!?*'’”»]+$/, ""))];
+/** Whether an answer names such an address as a source. */
+export const cites = (given: Pick<Given, "text" | "sources">, isIt: (url: string) => boolean) => citedBy(given).some(isIt);
 
 /** Whether a card is that of our firm: by its address first, and by its title. */
 const isOurCard = ({ title, url }: LocalBusiness, { names, own, notUs }: Firm) => (url && notUs.some((host) => isOwn(url, [{ host, basePath: "" }])) ? false : (url && isOwn(url, own)) || isNamed(detect(title, names, true)));

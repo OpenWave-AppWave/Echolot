@@ -11,9 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ReportAnswers, ReportClaims, ReportPlatforms, ReportSources } from "@/features/answers";
-import { type Analysis, analysisOf } from "@/features/answers/server";
+import { type Analysis, analysisOf, compare } from "@/features/answers/server";
 import { detailsIn, ReportComparison } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
+import { comparedRuns } from "@/platform/db/measured-runs";
 import { type PanelSetting, type SourceKind, UNDER_WAY } from "@/platform/db/schema";
 import { HORIZONS, horizonsOf } from "../horizons";
 import { notCheckedOf } from "../not-checked";
@@ -36,34 +37,43 @@ import { STATE } from "./task-page";
 
 type Scored = NonNullable<Awaited<ReturnType<typeof scoredRun>>>;
 
-const zeroOf = async (siteId: string, runId: string) => (z.uuid().safeParse(siteId).success && z.uuid().safeParse(runId).success ? withoutQueryValues(pointZeroOf(siteId, runId)) : null);
+/** Point zero, or a repeated measurement, which starts by itself: one that failed has nothing to say and nobody to start it again. */
+async function measuredOf(siteId: string, runId: string) {
+  if (!z.uuid().safeParse(siteId).success || !z.uuid().safeParse(runId).success) return null;
+  const found = await withoutQueryValues(pointZeroOf(siteId, runId, ["point_zero", "cycle"]));
+  return found?.kind === "cycle" && found.status === "failed" ? null : found;
+}
 
 /** The name of the page, also when there is no such report. */
 export async function reportTitle(siteId: string, runId: string) {
-  const [t, zero] = await Promise.all([getTranslations(), zeroOf(siteId, runId)]);
-  return t(zero ? "report.title" : "site.noView.title");
+  const [t, zero] = await Promise.all([getTranslations(), measuredOf(siteId, runId)]);
+  return t(!zero ? "site.noView.title" : zero.kind === "cycle" ? "report.cycle.title" : "report.title");
 }
 
 /**
- * The report of point zero, in the order it is read and printed. Every figure comes from this run, whatever was measured
- * later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
+ * The report of point zero or of a repeated measurement, which is held against point zero, in the order it is read and
+ * printed. Every figure comes from this run, whatever was measured later; the plan shows the tasks as they are now. `topics`, `joined`: what other features know.
  */
 export async function Report({ siteId, runId, topicsOf, joined, before }: { siteId: string; runId: string; /** What was there before the run, as another feature shows it. */ before?: (at: Date) => ReactNode; topicsOf: (siteId: string) => Promise<MapTopic[]>; joined: Parameters<typeof ReportComparison>[0]["joined"] & Pick<BriefDeps, "registerOf" | "contradictions"> }) {
-  const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), zeroOf(siteId, runId)]);
+  const [t, format, locale, zero] = await Promise.all([getTranslations(), getFormatter(), getLocale(), measuredOf(siteId, runId)]);
   if (!zero) notFound();
+  const isCycle = zero.kind === "cycle";
+  const title = t(isCycle ? "report.cycle.title" : "report.title");
   const { site } = zero;
   const back = <Link href={`/sites/${siteId}`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.back")}</Link>;
   const isRunning = (UNDER_WAY as readonly string[]).includes(zero.status);
   if (isRunning || zero.status === "failed")
     return (
       <section className="grid max-w-xl justify-items-start gap-3" data-testid="report-waits">
-        <h1 className="text-2xl font-medium">{t("report.title")}</h1>
+        <h1 className="text-2xl font-medium">{title}</h1>
         <p className="text-sm">{t(isRunning ? "report.running" : "report.failed")}</p>
         {back}
       </section>
     );
   const [data, scored, map, tasks, topics, connected, read, confirmed] = await Promise.all([withoutQueryValues(analysisOf(siteId, runId)), withoutQueryValues(scoredRun(siteId, runId)), withoutQueryValues(mapOf(siteId, runId)), withoutQueryValues(plannedTasks(siteId)), withoutQueryValues(topicsOf(siteId)), withoutQueryValues(connectedSources(siteId)), withoutQueryValues(readSources(siteId, zero.at)), withoutQueryValues(confirmedPanels(siteId))]);
   const done = await withoutQueryValues(joined.openDisagreements(siteId).then(async (open) => doneOf(siteId, zero, open === null ? null : await registerFor(siteId, joined))));
+  const from = isCycle ? (await withoutQueryValues(comparedRuns(siteId)))?.zero : null;
+  const compared = from ? await withoutQueryValues(compare(siteId, from.id, runId)) : undefined;
   const work = scored && doNow(tasks.filter(({ state }) => state === "open" || state === "accepted") as OpenTask[], scored);
   const day = format.dateTime(zero.at, { dateStyle: "long", timeZone: site.timeZone });
   const [regions, languages] = (["region", "language"] as const).map((type) => new Intl.DisplayNames(locale, { type }));
@@ -77,36 +87,38 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
   // What follows the summary, in the order it is read. A part without a title is another feature's and is not in the contents.
   const parts: { id: string; title?: string; part: ReactNode }[] = [
     { id: "report-score", title: t("report.score"), part: <Score scored={scored} day={day} recounted={scored?.recounted ? format.dateTime(scored.recounted, { dateStyle: "long", timeZone: site.timeZone }) : null} language={language} t={t} format={format} /> },
-    { id: "report-before", part: before?.(zero.at) },
-    { id: "report-answers", title: t("report.answers"), part: data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel> },
+    { id: "report-before", part: isCycle ? null : before?.(zero.at) },
+    { id: "report-gate", title: t("report.cycle.gate"), part: isCycle && scored && <Gate scored={scored} t={t} /> },
+    { id: "report-answers", title: t("report.answers"), part: data ? <ReportAnswers data={data} compared={compared} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel> },
     { id: "report-questions", title: t("map.title"), part: <Questions siteId={siteId} map={map} topics={topics} t={t} /> },
     { id: "report-claims", title: t("report.wrong"), part: data && <ReportClaims data={data} timeZone={site.timeZone} /> },
-    { id: "report-sources", title: t("analysis.sources"), part: data && <ReportSources data={data} /> },
+    { id: "report-sources", title: t("analysis.sources"), part: data && <ReportSources data={data} compared={compared} /> },
     { id: "report-comparison", title: t("audit.compare.title"), part: comparison },
     { id: "report-plan", title: t("report.plan"), part: <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} /> },
     { id: "report-not-checked", title: t("report.notChecked"), part: (
       <NotChecked scored={scored} data={data} connected={connected} read={read} confirmed={confirmed} timeZone={site.timeZone} format={format} t={t}>
-        <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
+        <DoneList rows={done} isCycle={isCycle} timeZone={site.timeZone} t={t} format={format} />
       </NotChecked>
     ) },
-    { id: "report-method", title: t("report.method"), part: <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} /> },
+    { id: "report-method", title: t("report.method"), part: <Method data={data} isCycle={isCycle} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} /> },
   ];
   const shown = parts.filter(({ part }) => part);
   return (
     <article className="grid w-full max-w-work min-w-0 gap-10" data-testid="report">
       <header className="grid min-w-0 gap-5">
         <div className="grid gap-1">
-          <h1 className="text-2xl font-medium">{t("report.title")}</h1>
+          <h1 className="text-2xl font-medium">{title}</h1>
           <p className="text-sm [overflow-wrap:anywhere]">{site.brand ? `${site.brand}, ${site.address}` : site.address}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <PrintButton />
-          <a href={`/api/sites/${siteId}/runs/${runId}/brief`} download className={buttonVariants({ variant: "secondary" })}>{t("report.brief")}</a>
+          {/* The brief is written from point zero. */}
+          {!isCycle && <a href={`/api/sites/${siteId}/runs/${runId}/brief`} download className={buttonVariants({ variant: "secondary" })}>{t("report.brief")}</a>}
           {back}
         </div>
         <Facts
           items={[
-            { key: "date", label: t("report.date"), value: day },
+            { key: "date", label: t(isCycle ? "report.cycle.date" : "report.date"), value: day },
             { key: "market", label: t("report.market"), value: place.country ? [place.city, regions.of(place.country) ?? place.country].filter(Boolean).join(", ") : noData },
             { key: "language", label: t("report.language"), value: language ? (languages.of(language) ?? language) : noData },
             { key: "questions", label: t("report.questions"), value: format.number(zero.questions) },
@@ -115,7 +127,7 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
         />
         {zero.status === "partial" && <p className="max-w-[56ch] text-sm" data-testid="partial">{t("report.partial")}</p>}
       </header>
-      {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
+      {scored ? <Summary siteId={siteId} isCycle={isCycle} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
       <nav aria-label={t("report.contents")} className="print:hidden">
         <Panel variant="plain" title={t("report.contents")} data-testid="report-contents">
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -156,6 +168,23 @@ function Score({ scored, day, recounted, language, t, format }: { scored: Scored
           />
           {scored.gate.length > 0 && <p className="max-w-[56ch] text-xs text-muted-foreground">{t("score.gap", { list: format.list(missingOf(scored.gate, t)) })}</p>}
         </div>
+      )}
+    </Panel>
+  );
+}
+
+const GATE = { good: "success", wrong: "danger", maybe: "warning", access: "neutral", unknown: "neutral", note: "neutral" } as const;
+/** Whether the website is in the search engines, as this measurement found it: without that nothing else counts. */
+function Gate({ scored, t }: { scored: Scored; t: T }) {
+  const stage = scored.stages.find((one) => one.stage === 1);
+  if (!stage) return null;
+  const rows = [...stage.decided.map(({ code, state }) => ({ code, state })), ...stage.unread.filter((code) => code && !stage.decided.some((one) => one.code === code)).map((code) => ({ code, state: "unknown" as const }))];
+  return (
+    <Panel variant="plain" title={t("report.cycle.gate")} data-testid="report-gate">
+      {!rows.length ? <p className="text-sm">{t("audit.noData")}</p> : (
+        <ul className="grid max-w-2xl text-sm">
+          {rows.map(({ code, state }) => <li key={code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-2">{codeName(code, t)}<Badge variant={GATE[state]}>{t(`audit.state.${state}`)}</Badge></li>)}
+        </ul>
       )}
     </Panel>
   );
@@ -275,7 +304,7 @@ function NotChecked({ scored, data, connected, read, confirmed, timeZone, format
 /** Only what each maker documents of its own product. What it says of an API or of a plan for companies is not said of the app. */
 const ENGINES = ["chatgpt", "google", "gemini", "claude", "perplexity", "copilot"] as const;
 
-function Method({ data, questions, timeZone, t, format }: { data: Analysis | null; questions: number; timeZone: string; t: T; format: Format }) {
+function Method({ data, isCycle, questions, timeZone, t, format }: { data: Analysis | null; isCycle: boolean; questions: number; timeZone: string; t: T; format: Format }) {
   const chosen = data?.report.chosen;
   const read = chosen ? chosen.read - chosen.failed : 0;
   const isDone = (key: string) => !!data?.measured.steps.some((one) => one.key === key && one.status === "done");
@@ -292,7 +321,7 @@ function Method({ data, questions, timeZone, t, format }: { data: Analysis | nul
           <h3 className="font-medium">{t("report.how")}</h3>
           <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
           <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
-          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t(data?.report.readAgain ? "report.readAgain" : "report.readLater", { when: readLater })}`}</p>
+          <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t(data?.report.readAgain ? "report.readAgain" : isCycle ? "report.cycle.readLater" : "report.readLater", { when: readLater })}`}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
         <section className="grid max-w-[56ch] gap-2" data-testid="engines">

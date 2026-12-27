@@ -5,6 +5,7 @@ import type { notCheckedOf } from "../not-checked";
 import type { TaskRow } from "../read";
 import type { StagePoints } from "../rubric";
 import type { Around } from "../queue";
+import type { TopicKnown } from "./content";
 
 // What the brief is made of. The register belongs to the feature of the sites, which this one may not import: the route passes it in.
 
@@ -25,6 +26,8 @@ export type BriefData = {
   register: Register;
   /** As they are today, dismissed ones left out. */
   tasks: TaskRow[];
+  /** The questions of customers behind the open ones of them. */
+  topics: TopicKnown[];
   scored: (Around & { stages: StagePoints[]; /** When the result was counted again by new rules. */ recounted?: Date | null }) | null;
   /** The checks of stage 3 of point zero; null when it stored nothing. */
   access: Check<string>[] | null;

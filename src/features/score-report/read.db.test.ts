@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, fact, googleSource, question, questionSet, run, runScore, runStep, site, task, taskDecision, topicAnswer } from "@/platform/db/schema";
+import { answer, fact, googleSource, question, questionSet, run, runScore, runStep, site, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { decide } from "./decide";
-import { mapOf, readSources, resultOf, scoredRun, taskOf, tasksOn } from "./read";
+import { doNowIds, mapOf, pointZeroOf, readSources, resultOf, scoredRun, taskOf, tasksOn } from "./read";
 import type { StagePoints } from "./rubric";
 
 beforeEach(async () => void (await db.delete(site)));
@@ -144,26 +144,31 @@ it("[E.3] the question map speaks of a newer cycle once it has ended", async () 
   expect((await mapOf(id))!.measured).toMatchObject({ id: zero });
 });
 
-it("[E.3] a cycle has its own score, and the work, its order and its history stay those of point zero", async () => {
+it("[F9.G] after a cycle the work rests on that cycle: at most three things to do, each with its phase", async () => {
   const { id } = await newSite("example.com");
   const zero = await measured(id, 48, "point_zero");
-  // Stages 4 and 5 wait while the website is not read; the cycle would open them.
+  // Stages 4 and 5 wait while the website is not read; the cycle opens them.
   await score(id, zero, 20, 1, [2, 2, 0, 1, 1]);
-  await work(id, 2, { stage: 4 });
-  await work(id, 1);
-  const [gone] = await work(id, 1, { place: "/gone", lastRunId: zero, goneAt: ago(1) });
-  await db.insert(taskDecision).values({ taskId: gone.id, kind: "withdrawn", at: (await db.select().from(task).where(eq(task.id, gone.id)))[0].goneAt! });
+  await work(id, 4, { stage: 4, phase: "F4" });
+  await work(id, 1, { phase: "F8" });
   const before = await resultOf(id);
-  expect(before).toMatchObject({ scored: { score: 20 }, work: { isShut: true, waiting: { length: 2 } }, withdrawn: { length: 1 } });
+  expect(before).toMatchObject({ scored: { score: 20 }, work: { isShut: true, now: { length: 1 }, waiting: { length: 4 } } });
   const cycle = await measured(id, 1, "cycle", "running");
   // While it runs, nothing is taken away.
   expect(await resultOf(id)).toEqual(before);
-  await db.update(run).set({ status: "done" }).where(eq(run.id, cycle));
   await score(id, cycle, 70, 1, [2, 2, 2, 1, 1]);
-  const { scored, live, uncounted, ...rest } = await resultOf(id);
+  // Nor by one that broke off, though it was counted already.
+  await db.update(run).set({ status: "failed" }).where(eq(run.id, cycle));
+  expect(await resultOf(id)).toEqual(before);
+  await db.update(run).set({ status: "done" }).where(eq(run.id, cycle));
+  const { scored, live, uncounted, work: after } = await resultOf(id);
   expect([scored!.score, scored!.kind, live, uncounted]).toEqual([70, "cycle", null, null]);
-  expect(rest).toEqual({ timeZone: before.timeZone, work: before.work, withdrawn: before.withdrawn });
-  expect((await tasksOn(id, () => true))!.at).toEqual((await db.select().from(run).where(eq(run.id, zero)))[0].createdAt);
+  expect(after).toMatchObject({ isShut: false, now: { length: 3 }, rest: { length: 2 }, waiting: [] });
+  expect(after!.now.every(({ phase }) => ["F4", "F8"].includes(phase))).toBe(true);
+  expect(await doNowIds(id)).toEqual(after!.now.map((one) => one.id));
+  expect((await tasksOn(id, () => true))!.at).toEqual((await db.select().from(run).where(eq(run.id, cycle)))[0].createdAt);
+  // Only who asks for a cycle gets one where a point zero is meant.
+  expect([await pointZeroOf(id, cycle), (await pointZeroOf(id, cycle, ["point_zero", "cycle"]))?.kind, (await pointZeroOf(id, zero))?.kind]).toEqual([null, "cycle", "point_zero"]);
 });
 
 describe("[E.4] the page of a task", () => {

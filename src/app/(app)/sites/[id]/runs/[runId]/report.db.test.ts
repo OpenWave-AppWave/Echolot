@@ -5,6 +5,7 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../messages/en.json";
 import pl from "../../../../../../../messages/pl.json";
+import type { Compared, FigureMoved } from "@/lib/comparison";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerSource, answerStatement, fact, firm, page, panelConfirmation, question, questionSet, run, type RunKind, runPlatform, runScore, type RunStatus, runStep, site, siteProbe, siteSource, task, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
@@ -19,6 +20,9 @@ const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (p
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "report") => createTranslator({ ...about(), namespace }), getFormatter: async () => createFormatter(about()), getLocale: async () => at.locale }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", notFound: () => { throw new Error("not found"); } }));
 vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member" } }), memberOrNull: async () => at.member && { user: { id: at.member } } }));
+// What it counts is tested beside it; here only its words are shown.
+const against = vi.hoisted(() => ({ compared: null as unknown }));
+vi.mock("@/features/answers/server", async (original) => ({ ...(await original<typeof import("@/features/answers/server")>()), compare: async () => against.compared }));
 beforeEach(async () => {
   at.locale = "en";
   at.member = "member";
@@ -377,4 +381,58 @@ it("[C3] counts each fact once and compares them as the register does, in the br
   for (const value of ["1 500 zł brutto", "1500 PLN brutto", "+48 123 000 111"]) expect(stated).toContain(value);
   expect(stated).not.toContain("150 zł");
   for (const value of ["100 zł brutto", "150 zł brutto"]) expect(asked).toContain(value);
+});
+
+describe("[F8.G] the report of a measurement after point zero", () => {
+  /** A site with point zero, and a measurement after it that is the run with the answers. */
+  async function cycle(status: RunStatus = "done") {
+    const given = await measured({ kind: "cycle", status });
+    const [{ id: zeroId }] = await db.insert(run).values({ siteId: given.id, kind: "point_zero", status: "done", createdAt: new Date("2026-08-03T10:00:00Z") }).returning();
+    const [one] = await db.select().from(answer).where(eq(answer.runId, given.runId)).limit(1);
+    await db.insert(answer).values({ ...one, id: undefined, runId: zeroId });
+    return given;
+  }
+  const moved = (metric: FigureMoved["metric"], then: number, now: number, side: FigureMoved["side"]): FigureMoved => ({ metric, basis: "searched", then: { hits: then, of: 3 }, now: { hits: now, of: 3 }, noise: 0.06, side });
+  const worse = moved("answers_recommended", 3, 1, "worse");
+  const none = { ...worse, now: { hits: 0, of: 0 }, side: null };
+  const OK: Compared = { state: "ok", pairs: { shared: 1, of: 2 }, figures: [worse], levels: { found: worse, mentioned: moved("buying_presence", 1, 1, "same"), recommended: worse, first: none }, questions: [{ key: "q", question: "Kto naprawi ekspres?", topicId: null, figures: [worse] }], cited: [], wrong: [], domains: [{ host: "katalog.example", then: { hits: 0, of: 0 }, now: { hits: 1, of: 3 } }], mentions: [{ name: "Example (Google)", then: null, now: 0 }], models: [] };
+
+  it("holds figures, levels and questions against point zero, and shows sources and mentions then and now", async () => {
+    const { id, runId } = await cycle();
+    against.compared = OK;
+    const page = await html(id, runId);
+    expect(page).toMatch(/<h1[^>]*>Report of a measurement</);
+    const answers = await section(id, runId, "report-answers");
+    expect(answers).toMatch(/The website is a source Worse Worse: it was 3 of 3, now 1 of 3/);
+    expect(answers).toMatch(/The firm is mentioned No change, within the noise/);
+    // A side without an answer is no zero.
+    expect(answers).toContain(`The firm comes first ${en.audit.noData}`);
+    expect(answers).toContain("1 of 2 pairs");
+    expect(answers.match(/Worse: it was 3 of 3, now 1 of 3/g)!.length).toBeGreaterThanOrEqual(4);
+    const text = plain(page);
+    expect(text).toMatch(new RegExp(`katalog.example ${en.audit.noData} 1 of 3`));
+    // Not read at point zero, and nothing found now.
+    expect(text).toContain(`Example (Google) ${en.audit.noData} 0`);
+    expect(text).toContain(en.report.cycle.gate);
+    // The brief for an agent is written from point zero.
+    expect(page).not.toContain(`/runs/${runId}/brief`);
+  });
+
+  it("says why nothing is compared, and one that failed has no report", async () => {
+    const { id, runId } = await cycle();
+    against.compared = { state: "reading_differs" };
+    expect(await section(id, runId, "report-answers")).toContain(en.compared.not.reading_differs);
+    expect(await html(id, runId)).not.toContain("data-side");
+    await db.update(run).set({ status: "failed" }).where(eq(run.id, runId));
+    await expect(html(id, runId)).rejects.toThrow("not found");
+  });
+
+  it("point zero has no column to compare with", async () => {
+    const { id, runId } = await measured();
+    against.compared = OK;
+    const page = await html(id, runId);
+    expect(page).not.toContain("data-side");
+    expect(page).not.toContain("report-gate");
+    expect(page).toContain(`/runs/${runId}/brief`);
+  });
 });

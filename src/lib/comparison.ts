@@ -50,8 +50,8 @@ export type Compare = (siteId: string, base: string, run: string) => Promise<Com
 /** What rounds need from features that they may not import; the pages and the worker pass it in. */
 export type RoundDeps = {
   compare: Compare;
-  /** Core phrases in the first ten of Google, against point zero. Null: nothing to compare. */
-  phrases: (siteId: string) => Promise<Moved | null>;
+  /** Core phrases in the first ten of Google: today against point zero, or at two moments. Null: nothing to compare. */
+  phrases: (siteId: string, between?: { from: Date; to: Date }) => Promise<Moved | null>;
 };
 
 /** The figure a task should move. `question`: only of the answers to this one. */

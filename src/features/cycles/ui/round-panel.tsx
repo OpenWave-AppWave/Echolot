@@ -1,0 +1,44 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Panel } from "@/components/panel";
+import { StatusLine } from "@/components/status-line";
+import { buttonVariants } from "@/components/ui/button";
+import type { RoundDeps, RoundView } from "@/lib/comparison";
+import { withoutQueryValues } from "@/platform/db/client";
+import { Explain } from "@/platform/shell/explain";
+import { alertsOf } from "../alerts";
+import { RoundRoad } from "./round-road";
+import { roundStep, roundWords, saidOf } from "./round-words";
+
+/** The place of the next task on the overview while a round waits for its result or has one. */
+export async function RoundPanel({ siteId, round, alerts }: { siteId: string; round: RoundView; alerts?: ReactNode }) {
+  const [{ t }, step] = await Promise.all([roundWords(siteId), roundStep(siteId, round)]);
+  const why = round.state === "judged" ? null : round.held === "off" ? "offHelp" : round.held ? null : round.isSecondWait ? "again" : "why";
+  return (
+    <Panel title={t("rounds.title", { number: round.number })} data-testid="do-now">
+      <div className="grid gap-5 text-sm">
+        {alerts}
+        <div className="grid justify-items-start gap-3" data-testid="next-step">
+          <h3 className="text-base font-medium">{step.said}</h3>
+          {round.state === "judged" && <p>{saidOf(round.tasks, t)}</p>}
+          <Link href={step.href} className={buttonVariants(step.isQuiet ? { variant: "secondary" } : {})}>{step.label}</Link>
+          {why && <Explain>{t(`rounds.wait.${why}`)}</Explain>}
+        </div>
+        <RoundRoad siteId={siteId} round={round} />
+      </div>
+    </Panel>
+  );
+}
+
+/** What assistants do worse than before, and how many alerts there are, each a way to them. Nothing without an alert. */
+export async function AlertsAbove({ siteId, deps }: { siteId: string; deps: Pick<RoundDeps, "compare"> }) {
+  const [{ t }, alerts] = await Promise.all([roundWords(siteId), withoutQueryValues(alertsOf(siteId, deps))]);
+  if (!alerts.length) return null;
+  const said = (["presence_down", "wrong_fact"] as const).filter((code) => alerts.some((one) => one.code === code));
+  const link = (words: string) => <Link key={words} href={`/sites/${siteId}/changes`} className="inline-flex min-h-6 items-center underline underline-offset-4">{words}</Link>;
+  return (
+    <div className="pl-4" data-testid="alerts-above">
+      <StatusLine tone={said.length || alerts.some(({ code }) => code === "outage" || code === "bots_refused") ? "error" : "stale"} items={[...said.map((code) => link(t(`changes.alert.${code}`))), link(t("changes.alertsAbove", { count: alerts.length }))]} />
+    </div>
+  );
+}

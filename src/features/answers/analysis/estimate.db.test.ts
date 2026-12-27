@@ -124,17 +124,21 @@ it("[U.5] says before the start that it is above the limit, and no data when nob
   expect(await shown()).toContain("Estimated cost of the language model: no data.");
 });
 
-it("[U.5] [W3.7] a cycle is estimated like any measurement, with the questions of point zero, and beside it stands what audit zero cost", async () => {
+it("[U.5] [W3.7] a cycle is estimated like any measurement, with the questions approved last, and beside it stands what audit zero cost", async () => {
   const of = await siteWith(MIXED);
   // Without a point zero there is nothing to repeat.
   expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toBeNull();
   await db.update(run).set({ kind: "point_zero" }).where(eq(run.id, of.runId));
-  await db.insert(questionSet).values({ siteId: of.siteId, version: 2, approvedAt: new Date(), approvedBy: await newMember() });
+  const approved = { approvedAt: new Date(), approvedBy: await newMember() };
+  await db.update(questionSet).set(approved).where(eq(questionSet.siteId, of.siteId));
+  const [{ id: next }] = await db.insert(questionSet).values({ siteId: of.siteId, version: 2 }).returning();
+  await db.insert(question).values({ ...(await asked(of.siteId, next, 1, "Kto naprawi ekspres?")), basket: "buying" });
+  await db.update(questionSet).set(approved).where(eq(questionSet.id, next));
   for (let i = 0; i < 20; i++) await read(of, i, { slim: i >= 10 });
-  // Nine platforms once about the firm, six of them three times for the buyer.
-  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 9 + 18, isGuess: false, usd: expect.closeTo(9 * FULL + 18 * SLIM, 9) });
+  // Six platforms three times for the buyer.
+  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 18, isGuess: false, usd: expect.closeTo(18 * SLIM, 9) });
   const text = await words({ siteId: of.siteId, kind: "cycle" });
-  expect(text).toContain("for 27 answers and the other work of the model");
+  expect(text).toContain("for 18 answers and the other work of the model");
   expect(text).toContain("The run stops at the limit of $1.00.");
   expect(text).toContain("Cost of the last audit zero at DataForSEO: no data.");
 });

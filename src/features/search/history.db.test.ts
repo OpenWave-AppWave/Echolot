@@ -11,7 +11,7 @@ import { newMember, newSite } from "@/test/sites";
 import { resultsOf } from "./results";
 import { POSITION_STEPS } from "./steps";
 import { attach, topicsOf } from "./topics";
-import { beforeOf, clicksOf, placesByTopic, positionsOf } from "./view";
+import { beforeOf, clicksOf, phrasesMoved, placesByTopic, positionsOf } from "./view";
 
 const data = await startFake();
 vi.stubEnv("DATAFORSEO_TEST_URL", data.url);
@@ -117,6 +117,21 @@ describe("[G.3] what the screens say of the stored days", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("two moments are compared as they were then, whatever came later", async () => {
+    const id = await newFirm();
+    const between = (from: number, to: number) => phrasesMoved(id, { from: noon(from), to: noon(to) });
+    // In the first ten from 30 to 11 days ago, never before and not since.
+    await follows(id, "weszła i spadła", [...same(15, 20), ...same(5, 20), ...same(15, 11)]);
+    expect(await between(32, 15)).toBeNull();
+    await zeroAt(id, 40);
+    expect(await between(32, 15)).toEqual({ then: { hits: 0, of: 1 }, now: { hits: 1, of: 1 }, noise: null, side: "better" });
+    expect(await between(15, 0)).toMatchObject({ then: { hits: 1 }, now: { hits: 0 }, side: "worse" });
+    expect(await between(40, 15)).toMatchObject({ then: { hits: 0 }, now: { hits: 1 }, side: "better" });
+    // Nothing was read so long ago.
+    expect(await between(48, 15)).toBeNull();
+    expect(await phrasesMoved(id)).toMatchObject({ then: { hits: 0 }, now: { hits: 0 }, side: "same" });
   });
 
   it("before point zero there is a count and nothing to compare it with", async () => {

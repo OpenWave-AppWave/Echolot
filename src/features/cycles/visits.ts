@@ -36,7 +36,7 @@ export async function sinceOf(siteId: string, userId: string, deps: Pick<RoundDe
       ...(raised.length ? [{ kind: "needs_you" as const, count: raised.length, at: newest(raised.map(({ raisedAt }) => raisedAt)), href: page }] : []),
       ...(outages.length ? [{ kind: "outage" as const, count: outages.length, from: outages[0].from, at: outages[0].at!, href: page }] : []),
       ...(failed.length ? [{ kind: "failed" as const, count: failed.length, at: failed[0].at!, href: `/sites/${siteId}/cost` }] : []),
-      ...(measured.length ? [{ kind: "measurement" as const, count: measured.length, at: measured[0].at!, /* Only point zero has a report. */ href: measured[0].kind === "point_zero" ? `/sites/${siteId}/runs/${measured[0].id}` : `/sites/${siteId}/ai` }] : []),
+      ...(measured.length ? [{ kind: "measurement" as const, count: measured.length, at: measured[0].at!, /* A trial has no report. */ href: measured[0].kind === "trial" ? `/sites/${siteId}/ai` : `/sites/${siteId}/runs/${measured[0].id}` }] : []),
       ...(changes.length ? [{ kind: "change" as const, count: changes.length, at: newest(changes.map(({ at }) => at)), href: `${page}?view=all` }] : []),
     ],
   };

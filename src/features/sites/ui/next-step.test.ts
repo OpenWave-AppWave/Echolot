@@ -89,3 +89,14 @@ it("names the next planned reading, says a late one is late, and that none is pl
   // The daily look at the website is no measurement.
   expect(plannedText([plan(1, "drift"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
 });
+
+it("[E.1] [E.7] with a round the next step names it, and one that waits has at most one action", () => {
+  expect(shown({ ...TASK, round: 2 }, audit("done"))).toContain("Round 2, task 1 of 2: Add a title");
+  const quiet = shown({ said: "Nothing to do until October 28.", label: "See what we check", href: "/round", isQuiet: true }, audit("done"));
+  expect(quiet).toContain("Nothing to do until October 28.");
+  expect(actions(quiet)).toEqual(["See what we check"]);
+  expect(quiet).not.toContain("bg-primary text-primary-foreground");
+  const due = shown({ said: "Round 1 has its result.", label: "See the result", href: "/round", isQuiet: false }, audit("done"));
+  expect(actions(due)).toEqual(["See the result"]);
+  expect(due).toMatch(/bg-primary text-primary-foreground/);
+});

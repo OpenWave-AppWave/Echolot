@@ -8,7 +8,7 @@ import { type Deps, scoring } from "./store";
 
 /** Runs that measure the website: only they are scored. */
 const measuring = and(inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial"]));
-/** The runs a result is counted for: the last one, and point zero, on which the tasks rest whatever measured later. */
+/** The runs a result is counted for: the last one, and point zero, with which every later one is compared. */
 async function counted(siteId: string) {
   const last = async (of?: SQL) => (await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), measuring, of)).orderBy(desc(run.createdAt)).limit(1)).map(({ id }) => id);
   return [...new Set([...(await last(eq(run.kind, "point_zero"))), ...(await last())])];
