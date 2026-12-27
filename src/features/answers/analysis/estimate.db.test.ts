@@ -7,7 +7,7 @@ import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, appSetting, fact, modelCall, providerCall, question, questionSet, run, runStep, site } from "@/platform/db/schema";
 import { CHEAP, FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
-import { asked, newSite } from "@/test/sites";
+import { asked, newMember, newSite } from "@/test/sites";
 import { ReadingEstimate } from "../ui/estimate";
 import { estimateOf } from "./estimate";
 import { PROMPT_VERSION } from "./prompt";
@@ -124,17 +124,19 @@ it("[U.5] says before the start that it is above the limit, and no data when nob
   expect(await shown()).toContain("Estimated cost of the language model: no data.");
 });
 
-it("[U.5] a cycle reads no answers, so only the sorting of questions is estimated, and the text says so", async () => {
+it("[U.5] [W3.7] a cycle is estimated like any measurement, with the questions of point zero, and beside it stands what audit zero cost", async () => {
   const of = await siteWith(MIXED);
-  const guess = (2500 * 0.1 + 1500 * 0.5) / 1e6;
-  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 0, isGuess: true, usd: expect.closeTo(guess, 9) });
+  // Without a point zero there is nothing to repeat.
+  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toBeNull();
+  await db.update(run).set({ kind: "point_zero" }).where(eq(run.id, of.runId));
+  await db.insert(questionSet).values({ siteId: of.siteId, version: 2, approvedAt: new Date(), approvedBy: await newMember() });
   for (let i = 0; i < 20; i++) await read(of, i, { slim: i >= 10 });
-  const call = { modelAsked: CHEAP.id, siteId: of.siteId, runStepId: of.runStepId, state: "done" as const, modelReturned: CHEAP.canonical, promptVersion: 1, tokensIn: 100_000, tokensOut: 10_000, settledAt: new Date() };
-  await db.insert(modelCall).values([{ ...call, job: "sort_questions", unit: "sort" }, { ...call, job: "propose_card", unit: "card" }]);
-  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 0, isGuess: false, usd: expect.closeTo(0.015, 9) });
+  // Nine platforms once about the firm, six of them three times for the buyer.
+  expect(await estimateOf({ siteId: of.siteId, kind: "cycle" })).toMatchObject({ answers: 9 + 18, isGuess: false, usd: expect.closeTo(9 * FULL + 18 * SLIM, 9) });
   const text = await words({ siteId: of.siteId, kind: "cycle" });
-  expect(text).toContain("about $0.015, only for sorting new questions of customers. Such a measurement stores the answers and does not read them.");
-  expect(text).not.toMatch(/0 answers|other work of the model|The run stops/);
+  expect(text).toContain("for 27 answers and the other work of the model");
+  expect(text).toContain("The run stops at the limit of $1.00.");
+  expect(text).toContain("Cost of the last audit zero at DataForSEO: no data.");
 });
 
 it("says what the last finished audit zero of any site cost at DataForSEO, and no data before there is one", async () => {
@@ -153,5 +155,5 @@ it("says what the last finished audit zero of any site cost at DataForSEO, and n
   await db.update(run).set({ kind: "point_zero", status: "partial" }).where(eq(run.id, partial.runId));
   await db.insert(providerCall).values({ ...call, siteId: partial.siteId, runStepId: partial.runStepId, unit: "c", cost: "3.10" });
   expect(await shown()).toContain("The last audit zero in this app cost $3.10 at DataForSEO.");
-  expect(await words({ siteId: of.siteId, kind: "cycle" })).not.toContain("audit zero");
+  expect(await words({ siteId: of.siteId, kind: "analysis" })).not.toContain("audit zero");
 });

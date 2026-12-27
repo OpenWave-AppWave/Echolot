@@ -86,4 +86,6 @@ it("names the next planned reading, says a late one is late, and that none is pl
   // Telling search engines reads nothing.
   expect(plannedText([plan(1, "submission"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
   expect(plannedText([plan(1, "submission")], words)).toBe(en.score.nothingPlanned);
+  // The daily look at the website is no measurement.
+  expect(plannedText([plan(1, "drift"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
 });

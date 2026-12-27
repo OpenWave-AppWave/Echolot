@@ -31,12 +31,12 @@ async function setupOf(siteId: string) {
 }
 type Setup = Awaited<ReturnType<typeof setupOf>>;
 
-/** The studied pages that changed since the channel was switched on and were not taken yet: a handful. */
+/** The studied pages of which more than the date changed since the channel was switched on and were not taken yet: a handful. */
 async function changedPages(siteId: string, channel: Channel, about: Setup): Promise<Waiting[]> {
   const since = channel === "bing" ? about?.submitSince : about?.enabledAt;
   if (!since) return [];
   // The quota of Bing is small: it goes to the pages that sell.
-  const changed = await db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), channel === "bing" ? inArray(page.kind, [...OFFER_KINDS]) : undefined)).groupBy(page.id);
+  const changed = await db.select({ pageId: page.id, address: page.address, covers: max(siteChange.at) }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), gt(siteChange.at, since), sql`${siteChange.field} is distinct from 'date'`, channel === "bing" ? inArray(page.kind, [...OFFER_KINDS]) : undefined)).groupBy(page.id);
   const found = changed.map(({ pageId, address, covers }) => ({ url: new URL(address, about.displayUrl).href, pageId, covers: covers! })).filter(({ url }) => channel === "bing" || isOnHost(url, about));
   if (!found.length) return [];
   const told = await db.select({ url: changeSubmission.url, covers: max(changeSubmission.covers) }).from(changeSubmission).where(and(eq(changeSubmission.siteId, siteId), eq(changeSubmission.channel, channel), eq(changeSubmission.accepted, true), inArray(changeSubmission.url, found.map(({ url }) => url)))).groupBy(changeSubmission.url);

@@ -13,7 +13,7 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function measured(kind: "trial" | "point_zero" = "point_zero") {
+async function measured(kind: "trial" | "point_zero" | "cycle" = "point_zero") {
   const { id: siteId } = await newSite("example.com");
   const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done" }).returning({ id: run.id });
   await db.insert(finding).values({ siteId, runId, stage: 3, strength: "strong", receiver: "task", code: "noindex", evidence: "confirmed", tool: "read_website", measuredAt: new Date(), parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
@@ -59,7 +59,7 @@ describe("[F1.G] the score of a run and its tasks", () => {
     expect(await db.select({ since: site.correctedAt }).from(site)).toEqual([{ since: null }]);
   });
 
-  it.each(["trial", "point_zero"] as const)("[E.3] is the last step of a %s, and only point zero makes tasks", async (kind) => {
+  it.each(["trial", "point_zero", "cycle"] as const)("[E.3] is the last step of a %s, and only point zero makes tasks", async (kind) => {
     const { siteId, runId } = await measured(kind);
     const step = scoreStep([], deps);
     const store = await step.run("score", { siteId, runId, runStepId: runId, parameters: {}, signal: new AbortController().signal });
@@ -68,6 +68,19 @@ describe("[F1.G] the score of a run and its tasks", () => {
     expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
     await rescore(siteId, deps);
     expect(await tasks(siteId)).toHaveLength(kind === "point_zero" ? 1 : 0);
+  });
+
+  it("after a cycle a correction counts both results again, and the tasks still follow point zero", async () => {
+    const { siteId, runId } = await measured();
+    await rescore(siteId, deps);
+    const [cycle] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: new Date(Date.now() + 60_000) }).returning();
+    await db.delete(finding);
+    await rescore(siteId, deps);
+    expect([(await scores(runId)).length, (await scores(cycle.id)).length]).toEqual([1, 1]);
+    expect(await tasks(siteId)).toMatchObject([{ matter: "noindex", lastRunId: runId }]);
+    await db.insert(finding).values({ siteId, runId: cycle.id, stage: 3, strength: "strong", receiver: "task", code: "sitemap_missing", evidence: "confirmed", tool: "read_website", measuredAt: new Date(), parameters: {}, rawResponseId: crypto.randomUUID(), details: {} });
+    await rescore(siteId, deps);
+    expect((await tasks(siteId)).map(({ matter }) => matter)).toEqual(["noindex"]);
   });
 
   it("[F9.5] a page Bing does not know or could not open is one task, which leaves once Bing has it, and never moves the score", async () => {

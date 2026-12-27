@@ -28,7 +28,8 @@ export function sift(line: Line, own: Own, now: Date): { covers: boolean; skip: 
   if (line.at > now.getTime() + DAY) return { covers: false, skip: "future" };
   if (line.at < oldest(now).getTime()) return { covers: false, skip: "old" };
   if (!line.agent) return { covers: false, skip: "nameless" };
-  const bot = botOf(line.agent);
+  // The app's own visits under the name of a bot are no visits of one.
+  const bot = line.agent.includes("EcholotMonitor") ? null : botOf(line.agent);
   if (!bot) return { covers: true, skip: "person" };
   const target = cleanPath(line.target);
   if (!target || !/^[A-Z]{1,20}$/.test(line.method)) return { covers: true, skip: "unreadable" };

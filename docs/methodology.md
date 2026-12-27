@@ -218,8 +218,8 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Next to the verdict stands a stricter test: nothing seen keeps bots out, every studied page opens, nothing differs without JavaScript, and the facts
   on the website agree. What was not measured is "no data".
 - Every finding names the tool, the time, the address and the name it was asked under, and its raw answer is kept.
-- Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It records a changed
-  title, description, canonical address or amount. It is no measurement and changes no verdict.
+- Opening the page of a site starts a free look at its studied pages, at most once in five minutes. It is no measurement
+  and changes no verdict; what it records is under [Watching the website](#watching-the-website).
 
 ## Whether the content can be understood and cited
 
@@ -242,7 +242,7 @@ The stages work in order. The lowest stage counted from the top is the bottlenec
 - Files for machines, such as Markdown versions and llms.txt, are held against the pages in the same way.
 - When an assistant gives a wrong value, it is first looked for on the website's own pages. "Nothing wrong" is said only
   when every answer of the run was read.
-- Lighthouse measures accessibility and speed on a phone. The first full measurement and the monthly ones take the middle of five,
+- Lighthouse measures accessibility and speed on a phone. The first full measurement and each repeated one take the middle of five,
   others one, and the page says how many. Speed changes no verdict.
 - The walk through the website follows its links and its sitemap, up to 500 addresses, two seconds apart, at most once
   a week, and only where robots.txt allows it. What it finds is reported even when it stopped early. That nothing is broken,
@@ -620,6 +620,53 @@ not ("not in the first 14 places"). A shorter one is a gap, unless the answer sa
 such days of the last 14 beside the phrase. A map that ended early or has no firm is not asked for a second time.
 
 A position changes no point of the score.
+
+## Repeating the measurement
+
+The whole measurement can repeat itself. This is off until an admin switches it on for a site on the page "Cost and
+rhythm", where the dialog first shows the date of the first one and what it will cost, about.
+
+- A repeated measurement asks the questions of point zero, reads the website, the search results and the answers, and gets
+  a score. The questions that look for a firm are asked three times, the others once. The tasks stay those of point zero.
+- It comes 14 days after the newest planned change of the website or the newest task marked done, and 30 days after the
+  previous measurement at the latest, at six in the morning in the site's time zone. It never starts on the day of switching
+  it on. A change that nobody marked as planned does not move it.
+- One that failed is not repeated at once: the next one keeps to the same days.
+- Switching it off removes the planned one. While the paid readings of a site are off, it waits.
+
+## Watching the website
+
+This starts by itself once audit zero has ended.
+
+**Changes.** Every day at six in the morning in the site's time zone the studied pages, robots.txt and the sitemap are read
+and compared with the reading before; opening the site in the app does the same. A different title, description, canonical
+address, amount, type of structured data, robots.txt or sitemap is a change with the text before and after. The first
+reading of a thing records nothing. robots.txt and the sitemap are read at most once a day.
+
+- A date that moved while the text stayed the same is recorded with its own sentence. It raises no alert, is not told to
+  search engines and brings no daily readings of positions.
+- A changed page is read once more: whether it opens for browsers and bots, may be indexed, has sound structured data, agrees
+  with the facts and is in the sitemap. The list says "Change checked", or what is wrong. A price that left the page and
+  still stands on another studied page is named with that page.
+
+**Whether it answers.** The home page is opened every 5 minutes, as a browser and as a bot whose name ends with
+`EcholotMonitor`; these visits are left out of the figures from the server's logs. An error, a timeout or a page that asks to
+prove one is no robot is a failed visit. Two in a row are an outage, one answer ends it, and a single failure is only said
+on the page. While the measurement repeats itself, one paid visit from another place is made in each outage. Without it the
+alert says that the outage was seen from one place.
+
+**Alerts** are counted anew from what is stored, so one disappears once its reason is gone:
+
+| Alert | When |
+|---|---|
+| A change on the website | nobody has said whether it was planned, for 30 days at most |
+| The website does not answer | an outage of the visits as a browser |
+| The website turns bots away | an outage of the visits as a bot, or two errors for confirmed bots on known pages within 24 hours |
+| Not in Google's index | the two newest inspections did not find an offer page |
+| No bot has come for 7 days | the logs hold every one of those days and no confirmed bot |
+
+They are shown in the app only. The overview lists what is new since the member's last visit; coming back within an hour is
+the same visit.
 
 ## What the result does not say
 

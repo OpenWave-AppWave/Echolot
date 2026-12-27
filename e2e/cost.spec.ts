@@ -27,7 +27,7 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     await page.getByTestId("site-status").getByRole("link", { name: "See the cost and the limit" }).click();
     const stop = page.getByRole("region", { name: "Stopped at the limit" });
     await expect(stop).toContainText("Reading the answers: 120 of 309 done, 189 left");
-    await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(4);
+    await expect(page.getByTestId("rhythm").getByRole("row")).toHaveCount(5);
 
     // Whether phrases are read on their own is chosen here too. The next step is a link, beside the one button of the stopped work.
     await expect(page.getByTestId("readings-card")).toBeVisible();

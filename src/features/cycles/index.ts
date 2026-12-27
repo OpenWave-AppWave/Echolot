@@ -1,2 +1,4 @@
 export { type Alert, alertsOf } from "./alerts";
-export { markVisit, type SinceLine, sinceOf, type SinceVisit } from "./visits";
+export { ChangesAndAlerts } from "./ui/changes-and-alerts";
+export { Rhythm } from "./ui/rhythm";
+export { SinceVisit } from "./ui/since-visit";

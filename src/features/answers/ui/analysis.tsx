@@ -58,8 +58,7 @@ export async function Analysis({ id, view, search, nextStep, corrected, children
   const { measured, report: { chosen, answers, us }, steps, works } = data;
   const held = works && steps.some(({ status }) => status === "waiting");
   // Not while something runs: the page is drawn again with every result, and each of these goes through all the answers once more.
-  const isStill = measured.run.kind === "point_zero" && !works;
-  const [zero, standing] = await withoutQueryValues(Promise.all([isStill && view === "recommended" ? zeroVersions(id, measured.run.id) : null, isStill ? zeroStanding(id) : null]));
+  const [zero, standing] = await withoutQueryValues(Promise.all([!works && measured.run.kind === "point_zero" && view === "recommended" ? zeroVersions(id, measured.run.id) : null, works ? null : zeroStanding(id)]));
   const measuredAt = format.dateTime(measured.run.createdAt, { dateStyle: "long", timeZone });
   const phase = phaseOf(data);
   const shown: Shown = { data, id, search, here: address(view), phase, measuredAt, timeZone, language: site.language ?? "und", t, format };
@@ -80,7 +79,7 @@ export async function Analysis({ id, view, search, nextStep, corrected, children
           {failed > 0 && <p>{t("analysis.head.failed", { count: failed })}</p>}
           {chosen && valid > read && <p>{t("analysis.readMissing", { count: valid - read })}</p>}
           {isOnTop && reader}
-          {isWaiting && <ReadZero siteId={id} zero={measured.run} standing={standing} />}
+          {isWaiting && <ReadZero siteId={id} zero={standing.zero!} standing={standing} />}
         </div>
       )}
       {isRead(data) ? (view === "recommended" ? <Recommended {...shown} zero={zero} /> : view === "said" ? <Claims {...shown} /> : <Sources {...shown} corrected={corrected} />) : (

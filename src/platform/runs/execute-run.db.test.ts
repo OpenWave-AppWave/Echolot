@@ -60,6 +60,7 @@ describe("starting", () => {
 
   it("a planned run starts once when its time has come, and waits for one under way", async () => {
     const { siteId, runId } = await queued();
+    await db.update(site).set({ measureSince: new Date() }).where(eq(site.id, siteId));
     const startsAt = new Date("2026-12-28T06:00:00Z");
     await db.insert(runPlan).values([{ siteId, kind: "cycle", startsAt }, { siteId, kind: "trial", startsAt }]);
     const plans = () => db.select({ kind: runPlan.kind }).from(runPlan).where(eq(runPlan.siteId, siteId));

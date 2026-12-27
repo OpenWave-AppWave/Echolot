@@ -41,8 +41,8 @@ export async function planPositions(now = new Date()) {
     const [[{ runs }], first, changes] = await Promise.all([
       db.select({ runs: count() }).from(run).where(and(eq(run.siteId, id), eq(run.kind, "positions"), gte(run.createdAt, localInstant(today, "00:00", zone)))),
       firstDayOf(id),
-      // One day more than counts, and one for the hours of the zone.
-      db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)))),
+      // One day more than counts, and one for the hours of the zone. A date that moved alone changed nothing that is found.
+      db.selectDistinct({ at: siteChange.at }).from(siteChange).where(and(eq(siteChange.siteId, id), gte(siteChange.at, new Date(now.getTime() - (DAILY_DAYS + 2) * 86_400_000)), sql`${siteChange.field} is distinct from 'date'`)),
     ]);
     const day = readingDay(runs ? addDays(today, 1) : today, first, changes.map(({ at }) => dayIn(at, zone)));
     const morning = localInstant(day, FROM, zone);

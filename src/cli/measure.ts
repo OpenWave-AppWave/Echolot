@@ -1,10 +1,10 @@
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { estimateOf } from "@/features/answers/server";
 import { siteAddress } from "@/lib/site-address";
 import { db } from "@/platform/db/client";
-import { questionSet, run, site } from "@/platform/db/schema";
+import { questionSet, site } from "@/platform/db/schema";
 import { queue } from "@/platform/runs/queue";
-import { alreadyMeasured, startRun } from "@/platform/runs/start-run";
+import { alreadyMeasured, endedZero, startRun } from "@/platform/runs/start-run";
 
 const REASONS: Record<string, string> = {
   test_run_refused: "the test run works only locally, with ALLOW_TEST_RUNS=1",
@@ -15,8 +15,8 @@ const REASONS: Record<string, string> = {
 };
 
 /**
- * Puts a trial run or a cycle of a site in the worker's queue. A cycle asks the questions of point zero again, with paid
- * calls, and only stores the answers. Point zero starts in the app, never here.
+ * Puts a trial run or a cycle of a site in the worker's queue. A cycle measures again with the questions of point
+ * zero. Both make paid calls. Point zero starts in the app, never here.
  */
 export async function measure(values: { site?: string; kind?: string }, refuse: (message: string) => number): Promise<number> {
   const address = siteAddress(values.site ?? "");
@@ -38,15 +38,14 @@ export async function measure(values: { site?: string; kind?: string }, refuse: 
     questionSetId = set.id;
   }
   if (kind === "cycle") {
-    // The same questions as at point zero, or the two cannot be compared.
-    const [zero] = await db.select({ questionSetId: run.questionSetId }).from(run).where(and(eq(run.siteId, found.id), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))).orderBy(desc(run.createdAt)).limit(1);
+    const zero = await endedZero(found.id);
     if (!zero?.questionSetId) {
       console.error("no point zero of this site has ended: measure it in the app first");
       return 2;
     }
     questionSetId = zero.questionSetId;
   }
-  if (kind === "trial") {
+  if (kind !== "test") {
     const estimate = await estimateOf({ siteId: found.id, kind });
     if (estimate && estimate.usd !== null) console.log(`language model: about ${estimate.usd.toFixed(4)} USD for ${estimate.answers} answers${estimate.isGuess ? ", a first guess" : ""}; ${estimate.usd > estimate.limit ? "above the limit, so the run will stop" : "the run stops"} at ${estimate.limit} USD`);
     else console.log("language model: no data about the cost");

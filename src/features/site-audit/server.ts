@@ -5,7 +5,10 @@ import { type Joined, readingContent } from "./content/steps";
 export { judgeOutside } from "./outside/judge";
 export { outsideSteps } from "./outside/steps";
 export { isReadOld, readAgain } from "./read-again";
-export { auditSteps, LOOK } from "./steps";
+export { AGENTS } from "./agents";
+export { amountsIn } from "./page-facts";
+export { factsOf } from "./probe";
+export { auditSteps, LOOK, PAGE_BYTES } from "./steps";
 /** Stages 4 and 5: what stands on the pages. `after`: the steps that ask and read the answers. */
 export const contentSteps = (after: string[], joined: Joined) => [...readingContent(after, joined), ...measuringSteps, judgeContent];
 export { AUDIT_CODES, CANDIDATE_CODES, CITATION_CODES, INDEX_CODES, UNDERSTANDING_CODES } from "./codes";

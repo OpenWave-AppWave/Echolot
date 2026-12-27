@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, type SQL } from "drizzle-orm";
 import { isReadOld, readAgain } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
 import { MEASUREMENTS, run, runScore, site } from "@/platform/db/schema";
@@ -8,7 +8,11 @@ import { type Deps, scoring } from "./store";
 
 /** Runs that measure the website: only they are scored. */
 const measuring = and(inArray(run.kind, [...MEASUREMENTS]), inArray(run.status, ["done", "partial"]));
-const lastMeasured = async (siteId: string) => (await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), measuring)).orderBy(desc(run.createdAt)).limit(1))[0]?.id;
+/** The runs a result is counted for: the last one, and point zero, on which the tasks rest whatever measured later. */
+async function counted(siteId: string) {
+  const last = async (of?: SQL) => (await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), measuring, of)).orderBy(desc(run.createdAt)).limit(1)).map(({ id }) => id);
+  return [...new Set([...(await last(eq(run.kind, "point_zero"))), ...(await last())])];
+}
 
 /** Older rules counted it, or nothing has counted it yet and they read its pages: a run that went on through an upgrade. */
 const isOld = async (runId: string) => {
@@ -18,26 +22,32 @@ const isOld = async (runId: string) => {
 /** Before such a run is scored, what it stored is read again. */
 const bringUp = async (siteId: string, runId: string) => void ((await isOld(runId)) && (await readAgain(siteId, runId)));
 
-/** The last step of a run that measures, and of one that reads the answers again: then the last measuring run is scored. */
+/** The last step of a run that measures, and of one that reads the answers again: then the runs of `counted` are scored. */
 export const scoreStep = (after: string[], deps: Deps): StepDefinition => ({
   key: "score_run",
   needs: after,
   units: () => ["score"],
   async run(_, { siteId, runId }) {
     const [own] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, runId));
-    const isMeasured = own?.kind === "trial" || own?.kind === "point_zero";
-    const scored = isMeasured ? runId : await lastMeasured(siteId);
-    if (scored) await bringUp(siteId, scored);
-    return (scored && (await scoring(siteId, scored, deps, isMeasured ? undefined : runId))) || undefined;
+    const isMeasured = !!own && (MEASUREMENTS as readonly string[]).includes(own.kind);
+    const stores: Awaited<ReturnType<typeof scoring>>[] = [];
+    for (const scored of isMeasured ? [runId] : await counted(siteId)) {
+      await bringUp(siteId, scored);
+      stores.push(await scoring(siteId, scored, deps, isMeasured ? undefined : runId));
+    }
+    return async (tx) => {
+      for (const store of stores) await store?.(tx);
+    };
   },
 });
 
-/** After a member corrected something, the last run says something else. */
+/** After a member corrected something, the last run and point zero say something else. */
 export async function rescore(siteId: string, deps: Deps) {
-  const runId = await lastMeasured(siteId);
-  if (runId) await bringUp(siteId, runId);
-  const store = runId && (await scoring(siteId, runId, deps));
-  if (store) await db.transaction(store);
+  for (const runId of await counted(siteId)) {
+    await bringUp(siteId, runId);
+    const store = await scoring(siteId, runId, deps);
+    if (store) await db.transaction(store);
+  }
 }
 
 /** The name of the error and where it was thrown; its message may hold what was stored. */
@@ -66,8 +76,7 @@ export async function freshen(siteId: string, deps: Deps) {
 export async function recountOld(deps: Deps) {
   for (const { siteId } of await db.selectDistinct({ siteId: runScore.siteId }).from(runScore).where(lt(runScore.rulesVersion, READING_VERSION))) {
     try {
-      const runId = await lastMeasured(siteId);
-      if (runId && (await isOld(runId))) await rescore(siteId, deps);
+      if ((await Promise.all((await counted(siteId)).map(isOld))).includes(true)) await rescore(siteId, deps);
     } catch (error) {
       notCounted(error);
     }

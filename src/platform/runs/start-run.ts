@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
@@ -50,13 +50,16 @@ export async function planRun(tx: Pick<Tx, "insert">, siteId: string, kind: RunK
 /** Starts every planned run whose time has come, each once: its row goes in the transaction that starts it. */
 export async function startDuePlans(boss: PgBoss, now = new Date()) {
   // The paid reading of a paused site waits: its row stays, so one run follows when readings are on again.
-  const paused = db.select({ id: site.id }).from(site).where(isNotNull(site.autoPausedAt));
-  for (const due of await db.select().from(runPlan).where(and(lte(runPlan.startsAt, now), or(ne(runPlan.kind, "positions"), notInArray(runPlan.siteId, paused))))) {
+  const free = db.select({ id: site.id }).from(site).where(isNull(site.autoPausedAt));
+  // Switched off since it was planned: the planner takes the row away.
+  const measured = db.select({ id: site.id }).from(site).where(and(isNull(site.autoPausedAt), isNotNull(site.measureSince)));
+  const mayStart = or(notInArray(runPlan.kind, ["positions", "cycle"]), and(eq(runPlan.kind, "positions"), inArray(runPlan.siteId, free)), and(eq(runPlan.kind, "cycle"), inArray(runPlan.siteId, measured)));
+  for (const due of await db.select().from(runPlan).where(and(lte(runPlan.startsAt, now), mayStart))) {
     if (!(await boss.getQueue(queueOf(due.kind)))) continue;
     try {
       await db.transaction(async (tx) => {
         const taken = await tx.delete(runPlan).where(and(eq(runPlan.siteId, due.siteId), eq(runPlan.kind, due.kind), eq(runPlan.startsAt, due.startsAt))).returning();
-        if (taken.length) await queueRun(tx, boss, due);
+        if (taken.length) await queueRun(tx, boss, { ...due, questionSetId: due.kind === "cycle" ? (await endedZero(due.siteId, tx))?.questionSetId : null });
       });
     } catch (error) {
       // One of this kind is still under way: the plan stays and starts right after it.
@@ -94,6 +97,12 @@ export async function dropRunJobs(tx: Tx, runIds: string[]) {
   if (rows[0].there && runIds.length) await tx.execute(sql`delete from pgboss.job where data->>'runId' in ${runIds}`);
 }
 
+/** The point zero of a site that has ended with a result. A cycle asks its questions, or the two could not be compared. */
+export async function endedZero(siteId: string, conn: Pick<Tx, "select"> = db) {
+  const [zero] = await conn.select({ id: run.id, questionSetId: run.questionSetId }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))).orderBy(desc(run.createdAt)).limit(1);
+  return zero;
+}
+
 /** For `unless`: point zero is measured once, and nothing is tried out after it. Only a failed one may be started again. */
 export const alreadyMeasured = (siteId: string) => async (tx: Tx) =>
   (await tx.$count(run, and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed")))) ? "already_measured" : null;
@@ -109,5 +118,5 @@ export async function runAgain(boss: PgBoss, siteId: string, runId: string): Pro
   const [ended] = await db.select().from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.status, ["failed", "partial"])));
   if (!ended) return { ok: false, error: "run_changed" };
   const { kind, parameters, questionSetId } = ended;
-  return startRun(boss, { siteId, kind, parameters, questionSetId }, (MEASUREMENTS as readonly string[]).includes(kind) ? alreadyMeasured(siteId) : undefined);
+  return startRun(boss, { siteId, kind, parameters, questionSetId }, kind === "trial" || kind === "point_zero" ? alreadyMeasured(siteId) : undefined);
 }

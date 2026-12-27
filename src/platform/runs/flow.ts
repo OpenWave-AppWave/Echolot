@@ -10,7 +10,7 @@ export const SILENT_AFTER_MS = 2 * 60_000;
 /** The closed list of states: works, finished, waits, longer than usual, needs a person, not connected. */
 export type FlowState = "live" | "done" | "waiting" | "late" | "attention" | "off";
 
-/** `ended`: the run is over. `again`: it may be started once more; no measurement may once there is a point zero that did not fail. */
+/** `ended`: the run is over. `again`: it may be started once more; no trial and no point zero may once there is a point zero that did not fail; a cycle may. */
 type RunFacts = { runId: string; runKind: RunKind; ended: boolean; again: boolean };
 export type FlowRow = { id: string; state: FlowState } & (
   | { kind: "worker"; since: Date | null }

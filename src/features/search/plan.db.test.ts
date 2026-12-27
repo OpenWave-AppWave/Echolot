@@ -75,6 +75,9 @@ describe("[U.8] [G.2] the next reading is planned", () => {
     await db.delete(runPlan);
     await db.insert(positionReading).values({ ...read, day: "2026-10-02", rank: 3, url: "https://kowalski.example/", depth: 20 });
     expect(await planAt(at("2026-10-20", "03:00"))).toEqual(at("2026-10-22", "06:00"));
+    // [Q.5] A new date alone changes nothing that is found.
+    await db.insert(siteChange).values({ siteId: firm.id, at: at("2026-10-20", "23:20"), field: "date", before: "a", after: "b", planned: false });
+    expect(await planAt(at("2026-10-20", "23:25"))).toEqual(at("2026-10-22", "06:00"));
     await db.insert(siteChange).values({ siteId: firm.id, at: at("2026-10-20", "23:30"), field: "title", before: "a", after: "b", planned: false });
     expect(await planAt(at("2026-10-20", "23:45"))).toEqual(at("2026-10-21", "06:00"));
     // The clocks go back on Sunday the 25th: six there is an hour later in UTC than the day before.

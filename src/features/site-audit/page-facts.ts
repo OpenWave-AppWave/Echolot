@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { languageOf, structuredData, unescaped } from "@/lib/html";
 import { siteAddress } from "@/lib/site-address";
 import { marksOf, tagsIn } from "@/lib/tags";
@@ -26,6 +27,16 @@ const AMOUNT = /(?:[$€£]\s?\d[\d .,]{0,14}|\d[\d .,]{0,14}\s?(?:zł|pln|eur|u
 /** The amounts of a text, each once and in one form. */
 export const amountsIn = (text: string) => [...new Set([...inFull(evened(text)).matchAll(AMOUNT)].map(([found]) => `${numbersIn(found)[0]} ${found.replace(/[\d\s.,]/g, "").toLowerCase().replace("zł", "pln").replace("€", "eur").replace("$", "usd").replace("£", "gbp")}`))];
 
+const MONTHS = "(?:stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia|january|february|march|april|may|june|july|august|september|october|november|december)";
+const DAY = `(?:20\\d\\d-\\d\\d-\\d\\d|\\d{1,2}[./-]\\d{1,2}[./-]20\\d\\d|\\d{1,2} ${MONTHS} 20\\d\\d|${MONTHS} \\d{1,2},? 20\\d\\d)`;
+/** A date with a word beside it that says when the page was written or changed. Any other date is part of what the page says. */
+const DATED = new RegExp(`(?<!\\p{L})(?:(?:z?aktualiz|modyfik|zmodyfik|opublik|publikac)\\p{L}{0,12}|(?:last )?(?:updated|modified|published))[^\\d.!?]{0,30}?(${DAY})(?!\\d)`, "giu");
+/** The day of a declared time: a page that gives the time of every visit changes it once a day. */
+const dayOf = (value: unknown) => {
+  const time = said(value);
+  return time && (/^\d{4}-\d\d-\d\d/.exec(time)?.[0] ?? time);
+};
+
 type Head = { title: string | null; description: string | null; canonical: string | null };
 export type PageFacts = {
   bytes: number;
@@ -50,7 +61,7 @@ export type PageFacts = {
   /** Canonical, Open Graph and the addresses of the structured data. */
   named: string[];
   tagManager: boolean;
-  // Older readings have none of these four: absent is "not read".
+  // Older readings have none of these: absent is "not read".
   /** The title for social media. */
   socialTitle?: string | null;
   /** What the structured data says of the firm. */
@@ -59,6 +70,12 @@ export type PageFacts = {
   profiles?: string[];
   /** Where its links lead outside its own website. */
   outside?: string[];
+  /** The day on which it says for machines that it was changed. */
+  modified?: string | null;
+  /** The dates it shows people beside such a word. */
+  dates?: string[];
+  /** Of the words people read without those dates. */
+  textHash?: string;
 };
 export type Entity = { name: string | null; phone: string | null; address: string | null };
 const RESOURCES = 200;
@@ -83,7 +100,7 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
   const head: Head = { title: null, description: null, canonical: null };
   const all: Head = { ...head };
   const start = [/<main\b/i, /<h1\b/i].map((one) => html.search(one)).find((at) => at >= 0) ?? -1;
-  const facts: PageFacts = { bytes, language: languageOf(html), ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], mainAt: start < 0 ? null : Buffer.byteLength(html.slice(0, start)), words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], socialTitle: null, entities: [], profiles: [], outside: [], tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
+  const facts: PageFacts = { bytes, language: languageOf(html), ...all, head, directives: [], counts: { h1: 0, h2: 0, main: 0, hreflang: 0 }, headings: [], types: [], firms: [], mainAt: start < 0 ? null : Buffer.byteLength(html.slice(0, start)), words: 0, hiddenWords: 0, amounts: [], resources: [], named: [], socialTitle: null, entities: [], profiles: [], outside: [], modified: null, tagManager: /googletagmanager\.com\/gtm\.js/i.test(html) };
   const [resources, named, outside] = [new Set<string>(), new Set<string>(), new Set<string>()];
   const home = siteAddress(address)?.host;
   /** Stops while it collects: a page of 10 MB may name a million files. */
@@ -129,6 +146,7 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
       if (key === "description") say("description", content);
       else if (facts.directives.length < VALUES && (key === "robots" || /^[a-z-]*bot[a-z-]*$/.test(key))) facts.directives.push({ of: key.slice(0, LONGEST), asks: (content ?? "").slice(0, LONGEST).toLowerCase().split(",").map((one) => one.replace(/\s+/g, "")).filter(Boolean) });
       else if (key === "og:title") facts.socialTitle ??= said(content);
+      else if (key === "article:modified_time") facts.modified ??= dayOf(content);
       else if (key === "og:url" || key === "og:image") add(named, absolute(content));
     }
     if (name === "link") {
@@ -148,6 +166,7 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
   }
   const [found, firms, profiles] = [new Set<string>(), new Set<string>(), new Set<string>()];
   for (const one of structuredData(html)) {
+    facts.modified ??= dayOf(one.dateModified);
     const types = [one["@type"]].flat().filter((type) => typeof type === "string").slice(0, VALUES).map((type) => type.slice(0, LONGEST));
     for (const type of types) if (found.size < VALUES) found.add(type);
     if (types.some((type) => /(?:Organization|LocalBusiness)$/.test(type)) && (one.name || one["@id"]) && firms.size < VALUES) firms.add(typeof one["@id"] === "string" ? one["@id"].slice(0, LONGEST) : "");
@@ -161,5 +180,8 @@ export function pageFacts(html: string, address: string, bytes = Buffer.byteLeng
     for (const value of Object.entries(one).flatMap(([key, said]) => (key === "sameAs" ? [] : Array.isArray(said) ? said.slice(0, VALUES) : [said]))) if (typeof value === "string" && /^https?:\/\//i.test(value)) add(named, value);
   }
   const whole = texts.join(" ");
-  return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], profiles: [...profiles], outside: [...outside], words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
+  const plain = evened(whole);
+  const dates = [...plain.matchAll(DATED)].map(([, day]) => day).slice(0, VALUES);
+  const textHash = createHash("sha256").update(plain.replace(DATED, "")).digest("base64url").slice(0, 22);
+  return { ...facts, ...all, types: [...found].sort(), firms: [...firms], resources: [...resources], named: [...named], profiles: [...profiles], outside: [...outside], dates, textHash, words: wordCount(whole), amounts: amountsIn(whole).sort().slice(0, 100) };
 }

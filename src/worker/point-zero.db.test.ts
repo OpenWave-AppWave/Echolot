@@ -1,13 +1,15 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { analysisOf } from "@/features/answers/server";
+import { gateOfRun, judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, appSetting, fact, firm, page, phrase, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, task, topic, websiteTurn } from "@/platform/db/schema";
+import { answer, answerReading, appSetting, fact, firm, page, phrase, providerCall, providerError, question, questionSet, run, runScore, runStep, site, sourceDomain, task, topic, websiteTurn } from "@/platform/db/schema";
 import { collectOrders } from "@/platform/providers/dataforseo";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
 import { asked, newMember, newSite } from "@/test/sites";
+import { editPage } from "@/test/websites/websites";
 import { RUNS } from "./runs";
 
 const data = await startFake();
@@ -40,7 +42,7 @@ async function toTheEnd(runId: string) {
 }
 
 /** A recognised site with an approved set and a point zero that nobody has begun. */
-async function pointZero(readingLimit?: string) {
+async function pointZero({ readingLimit, kind = "point_zero" }: { readingLimit?: string; kind?: "point_zero" | "cycle" } = {}) {
   const by = await newMember();
   const { id: siteId } = await newSite("ogrody.example", { brand: "Ogrody Lipa", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", city: "Kraków", locationCode: 9000002, services: ["Projekt ogrodu", "Nasadzenia"] });
   await db.insert(page).values(["/", "/oferta/projekt", "/oferta/nasadzenia"].map((address) => ({ siteId, address, kind: address === "/" ? ("home" as const) : ("offer" as const), studied: true })));
@@ -51,12 +53,12 @@ async function pointZero(readingLimit?: string) {
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
   for (const [i, basket] of (["brand", "buying"] as const).entries()) await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, basket === "brand" ? "Co wiesz o firmie Ogrody Lipa?" : "Kto w Krakowie zaprojektuje ogród?")), basket });
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
-  const [{ id: runId, createdAt }] = await db.insert(run).values({ siteId, kind: "point_zero", questionSetId: set.id, readingLimit }).returning();
+  const [{ id: runId, createdAt }] = await db.insert(run).values({ siteId, kind, questionSetId: set.id, readingLimit }).returning();
   return { siteId, set, runId, createdAt };
 }
 
 it("[F1.1] a full point zero without any access ends with five verdicts, a score, a bottleneck and dated figures", async () => {
-  const { siteId, set, runId, createdAt } = await pointZero();
+  const { siteId, runId, createdAt } = await pointZero();
 
   const status = await toTheEnd(runId);
   const unfinished = await db.select({ key: runStep.key, error: runStep.errorCode }).from(runStep).where(and(eq(runStep.runId, runId), isNotNull(runStep.errorCode), eq(runStep.status, "failed")));
@@ -71,20 +73,43 @@ it("[F1.1] a full point zero without any access ends with five verdicts, a score
   const { measured, figures } = (await analysisOf(siteId, runId))!;
   expect(measured.run.createdAt).toEqual(createdAt);
   expect(figures.filter(({ searched, memory }) => searched.state === "known" || memory.state === "known").length).toBeGreaterThanOrEqual(5);
-
-  // A cycle asks the same questions again and only stores the answers.
-  const shown = async () => ({ tasks: await db.select().from(task).orderBy(task.id), analysis: await analysisOf(siteId, runId), readings: await db.$count(answerReading), scores: await db.$count(runScore) });
-  const before = await shown();
-  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", questionSetId: set.id }).returning();
-  expect(await toTheEnd(cycle)).toBe("done");
-  const stored = await db.select({ text: answer.text, callId: answer.callId }).from(answer).where(and(eq(answer.runId, cycle), eq(answer.state, "valid")));
-  expect(stored.length).toBeGreaterThan(0);
-  expect(stored.every(({ callId }) => callId)).toBe(true);
-  expect(await shown()).toEqual(before);
 }, 120_000);
 
-it("[U.5] every step of a point zero that asks a model waits at the limit of the run, and none ends without its answers", async () => {
-  const { siteId, runId } = await pointZero("0.01");
+it("[W.R] [W3.7] [F5.G] [F8.7] [F9.6] a cycle measures everything again with the questions of point zero and is scored, and point zero with its tasks stays as it was", async () => {
+  const { siteId, set, runId } = await pointZero();
+  expect(await toTheEnd(runId)).toBe("done");
+  const kept = async () => ({ tasks: await db.select().from(task).orderBy(task.id), analysis: await analysisOf(siteId, runId), scores: await db.select().from(runScore).where(eq(runScore.runId, runId)), gate: await gateOfRun(siteId, runId) });
+  const before = await kept();
+  // A month later: what the providers said then is not taken for today's, and one page is closed to search engines.
+  await db.transaction(async (tx) => {
+    // A record of a call never changes in the app: its trigger rests for this one statement.
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.update(providerCall).set({ readAt: sql`${providerCall.readAt} - interval '30 days'` });
+  });
+  editPage({ host: "ogrody.example", path: "/oferta/nasadzenia", from: "<h4>Rośliny</h4>", to: "<h4>Rośliny</h4><meta name='robots' content='noindex'>" });
+  const [{ id: cycle }] = await db.insert(run).values({ siteId, kind: "cycle", questionSetId: set.id }).returning();
+  expect(await toTheEnd(cycle).finally(() => editPage())).toBe("done");
+
+  const asks = async (id: string) => new Set((await db.select().from(answer).where(and(eq(answer.runId, id), inArray(answer.state, ["valid", "none"])))).map(({ platform, questionId, country, city, language }) => [platform, questionId, country, city, language].join(" ")));
+  expect((await asks(cycle)).size).toBeGreaterThan(0);
+  expect(await asks(cycle)).toEqual(await asks(runId));
+  expect(await db.$count(answerReading, eq(answerReading.runId, cycle))).toBeGreaterThan(0);
+  const [scored] = await db.select().from(runScore).where(eq(runScore.runId, cycle));
+  expect(scored).toMatchObject({ score: expect.any(Number), stages: { length: 5 } });
+
+  // Every studied page is judged on its own.
+  const { judged } = await judgedRun(siteId, cycle, "local_service");
+  expect(await gateOfRun(siteId, cycle)).toMatchObject({ pages: 3 });
+  expect(judged.access!.checks.find(({ code }) => code === "noindex")).toMatchObject({ state: "wrong", routes: [expect.stringContaining("/oferta/nasadzenia")] });
+  // The listing was read again and stands beside the median of the others.
+  expect(await db.$count(providerCall, and(eq(providerCall.endpoint, "listings"), inArray(providerCall.runStepId, db.select({ id: runStep.id }).from(runStep).where(eq(runStep.runId, cycle)))))).toBeGreaterThan(0);
+  expect(judged.candidate!.checks.find(({ code }) => code === "reviews_below_median")).toMatchObject({ state: expect.stringMatching(/^(good|wrong)$/), details: { reviews: expect.any(Number), median: expect.any(Number) } });
+
+  expect(await kept()).toEqual(before);
+}, 240_000);
+
+it.each(["point_zero", "cycle"] as const)("[U.5] every step of a %s that asks a model waits at the limit of the run, and none ends without its answers", async (kind) => {
+  const { siteId, runId } = await pointZero({ readingLimit: "0.01", kind });
   await db.insert(topic).values({ siteId, key: "k", question: "Jaka będzie pogoda?", subject: "other", source: "people_also_ask", sourceText: "Jaka będzie pogoda?" });
   const stopped: string[] = [];
   for (let i = 0; i < 12; i++) {

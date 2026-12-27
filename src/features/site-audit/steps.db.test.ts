@@ -1,6 +1,6 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { gunzipSync } from "node:zlib";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
 import { botHit, finding, logDay, page, providerCall, providerError, rawResponse, run, runEvent, runResult, runStep, site, siteChange, siteProbe, websiteTurn } from "@/platform/db/schema";
 import { pauseProvider } from "@/platform/providers/errors";
@@ -8,7 +8,7 @@ import { lastLook } from "@/platform/runs/flow-data";
 import { executeRun } from "@/platform/runs/execute-run";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { newSite } from "@/test/sites";
-import { siteAt } from "@/test/websites/websites";
+import { editPage, FILES, siteAt } from "@/test/websites/websites";
 import { checksOf, verdictOf } from "./checks";
 import { materialOf } from "./material";
 import { auditSteps, LOOK } from "./steps";
@@ -50,7 +50,7 @@ const verdict = async (siteId: string, runId: string) => {
   const { material } = (await materialOf(siteId, runId))!;
   return verdictOf(material, checksOf(material));
 };
-const changesOf = (siteId: string) => db.select({ field: siteChange.field, before: siteChange.before, after: siteChange.after, planned: siteChange.planned }).from(siteChange).where(eq(siteChange.siteId, siteId)).orderBy(asc(siteChange.field));
+const changesOf = (siteId: string) => db.select({ field: siteChange.field, before: siteChange.before, after: siteChange.after, planned: siteChange.planned }).from(siteChange).where(eq(siteChange.siteId, siteId)).orderBy(asc(siteChange.field), asc(siteChange.at));
 
 describe("[W2.1] [W2.3] [W2.7] the invented websites give what is known about them", () => {
   it("a website that lets everybody in works, and only the logs and nobody else could prove more", async () => {
@@ -203,12 +203,13 @@ describe("[S.8] a look", () => {
     const siteId = await known("wzor.example");
     const raws = () => db.$count(rawResponse, eq(rawResponse.siteId, siteId));
     await measured(siteId, "drift");
-    expect([await changesOf(siteId), await raws(), await db.$count(providerCall, eq(providerCall.siteId, siteId))]).toEqual([[], 2, 0]);
+    // Two pages, robots.txt and the sitemap.
+    expect([await changesOf(siteId), await raws(), await db.$count(providerCall, eq(providerCall.siteId, siteId))]).toEqual([[], 4, 0]);
     // The first look had nothing to compare with.
     expect(await lastLook(siteId)).toMatchObject({ changes: 0, pages: 2, closed: 0, compared: false });
     await measured(siteId, "drift");
     expect(await lastLook(siteId)).toMatchObject({ changes: 0, closed: 0, compared: true });
-    expect([await changesOf(siteId), await raws()]).toEqual([[], 2]);
+    expect([await changesOf(siteId), await raws()]).toEqual([[], 4]);
     const offer = siteAt("wzor.example")!.pages["/oferta/stoly"];
     const { title, lines } = { ...offer };
     Object.assign(offer, { title: "Stoły z dębu", lines: [lines[0], "Stół z dębu od 3 900 zł brutto.", lines[2]] });
@@ -223,7 +224,7 @@ describe("[S.8] a look", () => {
     expect(await db.$count(runEvent, and(eq(runEvent.runId, runId), eq(runEvent.type, "site_changed")))).toBe(3);
     expect(await findingsOf(runId)).toEqual([]);
     // The answer that shows the change is kept, and only that one.
-    expect(await raws()).toBe(3);
+    expect(await raws()).toBe(5);
     expect(await db.$count(siteProbe, and(eq(siteProbe.runId, runId), isNotNull(siteProbe.rawResponseId)))).toBe(1);
   });
   it("text that is another one at every visit keeps no answer", async () => {
@@ -234,7 +235,7 @@ describe("[S.8] a look", () => {
     offer.lines = [...lines, "Dziś jest piątek."];
     await measured(siteId, "drift");
     offer.lines = lines;
-    expect([await changesOf(siteId), await db.$count(rawResponse, eq(rawResponse.siteId, siteId))]).toEqual([[], 2]);
+    expect([await changesOf(siteId), await db.$count(rawResponse, eq(rawResponse.siteId, siteId))]).toEqual([[], 4]);
   });
   it("a page that does not open is no change", async () => {
     const siteId = await known("wzor.example");
@@ -245,5 +246,95 @@ describe("[S.8] a look", () => {
     delete offer.status;
     await measured(siteId, "drift");
     expect(await changesOf(siteId)).toEqual([]);
+  });
+});
+
+describe("[F9.7] the daily look", () => {
+  const HOST = "wzor.example";
+  const OFFER = "/oferta/stoly";
+  afterEach(() => {
+    editPage();
+    FILES.clear();
+  });
+  /** The next day: whatever was read so far was read a day earlier. */
+  const nextDay = (siteId: string) => db.update(siteProbe).set({ at: sql`${siteProbe.at} - interval '1 day'` }).where(eq(siteProbe.siteId, siteId));
+  const look = (siteId: string) => measured(siteId, "drift");
+  const filesOf = async (runId: string) => (await db.select({ kind: siteProbe.kind }).from(siteProbe).where(and(eq(siteProbe.runId, runId), ne(siteProbe.kind, "page")))).map(({ kind }) => kind).sort();
+
+  it("finds other rules in robots.txt and other pages in the sitemap, with both versions, and reads each once a day", async () => {
+    const siteId = await known(HOST);
+    expect(await filesOf(await look(siteId))).toEqual(["file", "sitemap"]);
+    FILES.set(`${HOST}/robots.txt`, `# written today\nUser-agent: *\nAllow: /\nUser-agent: GPTBot\nDisallow: /\nSitemap: https://${HOST}/sitemap.xml`);
+    FILES.set(`${HOST}/sitemap.xml`, `<urlset><url><loc>https://${HOST}/</loc></url>${[1, 2, 3, 4, 5, 6, 7].map((n) => `<url><loc>https://${HOST}/wpis-${n}</loc></url>`).join("")}</urlset>`);
+    expect(await filesOf(await look(siteId))).toEqual([]);
+    await nextDay(siteId);
+    await look(siteId);
+    const changed = [
+      { field: "robots", before: null, after: "User-agent: GPTBot\nDisallow: /", planned: false },
+      { field: "sitemap", before: `https://${HOST}${OFFER}`, after: `${[1, 2, 3, 4, 5].map((n) => `https://${HOST}/wpis-${n}`).join("\n")}\n+2`, planned: false },
+    ];
+    expect(await changesOf(siteId)).toEqual(changed);
+    await nextDay(siteId);
+    const raws = await db.$count(rawResponse, eq(rawResponse.siteId, siteId));
+    await look(siteId);
+    expect([await changesOf(siteId), await db.$count(rawResponse, eq(rawResponse.siteId, siteId))]).toEqual([changed, raws]);
+  });
+  it("compares with what a measurement read, and says nothing of a file that did not open", async () => {
+    const siteId = await known(HOST);
+    await measured(siteId);
+    await nextDay(siteId);
+    // Every address of this website answers with a page.
+    FILES.set(`${HOST}/robots.txt`, "<html><title>Wzór</title></html>");
+    const site = siteAt(HOST)!;
+    site.challenge = true;
+    await look(siteId);
+    delete site.challenge;
+    expect(await changesOf(siteId)).toEqual([]);
+    await nextDay(siteId);
+    FILES.set(`${HOST}/robots.txt`, "User-agent: *\nDisallow: /");
+    await look(siteId);
+    expect(await changesOf(siteId)).toEqual([{ field: "robots", before: `Allow: /\nSitemap: https://${HOST}/sitemap.xml`, after: "Disallow: /", planned: false }]);
+  });
+  it("finds other types of structured data, and a price that goes down for a promotion and back as two changes", async () => {
+    const siteId = await known(HOST);
+    await look(siteId);
+    editPage({ host: HOST, path: OFFER, from: "3 200 zł", to: "2 900 zł" });
+    editPage({ host: HOST, path: OFFER, from: '"Service"', to: '"Product"' });
+    await look(siteId);
+    editPage();
+    await look(siteId);
+    const changes = await db.select().from(siteChange).where(eq(siteChange.siteId, siteId)).orderBy(asc(siteChange.at));
+    const of = (field: string) => changes.filter((one) => one.field === field).map(({ before, after, markedAt }) => [before, after, markedAt]);
+    expect(of("price")).toEqual([["3200 pln", "2900 pln", null], ["2900 pln", "3200 pln", null]]);
+    expect(of("jsonld")).toEqual([["Service", "Product", null], ["Product", "Service", null]]);
+  });
+  it("[Q.5] a new date on the same words is a finding of its own, and one that comes with new words is none", async () => {
+    const offer = siteAt(HOST)!.pages[OFFER];
+    const { data: was, lines } = offer;
+    const edit = (day: string, ...more: string[]) => Object.assign(offer, { data: { ...was, dateModified: `${day}T08:00:00Z` }, lines: [...lines, ...more] });
+    try {
+      const siteId = await known(HOST);
+      // Before the app knew of dates.
+      await look(siteId);
+      await db.update(siteProbe).set({ facts: sql`${siteProbe.facts} #- '{page,modified}' #- '{page,dates}' #- '{page,textHash}'` }).where(eq(siteProbe.siteId, siteId));
+      edit("2026-12-01");
+      await look(siteId);
+      expect(await changesOf(siteId)).toEqual([]);
+      edit("2026-12-02", "Robimy też krzesła.");
+      await look(siteId);
+      expect(await changesOf(siteId)).toEqual([]);
+      edit("2026-12-03", "Robimy też krzesła.");
+      await look(siteId);
+      const date = { field: "date", before: "2026-12-02", after: "2026-12-03", planned: false };
+      expect(await changesOf(siteId)).toEqual([date]);
+      // Words that changed alone are what the next date is held against.
+      edit("2026-12-03", "Robimy też ławy.");
+      await look(siteId);
+      edit("2026-12-04", "Robimy też ławy.");
+      await look(siteId);
+      expect(await changesOf(siteId)).toEqual([date, { ...date, before: "2026-12-03", after: "2026-12-04" }]);
+    } finally {
+      Object.assign(offer, { data: was, lines });
+    }
   });
 });

@@ -137,8 +137,8 @@ export const siteSource = pgTable(
 /** `test` is made of fake steps and runs only where the operator allowed it. */
 export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "google", "bing", "positions", "submission", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
-/** Runs that ask the assistants and read the whole website. `cycle` and `monthly` only ask: their answers are compared later. */
-export const MEASUREMENTS = ["trial", "point_zero"] as const satisfies RunKind[];
+/** Runs that ask the assistants and read the whole website. A `cycle` repeats point zero with the same questions. */
+export const MEASUREMENTS = ["trial", "point_zero", "cycle"] as const satisfies RunKind[];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];

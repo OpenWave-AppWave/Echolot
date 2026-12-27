@@ -3,6 +3,7 @@ import { PgBoss } from "pg-boss";
 import { CHECK_SECONDS, MODEL_CHECK, runCheck } from "@/features/answers/server";
 import { planBing, planSubmissions } from "@/features/bing/server";
 import { dropOldHits, lookAfterLogs } from "@/features/bot-logs/server";
+import { planCycles, watchUptime } from "@/features/cycles/server";
 import { hourlyGoogle } from "@/features/google/server";
 import { sortByRules } from "@/features/questions/server";
 import { recountOld } from "@/features/score-report/server";
@@ -17,7 +18,7 @@ import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
 import { checkEnvironment } from "@/platform/start";
-import { react } from "./reactions";
+import { afterChange, CHECK_CHANGES, react } from "./reactions";
 import { RUNS, SCORING } from "./runs";
 
 // Background work runs here, in the same image as the web app.
@@ -79,6 +80,18 @@ await boss.work(BOT_LOGS, async () => withoutQueryValues(lookAfterLogs()));
 await boss.schedule(BOT_LOGS, "*/5 * * * *");
 // A new instance takes no log before it has them.
 await boss.send(BOT_LOGS);
+// Plans the next measurement and the daily look, and visits the home pages.
+const WATCH = "watch";
+await boss.createQueue(WATCH);
+await boss.work(WATCH, async () => {
+  await withoutQueryValues(planCycles());
+  await withoutQueryValues(watchUptime());
+});
+await boss.schedule(WATCH, "*/5 * * * *");
+// After a change on a website; once after a start for what changed while no worker ran.
+await boss.createQueue(CHECK_CHANGES);
+await boss.work<{ siteId?: string } | null>(CHECK_CHANGES, async ([job]) => withoutQueryValues(afterChange(job.data?.siteId)));
+await boss.send(CHECK_CHANGES);
 // Once after a start: questions are sorted by today's rules and results that older rules counted are counted again, from
 // what is stored alone.
 const RECOUNT = "recount";
@@ -101,7 +114,7 @@ async function heartbeat() {
     return console.error("worker heartbeat failed: the database does not answer");
   }
   const failed = (what: string) => (error: unknown) => console.error(`${what}: ${error instanceof Error ? error.name : "error"}`);
-  await withoutQueryValues(react(lastEvent)).then((seen) => void (lastEvent = seen), failed("changes not reacted to"));
+  await withoutQueryValues(react(boss, lastEvent)).then((seen) => void (lastEvent = seen), failed("changes not reacted to"));
   await startDuePlans(boss).catch(failed("planned runs not started"));
   // Before the runs are looked at: a pause that ends here lets them go on.
   await withoutQueryValues(endDeadCalls()).catch(failed("dead calls not ended"));

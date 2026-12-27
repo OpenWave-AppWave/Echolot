@@ -72,7 +72,8 @@ Where something is not connected, the screen links to a tutorial. All of them ar
 | Invite, change roles, remove and restore access, temporary passwords | yes | no |
 | Make and withdraw a connect link for the owner of a website, confirm settings looked at by hand | yes | yes |
 | See the state and cost of the tools, the reading limit and what each run cost | yes | yes |
-| Set the reading limit, raise it for a stopped run | yes | no |
+| Say whether a change of the website was planned | yes | yes |
+| Set the reading limit, raise it for a stopped run, have the measurement repeated | yes | no |
 | Connect, disconnect and resume a tool, mail server, background work, history of access | yes | no |
 
 Nobody changes their own role or access, so an instance always keeps an admin.
@@ -107,6 +108,19 @@ Google Search Console.
 Maps need to know which listing is yours. Put the address of the website in the listing in Google Business Profile, or keep both
 the phone and the address in the facts about the firm. Without them the page says that no listing was found. If you want Maps in the
 comparison, start point zero after seven days with readings in Maps too.
+
+## Follow changes and alerts
+
+Once audit zero has ended, "Changes and alerts" in the menu shows whether the website answers, the open alerts and every
+change the app saw, with the number of open ones beside its name. The list opens on "To decide". Press "Decide", read the
+text before and after, add a note if you like and choose "Planned" or "Not planned"; either closes the alert. "Decide all"
+does it for everything that waits, for example after a relaunch. Any member can do this, and change it later. The overview
+says what is new "Since your last visit".
+
+To have the whole measurement repeated, an admin opens "Cost and rhythm" and sets "Repeating the measurement" to "After
+changes and every month". The dialog shows the first date and the cost before anything is switched on. See
+[Repeating the measurement](../methodology.md#repeating-the-measurement) and
+[Watching the website](../methodology.md#watching-the-website).
 
 ## Is background work running?
 
@@ -154,8 +168,8 @@ that run only.
 Open a row to see each job with its calls and cost, and for the language model the tokens read, written and taken from the
 cache. "At least" means that the cost of some call is not known. Readings of positions in Google are not on the list; the sum
 of everything is in App settings, Tools. "How often we measure" says what starts by itself: the assistants are asked only when a
-person starts a measurement, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at when
-somebody opens it, and visits of bots arrive as the server sends its logs.
+person starts a measurement or an admin has it repeated, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at every day and when
+somebody opens it, whether it answers every 5 minutes, and visits of bots arrive as the server sends its logs.
 
 ## Behind a reverse proxy
 

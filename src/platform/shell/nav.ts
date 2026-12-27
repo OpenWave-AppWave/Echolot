@@ -1,13 +1,13 @@
-import { BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
+import { Bell, BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
 import type { NavItem } from "@/components/app-shell";
 import type { SourceKind } from "@/platform/db/schema";
 
 /** By name: a menu made on the server cannot hand a component to the browser. */
-export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
+export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
 /** How much waits under an item. Undefined: nobody knows, which is not zero. */
-export type Counts = { tasks: number | undefined; ai: number | undefined; traffic: number | undefined; facts: number | undefined; connections: number | undefined };
+export type Counts = { tasks: number | undefined; changes: number | undefined; ai: number | undefined; traffic: number | undefined; facts: number | undefined; connections: number | undefined };
 export type MenuItem = Pick<NavItem, "href" | "label" | "exact" | "also" | "countTone"> & { icon: keyof typeof NAV_ICONS; counted?: keyof Counts };
 export type Menu = {
   nav: { label?: string; items: MenuItem[] }[];
@@ -31,7 +31,7 @@ export const instanceNav = (sites: { id: string; name: string }[], labels: { all
   footer: [{ href: "/settings", label: labels.settings, icon: "settings", also: ["/connect"] }],
 });
 
-type Label = `site.tabs.${"overview" | "tasks" | "ai" | "google" | "questions" | "traffic" | "facts" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
+type Label = `site.tabs.${"overview" | "tasks" | "changes" | "ai" | "google" | "questions" | "traffic" | "facts" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
 
 /** The pages of a site that have something to show, all of them when nobody knows. The page that is open, or the one it lies under, is the current item. */
 export function siteNav(id: string, t: (label: Label) => string, { stage, isConfirmed, isMeasured }: SiteState = { stage: "ready", isConfirmed: true, isMeasured: true }): Menu["nav"] {
@@ -44,6 +44,8 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
         // A report is reached from the overview.
         { href: root, label: t("site.tabs.overview"), icon: "overview", exact: true, also: [`${root}/runs`] },
         ...only(stage === "ready", { href: `${root}/tasks`, label: t("site.tabs.tasks"), icon: "tasks", counted: "tasks" }),
+        // The website is watched from point zero on.
+        ...only(stage === "ready", { href: `${root}/changes`, label: t("site.tabs.changes"), icon: "changes", counted: "changes", countTone: "attention" }),
       ],
     },
     {

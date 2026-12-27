@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/platform/db/client";
-import { answer, fact, googleSource, question, questionSet, run, runScore, runStep, site, task, topicAnswer } from "@/platform/db/schema";
+import { answer, fact, googleSource, question, questionSet, run, runScore, runStep, site, task, taskDecision, topicAnswer } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import { decide } from "./decide";
 import { mapOf, readSources, resultOf, scoredRun, taskOf, tasksOn } from "./read";
@@ -132,14 +132,38 @@ it("[W8c] a later run changes neither the score nor the question map of point ze
   expect(await mapOf(other, zero)).toMatchObject({ held: null, measured: null });
 });
 
-it("[E.3] a newer cycle leaves the question map on point zero", async () => {
+it("[E.3] the question map speaks of a newer cycle once it has ended", async () => {
   const { id } = await newSite("example.com", { confirmedAt: new Date(), confirmedBy: await newMember() });
   const [set] = await db.insert(questionSet).values({ siteId: id, version: 1 }).returning();
   const [{ id: questionId }] = await db.insert(question).values(await asked(id, set.id, 1, "Kto?")).returning();
   const [zero, cycle] = [await measured(id, 5, "point_zero"), await measured(id, 1, "cycle")];
   await db.update(run).set({ questionSetId: set.id });
   await db.insert(answer).values([zero, cycle].map((runId) => ({ siteId: id, runId, questionId, platform: "chatgpt" as const, origin: "app" as const, repetition: 1, attempt: 1, state: "valid" as const, basis: "searched" as const, text: "Tekst", language: "pl", answeredAt: new Date() })));
+  expect((await mapOf(id))!.measured).toMatchObject({ id: cycle });
+  await db.update(run).set({ status: "running" }).where(eq(run.id, cycle));
   expect((await mapOf(id))!.measured).toMatchObject({ id: zero });
+});
+
+it("[E.3] a cycle has its own score, and the work, its order and its history stay those of point zero", async () => {
+  const { id } = await newSite("example.com");
+  const zero = await measured(id, 48, "point_zero");
+  // Stages 4 and 5 wait while the website is not read; the cycle would open them.
+  await score(id, zero, 20, 1, [2, 2, 0, 1, 1]);
+  await work(id, 2, { stage: 4 });
+  await work(id, 1);
+  const [gone] = await work(id, 1, { place: "/gone", lastRunId: zero, goneAt: ago(1) });
+  await db.insert(taskDecision).values({ taskId: gone.id, kind: "withdrawn", at: (await db.select().from(task).where(eq(task.id, gone.id)))[0].goneAt! });
+  const before = await resultOf(id);
+  expect(before).toMatchObject({ scored: { score: 20 }, work: { isShut: true, waiting: { length: 2 } }, withdrawn: { length: 1 } });
+  const cycle = await measured(id, 1, "cycle", "running");
+  // While it runs, nothing is taken away.
+  expect(await resultOf(id)).toEqual(before);
+  await db.update(run).set({ status: "done" }).where(eq(run.id, cycle));
+  await score(id, cycle, 70, 1, [2, 2, 2, 1, 1]);
+  const { scored, live, uncounted, ...rest } = await resultOf(id);
+  expect([scored!.score, scored!.kind, live, uncounted]).toEqual([70, "cycle", null, null]);
+  expect(rest).toEqual({ timeZone: before.timeZone, work: before.work, withdrawn: before.withdrawn });
+  expect((await tasksOn(id, () => true))!.at).toEqual((await db.select().from(run).where(eq(run.id, zero)))[0].createdAt);
 });
 
 describe("[E.4] the page of a task", () => {

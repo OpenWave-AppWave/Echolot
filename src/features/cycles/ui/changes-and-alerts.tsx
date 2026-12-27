@@ -1,0 +1,160 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { z } from "zod";
+import { EmptyState } from "@/components/empty-state";
+import { Panel } from "@/components/panel";
+import { SegmentedControl } from "@/components/segmented-control";
+import { StatusLine } from "@/components/status-line";
+import { TimelineEntry, TimelineList } from "@/components/timeline-list";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { requireMember } from "@/platform/auth/session";
+import { withoutQueryValues } from "@/platform/db/client";
+import { reasonText } from "@/platform/providers/reasons";
+import { BeforeAfter } from "@/platform/shell/before-after";
+import { Explain } from "@/platform/shell/explain";
+import type { Alert } from "../alerts";
+import { type ChangeRow, changesNow } from "./changes-read";
+import { CHANGES_ID, MarkChanges } from "./mark-changes";
+
+const ASKED = z.object({ view: z.enum(["open", "all"]).optional().catch(undefined), page: z.coerce.number().int().min(1).max(10_000).catch(1) });
+/** Three visits of the home page that did not happen: nobody looks. */
+const LATE_MS = 15 * 60_000;
+const LINK = "underline underline-offset-4";
+/** What stops visitors stands in red, what may cost visibility in amber. */
+const MARK = { outage: "danger", bots_refused: "danger", out_of_index: "warning", no_bot_visits: "warning", change: "warning" } as const satisfies Record<Alert["code"], string>;
+
+const isElsewhere = (code: Alert["code"]) => code === "out_of_index" || code === "bots_refused" || code === "no_bot_visits";
+
+/** Whether the website answers, what needs a decision and everything that changed on it. */
+export async function ChangesAndAlerts({ siteId, search }: { siteId: string; search: Record<string, string | string[] | undefined> }) {
+  await requireMember();
+  if (!z.uuid().safeParse(siteId).success) notFound();
+  const { view, page } = ASKED.parse(search);
+  const now = new Date();
+  const [t, format, found] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(changesNow(siteId, { view, page }, now))]);
+  if (!found) notFound();
+  const { about: { timeZone, language, probedAt, probeMs, measureSince }, alerts, open, shown, total, changes, pages, isWatched, nextLook, failing } = found;
+  const when = (at: Date) => format.dateTime(at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
+  const bold = { b: (words: ReactNode) => <b>{words}</b> };
+  const here = `/sites/${siteId}/changes`;
+  const address = (view: "open" | "all", page = 1) => `${here}?${new URLSearchParams({ view, ...(page > 1 && { page: `${page}` }) })}`;
+  const isLate = !!probedAt && now.getTime() - probedAt.getTime() > LATE_MS;
+  const answers = !probedAt
+    ? t("changes.notProbed")
+    : failing
+      ? t.rich(failing.confirmedAt ? "changes.down" : "changes.oneMissed", { ...bold, when: when(failing.since) })
+      : isLate
+        ? t.rich("changes.probeLate", { ...bold, when: when(probedAt) })
+        : t.rich(probeMs === null ? "changes.up" : "changes.upIn", { ...bold, when: when(probedAt), time: format.number((probeMs ?? 0) / 1000, { style: "unit", unit: "second", maximumFractionDigits: 2 }) });
+  const nameOf = ({ field, address: at }: ChangeRow) => t(`audit.changed.${field!}`, { page: at ?? "" });
+  /** From where it was seen, and what was seen there. */
+  const helpOf = ({ code, values }: Pick<Alert, "code" | "values">) => {
+    if (code === "outage" || (code === "bots_refused" && values.from === "visit")) return [values.problem || !values.status ? t("changes.reason", { reason: reasonText(t, `${values.problem}`) }) : t("changes.code", { status: `${values.status}` }), t(`changes.second.${values.second as "none"}`)].join(" ");
+    return code === "bots_refused" ? t("changes.alertHelp.refused", { count: Number(values.count) }) : t(`changes.alertHelp.${code}`);
+  };
+  /** What is wrong with a page that was read again. */
+  const wrongIn = ({ codes, stale }: NonNullable<ChangeRow["checked"]>) => [...new Set([...codes.map((code) => t(`changes.check.${t.has(`changes.check.${code}`) ? (code as "other") : "other"}`)), ...(stale.length ? [t("changes.stale", { pages: format.list(stale) })] : [])])].join(". ");
+  const movesCycle = measureSince ? t("changes.movesCycle") : t("changes.closes");
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-10">
+      <div className="grid gap-2">
+        <div className="pl-4" data-testid="watch-status">
+          <StatusLine
+            tone={failing?.confirmedAt ? "error" : failing || isLate || (isWatched && !probedAt) ? "stale" : "ok"}
+            items={isWatched ? [answers, nextLook && nextLook > now ? t.rich("changes.nextLook", { ...bold, when: when(nextLook) }) : t("changes.lookSoon")] : [t("changes.afterZero")]}
+          />
+        </div>
+        <Explain label={t("changes.how")}>
+          <p>{t("changes.howUptime")}</p>
+          <p>{t("changes.howLook")}</p>
+          <p>{t("changes.howCheck")}</p>
+        </Explain>
+      </div>
+
+      {alerts.length > 0 && (
+        <Panel variant="plain" title={t("changes.alerts")} data-testid="alerts">
+          <TimelineList label={t("changes.alerts")}>
+            {alerts.map(({ code, since, values, href }) => (
+              <TimelineEntry
+                key={`${code}-${since.toISOString()}-${values.page ?? ""}`}
+                at={since.toISOString()}
+                time={t("changes.since", { when: when(since) })}
+                marker={MARK[code]}
+                title={<><span className="block font-medium [overflow-wrap:anywhere]">{t(`changes.alert.${code}`, values)}</span><span className="block text-text-secondary">{helpOf({ code, values })}{isElsewhere(code) && !href.startsWith(here) && <> <Link href={href} className={LINK}>{t(`changes.alertLink.${code}`)}</Link></>}</span></>}
+              />
+            ))}
+          </TimelineList>
+        </Panel>
+      )}
+
+      <Panel
+        variant="plain"
+        title={<span id={CHANGES_ID} tabIndex={-1}>{t("changes.list")}</span>}
+        action={shown === "open" && open.length > 1 && <MarkChanges siteId={siteId} ids={open} label={t("changes.markAll", { count: open.length })} question={t("changes.questionAll", { count: open.length })} about={movesCycle} />}
+        data-testid="changes"
+      >
+        {total === 0 ? (
+          <EmptyState headingLevel={3} title={t("changes.none")} description={isWatched ? t("changes.noneHelp") : undefined} />
+        ) : (
+          <div className="grid min-w-0 grid-cols-1 gap-4">
+            <SegmentedControl
+              label={t("changes.filter")}
+              value={shown}
+              // Not the control's own `count`: its muted figure has too little contrast.
+              items={(["open", "all"] as const).map((value) => ({ value, label: t("questions.basketTotal", { name: t(`changes.view.${value}`), count: value === "open" ? open.length : total }), href: address(value) }))}
+            />
+            {changes.length ? (
+              <TimelineList label={t("changes.list")}>
+                {changes.map((one) => {
+                  const name = nameOf(one);
+                  const isOpen = open.includes(one.id);
+                  return (
+                    <TimelineEntry
+                      key={one.id}
+                      className="min-w-0"
+                      at={one.at.toISOString()}
+                      time={when(one.at)}
+                      marker={isOpen ? "warning" : "neutral"}
+                      title={
+                        <>
+                          {/* A long address is cut where there is little room beside it; the dialog has all of it. */}
+                          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 @3xl/main:flex-nowrap">
+                            <span className="font-medium [overflow-wrap:anywhere] @3xl/main:truncate">{name}</span>
+                            {one.markedAt && <Badge variant="neutral">{t(one.planned ? "changes.planned" : "changes.notPlanned")}</Badge>}
+                            {one.checked && <Badge variant={one.checked.ok ? "success" : "danger"}>{t(!one.checked.ok ? "changes.wrong" : one.isSent ? "changes.checkedSent" : "changes.checked")}</Badge>}
+                          </span>
+                          <BeforeAfter change={one} language={language} isShort />
+                          {one.checked && !one.checked.ok && <span className="block text-text-secondary [overflow-wrap:anywhere]">{wrongIn(one.checked)}</span>}
+                        </>
+                      }
+                      comment={one.note}
+                      action={
+                        one.field !== "date" && (
+                          <MarkChanges siteId={siteId} ids={[one.id]} label={t(one.markedAt ? "changes.again" : "changes.mark")} name={name} question={t("changes.question")} about={`${name}. ${movesCycle}`} note={one.note ?? ""}>
+                            <BeforeAfter change={one} language={language} />
+                          </MarkChanges>
+                        )
+                      }
+                    />
+                  );
+                })}
+              </TimelineList>
+            ) : (
+              <p className="text-sm text-text-secondary">{t(shown === "open" ? "changes.nothingOpen" : "changes.noPage")}</p>
+            )}
+            {pages > 1 && (
+              <nav aria-label={t("costs.pages")} className="flex flex-wrap items-center gap-3 text-sm">
+                {page > 1 && <Link href={address(shown, page - 1)} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("costs.newer")}</Link>}
+                <span>{t("costs.pageOf", { page, pages })}</span>
+                {page < pages && <Link href={address(shown, page + 1)} className={buttonVariants({ variant: "secondary", size: "sm" })}>{t("costs.older")}</Link>}
+              </nav>
+            )}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}

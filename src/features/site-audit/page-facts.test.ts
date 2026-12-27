@@ -23,6 +23,22 @@ it("[W2.1] reads what the HTML says, and nothing out of scripts and comments", (
   expect(facts.head).toEqual({ title: facts.title, description: facts.description, canonical: facts.canonical });
 });
 
+it("[Q.5] tells the day of a change apart from the words of the page", () => {
+  const read = (body: string, head = "") => pageFacts(`<html><head>${head}</head><body>${body}</body></html>`, "https://a.example/");
+  const data = (day: string) => `<script type="application/ld+json">{"@type":"Article","dateModified":"${day}"}</script>`;
+  expect(read("<p>x</p>", data("2026-12-01T10:00:00+01:00")).modified).toBe("2026-12-01");
+  expect(read("<p>x</p>", '<meta property="article:modified_time" content="2026-12-02T10:00:00Z">').modified).toBe("2026-12-02");
+  expect(read("<p>x</p>").modified).toBeNull();
+  const [first, second] = [read("<p>Aktualizacja: 1 grudnia 2026</p><p>Naprawa trwa 5 dni.</p>"), read("<p>Aktualizacja: 24 grudnia 2026</p><p>Naprawa trwa 5 dni.</p>")];
+  expect([first.dates, second.dates]).toEqual([["1 grudnia 2026"], ["24 grudnia 2026"]]);
+  expect(first.textHash).toBe(second.textHash);
+  expect(["Last updated on December 24, 2026", "Opublikowano 24.12.2026", "Data publikacji: 2026-12-24"].map((text) => read(`<p>${text}</p>`).dates)).toEqual([["December 24, 2026"], ["24.12.2026"], ["2026-12-24"]]);
+  // The date of an event is a part of what the page says.
+  const [march, april] = [read("<p>Kurs zaczyna się 1 marca 2027.</p>"), read("<p>Kurs zaczyna się 1 kwietnia 2027.</p>")];
+  expect(march.dates).toEqual([]);
+  expect(march.textHash).not.toBe(april.textHash);
+});
+
 it("[P.3] tells what stands outside the head", () => {
   const facts = pageFacts('<html><head><link rel="canonical" href="https://a.example/"></head><body><p>x</p><title>Późny</title><meta name="description" content="Opis"></body></html>', "https://a.example/");
   expect(facts).toMatchObject({ title: "Późny", description: "Opis", head: { title: null, description: null, canonical: "https://a.example/" }, words: 1 });

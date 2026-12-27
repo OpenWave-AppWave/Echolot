@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { and, asc, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, type SQL } from "drizzle-orm";
+import { dayIn } from "@/lib/days";
+import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
-import { botHit, finding, page, pageReading, type ProbeKind, rawResponse, site, siteProbe } from "@/platform/db/schema";
+import { botHit, finding, page, pageReading, type ProbeKind, rawResponse, run, site, siteProbe } from "@/platform/db/schema";
 import { type OwnReading, packedAnswer, readSitemap, visit } from "@/platform/net/visit-website";
 import { takeTurn } from "@/platform/net/turn";
 import { type Answer, askNow, OF_THE_WEBSITE, pageText, placesOf, readPage, readSerp, readVisit, storedAnswer } from "@/platform/providers/dataforseo";
@@ -13,12 +15,12 @@ import { BOTS, type Check, checksOf, type Visits, isInner, isNoise, listedIn } f
 import { AUDIT_CODES, type AuditCode, SETTLED_BY } from "./codes";
 import { materialOf, type Proof } from "./material";
 import { amountsIn } from "./page-facts";
-import { factsOf, keepProbe, type ProbeFacts } from "./probe";
+import { factsOf, keepProbe, keepSitemap, listedBy, type ProbeFacts, ROBOTS, robotsBefore, type SitemapFile } from "./probe";
 
 const MB = 1024 * 1024;
 /** Google reads 2 MB of a page; one of 10 MB is no page. */
 export const PAGE_BYTES = 10 * MB;
-const FILES = ["/robots.txt", "/llms.txt", "/llms-full.txt"];
+const FILES = [ROBOTS, "/llms.txt", "/llms-full.txt"];
 /** Of these the text is needed again: crawlers read no more of robots.txt. */
 const ROBOTS_CHARACTERS = 500 * 1024;
 const NOISE_SHOWN = 5;
@@ -51,6 +53,16 @@ export function sitemapFacts({ addresses, hreflang, partly }: Pick<Awaited<Retur
   const noise = addresses.filter(isNoise);
   return { total: addresses.length, listed: listedIn(addresses, routes), noise: noise.slice(0, NOISE_SHOWN), noisy: noise.length, inner: addresses.filter((one) => isInner(one, host)).slice(0, NOISE_SHOWN), hreflang, partly, about: addresses.some((one) => ABOUT.test(one)), contact: addresses.some((one) => CONTACT.test(one)) };
 }
+/** Reads the sitemap that robots.txt names, or the usual one. */
+async function sitemapFiles(robots: { status: number; text: string }, { start, host }: { start: string; host: string }, context: Pick<StepContext, "signal">) {
+  const files: SitemapFile[] = [];
+  const found = await readSitemap({ answer: robots } as OwnReading, { start, host }, context, async (address, got) => {
+    // The text goes with the packed answer: 20 MB of it need not wait in memory.
+    const { answer } = got;
+    files.push({ address: files.length ? address : "sitemap", got: answer ? { answer: { ...answer, text: "" } } : got, facts: factsOf(got, host), packed: answer ? await packedAnswer(answer) : null, listed: listedBy(answer?.status, answer?.text ?? "") });
+  });
+  return { files, found };
+}
 const markdownOf = (path: string) => (path.endsWith("/") ? `${path.slice(0, -1) || "/index"}.md` : `${path}.md`);
 const split = (unit: string) => [unit.slice(0, unit.indexOf(" ")), unit.slice(unit.indexOf(" ") + 1)];
 
@@ -77,7 +89,7 @@ const probeSite: StepDefinition = {
     const one = async (probe: { kind: ProbeKind; address: string; agent?: string; pageId?: string | null }, url: string, how: Parameters<typeof visit>[2] = browser): Promise<StoreUnit> => {
       if (isDead) return async (tx) => void (await tx.insert(siteProbe).values({ siteId, runId, ...probe, problem: "not_tried", facts: factsOf(NOT_TRIED, host), at: new Date() }));
       const got = await visit(url, context, how);
-      const text = probe.address === "/robots.txt" ? { text: robotsText(got) } : {};
+      const text = probe.address === ROBOTS ? { text: robotsText(got) } : {};
       const packed = got.answer && (await packedAnswer(got.answer));
       return (tx) => keepProbe(tx, context, probe, got, { ...factsOf(got, host), ...text }, packed ?? null);
     };
@@ -94,16 +106,12 @@ const probeSite: StepDefinition = {
     if (what === "other_host") return one({ kind: "variant", address: "other_host" }, otherHost(displayUrl));
     if (isDead) return one({ kind: "sitemap", address: "sitemap" }, "");
     // The rest is the sitemap, which robots.txt names.
-    const [robots] = await probesOf(runId, "file", "/robots.txt");
-    const files: { address: string; got: OwnReading; facts: ProbeFacts; packed: Awaited<ReturnType<typeof packedAnswer>> | null }[] = [];
-    const known = { answer: { status: robots.statusCode ?? 0, text: (robots.facts as { text?: string }).text ?? "" } } as OwnReading;
-    const found = await readSitemap(known, { start: home.finalAddress ?? displayUrl, host }, context, async (address, got) => void files.push({ address, got: { ...got, ...(got.answer && { answer: { ...got.answer, text: "" } }) } as OwnReading, facts: factsOf(got, host), packed: got.answer ? await packedAnswer(got.answer) : null }));
+    const [robots] = await probesOf(runId, "file", ROBOTS);
+    const { files, found } = await sitemapFiles({ status: robots.statusCode ?? 0, text: (robots.facts as { text?: string }).text ?? "" }, { start: home.finalAddress ?? displayUrl, host }, context);
     const read = await probesOf(runId, "page");
     const routes = pages.map(({ address }) => ({ address, url: at(address), canonical: (read.find((row) => row.address === address)?.facts as ProbeFacts | undefined)?.page?.canonical ?? null }));
     const about = sitemapFacts(found, routes, host);
-    return async (tx) => {
-      for (const [i, { address, got, facts, packed }] of files.entries()) await keepProbe(tx, context, { kind: "sitemap", address: i ? address : "sitemap" }, got, { ...facts, ...(!i && { about }) }, packed);
-    };
+    return (tx) => keepSitemap(tx, context, files, about);
   },
 };
 const NOT_TRIED = { error: null } as unknown as OwnReading;
@@ -228,13 +236,29 @@ const judgeAccess: StepDefinition = {
   run: (_, { siteId, runId }) => judgedAccess(siteId, runId),
 };
 
-/** The free look when somebody comes in: only the pages themselves, compared with the last time. */
+/** The free look, once a day and when somebody comes in: the pages, and once a day robots.txt and the sitemap, compared with the last time. */
 export const LOOK: StepDefinition = {
   key: "look_site",
-  units: async (context) => (await pagesOf(context)).map(({ address }) => `page ${address}`),
+  async units(context) {
+    const { siteId, runId } = context;
+    const [pages, { timeZone }, [{ at }]] = await Promise.all([pagesOf(context), siteOf(siteId), db.select({ at: run.createdAt }).from(run).where(eq(run.id, runId))]);
+    // Counted until the run began, so that a restart gives the same units.
+    const isRead = async (kind: ProbeKind, address: string) => (await db.$count(siteProbe, and(eq(siteProbe.siteId, siteId), eq(siteProbe.kind, kind), eq(siteProbe.address, address), gte(siteProbe.at, localInstant(dayIn(at, timeZone), "00:00", timeZone)), lt(siteProbe.at, at)))) > 0;
+    return [...pages.map(({ address }) => `page ${address}`), ...((await isRead("file", ROBOTS)) ? [] : ["robots"]), ...((await isRead("sitemap", "sitemap")) ? [] : ["sitemap"])];
+  },
   async run(unit, context) {
+    const { displayUrl, host } = await siteOf(context.siteId);
+    if (unit === "robots") {
+      const got = await visit(new URL(ROBOTS, displayUrl).href, context, { userAgent: AGENTS.browser, maxBytes: MB });
+      const packed = got.answer ? await packedAnswer(got.answer) : null;
+      return (tx) => keepProbe(tx, context, { kind: "file", address: ROBOTS }, got, { ...factsOf(got, host), text: robotsText(got) }, packed, true);
+    }
+    if (unit === "sitemap") {
+      const { files, found } = await sitemapFiles((await robotsBefore(db, context.siteId)) ?? { status: 404, text: "" }, { start: displayUrl, host }, context);
+      return (tx) => keepSitemap(tx, context, files, { total: found.addresses.length, partly: found.partly }, true);
+    }
     const [, address] = split(unit);
-    const [{ displayUrl, host }, pages] = await Promise.all([siteOf(context.siteId), pagesOf(context)]);
+    const pages = await pagesOf(context);
     const got = await visit(new URL(address, displayUrl).href, context, { userAgent: AGENTS.browser, maxBytes: PAGE_BYTES });
     const packed = got.answer ? await packedAnswer(got.answer) : null;
     return (tx) => keepProbe(tx, context, { kind: "page", address, pageId: pages.find((one) => one.address === address)!.id }, got, factsOf(got, host), packed, true);
