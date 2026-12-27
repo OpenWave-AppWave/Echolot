@@ -1637,7 +1637,7 @@
     "seeNext": "Zobacz następny krok",
     "stepTask": "Zadanie {number} z {of}: {title}",
     "stepNothing": "Teraz nie ma nic do zrobienia. Następny pomiar może przynieść nowe zadania.",
-    "openTask": "Zacznij od zadania {number}",
+    "openTask": "Przejdź do zadania {number, number}",
     "stepAudit": "Pytania są zatwierdzone, zostaje audyt zero. Potem: wynik i pierwsze zadania.",
     "audit": "Dalej: audyt zero",
     "seeReport": "Zobacz raport",
@@ -1735,7 +1735,7 @@
     "saved": "Profil zapisany",
     "savedOtherMarket": "Profil zapisany bez nowych konkurentów: sprawdzono ich dla innego rynku. Przeczytaj stronę jeszcze raz.",
     "firmsOther": "Konkurentów sprawdzono dla innego rynku. Przeczytaj stronę jeszcze raz, żeby zobaczyć firmy z tego.",
-    "stops": "Tu łańcuch się zatrzymuje",
+    "stops": "Największa przeszkoda",
     "noVerdict": "Bez oceny",
     "score": "{points} z {of}",
     "allRight": "Wszystko się zgadza",
@@ -3409,7 +3409,7 @@
     "unknown": "Nie wiadomo jeszcze, co zatrzymuje stronę. Bez punktów: {stages}.",
     "won": "Zaliczony.",
     "open": "Jeszcze nie w porządku: {list}.",
-    "openPoints": "Brakuje jeszcze punktów.",
+    "openPoints": "Czego brakuje, pokazują dowody.",
     "needsAccess": "Bez dostępu nie da się sprawdzić: {list}.",
     "unread": "Nie przeczytano: {list}.",
     "unreadAll": "Ten pomiar tego nie sprawdził.",
@@ -3438,8 +3438,8 @@
     "nowHelp": "Najwyżej trzy rzeczy naraz.",
     "more": "W kolejce czeka jeszcze: {count, number}.",
     "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
-    "empty": "Nic do zrobienia",
-    "emptyHelp": "Następny pomiar może przynieść nowe zadania.",
+    "empty": "Nie masz teraz zadań",
+    "emptyHelp": "Nowe może przynieść następny pomiar.",
     "readWith": "Policzone po ponownym czytaniu: {model}, instrukcja {version}.",
     "conclusion": {
       "both": "{said} {held}",
@@ -3455,7 +3455,7 @@
       "sure": "Na pewno do poprawy: {name}.",
       "unknown": "Nie wszystkie etapy strony mają ocenę.",
       "running": "Pomiar trwa, a wnioski pojawią się, gdy się skończy.",
-      "repeating": "Trwa nowy pomiar, a liczby poniżej pochodzą z poprzedniego.",
+      "repeating": "Trwa nowy pomiar. Liczby są z poprzedniego.",
       "reading": "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.",
       "stopped": "Czytanie odpowiedzi czeka, aż administrator podniesie limit kosztów.",
       "waits": "Pomiar stoi, bo jedno z narzędzi czeka na administratora.",
@@ -3480,27 +3480,23 @@
       "confirmations": "Wskazuje na to więcej niż jedno znalezisko: {count, number}.",
       "demand": "Ludzie szukają tego tematu: {count, plural, one {# wyszukiwanie} few {# wyszukiwania} many {# wyszukiwań} other {# wyszukiwania}} w miesiącu."
     },
-    "nextPlanned": "Następny zaplanowany odczyt: {what}, {when}.",
-    "nothingPlanned": "Żadnego odczytu nie zaplanowano."
+    "nextPlanned": "Następny zaplanowany odczyt: {what}, {when}."
   },
   "overview": {
     "whereFrom": "Skąd te liczby",
-    "firstTen": "Pierwsza dziesiątka Google",
+    "firstTen": "Top 10 Google",
     "outOf": "{score, number} na 100",
     "large": {
       "of": "{hits, number}<unit> z {of, number}</unit>",
       "outOf": "{score, number}<unit> na 100</unit>"
     },
-    "fresh": "Odpowiedzi: {answers}. Google: {google}. Wynik: {score}.",
-    "freshNoGoogle": "Odpowiedzi: {answers}. Wynik: {score}.",
-    "against": "Wobec punktu zero z {when}.",
-    "isZero": "Punkt zero. Zmianę pokaże następny pomiar.",
-    "readPart": "Przeczytane {read, number} z {all, number} wszystkich odpowiedzi.",
+    "against": "Porównane z punktem zero z {when}.",
+    "isZero": "To pierwszy pomiar, zmiany pokaże następny.",
     "worse": "{name}: było {thenHits, number} z {thenOf, number}, jest {hits, number} z {of, number}.",
     "worseScore": "{name}: było {then, number} na 100, jest {now, number}.",
     "notCompared": "Nie porównujemy",
     "noWord": "Nie znamy zwykłego rozrzutu albo w jednym z pomiarów brakuje danych.",
-    "notAllChecked": "Nie wszystko sprawdzono",
+    "notAllChecked": "Nie policzono",
     "numberOf": "{name}, {value}, skąd ta liczba",
     "funnel": {
       "title": "Od odpowiedzi do polecenia",
@@ -3508,24 +3504,25 @@
       "named": "Wymieniają",
       "recommended": "Polecają",
       "first": "Na 1. miejscu",
-      "good": "co najmniej połowa",
-      "bad": "ponad połowa odpada",
+      "bad": "odpada większość",
       "share": "{value} odpowiedzi",
-      "step": "{value} z poprzedniego",
+      "step": "{value} z poprzedniego kroku",
       "dropped": "{count, plural, one {# odpowiedź odpada} few {# odpowiedzi odpadają} many {# odpowiedzi odpada} other {# odpowiedzi odpada}} po drodze",
       "lost": {
-        "named": "Najwięcej odpada na początku: firma nie pada w odpowiedzi.",
-        "recommended": "Najwięcej odpada między wzmianką a poleceniem.",
-        "first": "Najwięcej odpada przed pierwszym miejscem.",
+        "named": "Najwięcej odpada na początku: {count, plural, one {# odpowiedź nie wymienia} few {# odpowiedzi nie wymieniają} many {# odpowiedzi nie wymienia} other {# odpowiedzi nie wymienia}} firmy.",
+        "recommended": "Najwięcej odpada między wzmianką a poleceniem: {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
+        "first": "Najwięcej odpada przed pierwszym miejscem: {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
         "none": "Nic nie odpada po drodze."
       },
-      "noneNamed": "Żaden asystent nie wymienia firmy.",
+      "noneNamed": "Firma nie pada w żadnej z {of, number} przeczytanych odpowiedzi zakupowych.",
       "few": "Za mało odpowiedzi, żeby narysować drogę do polecenia.",
-      "colour": "Kolory lejka pokazują kolejność kroków, nie ocenę. Słowo przy kroku mówi, czy zostaje co najmniej połowa poprzedniego. Zdanie pod lejkiem wskazuje krok, na którym odpada najwięcej odpowiedzi."
+      "colour": "Kolory lejka pokazują kolejność kroków, nie ocenę. Czerwony znak przy kroku mówi, że zostaje mniej niż połowa poprzedniego. Zdanie pod lejkiem wskazuje krok, na którym odpada najwięcej odpowiedzi.",
+      "gone": "odpadają wszystkie",
+      "unread": "Droga pojawi się, gdy odpowiedzi będą przeczytane."
     },
-    "weakest": "Pytania zakupowe, najsłabsze",
-    "barColour": "Pasek przy pytaniu jest zielony, gdy firmę poleca co najmniej połowa odpowiedzi, a czerwony, gdy mniej.",
-    "allQuestions": "Wszystkie pytania ({count, number})",
+    "weakest": "Gdzie firmę polecają najrzadziej",
+    "barColour": "Na liście pytań są te, przy których firmę poleca mniej niż połowa odpowiedzi, najwyżej pięć. Pasek jest wtedy czerwony, a szary, gdy odpowiedział tylko jeden asystent i nie polecił firmy ani razu.",
+    "allQuestions": "Wszystkie ({count, number})",
     "stageTasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
     "stageProof": "Zobacz dowody",
     "whyThis": "Dlaczego to",
@@ -3535,7 +3532,24 @@
       "zero": "Punkt zero",
       "previous": "Poprzednio"
     },
-    "roundLine": "Runda {number, number}: {done, number} z {of, number} zrobione"
+    "roundLine": "Runda {number, number}: {done, number} z {of, number} zrobione",
+    "againstFirst": "Porównane z punktem zero z {when}, a Google z własnymi pierwszymi odczytami.",
+    "againstPart": "Porównane z punktem zero z {when}, a Google częściowo z własnymi pierwszymi odczytami.",
+    "data": "Dane z {when}.",
+    "dataAgainst": "Dane z {when}, porównane z punktem zero z {zero}.",
+    "google": "Google porównane z punktem zero z {when}.",
+    "googleFirst": "Google porównane z własnymi pierwszymi odczytami.",
+    "googlePart": "Google porównane z punktem zero z {when} i częściowo z własnymi pierwszymi odczytami.",
+    "sources": {
+      "answers": "odpowiedzi",
+      "google": "Google",
+      "score": "wynik"
+    },
+    "asking": "w trakcie zbierania",
+    "reading": "w trakcie czytania",
+    "fell": "Google: trwale niżej {down, number}, trwale wyżej {up, number}.",
+    "toPhrases": "Zobacz frazy",
+    "noWeak": "Przy każdym pytaniu firmę poleca co najmniej połowa odpowiedzi."
   },
   "tasks": {
     "back": "Wróć do przeglądu",
@@ -3543,7 +3557,7 @@
     "list": {
       "now": "Teraz",
       "label": "Pozostałe zadania",
-      "queue": "Następne w kolejce",
+      "queue": "Następne",
       "held": "Wstrzymane",
       "closed": "Zamknięte",
       "heldWhy": "Etapy 4 i 5 czekają, aż strona będzie w Google i wpuści boty.",
@@ -3563,16 +3577,16 @@
       "next": "Następne"
     },
     "group": {
-      "said": "Do zrobienia: {tasks, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}, {kinds, plural, one {# rodzaj spraw} few {# rodzaje spraw} many {# rodzajów spraw} other {# rodzaju spraw}}.",
+      "said": "{tasks, plural, one {# zadanie dotyczy} few {# zadania dotyczą} many {# zadań dotyczy} other {# zadania dotyczy}} {kinds, plural, one {# rodzaju spraw} other {# rodzajów spraw}}.",
       "none": "Nie ma nic do zrobienia.",
       "done": "Zrobione",
       "todo": "Do zrobienia",
       "held": "Wstrzymane",
       "matter": "Sprawa",
-      "places": "Zadania",
+      "places": "Gdzie",
       "proof": "Dowód",
       "effort": "Nakład",
-      "first": "pierwsze: {proof}",
+      "first": "{proof} (pierwsze zadanie)",
       "queue": "w kolejce {from, number}–{to, number}",
       "pages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
       "topics": "{count, plural, one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}",
@@ -3589,7 +3603,9 @@
       "stage": "Tylko etap {stage}: {name}",
       "clear": "Pokaż wszystkie",
       "noStage": "Na tym etapie nie ma zadań.",
-      "noStageList": "Na tej liście nie ma zadań tego etapu."
+      "noStageList": "Na tej liście nie ma zadań tego etapu.",
+      "progress": "Zrobione {done, number} z {of, number}, bez wstrzymanych",
+      "effortIs": "nakład {effort}"
     },
     "guess": "Do sprawdzenia: {title}",
     "wholeSite": "Cała strona",
@@ -3849,7 +3865,8 @@
         "title": "Otwórz podstronę dla Bing",
         "why": "Część asystentów szuka przez Bing. Podstrony, której Bing nie zna albo nie mógł otworzyć, nie da się tam znaleźć.",
         "what": "Upewnij się, że podstrona się otwiera, a potem zgłoś jej adres w Bing. Echolot codziennie pyta Bing o tę podstronę.",
-        "where": "Otwórz podstronę i sprawdź, czy odpowiada bez błędu.\nUpewnij się, że jej adres jest w mapie strony.\nW Bing Webmaster Tools wklej adres w części Inspekcja adresów URL i zobacz, co mówi Bing.\nZgłoś tam ten sam adres w części Przesyłanie adresów URL."
+        "where": "Otwórz podstronę i sprawdź, czy odpowiada bez błędu.\nUpewnij się, że jej adres jest w mapie strony.\nW Bing Webmaster Tools wklej adres w części Inspekcja adresów URL i zobacz, co mówi Bing.\nZgłoś tam ten sam adres w części Przesyłanie adresów URL.",
+        "many": "Otwórz podstrony dla Bing"
       },
       "dead_address": {
         "title": "Napraw adres, który się nie otwiera",
@@ -3857,7 +3874,8 @@
         "what": "Przywróć podstronę albo skieruj jej adres na stałe na podstronę o tym samym.",
         "where": "Ustaw jedno stałe przekierowanie (301 albo 308) ze starego adresu prosto na właściwą podstronę.\nW menu i w tekstach zmień linki na nowy adres.",
         "where_nextjs": "Dodaj adres do redirects w next.config, z permanent ustawionym na true.\nZmień linki w kodzie na nowy adres.\nWdróż stronę.",
-        "where_wordpress": "Dodaj przekierowanie 301 we wtyczce SEO albo we wtyczce do przekierowań.\nW menu i w tekstach zmień linki na nowy adres.\nWyczyść pamięć podręczną strony."
+        "where_wordpress": "Dodaj przekierowanie 301 we wtyczce SEO albo we wtyczce do przekierowań.\nW menu i w tekstach zmień linki na nowy adres.\nWyczyść pamięć podręczną strony.",
+        "many": "Napraw adresy, które się nie otwierają"
       },
       "sitemap": {
         "title": "Uporządkuj mapę witryny",
@@ -3947,7 +3965,8 @@
         "what": "Usuń zakaz noindex z podstron, które mają znaleźć klienci.",
         "where": "Znajdź noindex w kodzie podstrony, w znaczniku robots, albo w nagłówku serwera X-Robots-Tag.\nUsuń go i opublikuj podstronę.",
         "where_nextjs": "Usuń index: false z pola robots w metadanych trasy albo głównego układu.\nSprawdź w next.config i na hostingu nagłówek X-Robots-Tag.\nWdróż stronę.",
-        "where_wordpress": "W Ustawieniach, w części „Czytanie”, odznacz prośbę o pomijanie strony przez wyszukiwarki.\nWe wtyczce SEO sprawdź samą podstronę: powinna być dopuszczona do wyników.\nWyczyść pamięć podręczną strony."
+        "where_wordpress": "W Ustawieniach, w części „Czytanie”, odznacz prośbę o pomijanie strony przez wyszukiwarki.\nWe wtyczce SEO sprawdź samą podstronę: powinna być dopuszczona do wyników.\nWyczyść pamięć podręczną strony.",
+        "many": "Odblokuj podstrony dla wyszukiwarek"
       },
       "snippet_blocked": {
         "title": "Pozwól cytować podstronę",
@@ -3955,7 +3974,8 @@
         "what": "Usuń zakaz nosnippet albo limit max-snippet ustawiony na zero.",
         "where": "Znajdź nosnippet albo max-snippet w kodzie podstrony, w znaczniku robots, albo w nagłówku X-Robots-Tag.\nUsuń go i opublikuj podstronę.",
         "where_nextjs": "Usuń nosnippet i max-snippet z pola robots w metadanych trasy albo głównego układu.\nWdróż stronę.",
-        "where_wordpress": "We wtyczce SEO otwórz zaawansowane ustawienia podstrony i wyłącz zakaz pokazywania fragmentów.\nWyczyść pamięć podręczną strony."
+        "where_wordpress": "We wtyczce SEO otwórz zaawansowane ustawienia podstrony i wyłącz zakaz pokazywania fragmentów.\nWyczyść pamięć podręczną strony.",
+        "many": "Pozwól cytować podstrony"
       },
       "server_html": {
         "title": "Pokaż treść bez JavaScriptu",
@@ -3971,7 +3991,8 @@
         "what": "Napisz tytuł, który mówi, co oferuje podstrona, i dodaj miasto albo nazwę firmy.",
         "where": "W ustawieniach podstrony znajdź pole na tytuł.\nWpisz tytuł, którego nie ma żadna inna podstrona.\nOpublikuj podstronę.",
         "where_nextjs": "Ustaw title w metadata albo generateMetadata tej trasy, nie tylko w głównym układzie.\nWdróż stronę.",
-        "where_wordpress": "Otwórz podstronę w edytorze i wpisz tytuł w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+        "where_wordpress": "Otwórz podstronę w edytorze i wpisz tytuł w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną.",
+        "many": "Nadaj podstronom własne tytuły"
       },
       "description": {
         "title": "Nadaj podstronie własny opis",
@@ -3979,7 +4000,8 @@
         "what": "Napisz jedno lub dwa zdania: co oferuje podstrona, dla kogo i w jakiej cenie.",
         "where": "W ustawieniach podstrony znajdź pole na opis.\nWpisz taki, którego nie ma żadna inna podstrona.\nOpublikuj podstronę.",
         "where_nextjs": "Ustaw description w metadata albo generateMetadata tej trasy.\nWdróż stronę.",
-        "where_wordpress": "Otwórz podstronę w edytorze i wpisz opis w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+        "where_wordpress": "Otwórz podstronę w edytorze i wpisz opis w polu wtyczki SEO.\nOpublikuj podstronę i wyczyść pamięć podręczną.",
+        "many": "Nadaj podstronom własne opisy"
       },
       "canonical": {
         "title": "Popraw adres kanoniczny",
@@ -3987,7 +4009,8 @@
         "what": "Adresem kanonicznym każdej podstrony powinien być jej własny, pełny adres.",
         "where": "Znajdź w kodzie podstrony link z rel canonical.\nWstaw w nim pełny adres tej podstrony.\nOpublikuj podstronę.",
         "where_nextjs": "Ustaw metadataBase w głównym układzie i alternates.canonical w metadanych tej trasy.\nWdróż stronę.",
-        "where_wordpress": "Otwórz podstronę w edytorze i sprawdź adres kanoniczny w zaawansowanych ustawieniach wtyczki SEO. Puste pole oznacza własny adres.\nOpublikuj podstronę i wyczyść pamięć podręczną."
+        "where_wordpress": "Otwórz podstronę w edytorze i sprawdź adres kanoniczny w zaawansowanych ustawieniach wtyczki SEO. Puste pole oznacza własny adres.\nOpublikuj podstronę i wyczyść pamięć podręczną.",
+        "many": "Popraw adresy kanoniczne"
       },
       "hreflang": {
         "title": "Połącz wersje językowe podstron",
@@ -4035,7 +4058,8 @@
         "title": "Odchudź podstronę",
         "why": "Google czyta pierwsze 2 MB kodu podstrony, a ta zbliża się do tej granicy albo ją przekracza.",
         "what": "Przenieś do osobnych plików obrazy, style i dane wklejone w kod.",
-        "where": "Zapytaj programistę, co zajmuje najwięcej miejsca w źródle podstrony.\nPrzenieś to do osobnych plików albo wczytuj tylko tam, gdzie jest potrzebne."
+        "where": "Zapytaj programistę, co zajmuje najwięcej miejsca w źródle podstrony.\nPrzenieś to do osobnych plików albo wczytuj tylko tam, gdzie jest potrzebne.",
+        "many": "Odchudź podstrony"
       },
       "two_firms": {
         "title": "Zostaw w danych jeden opis firmy",
@@ -4080,7 +4104,8 @@
         "where": "Otwórz podstronę w edytorze strony.\nDodaj brakujące części, każdą z własnym nagłówkiem.\nOpublikuj podstronę.",
         "where_nextjs": "Dodaj brakujące fakty do pliku z danymi usługi.\nPokaż je na podstronie w komponencie serwerowym.\nWdróż stronę.",
         "where_wordpress": "Otwórz podstronę w edytorze i dodaj brakujące części jako zwykłe bloki.\nOpublikuj podstronę i wyczyść pamięć podręczną.",
-        "ask": "Ile kosztuje usługa, ile trwa i co dostaje klient?"
+        "ask": "Ile kosztuje usługa, ile trwa i co dostaje klient?",
+        "many": "Uzupełnij strony oferty"
       },
       "contact_in_html": {
         "title": "Pokaż kontakt bez JavaScriptu",
@@ -4092,13 +4117,15 @@
         "title": "Uporządkuj nagłówki podstrony",
         "why": "Nagłówki przeskakują poziomy albo się powtarzają, więc maszyna nie wie, co jest najważniejsze.",
         "what": "Zostaw jeden nagłówek główny (H1), a pozostałym nadaj poziomy po kolei: H2, a pod nim H3.",
-        "where": "Otwórz podstronę w edytorze i przejrzyj nagłówki po kolei.\nZmień poziomy, a nie tylko wielkość liter.\nOpublikuj podstronę."
+        "where": "Otwórz podstronę w edytorze i przejrzyj nagłówki po kolei.\nZmień poziomy, a nie tylko wielkość liter.\nOpublikuj podstronę.",
+        "many": "Uporządkuj nagłówki podstron"
       },
       "accessibility": {
         "title": "Usuń bariery na podstronie",
         "why": "Części rzeczy na podstronie nie użyje osoba z czytnikiem ekranu albo klawiaturą, a maszyna ma ten sam kłopot.",
         "what": "Nadaj nazwy linkom, przyciskom, polom i obrazom i używaj prawdziwych linków oraz przycisków.",
-        "where": "Przejdź z programistą przez listę.\nOpisz każdy obraz w kilku słowach albo zostaw pusty opis, jeśli to tylko ozdoba.\nPrzejdź przez podstronę klawiszem Tab i sprawdź, czy wszędzie da się dojść."
+        "where": "Przejdź z programistą przez listę.\nOpisz każdy obraz w kilku słowach albo zostaw pusty opis, jeśli to tylko ozdoba.\nPrzejdź przez podstronę klawiszem Tab i sprawdź, czy wszędzie da się dojść.",
+        "many": "Usuń bariery na podstronach"
       },
       "data_broken": {
         "title": "Napraw dane strukturalne",
@@ -4124,7 +4151,8 @@
         "title": "Pokaż na podstronie to, co mówią dane",
         "why": "Dane strukturalne podają ocenę albo pytania, których czytelnik nie widzi, a za to grozi kara Google.",
         "what": "Pokaż te same opinie albo pytania w tekście podstrony lub usuń je z danych.",
-        "where": "Porównaj dane strukturalne z tekstem podstrony.\nDodaj brakujące rzeczy do tekstu albo usuń je z danych.\nOpublikuj podstronę."
+        "where": "Porównaj dane strukturalne z tekstem podstrony.\nDodaj brakujące rzeczy do tekstu albo usuń je z danych.\nOpublikuj podstronę.",
+        "many": "Pokaż na podstronach to, co mówią dane"
       },
       "price_truth": {
         "title": "Podaj wszędzie jedną cenę",
@@ -4139,7 +4167,8 @@
         "title": "Napisz cenę w tekście podstrony",
         "why": "Cena jest tylko w danych strukturalnych, a czytelnik jej nie widzi.",
         "what": "Napisz tę samą cenę w tekście, razem z tym, co obejmuje.",
-        "where": "Otwórz podstronę w edytorze.\nNapisz cenę jako tekst, a nie obraz, obok nazwy usługi.\nOpublikuj podstronę."
+        "where": "Otwórz podstronę w edytorze.\nNapisz cenę jako tekst, a nie obraz, obok nazwy usługi.\nOpublikuj podstronę.",
+        "many": "Napisz ceny w tekście podstron"
       },
       "facts_in_file": {
         "title": "Przenieś cennik z pliku na podstronę",
@@ -4176,14 +4205,16 @@
         "title": "Podpisz artykuł i dodaj datę",
         "why": "Bez autora i daty nie wiadomo, kto napisał tekst i czy jest aktualny.",
         "what": "Podaj imię i nazwisko autora oraz datę ostatniej zmiany.",
-        "where": "Dodaj autora i datę pod tytułem artykułu.\nPołącz nazwisko z podstroną o tej osobie, jeśli taka jest.\nOpublikuj artykuł."
+        "where": "Dodaj autora i datę pod tytułem artykułu.\nPołącz nazwisko z podstroną o tej osobie, jeśli taka jest.\nOpublikuj artykuł.",
+        "many": "Podpisz artykuły i dodaj daty"
       },
       "offer_numbers": {
         "title": "Podaj ceny i liczby na stronie oferty",
         "why": "Na podstronie nie ma zdania z konkretną liczbą, więc nie ma czego zacytować.",
         "what": "Napisz cenę, czas i zakres. Jeśli cena się zmienia, podaj najniższą i powiedz, od czego zależy.",
         "where": "Najpierw zbierz fakty i dodaj je do faktów strony.\nNapisz je na podstronie pełnymi zdaniami i w tabeli.\nOpublikuj podstronę.",
-        "ask": "Ile kosztuje usługa, ile trwa i co obejmuje cena?"
+        "ask": "Ile kosztuje usługa, ile trwa i co obejmuje cena?",
+        "many": "Podaj ceny i liczby na stronach oferty"
       },
       "differentiator": {
         "title": "Powiedz, czym firma się wyróżnia",
@@ -4236,7 +4267,8 @@
         "title": "Odpowiedz na pytanie klientów",
         "why": "Klienci o to pytają, a żadna z przeczytanych podstron nie daje pełnej odpowiedzi.",
         "what": "Odpowiedz w pierwszym zdaniu, z faktem. Potem dodaj warunki i przykład.",
-        "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę."
+        "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę.",
+        "many": "Odpowiedz na pytania klientów"
       }
     },
     "panel": {
@@ -4609,7 +4641,9 @@
       "measurement": "{count, plural, one {# zakończony pomiar} few {# zakończone pomiary} many {# zakończonych pomiarów} other {# zakończonego pomiaru}}",
       "change": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} na stronie"
     },
-    "alertsAbove": "Alerty do sprawdzenia: {count, number}"
+    "alertsAbove": "Alerty do sprawdzenia: {count, number}",
+    "alertsWaiting": "{count, plural, one {# alert do sprawdzenia} few {# alerty do sprawdzenia} many {# alertów do sprawdzenia} other {# alertu do sprawdzenia}}",
+    "checkAlerts": "Zobacz, co się zmieniło"
   },
   "report": {
     "title": "Audyt zero",
@@ -5949,7 +5983,8 @@
       "offLink": "Przejdź do „Koszt i rytm”",
       "paused": "Płatne odczyty tej strony są wyłączone, więc pomiar do tej rundy nie ruszy.",
       "running": "Trwa pomiar, który pokaże wynik tej rundy.",
-      "limit": "Czytanie odpowiedzi stanęło przy limicie kosztów. Wynik będzie, gdy administrator podniesie limit."
+      "limit": "Czytanie odpowiedzi stanęło przy limicie kosztów. Wynik będzie, gdy administrator podniesie limit.",
+      "whyWait": "Dlaczego czekamy"
     },
     "watch": {
       "title": "Co w tym czasie sprawdzamy",
@@ -5971,7 +6006,7 @@
       "title": "Wynik rundy {number, number}",
       "helped": "{count, plural, one {# zmiana pomogła} few {# zmiany pomogły} many {# zmian pomogło} other {# zmiany pomogło}}",
       "no_change": "{count, plural, one {# zmiana jeszcze niczego nie pokazała} few {# zmiany jeszcze niczego nie pokazały} many {# zmian jeszcze niczego nie pokazało} other {# zmiany jeszcze niczego nie pokazało}}",
-      "worse": "przy {count, plural, one {# zmianie} few {# zmianach} many {# zmianach} other {# zmiany}} jest gorzej",
+      "worse": "po {count, plural, one {# zmianie} few {# zmianach} many {# zmianach} other {# zmiany}} jest gorzej",
       "too_early": "na ocenę {count, plural, one {# zmiany} few {# zmian} many {# zmian} other {# zmiany}} jest za wcześnie",
       "unknown": "{count, plural, one {# zmiany} few {# zmian} many {# zmian} other {# zmiany}} nie da się ocenić",
       "nothing": "Wszystkie zadania odrzucono, więc nie ma czego oceniać.",
@@ -6025,7 +6060,8 @@
       "question": "Tylko odpowiedzi na pytanie: <q>{question}</q>",
       "on": "Sprawdzimy {date}.",
       "after": "Sprawdzimy 14 dni po ostatniej zmianie w rundzie.",
-      "off": "Sprawdzi to następny pomiar, ale powtarzanie jest wyłączone."
+      "off": "Sprawdzi to następny pomiar, ale powtarzanie jest wyłączone.",
+      "short": "Ma poprawić: {figure}, dziś {hits, number} z {of, number}."
     },
     "chart": {
       "title": "Od punktu zero do dziś: {figure}",
@@ -6063,7 +6099,7 @@
     "noNoise": "Nie znamy zwykłego rozrzutu odpowiedzi, więc podajemy liczby bez oceny.",
     "reasonUnknown": "Nie znamy przyczyny.",
     "reasonModel": "Możliwa przyczyna: odpowiada inny model ({platforms}).",
-    "reasonChange": "Możliwa przyczyna: zmiany na stronie w tym czasie ({count, number}).",
+    "reasonChange": "Możliwa przyczyna: {count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} na stronie w tym czasie.",
     "reasonMissing": "Możliwa przyczyna: {list}.",
     "toTask": "Zobacz zadanie",
     "not": {
@@ -6076,7 +6112,9 @@
       "mentioned": "Firma wymieniona",
       "recommended": "Firma polecona",
       "first": "Firma na pierwszym miejscu"
-    }
+    },
+    "reasonStage": "Możliwa przyczyna: gorszy wynik etapu {list}.",
+    "quoted": "„{name}”"
   },
   "levels": {
     "title": "Poziomy i kamienie milowe",

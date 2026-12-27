@@ -50,8 +50,8 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
     expect(closed).toContain(said);
     expect(open).not.toContain(said);
   }
-  expect(html.match(/Start with task/g)).toHaveLength(1);
-  expect(html).toMatch(new RegExp(`href="/sites/${siteId}/tasks/${first}"[^>]*>Start with task 1<`));
+  expect(html.match(/Go to task/g)).toHaveLength(1);
+  expect(html).toMatch(new RegExp(`href="/sites/${siteId}/tasks/${first}"[^>]*>Go to task 1<`));
   expect(html).not.toContain("On hold");
   // All are quick wins, and this one has the larger effect: said above why the matter counts.
   expect(html).toContain(`${en.score.whyFirst.impact}</p><p>${en.tasks.matter.title.why}`);
@@ -62,17 +62,25 @@ it("[E.3] the panel gives the first task the one button, names the others, and c
   expect(await panel()).toMatch(/href="[^"]+\/tasks\?list=held"[^>]*>On hold: 1</);
 });
 
-it("two tasks of now with one name are told apart by their place, and one that stands alone is only named", async () => {
+it("the other tasks of now say which page they are about, and one of the whole website is only named", async () => {
   const { id: siteId } = await newSite("example.com");
   await measured(siteId);
   await work(siteId, { impact: 3, matter: "sitemap", place: "" });
   await work(siteId, { place: "/one" });
-  await work(siteId, { place: "/two" });
-  const twins = shown(await NextPanel({ siteId })).match(/<ol.*<\/ol>/)![0];
-  expect(twins).toContain("/one");
-  expect(twins).toContain("/two");
-  await db.update(task).set({ matter: "description" }).where(eq(task.place, "/two"));
-  expect(shown(await NextPanel({ siteId })).match(/<ol.*<\/ol>/)![0]).not.toMatch(/\/one|\/two/);
+  await work(siteId, { matter: "robots", place: "" });
+  const others = shown(await NextPanel({ siteId })).match(/<ol.*<\/ol>/)![0];
+  expect(others).toContain("/one");
+  expect(others).not.toContain(en.tasks.wholeSite);
+});
+
+it("without a task what else has to be done takes the place of the calm words", async () => {
+  const { id: siteId } = await newSite("example.com");
+  await measured(siteId);
+  const html = shown(await NextPanel({ siteId, alerts: "[alerts]", instead: () => "[an alert to check]" }));
+  expect(html).toContain("[an alert to check]");
+  // Said once, and not beside "no tasks".
+  expect(html).not.toContain("[alerts]");
+  expect(html).not.toContain(en.score.empty);
 });
 
 const roundOf = (tasks: [string, RoundView["tasks"][number]["closed"]][]): RoundView => ({ number: 2, newest: 2, openedAt: new Date(), closedAt: null, state: "doing", tasks: tasks.map(([id, closed]) => ({ id, closed, closedAt: closed && new Date(), move: null, moved: null, verdict: null })), dueAt: null, isSecondWait: false, held: null, watched: { pages: 0, kept: null, google: null, bing: null, bots: null, cited: null }, result: null, next: [] });
@@ -86,7 +94,7 @@ it("[E.1] [E.6] the panel and the next step follow the round: its first open tas
   const round = roundOf([[first, "done"], [second, null], [third, null]]);
   const html = shown(await NextPanel({ siteId, round, alerts: "[alerts]", moves: (id, isShort) => `[moves ${id === second ? "second" : "other"} ${isShort}]`, road: "[road]" }));
   expect(html.match(/data-slot="button"|bg-primary text-primary-foreground/g)).toHaveLength(1);
-  expect(html).toContain("Start with task 2");
+  expect(html).toContain("Go to task 2");
   expect(html).toContain(`aria-label="${en.rounds.closed.done}"`);
   const [open, closed] = parts(html);
   expect(html).not.toContain(fresh);

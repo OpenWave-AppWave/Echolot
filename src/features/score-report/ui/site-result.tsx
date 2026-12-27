@@ -66,6 +66,9 @@ export function WayToTask({ siteId, task, t }: { siteId: string; task: Pick<Task
   return <Link href={taskPath(siteId, task.id)} className="relative inline-flex min-h-6 items-center underline underline-offset-4">{t("compared.toTask")}<span className="sr-only">: {titleOf(task, t)}</span></Link>;
 }
 
+/** The stages that got worse as the likely reason of a lower score. */
+export const stagesText = (stages: Stage[], t: T, format: Format) => (stages.length ? t("compared.reasonStage", { list: format.list(stages.map((stage) => t("compared.quoted", { name: t(`score.stage.${stage}`) }))) }) : t("compared.reasonUnknown"));
+
 /** The five stages: what holds the website back, the verdict of each and the way to its tasks. Nothing before the first measurement. `levels`: what a repeated measurement is held against. */
 export async function SiteResult({ id, search, levels }: { id: string; search: Record<string, string | string[] | undefined>; levels?: LevelsView | null }) {
   const [t, format, { timeZone, live, uncounted, scored, withdrawn, work }] = await Promise.all([getTranslations(), getFormatter(), resultNow(id)]);
@@ -77,27 +80,23 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
   // A trial and point zero have nothing before them.
   const moved = counted?.kind === "cycle" ? levels : null;
   const levelOf = (stage: Stage) => moved?.levels.find((level) => level.stage === stage);
-  const fell = moved?.levels.filter(({ sinceZero }) => sinceZero === "worse").map(({ stage }) => t(`score.stage.${stage}`)) ?? [];
+  const fell = moved?.levels.filter(({ sinceZero }) => sinceZero === "worse").map(({ stage }) => stage) ?? [];
 
-  /** What got better or worse at a stage; when worse, the likely reason and the way to what repairs it. */
-  const changeOf = (stage: Stage) => {
+  const movesOf = (stage: Stage) => {
     const one = levelOf(stage);
-    const said = (["zero", "previous"] as const).flatMap((against) => {
+    return (["zero", "previous"] as const).flatMap((against) => {
       const side = against === "zero" ? one?.sinceZero : one?.sincePrevious;
       return one && (side === "better" || side === "worse") ? [{ against, side, then: one[against], now: one.now }] : [];
     });
-    if (!one || !said.length) return null;
-    const isWorse = said.some(({ side }) => side === "worse");
-    const [first] = one.missing;
-    const repair = isWorse && repairOf(work, [stage]);
-    return (
-      <span className="block pt-1">
-        {said.map((all) => <PointsWord key={all.against} {...all} />)}
-        {isWorse && <span className="block">{first ? t("compared.reasonMissing", { list: codeName(first, t) }) : t("compared.reasonUnknown")}</span>}
-        {/* Above the link that covers the whole stage. */}
-        {repair && <WayToTask siteId={id} task={repair} t={t} />}
-      </span>
-    );
+  };
+  /** What got better or worse at a stage, in one line: why stands under "how these were given". */
+  const changeOf = (stage: Stage) => movesOf(stage).map((all) => <PointsWord key={all.against} {...all} isUnder={all.against === "zero"} />);
+  /** The likely reason that a stage got worse and the way to what repairs it. */
+  const whyOf = (stage: Stage) => {
+    if (!movesOf(stage).some(({ side }) => side === "worse")) return null;
+    const first = levelOf(stage)?.missing[0];
+    const repair = repairOf(work, [stage]);
+    return <span className="block text-xs text-text-secondary">{first ? t("compared.reasonMissing", { list: codeName(first, t) }) : t("compared.reasonUnknown")} {repair && <WayToTask siteId={id} task={repair} t={t} />}</span>;
   };
   /** What did not move, and why something is not compared. */
   const sameOf = (stage: Stage) => {
@@ -121,7 +120,7 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
     // Without a verdict the stage has to say why.
     const step = stepOf(one, false, t, format, true);
     const words = count ? t("overview.stageTasks", { count }) : one.verdict === null ? step.reason : t("overview.stageProof");
-    return { ...step, href, reason: <>{words}{changeOf(one.stage)}</> };
+    return { ...step, href, reason: <><span className={href && "underline underline-offset-4"}>{words}</span>{changeOf(one.stage)}</> };
   };
 
   return (
@@ -135,7 +134,7 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
         {stages && <StageProfile label={t("score.stages")} steps={stages.map(stepNow)} stopsAt={live ? undefined : stopOf(stages)} />}
         {(counted || scored?.recounted || withdrawn.length > 0) && (
           <Explain isWide label={t("score.reasons")}>
-            <div className="grid max-w-3xl gap-5 [overflow-wrap:anywhere]" data-testid="stage-reasons">
+            <div className="grid gap-5 [overflow-wrap:anywhere]" data-testid="stage-reasons">
               {counted && (
                 <>
                   <div className="grid gap-1" data-testid="score-moved">
@@ -145,7 +144,7 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
                         <PointsWord then={moved.score.zero} now={moved.score.now} side={moved.score.sinceZero} against="zero" />
                         {!moved.score.sinceZero && <p>{moved.score.differs ? t(`compared.pointsNot.${moved.score.differs}`) : t("overview.noWord")}</p>}
                         <PointsWord then={moved.score.previous} now={moved.score.now} side={moved.score.sincePrevious} against="previous" />
-                        {moved.score.sinceZero === "worse" && <p>{fell.length ? t("compared.reasonMissing", { list: format.list(fell) }) : t("compared.reasonUnknown")}</p>}
+                        {moved.score.sinceZero === "worse" && <p>{stagesText(fell, t, format)}</p>}
                       </>
                     )}
                   </div>
@@ -156,12 +155,12 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
                       label: t(`score.stage.${one.stage}`),
                       value: (
                         <>
-                          {stepOf(one, false, t, format).reason}
+                          {one.points !== null && `${t("profile.score", { points: one.points, of: 3 })}. `}{stepOf(one, false, t, format).reason}
                           {sameOf(one.stage)}
+                          {whyOf(one.stage)}
                           {one.verdict !== null && <a href={proofOf(one.stage)} className={cn(LINK, "block w-fit")}>{t("overview.stageProof")}<span className="sr-only">: {t(`score.stage.${one.stage}`)}</span></a>}
                         </>
                       ),
-                      wide: true,
                     }))}
                   />
                 </>

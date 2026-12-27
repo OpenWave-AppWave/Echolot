@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
 import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -9,7 +9,7 @@ import { phrasesMoved } from "@/features/search/server";
 import { addDays, dayIn } from "@/lib/days";
 import { markCorrected } from "@/platform/db/corrected";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, finding, followedPhrase, phrase, positionReading, question, questionSet, run, runScore, runStep, site, siteProbe, task } from "@/platform/db/schema";
+import { answer, answerReading, answerSource, finding, followedPhrase, phrase, positionReading, question, questionSet, run, runScore, runStep, site, siteProbe, task } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
 import ConnectDataPage from "./connect/page";
 import DataPage from "./data/page";
@@ -109,12 +109,12 @@ it("the profile waits to be checked as step 2, and once saved the page leads on 
   expect(saved.match(/data-testid="next-step"/g)).toHaveLength(1);
 });
 
-/** Point zero with three read answers, of which `hits` recommend the firm, a score and `tasks` tasks. */
-async function scored(tasks: number, hits = 1) {
+/** Point zero with read answers, three unless said otherwise, of which `hits` recommend the firm, a score and `tasks` tasks. */
+async function scored(tasks: number, hits = 1, repetitions = [1, 2, 3]) {
   const { id, runId } = await measured("done");
   await db.update(site).set({ brand: "Example", city: "Kraków" }).where(eq(site.id, id));
   const [{ id: questionId }] = await db.select().from(question);
-  for (const repetition of [1, 2, 3]) {
+  for (const repetition of repetitions) {
     const name = repetition <= hits ? "Example" : "Serwis Nowak";
     const [{ id: answerId }] = await db.insert(answer).values({ siteId: id, runId, questionId, platform: "chatgpt", origin: "app", repetition, attempt: 1, state: "valid", basis: "searched", text: `Polecam ${name} z Krakowa.`, language: "pl", answeredAt: new Date() }).returning();
     await db.insert(answerReading).values({ siteId: id, answerId, runId, model: "example/reader", promptVersion: 1, madeWith: "one", refused: false, treatment: "described", quote: null, recommended: [{ name, quote: name }] });
@@ -212,7 +212,8 @@ it.each([
   // Half a reading is no figure and no picture; the score of the last whole measurement stays with its day.
   for (const absent of ["answers-measured", "answer-funnel", "question-bars"]) expect(page).not.toContain(absent);
   expect(large(page)).toEqual(["Score"]);
-  expect(part(page, "freshness")).toMatch(/^Answers: no data\. Score: \w+ \d+\./);
+  // The answers are there, and what is done with them is not "no data".
+  expect(part(page, "freshness")).toMatch(/^Answers: being read\. Score: \w+ \d+\./);
   expect(primary(page)).toHaveLength(1);
 });
 
@@ -247,15 +248,15 @@ it("[M.3] the large numbers are those of the analysis and of the positions, each
   const given = await scored(5, 2);
   await inGoogle(given);
   const page = await overview(given.id);
-  expect(large(page)).toEqual(["Recommendations", "Google top ten", "Score"]);
+  expect(large(page)).toEqual(["Recommendations", "Google top 10", "Score"]);
   const [answers, google] = [(await analysisNow(given.id))!.figures.find(({ name }) => name === "answers_recommended")!.searched, (await phrasesMoved(given.id))!.now];
   const { fraction } = answers as Extract<typeof answers, { state: "known" }>;
   expect(plain(page)).toContain(`Recommendations ${fraction.hits} of ${fraction.of}`);
-  expect(plain(page)).toContain(`Google top ten ${google.hits} of ${google.of} Worse`);
+  expect(plain(page)).toContain(`Google top 10 ${google.hits} of ${google.of} Worse`);
   expect(plain(page)).toContain("Score 60 out of 100");
   // The answers are point zero itself, while Google is read on.
-  expect(part(page, "freshness")).toBe(`Answers: ${short(noon(14))}. Google: ${short(noon(0))}. Score: ${short(noon(14))}. ${en.overview.isZero} Google: compared with point zero of ${short(noon(14))}.`);
-  expect(part(page, "figure-worse")).toBe(`Google top ten: was 2 of 2, is 1 of 2. ${en.compared.reasonUnknown}`);
+  expect(part(page, "freshness")).toBe(`Answers and score: ${short(noon(14))}. Google: ${short(noon(0))}. ${en.overview.isZero} Google is compared with point zero of ${short(noon(14))}.`);
+  expect(part(page, "figure-worse")).toBe(`Google top 10: was 2 of 2, is 1 of 2. ${en.compared.reasonUnknown}`);
   // The website as a source left the first view and stands with its sheet in the table.
   expect(page).toMatch(/data-testid="row-own_cited".*figure=own_cited/);
 });
@@ -264,19 +265,40 @@ it("[M.3] [E.8] a figure that is held against its own first readings, or against
   const given = await scored(5, 2);
   await inGoogle(given, true);
   const zero = short(noon(14));
-  expect(part(await overview(given.id), "freshness")).toContain(`Google: compared with point zero of ${zero}. Phrases compared with their own first readings: 1.`);
+  expect(part(await overview(given.id), "freshness")).toContain(`Google is compared with point zero of ${zero} and partly with its own first readings.`);
   await repeated(given, 50);
   const page = await overview(given.id);
   // The score got worse, and says both numbers and the reason.
   expect(plain(page)).toContain(`Score: was 60 out of 100, is 50. ${en.compared.reasonUnknown}`);
   const said = part(page, "freshness");
-  expect(said).toContain(`Compared with point zero of ${zero}. Phrases compared`);
+  expect(said).toContain(`Compared with point zero of ${zero}, and Google partly with its own first readings.`);
   expect(said.match(/point zero/gi)).toHaveLength(1);
   // Read with another prompt: the answers are not compared, and no word of change stands under them.
   await db.update(answerReading).set({ promptVersion: 2 }).where(eq(answerReading.runId, given.runId));
   const other = plain(await overview(given.id));
-  expect(other).toContain("0 of 3 Not compared");
+  // None out of one assistant is no figure at all, and the table says why it is not compared.
+  expect(other).toContain("Recommendations — too few answers Google top 10");
+  expect(other).toContain(en.overview.notCompared);
   expect(other).toContain(en.compared.not.reading_differs);
+});
+
+it("[E.8] a figure that got worse is said under the large ones also when it is not one of them", async () => {
+  const given = await scored(5, 3);
+  await inGoogle(given);
+  // Three answers cite the website at point zero, and one a week later.
+  const cite = (answerId: string) => db.insert(answerSource).values({ answerId, position: 1, url: "https://example.com/", host: "example.com", cited: true });
+  for (const { id } of await db.select().from(answer)) await cite(id);
+  await repeated(given, 60);
+  const [later] = await db.select().from(answer).where(ne(answer.runId, given.runId));
+  await cite(later.id);
+  const page = await overview(given.id);
+  expect(large(page)).not.toContain("Your website as a source");
+  expect([...page.matchAll(/<p[^>]*data-testid="figure-worse".*?<\/p>/g)].map(([one]) => plain(one)).join(" ")).toContain("Your website as a source: was 3 of 3, is 1 of 3.");
+});
+
+it("the score has its day without a single answer", async () => {
+  const { id } = await scored(1, 0, []);
+  expect(part(await overview(id), "freshness")).toMatch(/^Answers: no data\. Score: \w+ \d+\./);
 });
 
 it("a measurement that was read in part says how much, with its figures and pictures", async () => {
@@ -284,7 +306,7 @@ it("a measurement that was read in part says how much, with its figures and pict
   const [last] = await db.select().from(answer).where(eq(answer.repetition, 3));
   for (const platform of ["gemini"] as const) for (const repetition of [1, 2, 3]) await db.insert(answer).values({ ...last, id: undefined, platform, repetition });
   const page = await overview(id);
-  expect(part(page, "freshness")).toContain("3 of all 6 answers read.");
+  expect(plain(page)).toContain("answers to buying questions, 3 of 6 read");
   expect(page).toContain('data-testid="answer-funnel"');
   expect(plain(page)).toContain("Recommendations 2 of 3");
 });
@@ -299,7 +321,7 @@ it("while the measurement is repeated the conclusion says so, and the figures of
   expect(conclusion(page)).toBe(en.score.conclusion.repeating);
   expect(page).toContain(en.runs.background);
   expect(plain(page)).toContain("Recommendations 1 of 3");
-  expect(part(page, "freshness")).toContain(`Answers: ${short(noon(14))}.`);
+  expect(part(page, "freshness")).toMatch(new RegExp(`^Data from ${short(noon(14))}`));
 });
 
 it("a measurement that broke leads with its map, and the figures of the last whole one stay", async () => {
@@ -310,5 +332,5 @@ it("a measurement that broke leads with its map, and the figures of the last who
   await db.insert(runStep).values({ runId: broken, position: 1, key: "ask_chatgpt", platform: "chatgpt", status: "failed", errorCode: "provider_error", startedAt: new Date(), finishedAt: new Date() });
   const page = await overview(given.id);
   expect(plain(page)).toContain("Recommendations 1 of 3");
-  expect(part(page, "freshness")).toContain(`Answers: ${short(noon(14))}.`);
+  expect(part(page, "freshness")).toMatch(new RegExp(`^Data from ${short(noon(14))}`));
 });

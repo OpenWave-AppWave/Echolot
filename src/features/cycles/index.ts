@@ -2,7 +2,7 @@ export { startRound } from "./actions/next-round";
 export { type Alert, alertsOf } from "./alerts";
 export { levelsOf } from "./levels";
 export { historyOf, movesOf, roundOf } from "./rounds";
-export { AlertsAbove, RoundPanel } from "./ui/round-panel";
+export { AlertsAbove, AlertStep, RoundPanel } from "./ui/round-panel";
 export { RoundLine } from "./ui/round-line";
 export { RoundPage } from "./ui/round-page";
 export { roundStep } from "./ui/round-words";

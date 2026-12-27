@@ -25,16 +25,16 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-/** The words of a screen, as somebody reads them. */
+/** The words of a screen, as somebody reads them on a wide one. */
 async function words(screen: ReactNode) {
   const stream = await renderToReadableStream(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], screen));
   await stream.allReady;
-  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  return (await new Response(stream).text()).replace(/<!--.*?-->/g, "").replace(/<span class="[^"]*@xl:hidden">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 }
 /** The large figure of Google, and the rows of the table that explains the numbers. */
 const large = async (siteId: string) => words(await GoogleFigure({ siteId }));
 const rows = async (siteId: string) => {
-  const parts = await Promise.all((await PlaceRows({ siteId, isLarge: true })).map(words));
+  const parts = await Promise.all((await PlaceRows({ siteId, isLarge: true, hasPrevious: true })).map(words));
   return { google: parts[0], maps: parts[1] };
 };
 const ago = (days: number) => addDays(dayIn(new Date(), ZONE), -days);
@@ -68,7 +68,7 @@ it("[G.3] the first screen counts the phrases beside point zero, and the page Go
   const { id } = await followed();
   // Both numbers are of the same phrases, and one that left for good makes it worse.
   const text = await large(id);
-  expect(text).toContain("Google top ten 1 of 2 Worse Worse: it was 2 of 2, now 1 of 2 against point zero");
+  expect(text).toContain("Google top 10 1 of 2 Worse Worse: it was 2 of 2, now 1 of 2 against point zero");
   expect(text).not.toContain("przegląd ekspresu");
   expect(await googleAbout(id)).toMatchObject({ day: ago(0), first: 0, of: 2, paused: null, worse: { then: { hits: 2, of: 2 }, now: { hits: 1, of: 2 }, reason: en.compared.reasonUnknown } });
   const { google } = await rows(id);
@@ -77,7 +77,7 @@ it("[G.3] the first screen counts the phrases beside point zero, and the page Go
   // Too few days for a place: no zero, and the reason.
   await db.delete(positionReading).where(gt(positionReading.day, ago(20)));
   const early = await large(id);
-  expect(early).toContain("top ten — ");
+  expect(early).toContain("top 10 — ");
   expect(early).toContain("read on 2 of the 7 days needed");
   expect(early + (await rows(id)).google).not.toContain("0 of");
   expect((await rows(id)).google).toContain("no data");
@@ -85,6 +85,18 @@ it("[G.3] the first screen counts the phrases beside point zero, and the page Go
   const { id: other } = await newSite("example.pl");
   expect((await large(other)).trim()).toBe("");
   expect(await googleAbout(other)).toBeNull();
+});
+
+it("[E.8] a fall of a phrase is said when the count stays the same, and on the day of point zero nothing has changed yet", async () => {
+  const { id, turns } = await followed();
+  // The other phrase came into the first ten for good, so it is 1 of 2 both times.
+  await db.update(positionReading).set({ rank: 15 }).where(and(eq(positionReading.followedId, turns), lt(positionReading.day, ago(11))));
+  expect(await large(id)).toContain("1 of 2 No change");
+  expect(await googleAbout(id)).toMatchObject({ worse: null, fell: { up: 1, down: 1 } });
+  // Point zero of today: a day is not compared with itself.
+  await db.update(run).set({ createdAt: noon(0) }).where(eq(run.siteId, id));
+  expect(await large(id)).not.toMatch(/No change|Better|Worse/);
+  expect(await googleAbout(id)).toMatchObject({ first: null, worse: null, fell: null });
 });
 
 it("[G.2] [G.3] the first screen does not call a reference point zero when a part of it is later, nor hide that readings are off", async () => {

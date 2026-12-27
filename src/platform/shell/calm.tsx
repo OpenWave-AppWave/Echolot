@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "cn";
 import { DeltaChip } from "@/components/delta-chip";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import type { NotCompared, Side } from "@/lib/comparison";
 import { Explain } from "./explain";
 import type { Metric } from "./figure-sheet";
@@ -31,12 +32,12 @@ export function toneOf(hits: number, of: number, isBroad: boolean): Tone {
 }
 
 const FILL: Record<Tone, string> = { neutral: "bg-chart-5", success: "bg-success", danger: "bg-destructive" };
-/** A share as a bar under its fraction, which says the same in words. Nothing when there is no data. */
+/** A share as a bar under its fraction, which says the same in words. Nothing when there is no data; none at all that is bad has a mark, so that it does not look like no data. */
 export function ShareBar({ value, of, tone = "neutral" }: { value: number; of: number; tone?: Tone }) {
   if (of <= 0) return null;
   return (
     <div aria-hidden className="h-2 bg-foreground/5 forced-color-adjust-none">
-      <div className={cn("h-full", FILL[tone])} style={{ width: value > 0 ? `max(2px, ${Math.min(1, value / of) * 100}%)` : 0 }} />
+      <div className={cn("h-full", FILL[tone])} style={{ width: value > 0 ? `max(2px, ${Math.min(1, value / of) * 100}%)` : tone === "danger" ? "4px" : 0 }} />
     </div>
   );
 }
@@ -45,6 +46,30 @@ export function ShareBar({ value, of, tone = "neutral" }: { value: number; of: n
 export function WhereFrom({ children }: { children: ReactNode }) {
   const t = useTranslations("overview");
   return <Explain isWide label={t("whereFrom")}>{children}</Explain>;
+}
+
+/** The name of a box whose content has a title of its own, a size under it. */
+export const PanelName = ({ children }: { children: ReactNode }) => <span className="text-sm text-text-secondary">{children}</span>;
+
+/** One figure of the table that explains the numbers: beside each other on a wide screen, under one another with their names on a phone. `zero` and `previous`: null when there is nothing to say; `hasPrevious`: the table has that column. */
+export function NumberRow({ id, label, notes, now, zero, previous, hasPrevious }: { id: string; label: string; notes: ReactNode; now: ReactNode; zero: ReactNode; previous: ReactNode; hasPrevious: boolean }) {
+  const t = useTranslations("overview.table");
+  const cells = [["now", now], ["zero", zero], ...(hasPrevious ? [["previous", previous] as const] : [])] as const;
+  return (
+    // As a grid it would lose its meaning, so every part says what it is.
+    <TableRow role="row" className="grid grid-cols-[6rem_minmax(0,1fr)] gap-y-1 py-3 @xl:table-row" data-testid={id}>
+      <TableHead role="rowheader" scope="row" className="col-span-2 h-auto min-w-48 py-0 align-top font-normal whitespace-normal @xl:table-cell @xl:py-2">
+        <span className="block text-sm font-medium text-foreground">{label}</span>
+        {notes}
+      </TableHead>
+      {cells.map(([key, value]) => (
+        <TableCell key={key} role="cell" className={cn("col-span-2 h-auto grid-cols-subgrid items-baseline px-0 py-0 whitespace-normal @xl:table-cell @xl:px-3 @xl:py-2 @xl:align-top", value === null ? "hidden" : "grid")} data-testid={key === "zero" ? "against-zero" : undefined}>
+          <span className="pl-3 text-xs text-muted-foreground @xl:hidden">{t(key)}</span>
+          <span className="pr-3 @xl:pr-0">{value ?? <span className="text-muted-foreground">—</span>}</span>
+        </TableCell>
+      ))}
+    </TableRow>
+  );
 }
 
 /** The one word under a number of which more is better. `side`: null, or why two measurements are not compared, is said as such and never as "no change"; left out, there is nothing before it. `said`: the change with both numbers, for a screen reader. */

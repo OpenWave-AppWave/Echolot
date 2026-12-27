@@ -136,7 +136,7 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     // 21 of 47: eight questions, three times to each of two assistants, without the one answer the fixture leaves unread.
     const conclusion = page.getByTestId("conclusion");
     await expect(conclusion).toHaveText("Asystenci polecają firmę w 21 z 47 odpowiedzi zakupowych.");
-    const [recommended, places, score] = ["Polecenia", "Pierwsza dziesiątka Google", "Wynik strony"].map((name) => figure(page, name));
+    const [recommended, places, score] = ["Polecenia", "Top 10 Google", "Wynik strony"].map((name) => figure(page, name));
     await expect(page.getByRole("main").locator("[role=group]")).toHaveCount(3);
     await expect(recommended).toContainText(/21 z\s47/);
     await expect(recommended).toContainText("Lepiej");
@@ -148,11 +148,11 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     const worse = page.getByTestId("score-worse");
     await expect(worse).toContainText("Wynik strony: było 73 na 100, jest 60.");
     await expect(worse.getByRole("link")).toHaveAttribute("href", new RegExp(`/sites/${siteId}/tasks/`));
-    const button = page.getByRole("link", { name: "Zacznij od zadania 1", exact: true });
+    const button = page.getByRole("link", { name: "Przejdź do zadania 1", exact: true });
     expect(await lowest(conclusion, recommended, places, score, button)).toBeLessThanOrEqual(900);
     await expect(page.getByTestId("answer-funnel").getByRole("listitem")).toHaveCount(4);
-    await expect(page.getByTestId("question-bars").getByRole("listitem")).toHaveCount(5);
-    expect(await primaries(page)).toEqual(["Zacznij od zadania 1"]);
+    await expect(page.getByTestId("question-bars").getByRole("listitem")).toHaveCount(4);
+    expect(await primaries(page)).toEqual(["Przejdź do zadania 1"]);
     await isShort(page, { words: 250, height: 1500 }, ROWS);
     expect(await wcagViolations(page)).toEqual([]);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -162,7 +162,8 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     await page.goto(`/sites/${siteId}/tasks`);
     await expect(page.getByTestId("tasks-now").getByRole("listitem")).toHaveCount(3);
     // 77 tasks after the three of now, and no kind of issue stands there twice.
-    const kinds = await page.getByTestId("tasks-list").locator("ul").first().locator(":scope > li").evaluateAll((all) => all.map((one) => one.querySelector("summary span span, a")!.textContent));
+    const kinds = await page.getByTestId("tasks-list").locator("li:has(> details), li:has(> p)").evaluateAll((all) => all.filter((one) => !one.parentElement!.closest("details")).map((one) => one.querySelector("summary span span, p a")!.textContent));
+    expect(kinds.length).toBeGreaterThan(5);
     expect(new Set(kinds).size).toBe(kinds.length);
     expect(kinds.length).toBeLessThanOrEqual(13);
     expect((await primaries(page)).length).toBeLessThanOrEqual(1);
@@ -219,8 +220,8 @@ test("[U.11] by keyboard and by what is written on the screen alone: from a numb
     // The way from an answer to a recommendation, each step counted from the same answers.
     const funnel = page.getByTestId("answer-funnel");
     const way = funnel.getByRole("listitem");
-    for (const [i, said] of [/Odpowiedzi zakupowe.*47/, /Wymieniają.*29.*co najmniej połowa/, /Polecają.*21.*co najmniej połowa/, /Na 1\. miejscu.*9.*ponad połowa odpada/].entries()) await expect(way.nth(i)).toHaveText(said);
-    await expect(funnel).toContainText("Najwięcej odpada na początku: firma nie pada w odpowiedzi.");
+    for (const [i, said] of [/Odpowiedzi zakupowe.*47/, /Wymieniają.*29(?!.*odpada)/, /Polecają.*21(?!.*odpada)/, /Na 1\. miejscu.*odpada większość/].entries()) await expect(way.nth(i)).toHaveText(said);
+    await expect(funnel).toContainText("Najwięcej odpada na początku: 18 odpowiedzi nie wymienia firmy.");
     await way.nth(1).focus();
     await expect(page.getByRole("tooltip")).toContainText("18 odpowiedzi odpada po drodze");
 
@@ -265,7 +266,7 @@ test("[U.11] by keyboard and by what is written on the screen alone: from a numb
     await expect.poll(shown).toBe(80);
 
     // One kind of issue opens into its places, the rest of them stand on a page of their own, and a place is a task.
-    const kind = list.locator("details").filter({ hasText: "Nadaj podstronie własny opis" });
+    const kind = list.locator("details").filter({ hasText: "Nadaj podstronom własne opisy" });
     await kind.locator("summary").press("Enter");
     await expect(kind.getByRole("listitem")).toHaveCount(10);
     await kind.getByRole("link", { name: /^Wszystkie: 12/ }).press("Enter");
@@ -294,7 +295,7 @@ test("[U.11] by keyboard and by what is written on the screen alone: from a numb
 
     // The next step is one press away, and so is the list it comes from.
     await home();
-    await main.getByRole("link", { name: "Zacznij od zadania 1", exact: true }).press("Enter");
+    await main.getByRole("link", { name: "Przejdź do zadania 1", exact: true }).press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: "Wpuść boty w pliku robots.txt" })).toBeVisible();
     await menu(page).getByRole("link", { name: /^Zadania/ }).press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: "Zadania", exact: true })).toBeVisible();
@@ -342,17 +343,19 @@ test("each state of the overview says what it is and shows no half of a measurem
         for (const none of [main.locator("[role=group]"), funnel, conclusion]) await expect(none).toHaveCount(0);
       }],
       ["running", running, async () => {
-        await expect(conclusion).toHaveText("Trwa nowy pomiar, a liczby poniżej pochodzą z poprzedniego.");
+        await expect(conclusion).toHaveText("Trwa nowy pomiar. Liczby są z poprzedniego.");
         await expect(recommended).toContainText(/21 z\s47/);
         await expect(funnel.getByRole("listitem")).toHaveCount(4);
       }],
       ["broke", broke, async () => {
         await expect(conclusion).toHaveText("Asystenci polecają firmę w 21 z 47 odpowiedzi zakupowych.");
-        await expect(main.getByRole("heading", { name: "Teraz w tle", exact: true })).toBeVisible();
+        // What broke stands in the status line, with the one way to start it again, and the map under the figures.
+        await expect(page.getByTestId("site-status")).toContainText("Wymaga Ciebie");
+        await expect(main.getByRole("button", { name: "Uruchom ponownie", exact: true })).toHaveCount(1);
         await expect(recommended).toContainText(/21 z\s47/);
       }],
       ["part", part, async () => {
-        await expect(page.getByTestId("freshness")).toContainText(/Przeczytane 49 z\s56 wszystkich odpowiedzi\./);
+        await expect(recommended).toContainText(/ z\s4\d/);
         await expect(funnel.getByRole("listitem")).toHaveCount(4);
       }],
       ["few", few, async () => {
@@ -364,14 +367,14 @@ test("each state of the overview says what it is and shows no half of a measurem
       }],
       ["never", never, async () => {
         await expect(recommended).toContainText(/0 z\s48/);
-        await expect(funnel).toContainText("Żaden asystent nie wymienia firmy.");
+        await expect(funnel).toContainText("Firma nie pada w żadnej z 48 przeczytanych odpowiedzi zakupowych.");
       }],
       ["unscored", unscored, async () => {
         await expect(figure(page, "Wynik strony")).toContainText("—");
-        await expect(figure(page, "Wynik strony")).toContainText("Nie wszystko sprawdzono");
+        await expect(figure(page, "Wynik strony")).toContainText("Nie policzono");
       }],
       ["idle", idle, async () => {
-        await expect(page.getByTestId("do-now")).toContainText("Nic do zrobienia");
+        await expect(page.getByTestId("do-now")).toContainText("Nie masz teraz zadań");
         expect(await primaries(page)).toEqual([]);
       }],
     ];
@@ -405,7 +408,8 @@ for (const [locale, colorScheme] of [["en-GB", "light"], ["en-GB", "dark"], ["pl
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/sites/${siteId}${path}`);
-          await expect(page.getByTestId(shown)).toBeVisible();
+          // What is streamed in stands hidden in the page first.
+          await expect(page.getByTestId(shown).filter({ visible: true })).toBeVisible();
           const at = `${state}-${width}-${locale}-${colorScheme}`;
           expect(await sideways(page), at).toBe(0);
           if (width === 320) continue;

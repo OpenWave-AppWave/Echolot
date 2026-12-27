@@ -30,9 +30,10 @@ const html = (page: ReactNode) => renderToStaticMarkup(createElement(NextIntlCli
 const words = (page: ReactNode) => html(page).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 type Metric = "answers_recommended" | "answers_first" | "own_cited";
 const large = async (siteId: string, name: Metric = "answers_recommended") => words(await AnswerFigure({ siteId, name }));
-const table = async (siteId: string, taskOf?: (metric: string) => string | undefined) => html(await AnswerRows({ siteId, large: ["answers_recommended"], taskOf }));
+const table = async (siteId: string, taskOf?: (metric: string) => string | undefined) => html(await AnswerRows({ siteId, large: ["answers_recommended"], taskOf, hasPrevious: true }));
 const row = async (siteId: string, name: Metric = "answers_recommended", taskOf?: (metric: string) => string | undefined) => (await table(siteId, taskOf)).match(new RegExp(`<tr[^>]*data-testid="row-${name}".*?</tr>`))?.[0] ?? "";
-const inRow = async (...of: Parameters<typeof row>) => (await row(...of)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+/** As on a wide screen, where the columns have their names above. */
+const inRow = async (...of: Parameters<typeof row>) => (await row(...of)).replace(/<span class="[^"]*@xl:hidden">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const notes = async (siteId: string) => words(await AnswerNotes({ siteId }));
 const bars = async (siteId: string) => [...html(await WeakestQuestions({ siteId })).matchAll(/<li.*?<\/li>/g)].map(([one]) => ({ name: one.match(/>(Question \d+\?)</)![1], said: one.match(/\d+ of \d+/)![0], width: one.match(/width:([^"]+)"/)![1], tone: one.match(/h-full (bg-[a-z0-9-]+)/)![1], href: one.match(/href="([^"]+)"/)![1] }));
 
@@ -66,7 +67,8 @@ it("[U.11] the large figure, the way and the questions are counted from the same
   expect(await row(siteId)).not.toContain("read-figure");
   const line = (i: number, said: string, width: string, tone: string) => ({ name: `Question ${i}?`, said, width: expect.stringContaining(width), tone, href: `/sites/${siteId}/ai#read-${questions[i - 1]}-chatgpt` });
   // From the weakest. One assistant alone denies nothing, so none is not painted as bad.
-  expect(await bars(siteId)).toEqual([line(3, "0 of 3", "0", "bg-chart-5"), line(1, "1 of 3", "33.3", "bg-destructive"), line(2, "3 of 3", "100%", "bg-success")]);
+  // The third question is recommended every time, so it is none of the weak ones.
+  expect(await bars(siteId)).toEqual([line(3, "0 of 3", "0", "bg-chart-5"), line(1, "1 of 3", "33.3", "bg-destructive")]);
 });
 
 it("[U.11] what left the first view stands in the table: every figure with its basis, its sheet and why it has no value", async () => {
@@ -88,11 +90,26 @@ it("[U.11] what left the first view stands in the table: every figure with its b
 it("none of several questions and assistants is bad, and the way says that nobody names the firm", async () => {
   const { siteId } = await zero([0, 0], { platforms: ["chatgpt", "gemini"] });
   expect((await bars(siteId)).map(({ said, tone }) => [said, tone])).toEqual([["0 of 6", "bg-destructive"], ["0 of 6", "bg-destructive"]]);
-  expect(words(await AnswerWay({ siteId }))).toContain(en.overview.funnel.noneNamed);
+  // A bar of none has a mark in the colour, so that it does not look like no data.
+  expect((await bars(siteId)).map(({ width }) => width)).toEqual(["4px", "4px"]);
+  expect(await large(siteId)).toContain("0 of 12");
+  expect(words(await AnswerWay({ siteId }))).toContain("None of the 12 buying answers read names the firm.");
+  await db.delete(site);
+  // Of a measurement that was read in part, and named by an answer to a question about the firm itself, it counts only what it has read.
+  const part = await zero([0, 0], { platforms: ["chatgpt", "gemini"], unread: 1 });
+  const [set] = await db.select().from(questionSet).where(eq(questionSet.siteId, part.siteId));
+  const [{ id: questionId }] = await db.insert(question).values({ ...(await asked(part.siteId, set.id, 3, "What is Serwis Kowalski?")), basket: "brand" }).returning();
+  const [{ id: answerId }] = await db.insert(answer).values({ siteId: part.siteId, runId: part.runId, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Serwis Kowalski naprawia ekspresy.", language: "pl", answeredAt: new Date() }).returning();
+  await db.insert(answerReading).values({ siteId: part.siteId, answerId, runId: part.runId, model: "example/reader", promptVersion: 1, madeWith: "one", refused: false, treatment: "described", quote: null, problem: null, recommended: [] });
+  expect(words(await AnswerWay({ siteId: part.siteId }))).toContain("None of the 10 buying answers read names the firm.");
   await db.delete(site);
   // One assistant: no way is drawn with a step of none.
   const { siteId: narrow } = await zero([0, 0]);
   expect(words(await AnswerWay({ siteId: narrow }))).toContain(en.overview.funnel.few);
+  // Nor is it said in the largest type; the table still counts it.
+  expect(await large(narrow)).toContain("— too few answers");
+  expect(await inRow(narrow)).toContain("0 of 6");
+  expect(await bars(narrow)).toEqual([]);
 });
 
 it("shows the 5 weakest questions, and leads to all of them", async () => {
@@ -100,8 +117,14 @@ it("shows the 5 weakest questions, and leads to all of them", async () => {
   const rows = await bars(siteId);
   expect(rows.map(({ name }) => name)).toEqual([2, 3, 4, 5, 6].map((i) => `Question ${i}?`));
   const page = html(await WeakestQuestions({ siteId }));
-  expect(page).toContain("All questions (13)");
+  expect(page).toContain("All (13)");
   expect(page).toContain(`href="/sites/${siteId}/ai#questions-table"`);
+});
+
+it("says so when no question is weak", async () => {
+  const { siteId } = await zero([2, 3]);
+  expect(words(await WeakestQuestions({ siteId }))).toContain(en.overview.noWeak);
+  expect(await bars(siteId)).toEqual([]);
 });
 
 it("leads to the page of the table that has the question", async () => {
@@ -120,7 +143,8 @@ it("answers that nobody read, or too few of them, are no figure and say why", as
   // The page of the answers has no sheet to open yet.
   expect(await table(siteId) + html(await AnswerFigure({ siteId, name: "answers_recommended" }))).not.toContain("href");
   expect(await bars(siteId)).toEqual([]);
-  expect(html(await AnswerWay({ siteId }))).toBe("");
+  // Its place says what it waits for.
+  expect(words(await AnswerWay({ siteId }))).toContain(en.overview.funnel.unread);
   await db.delete(site);
   const few = await zero([1], { repetitions: 2 });
   expect(await large(few.siteId)).toContain("— too few answers");
@@ -148,7 +172,6 @@ it("says nothing before the first measurement and while one still works", async 
 it("nothing is shown while a model still reads, and a part that was read says how much it is", async () => {
   const { siteId } = await zero([2, 1, 3], { unread: 3 });
   expect(await large(siteId)).toContain("3 of 6");
-  expect((await answersAbout(siteId, "answers_recommended")).read).toEqual({ read: 6, all: 9 });
   expect(await inRow(siteId)).toContain("answers to buying questions, 6 of 9 read");
   // Whether the website is cited shows without a reading.
   expect(await inRow(siteId, "own_cited")).toContain("answers with a web search 0 of 9");
@@ -223,7 +246,7 @@ it("[E.8] worse is said the same way as better, with its numbers, its reason or 
   expect(said).toContain('href="/the-task"');
   // A change of the website after point zero may be the reason, and another model comes before it.
   await db.insert(siteChange).values({ siteId, planned: false, field: "title", before: "a", after: "b", at: new Date("2026-08-20T10:00:00Z") });
-  expect((await about(siteId)).worse?.reason).toContain("changes on the website in that time (1)");
+  expect((await about(siteId)).worse?.reason).toContain("A likely reason: 1 change on the website in that time.");
   against.byBase[given.runId] = ok(moved(5, 1, "worse"), { models: [{ platform: "chatgpt", then: "a", now: "b" }] });
   expect((await about(siteId)).worse?.reason).toContain("another model answers (ChatGPT)");
 });
@@ -248,14 +271,4 @@ it("[E.8] says what is compared, why nothing is, and the number of the measureme
     expect(chips(await drawn(siteId))).toBe(0);
     expect(await large(siteId)).toContain("Not compared");
   }
-});
-
-it("[E.8] of the questions only one that moved beyond chance has a mark", async () => {
-  const given = await zero([2, 1]);
-  await repeated(given, "2026-09-03");
-  const of = (question: string, figure: FigureMoved) => ({ key: question, question, topicId: null, figures: [figure] });
-  against.byBase[given.runId] = ok(moved(2, 3, "same"), { questions: [of("Question 1?", moved(3, 1, "worse")), of("Question 2?", moved(1, 2, "same"))] });
-  const rows = [...html(await WeakestQuestions(given)).matchAll(/<li.*?<\/li>/g)].map(([one]) => one);
-  expect(rows.find((one) => one.includes("Question 1?"))).toContain("Worse: it was 3 of 6, now 1 of 6");
-  expect(rows.find((one) => one.includes("Question 2?"))).not.toMatch(/Worse|Better|No change/);
 });

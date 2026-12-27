@@ -12,9 +12,9 @@ export type Words = { t: T; format: Format; timeZone: string; language: string |
 const has = (list: readonly string[], code: string) => list.includes(code);
 const listOf = (value: unknown) => (Array.isArray(value) ? value.filter((one) => typeof one === "string") : []);
 
-/** The words of a task. A guess is something to check, not something to do on the website. */
-export function titleOf({ matter, isGuess }: Pick<TaskRow, "matter" | "isGuess">, t: T): string {
-  const title = t(`tasks.matter.${matter}.title`);
+/** The words of a task. A guess is something to check, not something to do on the website. `isSeveral`: it speaks of several tasks, each about a page or a question of its own. */
+export function titleOf({ matter, isGuess }: Pick<TaskRow, "matter" | "isGuess">, t: T, isSeveral = false): string {
+  const title = t(isSeveral && t.has(`tasks.matter.${matter}.many`) ? `tasks.matter.${matter}.many` : `tasks.matter.${matter}.title`);
   return isGuess ? t("tasks.guess", { title }) : title;
 }
 export function placeName({ place, area, reasons, topicId }: Pick<TaskRow, "place" | "area" | "reasons" | "topicId">, t: T): string {

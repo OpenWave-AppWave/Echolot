@@ -149,7 +149,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   const { id, runId } = followed("wzor.example");
   await signIn(page, createMember("positions"));
   await page.goto(`/sites/${id}`);
-  const link = page.getByRole("main").getByRole("link", { name: "Google top ten, 3 of 4, where this number comes from", exact: true });
+  const link = page.getByRole("main").getByRole("link", { name: "Google top 10, 3 of 4, where this number comes from", exact: true });
   await expect(link).toBeVisible();
   await unfold(page, "Where these numbers come from");
   const figure = page.getByTestId("google-figure").filter({ visible: true });

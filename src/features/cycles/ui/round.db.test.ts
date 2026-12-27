@@ -62,7 +62,7 @@ it("[E.6] a round to do keeps its three tasks, marks the done ones and begins wi
   expect(plain(text)).toContain("Round 1, tasks closed: 1 of 3");
   expect(text.match(/<ol class="grid text-sm">.*?<\/ol>/)![0].match(/<li/g)).toHaveLength(3);
   expect(plain(text)).toContain(en.rounds.closed.done);
-  expect(text).toContain(`href="/sites/${siteId}/tasks/${round.tasks[1].id}">Start with task 2<`);
+  expect(text).toContain(`href="/sites/${siteId}/tasks/${round.tasks[1].id}">Go to task 2<`);
   expect(primaries(text)).toBe(1);
   expect(text).toMatch(/aria-current="step"[^>]*>.*?Tasks/);
 });
@@ -210,13 +210,15 @@ it("[E.6] [E.7] beside the figures a round is one line: how many tasks are done,
   expect(await line()).toBe("Runda 1: 1 z 3 zrobione");
 });
 
-it("[E.7] the panel of a round that waits or is judged has one button at most, one line of the round and why closed", async () => {
+it("[E.7] the panel of a round that waits or is judged has one button at most, says the day once and why closed", async () => {
   const { siteId, round } = await given({ state: "waiting", dueAt: days(9) }, done);
   const waits = await html(await RoundPanel({ siteId, round }));
   expect(primaries(waits)).toBe(0);
-  expect(waits.match(/data-testid="round-line"/g)).toHaveLength(1);
+  // The heading says the day, so no line repeats it; a round that is held says so in its line.
+  expect(waits).not.toContain("round-line");
+  expect(await html(await RoundPanel({ siteId, round: { ...round, held: "paused" } }))).toContain("round-line");
   expect(waits).not.toContain("round-road");
-  expect(waits).toMatch(new RegExp(`<details[^>]*><summary[^>]*>${en.overview.whyThis}</summary>`));
+  expect(waits).toMatch(new RegExp(`<details[^>]*><summary[^>]*>${en.rounds.wait.whyWait}</summary>`));
   expect(plain(waits.split("<details")[1])).toContain(en.rounds.wait.why);
   expect(primaries(await html(await RoundPanel({ siteId, round: { ...round, state: "judged" } })))).toBe(1);
 });

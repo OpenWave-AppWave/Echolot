@@ -6,7 +6,7 @@ export { CLOSED, NextPanel } from "./ui/next-panel";
 export { PageTasks } from "./ui/page-tasks";
 export { QuestionMap } from "./ui/question-map";
 export { Report, reportTitle } from "./ui/report";
-export { ScoreFigure, ScoreWorse } from "./ui/score-figure";
+export { ScoreFigure, scoredAt, ScoreWorse } from "./ui/score-figure";
 export { SiteConclusion } from "./ui/site-conclusion";
 export { StartAudit } from "./ui/start-audit";
 export { nextTask, SiteResult, taskNames, tasksOfNow } from "./ui/site-result";

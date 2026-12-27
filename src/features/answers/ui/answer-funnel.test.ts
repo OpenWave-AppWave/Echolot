@@ -56,28 +56,31 @@ describe("the steps from an answer to a recommendation", () => {
 });
 
 it.each([
-  [[47, 29, 21, 9], "named"],
-  [[47, 45, 20, 9], "recommended"],
-  [[47, 45, 40, 9], "first"],
-  [[30, 20, 10, 0], "named"],
-  [[30, 25, 15, 5], "recommended"],
-  [[9, 9, 9, 9], null],
-] as const)("the most is lost by count, at the first of equal steps: %j", (counts, key) => expect(lostAt(answerSteps(figures(...counts), true)!)).toBe(key));
+  [[47, 29, 21, 9], "named", 18],
+  [[47, 45, 20, 9], "recommended", 25],
+  [[47, 45, 40, 9], "first", 31],
+  [[30, 20, 10, 0], "named", 10],
+  [[30, 25, 15, 5], "recommended", 10],
+  [[9, 9, 9, 9], null, 0],
+] as const)("the most is lost by count, at the first of equal steps: %j", (counts, key, count) => expect(lostAt(answerSteps(figures(...counts), true)!)).toEqual(key && { key, count }));
 
 describe("the drawn way", () => {
   const answers = (["chatgpt", "gemini"] as const).flatMap((platform) => ["1", "2"].map((questionId) => ({ questionId, platform, basket: "buying", basis: "searched", outcome: { standing: "ours" } }))) as unknown as Analysis["report"]["answers"];
   const shown = (locale: "en" | "pl", ...counts: number[]) => renderToStaticMarkup(createElement(NextIntlClientProvider, { locale, messages: locale === "en" ? en : pl, timeZone: "Europe/Warsaw" } as unknown as Parameters<typeof NextIntlClientProvider>[0], createElement(AnswerFunnel, { figures: figures(...counts), answers })));
   it("speaks of answers in both languages, never of leads, and paints the order and not a verdict", () => {
-    for (const [locale, said] of [["en", ["62% of the answers", "72% of the previous", "half or more", "over half lost", en.overview.funnel.lost.named]], ["pl", ["62% odpowiedzi", "72% z poprzedniego", "co najmniej połowa", "ponad połowa odpada", pl.overview.funnel.lost.named]]] as const) {
+    for (const [locale, said] of [["en", ["62% of the answers", "72% of the previous step", "most lost", "Most are lost at the start: 18 answers do not mention the firm."]], ["pl", ["62% odpowiedzi", "72% z poprzedniego kroku", "odpada większość", "Najwięcej odpada na początku: 18 odpowiedzi nie wymienia firmy."]]] as const) {
       const page = shown(locale, 47, 29, 21, 9);
       for (const one of said) expect(page.replace(/\u00a0/g, " ").replace(/&quot;/g, '"')).toContain(one);
       expect(page).not.toMatch(/lead(?!ing)/i);
-      expect(page).not.toMatch(/(?:bg|fill)-(?:success|destructive|warning)/);
+      expect(page).not.toMatch(/(?:bg|fill)-(?:success|destructive|warning)(?!-bg)/);
+      // Only the step that loses most of the one before has a mark.
+      expect(page.match(/data-variant="danger"/g)).toHaveLength(1);
       expect(page.match(/bg-stage-\d/g)).toEqual(["bg-stage-1", "bg-stage-3", "bg-stage-4", "bg-stage-6"]);
     }
   });
-  it("says that no assistant names the firm, and why nothing is drawn", () => {
-    expect(shown("en", 47, 0, 0, 0)).toContain(en.overview.funnel.noneNamed);
+  it("says that none of the answers names the firm, and why nothing is drawn", () => {
+    expect(shown("en", 47, 0, 0, 0)).toContain("None of the 47 buying answers read names the firm.");
+    expect(shown("en", 47, 0, 0, 0)).toContain(en.overview.funnel.gone);
     const none = shown("en", 47, 20, 21, 9);
     expect(none).toContain(en.overview.funnel.few);
     expect(none).not.toContain("<ol");

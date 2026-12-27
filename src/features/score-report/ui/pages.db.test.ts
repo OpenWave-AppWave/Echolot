@@ -261,14 +261,16 @@ it("[E.8] score and stages say what moved since point zero, worse as plainly as 
   const [, more] = html.split("</ol>");
   const score = more.split('data-testid="score-moved"')[1].split("</div>")[0];
   expect(score).toContain("Worse: it was 80, now 60");
-  expect(score).toContain(`A likely reason: ${en.score.stage[3]}.`);
+  expect(score).toContain(`A likely reason: a worse result of the stage “${en.score.stage[3]}”.`);
   expect(html.match(/data-side="worse"/g)).toHaveLength(2);
   expect(html.match(/data-side="better"/g)).toHaveLength(1);
   // What did not move is said only behind the press.
   expect(html.split("</ol>")[0]).not.toContain('data-side="same"');
   expect(more).toContain("No change: it was 3, now 3");
-  expect(html).toContain(en.compared.reasonUnknown);
-  expect(html).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
+  // The stage has its word; why, and what repairs it, stand behind the press.
+  expect(more).toContain(en.compared.reasonUnknown);
+  expect(more).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
+  expect(html.split("</ol>")[0]).not.toContain(en.compared.reasonUnknown);
   const figure = async () => shown(await ScoreFigure({ siteId, search: {}, levels }));
   expect(await figure()).toContain("Worse: it was 80, now 60");
   const line = async () => shown(await ScoreWorse({ siteId, levels }));

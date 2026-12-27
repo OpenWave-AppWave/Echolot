@@ -22,12 +22,12 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
   const step = page.getByTestId("next-step");
   for (const [i, id] of taken.entries()) {
     await page.goto(`/sites/${siteId}`);
-    await expect(step.getByRole("link", { name: `Start with task ${i + 1}` })).toBeVisible();
+    await expect(step.getByRole("link", { name: `Go to task ${i + 1}` })).toBeVisible();
     // Only one that was carried out is done: the second was dismissed.
     await expect(page.getByTestId("round-line").filter({ visible: true })).toHaveText(`Round 1: ${Math.min(i, 1)} of 3 done`);
     await expect(page.getByRole("link", { name: /^Tasks/ }).first()).toHaveAccessibleName(`Tasks ${3 - i} ${i === 2 ? "task" : "tasks"} for now`);
-    expect(await primaries(page)).toEqual([`Start with task ${i + 1}`]);
-    await step.getByRole("link", { name: `Start with task ${i + 1}` }).press("Enter");
+    expect(await primaries(page)).toEqual([`Go to task ${i + 1}`]);
+    await step.getByRole("link", { name: `Go to task ${i + 1}` }).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/tasks/${id}$`));
     await expect(page.getByTestId("moves")).toBeVisible();
     if (i) await dismiss(page, "Not this month");
@@ -155,8 +155,8 @@ for (const [locale, colorScheme] of [["en-GB", "light"], ["en-GB", "dark"], ["pl
       ["early", `/sites/${early.siteId}/round`, "watch", round, 0],
       ["judged", `/sites/${judged.siteId}/round`, "round-chart", round, 1],
       ["overview-doing", `/sites/${doing.siteId}`, "round-line", overview, 1],
-      ["overview-waiting", `/sites/${waiting.siteId}`, "round-line", overview, 0],
-      ["overview-judged", `/sites/${judged.siteId}`, "round-line", overview, 1],
+      ["overview-waiting", `/sites/${waiting.siteId}`, "do-now", overview, 0],
+      ["overview-judged", `/sites/${judged.siteId}`, "do-now", overview, 1],
       ["tasks", `/sites/${doing.siteId}/tasks`, "tasks-now", round, null],
       ["question", `/sites/${doing.siteId}/tasks/${doing.question}`, "task", { words: 350, height: 1600 }, 1],
       ["report", `/sites/${judged.siteId}/runs/${judged.cycle}`, "report", null, 0],

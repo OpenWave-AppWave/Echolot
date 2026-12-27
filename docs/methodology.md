@@ -672,10 +672,11 @@ rhythm", where the dialog first shows the date of the first one and what it will
 **The funnel of the overview.** Four counts of the same answers, each a part of the one before: the buying answers that count, those
 that name the firm, those that recommend it and those that put it first. It is not drawn when the counts rest on different answers, or
 when a step is none and only one question or one assistant answered; without enough answers for a place it ends at the recommendation.
-The colours, from blue to green, show the order of the steps and no verdict. The word at a step says whether at least half of the one before is left, and
-the sentence under it names the step that loses the most answers. The bar of a question is green when at least half of its answers
-recommend the firm and red when fewer do; it stays without a colour when none does and only one assistant answered. No such word or
-colour changes the score, a task or an alert.
+The colours, from blue to green, show the order of the steps and no verdict. A step at which less than half of the one before is left
+has a red mark, and the sentence under the funnel names the step that loses the most answers and how many. Under it stand the
+questions at which fewer than half of the answers recommend the firm, five at most, with a red bar; the bar stays without a colour
+when none does and only one assistant answered. For the same reason the large figure then says "too few answers" and not "0"; the
+table of all numbers still counts it. No such mark or colour changes the score, a task or an alert.
 
 A repeated measurement has its own report with a column against point zero, the presence of each source, and the mentions of
 the firm then and now. The line over time shows point zero, the band of the noise, the rounds, the changes on the

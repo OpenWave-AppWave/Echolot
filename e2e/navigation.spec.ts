@@ -123,7 +123,7 @@ for (const locale of ["en-GB", "pl-PL"] as const)
       // What is painted is what was counted above: the next step is the one button of the overview.
       await page.goto(root);
       await expect(page.getByTestId("next-step")).toBeVisible();
-      expect(await primaries(page)).toEqual([said(locale, "Start with task 1", "Zacznij od zadania 1")]);
+      expect(await primaries(page)).toEqual([said(locale, "Go to task 1", "Przejdź do zadania 1")]);
     } finally {
       remove(prefix);
     }
@@ -270,7 +270,7 @@ test("every task is in one list, tasks of one kind are one row, and the count of
     const [now, list] = [page.getByTestId("tasks-now"), page.getByTestId("tasks-list")];
     await expect(now.getByRole("listitem")).toHaveCount(2);
     await expect(page.getByTestId("next-step")).toHaveCount(0);
-    expect(await primaries(page)).toEqual([]);
+    expect(await primaries(page)).toEqual(["Go to task 1"]);
     await expect(item(page, "Tasks")).toHaveAccessibleName("Tasks 2 tasks for now");
 
     /** A page that is loaded again forgets this. */

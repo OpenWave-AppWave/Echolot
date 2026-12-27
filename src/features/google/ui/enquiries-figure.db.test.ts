@@ -12,7 +12,7 @@ const about = { locale: "en", messages: en, timeZone: "Europe/Warsaw" } as const
 vi.mock("next-intl/server", () => ({ getTranslations: async (namespace?: "traffic") => createTranslator({ ...about, namespace }), getFormatter: async () => createFormatter(about) }));
 afterAll(() => db.$client.end());
 
-const shown = async (siteId: string) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await EnquiriesRow({ siteId })));
+const shown = async (siteId: string) => renderToStaticMarkup(createElement(NextIntlClientProvider, about as unknown as Parameters<typeof NextIntlClientProvider>[0], await EnquiriesRow({ siteId, hasPrevious: true })));
 
 it("shows the 28 days its sheet counts beside the 28 before, and nothing where enquiries are not counted", async () => {
   const { id } = await newSite(`enquiries-${crypto.randomUUID().slice(0, 8)}.example`);

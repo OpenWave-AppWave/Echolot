@@ -3,7 +3,7 @@ import { Figure } from "@/components/figure";
 import type { LevelsView } from "@/lib/comparison";
 import { asUnit, Change, NumberLink } from "@/platform/shell/calm";
 import { stageOf } from "@/features/site-audit";
-import { repairOf, resultNow, scoreSheetAt, WayToTask } from "./site-result";
+import { repairOf, resultNow, scoreSheetAt, stagesText, WayToTask } from "./site-result";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -17,7 +17,7 @@ export async function ScoreFigure({ siteId, search, levels }: { siteId: string; 
   const { score } = counted;
   const href = scoreSheetAt(siteId, stageOf(search));
   // Without a score the sheet says which stages have no points.
-  if (score === null) return <Figure size="lg" label={label} value={<NumberLink metric="site_score" href={href} label={label} value={t("audit.noData")}>—</NumberLink>} note={t("overview.notAllChecked")} />;
+  if (score === null) return <Figure size="lg" label={label} value={<NumberLink metric="site_score" href={href} label={label} value={t("audit.noData")}><span className="text-muted-foreground">—</span></NumberLink>} note={t("overview.notAllChecked")} />;
   // A trial and point zero have nothing before them.
   const moved = counted.kind === "cycle" ? levels?.score : null;
   const isWord = moved && (moved.sinceZero === "better" || moved.sinceZero === "worse");
@@ -29,6 +29,12 @@ export async function ScoreFigure({ siteId, search, levels }: { siteId: string; 
       note={moved && <Change side={moved.sinceZero} said={isWord ? `${t("compared.pointsSaid", { word: t(`compared.${moved.sinceZero!}`), then: moved.zero!, now: moved.now! })} ${t("compared.zero")}` : undefined} />}
     />
   );
+}
+
+/** When the score of the large figure was measured. Null: that figure has no number. */
+export async function scoredAt(siteId: string) {
+  const { live, uncounted, scored } = await resultNow(siteId);
+  return !live && !uncounted && scored && scored.score !== null ? scored.at : null;
 }
 
 /** One line under the figures when the score got worse, against point zero or else the measurement before: both numbers, the likely reason and the way to the task that repairs it. */
@@ -44,7 +50,7 @@ export async function ScoreWorse({ siteId, levels }: { siteId: string; levels?: 
     <p className="text-sm" data-testid="score-worse">
       {t("overview.worseScore", { name: t("metrics.site_score.name"), then: (since === "sinceZero" ? score.zero : score.previous)!, now: score.now! })}
       {since === "sincePrevious" && <> ({t("compared.previous")})</>}{" "}
-      {fell.length ? t("compared.reasonMissing", { list: format.list(fell.map((stage) => t(`score.stage.${stage}`))) }) : t("compared.reasonUnknown")}
+      {stagesText(fell, t, format)}
       {repair && <> <WayToTask siteId={siteId} task={repair} t={t} /></>}
     </p>
   );

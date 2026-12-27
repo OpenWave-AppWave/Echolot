@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Panel } from "@/components/panel";
 import type { FunnelTone } from "@/components/funnel";
+import { Badge } from "@/components/ui/badge";
 import { toneOf } from "@/platform/shell/calm";
 import { type Judged, partsOf } from "../analysis/figures";
 import type { Analysis } from "../analysis/page";
@@ -11,6 +12,12 @@ export type AnswerStep = { key: "answers" | "named" | "recommended" | "first"; c
 
 /** More than one question and more than one assistant answered: without that, none is no denial. */
 export const isBroad = (all: Pick<Judged, "questionId" | "platform">[]) => [all.map(({ questionId }) => questionId), all.map(({ platform }) => platform)].every((one) => new Set(one).size > 1);
+
+/** A figure says "in none" and rests on one question or one assistant: that denies nothing, so it is too few answers. */
+export function isTooFew({ figures, report }: Pick<Analysis, "figures" | "report">, name: Parameters<typeof partsOf>[0]) {
+  const value = figures.find((one) => one.name === name)?.searched;
+  return value?.state === "known" && !value.fraction.hits && !isBroad(partsOf(name, report.answers, "searched").map(({ one }) => one));
+}
 
 /** The way from an answer to a recommendation, counted from the same answers. Null: it cannot be drawn. */
 export function answerSteps(figures: Analysis["figures"], isBroad: boolean): AnswerStep[] | null {
@@ -27,15 +34,21 @@ export function answerSteps(figures: Analysis["figures"], isBroad: boolean): Ans
   });
 }
 
-/** The step before which the most answers are lost, the first one of equals. Null: none is. */
-export function lostAt(steps: AnswerStep[]): Exclude<AnswerStep["key"], "answers"> | null {
+/** The step before which the most answers are lost, the first one of equals, and how many. Null: none is. */
+export function lostAt(steps: AnswerStep[]): { key: Exclude<AnswerStep["key"], "answers">; count: number } | null {
   const drops = steps.slice(1).map(({ key, count }, i) => ({ key, lost: steps[i].count - count }));
   const most = drops.reduce((worst, one) => (one.lost > worst.lost ? one : worst));
-  return most.lost && most.key !== "answers" ? most.key : null;
+  return most.lost && most.key !== "answers" ? { key: most.key, count: most.lost } : null;
 }
 
-/** The colours of the way go from blue to green by the order of the steps; whether a step is good stands in its word. */
+/** The colours of the way go from blue to green by the order of the steps; a step that loses most of the one before has a mark with a word. */
 const TONE: Record<AnswerStep["key"], FunnelTone> = { answers: "stage1", named: "stage3", recommended: "stage4", first: "stage6" };
+
+/** The place of the way while nobody has read the answers. */
+export function UnreadFunnel() {
+  const t = useTranslations("overview.funnel");
+  return <Panel variant="plain" title={t("title")} data-testid="answer-funnel"><p className="text-sm text-text-secondary">{t("unread")}</p></Panel>;
+}
 
 /** The way of the buying answers with one sentence on where most of them are lost, or why it is not drawn. */
 export function AnswerFunnel({ figures, answers }: { figures: Analysis["figures"]; answers: Analysis["report"]["answers"] }) {
@@ -51,11 +64,11 @@ export function AnswerFunnel({ figures, answers }: { figures: Analysis["figures"
             <WordedFunnel
               label={t("title")}
               words={{ funnelShare: t.raw("share"), funnelStep: t.raw("step"), funnelDroppedLabel: t.raw("dropped") }}
-              // Two short lines beside the count, so that the words of two steps never meet.
-              stages={steps.map(({ key, count, word }) => ({ key, count, label: t(key), tone: TONE[key], note: word && <span className="w-19 shrink-0 text-left text-xs whitespace-normal text-text-secondary">{t(word)}</span> }))}
+              // On a phone the mark stands before the count, so that all counts end in one line.
+              stages={steps.map(({ key, count, word }) => ({ key, count, label: t(key), tone: TONE[key], note: word === "bad" && <Badge variant="danger" className="order-first @lg/funnel:order-none">{t(count ? "bad" : "gone")}</Badge> }))}
             />
           </div>
-          <p className="text-sm">{steps[1].count ? t(`lost.${lost ?? "none"}`) : t("noneNamed")}</p>
+          <p className="text-sm">{!steps[1].count ? t("noneNamed", { of: steps[0].count }) : lost ? t(`lost.${lost.key}`, { count: lost.count }) : t("lost.none")}</p>
         </div>
       ) : (
         <p className="text-sm text-text-secondary">{t("few")}</p>

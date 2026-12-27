@@ -31,7 +31,7 @@ describe("the conclusion above the figures", () => {
     ["no fault seen, not all checked", { stops: stopsAt({ isUnseen: true, needsAccess: true }) }, "Asystenci polecają firmę w 3 z 40 odpowiedzi zakupowych. Nie wszystko sprawdzono: dostęp botów do strony.", "Assistants recommend the firm in 3 of 40 buying answers. Not everything was checked: bot access to the website."],
     // What an earlier measurement found is not said while the next one works.
     ["running", { phase: "running" }, "Pomiar trwa, a wnioski pojawią się, gdy się skończy.", "The measurement is under way, and its conclusion appears when it ends."],
-    ["running again", { phase: "repeating" }, "Trwa nowy pomiar, a liczby poniżej pochodzą z poprzedniego.", "A new measurement is under way, and the numbers below are from the previous one."],
+    ["running again", { phase: "repeating" }, "Trwa nowy pomiar. Liczby są z poprzedniego.", "A new measurement is under way. The numbers are from the last one."],
     ["reading", { phase: "reading" }, "Model czyta odpowiedzi, a wnioski pojawią się, gdy skończy.", "A model is reading the answers, and the conclusion appears when it ends."],
     ["stopped at the limit", { phase: "stopped" }, "Czytanie odpowiedzi czeka, aż administrator podniesie limit kosztów.", "Reading the answers waits until an admin raises the cost limit."],
     ["waits for a tool", { phase: "waits" }, "Pomiar stoi, bo jedno z narzędzi czeka na administratora.", "The measurement stands still, because one of the tools waits for an admin."],

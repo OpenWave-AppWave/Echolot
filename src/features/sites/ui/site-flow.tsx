@@ -18,7 +18,7 @@ type View = ComponentProps<typeof FlowView>;
 const SHOWN = 20;
 
 /** Where the data comes from, what is done with it and what it says, with the evidence behind every row. */
-export async function SiteFlow({ id, estimate, leadsOn }: { id: string; estimate: EstimateOf; /** The page names no next step of its own. */ leadsOn?: boolean }) {
+export async function SiteFlow({ id, estimate, leadsOn, isBelowStatus }: { id: string; estimate: EstimateOf; /** The page names no next step of its own. */ leadsOn?: boolean; /** The status line right above starts a run again already; one button is enough. */ isBelowStatus?: boolean }) {
   const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const map = mapRows(rows);
@@ -44,7 +44,7 @@ export async function SiteFlow({ id, estimate, leadsOn }: { id: string; estimate
     if (isEmpty(row)) return { ...base, state: "waiting" as const, note: t("runs.map.noData") };
     if (row.state === "live" || row.state === "done") return { ...base, state: row.state, fact };
     if (row.state === "late") return { ...base, state: row.state, fact, note: row.at ? lateTime(row.at, words) : "" };
-    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? [...(several && total(all) ? [`${total(all)}.`] : []), flowText(row, words)].join(" ") : undefined, action: rowAction(row, { t, siteId: site.id, admin: user.role === "admin", estimate }) };
+    return { ...base, state: row.state, note: row.state === "attention" || (row.kind === "step" && row.code) ? [...(several && total(all) ? [`${total(all)}.`] : []), flowText(row, words)].join(" ") : undefined, action: isBelowStatus && "ended" in row && row.ended ? null : rowAction(row, { t, siteId: site.id, admin: user.role === "admin", estimate }) };
   });
   const work: View["work"]["rows"] = map.work.map(({ id: step, row }) => ({
     id: step,

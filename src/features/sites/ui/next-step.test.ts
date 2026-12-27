@@ -33,8 +33,8 @@ describe("[E.3] the way through audit zero", () => {
     ["waiting for a tool", null, audit("waiting"), []],
     ["failed", null, audit("failed"), ["Start audit zero"]],
     ["ended without a score", null, audit("partial"), ["See the report"]],
-    ["ended with tasks", TASK, audit("done"), ["Start with task 1"]],
-    ["ended in part, with tasks", TASK, audit("partial"), ["Start with task 1"]],
+    ["ended with tasks", TASK, audit("done"), ["Go to task 1"]],
+    ["ended in part, with tasks", TASK, audit("partial"), ["Go to task 1"]],
   ] as const)("%s: at most one button, and it leads on", (_, task, pointZero, expected) => {
     expect(actions(shown(task, pointZero))).toEqual(expected);
   });
@@ -82,10 +82,11 @@ it("names the next planned reading, says a late one is late, and that none is pl
   const plan = (days: number, runKind = "cycle") => ({ id: `plan-${days}`, kind: "plan", state: "waiting", runKind, at: new Date(now.getTime() + days * 86_400_000) }) as Row;
   expect(plannedText([plan(-1), plan(2)], words)).toMatch(/^Next planned reading: next measurement, Monday/);
   expect(plannedText([plan(-1)], words)).toBe(t("runs.overdue", { run: t("runs.kinds.cycle"), when: siteTime(new Date(now.getTime() - 86_400_000), words) }));
-  expect(plannedText([], words)).toBe(en.score.nothingPlanned);
+  // The status line says that nothing is planned.
+  expect(plannedText([], words)).toBeNull();
   // Telling search engines reads nothing.
   expect(plannedText([plan(1, "submission"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
-  expect(plannedText([plan(1, "submission")], words)).toBe(en.score.nothingPlanned);
+  expect(plannedText([plan(1, "submission")], words)).toBeNull();
   // The daily look at the website is no measurement.
   expect(plannedText([plan(1, "drift"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
 });
