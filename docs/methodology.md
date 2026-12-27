@@ -651,6 +651,8 @@ rhythm", where the dialog first shows the date of the first one and what it will
 - The noise is the spread between the three repetitions at point zero, counted over the same pairs. A difference that is not
   larger reads "No change, within the noise" and has no arrow and no colour. When the noise is not known, or the answers are
   too few, both numbers are shown without a word.
+- Point zero asks about the firm three times and a repeated measurement once. Figures that add up all kinds of questions, such as
+  the own website as a source, are counted from the same repetitions on both sides, and so is their noise.
 - Answers read by different models or with different instructions are not compared. The comparison comes back once point zero is
   read again the new way.
 - "Better" and "Worse" stand with both numbers, against point zero and against the previous measurement, and are equally
@@ -658,11 +660,14 @@ rhythm", where the dialog first shows the date of the first one and what it will
   stored, the screen says that the reason is not known. It is likely, not proven.
 - A movement is named at its level: the website is a source, the firm is mentioned, recommended, or comes first.
 - Points of the score move by fixed rules, so any difference is a change. Points counted by other rules are not compared.
+  The score and the stages that rest on answers are not compared either when other questions were asked or another model read,
+  and the screen says so.
 - Positions in Google and Maps keep [their own rule](#positions-in-google). Enquiries are shown month beside month, without a word.
 
 A repeated measurement has its own report with a column against point zero, the presence of each source, and the mentions of
 the firm then and now. The line over time shows point zero, the band of the noise, the rounds, the changes on the
-website and another model that answers, with the same numbers in a table.
+website and another model that answers, with the same numbers in a table. A measurement that shares only a part of the pairs has
+its place on the line only when these pairs were like the whole at point zero; otherwise its numbers stand in the table alone.
 
 ## Rounds
 
@@ -672,14 +677,14 @@ A round is at most three tasks, a date and a result.
   matters wait in the queue. Before a task is done, it names the figure it should move, today's value and when that is checked.
 - When each task is done, dismissed or gone, the round waits until 14 days after the last one was done. The screen shows what is
   seen meanwhile: the changes still on the website, and whether Google, Bing, bots or answers came back to the changed pages. A
-  source that is not connected is "not known". When every task was dismissed there is nothing to judge, and the next round can start at once.
+  source that is not connected is "not known", and so are citations until an assistant was asked again. When every task was dismissed there is nothing to judge, and the next round can start at once.
 - The result needs a measurement on or after that day. While repeating is off, the round has no date and the screen says so.
 - When nobody was seen reading a changed page by then, it is too early, and one more measurement comes 28 days after the last
   change. After that the task "cannot be judged".
 
 | Verdict | When |
 |---|---|
-| Helped | the figure of the task got better beyond the noise, an answer that got better cites the changed page (for a change of the whole website, any page of it), no other task of the round should move the same figure and nothing else changed on the website meanwhile |
+| Helped | the figure of the task got better beyond the noise, an answer that got better cites the changed page (for a change of the whole website, any page of it), no other task done meanwhile should move the same figure, the same models answered and nothing else changed on the website, planned or not |
 | No change | the difference is within the noise |
 | Worse | the figure got worse beyond the noise |
 | Too early | nobody was seen reading the changed page, before day 28 |
@@ -729,6 +734,9 @@ nobody has looked for 15 minutes, the page says that and an earlier outage is no
 | No bot has come for 7 days | the logs hold every one of those days and no confirmed bot, nor one that could not be confirmed |
 | The firm appears less often in the answers | its presence in buying or brand answers is lower than at point zero by the threshold of the site (20 percentage points unless an admin changes it on "Cost and rhythm") and by more than the noise |
 | An assistant states a new wrong fact | the newest measurement has a wrong statement about the firm that point zero, or the measurement before it, did not have |
+
+An alert about the answers names the day of its measurement. A newer one that nobody read, or that cannot be compared, takes it
+back as little as one in which the question with the wrong fact was not answered.
 
 They are shown in the app only. The overview lists what is new since the member's last visit; coming back within an hour is
 the same visit.

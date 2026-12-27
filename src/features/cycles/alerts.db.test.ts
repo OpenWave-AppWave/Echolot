@@ -137,17 +137,17 @@ describe("[F9.1] an alert about the answers", () => {
     return { siteId, ids: runs.map(({ id }) => id) };
   }
   const presence = (hits: number, side: FigureMoved["side"], more: Partial<FigureMoved> = {}): FigureMoved => ({ metric: "buying_presence", basis: "searched", then: { hits: 20, of: 40 }, now: { hits, of: 40 }, noise: 0.05, side, ...more });
-  const wrong = (key: string, known: string | null = null) => ({ key, answerId: "a1", platform: "chatgpt", question: "?", quote: "199 zł", value: "199 zł", known, at: NOW });
+  const wrong = (key: string, known: string | null = null, pairs = ["a"]) => ({ pairs, key, answerId: "a1", platform: "chatgpt", question: "?", quote: "199 zł", value: "199 zł", known, at: NOW });
   /** By "base>run", as the numbers of the measurements. */
-  const depsOf = (ids: string[], pairs: Record<string, { figures?: FigureMoved[]; wrong?: ReturnType<typeof wrong>[] }>): Pick<RoundDeps, "compare"> => ({
-    compare: async (_, base, id) => ({ state: "ok", figures: [], wrong: [], ...pairs[`${ids.indexOf(base)}>${ids.indexOf(id)}`] }) as unknown as Compared,
+  const depsOf = (ids: string[], pairs: Record<string, { state?: Compared["state"]; gone?: string[]; figures?: FigureMoved[]; wrong?: ReturnType<typeof wrong>[] }>): Pick<RoundDeps, "compare"> => ({
+    compare: async (_, base, id) => ({ state: "ok", gone: [], figures: [], wrong: [], ...pairs[`${ids.indexOf(base)}>${ids.indexOf(id)}`] }) as unknown as Compared,
   });
 
   it("is raised once for a drop beyond noise, stands since the measurement that found it first, and goes with it", async () => {
     const { siteId, ids } = await repeated(3);
     const drop = { figures: [presence(8, "worse"), presence(0, "worse", { basis: "memory" }), presence(0, "worse", { metric: "own_cited" })] };
     expect(await alertsOf(siteId, depsOf(ids, { "0>2": drop, "0>3": drop }), NOW)).toEqual([
-      { code: "presence_down", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), values: { metric: "buying_presence", hits: 8, of: 40, thenHits: 20, thenOf: 40, key: "buying_presence" }, href: `/sites/${siteId}/ai` },
+      { code: "presence_down", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), measuredAt: ago(DAY), values: { metric: "buying_presence", hits: 8, of: 40, thenHits: 20, thenOf: 40, key: "buying_presence" }, href: `/sites/${siteId}/ai` },
     ]);
     expect(await alertsOf(siteId, depsOf(ids, { "0>2": drop }), NOW)).toEqual([]);
   });
@@ -167,9 +167,27 @@ describe("[F9.1] an alert about the answers", () => {
     const { siteId, ids } = await repeated(2);
     const alerts = await alertsOf(siteId, depsOf(ids, { "0>1": { wrong: [wrong("old")] }, "0>2": { wrong: [wrong("old", "249 zł")] }, "1>2": { wrong: [wrong("back")] } }), NOW);
     expect(alerts).toEqual([
-      { code: "wrong_fact", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), values: { platform: "chatgpt", value: "199 zł", known: "249 zł", key: "old" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
-      { code: "wrong_fact", since: ago(DAY), raisedAt: ago(DAY - 1), values: { platform: "chatgpt", value: "199 zł", known: "", key: "back" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
+      { code: "wrong_fact", since: ago(8 * DAY), raisedAt: ago(8 * DAY - 1), measuredAt: ago(DAY), values: { platform: "chatgpt", value: "199 zł", known: "249 zł", key: "old" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
+      { code: "wrong_fact", since: ago(DAY), raisedAt: ago(DAY - 1), measuredAt: ago(DAY), values: { platform: "chatgpt", value: "199 zł", known: "", key: "back" }, href: `/sites/${siteId}/ai/answers?answer=a1` },
     ]);
+  });
+
+  it("[U.1] stays while the newer measurement was not read or cannot be compared, with the day of the one it speaks of", async () => {
+    const { siteId, ids } = await repeated(3);
+    const found = { figures: [presence(8, "worse")], wrong: [wrong("old")] };
+    const told = [{ code: "presence_down", since: ago(15 * DAY), measuredAt: ago(8 * DAY) }, { code: "wrong_fact", since: ago(15 * DAY), measuredAt: ago(8 * DAY) }];
+    for (const state of ["unread", "reading_differs", "nothing_shared"] as const) expect(await alertsOf(siteId, depsOf(ids, { "0>1": found, "0>2": found, "0>3": { state } }), NOW)).toMatchObject(told);
+    // Nobody knows either what was so in between.
+    expect(await alertsOf(siteId, depsOf(ids, { "0>1": found, "0>2": { state: "unread" }, "0>3": found }), NOW)).toMatchObject([{ since: ago(15 * DAY), measuredAt: ago(DAY) }, { since: ago(15 * DAY), measuredAt: ago(DAY) }]);
+  });
+
+  it("[U.1] about a wrong fact closes only when its question was answered again without it", async () => {
+    const { siteId, ids } = await repeated(3);
+    const alerts = async (second: string[], third: string[]) => (await alertsOf(siteId, depsOf(ids, { "0>1": { figures: [presence(8, "worse")], wrong: [wrong("old", null, ["a", "b"])] }, "0>2": { gone: second }, "0>3": { gone: third } }), NOW)).map(({ code, since }) => [code, since]);
+    // The figure was counted again, so its drop is over.
+    expect(await alerts(["b"], ["b", "c"])).toEqual([["wrong_fact", ago(15 * DAY)]]);
+    expect(await alerts([], ["b"])).toEqual([]);
+    expect(await alerts(["b"], ["c"])).toEqual([]);
   });
 
   it("is not raised at point zero nor by measurements that cannot be compared", async () => {

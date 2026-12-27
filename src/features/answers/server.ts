@@ -6,7 +6,7 @@ export { figure, isRepeated, vacancies } from "./analysis/figures";
 export { type AnswerNow, type Report, reportOf } from "./analysis/judged";
 export { CHECK_SECONDS, MODEL_CHECK, runCheck, startCheck } from "./analysis/model-check";
 export { readingSteps, typeHosts } from "./analysis/steps";
-export { lastAnswered } from "./analysis/versions";
+export { lastAnswered, versionOf } from "./analysis/versions";
 export { zeroStanding } from "./analysis/zero";
 export { wrongIn, type WrongStatements, wrongStatements } from "./analysis/wrong";
 export { ANSWER_STEPS } from "./steps";

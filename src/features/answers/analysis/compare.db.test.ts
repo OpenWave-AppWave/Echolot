@@ -78,6 +78,27 @@ it("[R.14] the same answers are no change, and neither is a difference that poin
   expect(figureIn(ok(await compare(siteId, same, same)), "buying_presence")).toMatchObject({ then: { hits: 2, of: 3 }, now: { hits: 2, of: 3 }, side: "same" });
 });
 
+it("[R.14] [E.8] figures that add up baskets do not move because a cycle asks about the firm once", async () => {
+  const { siteId, zero, measure } = await measuring();
+  const brand = (one: Given) => thrice({ ...one, question: ABOUT });
+  const said = { ...NAMED, cites: ["https://kowalski.example/oferta"], correct: "250 zł" };
+  const first = await zero([...brand(said), ...thrice({ ...OURS, wrong: "199 zł" })]);
+  const same = ok(await compare(siteId, first, await measure([brand(said)[0], ...thrice({ ...OURS, wrong: "199 zł" })])));
+  // One answer of four, and not three of six against one of four.
+  expect(figureIn(same, "own_cited")).toMatchObject({ then: { hits: 1, of: 4 }, now: { hits: 1, of: 4 }, noise: 0, side: "same" });
+  expect(same.levels.found.side).toBe("same");
+  expect(figureIn(same, "facts_correct")).toMatchObject({ then: { hits: 1, of: 4 }, now: { hits: 1, of: 4 }, side: "same" });
+  expect(figureIn(ok(await compare(siteId, first, await measure([brand(NAMED)[0], ...thrice(OURS)]))), "own_cited")).toMatchObject({ then: { hits: 1, of: 4 }, now: { hits: 0, of: 4 }, side: "worse" });
+});
+
+it("[R.14] the noise of such a figure is that of the same mix", async () => {
+  const { siteId, zero, measure } = await measuring();
+  const cites = ["https://kowalski.example/oferta"];
+  const first = await zero([...thrice({ ...NAMED, question: ABOUT }, { cites }), ...thrice(OURS)]);
+  // A question about the firm has one answer of four here, so one that cites the website moves the share by a quarter and not by a half.
+  expect(figureIn(ok(await compare(siteId, first, await measure([{ ...NAMED, question: ABOUT }, ...thrice(OURS)]))), "own_cited")).toMatchObject({ then: { hits: 1, of: 4 }, now: { hits: 0, of: 4 }, noise: 0.25, side: "same" });
+});
+
 it("[O.7] a move beyond the noise is told at its level: a source, named, recommended, first", async () => {
   const { siteId, zero, measure } = await measuring();
   const first = await zero(thrice({ ...OURS, cites: ["https://kowalski.example/oferta"] }));
@@ -109,6 +130,8 @@ it("takes only the pairs that both measurements have: another question, a platfo
   const found = ok(await compare(siteId, first, cycle));
   // Four of point zero, and of the cycle the new question and the other city.
   expect(found.pairs).toEqual({ shared: 1, of: 6 });
+  // Of point zero the price, the city and the answer nobody read are not known now.
+  expect(found.gone).toHaveLength(3);
   expect(found.questions.map((one) => one.question)).toEqual([WHO]);
   expect(figureIn(found, "buying_presence")).toMatchObject({ then: { hits: 3, of: 3 }, now: { hits: 3, of: 3 }, side: "same" });
   // One answer of three came: its count is there, and no word.
@@ -153,7 +176,7 @@ it("[F9.1] a wrong fact is new only when the measurement before did not have it,
   const wrongIn = async (...given: Given[]) => ok(await compare(siteId, first, await measure(given))).wrong;
   expect(await wrongIn(...thrice({ ...OURS, wrong: "199,00 PLN" }))).toEqual([]);
   const [found, ...more] = await wrongIn(...thrice({ ...OURS, wrong: "120 zł" }));
-  expect(found).toMatchObject({ key: "price 120", value: "120 zł", platform: "chatgpt", question: WHO, known: null, quote: "naprawa za 120 zł", answerId: expect.any(String) });
+  expect(found).toMatchObject({ key: "price 120", value: "120 zł", platform: "chatgpt", question: WHO, known: null, quote: "naprawa za 120 zł", answerId: expect.any(String), pairs: [expect.stringContaining("chatgpt")] });
   expect(more).toEqual([]);
   // It was right then, and is not any more.
   expect(await wrongIn({ ...OURS, wrong: "250 zł" })).toMatchObject([{ value: "250 zł" }]);

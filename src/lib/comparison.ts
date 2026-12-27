@@ -19,7 +19,7 @@ export const NOT_COMPARED = ["reading_differs", "unread", "nothing_shared"] as c
 export type NotCompared = (typeof NOT_COMPARED)[number];
 
 /** A statement about the firm that is wrong now and that the measurement before did not have. `key`: the same matter has the same key in every measurement. */
-export type NewWrong = { key: string; answerId: string; platform: string; question: string; quote: string; value: string; /** What the register says. */ known: string | null; at: Date };
+export type NewWrong = { key: string; answerId: string; platform: string; question: string; quote: string; value: string; /** What the register says. */ known: string | null; at: Date; /** The question on its platform of every answer that says it. */ pairs: string[] };
 
 /**
  * Two measurements over the pairs of a question and a platform, with the same place and language, that both have. Each side
@@ -31,6 +31,8 @@ export type Compared =
       state: "ok";
       /** Pairs that both have, of all pairs that either of them has. */
       pairs: { shared: number; of: number };
+      /** Pairs of the earlier one that the later one did not answer or read: nobody knows what is said there now. */
+      gone: string[];
       figures: FigureMoved[];
       levels: Record<Level, Moved>;
       /** `key`: of its wording. `topicId`: of the question of customers it belongs to. */
@@ -74,7 +76,7 @@ export type RoundTask = {
   verdict: Verdict | null;
 };
 
-/** What was seen of the changed pages after they changed. Null: the source is not connected, so it is not known. `seen` 0: not seen yet. */
+/** What was seen of the changed pages after they changed. Null: the source is not connected, or no answer came since, so it is not known. `seen` 0: not seen yet. */
 export type Watched = {
   pages: number;
   /** Changes that the last look still found on the website. */
@@ -100,14 +102,16 @@ export type RoundView = {
   /** Why a round that waits has no result: the measurement is switched off, held with all paid work, under way, or stopped at its limit. Null: it waits for its day. */
   held: "off" | "paused" | "running" | "limit" | null;
   watched: Watched;
-  /** The measurement that judged it, against point zero and against the one before; `previous` null when that is point zero. */
-  result: { runId: string; at: Date; zero: Compared; previous: Compared | null } | null;
+  /** The measurement that judged it, against point zero and against the one before; `previous` null when that is point zero. `before`: the measurement its tasks are held against. */
+  result: { runId: string; at: Date; before: { at: Date; isZero: boolean; compared: Compared }; zero: Compared; previous: Compared | null } | null;
   /** The tasks the next round would take, at most three. Empty until this one is judged. */
   next: string[];
 };
 
-/** Points move in whole steps by fixed rules, so every difference is one. */
-export type Points = { now: number | null; zero: number | null; previous: number | null; sinceZero: Side | null; sincePrevious: Side | null };
+/** Why points are not compared although both are there: other questions were asked, another model read, or it was counted by other rules or from other sources. */
+export type NotAlike = "questions" | "reading" | "other";
+/** Points move in whole steps by fixed rules, so every difference is one. `differs`: why there is no word against point zero. */
+export type Points = { now: number | null; zero: number | null; previous: number | null; sinceZero: Side | null; sincePrevious: Side | null; differs: NotAlike | null };
 export const MILESTONES = ["named", "cited", "first_place", "facts_correct", "phrase_top3", "maps_top3", "ai_enquiry", "level", "all_levels"] as const;
 export type Milestone = (typeof MILESTONES)[number];
 export type LevelsView = {
@@ -120,7 +124,8 @@ export type LevelsView = {
 /** One figure over all measurements, each over the pairs it shares with point zero. */
 export type History = {
   metric: keyof typeof METRICS;
-  points: { runId: string; at: Date; /** Null: not comparable. */ value: Fraction | null }[];
+  /** `isApart`: the pairs it shares with point zero had another value there than all of them, so it has no place beside that line. `then`: their value at point zero. */
+  points: { runId: string; at: Date; /** Null: not comparable. */ value: Fraction | null; then: Fraction | null; pairs: { shared: number; of: number } | null; isApart: boolean }[];
   zero: Fraction | null;
   noise: number | null;
   events: ({ at: Date } & ({ kind: "round"; number: number } | { kind: "change"; count: number } | { kind: "model"; platforms: string[] }))[];

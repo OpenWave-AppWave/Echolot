@@ -143,7 +143,7 @@ it("answers that a model could not read say so, and not that they wait to be rea
 
 const fraction = (hits: number, of = 6) => ({ hits, of });
 const moved = (then: number, now: number, side: FigureMoved["side"], noise: number | null = 0.06): FigureMoved => ({ metric: "answers_recommended", basis: "searched", then: fraction(then), now: fraction(now), noise, side });
-const ok = (figure: FigureMoved, more: Partial<Extract<Compared, { state: "ok" }>> = {}): Compared => ({ state: "ok", pairs: { shared: 2, of: 2 }, figures: [figure], levels: { found: figure, mentioned: figure, recommended: figure, first: figure }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [], ...more });
+const ok = (figure: FigureMoved, more: Partial<Extract<Compared, { state: "ok" }>> = {}): Compared => ({ state: "ok", pairs: { shared: 2, of: 2 }, gone: [], figures: [figure], levels: { found: figure, mentioned: figure, recommended: figure, first: figure }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [], ...more });
 /** A measurement that repeats point zero, with the same answers. */
 async function repeated(given: Awaited<ReturnType<typeof zero>>, day: string) {
   const [first] = await db.select().from(run).where(eq(run.id, given.runId));

@@ -1,7 +1,7 @@
 export { startAuditAction } from "./actions/audit";
 export { briefFor } from "./brief/read";
 export { codeName } from "./ui/guide-text";
-export { NextPanel } from "./ui/next-panel";
+export { CLOSED, NextPanel } from "./ui/next-panel";
 export { PageTasks } from "./ui/page-tasks";
 export { QuestionMap } from "./ui/question-map";
 export { Report, reportTitle } from "./ui/report";

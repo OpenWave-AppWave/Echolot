@@ -12,13 +12,14 @@ export async function RoundRoad({ siteId, round: { state, tasks, dueAt, isSecond
   const [{ t, short }, runs] = await Promise.all([roundWords(siteId), withoutQueryValues(comparedRuns(siteId))]);
   const closed = tasks.filter((one) => one.closed).length;
   const days = isSecondWait ? 28 : 14;
-  const waited = state === "judged" ? days : dueAt ? days - Math.ceil((dueAt.getTime() - now.getTime()) / DAY_MS) : 0;
+  // A round whose tasks were all dismissed waited for nothing.
+  const waited = state === "judged" ? (result ? days : 0) : dueAt ? days - Math.ceil((dueAt.getTime() - now.getTime()) / DAY_MS) : 0;
   const ends = result?.at ?? dueAt;
   const parts = [
     { key: "zero", value: 1, of: 1, says: runs ? short(runs.zero.at) : null, isNow: false },
     { key: "tasks", value: closed, of: tasks.length, says: state === "doing" ? t("rounds.watch.of", { seen: closed, of: tasks.length }) : t("rounds.road.count", { count: tasks.length }), isNow: state === "doing" },
-    { key: "wait", value: Math.min(days, Math.max(0, waited)), of: days, says: t("rounds.road.days", { count: days }), isNow: state === "waiting" },
-    { key: "result", value: state === "judged" ? 1 : 0, of: 1, says: ends ? short(ends) : state === "waiting" ? t("rounds.road.noDate") : null, isNow: state === "judged" },
+    { key: "wait", value: Math.min(days, Math.max(0, waited)), of: days, says: state === "judged" && !result ? null : t("rounds.road.days", { count: days }), isNow: state === "waiting" },
+    { key: "result", value: result ? 1 : 0, of: 1, says: ends ? short(ends) : state === "waiting" ? t("rounds.road.noDate") : null, isNow: state === "judged" },
   ] as const;
   return (
     <section className="grid gap-2" data-testid="round-road">

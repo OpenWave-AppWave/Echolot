@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, ne, notInArray } from "drizzle-orm";
 import { doNowIds } from "@/features/score-report/server";
 import { dayIn } from "@/lib/days";
 import type { Compared, Fraction, History, Moved, RoundDeps, RoundTask, RoundView, TaskMove, Watched } from "@/lib/comparison";
@@ -7,11 +7,11 @@ import { pageKey } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
 import { comparedRuns } from "@/platform/db/measured-runs";
 import { pageReads } from "@/platform/db/page-read";
-import { page, round, run, runStep, site, siteChange, task, UNDER_WAY } from "@/platform/db/schema";
+import { page, round, run, runStep, site, siteChange, task, taskDecision, UNDER_WAY } from "@/platform/db/schema";
 import { AT_LIMIT } from "@/platform/runs/steps";
 import { figureOf, isSameFigure, PHRASES } from "./moves";
 import { cycleDue, nextStart } from "./plan";
-import { changedPages, measuredRuns, type RoundPart, type RoundState, roundState } from "./round-state";
+import { changedPages, closingOf, measuredRuns, type RoundPart, type RoundState, roundState } from "./round-state";
 import { isCitedIn, verdictOf } from "./verdict";
 
 type Row = typeof task.$inferSelect;
@@ -51,6 +51,13 @@ async function changesSince(siteId: string, host: string, from: Date): Promise<C
 /** Whether the tasks of the round made a change: it is on a page of theirs, or on none while one of them is about the whole website. */
 const isOfRound = ({ page: at }: Changed, parts: RoundPart[]) => parts.some(({ closed, pages, task: { area } }) => closed?.how === "done" && (at ? pages.includes(at) : !pages.length && area !== "off_site"));
 
+/** The tasks that were done between two moments beside those of the round. */
+async function doneBeside({ siteId, taskIds }: RoundState, from: Date, until: Date): Promise<Row[]> {
+  const rows = await db.select({ task, decision: taskDecision }).from(taskDecision).innerJoin(task, eq(task.id, taskDecision.taskId))
+    .where(and(eq(task.siteId, siteId), notInArray(task.id, taskIds), gt(taskDecision.at, from), lt(taskDecision.at, until))).orderBy(asc(taskDecision.at), asc(taskDecision.id));
+  return [...Map.groupBy(rows, (one) => one.task.id).values()].flatMap((of) => (closingOf(of[0].task, of.map(({ decision }) => decision), from, until)?.how === "done" ? [of[0].task] : []));
+}
+
 /** What was seen of the changed pages, until a moment. */
 async function watchedOf({ siteId, parts, about, openedAt }: RoundState, until: Date): Promise<Watched> {
   const pages = changedPages(parts);
@@ -89,12 +96,18 @@ export async function roundOf(siteId: string, n: number | undefined, deps: Round
   ]);
   const prior = judged && runs[runs.findIndex(({ id }) => id === judged.run.id) - 1];
   const previous = !judged || !prior || prior.isZero ? null : prior.id === before.id ? moved : await deps.compare(siteId, prior.id, judged.run.id);
-  const others = look ? (await changesSince(siteId, about.host, before.at)).filter((one) => one.at < look.run.at && !one.planned && (one.markedAt || !isOfRound(one, look.parts))) : [];
+  const [changes, beside] = look ? await Promise.all([changesSince(siteId, about.host, before.at), doneBeside(found, before.at, look.run.at)]) : [[], []];
+  // What a member says was not planned is not the work of the round, on whatever page it is.
+  const others = look ? changes.filter((one) => one.at < look.run.at && ((one.markedAt && !one.planned) || !isOfRound(one, look.parts))) : [];
+  const done = [...(look?.parts ?? []).flatMap((one) => (one.closed?.how === "done" ? [one.task] : [])), ...beside];
+  // The figures of tasks come from answers that searched, so another model of memory moves none of them.
+  const hasNewModel = moved?.state === "ok" && moved.models.some(({ platform }) => !platform.endsWith("_memory"));
 
   const tasks = (look?.parts ?? parts).map(({ task: one, closed, isStillThere, pages }): RoundTask => {
     // A round is closed only once each of its tasks is: one that came back since had left before.
     const how = closed?.how ?? (closedAt ? "gone" : null);
     const figure = look && closed?.how === "done" ? figureOf(one, moved, phrasesThen) : null;
+    const isOfPhrases = figure?.metric === PHRASES;
     const isSiteWide = one.area === "technical" && !pages.length;
     return {
       id: one.id, closed: how, closedAt: closed?.at ?? null,
@@ -102,16 +115,17 @@ export async function roundOf(siteId: string, n: number | undefined, deps: Round
       moved: figure?.moved ?? null,
       verdict: !how || (!look && how === "done") || state === "doing" ? null : verdictOf({
         closed: how, isStillThere, isRead: !look?.unread.has(one.id), isLast: !!look?.isLast,
-        why: figure?.metric !== PHRASES && moved && moved.state !== "ok" ? moved.state : null,
+        // Phrases are compared without the answers, but only answers show whether the page did it.
+        why: moved && moved.state !== "ok" && (!isOfPhrases || figure.moved?.side === "better") ? moved.state : null,
         moved: figure?.moved ?? null, isOffSite: one.area === "off_site",
         isCited: isCitedIn(moved, isSiteWide ? null : pages, figure?.key ?? null),
-        hasOthers: others.length > 0 || !!look?.parts.some((other) => other.task.id !== one.id && other.closed?.how === "done" && isSameFigure(other.task, one)),
+        hasOthers: others.length > 0 || (hasNewModel && !isOfPhrases) || done.some((other) => other.id !== one.id && isSameFigure(other, one)),
       }),
     };
   });
   return {
     number: found.number, newest: found.newest, openedAt, closedAt, state, tasks, ...wait, isSecondWait: !!early, watched,
-    result: judged && moved ? { runId: judged.run.id, at: judged.run.at, zero: sinceZero ?? moved, previous } : null,
+    result: judged && moved ? { runId: judged.run.id, at: judged.run.at, before: { at: before.at, isZero: before.isZero, compared: moved }, zero: sinceZero ?? moved, previous } : null,
     next,
   };
 }
@@ -148,6 +162,15 @@ export async function historyOf(siteId: string, deps: RoundDeps): Promise<Histor
   const figureIn = (one: Compared, metric: (typeof LINES)[number]) => (one.state === "ok" ? one.figures.find((figure) => figure.metric === metric && figure.basis === "searched") : undefined);
   const metric = LINES.find((one) => figureIn(compared[0], one)?.now.of) ?? LINES[0];
   const own = figureIn(compared[0], metric);
+  /** Whether two shares differ by more than chance; where that is not known, at all. */
+  const isFar = (one: Fraction, other: Fraction) => Math.abs(one.hits / one.of - other.hits / other.of) > (own?.noise ?? 0) + 1e-9;
+  const pointOf = (one: Compared): Omit<History["points"][number], "runId" | "at"> => {
+    const figure = figureIn(one, metric);
+    if (one.state !== "ok" || !figure?.now.of || !figure.then.of || !own?.now.of) return { value: null, then: null, pairs: null, isApart: false };
+    const { then, now } = figure;
+    // Beside the line of point zero it has to say the same as the comparison does.
+    return { value: now, then, pairs: one.pairs, isApart: isFar(then, own.now) || isFar(now, own.now) !== isFar(now, then) };
+  };
   const some = (value: Fraction | undefined) => (value?.of ? value : null);
   const changes = Map.groupBy(await changesSince(siteId, about.host, zero.at), ({ at }) => dayIn(at, about.zone));
   // A platform that is not named asks the model of point zero.
@@ -161,7 +184,7 @@ export async function historyOf(siteId: string, deps: RoundDeps): Promise<Histor
   });
   return {
     metric,
-    points: runs.map(({ id, at }, i) => ({ runId: id, at, value: some(figureIn(compared[i], metric)?.now) })),
+    points: runs.map(({ id, at }, i) => ({ runId: id, at, ...pointOf(compared[i]) })),
     zero: some(own?.now), noise: own?.noise ?? null,
     events: [
       ...rounds.map((one) => ({ kind: "round" as const, ...one })),

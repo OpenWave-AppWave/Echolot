@@ -20,7 +20,7 @@ const seen = async (siteId: string, isTitle = false, until = at(20)) => {
 it("[E.6] a changed page was read again when Google, Bing or a confirmed bot came after the change, and nobody knows it of a source that is not connected", async () => {
   const { id: siteId } = await newSite("example.com");
   const [{ id: pageId }] = await db.insert(page).values({ siteId, address: "/oferta", studied: true }).returning();
-  expect(await seen(siteId)).toEqual({ google: null, bing: null, bots: null, cited: 0 });
+  expect(await seen(siteId)).toEqual({ google: null, bing: null, bots: null, cited: null });
   await db.insert(siteSource).values((["gsc", "bing", "logs"] as const).map((kind) => ({ siteId, kind, state: "connected" as const })));
   const inspected = (day: string, lastCrawl: Date) => db.insert(pageInspection).values({ siteId, pageId, day, verdict: "PASS", lastCrawl });
   const bing = (day: string, lastCrawl: Date, status: number) => db.insert(bingPage).values({ siteId, pageId, day, readAt: lastCrawl, lastCrawl, status });
@@ -36,11 +36,11 @@ it("[E.6] a changed page was read again when Google, Bing or a confirmed bot cam
   await hit(at(6), { path: "/cennik" });
   await hit(at(6), { path: "//oferta" });
   await hit(at(6), { host: "other.example" });
-  expect(await seen(siteId)).toEqual({ google: 0, bing: 0, bots: 0, cited: 0 });
+  expect(await seen(siteId)).toEqual({ google: 0, bing: 0, bots: 0, cited: null });
   await inspected("2026-10-09", at(8));
   await bing("2026-10-09", at(8), 200);
   await hit(at(8), { host: "www.example.com" });
-  expect(await seen(siteId)).toEqual({ google: 1, bing: 1, bots: 1, cited: 0 });
+  expect(await seen(siteId)).toEqual({ google: 1, bing: 1, bots: 1, cited: null });
 });
 
 it("the new title that a person copied from Bing proves a new copy, but only of a page whose title was changed", async () => {
@@ -59,4 +59,8 @@ it("an answer that cites the page has read it", async () => {
   const from = new Date(Date.now() - 60_000);
   const { cited } = await pageReads(siteId, ["kowalski.example/cennik", "kowalski.example/oferta"].map((key) => ({ page: key, at: from, isTitle: false })), new Date(Date.now() + 60_000));
   expect([...cited!]).toEqual(["kowalski.example/cennik"]);
+  // Asked after the change, they cite it or not; asked only before it, nobody knows.
+  const citedSince = async (at: Date) => (await pageReads(siteId, [{ page: "kowalski.example/oferta", at, isTitle: false }], new Date(Date.now() + 120_000))).cited;
+  expect(await citedSince(from)).toEqual(new Set());
+  expect(await citedSince(new Date(Date.now() + 60_000))).toBeNull();
 });

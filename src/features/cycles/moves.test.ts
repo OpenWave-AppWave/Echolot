@@ -6,7 +6,7 @@ import { figureOf, isSameFigure } from "./moves";
 const figure = (metric: FigureMoved["metric"], hits: number, basis: FigureMoved["basis"] = "searched"): FigureMoved => ({ metric, basis, then: { hits: 1, of: 10 }, now: { hits, of: 10 }, noise: 0.1, side: "better" });
 const same = figure("own_cited", 0);
 const compared: Compared = {
-  state: "ok", pairs: { shared: 2, of: 2 }, figures: [figure("buying_presence", 9, "memory"), figure("buying_presence", 4), figure("facts_correct", 5)], levels: { found: same, mentioned: same, recommended: same, first: same },
+  state: "ok", pairs: { shared: 2, of: 2 }, gone: [], figures: [figure("buying_presence", 9, "memory"), figure("buying_presence", 4), figure("facts_correct", 5)], levels: { found: same, mentioned: same, recommended: same, first: same },
   questions: [
     { key: "a", question: "Ile kosztuje naprawa?", topicId: "price", figures: [figure("own_cited", 2), figure("buying_presence", 6)] },
     { key: "b", question: "Jak czyścić ekspres?", topicId: "advice", figures: [figure("own_cited", 3)] },

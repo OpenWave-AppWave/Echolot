@@ -13,7 +13,7 @@ export function RoundChart({ history: { metric, points, zero, noise, events }, w
   const figure = t(`metrics.${metric}.name`);
   const title = t("rounds.chart.title", { figure });
   // The chart holds one measurement a day: the last one.
-  const byDay = new Map(points.map((one) => [day(one.at), one.value]));
+  const byDay = new Map(points.map((one) => [day(one.at), one]));
   const share = zero?.of ? zero.hits / zero.of : null;
   return (
     <Panel variant="plain" title={title} data-testid="round-chart">
@@ -22,7 +22,14 @@ export function RoundChart({ history: { metric, points, zero, noise, events }, w
         unit="%"
         today={day(now)}
         emptyNote={t("rounds.chart.empty")}
-        points={[...byDay].map(([date, value]) => (value?.of ? { date, value: percent(value.hits / value.of), text: t("rounds.chart.point", { share: format.number(value.hits / value.of, { style: "percent", maximumFractionDigits: 0 }), ...value }) } : { date, value: null, text: t("rounds.chart.gap") }))}
+        points={[...byDay].map(([date, { value, then, pairs, isApart }]) => {
+          if (!value?.of) return { date, value: null, text: t("rounds.chart.gap") };
+          const share = format.number(value.hits / value.of, { style: "percent", maximumFractionDigits: 0 });
+          // Over a part of the pairs, what point zero had in the same ones belongs to the number.
+          const isPart = !!then && !!pairs && (then.hits !== zero?.hits || then.of !== zero.of);
+          const said = isPart || isApart ? t(isApart ? "rounds.chart.gapPart" : "rounds.chart.part", { share, ...value, shared: pairs!.shared, all: pairs!.of, thenHits: then!.hits, thenOf: then!.of }) : t("rounds.chart.point", { share, ...value });
+          return { date, value: isApart ? null : percent(value.hits / value.of), text: said };
+        })}
         reference={share === null ? undefined : { value: percent(share), label: t("rounds.chart.zero", zero!), noise: noise === null ? undefined : { low: percent(Math.max(0, share - noise)), high: percent(share + noise), label: t("rounds.chart.noise") } }}
         events={events.map((one) => ({
           date: day(one.at),

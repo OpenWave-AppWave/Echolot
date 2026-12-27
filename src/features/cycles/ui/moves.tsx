@@ -4,7 +4,7 @@ import { roundWords } from "./round-words";
 /** The figure a task should move, its value today and when that is checked. `isShort`: only the first two, in a list. */
 export async function Moves({ siteId, move, isShort = false }: { siteId: string; move: TaskMove | null | undefined; isShort?: boolean }) {
   if (!move) return null;
-  const { t, long } = await roundWords(siteId);
+  const { t, long, language } = await roundWords(siteId);
   const figure = t(`metrics.${move.metric}.name`);
   const today = move.today?.of ? t("rounds.moves.today", { figure, hits: move.today.hits, of: move.today.of }) : t("rounds.moves.noData", { figure });
   if (isShort) return <span className="text-xs text-muted-foreground tabular-nums">{today}</span>;
@@ -12,7 +12,7 @@ export async function Moves({ siteId, move, isShort = false }: { siteId: string;
     <div className="grid gap-0.5 border-l border-border pl-4 text-sm [overflow-wrap:anywhere]" data-testid="moves">
       <p className="text-xs text-muted-foreground">{t("rounds.moves.label")}</p>
       <p className="font-medium tabular-nums">{today}</p>
-      {move.question && <p className="text-xs text-text-secondary">{t("rounds.moves.question", { question: move.question })}</p>}
+      {move.question && <p className="text-xs text-text-secondary">{t.rich("rounds.moves.question", { question: move.question, q: (words) => <span lang={language}>{words}</span> })}</p>}
       <p className="text-xs text-text-secondary">{move.checkAt ? t("rounds.moves.on", { date: long(move.checkAt) }) : t(move.isRepeated ? "rounds.moves.after" : "rounds.moves.off")}</p>
     </div>
   );

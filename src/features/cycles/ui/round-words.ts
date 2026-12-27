@@ -7,19 +7,19 @@ import { site } from "@/platform/db/schema";
 
 /** How the screens of a round say a day, by the clock of the site. */
 export const roundWords = cache(async (siteId: string) => {
-  const [t, format, [about]] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(db.select({ timeZone: site.timeZone }).from(site).where(eq(site.id, siteId)))]);
+  const [t, format, [about]] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)))]);
   const timeZone = about?.timeZone ?? "UTC";
-  return { t, format, timeZone, long: (at: Date) => format.dateTime(at, { day: "numeric", month: "long", timeZone }), short: (at: Date) => format.dateTime(at, { day: "numeric", month: "short", timeZone }) };
+  return { t, format, timeZone, /** Of what the website and its customers say. */ language: about?.language ?? "und", long: (at: Date) => format.dateTime(at, { day: "numeric", month: "long", timeZone }), short: (at: Date) => format.dateTime(at, { day: "numeric", month: "short", timeZone }) };
 });
 export type RoundWords = Awaited<ReturnType<typeof roundWords>>;
 
-/** Where a round stands whose tasks are closed, and the one way on. `isQuiet`: nothing has to be done, so the way is no main button. */
-export async function roundStep(siteId: string, { number, state, held, dueAt, tasks }: RoundView, now = new Date()) {
+/** Where a round stands whose tasks are closed, and the one way on. `isQuiet`: nothing has to be done, so the way is no main button. `note`: what else a person should know, `isFolded` when only how it is counted. */
+export async function roundStep(siteId: string, { number, state, held, dueAt, tasks, isSecondWait }: RoundView, now = new Date()) {
   const { t, long } = await roundWords(siteId);
-  const round = { href: `/sites/${siteId}/round`, label: t("rounds.wait.see"), isQuiet: true };
+  const round = { href: `/sites/${siteId}/round`, label: t("rounds.wait.see"), isQuiet: true, note: held || state === "judged" ? null : { text: t(isSecondWait ? "rounds.wait.again" : "rounds.wait.why"), isFolded: !isSecondWait } };
   if (state === "judged") return { ...round, said: t("rounds.result.title", { number }), label: t("rounds.wait.seeResult"), isQuiet: false };
   if (held === "running") return { ...round, said: t("rounds.wait.running") };
-  if (held) return { said: t(`rounds.wait.${held}`), href: `/sites/${siteId}/cost`, label: t("rounds.wait.offLink"), isQuiet: false };
+  if (held) return { ...round, note: held === "off" ? { text: t("rounds.wait.offHelp"), isFolded: false } : null, said: t(`rounds.wait.${held}`), href: `/sites/${siteId}/cost`, label: t("rounds.wait.offLink"), isQuiet: false };
   // A day that has passed is no promise: the measurement starts any moment.
   if (!dueAt || dueAt <= now) return { ...round, said: t("rounds.progress", { number, done: tasks.length, of: tasks.length }) };
   return { ...round, said: t("rounds.wait.title", { date: long(dueAt) }) };

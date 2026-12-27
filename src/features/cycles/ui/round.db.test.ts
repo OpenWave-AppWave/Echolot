@@ -96,10 +96,10 @@ it("[E.7] without the rhythm no day is named, and the one button leads to where 
   expect((await roundStep(siteId, { ...round, held: null, dueAt: days(-1) })).said).not.toContain("Nothing to do until");
 });
 
-const OK: Compared = { state: "ok", pairs: { shared: 5, of: 6 }, figures: [], levels: { found: moved(3, 9, "better"), mentioned: moved(3, 9, "better"), recommended: moved(3, 9, "better"), first: moved(3, 9, "better") }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [] };
+const OK: Compared = { state: "ok", pairs: { shared: 5, of: 6 }, gone: [], figures: [], levels: { found: moved(3, 9, "better"), mentioned: moved(3, 9, "better"), recommended: moved(3, 9, "better"), first: moved(3, 9, "better") }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [] };
 it("[E.7] a judged round says in one sentence what came of it, each verdict with both numbers, and starts the next one with one button", async () => {
   const verdicts = [{ moved: moved(3, 9, "better"), verdict: { word: "helped" as const } }, { moved: moved(3, 4, "same"), verdict: { word: "no_change" as const } }, { moved: moved(3, 9, "better"), verdict: { word: "unknown" as const, why: "not_cited" as const } }];
-  const { siteId, round, next } = await given({ state: "judged", result: { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), zero: OK, previous: null } }, (i) => ({ ...done(), ...verdicts[i] }));
+  const { siteId, round, next } = await given({ state: "judged", result: { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: days(-30), isZero: true, compared: OK }, zero: OK, previous: null } }, (i) => ({ ...done(), ...verdicts[i] }));
   round.next = [next];
   const text = await page(siteId);
   expect(plain(text)).toContain("1 change helped, 1 change has shown nothing yet, 1 change cannot be judged.");
@@ -115,11 +115,46 @@ it("[E.7] a judged round says in one sentence what came of it, each verdict with
   expect(plain(await page(siteId))).toContain("1 zmiana pomogła, 1 zmiana jeszcze niczego nie pokazała, 1 zmiany nie da się ocenić.");
 });
 
+it("[E.7] from round 2 on the note is of the measurement the tasks are held against, and the answers stand against point zero and the one before", async () => {
+  const before: Compared = { ...OK, pairs: { shared: 60, of: 60 }, levels: { ...OK.levels, found: moved(8, 9, "same") } };
+  const zero: Compared = { ...OK, pairs: { shared: 20, of: 100 } };
+  const result = { runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: new Date("2026-11-03T10:00:00Z"), isZero: false, compared: before }, zero, previous: before };
+  const { siteId, round } = await given({ number: 2, newest: 2, state: "judged", result }, () => ({ ...done(), moved: moved(3, 9, "better"), verdict: { word: "helped" } }));
+  const parts = async () => (await page(siteId)).split('data-testid="moved-answers"').map(plain);
+  const [table, answers] = await parts();
+  expect(table).toContain("“Before” is the measurement of Nov 3, 2026.");
+  expect(table).toContain("60 of 60 pairs");
+  expect(table).not.toContain("20 of 100");
+  expect(answers).toMatch(/The website is a source .*Better: it was 3 of 18, now 9 of 18.* against point zero No change, within the noise: it was 8 of 18, now 9 of 18 against the previous measurement/);
+  expect(answers).toContain("Against point zero: 20 of 100 pairs");
+  expect(answers).toContain("Against the previous measurement: 60 of 60 pairs");
+  // Point zero was read by another model: that says nothing about the verdicts above.
+  round.result = { ...result, zero: { state: "reading_differs" } };
+  const [above, below] = await parts();
+  expect(above).not.toContain("Not compared with point zero");
+  expect(below).toContain(en.compared.not.reading_differs);
+  expect(below).toContain("it was 8 of 18, now 9 of 18");
+  round.result = { ...result, previous: { state: "unread" } };
+  expect((await parts())[1]).toContain(`Not compared with the previous measurement. ${en.rounds.why.unread}`);
+});
+
+it("[E.6] a round that waits a second time says at once that it is too early, on its page and on the overview", async () => {
+  const { siteId, round } = await given({ state: "waiting", dueAt: days(9), isSecondWait: true }, (i) => (i ? { closed: "dismissed", closedAt: days(-9) } : { ...done(), verdict: { word: "too_early" } }));
+  for (const text of [await page(siteId), await html(await RoundPanel({ siteId, round }))]) {
+    expect(plain(text)).toContain(en.rounds.wait.again);
+    expect(text.replace(/<details.*?<\/details>/g, "")).toContain(en.rounds.wait.again);
+  }
+  expect((await page(siteId)).match(new RegExp(`>${en.rounds.verdict.too_early}<`, "g"))).toHaveLength(1);
+});
+
 it("[E.7] a round of dismissed tasks has nothing to judge; an earlier round starts none, and one that never was is not found", async () => {
   const { siteId, next, round } = await given({ state: "judged" }, () => ({ closed: "dismissed", closedAt: days(-1) }));
   const text = plain(await page(siteId));
   expect(text).toContain(en.rounds.result.nothing);
   expect(text.match(/Not judged/g)).toHaveLength(3);
+  // Nothing was changed, so no figure lacks its data, and nobody waited.
+  expect(text).not.toContain(en.audit.noData);
+  expect(text).not.toContain("14 days");
   expect(text).toContain(en.rounds.result.noNext);
   Object.assign(round, { newest: 2, next: [next] });
   const earlier = await page(siteId, { n: "1" });
@@ -132,9 +167,10 @@ it("[E.7] a round of dismissed tasks has nothing to judge; an earlier round star
 
 it("[E.9] shows the course against point zero with its events, and levels, best score and milestones with their proof", async () => {
   const { siteId } = await given();
-  const history: History = { metric: "answers_recommended", points: [{ runId: "a", at: days(-60), value: { hits: 3, of: 18 } }, { runId: "b", at: days(-30), value: null }, { runId: "c", at: days(-1), value: { hits: 9, of: 18 } }], zero: { hits: 3, of: 18 }, noise: 0.06, events: [{ at: days(-59), kind: "round", number: 1 }, { at: days(-31), kind: "model", platforms: ["chatgpt"] }] };
-  const level = (stage: 1 | 2 | 3 | 4 | 5) => ({ stage, now: 3, zero: 3, previous: null, sinceZero: "same" as const, sincePrevious: null, isWon: true, lost: null, missing: [] });
-  const levels: LevelsView = { levels: [{ ...level(1), now: 2, isWon: false, lost: { at: days(-1), why: ["noindex"] } }, level(2), { ...level(3), now: null, isWon: false }, { ...level(4), now: 1, isWon: false, missing: ["title"] }, level(5)], score: { now: 61, zero: 50, previous: null, sinceZero: "better", sincePrevious: null, best: { score: 70, at: days(-30) } }, milestones: [{ key: "cited", at: days(-60), isFromStart: true, href: "/proof" }] };
+  const whole = { then: { hits: 3, of: 18 }, pairs: { shared: 5, of: 5 }, isApart: false };
+  const history: History = { metric: "answers_recommended", points: [{ runId: "a", at: days(-60), ...whole, value: { hits: 3, of: 18 } }, { runId: "b", at: days(-30), ...whole, value: null, then: null }, { runId: "c", at: days(-1), ...whole, value: { hits: 9, of: 18 } }], zero: { hits: 3, of: 18 }, noise: 0.06, events: [{ at: days(-59), kind: "round", number: 1 }, { at: days(-31), kind: "model", platforms: ["chatgpt"] }] };
+  const level = (stage: 1 | 2 | 3 | 4 | 5) => ({ stage, now: 3, zero: 3, previous: null, sinceZero: "same" as const, sincePrevious: null, differs: null, isWon: true, lost: null, missing: [] });
+  const levels: LevelsView = { levels: [{ ...level(1), now: 2, isWon: false, lost: { at: days(-1), why: ["noindex"] } }, level(2), { ...level(3), now: null, isWon: false }, { ...level(4), now: 1, isWon: false, missing: ["title"] }, level(5)], score: { now: 61, zero: 50, previous: null, sinceZero: "better", sincePrevious: null, differs: null, best: { score: 70, at: days(-30) } }, milestones: [{ key: "cited", at: days(-60), isFromStart: true, href: "/proof" }] };
   Object.assign(at, { history, levels });
   const text = await page(siteId);
   expect(plain(text)).toContain(`From point zero to today: ${en.metrics.answers_recommended.name}`);
@@ -147,6 +183,14 @@ it("[E.9] shows the course against point zero with its events, and levels, best 
   expect(plain(text)).toContain("Best score: 70 of 100");
   expect(plain(text)).toMatch(/First citation of your website , so from the start/);
   expect(text).toContain('href="/proof"');
+  // Over a part of the pairs the number says what point zero had in them, and where that is another share it is off the line.
+  const part = { runId: "c", at: days(-1), value: { hits: 5, of: 5 }, then: { hits: 5, of: 5 }, pairs: { shared: 5, of: 10 } };
+  at.history = { ...history, points: [history.points[0], { ...part, isApart: false }] };
+  expect(plain(await page(siteId))).toContain("100% (5 of 5 answers); compared over 5 of 10 pairs, where point zero had 5 of 5");
+  at.history = { ...history, points: [history.points[0], { ...part, isApart: true }] };
+  const apart = plain(await page(siteId));
+  expect(apart).toContain("not on the line, because only 5 of 10 pairs can be compared: in them 5 of 5 at point zero, 5 of 5 now");
+  expect(apart).not.toContain("100%");
   // With point zero alone there is no course to draw.
   at.history = { ...history, points: history.points.slice(0, 1) };
   expect(await page(siteId)).not.toContain("round-chart");

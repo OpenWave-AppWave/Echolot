@@ -5,15 +5,14 @@ import { StatusLine } from "@/components/status-line";
 import { buttonVariants } from "@/components/ui/button";
 import type { RoundDeps, RoundView } from "@/lib/comparison";
 import { withoutQueryValues } from "@/platform/db/client";
-import { Explain } from "@/platform/shell/explain";
 import { alertsOf } from "../alerts";
 import { RoundRoad } from "./round-road";
 import { roundStep, roundWords, saidOf } from "./round-words";
+import { StepNote } from "./step-note";
 
 /** The place of the next task on the overview while a round waits for its result or has one. */
 export async function RoundPanel({ siteId, round, alerts }: { siteId: string; round: RoundView; alerts?: ReactNode }) {
   const [{ t }, step] = await Promise.all([roundWords(siteId), roundStep(siteId, round)]);
-  const why = round.state === "judged" ? null : round.held === "off" ? "offHelp" : round.held ? null : round.isSecondWait ? "again" : "why";
   return (
     <Panel title={t("rounds.title", { number: round.number })} data-testid="do-now">
       <div className="grid gap-5 text-sm">
@@ -22,7 +21,7 @@ export async function RoundPanel({ siteId, round, alerts }: { siteId: string; ro
           <h3 className="text-base font-medium">{step.said}</h3>
           {round.state === "judged" && <p>{saidOf(round.tasks, t)}</p>}
           <Link href={step.href} className={buttonVariants(step.isQuiet ? { variant: "secondary" } : {})}>{step.label}</Link>
-          {why && <Explain>{t(`rounds.wait.${why}`)}</Explain>}
+          <StepNote note={step.note} />
         </div>
         <RoundRoad siteId={siteId} round={round} />
       </div>

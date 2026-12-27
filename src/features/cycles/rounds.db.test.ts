@@ -64,7 +64,7 @@ async function measured(specs: Spec[] = TASKS, values: Partial<typeof site.$infe
 const figure = (metric: FigureMoved["metric"], side: FigureMoved["side"], noise: number | null = 0.1): FigureMoved => ({ metric, basis: "searched", then: { hits: 2, of: 10 }, now: { hits: side === "better" ? 8 : side === "worse" ? 0 : 2, of: 10 }, noise, side });
 const NONE = figure("own_cited", null);
 const comparison = (figures: FigureMoved[], cited: string[] = [], more: Partial<Extract<Compared, { state: "ok" }>> = {}): Compared => ({
-  state: "ok", pairs: { shared: 1, of: 1 }, figures, levels: { found: NONE, mentioned: NONE, recommended: NONE, first: NONE }, questions: [], cited: cited.map((page) => ({ page, answers: 1, better: ["a"] })), wrong: [], domains: [], mentions: [], models: [], ...more,
+  state: "ok", pairs: { shared: 1, of: 1 }, gone: [], figures, levels: { found: NONE, mentioned: NONE, recommended: NONE, first: NONE }, questions: [], cited: cited.map((page) => ({ page, answers: 1, better: ["a"] })), wrong: [], domains: [], mentions: [], models: [], ...more,
 });
 const depsOf = (compared: Compared = comparison([])): RoundDeps => ({ compare: async () => compared, phrases: async () => null });
 const words = (view: Awaited<ReturnType<typeof roundOf>>) => view!.tasks.map(({ verdict }) => verdict && ("why" in verdict ? verdict.why : verdict.word));
@@ -139,7 +139,7 @@ describe("[E.6] a round", () => {
     await decide(ids[0], "done", at(1));
     await db.insert(siteSource).values({ siteId, kind: "logs", state: "connected" });
     await visit("/oferta/", at(1, "08:00"));
-    expect((await roundOf(siteId, undefined, depsOf(), at(8)))!.watched).toMatchObject({ pages: 1, bots: 0, google: null, bing: null, cited: 0, kept: null });
+    expect((await roundOf(siteId, undefined, depsOf(), at(8)))!.watched).toMatchObject({ pages: 1, bots: 0, google: null, bing: null, cited: null, kept: null });
     await visit("/oferta/?utm_source=x", at(9));
     expect((await roundOf(siteId, undefined, depsOf(), at(10)))!.watched).toMatchObject({ bots: 1 });
     await measure(at(15, "06:00"));
@@ -224,6 +224,11 @@ describe("[M.4] the tasks of a judged round", () => {
     expect((await roundOf(siteId, undefined, deps, at(16)))!.tasks[0]).toMatchObject({ moved: fell, verdict: { word: "worse" } });
     await db.update(round).set({ closedAt: at(16) }).where(eq(round.siteId, siteId));
     expect((await roundOf(siteId, 1, deps, at(40)))!.tasks[0]).toMatchObject({ moved: fell, verdict: { word: "worse" } });
+    // Whether a better answer cites the page is not known where the answers are not compared.
+    const rose = { ...fell, now: { hits: 7, of: 8 }, side: "better" as const };
+    const risen = async (compared: Compared) => words(await roundOf(siteId, 1, { ...depsOf(compared), phrases: async () => rose }, at(40)));
+    expect(await risen({ state: "unread" })).toEqual(["unread"]);
+    expect(await risen(comparison([]))).toEqual(["not_cited"]);
   });
 
   it("get no credit when the website changed in another way, while the change of the task itself is no other one", async () => {
@@ -233,11 +238,35 @@ describe("[M.4] the tasks of a judged round", () => {
     await measure(at(15, "06:00"));
     const deps = depsOf(comparison([figure("titles_fresh", "better")], ["example.com/oferta"]));
     const [offer, prices] = await Promise.all(["/oferta", "/cennik"].map(async (address) => (await db.select().from(page).where(eq(page.address, address)))[0].id));
-    const change = (pageId: string, field: "title" | "price") => db.insert(siteChange).values({ siteId, pageId, at: at(2), field, before: "a", after: "b", planned: false });
+    const change = (pageId: string, field: "title" | "price", planned = false) => db.insert(siteChange).values({ siteId, pageId, at: at(2), field, before: "a", after: "b", planned, markedAt: planned ? at(3) : null });
     await change(offer, "title");
     expect(words(await roundOf(siteId, undefined, deps, at(16)))).toEqual(["helped"]);
-    await change(prices, "price");
-    expect(words(await roundOf(siteId, undefined, deps, at(16)))).toEqual(["other_changes"]);
+    await change(offer, "price", true);
+    expect(words(await roundOf(siteId, undefined, deps, at(16)))).toEqual(["helped"]);
+    // Planned or not, it is not what the round did.
+    for (const planned of [true, false]) {
+      await db.delete(siteChange).where(eq(siteChange.pageId, prices));
+      await change(prices, "price", planned);
+      expect(words(await roundOf(siteId, undefined, deps, at(16)))).toEqual(["other_changes"]);
+    }
+  });
+
+  it("get no credit when another task for the same figure was done beside the round, or another model answers", async () => {
+    const { siteId, ids, add, decide, measure, visit } = await measured([TASKS[0]]);
+    await decide(ids[0], "done", at(1));
+    await visit("/oferta", at(5));
+    await measure(at(15, "06:00"));
+    const judged = async (platform?: string) => words(await roundOf(siteId, undefined, depsOf(comparison([figure("titles_fresh", "better")], ["example.com/oferta"], { models: platform ? [{ platform, then: "a", now: "b" }] : [] })), at(16)));
+    // For another figure, not done, and done after the measurement.
+    await decide(await add({ matter: "robots", place: "", area: "technical" }), "done", at(6));
+    await decide(await add({ matter: "title", place: "/cennik" }), "dismissed", at(6));
+    await decide(await add({ matter: "title", place: "/kontakt" }), "done", at(15, "12:00"));
+    expect(await judged()).toEqual(["helped"]);
+    // Memory moves no figure of the answers that searched.
+    expect(await judged("claude_memory")).toEqual(["helped"]);
+    expect(await judged("claude")).toEqual(["other_changes"]);
+    await decide(await add({ matter: "reindex", place: "/cennik" }), "done", at(6));
+    expect(await judged()).toEqual(["other_changes"]);
   });
 
   it("says before a task is done which figure it should move, its value today and when that is checked", async () => {
@@ -283,9 +312,9 @@ describe("[E.7] the next round", () => {
     const asked: string[] = [];
     const names = new Map([[zero, "zero"], [first, "first"], [second, "second"]]);
     const deps: RoundDeps = { phrases: async () => null, compare: async (_, base, id) => { asked.push(`${names.get(base)}>${names.get(id)}`); return comparison([figure("own_cited", "same")]); } };
-    expect(await roundOf(siteId, undefined, deps, at(32))).toMatchObject({ number: 2, state: "judged", result: { runId: second, at: at(31, "06:00"), previous: { state: "ok" } } });
+    expect(await roundOf(siteId, undefined, deps, at(32))).toMatchObject({ number: 2, state: "judged", result: { runId: second, at: at(31, "06:00"), before: { at: at(15, "06:00"), isZero: false }, previous: { state: "ok" } } });
     expect(asked.toSorted()).toEqual(["first>second", "second>second", "zero>second"]);
-    expect(await roundOf(siteId, 1, deps, at(32))).toMatchObject({ number: 1, result: { runId: first, previous: null } });
+    expect(await roundOf(siteId, 1, deps, at(32))).toMatchObject({ number: 1, result: { runId: first, before: { at: at(0), isZero: true }, previous: null } });
   });
 
   it("may start at once when every task was dismissed, and not from an empty queue", async () => {
@@ -312,10 +341,28 @@ it("the line over time holds every measurement, says where it cannot be compared
   const [first, second] = [await measure(at(15)), await measure(at(29))];
   await db.insert(siteChange).values([1, 2].map(() => ({ siteId, at: at(4), field: "title" as const, before: "a", after: "b", planned: false })));
   const deps: RoundDeps = { phrases: async () => null, compare: async (_, base, id) => { expect(base).toBe(zero); return id === first ? { state: "reading_differs" } : comparison([figure("brand_presence", "same")], [], id === second ? { models: [{ platform: "chatgpt", then: "a", now: "b" }] } : {}); } };
+  const whole = { value: { hits: 2, of: 10 }, then: { hits: 2, of: 10 }, pairs: { shared: 1, of: 1 }, isApart: false };
   expect(await historyOf(siteId, deps)).toEqual({
     metric: "brand_presence", zero: { hits: 2, of: 10 }, noise: 0.1,
-    points: [{ runId: zero, at: at(0), value: { hits: 2, of: 10 } }, { runId: first, at: at(15), value: null }, { runId: second, at: at(29), value: { hits: 2, of: 10 } }],
+    points: [{ runId: zero, at: at(0), ...whole }, { runId: first, at: at(15), value: null, then: null, pairs: null, isApart: false }, { runId: second, at: at(29), ...whole }],
     events: [{ kind: "round", number: 1, at: at(0, "20:00") }, { kind: "change", at: at(4), count: 2 }, { kind: "model", at: at(29), platforms: ["chatgpt"] }],
   });
   expect(await historyOf(siteId, depsOf({ state: "unread" }))).toBeNull();
+});
+
+it("[E.8] a measurement whose pairs had another share at point zero is not put beside the line of all of them", async () => {
+  const { siteId, zero, measure } = await measured([TASKS[0]]);
+  const cycle = await measure(at(15));
+  const shown = async (then: number, now: number, of = 10, noise: number | null = 0.1) => {
+    const all: FigureMoved = { ...figure("buying_presence", "same", noise), then: { hits: 5, of: 10 }, now: { hits: 5, of: 10 } };
+    const deps: RoundDeps = { phrases: async () => null, compare: async (_, __, id) => comparison([id === zero ? all : { ...all, then: { hits: then, of }, now: { hits: now, of } }], [], id === cycle ? { pairs: { shared: 5, of: 10 } } : {}) };
+    return (await historyOf(siteId, deps))!.points[1];
+  };
+  // Only the questions that always named the firm are left: no change, and not twice as much as before.
+  expect(await shown(5, 5, 5)).toEqual({ runId: cycle, at: at(15), value: { hits: 5, of: 5 }, then: { hits: 5, of: 5 }, pairs: { shared: 5, of: 10 }, isApart: true });
+  expect((await shown(5, 9)).isApart).toBe(false);
+  expect((await shown(11, 15, 20)).isApart).toBe(false);
+  // Within the noise of its own pairs, and beyond that of the line.
+  expect((await shown(11, 13, 20)).isApart).toBe(true);
+  expect((await shown(11, 11, 20, null)).isApart).toBe(true);
 });

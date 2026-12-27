@@ -185,7 +185,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
             </div>
             <section className="grid gap-2">
               <h3 className="font-medium">{t("tasks.brief.question")}</h3>
-              <p className="max-w-[56ch]">{content.question}</p>
+              <p lang={site.language ?? "und"} className="max-w-[56ch]">{content.question}</p>
             </section>
             {content.parts.map(({ key, title, help: about, items, isNumbered }) => {
               const List = isNumbered ? "ol" : "ul";

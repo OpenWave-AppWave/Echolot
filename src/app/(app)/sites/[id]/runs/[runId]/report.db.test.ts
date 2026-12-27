@@ -395,7 +395,7 @@ describe("[F8.G] the report of a measurement after point zero", () => {
   const moved = (metric: FigureMoved["metric"], then: number, now: number, side: FigureMoved["side"]): FigureMoved => ({ metric, basis: "searched", then: { hits: then, of: 3 }, now: { hits: now, of: 3 }, noise: 0.06, side });
   const worse = moved("answers_recommended", 3, 1, "worse");
   const none = { ...worse, now: { hits: 0, of: 0 }, side: null };
-  const OK: Compared = { state: "ok", pairs: { shared: 1, of: 2 }, figures: [worse], levels: { found: worse, mentioned: moved("buying_presence", 1, 1, "same"), recommended: worse, first: none }, questions: [{ key: "q", question: "Kto naprawi ekspres?", topicId: null, figures: [worse] }], cited: [], wrong: [], domains: [{ host: "katalog.example", then: { hits: 0, of: 0 }, now: { hits: 1, of: 3 } }], mentions: [{ name: "Example (Google)", then: null, now: 0 }], models: [] };
+  const OK: Compared = { state: "ok", pairs: { shared: 1, of: 2 }, gone: [], figures: [worse], levels: { found: worse, mentioned: moved("buying_presence", 1, 1, "same"), recommended: worse, first: none }, questions: [{ key: "q", question: "Kto naprawi ekspres?", topicId: null, figures: [worse] }], cited: [], wrong: [], domains: [{ host: "katalog.example", then: { hits: 0, of: 0 }, now: { hits: 1, of: 3 } }], mentions: [{ name: "Example (Google)", then: null, now: 0 }], models: [] };
 
   it("holds figures, levels and questions against point zero, and shows sources and mentions then and now", async () => {
     const { id, runId } = await cycle();

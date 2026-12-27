@@ -3431,7 +3431,7 @@
       "questions": "zatwierdzonego zestawu pytań"
     },
     "now": "Zrób teraz",
-    "nowHelp": "Najwyżej trzy rzeczy naraz. Te same trzy zostają do końca rundy.",
+    "nowHelp": "Najwyżej trzy rzeczy naraz.",
     "more": "W kolejce czeka jeszcze: {count, number}.",
     "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
@@ -5856,7 +5856,6 @@
       "result": "Wynik",
       "count": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
       "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-      "now": "teraz",
       "noDate": "bez daty"
     },
     "wait": {
@@ -5898,10 +5897,17 @@
       "nothing": "Wszystkie zadania odrzucono, więc nie ma czego oceniać.",
       "tasks": "Co zmieniono i co z tego wynikło",
       "task": "Zadanie",
-      "figure": "Liczba",
       "fromTo": "Przed i po",
       "verdict": "Ocena",
       "measured": "Zmierzone {when}.",
+      "beforeZero": "„Przed” to punkt zero z {when}.",
+      "beforeCycle": "„Przed” to pomiar z {when}.",
+      "moved": "Co się ruszyło w odpowiedziach",
+      "pairs": {
+        "zero": "Wobec punktu zero: {shared, number} z {of, number} par pytania i platformy.",
+        "previous": "Wobec poprzedniego pomiaru: {shared, number} z {of, number} par pytania i platformy."
+      },
+      "notPrevious": "Nie porównujemy z poprzednim pomiarem. {why}",
       "next": "Zadania następnej rundy",
       "start": "Zacznij rundę {number, number}",
       "starting": "Zaczynamy…",
@@ -5929,14 +5935,14 @@
       "no_noise": "Nie wiemy, jak bardzo odpowiedzi różnią się między powtórzeniami, więc nie wiemy, czy to zmiana.",
       "no_data": "Nie ma danych, żeby policzyć tę liczbę przed zmianą albo po niej.",
       "not_cited": "Liczba się poprawiła, ale żadna odpowiedź, która się zmieniła, nie cytuje poprawionej podstrony.",
-      "other_changes": "Liczba się poprawiła, ale w tym samym czasie zmieniło się też coś innego.",
+      "other_changes": "Liczba się poprawiła, ale w tym samym czasie zmieniło się też coś innego: strona, inne zadanie albo model, który odpowiada.",
       "off_site": "Liczba się poprawiła, ale zmiana była poza stroną i nie da się sprawdzić, czy to ona pomogła."
     },
     "moves": {
       "label": "Co ma się poprawić",
       "today": "{figure}: dziś {hits, number} z {of, number}.",
       "noData": "{figure}: dziś brak danych.",
-      "question": "Tylko odpowiedzi na pytanie: {question}",
+      "question": "Tylko odpowiedzi na pytanie: <q>{question}</q>",
       "on": "Sprawdzimy {date}.",
       "after": "Sprawdzimy 14 dni po ostatniej zmianie w rundzie.",
       "off": "Sprawdzi to następny pomiar, ale powtarzanie jest wyłączone."
@@ -5944,6 +5950,8 @@
     "chart": {
       "title": "Od punktu zero do dziś: {figure}",
       "point": "{share} ({hits, number} z {of, number} odpowiedzi)",
+      "part": "{share} ({hits, number} z {of, number} odpowiedzi); porównujemy {shared, number} z {all, number} par, w których punkt zero miał {thenHits, number} z {thenOf, number}",
+      "gapPart": "poza linią, bo da się porównać tylko {shared, number} z {all, number} par: w nich {thenHits, number} z {thenOf, number} w punkcie zero, {hits, number} z {of, number} teraz",
       "gap": "nie da się porównać z punktem zero",
       "zero": "punkt zero: {hits, number} z {of, number}",
       "noise": "zwykły rozrzut odpowiedzi",
@@ -5962,6 +5970,11 @@
     "said": "{word}: było {thenHits, number} z {thenOf, number}, jest {hits, number} z {of, number}",
     "points": "{then, number} → {now, number}",
     "pointsSaid": "{word}: było {then, number}, jest {now, number}",
+    "pointsNot": {
+      "questions": "Nie porównujemy z punktem zero: zadano inne pytania.",
+      "reading": "Nie porównujemy z punktem zero: odpowiedzi czytał inny model albo inna instrukcja.",
+      "other": "Nie porównujemy z punktem zero: liczono według innych zasad albo z innych źródeł."
+    },
     "zero": "wobec punktu zero",
     "previous": "wobec poprzedniego pomiaru",
     "before": "Poprzedni pomiar: {hits, number} z {of, number}.",
@@ -5987,14 +6000,12 @@
   },
   "levels": {
     "title": "Poziomy i kamienie milowe",
-    "level": "Poziom {stage, number}: {name}",
     "won": "Zaliczony",
     "open": "Do zaliczenia: {list}",
     "openUnknown": "Niezaliczony",
     "unread": "Nie wiadomo",
     "lost": "Utracony {when}: {list}",
     "lostUnknown": "Utracony {when}. Nie znamy przyczyny.",
-    "points": "{points, number} z 3 punktów",
     "best": "Najlepszy wynik: {score, number} na 100, {when}",
     "milestones": "Kamienie milowe",
     "none": "Pierwszy kamień milowy pojawi się tu z datą i dowodem.",

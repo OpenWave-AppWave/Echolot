@@ -12,17 +12,17 @@ afterAll(async () => {
 });
 
 const at = (month: number, day = 1) => new Date(Date.UTC(2026, month - 1, day, 10));
-type Given = { points: (number | null)[]; score?: number | null; rules?: number; bing?: boolean; missing?: string[] };
+type Given = { points: (number | null)[]; score?: number | null; rules?: number; bing?: boolean; missing?: string[]; questions?: number; reader?: string };
 /** The first of them is point zero, the others came one a month from February on. */
 async function scored(given: Given[]) {
   const { id: siteId } = await newSite("example.com", { timeZone: "UTC" });
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
   const [{ id: questionId }] = await db.insert(question).values(await asked(siteId, set.id, 1, "Ile kosztuje naprawa?")).returning();
   const ids: string[] = [];
-  for (const [i, { points, score = 50, rules = 4, bing = true, missing = ["title", "robots", "bing_current", "sitemap_missing"] }] of given.entries()) {
+  for (const [i, { points, score = 50, rules = 4, bing = true, questions = 1, reader = "a", missing = ["title", "robots", "bing_current", "sitemap_missing"] }] of given.entries()) {
     const [{ id: runId }] = await db.insert(run).values({ siteId, kind: i ? "cycle" : "point_zero", status: "done", createdAt: at(i + 1), finishedAt: at(i + 1) }).returning();
     await db.insert(answer).values({ siteId, runId, questionId, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "Polecam.", language: "pl", answeredAt: at(i + 1) });
-    await db.insert(runScore).values({ siteId, runId, version: 1, rulesVersion: rules, score, bottleneck: null, gate: [], inputs: { bing, businessType: "local_service" }, stages: points.map((one, k) => ({ stage: k + 1, verdict: null, points: one, decided: [], missing: one === 3 ? [] : missing, unread: [] })) });
+    await db.insert(runScore).values({ siteId, runId, version: 1, rulesVersion: rules, score, bottleneck: null, gate: [], inputs: { bing, businessType: "local_service", questionSet: questions, reader }, stages: points.map((one, k) => ({ stage: k + 1, verdict: null, points: one, decided: [], missing: one === 3 ? [] : missing, unread: [] })) });
     ids.push(runId);
   }
   return { siteId, ids };
@@ -41,7 +41,7 @@ describe("[E.9] levels", () => {
   it("are won at three points and lost with the date and the reason, against point zero and the round before", async () => {
     const { siteId } = await scored([{ points: [1, 3, 2, 2, 2], score: 40 }, { points: [3, 3, 2, 2, 2], score: 60 }, { points: [2, 3, 2, 1, null], score: 55 }, { points: [2, 3, 3, 2, null], score: 57 }]);
     const { levels, score } = (await levelsOf(siteId, UNREAD))!;
-    expect(levels[0]).toEqual({ stage: 1, now: 2, zero: 1, previous: 2, sinceZero: "better", sincePrevious: "same", isWon: false, lost: { at: at(3), why: ["title", "robots", "bing_current", "sitemap_missing"] }, missing: ["title", "robots", "bing_current"] });
+    expect(levels[0]).toEqual({ stage: 1, now: 2, zero: 1, previous: 2, sinceZero: "better", sincePrevious: "same", differs: null, isWon: false, lost: { at: at(3), why: ["title", "robots", "bing_current", "sitemap_missing"] }, missing: ["title", "robots", "bing_current"] });
     expect(levels[1]).toMatchObject({ isWon: true, lost: null, missing: [], sinceZero: "same" });
     expect(levels[2]).toMatchObject({ isWon: true, sinceZero: "better", sincePrevious: "better" });
     expect(levels[4]).toMatchObject({ now: null, isWon: false, lost: null, sinceZero: null });
@@ -55,6 +55,19 @@ describe("[E.9] levels", () => {
     expect(levels[0]).toMatchObject({ sinceZero: null, sincePrevious: null });
     expect(levels[1]).toMatchObject({ sinceZero: null, sincePrevious: "same" });
     expect(score).toMatchObject({ sinceZero: null, sincePrevious: null, best: { score: 60 } });
+  });
+
+  it("[L.2] are not compared where they rest on other questions or on another reader, and say so", async () => {
+    const won = { points: [3, 3, 3, 3, 3], score: 100 };
+    const less = { points: [2, 2, 2, 2, 2], score: 66 };
+    const seen = async (now: Given) => {
+      await db.delete(site);
+      const { levels, score } = (await levelsOf((await scored([won, now])).siteId, UNREAD))!;
+      return { sides: levels.map(({ sinceZero }) => sinceZero), lost: levels.map(({ lost }) => !!lost), differs: [...levels, score].map(({ differs }) => differs), score: score.sinceZero, best: score.best?.score };
+    };
+    expect(await seen({ ...less, questions: 2 })).toEqual({ sides: [null, "worse", "worse", null, null], lost: [false, true, true, false, false], differs: ["questions", null, null, "questions", "questions", "questions"], score: null, best: 66 });
+    expect(await seen({ ...less, reader: "b" })).toEqual({ sides: ["worse", "worse", "worse", null, null], lost: [true, true, true, false, false], differs: [null, null, null, "reading", "reading", "reading"], score: null, best: 66 });
+    expect(await seen(less)).toMatchObject({ score: "worse", best: 100, differs: [null, null, null, null, null, null] });
   });
 
   it("have nothing to be compared with at point zero, and there are none before it", async () => {

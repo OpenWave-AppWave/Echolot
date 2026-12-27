@@ -286,8 +286,8 @@ it("[E.1] [E.6] the panel and the next step follow the round: its first open tas
 it("[E.8] score and stages say what moved since point zero, worse as plainly as better, with its reason", async () => {
   const { id: siteId } = await newSite("example.com");
   const levels: LevelsView = {
-    levels: ([1, 2, 3, 4, 5] as const).map((stage) => ({ stage, now: stage === 3 ? 1 : 3, zero: stage === 2 ? 1 : 3, previous: null, sinceZero: stage === 3 ? "worse" : stage === 2 ? "better" : "same", sincePrevious: null, isWon: stage !== 3, lost: null, missing: [] })),
-    score: { now: 60, zero: 80, previous: 60, sinceZero: "worse", sincePrevious: "same", best: null }, milestones: [],
+    levels: ([1, 2, 3, 4, 5] as const).map((stage) => ({ stage, now: stage === 3 ? 1 : 3, zero: stage === 2 ? 1 : 3, previous: null, sinceZero: stage === 3 ? "worse" : stage === 2 ? "better" : "same", sincePrevious: null, differs: null, isWon: stage !== 3, lost: null, missing: [] })),
+    score: { now: 60, zero: 80, previous: 60, sinceZero: "worse", sincePrevious: "same", differs: null, best: null }, milestones: [],
   };
   const result = async () => shown(await SiteResult({ id: siteId, search: {}, levels }));
   await measured(siteId, 9, { kind: "point_zero" });
@@ -303,4 +303,10 @@ it("[E.8] score and stages say what moved since point zero, worse as plainly as 
   expect(html.match(/data-side="better"/g)).toHaveLength(1);
   expect(html).toContain(en.compared.reasonUnknown);
   expect(html).toContain(`href="/sites/${siteId}/tasks/${repair}"`);
+  // Without a word it says why there is none.
+  Object.assign(levels.score, { sinceZero: null, sincePrevious: null, differs: "questions" });
+  Object.assign(levels.levels[4], { sinceZero: null, differs: "reading" });
+  const silent = await result();
+  expect(silent.split('data-testid="score-moved"')[1]).toMatch(/^>\s*<p[^>]*>Not compared with point zero: other questions were asked\./);
+  expect(silent).toContain("Not compared with point zero: another model or other instructions read the answers.");
 });

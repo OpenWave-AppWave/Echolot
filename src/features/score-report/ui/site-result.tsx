@@ -78,6 +78,7 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
       <span className="block pt-1">
         {/* Alone the word is enough; beside another comparison it says with what. */}
         {one.sinceZero === "same" && (one.sincePrevious === "same" || one.sincePrevious === null) ? <span className="block text-muted-foreground">{t("compared.same")}</span> : <PointsWord then={one.zero} now={one.now} side={one.sinceZero} against="zero" />}
+        {one.differs && <span className="block">{t(`compared.pointsNot.${one.differs}`)}</span>}
         {one.sincePrevious !== "same" && <PointsWord then={one.previous} now={one.now} side={one.sincePrevious} against="previous" />}
         {isWorse && !one.missing.length && <span className="block">{t("compared.reasonUnknown")}</span>}
         {/* Above the link that covers the whole stage. */}
@@ -94,6 +95,7 @@ export async function SiteResult({ id, search, levels }: { id: string; search: R
           {moved && (
             <div data-testid="score-moved">
               <PointsWord then={moved.score.zero} now={moved.score.now} side={moved.score.sinceZero} against="zero" />
+              {moved.score.differs && <p className="text-xs text-muted-foreground">{t(`compared.pointsNot.${moved.score.differs}`)}</p>}
               <PointsWord then={moved.score.previous} now={moved.score.now} side={moved.score.sincePrevious} against="previous" />
               {moved.score.sinceZero === "worse" && <p className="text-xs text-muted-foreground">{fell.length ? t("compared.reasonMissing", { list: format.list(fell) }) : t("compared.reasonUnknown")}</p>}
             </div>

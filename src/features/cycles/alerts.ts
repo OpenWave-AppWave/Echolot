@@ -7,7 +7,7 @@ import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
 import { indexState, isAlert } from "@/platform/db/inspections";
 import { botHit, logDay, page, pageInspection, run, site, siteChange, siteOutage, siteSource } from "@/platform/db/schema";
-import { measuredRuns } from "./round-state";
+import { type Measured, measuredRuns } from "./round-state";
 
 export type Alert = {
   code: "change" | "outage" | "out_of_index" | "bots_refused" | "bot_errors" | "no_bot_visits" | "presence_down" | "wrong_fact";
@@ -16,6 +16,8 @@ export type Alert = {
   /** Only the day is known. */
   isDay?: boolean;
   raisedAt: Date;
+  /** The measurement whose answers it speaks of. */
+  measuredAt?: Date;
   /** `presence_down`: `metric`, `hits`, `of`, `thenHits`, `thenOf`, `key`. `wrong_fact`: `platform`, `value`, `known` (empty: the register holds nothing about it), `key`. `key` tells alerts of one code apart. */
   values: Record<string, string | number>;
   href: string;
@@ -126,40 +128,45 @@ async function unmarked(siteId: string, zeroAt: Date | null, now: Date): Promise
 
 /** Figures whose drop is an alert. Answers from memory do not follow the website. */
 const WATCHED = ["buying_presence", "brand_presence"] as const;
-type Said = Pick<Alert, "code" | "values" | "href">;
+/** `pairs`: where a wrong fact is said. */
+type Said = { alert: Pick<Alert, "code" | "values" | "href">; pairs: string[] };
 /** What is worse in a measurement than at point zero, by a key that stays from one measurement to the next. */
 function worseIn(compared: Compared, siteId: string, dropPoints: number): Map<string, Said> {
   if (compared.state !== "ok") return new Map();
   const drops = WATCHED.flatMap((metric) => compared.figures.filter((one) => one.metric === metric && one.basis === "searched" && one.side === "worse" && Math.round((one.then.hits / one.then.of - one.now.hits / one.now.of) * 1000) >= dropPoints * 10));
   return new Map([
-    ...drops.map(({ metric, then, now }): [string, Said] => [`presence ${metric}`, { code: "presence_down", values: { metric, hits: now.hits, of: now.of, thenHits: then.hits, thenOf: then.of, key: metric }, href: `/sites/${siteId}/ai` }]),
+    ...drops.map(({ metric, then, now }): [string, Said] => [`presence ${metric}`, { pairs: [], alert: { code: "presence_down", values: { metric, hits: now.hits, of: now.of, thenHits: then.hits, thenOf: then.of, key: metric }, href: `/sites/${siteId}/ai` } }]),
     ...wrongIn(compared, siteId),
   ]);
 }
 const wrongIn = (compared: Compared, siteId: string) =>
-  compared.state === "ok" ? compared.wrong.map(({ key, platform, value, known, answerId }): [string, Said] => [`fact ${key}`, { code: "wrong_fact", values: { platform, value, known: known ?? "", key }, href: `/sites/${siteId}/ai/answers?answer=${answerId}` }]) : [];
+  compared.state === "ok" ? compared.wrong.map(({ key, platform, value, known, answerId, pairs }): [string, Said] => [`fact ${key}`, { pairs, alert: { code: "wrong_fact", values: { platform, value, known: known ?? "", key }, href: `/sites/${siteId}/ai/answers?answer=${answerId}` } }]) : [];
 
-/** What assistants say worse than at point zero, or wrong for the first time. Each stands once, from the measurement that found it first, until one no longer does. */
+/** What assistants say worse than at point zero, or wrong for the first time. Each stands once, from the measurement that found it first, until one no longer does. One that nobody read, or that cannot be compared, takes nothing back. */
 async function worseSaid(siteId: string, dropPoints: number, { compare }: Pick<RoundDeps, "compare">): Promise<Alert[]> {
   const [zero, ...cycles] = await measuredRuns(siteId);
-  const newest = cycles.pop();
-  if (!newest) return [];
-  const previous = cycles.at(-1);
-  const [sinceZero, sincePrevious] = await Promise.all([compare(siteId, zero.id, newest.id), previous ? compare(siteId, previous.id, newest.id) : null]);
-  const open = worseIn(sinceZero, siteId, dropPoints);
-  const first = new Map([...open.keys()].map((key) => [key, newest]));
-  // How long it has been so: back to the measurement that did not show it.
-  let left = [...open.keys()];
-  for (const one of cycles.toReversed()) {
-    if (!left.length) break;
-    const then = worseIn(await compare(siteId, zero.id, one.id), siteId, dropPoints);
-    left = left.filter((key) => then.has(key));
-    for (const key of left) first.set(key, one);
+  const open = new Map<string, { said: Said; first: Measured; from: Measured }>();
+  /** Those whose beginning may lie further back. */
+  let left: string[] = [];
+  /** Pairs that no later measurement read again. Null: there is no later one. */
+  let unseen: Set<string> | null = null;
+  // shortcut: goes back through every measurement while a question of point zero stays unanswered; keep the figures of each run once there are more than some dozens.
+  for (const [i, one] of [...cycles.entries()].reverse()) {
+    if (unseen && !left.length && !unseen.size) break;
+    const compared = await compare(siteId, zero.id, one.id);
+    if (compared.state !== "ok") continue;
+    const told = worseIn(compared, siteId, dropPoints);
+    const gone = new Set(compared.gone);
+    const isUnknown = (said: Said, pairs: Set<string>) => said.pairs.some((pair) => pairs.has(pair));
+    // A fact is still wrong where nobody asked again. How far a figure fell only the newest one says.
+    const found = [...told].filter(([key, said]) => !open.has(key) && (!unseen || isUnknown(said, unseen)));
+    left = left.filter((key) => told.has(key) || isUnknown(open.get(key)!.said, gone));
+    for (const key of left) if (told.has(key)) open.get(key)!.first = one;
+    for (const [key, said] of found) open.set(key, { said, first: one, from: one });
+    left.push(...found.map(([key]) => key));
+    // Wrong at point zero, right in between and wrong again.
+    if (!unseen && i > 0) for (const [key, said] of wrongIn(await compare(siteId, cycles[i - 1].id, one.id), siteId)) if (!open.has(key)) open.set(key, { said, first: one, from: one });
+    unseen = unseen ? unseen.intersection(gone) : gone;
   }
-  // Wrong at point zero, right in between and wrong again.
-  if (sincePrevious) for (const [key, said] of wrongIn(sincePrevious, siteId)) if (!open.has(key)) open.set(key, said);
-  return [...open].map(([key, said]) => {
-    const { at, finishedAt } = first.get(key) ?? newest;
-    return { ...said, since: at, raisedAt: finishedAt ?? at };
-  });
+  return [...open.values()].map(({ said: { alert }, first: { at, finishedAt }, from }) => ({ ...alert, since: at, raisedAt: finishedAt ?? at, measuredAt: from.at }));
 }

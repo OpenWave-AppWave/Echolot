@@ -32,7 +32,7 @@ type Decision = typeof taskDecision.$inferSelect;
 export type Closing = { how: "done" | "dismissed" | "gone"; at: Date };
 
 /** How a task left the round, as it was known at a moment. Null: it is still to be done. A measurement that sees the matter again does not open it here; a member does. */
-function closingOf(one: Task, decisions: Decision[], openedAt: Date, until: Date | null): Closing | null {
+export function closingOf(one: Task, decisions: Decision[], openedAt: Date, until: Date | null): Closing | null {
   let closed: Closing | null = null;
   for (const { taskId, kind, at, by, result } of decisions) {
     if (taskId !== one.id || at <= openedAt || (until && at >= until)) continue;

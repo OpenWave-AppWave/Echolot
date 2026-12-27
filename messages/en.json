@@ -3431,7 +3431,7 @@
       "questions": "an approved set of questions"
     },
     "now": "Do now",
-    "nowHelp": "At most three things at once. The same three stay until the round ends.",
+    "nowHelp": "At most three things at once.",
     "more": "Waiting in the queue: {count, number}.",
     "shut": "<link>{count, plural, one {# task} other {# tasks}} of stages 4 and 5</link> will come later. First the website has to be in Google and let the bots in.",
     "empty": "Nothing to do now",
@@ -5856,7 +5856,6 @@
       "result": "Result",
       "count": "{count, plural, one {# task} other {# tasks}}",
       "days": "{count, plural, one {# day} other {# days}}",
-      "now": "now",
       "noDate": "no date"
     },
     "wait": {
@@ -5898,10 +5897,17 @@
       "nothing": "All tasks were dismissed, so there is nothing to judge.",
       "tasks": "What was changed and what came of it",
       "task": "Task",
-      "figure": "Figure",
       "fromTo": "Before and after",
       "verdict": "Verdict",
       "measured": "Measured {when}.",
+      "beforeZero": "“Before” is point zero of {when}.",
+      "beforeCycle": "“Before” is the measurement of {when}.",
+      "moved": "What moved in the answers",
+      "pairs": {
+        "zero": "Against point zero: {shared, number} of {of, number} pairs of a question and a platform.",
+        "previous": "Against the previous measurement: {shared, number} of {of, number} pairs of a question and a platform."
+      },
+      "notPrevious": "Not compared with the previous measurement. {why}",
       "next": "Tasks of the next round",
       "start": "Start round {number, number}",
       "starting": "Starting…",
@@ -5929,14 +5935,14 @@
       "no_noise": "We do not know how much answers differ between repetitions, so we cannot tell whether this is a change.",
       "no_data": "There is no data to count this figure before or after the change.",
       "not_cited": "The figure got better, but no answer that changed cites the corrected page.",
-      "other_changes": "The figure got better, but something else changed in the same time.",
+      "other_changes": "The figure got better, but something else changed in the same time: the website, another task or the model that answers.",
       "off_site": "The figure got better, but the change was made outside the website, and whether it helped cannot be checked."
     },
     "moves": {
       "label": "What should get better",
       "today": "{figure}: {hits, number} of {of, number} today.",
       "noData": "{figure}: no data today.",
-      "question": "Only answers to the question: {question}",
+      "question": "Only answers to the question: <q>{question}</q>",
       "on": "We check on {date}.",
       "after": "We check 14 days after the last change of the round.",
       "off": "The next measurement checks it, but repeating is off."
@@ -5944,6 +5950,8 @@
     "chart": {
       "title": "From point zero to today: {figure}",
       "point": "{share} ({hits, number} of {of, number} answers)",
+      "part": "{share} ({hits, number} of {of, number} answers); compared over {shared, number} of {all, number} pairs, where point zero had {thenHits, number} of {thenOf, number}",
+      "gapPart": "not on the line, because only {shared, number} of {all, number} pairs can be compared: in them {thenHits, number} of {thenOf, number} at point zero, {hits, number} of {of, number} now",
       "gap": "cannot be compared with point zero",
       "zero": "point zero: {hits, number} of {of, number}",
       "noise": "the usual spread of answers",
@@ -5962,6 +5970,11 @@
     "said": "{word}: it was {thenHits, number} of {thenOf, number}, now {hits, number} of {of, number}",
     "points": "{then, number} → {now, number}",
     "pointsSaid": "{word}: it was {then, number}, now {now, number}",
+    "pointsNot": {
+      "questions": "Not compared with point zero: other questions were asked.",
+      "reading": "Not compared with point zero: another model or other instructions read the answers.",
+      "other": "Not compared with point zero: it was counted by other rules or from other sources."
+    },
     "zero": "against point zero",
     "previous": "against the previous measurement",
     "before": "The previous measurement: {hits, number} of {of, number}.",
@@ -5987,14 +6000,12 @@
   },
   "levels": {
     "title": "Levels and milestones",
-    "level": "Level {stage, number}: {name}",
     "won": "Won",
     "open": "To win it: {list}",
     "openUnknown": "Not won",
     "unread": "Not known",
     "lost": "Lost on {when}: {list}",
     "lostUnknown": "Lost on {when}. We do not know the reason.",
-    "points": "{points, number} of 3 points",
     "best": "Best score: {score, number} of 100, {when}",
     "milestones": "Milestones",
     "none": "The first milestone appears here with its date and proof.",

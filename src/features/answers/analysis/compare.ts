@@ -43,17 +43,22 @@ function wordOf(then: Fraction, now: Fraction, noise: number): Side {
   return difference > 0 ? "better" : "worse";
 }
 
+/** Figures that add up baskets. Point zero asks about the firm three times and a cycle once, so without the same answers on both sides the mix would move them. */
+const MIXED: FigureName[] = ["own_cited", "facts_correct", "titles_fresh", "models_remember"];
+
 type Sides = { then: One[]; now: One[]; /** Point zero, from which the noise is counted. */ zero: One[] };
 function movedOf(name: FigureName, basis: Basis, sides: Sides): Moved {
-  let { then, now } = sides;
-  if (name === "models_remember") {
-    // A model remembers when one of its answers does, so one that was asked three times would always seem to remember more.
+  let { then, now, zero } = sides;
+  if (MIXED.includes(name)) {
     const timesOf = (all: One[]) => new Set(all.map(({ pair, repetition }) => `${pair} ${repetition}`));
     const [before, after] = [timesOf(then), timesOf(now)];
     [then, now] = [then.filter(({ pair, repetition }) => after.has(`${pair} ${repetition}`)), now.filter(({ pair, repetition }) => before.has(`${pair} ${repetition}`))];
+    // The noise of the same mix: a pair weighs as much as it has answers here.
+    const weights = Map.groupBy(then, ({ pair }) => pair);
+    zero = zero.flatMap((one) => (weights.get(one.pair) ?? []).map(() => one));
   }
   const [before, after] = [figure(name, then, basis), figure(name, now, basis)];
-  const noise = noiseOf(name, sides.zero, basis)?.spread ?? null;
+  const noise = noiseOf(name, zero, basis)?.spread ?? null;
   // The same needs as where the figure stands alone.
   const isEnough = [then, now].every((all) => (!needsRepetitions(name) || isRepeated(name, all.filter((one) => sideOf(one.basis) === basis))) && (name !== "answers_first" || rankBasis(partsOf(name, all, basis)).isEnough));
   // That nobody is recommended is a free place, neither good nor bad for the firm.
@@ -80,8 +85,8 @@ function newWrong(then: One[], now: One[]): NewWrong[] {
   const before = statementsIn(then).filter(({ said }) => said.verdict !== "collision" && (said.verdict !== "correct" || said.decided));
   const isOld = (said: StatementNow) => before.some(({ said: old }) => saidIn(old) === saidIn(said) && (!subjectIn(old) || !subjectIn(said) || subjectIn(old) === subjectIn(said)));
   const found = statementsIn(now).filter(({ said }) => (said.verdict === "stale" || said.verdict === "invented") && !isOld(said));
-  const rows = found.map(({ one, said }): NewWrong => ({ key: `${saidIn(said)} ${subjectIn(said)}`.trim(), answerId: one.id, platform: one.platform, question: one.question, quote: said.quote, value: said.value, known: said.known?.value ?? null, at: one.answeredAt }));
-  return [...Map.groupBy(rows, ({ key }) => key).values()].map(([first]) => first);
+  const rows = found.map(({ one, said }): NewWrong => ({ key: `${saidIn(said)} ${subjectIn(said)}`.trim(), answerId: one.id, platform: one.platform, question: one.question, quote: said.quote, value: said.value, known: said.known?.value ?? null, at: one.answeredAt, pairs: [one.pair] }));
+  return [...Map.groupBy(rows, ({ key }) => key).values()].map((of) => ({ ...of[0], pairs: [...new Set(of.flatMap(({ pairs }) => pairs))] }));
 }
 
 /** In the provider's database: how often it holds the name of the firm. What it does not have is not zero. */
@@ -121,6 +126,7 @@ export const compare: Compare = async (siteId, base, run) => {
   return {
     state: "ok",
     pairs: { shared: shared.size, of: new Set([...before.answers, ...after.answers].map(({ pair }) => pair)).size },
+    gone: [...before.read.difference(after.read)],
     figures: figuresOf(sides, rivals.size > 0),
     levels: { found: levelOf("own_cited"), mentioned: levelOf("buying_presence"), recommended: levelOf("answers_recommended"), first: levelOf("answers_first") },
     questions,

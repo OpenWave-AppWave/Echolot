@@ -82,13 +82,13 @@ export async function ChangesAndAlerts({ siteId, deps, search }: { siteId: strin
       {alerts.length > 0 && (
         <Panel variant="plain" title={t("changes.alerts")} data-testid="alerts">
           <TimelineList label={t("changes.alerts")}>
-            {alerts.map(({ code, since, isDay, values, href }) => (
+            {alerts.map(({ code, since, isDay, measuredAt, values, href }) => (
               <TimelineEntry
                 key={`${code}-${since.toISOString()}-${values.page ?? values.key ?? ""}`}
                 at={since.toISOString()}
                 time={t("changes.since", { when: isDay ? day(since) : when(since) })}
                 marker={MARK[code]}
-                title={<><span className="block font-medium [overflow-wrap:anywhere]">{t(`changes.alert.${code}`, values)}</span><span className="block text-text-secondary">{helpOf({ code, values })}{isElsewhere(code) && !href.startsWith(here) && <> <Link href={href} className={LINK}>{t(`changes.alertLink.${code}`)}</Link></>}</span></>}
+                title={<><span className="block font-medium [overflow-wrap:anywhere]">{t(`changes.alert.${code}`, values)}</span><span className="block text-text-secondary">{helpOf({ code, values })}{measuredAt && ` ${t("rounds.result.measured", { when: day(measuredAt) })}`}{isElsewhere(code) && !href.startsWith(here) && <> <Link href={href} className={LINK}>{t(`changes.alertLink.${code}`)}</Link></>}</span></>}
               />
             ))}
           </TimelineList>

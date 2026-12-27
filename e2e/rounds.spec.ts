@@ -68,7 +68,7 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
 
   await page.getByRole("button", { name: "Start round 2" }).press("Enter");
   await expect(toast(page, "Round 2 has started")).toBeVisible();
-  await expect(page.getByTestId("round-doing").getByRole("heading", { level: 1 })).toHaveText("Round 2");
+  await expect(page.getByTestId("round-doing").getByRole("heading", { level: 1 })).toHaveText(/^Round 2, tasks closed: 0 of /);
   expect(await focused(page)).toBe("round");
   await page.goto(`/sites/${siteId}`);
   await expect(step).toContainText("Round 2, task 1 of");
@@ -105,7 +105,7 @@ function rounded(host: string, state: State) {
         select '${siteId}', s.id, '${id}', 'example/reader', 'example/reader', 1, 'one', case when is_ours then 'described' else 'not_named' end, jsonb_build_array(jsonb_build_object('name', name, 'quote', name)), ${ago(days)} from said s join told on told.id = s.question_id and told.platform = s.platform and told.r = s.repetition cross join lateral (select case when is_ours then 'Serwis Kowalski' else 'Serwis Nowak' end as name) n)
     insert into answer_source (answer_id, position, url, host, cited)
       select s.id, 1, 'https://' || source || '/cennik', source, true from said s join told on told.id = s.question_id and told.platform = s.platform and told.r = s.repetition cross join lateral (select case when is_ours and basket = 'buying' and (${cites}) then '${host}' else 'poradnik.example' end as source) o;
-    insert into run_score (site_id, run_id, version, rules_version, score, bottleneck, stages, gate, inputs) values ('${siteId}', '${id}', 1, 4, ${score}, 3, '${profile}', '[]', '{"citedOn":1,"businessType":null,"bing":false}');`;
+    insert into run_score (site_id, run_id, version, rules_version, score, bottleneck, stages, gate, inputs) values ('${siteId}', '${id}', 1, 4, ${score}, 3, '${profile}', '[]', '{"citedOn":1,"businessType":null,"bing":false,"questionSet":1,"reader":"example/reader"}');`;
   const because = (code: string, stage: number, details: object = {}) => JSON.stringify([{ code, stage, details, evidence: "confirmed", tool: "read_website", measuredAt: new Date().toISOString(), rawResponseId: null }]);
   const QUESTION = BUYING[1];
   const topicId = sql(`update topic set subject = 'price', service = 'naprawa' where site_id = '${siteId}' and question = '${QUESTION}' returning id`);
