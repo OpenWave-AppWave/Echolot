@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { Fragment } from "react";
 import { LinkChip } from "@/components/link-chip";
 import { Panel } from "@/components/panel";
@@ -10,6 +11,7 @@ import { type Analysis, cellOf, type Claim } from "../analysis/page";
 import { ASKING } from "../platforms";
 import type { T } from "./analysis";
 import { DecidedBy, Said, VerdictBadge } from "./reading";
+import { analysisNow, isRead } from "./now";
 import { Amount, cellText } from "./recommended";
 import { DOMAINS, kindOf } from "./sources";
 
@@ -39,7 +41,7 @@ export async function ReportAnswers({ data: { figures, measured, report: { chose
       <div className="grid min-w-0 gap-8">
         {!isRead ? <p className="text-sm">{t(answers.length ? "analysis.notReadAll" : "analysis.noAnswers")}</p> : (
           <>
-            {chosen.valid > chosen.read - chosen.failed && <p className="max-w-2xl text-sm">{t("report.partlyRead", { done: chosen.read - chosen.failed, total: chosen.valid })}</p>}
+            {chosen.valid > chosen.read - chosen.failed && <p className="max-w-[56ch] text-sm">{t("report.partlyRead", { done: chosen.read - chosen.failed, total: chosen.valid })}</p>}
             <ul className="grid">
               {ORDER.flatMap((name) => figures.find((one) => one.name === name) ?? []).map(({ name, searched, memory }) => (
                 <li key={name} className="grid gap-x-6 gap-y-2 break-inside-avoid border-b border-border py-3 @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -149,8 +151,11 @@ export async function ReportClaims({ data: { claims, report: { us, answers } }, 
 }
 
 /** The websites that answers to buying questions rest on, and whether the firm is named beside them. */
-export async function ReportSources({ data: { domains: { all, own } } }: { data: Analysis }) {
-  const t = await getTranslations();
+export async function ReportSources({ data }: { data: Analysis }) {
+  const { domains: { all, own }, measured: { run } } = data;
+  const [t, now] = await Promise.all([getTranslations(), analysisNow(run.siteId)]);
+  // The page of the sources shows the latest measurement, and none while nobody read it: only then does it hold the rest of this list.
+  const isThere = now?.measured.run.id === run.id && isRead(data);
   return (
     <Panel variant="plain" title={t("analysis.sources")} description={t("metrics.domain_answers.what")} data-testid="report-sources">
       <div className="grid gap-3 text-sm">
@@ -176,7 +181,7 @@ export async function ReportSources({ data: { domains: { all, own } } }: { data:
             </TableBody>
           </Table>
         )}
-        {all.length > DOMAINS && <p className="text-text-secondary">{t("analysis.domainsMore", { count: all.length - DOMAINS })}</p>}
+        {all.length > DOMAINS && <p className="text-text-secondary">{t("analysis.domainsShown", { shown: DOMAINS, total: all.length })} {isThere && <Link href={`/sites/${run.siteId}/ai/cited?list=all`} className="underline underline-offset-4 print:hidden">{t("analysis.domainsAll")}</Link>}</p>}
       </div>
     </Panel>
   );

@@ -11,7 +11,7 @@ export default async function SiteFlowPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <Header id={id} title="site.tabs.data" />
-      <SiteFlow id={id} estimate={estimateFor} />
+      <SiteFlow id={id} estimate={estimateFor} leadsOn />
       <BackgroundStrip id={id} />
     </>
   );

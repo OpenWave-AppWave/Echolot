@@ -201,7 +201,7 @@ export async function GoogleCard({ siteId, admin, step, outcome }: Shown) {
             </div>
           ) : (
             <form action={skipGoogleAction.bind(null, siteId)} className="grid justify-items-start gap-2">
-              <p className="max-w-2xl text-sm text-text-secondary">
+              <p className="max-w-[56ch] text-sm text-text-secondary">
                 {waiting.map(({ kind }) => t(`google.unknown.${kind}`)).join(" ")} {t("google.later")}
               </p>
               <Button type="submit" variant={variant("skip")}>

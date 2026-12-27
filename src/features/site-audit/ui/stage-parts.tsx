@@ -29,7 +29,7 @@ export function Explained({ text, t }: { text: string; t: T }) {
   return (
     <details className="text-sm">
       <summary className="w-fit cursor-pointer">{t("audit.explain")}</summary>
-      <p className="max-w-2xl pt-1 text-text-secondary">{text}</p>
+      <p className="max-w-[56ch] pt-1 text-text-secondary">{text}</p>
     </details>
   );
 }
@@ -99,7 +99,7 @@ export function NotChecked({ checks, address, always, missing, testId, t }: { ch
     <Panel variant="plain" headingLevel={3} title={t("audit.notCheckedTitle")} description={t("audit.notCheckedHelp")}>
       <details className="text-sm">
         <summary className="w-fit cursor-pointer">{t("audit.notCheckedShow", { count: open.length + always.length })}</summary>
-        <ul className="grid max-w-2xl gap-2 pt-2" data-testid={testId}>
+        <ul className="grid max-w-[56ch] gap-2 pt-2" data-testid={testId}>
           {open.map((one) => (
             <li key={one.code}>
               <Link id={`read-${one.code}`} href={address({ check: one.code })} scroll={false} className="underline underline-offset-4">{t(`audit.checks.${one.code}.name`)}</Link>

@@ -14,7 +14,7 @@ type T = Awaited<ReturnType<typeof getTranslations<never>>>;
 /** Where the key is, and what to do when the website is not in Bing yet. */
 function KeySteps({ t }: { t: T }) {
   return (
-    <div className="grid max-w-2xl gap-2 text-sm">
+    <div className="grid max-w-[56ch] gap-2 text-sm">
       <p>
         {t.rich("bing.steps", {
           link: (chunks) => (

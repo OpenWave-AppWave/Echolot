@@ -3,6 +3,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
 import { FilterBar } from "@/components/filter-bar";
+import { Gauge } from "@/components/gauge";
 import { Ledger } from "@/components/ledger";
 import { LiveFilterForm } from "@/components/live-filter-form";
 import { Panel } from "@/components/panel";
@@ -57,10 +58,20 @@ export async function QuestionMap({ id, topics, search, google }: { id: string; 
     <Panel variant="plain" title={<span id={LIST} tabIndex={-1}>{t("map.title")}</span>} description={[held ? t("map.held", { when: day(held.at) }) : t("map.notHeld"), measured ? t("map.asked", { when: day(measured.at) }) : t("map.notAsked")].join(" ")} data-testid="question-map">
       <div className="grid min-w-0 gap-6">
         {totals.length > 0 && (
-          <section className="grid max-w-2xl gap-1">
+          <section className="grid max-w-2xl gap-2">
             <h3 className="text-sm font-medium">{t("map.totals")}</h3>
             <p className="text-xs text-muted-foreground">{counted("questions_answered")}</p>
-            <Ledger label={t("map.totals")} rows={totals.map(({ subject, hits, of, open }) => ({ key: subject, label: <><span className="inline-block first-letter:uppercase">{t(`questions.subjects.${subject}`)}</span>{open > 0 && <span className="block text-xs text-muted-foreground">{t("audit.questions.notChecked", { count: open })}</span>}</>, value: t("audit.of", { count: hits, all: of }) }))} />
+            {/* The same mark as the recommendations by question: each topic against its own number of questions. */}
+            <ul aria-label={t("map.totals")} className="grid gap-3">
+              {totals.map(({ subject, hits, of, open }) => (
+                <li key={subject} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm">
+                  <span className="first-letter:uppercase">{t(`questions.subjects.${subject}`)}</span>
+                  <span className="tabular-nums">{t("audit.of", { count: hits, all: of })}</span>
+                  {open > 0 && <span className="col-span-2 text-xs text-muted-foreground">{t("audit.questions.notChecked", { count: open })}</span>}
+                  <Gauge value={hits} of={of} className="col-span-2" />
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         <div className="grid min-w-0 gap-3">

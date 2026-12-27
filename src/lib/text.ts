@@ -88,3 +88,12 @@ export function isTodays(cited: string, today: string) {
   const [short, long] = said.length < now.length ? [said, now] : [now, said];
   return said === now || (!!cut && now.startsWith(cut)) || (long.startsWith(short) && /^\s*[-|·:•]\s/.test(long.slice(short.length)));
 }
+
+/** Polish typography for what the app says: a one-letter word stays with the word after it, a unit with its number. */
+export const tied = (text: string) =>
+  text
+    .replace(/(?<![\p{L}\p{N}])([aiouwz]) /giu, "$1\u00a0")
+    .replace(/(?<=[\d#}]) (?=(?:USD|zł|km|s|MB)(?![\p{L}\p{N}]))/gu, "\u00a0");
+
+/** Every message of a tree of messages, tied. */
+export const tiedAll = <Tree>(tree: Tree): Tree => (typeof tree === "string" ? tied(tree) : Object.fromEntries(Object.entries(tree as object).map(([key, one]) => [key, tiedAll(one)]))) as Tree;

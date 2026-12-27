@@ -39,7 +39,7 @@ export async function BeforePointZero({ siteId, at }: { siteId: string; at: Date
             </>
           )}
         </FigureRow>
-        {analytics && <p className="max-w-2xl text-xs text-muted-foreground">{t("analytics.lowerBound")}</p>}
+        {analytics && <p className="max-w-[56ch] text-xs text-muted-foreground">{t("analytics.lowerBound")}</p>}
       </div>
     </Panel>
   );

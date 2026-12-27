@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { ComponentProps } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { buttonVariants } from "@/components/ui/button";
 import { withoutQueryValues } from "@/platform/db/client";
 import type { FlowRow } from "@/platform/runs/flow";
 import { recentEvents } from "@/platform/runs/flow-data";
@@ -16,13 +18,14 @@ type View = ComponentProps<typeof FlowView>;
 const SHOWN = 20;
 
 /** Where the data comes from, what is done with it and what it says, with the evidence behind every row. */
-export async function SiteFlow({ id, estimate }: { id: string; estimate: EstimateOf }) {
+export async function SiteFlow({ id, estimate, leadsOn }: { id: string; estimate: EstimateOf; /** The page names no next step of its own. */ leadsOn?: boolean }) {
   const { site, rows, words, user } = await sitePage(id);
   const { t } = words;
   const map = mapRows(rows);
   if (!map.sources.length && !map.work.length) {
     const run = rows.find((row) => row.kind === "run");
-    return run ? <EmptyState title={flowText(run, words)} description={t(run.ended ? "runs.map.endedHelp" : "runs.map.queuedHelp")} /> : <EmptyState title={t("runs.map.empty")} description={t("runs.map.emptyHelp")} />;
+    const action = leadsOn && <Link href={`/sites/${site.id}`} className={buttonVariants()}>{t("addSite.seeNext")}</Link>;
+    return run ? <EmptyState title={flowText(run, words)} description={t(run.ended ? "runs.map.endedHelp" : "runs.map.queuedHelp")} action={action} /> : <EmptyState title={t("runs.map.empty")} description={t("runs.map.emptyHelp")} action={action} />;
   }
 
   /** Of a source with several steps, such as the platforms, all that they have; nothing until each has said how much it is. */

@@ -1,6 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Facts } from "@/components/facts";
@@ -72,6 +72,26 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
   const language = data?.measured.platforms.find(({ plan }) => plan)?.plan?.language ?? site.language;
   const asked = data?.measured.platforms.filter(({ plan }) => plan?.state === "ready") ?? [];
   const noData = t("audit.noData");
+  // Called here to know whether there is one: the contents name only what stands below.
+  const comparison = await ReportComparison({ siteId, runId, joined });
+  // What follows the summary, in the order it is read. A part without a title is another feature's and is not in the contents.
+  const parts: { id: string; title?: string; part: ReactNode }[] = [
+    { id: "report-score", title: t("report.score"), part: <Score scored={scored} day={day} recounted={scored?.recounted ? format.dateTime(scored.recounted, { dateStyle: "long", timeZone: site.timeZone }) : null} language={language} t={t} format={format} /> },
+    { id: "report-before", part: before?.(zero.at) },
+    { id: "report-answers", title: t("report.answers"), part: data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel> },
+    { id: "report-questions", title: t("map.title"), part: <Questions siteId={siteId} map={map} topics={topics} t={t} /> },
+    { id: "report-claims", title: t("report.wrong"), part: data && <ReportClaims data={data} timeZone={site.timeZone} /> },
+    { id: "report-sources", title: t("analysis.sources"), part: data && <ReportSources data={data} /> },
+    { id: "report-comparison", title: t("audit.compare.title"), part: comparison },
+    { id: "report-plan", title: t("report.plan"), part: <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} /> },
+    { id: "report-not-checked", title: t("report.notChecked"), part: (
+      <NotChecked scored={scored} data={data} connected={connected} read={read} confirmed={confirmed} timeZone={site.timeZone} format={format} t={t}>
+        <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
+      </NotChecked>
+    ) },
+    { id: "report-method", title: t("report.method"), part: <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} /> },
+  ];
+  const shown = parts.filter(({ part }) => part);
   return (
     <article className="grid w-full max-w-work min-w-0 gap-10" data-testid="report">
       <header className="grid min-w-0 gap-5">
@@ -93,21 +113,17 @@ export async function Report({ siteId, runId, topicsOf, joined, before }: { site
             { key: "platforms", label: t("report.platforms"), value: asked.length ? asked.map(({ platform }) => t(`answers.platform.${platform}`)).join("; ") : noData, wide: true },
           ]}
         />
-        {zero.status === "partial" && <p className="max-w-2xl text-sm" data-testid="partial">{t("report.partial")}</p>}
+        {zero.status === "partial" && <p className="max-w-[56ch] text-sm" data-testid="partial">{t("report.partial")}</p>}
       </header>
       {scored ? <Summary siteId={siteId} summary={summaryOf({ answers: data?.report.answers ?? [], stages: scored.stages, first: work?.now[0] ?? null, waiting: work?.waiting.length ?? 0 })} stages={scored.stages} language={language} t={t} format={format} /> : <Panel variant="plain" title={t("report.summary")}><p className="text-sm">{t("report.noScore")}</p></Panel>}
-      <Score scored={scored} day={day} recounted={scored?.recounted ? format.dateTime(scored.recounted, { dateStyle: "long", timeZone: site.timeZone }) : null} language={language} t={t} format={format} />
-      {before?.(zero.at)}
-      {data ? <ReportAnswers data={data} /> : <Panel variant="plain" title={t("report.answers")}><p className="text-sm">{noData}</p></Panel>}
-      <Questions siteId={siteId} map={map} topics={topics} t={t} />
-      {data && <ReportClaims data={data} timeZone={site.timeZone} />}
-      {data && <ReportSources data={data} />}
-      <ReportComparison siteId={siteId} runId={runId} joined={joined} />
-      <Plan siteId={siteId} tasks={tasks} scored={scored} timeZone={site.timeZone} t={t} format={format} />
-      <NotChecked scored={scored} data={data} connected={connected} read={read} confirmed={confirmed} timeZone={site.timeZone} format={format} t={t}>
-        <DoneList rows={done} timeZone={site.timeZone} t={t} format={format} />
-      </NotChecked>
-      <Method data={data} questions={zero.questions} timeZone={site.timeZone} t={t} format={format} />
+      <nav aria-label={t("report.contents")} className="print:hidden">
+        <Panel variant="plain" title={t("report.contents")} data-testid="report-contents">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {shown.map(({ id, title }) => title && <li key={id}><a href={`#${id}`} className="inline-flex min-h-6 items-center underline underline-offset-4">{title}</a></li>)}
+          </ul>
+        </Panel>
+      </nav>
+      {shown.map(({ id, title, part }) => (title ? <div key={id} id={id} className="min-w-0 scroll-mt-20">{part}</div> : <Fragment key={id}>{part}</Fragment>))}
     </article>
   );
 }
@@ -128,7 +144,7 @@ function Score({ scored, day, recounted, language, t, format }: { scored: Scored
       {!scored ? <p className="text-sm">{t("report.noScore")}</p> : (
         <div className="grid gap-6">
           <Figure size="lg" label={t("metrics.site_score.name")} value={scored.score === null ? null : format.number(scored.score)} note={scored.score === null ? t("score.noPoints", { stages: format.list(scored.stages.filter(({ points }) => points === null).map(({ stage }) => t(`score.stage.${stage}`))), when: day }) : t("score.unit", { when: day })} />
-          {recounted && <p className="max-w-2xl text-sm">{t("score.recounted", { when: recounted })}</p>}
+          {recounted && <p className="max-w-[56ch] text-sm">{t("score.recounted", { when: recounted })}</p>}
           <StageProfile
             label={t("score.stages")}
             steps={scored.stages.map((one) => {
@@ -138,7 +154,7 @@ function Score({ scored, day, recounted, language, t, format }: { scored: Scored
             })}
             stopsAt={stopOf(scored.stages)}
           />
-          {scored.gate.length > 0 && <p className="max-w-2xl text-xs text-muted-foreground">{t("score.gap", { list: format.list(missingOf(scored.gate, t)) })}</p>}
+          {scored.gate.length > 0 && <p className="max-w-[56ch] text-xs text-muted-foreground">{t("score.gap", { list: format.list(missingOf(scored.gate, t)) })}</p>}
         </div>
       )}
     </Panel>
@@ -272,19 +288,19 @@ function Method({ data, questions, timeZone, t, format }: { data: Analysis | nul
   return (
     <Panel variant="plain" title={t("report.method")} data-testid="report-method">
       <div className="grid gap-8 text-sm">
-        <section className="grid max-w-2xl gap-2">
+        <section className="grid max-w-[56ch] gap-2">
           <h3 className="font-medium">{t("report.how")}</h3>
           <p>{collected.length ? t("report.tools", { list: format.list(collected.map((one) => t(`report.tool.${one}`))) }) : t("report.noTools")}{isDone("reread_site") && ` ${t("report.reread")}`}</p>
           <p>{t("report.repeated", { count: questions })}{platforms.some(({ platform, plan }) => platform.endsWith("_memory") && plan?.state === "ready") && ` ${t("report.fromMemory")}`} {data && t("report.cameBack")}</p>
           <p>{chosen && read ? t("report.reader", { done: read, total: chosen.valid, model: chosen.version.model, version: chosen.version.promptVersion }) : t("report.noReader")}{readLater && ` ${t(data?.report.readAgain ? "report.readAgain" : "report.readLater", { when: readLater })}`}</p>
         </section>
         {data && <ReportPlatforms data={data} />}
-        <section className="grid max-w-2xl gap-2" data-testid="engines">
+        <section className="grid max-w-[56ch] gap-2" data-testid="engines">
           <h3 className="font-medium">{t("report.engines")}</h3>
           <p>{t("report.enginesHelp")}</p>
           <ul className="grid list-disc gap-2 pl-5 marker:text-muted-foreground">{ENGINES.map((one) => <li key={one}>{t(`report.engine.${one}`)}</li>)}</ul>
         </section>
-        <section className="grid max-w-2xl gap-2">
+        <section className="grid max-w-[56ch] gap-2">
           <h3 className="font-medium">{t("report.limits")}</h3>
           <ul className="grid list-disc gap-2 pl-5 marker:text-muted-foreground">{limits.map((one) => <li key={one}>{t(`report.limit.${one}`)}</li>)}</ul>
         </section>

@@ -80,7 +80,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
   const sentence = t(`tasks.checkBy.${seenBy ?? "next_measurement"}`);
   const ask = guide.ask && (
     <div className="grid justify-items-start gap-2" data-testid="task-question">
-      <p className="max-w-2xl">{guide.ask.question}</p>
+      <p className="max-w-[56ch]">{guide.ask.question}</p>
       <Link href={`/sites/${siteId}/facts`} className={buttonVariants({ variant: "secondary" })}>{t("tasks.toFacts")}</Link>
     </div>
   );
@@ -122,13 +122,13 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
           {/* A guess stays something to check: the question does not take its place. */}
           {task.isGuess && (
             <>
-              <p className="max-w-2xl">{guide.guess}</p>
+              <p className="max-w-[56ch]">{guide.guess}</p>
               <p className="text-base font-medium">{asking.question}</p>
             </>
           )}
           {guide.choice && choose ? (
             <>
-              <div className="grid max-w-2xl gap-1 text-sm [overflow-wrap:anywhere]">
+              <div className="grid max-w-[56ch] gap-1 text-sm [overflow-wrap:anywhere]">
                 <p>{t("tasks.decide.about", { what: [t(`register.types.${guide.choice.type}`), guide.choice.subject].filter(Boolean).join(", ") })}</p>
                 {guide.choice.confirmed && <p>{t("tasks.decide.ends")}</p>}
               </div>
@@ -150,8 +150,8 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
                 <p className="text-xs text-muted-foreground">{format.dateTime(new Date(proof.measuredAt), { dateStyle: "medium", timeZone: site.timeZone })}</p>
               </div>
             )}
-            <p className="max-w-2xl">{guide.why}</p>
-            {guide.guess && <p className="max-w-2xl text-sm">{guide.guess}</p>}
+            <p className="max-w-[56ch]">{guide.why}</p>
+            {guide.guess && <p className="max-w-[56ch] text-sm">{guide.guess}</p>}
             {seeIt && <Link href={chosen && seeIt.includes("?page=") ? `${seeIt}&who=${chosen}` : seeIt} scroll={!seeIt.includes("?page=")} className={cn(hitClass, "text-sm underline underline-offset-4")}>{t("tasks.see")}</Link>}
           </section>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -173,15 +173,15 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
 
       <div className="grid min-w-0 border-b border-border">
         <Folded title={t("tasks.folded.found", { count: guide.reasons.length })} isOpen={!isOpen}>
-          {isWithdrawn && <p className="max-w-2xl">{t("tasks.whyThen")}</p>}
+          {isWithdrawn && <p className="max-w-[56ch]">{t("tasks.whyThen")}</p>}
           {/* Where the proof above is not shown, its sentence stands here. */}
-          {!isWithdrawn && (!isOpen || asking) && <p className="max-w-2xl">{guide.why}</p>}
+          {!isWithdrawn && (!isOpen || asking) && <p className="max-w-[56ch]">{guide.why}</p>}
           <ul aria-label={t("tasks.reasons")} className="grid min-w-0 gap-6">
             {guide.reasons.map((one) => (
               <li key={one.key} className="grid min-w-0 gap-3 border-t border-border pt-4">
                 <div className="grid gap-1">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{one.name}</span>{!isWithdrawn && <Badge variant={one.isGuess ? "warning" : "neutral"}>{one.evidence}</Badge>}</p>
-                  {one.what && <p className="max-w-2xl text-text-secondary">{one.what}</p>}
+                  {one.what && <p className="max-w-[56ch] text-text-secondary">{one.what}</p>}
                 </div>
                 {(one.details.length > 0 || one.pages.length > 0) && <Facts items={[...one.details, ...(one.pages.length ? [{ key: "pages", label: t("audit.pagesTitle"), value: one.pages }] : [])].map((each) => ({ ...factOf(each), ...(each.key === "pages" && { value: <ul className="grid gap-1">{one.pages.map((address) => <li key={address}>{pageName(address) ?? address}</li>)}</ul> }) }))} />}
                 <p className="text-xs text-muted-foreground">{[one.measured, one.settles].filter(Boolean).join(". ")}</p>
@@ -194,7 +194,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
               <Facts items={guide.today.map(factOf)} />
             </section>
           )}
-          {!isWithdrawn && guide.ask && <p className="max-w-2xl text-text-secondary">{guide.ask.help}</p>}
+          {!isWithdrawn && guide.ask && <p className="max-w-[56ch] text-text-secondary">{guide.ask.help}</p>}
         </Folded>
 
         <Folded title={t("tasks.folded.about")}>
@@ -206,10 +206,10 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose }
           </ul>
           {!isWithdrawn && (
             <>
-              <p className="max-w-2xl">{guide.what}</p>
-              {guide.isNeutral && <p className="max-w-2xl text-text-secondary">{t("tasks.neutralWhere")}</p>}
-              <div className="grid max-w-2xl gap-1 text-text-secondary">{guide.check.map((one) => <p key={one}>{one}</p>)}</div>
-              <p className="max-w-2xl text-text-secondary">{t("tasks.checkLater")}</p>
+              <p className="max-w-[56ch]">{guide.what}</p>
+              {guide.isNeutral && <p className="max-w-[56ch] text-text-secondary">{t("tasks.neutralWhere")}</p>}
+              <div className="grid max-w-[56ch] gap-1 text-text-secondary">{guide.check.map((one) => <p key={one}>{one}</p>)}</div>
+              <p className="max-w-[56ch] text-text-secondary">{t("tasks.checkLater")}</p>
             </>
           )}
         </Folded>
@@ -250,9 +250,9 @@ export const withdrawalOf = ({ task, decisions }: Pick<TaskNow, "task" | "decisi
 /** Why the task is in its state, when there is something to say. */
 export function StateText({ now: { task, decisions }, userId, t }: { now: Pick<TaskNow, "task" | "decisions">; userId: string; t: T }) {
   const withdrawal = withdrawalOf({ task, decisions });
-  if (withdrawal) return <p className="max-w-2xl">{t("tasks.withdrawn")}{withdrawal.reason && ` ${t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}`}</p>;
+  if (withdrawal) return <p className="max-w-[56ch]">{t("tasks.withdrawn")}{withdrawal.reason && ` ${t(`tasks.withdrawnWhy.${withdrawal.reason as Cause}`)}`}</p>;
   if (task.goneAt) return <p>{t("tasks.gone")}</p>;
-  if (task.state === "dismissed") return <p className="max-w-2xl [overflow-wrap:anywhere]">{t("tasks.dismissedWhy", { reason: decisions.find(({ kind }) => kind === "dismissed")?.reason ?? "–" })}</p>;
+  if (task.state === "dismissed") return <p className="max-w-[56ch] [overflow-wrap:anywhere]">{t("tasks.dismissedWhy", { reason: decisions.find(({ kind }) => kind === "dismissed")?.reason ?? "–" })}</p>;
   if (task.state !== "done") return null;
   if (task.doneHow === "seen") return <p>{t("tasks.doneHow.seen")}</p>;
   const word = decisions.find(({ kind }) => kind === "done");

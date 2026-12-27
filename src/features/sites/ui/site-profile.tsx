@@ -80,7 +80,7 @@ export function ReadingPanel({ profile, words: { t, format }, folded }: { profil
   if (!notes.length && !found.length) return null;
   const when = run.finishedAt ? t("reading.when", { when: format.dateTime(run.finishedAt, { dateStyle: "long", timeStyle: "short", timeZone: site.timeZone }) }) : undefined;
   const noted = notes.length > 0 && (
-    <ul className="grid max-w-2xl gap-2 text-sm [overflow-wrap:anywhere]" aria-label={t("reading.notes")} data-testid="reading-notes">
+    <ul className="grid max-w-[56ch] gap-2 text-sm [overflow-wrap:anywhere]" aria-label={t("reading.notes")} data-testid="reading-notes">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}

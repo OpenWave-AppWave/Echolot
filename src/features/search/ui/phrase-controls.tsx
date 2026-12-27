@@ -144,6 +144,7 @@ export function AddPhrase({ siteId, list }: { siteId: string; list: Choice[] }) 
         type="button"
         pending={pending}
         disabled={!chosen}
+        aria-describedby={chosen ? undefined : "phrase-to-add-why"}
         onClick={() =>
           startTransition(async () => {
             const result = await settle(followAction)(siteId, [{ id: chosen!.id, purpose: chosen!.purpose }]);
@@ -158,6 +159,7 @@ export function AddPhrase({ siteId, list }: { siteId: string; list: Choice[] }) 
         {t("positions.add.yes")}
       </Button>
       <ProposeButton siteId={siteId} />
+      {!chosen && <p id="phrase-to-add-why" className="w-full text-sm text-text-secondary">{t(list.length ? "positions.add.why" : "positions.choose.none")}</p>}
     </div>
   );
 }

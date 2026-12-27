@@ -48,7 +48,9 @@ export function detailsIn({ code, details }: { code: string; details: Record<str
     if (!value.length) return t("nothing");
     return ["of", "kinds", "missing", "fields", "platforms", ...Object.keys(CODED)].includes(key) ? value.map((one) => wordOf(key, one)).join(", ") : value.map((one) => worded(key, one));
   };
-  return Object.entries(details)
+  // A number under `of` is how many titles there were, not the bot list: it says, with `compared`, "X of Y".
+  const { of, compared, ...rest } = details;
+  return Object.entries(typeof of === "number" ? { ...rest, compared: t("of", { count: Number(compared), all: of }) } : details)
     .filter(([key]) => !HIDDEN.includes(key))
     .map(([key, value]) => ({
       key,

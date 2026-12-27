@@ -80,7 +80,7 @@ export const primaries = (page: Page) =>
     const ink = getComputedStyle(probe).backgroundColor;
     probe.remove();
     // A chosen cell of a switch has the same ink and is no action.
-    return [...main.querySelectorAll("a, button:not([role=radio])")].filter((one) => !one.hasAttribute("aria-current") && one.checkVisibility() && getComputedStyle(one).backgroundColor === ink).map((one) => one.textContent);
+    return [...main.querySelectorAll("a, button:not([role=radio])")].filter((one) => !one.hasAttribute("aria-current") && one.checkVisibility() && getComputedStyle(one).backgroundColor === ink).map((one) => one.textContent!.replace(/\s+/g, " "));
   });
 
 /** The words somebody sees in the page, without `rows` (data to look through), the names of figures, what is closed and what only a screen reader says. */
@@ -96,11 +96,27 @@ const wordsOf = (page: Page, rows: string) =>
     return words;
   }, rows);
 
-/** Neither more words nor more height than a page may have. */
+/** The starts of the paragraphs with a line over 68 characters, counted as half an em each. A row laid out by flex is no line of text. */
+const longLines = (page: Page) =>
+  page.getByRole("main").evaluate((main) =>
+    [...main.querySelectorAll("p")]
+      .filter((p) => {
+        const style = getComputedStyle(p);
+        if (!p.checkVisibility() || style.display.endsWith("flex") || p.closest(".sr-only, details:not([open]) > :not(summary)")) return false;
+        const text = document.createRange();
+        text.selectNodeContents(p);
+        const box = p.getBoundingClientRect();
+        return Math.min(box.right, Math.max(...[...text.getClientRects()].map(({ right }) => right))) - box.left > 34 * parseFloat(style.fontSize) + 1;
+      })
+      .map((p) => p.textContent!.slice(0, 80)),
+  );
+
+/** Neither more words nor more height than a page may have, and no line too long to read. */
 export async function isShort(page: Page, most: { words: number; height: number }, rows = "tr") {
   const words = await wordsOf(page, rows);
   expect(words.length, `${words.length} words: ${words.join(" ")}`).toBeLessThanOrEqual(most.words);
   expect(await page.evaluate(() => document.documentElement.scrollHeight), "height in px").toBeLessThanOrEqual(most.height);
+  expect(await longLines(page), "lines over 68 characters").toEqual([]);
 }
 
 export async function signOut(page: Page) {

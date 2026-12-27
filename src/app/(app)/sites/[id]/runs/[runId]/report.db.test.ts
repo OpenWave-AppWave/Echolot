@@ -73,10 +73,28 @@ describe("[W8c] the report of point zero", () => {
     const { id, runId } = await measured();
     const text = await html(id, runId);
     const titles = [...text.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(([, title]) => plain(title).trim());
-    expect(titles).toEqual(["The result in three sentences", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
+    expect(titles).toEqual(["The result in three sentences", "Contents", "Score and five stages", "What the assistants answer", "Map of questions", "Wrong facts about the firm", en.analysis.sources, en.audit.compare.title, "Plan", "What we did not check", "Method and limits"]);
     expect([...text.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map(([, title]) => plain(title).trim())).toEqual(["Audit zero"]);
+    // The contents lead to every part under the summary, each by its own title.
+    const entries = [...text.split('data-testid="report-contents"')[1].split("</nav>")[0].matchAll(/href="#([^"]+)"[^>]*>([^<]+)</g)];
+    expect(entries.map(([, , title]) => plain(title))).toEqual(titles.slice(2));
+    for (const [, id, title] of entries) expect(plain(text.split(` id="${id}"`)[1].match(/<h2[^>]*>(.*?)<\/h2>/)![1])).toBe(plain(title));
     for (const said of ["Kraków, Poland", "Polish", "ChatGPT; Gemini", "61"]) expect(plain(text)).toContain(said);
     expect(text).not.toMatch(/AppWave|<select|<textarea/);
+  });
+
+  it("leads to the rest of the sources only while their page shows this run", async () => {
+    const { id, runId } = await measured();
+    const [first] = await db.select().from(answer).where(eq(answer.runId, runId)).limit(1);
+    await db.insert(answerSource).values(Array.from({ length: 20 }, (_, i) => ({ answerId: first.id, position: i + 2, url: `https://s${i}.example/`, host: `s${i}.example`, title: null, cited: true })));
+    const rest = `/sites/${id}/ai/cited?list=all`;
+    const text = await html(id, runId);
+    expect(plain(text)).toContain("Showing 20 of 21 sources.");
+    expect(text).toContain(rest);
+    await db.insert(run).values({ siteId: id, kind: "trial", status: "done", questionSetId: (await db.select().from(run).where(eq(run.id, runId)))[0].questionSetId, createdAt: new Date(Date.now() + 60_000) });
+    const later = await html(id, runId);
+    expect(plain(later)).toContain("Showing 20 of 21 sources.");
+    expect(later).not.toContain(rest);
   });
 
   it("leads with recommendation and first place, and with mentions last", async () => {

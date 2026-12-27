@@ -52,7 +52,7 @@ export async function ContentStages({ id, stage, joined, search }: { id: string;
       {stage === 4 && (
         <div className="grid min-w-0 gap-10" data-testid="understanding-stage">
           <Panel variant="plain" title={t("audit.understanding.title")} description={measured}>
-            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+            <div className="grid max-w-[56ch] justify-items-start gap-2 text-sm">
               <Verdict verdict={understanding.verdict} lead={{ works: t("audit.understanding.lead.works"), partial: t("audit.understanding.lead.partial", { first: nameOf(understanding.first) }), gap: t("audit.understanding.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="understanding-verdict" t={t} />
             </div>
           </Panel>
@@ -66,7 +66,7 @@ export async function ContentStages({ id, stage, joined, search }: { id: string;
       {stage === 5 && (
         <div className="grid min-w-0 gap-10" data-testid="citation-stage">
           <Panel variant="plain" title={t("audit.citation.title")} description={measured}>
-            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+            <div className="grid max-w-[56ch] justify-items-start gap-2 text-sm">
               <Verdict verdict={citation.verdict} lead={{ works: t("audit.citation.lead.works"), partial: t("audit.citation.lead.partial", { first: nameOf(citation.first) }), gap: t("audit.citation.lead.gap"), needs_access: "", none: t("audit.lead.none") }} testId="citation-verdict" t={t} />
             </div>
           </Panel>

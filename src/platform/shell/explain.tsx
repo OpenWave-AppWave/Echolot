@@ -7,7 +7,7 @@ export function Explain({ label, children }: { /** "How it is counted" when left
   return (
     <details className="text-sm">
       <summary className="w-fit cursor-pointer py-0.5">{label ?? t("open")}</summary>
-      <div className="grid max-w-2xl gap-2 pt-1 text-text-secondary">{children}</div>
+      <div className="grid max-w-[56ch] gap-2 pt-1 text-text-secondary">{children}</div>
     </details>
   );
 }

@@ -108,7 +108,10 @@ export function FrameShell({ collapsed, user, nav, footer, site, counts, setup, 
         document.cookie = `${SIDEBAR_COOKIE}=${next ? SIDEBAR_COLLAPSED : "expanded"}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
-      <OpenSite value={site?.name}>{children}</OpenSite>
+      {/* No line of text is longer than about 68 characters, also in a synced component. A paragraph's own `max-w-*` wins. */}
+      <div className="contents [:where(&_p)]:max-w-[56ch]">
+        <OpenSite value={site?.name}>{children}</OpenSite>
+      </div>
     </AppShell>
   );
 }

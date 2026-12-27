@@ -119,3 +119,11 @@ it("[F0.1] the sheet of a fact lists every page that says it, and somebody else'
   const { id: other } = await newSite("example.pl");
   expect(await html(other, { fact: id })).not.toContain("<dialog>");
 });
+
+it("a correction that changes nothing cannot be sent, and the button says why", async () => {
+  const { id: siteId } = await newSite("example.com");
+  const [{ id }] = await db.insert(fact).values({ siteId, type: "price", value: "200 zł", source: "owner", reference: "email", sourceDate: "2026-01-02", confirmedAt: new Date() }).returning();
+  const sheet = (await html(siteId, { fact: id })).split("<dialog>")[1];
+  expect(sheet).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="([^"]+)"[^]*<p id="\1"[^>]*>To correct it, change “Fact”/);
+  expect(await html(siteId, { add: "1" })).not.toContain(en.register.list.unchanged);
+});

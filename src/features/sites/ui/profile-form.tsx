@@ -132,7 +132,7 @@ function ProfileForm({ siteId, confirmed, values: initial, options, firms, firms
   const rivals = (
     <fieldset className="grid gap-3">
       <legend className="mb-3 text-base font-medium">{t("profile.firms")}</legend>
-      <p className="max-w-2xl text-sm text-text-secondary">{firmsNote}</p>
+      <p className="max-w-[56ch] text-sm text-text-secondary">{firmsNote}</p>
       {firms.map(({ key, name, reason }) => (
         <label key={key} className="flex min-h-11 items-start gap-3 text-sm">
           <Checkbox className="mt-0.5" checked={values.firms.includes(key)} disabled={!values.firms.includes(key) && values.firms.length >= MOST_FIRMS} onChange={(event) => set("firms", event.target.checked ? [...values.firms, key] : values.firms.filter((one) => one !== key))} />

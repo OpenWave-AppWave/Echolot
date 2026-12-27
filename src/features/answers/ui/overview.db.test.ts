@@ -4,8 +4,9 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
+import { PLATFORMS } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answer, answerReading, question, questionSet, run, site } from "@/platform/db/schema";
+import { answer, answerReading, question, questionSet, run, runPlatform, site } from "@/platform/db/schema";
 import { asked, newSite } from "@/test/sites";
 import { AnswerFigures, AnswersMeasured, QuestionBars } from "./overview";
 
@@ -76,6 +77,14 @@ it("no recommendation at all is zero of what was asked, with bars that are not f
   const { siteId } = await zero([0, 0]);
   expect(await figures(siteId)).toContain("Recommendations 0 of 6");
   expect((await bars(siteId)).map(({ said, width }) => [said, width])).toEqual([["0 of 3", "0%"], ["0 of 3", "0%"]]);
+});
+
+it("only one platform answered: a figure is out of what answered, and the rest is said to be missing", async () => {
+  const { siteId, runId, questions } = await zero([2, 1]);
+  await db.insert(runPlatform).values(PLATFORMS.map((platform) => ({ runId, platform, language: "pl", state: platform === "chatgpt" || platform === "gemini" ? ("ready" as const) : ("not_asked" as const), reason: platform === "chatgpt" || platform === "gemini" ? null : "no_model" })));
+  await db.insert(answer).values(questions.flatMap((questionId) => [1, 2, 3].map((repetition) => ({ siteId, runId, questionId, platform: "gemini" as const, origin: "app" as const, repetition, attempt: 1, state: "error" as const, reason: "timeout", language: "pl", answeredAt: new Date() }))));
+  expect(await figures(siteId)).toContain("Recommendations 3 of 6 answers to buying questions How");
+  expect(words(await AnswersMeasured({ siteId }))).toContain("Missing: 6.");
 });
 
 it("answers that nobody read, or too few of them, are no figure and say why", async () => {

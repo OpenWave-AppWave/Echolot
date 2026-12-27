@@ -38,7 +38,7 @@ export async function Positions({ siteId, figure, choose, phrase, ...asked }: As
       <Panel variant="plain" title={t("positions.choose.title")} description={t(phrases.length ? "positions.choose.later" : "positions.choose.about")} data-testid="phrase-chooser">
         <div className="grid grid-cols-1 min-w-0 gap-4">
           <FormMessage error={choose === "partial" ? t("positions.choose.partial") : null} />
-          {known.more > 0 && <p className="text-sm text-text-secondary">{t("positions.choose.more", { count: known.more })}</p>}
+          {known.more > 0 && <p className="text-sm text-text-secondary">{t("positions.choose.shown", { shown: list.length, total: list.length + known.more })}</p>}
           {list.length ? <Chooser siteId={siteId} followed={phrases.length} list={list} paused={!!now.pausedSince} /> : <EmptyState headingLevel={3} title={t("positions.choose.none")} description={t("positions.choose.noneHelp")} action={<Link href={`/sites/${siteId}/google`} className={buttonVariants({ variant: "secondary" })}>{t("positions.choose.back")}</Link>} />}
         </div>
       </Panel>

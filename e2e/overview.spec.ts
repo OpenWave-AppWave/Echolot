@@ -96,7 +96,7 @@ test("[U.10] [U.12] the overview and the tasks keep to their words, height and o
     await expect(page.getByTestId("conclusion")).toHaveText("Asystenci polecają firmę w 21 z 47 odpowiedzi zakupowych. Najwięcej do poprawy: dostęp botów do strony.");
     await expect(page.getByTestId("conclusion")).toBeInViewport({ ratio: 1 });
     for (const name of FIGURES) {
-      await expect(figure(page, name), name).toContainText(/\d+ z \d+/);
+      await expect(figure(page, name), name).toContainText(/\d+ z\s\d+/);
       await expect(figure(page, name), name).toBeInViewport({ ratio: 1 });
     }
     await expect(figure(page, "Polecenia")).toContainText("21 z 47");

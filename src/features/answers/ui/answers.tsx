@@ -77,7 +77,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
         <h2 className="text-base font-medium first-letter:uppercase">{t("answers.run", { kind: t(`runs.kinds.${run.kind}`), when: format.dateTime(run.createdAt, { dateStyle: "long", timeZone }) })}</h2>
         <p className="text-sm text-text-secondary">{[...(works ? [] : [...(run.status === "failed" ? [t("answers.stopped")] : []), outcome]), t("answers.version", { version })].join(" ")}</p>
       </div>
-      {held ? <p className="max-w-2xl text-sm">{t("answers.held")}</p> : works && <TideProgress label={t(prepared ? "answers.asking" : "answers.starting")} value={prepared ? collected : undefined} of={prepared ? total : undefined} figure={prepared ? t("answers.collected", { done: collected, total }) : undefined} expect={t("answers.expect")} />}
+      {held ? <p className="max-w-[56ch] text-sm">{t("answers.held")}</p> : works && <TideProgress label={t(prepared ? "answers.asking" : "answers.starting")} value={prepared ? collected : undefined} of={prepared ? total : undefined} figure={prepared ? t("answers.collected", { done: collected, total }) : undefined} expect={t("answers.expect")} />}
       <Panel variant="plain" title={t("answers.platforms")} description={`${t("metrics.answers_collected.what")} ${t("answers.noMemory")}`}>
         <ul className="grid" data-testid="platforms">
           {platforms.map((one) => (

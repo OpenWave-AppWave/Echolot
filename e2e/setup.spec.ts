@@ -9,7 +9,7 @@ const POLISH = { locale: "pl-PL", reducedMotion: "reduce", viewport: { width: 14
 /** Facts and question texts are what a person came to check: neither their words nor their height count. */
 const DATA = 'dl, [data-testid="draft"] li';
 /** On the way of a running audit: the map and what happens behind it are drawn from stored rows. */
-const DRAWN = '[role=group][aria-label="Skąd są dane"], [aria-label="Teraz w tle"]';
+const DRAWN = '[role=group][aria-label="Skąd są dane"], [aria-label="Teraz w\u00a0tle"]';
 
 /**
  * One step of setting up: its one main button, its words and height, and that it reads on a phone and in both themes.
@@ -39,7 +39,7 @@ test("[E.3] [U.10] a new site, by what is written on the screen: the address, th
   const main = page.getByRole("main");
   const button = (name: string) => main.getByRole("button", { name, exact: true });
 
-  await expect(main.getByText(/^Krok 1 z 4: .*Potem: /)).toBeVisible();
+  await expect(main.getByText(/^Krok 1 z\s4: .*Potem: /)).toBeVisible();
   await step(page, "address", ["Przeczytaj stronę"]);
   await page.getByLabel("Adres strony").fill("kowalski.example");
   await button("Przeczytaj stronę").click();

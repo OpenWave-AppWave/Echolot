@@ -29,7 +29,10 @@ export function ModelCheckForm({ options, proposed }: { options: ComboboxOption[
         <Label htmlFor="model-check">{t("modelCheck.model")}</Label>
         <Combobox id="model-check" options={options} value={model} onValueChange={setModel} placeholder={t("tools.openrouter.choose")} searchPlaceholder={t("tools.openrouter.search")} />
       </div>
-      <Confirm trigger={<Button variant="secondary" disabled={!model} pending={pending}>{t("modelCheck.start")}</Button>} question={t("modelCheck.question", { model })} body={t("modelCheck.confirm")} yes={t("modelCheck.start")} onYes={start} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Confirm trigger={<Button variant="secondary" disabled={!model} pending={pending} aria-describedby={model ? undefined : "model-check-why"}>{t("modelCheck.start")}</Button>} question={t("modelCheck.question", { model })} body={t("modelCheck.confirm")} yes={t("modelCheck.start")} onYes={start} />
+        {!model && <p id="model-check-why" className="text-sm text-text-secondary">{t("modelCheck.why")}</p>}
+      </div>
     </div>
   );
 }

@@ -22,7 +22,7 @@ Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
    `BETTER_AUTH_SECRET` i `ENCRYPTION_KEYS` według komentarzy w pliku i odkomentuj `COMPOSE_FILE`.
 2. Uruchom `docker compose up --build -d --wait`.
 3. Załóż konto: `docker compose exec web node cli.mjs create-member --email ty@example.com --name "Imię Nazwisko"`.
-4. Otwórz <http://localhost:3004> i zaloguj się. Podłącz DataForSEO i OpenRouter, a potem dodaj stronę: Echolot
+4. Otwórz <http://localhost:3004> i zaloguj się. Połącz DataForSEO i OpenRouter, a potem dodaj stronę: Echolot
    ją przeczyta, zaproponuje profil firmy do poprawienia, pozwoli połączyć dane strony z Google albo to pominąć, oraz wypisze fakty i sprzeczności. Potem zaproponuje od 15 do 20 pytań do zatwierdzenia. Przycisk „Zatwierdź i zacznij audyt zero” mierzy punkt wyjścia.
 
 Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md) i [docs/guides/connect-tools.md](docs/guides/connect-tools.md) (po angielsku), logi serwera:

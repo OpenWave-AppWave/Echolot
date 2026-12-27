@@ -110,6 +110,9 @@ it("[G.3] [G.6] the tab says value and change of each phrase, its sheet the refe
   expect(await sheetOf(turns)).toContain("https://kowalski.example/oferta");
   expect(text).toContain("Impressions and clicks for the phrases need Search Console.");
   expect(text).toContain("50% (1 of 2 phrases)");
+  // With nothing left to choose, the line beside the waiting button does not ask for a choice.
+  expect(text).toContain(en.positions.choose.none);
+  expect(text).not.toContain(en.positions.add.why);
   // The filter for phrases that belong to no question, and a service that nobody has.
   expect(await words(await Positions({ siteId: id, topic: "none" }))).not.toContain("question: Ile kosztuje przegląd?");
   expect(await words(await Positions({ siteId: id, service: "nieznana" }))).toContain("question: Ile kosztuje przegląd?");

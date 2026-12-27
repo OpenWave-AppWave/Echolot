@@ -139,7 +139,7 @@ function Search({ siteId, source, data, words: w }: { siteId: string; source: So
               <Count metric="price_impressions" label={t("search.price")} unit="impressions" pair={data.price.impressions} none={t("search.noneReported")} lead={!data.price.impressions.now || data.price.clicks.now === null ? undefined : t("unit.clicks", { count: data.price.clicks.now }) + "."} {...figure("price_impressions")} />
               {data.brand && <Count metric="brand_impressions" label={t("search.brand")} unit="impressions" pair={data.brand.impressions} none={t("search.noneReported")} lead={!data.brand.impressions.now || data.brand.clicks.now === null ? undefined : t("unit.clicks", { count: data.brand.clicks.now }) + "."} {...figure("brand_impressions")} />}
             </FigureRow>
-            {!!source.sync.cut?.length && <p className="max-w-2xl text-sm">{t("cut")}</p>}
+            {!!source.sync.cut?.length && <p className="max-w-[56ch] text-sm">{t("cut")}</p>}
             <Days label={t("search.daily")} days={data.days} from={data.from} to={data.to} words={w} />
             {/* A top list of fewer than 28 days would read as one of 28. */}
             {data.collected === null && (
@@ -239,7 +239,7 @@ function Analytics({ siteId, source, data, about, words: w }: { siteId: string; 
               <Count metric="direct_sessions" label={t("analytics.direct")} unit="sessions" pair={data.direct} {...figure("direct_sessions")} />
               <Count metric="enquiries" label={t("analytics.enquiries")} unit="enquiries" pair={data.enquiries} {...figure("enquiries")} />
             </FigureRow>
-            {!!source.sync.cut?.length && <p className="max-w-2xl text-sm">{t("cut")}</p>}
+            {!!source.sync.cut?.length && <p className="max-w-[56ch] text-sm">{t("cut")}</p>}
             <Days label={t("analytics.daily")} days={data.days} from={data.from} to={data.to} words={w} />
             {data.collected === null && (
               <>
