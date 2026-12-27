@@ -7,7 +7,7 @@ import { isHeld } from "@/platform/db/google-schema";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
 import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
 import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
-import { firstDayOf, readingDay } from "./plan";
+import { firstDayOf, pageChanges, readingDay } from "./plan";
 
 export type Surface = (typeof SURFACES)[number];
 
@@ -27,7 +27,7 @@ async function historyOf(siteId: string, surface: Surface) {
     // shortcut: every day of every phrase is read; about 70 000 rows a year for 200 phrases, take the last weeks and the first ones apart then.
     db.select().from(positionReading).where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, surface))).orderBy(asc(positionReading.day)),
     db.select({ at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
-    db.select({ at: siteChange.at }).from(siteChange).where(eq(siteChange.siteId, siteId)),
+    db.select({ at: siteChange.at }).from(siteChange).where(pageChanges(siteId)),
     firstDayOf(siteId),
   ]);
   const of = Map.groupBy(readings, ({ followedId }) => followedId);

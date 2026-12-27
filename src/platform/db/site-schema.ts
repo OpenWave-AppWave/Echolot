@@ -266,7 +266,8 @@ export const runPlan = pgTable("run_plan", { siteId: siteId(), kind: text("kind"
 
 export const CHANGED_FIELDS = ["title", "description", "canonical", "price", "jsonld", "robots", "sitemap", "date"] as const;
 /** What reading a changed page again said: `codes` name what is wrong, `stale` the pages that still say the old thing. */
-export type ChangeCheck = { at: string; ok: boolean; codes: string[]; stale: string[] };
+/** `once`: something was wrong at one reading, which a second one has to confirm. */
+export type ChangeCheck = { at: string; ok: boolean; codes: string[]; stale: string[]; once?: true };
 
 /** Something changed on the measured website. The one record every chart, comparison and reaction refers to. */
 export const siteChange = pgTable(

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } f
 import { lastAnswered, reportOf } from "@/features/answers/server";
 import { judgedRun } from "@/features/site-audit/server";
 import { db } from "@/platform/db/client";
+import { isEnded } from "@/platform/db/ended-run";
 import { fact, googleSource, MEASUREMENTS, page, panelConfirmation, question, questionSet, run, runScore, type RunKind, runStep, site, siteSource, task, taskDecision, topicAnswer, UNDER_WAY, user, type BusinessType } from "@/platform/db/schema";
 import type { GateReason } from "./gate";
 import { placeOf } from "./proposals";
@@ -134,10 +135,9 @@ export async function taskOf(siteId: string, taskId: string) {
 }
 export type TaskNow = NonNullable<Awaited<ReturnType<typeof taskOf>>>;
 
-const ENDED = ["done", "partial", "failed"] as const;
 /** What is known of the questions of customers beside their demand: the pages that answer them, the answers of assistants and the tasks. Each from the last measurement that has it, or from this one alone; the tasks as they are now. */
 export async function mapOf(siteId: string, runId?: string) {
-  const lastWith = async (rows: Parameters<typeof exists>[0]) => (await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), inArray(run.status, [...ENDED]), exists(rows), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1)).at(0) ?? null;
+  const lastWith = async (rows: Parameters<typeof exists>[0]) => (await db.select({ id: run.id, at: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), isEnded(), exists(rows), runId ? eq(run.id, runId) : undefined)).orderBy(desc(run.createdAt)).limit(1)).at(0) ?? null;
   const [[about], held, measured, tasks] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language }).from(site).where(eq(site.id, siteId)),
     lastWith(db.select().from(topicAnswer).where(eq(topicAnswer.runId, run.id))),

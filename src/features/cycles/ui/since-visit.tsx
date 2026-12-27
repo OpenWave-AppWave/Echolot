@@ -9,7 +9,7 @@ import { site } from "@/platform/db/schema";
 import { sinceOf } from "../visits";
 import { VisitMark } from "./visit-mark";
 
-const MARK = { needs_you: "warning", measurement: "success", change: "neutral" } as const;
+const MARK = { needs_you: "warning", outage: "danger", failed: "danger", measurement: "success", change: "neutral" } as const;
 
 /** What is new on a site since this member opened it last. Nothing on the first visit: there is no time to count from. */
 export async function SinceVisit({ siteId }: { siteId: string }) {
@@ -23,8 +23,8 @@ export async function SinceVisit({ siteId }: { siteId: string }) {
         <Panel variant="plain" title={t("title")} description={when(since)} data-testid="since-visit">
           {lines.length ? (
             <TimelineList label={t("title")}>
-              {lines.map(({ kind, count, at, href }) => (
-                <TimelineEntry key={`${kind}-${href}-${at.toISOString()}`} at={at.toISOString()} time={when(at)} marker={MARK[kind]} title={<Link href={href} className="underline underline-offset-4">{t(kind, { count })}</Link>} />
+              {lines.map(({ kind, count, from, at, href }) => (
+                <TimelineEntry key={`${kind}-${href}-${at.toISOString()}`} at={at.toISOString()} time={when(at)} marker={MARK[kind]} title={<Link href={href} className="underline underline-offset-4">{t(kind, { count, from: from ? when(from) : "", to: when(at) })}</Link>} />
               ))}
             </TimelineList>
           ) : (

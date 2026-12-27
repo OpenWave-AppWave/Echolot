@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, exists, inArray, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/platform/db/client";
+import { isEnded } from "@/platform/db/ended-run";
 import { answer, answerReading, MEASUREMENTS, run } from "@/platform/db/schema";
 
 const VERSION = z.object({ model: z.string(), canonical: z.string().nullable(), promptVersion: z.number() });
@@ -9,7 +10,7 @@ export type Version = z.infer<typeof VERSION>;
 /** What a run that reads point zero again was asked to read it with. Null for any other run. */
 export const rereadWith = (parameters: Record<string, unknown>): Version | null => VERSION.safeParse(parameters.zero).data ?? null;
 
-const ended = () => and(inArray(run.status, ["done", "partial", "failed"]), exists(db.select().from(answer).where(eq(answer.runId, run.id))));
+const ended = () => and(isEnded(), exists(db.select().from(answer).where(eq(answer.runId, run.id))));
 /** The measurements of a site. A cycle starts by itself and takes hours: until it has ended with answers, everything stays on the one before it. */
 export const measurementsOf = (siteId: string) => and(eq(run.siteId, siteId), inArray(run.kind, [...MEASUREMENTS]), or(ne(run.kind, "cycle"), ended()));
 

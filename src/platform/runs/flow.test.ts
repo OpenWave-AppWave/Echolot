@@ -6,7 +6,7 @@ const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000);
 type Step = FlowFacts["runs"][number]["steps"][number];
 const step = (id: string, values: Partial<Step> = {}): Step => ({ id, key: id, platform: null, status: "running", done: 1, total: 3, usualGapMs: null, errorCode: null, startedAt: ago(60), lastEventAt: ago(5), ...values });
 const run = (status: FlowFacts["runs"][number]["status"], steps: Step[], kind: FlowFacts["runs"][number]["kind"] = "trial") => ({ id: `run-${kind}`, kind, status, steps });
-const facts = (values: Partial<FlowFacts> = {}): FlowFacts => ({ workerSeenAt: ago(20), sources: [], runs: [], plans: [], ...values });
+const facts = (values: Partial<FlowFacts> = {}): FlowFacts => ({ workerSeenAt: ago(20), sources: [], runs: [], plans: [], repeats: false, ...values });
 const states = (values: Partial<FlowFacts>) => Object.fromEntries(flowRows(facts(values), now).map(({ id, state }) => [id, state]));
 const lead = (values: Partial<FlowFacts>, at = now) => leadingRow(flowRows(facts(values), at));
 const plan = { kind: "cycle" as const, startsAt: new Date("2027-01-04T06:00:00Z") };
@@ -134,6 +134,11 @@ it("[E.3] a point zero that did not fail is not started again, nor is a trial on
   expect(again(run("failed", failed, "point_zero"), run("partial", failed))).toEqual([true, true]);
   expect(again(run("partial", failed, "point_zero"), run("partial", failed), run("partial", failed, "recognition"))).toEqual([false, false, true]);
   expect(again(run("running", [step("ask")], "point_zero"))).toEqual([false]);
+});
+
+it("[F9.r] a cycle is offered again only while the measurement repeats itself", () => {
+  const again = (repeats: boolean) => flowRows(facts({ repeats, runs: [run("partial", [step("ask", { status: "failed" })], "cycle")] }), now).map((row) => "again" in row && row.again);
+  expect([again(true), again(false)]).toEqual([[true], [false]]);
 });
 
 it("[E.3] what a point zero did not get asks nobody to act, and says what is missing", () => {

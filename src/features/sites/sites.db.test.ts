@@ -151,6 +151,10 @@ it("the download holds every record of the site and none of another", async () =
   const file = JSON.parse(text) as Record<string, unknown>;
   const counts = await countRows(await tablesOfSite(), siteId);
   expect(Object.values(counts).every((n) => n > 0), JSON.stringify(counts)).toBe(true);
+  // When members opened the site is about them and not about the website.
+  expect(counts.site_visit).toBe(1);
+  delete counts.site_visit;
+  expect(text).not.toContain("prevAt");
   const lists = Object.entries(file).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1]));
   expect(lists).toHaveLength(Object.keys(counts).length);
   // One raw answer is of a property chosen before, and stays out.

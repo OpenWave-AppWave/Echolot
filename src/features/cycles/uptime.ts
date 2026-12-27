@@ -1,5 +1,5 @@
-import { and, eq, exists, inArray, isNull } from "drizzle-orm";
-import { AGENTS, factsOf, PAGE_BYTES } from "@/features/site-audit/server";
+import { and, eq, exists, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { AGENTS, factsOf, PAGE_BYTES, REFUSALS } from "@/features/site-audit/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import { run, site, siteOutage } from "@/platform/db/schema";
 import { readWebsite, WebsiteError } from "@/platform/net/read-website";
@@ -13,6 +13,10 @@ const MINUTE = 60_000;
 const APART_MS = 4 * MINUTE;
 /** After a longer pause nobody knows what was in between, so counting starts anew. */
 const PAUSE_MS = 15 * MINUTE;
+/** A place that opens and closes all day is asked about from elsewhere once in so long. */
+const SECOND_MS = 24 * 60 * MINUTE;
+/** The website answers, but not to us. */
+export const NOT_LET_IN = "reader_refused";
 /** The logs leave out what bears this name. */
 const NAMES = { browser: AGENTS.browser, bot: `${AGENTS.GPTBot} EcholotMonitor` };
 /** The website answered, only with something no page is. */
@@ -58,30 +62,36 @@ async function open({ displayUrl, host }: Watched, agent: Agent): Promise<Seen> 
     const answer = await readWebsite(displayUrl, { turn, userAgent: NAMES[agent], maxBytes: PAGE_BYTES });
     const ms = performance.now() - from - waited;
     const { challenge } = factsOf({ answer }, host);
-    return { isUp: answer.status < 400 && !challenge, ms, status: answer.status, problem: challenge ? "reader_refused" : null };
+    return { isUp: answer.status < 400 && !challenge, ms, status: answer.status, problem: challenge || REFUSALS.includes(answer.status) ? NOT_LET_IN : null };
   } catch (error) {
     if (!(error instanceof WebsiteError)) throw error;
     return { isUp: STILL_ANSWERED.includes(error.code), ms: null, status: null, problem: error.code };
   }
 }
 
-/** One failure opens an outage, the second in a row confirms it, and the first answer ends it. */
+/** One failure opens an outage, the second in a row confirms it, and the first answer ends it. A browser that is not let in proves no outage: its row is never confirmed, and says since when nobody can tell. */
 async function judge(one: Watched, agent: Agent, { isUp, status, problem }: Seen, now: Date) {
   const current = and(eq(siteOutage.siteId, one.id), eq(siteOutage.agent, agent), isNull(siteOutage.until));
   if (isUp) return void (await db.update(siteOutage).set({ until: now }).where(current));
-  const [outage] = await db.select().from(siteOutage).where(current);
+  const [open] = await db.select().from(siteOutage).where(current);
+  const isUnknown = agent === "browser" && problem === NOT_LET_IN;
+  // From down to turned away, or back: the one ends and the other begins.
+  const isOther = !!open && agent === "browser" && (open.problem === NOT_LET_IN) !== isUnknown;
+  if (isOther) await db.update(siteOutage).set({ until: now }).where(current);
+  const outage = isOther ? null : open;
   if (!outage) return void (await db.insert(siteOutage).values({ siteId: one.id, agent, since: now, status, problem }).onConflictDoNothing());
-  if (outage.confirmedAt || now.getTime() - outage.since.getTime() < APART_MS) return;
+  if (isUnknown || outage.confirmedAt || now.getTime() - outage.since.getTime() < APART_MS) return;
   if (!one.probedAt || now.getTime() - one.probedAt.getTime() > PAUSE_MS) return void (await db.update(siteOutage).set({ since: now, status, problem }).where(and(current, isNull(siteOutage.confirmedAt))));
   const confirmed = await db.update(siteOutage).set({ confirmedAt: now, status, problem }).where(and(current, isNull(siteOutage.confirmedAt))).returning({ id: siteOutage.id });
-  if (confirmed.length) await lookFromElsewhere(one, agent, confirmed[0].id);
+  if (confirmed.length) await lookFromElsewhere(one, agent, confirmed[0].id, now);
 }
 
-/** One paid visit from another place, once in an outage, and only while an admin lets the app measure by itself. */
-async function lookFromElsewhere({ id: siteId, displayUrl, language }: Watched, agent: Agent, outageId: string) {
+/** One paid visit from another place, once in an outage and once a day at most, and only while an admin lets the app measure by itself. */
+async function lookFromElsewhere({ id: siteId, displayUrl, language }: Watched, agent: Agent, outageId: string, now: Date) {
   // Asked again: somebody may have switched it off meanwhile.
   const [about] = await db.select({ since: site.measureSince, pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId));
   if (!about?.since || about.pausedAt) return;
+  if (await db.$count(siteOutage, and(eq(siteOutage.siteId, siteId), eq(siteOutage.agent, agent), isNotNull(siteOutage.second), gt(siteOutage.confirmedAt, new Date(now.getTime() - SECOND_MS))))) return;
   let second: typeof siteOutage.$inferInsert.second;
   try {
     await takeTurn(new URL(displayUrl).hostname);

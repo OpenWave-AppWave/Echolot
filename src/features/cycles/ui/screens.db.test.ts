@@ -20,7 +20,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: signedIn }), requireAdmin: async () => { if (signedIn.role !== "admin") throw new Error("not an admin"); return { user: signedIn }; } }));
 vi.mock("@/components/toast", () => ({ useToast: () => () => {} }));
 // What they say is tested beside them; here it is only shown.
-vi.mock("../alerts", () => ({ alertsOf: async () => stored.alerts }));
+vi.mock("../alerts", async (original) => ({ ...(await original<typeof import("../alerts")>()), alertsOf: async () => stored.alerts }));
 vi.mock("../visits", () => ({ sinceOf: async () => stored.since, markVisit: async () => {} }));
 
 beforeEach(async () => {
@@ -68,7 +68,18 @@ it("[F8.1] the line of the website follows the stored visits: well, one missed, 
   expect(await changesPage(siteId)).toContain("No answer at the last try");
   await db.update(siteOutage).set({ confirmedAt: minutes(1) }).where(eq(siteOutage.id, id));
   expect(await changesPage(siteId)).toContain("The website has not answered since");
+  await db.update(siteOutage).set({ second: "no_block_seen" });
+  expect(await changesPage(siteId)).toContain("but from a second place the website opens");
+  await db.update(siteOutage).set({ confirmedAt: null, second: null, problem: "reader_refused" });
+  expect(await changesPage(siteId)).toContain("The website has not let our reader in since");
+  // [S.7] The worker stopped while it was down: what was seen then is not told as the present.
+  await db.update(siteOutage).set({ confirmedAt: minutes(40), problem: null });
+  await db.update(site).set({ probedAt: minutes(40) });
+  const late = await changesPage(siteId);
+  expect(late).toMatch(/Nobody has checked whether the website answers since .* The last visit got no answer/);
+  expect(late).not.toContain("The website has not answered since");
   await db.update(siteOutage).set({ until: new Date() });
+  expect(await changesPage(siteId)).toMatch(/Outages that have ended The website did not answer .* to /);
   await db.update(site).set({ probedAt: minutes(40) });
   expect(await changesPage(siteId)).toContain("Nobody has checked whether the website answers since");
   await db.update(site).set({ probedAt: null });
@@ -88,7 +99,10 @@ it("[F9.7] opens on what waits for a decision, keeps the rest one click away and
   expect(first).toContain("The title changed: /offer");
   expect(first).toContain("Before: Old title → Now: New title");
   expect(first).not.toContain("The amounts changed");
+  expect(first).toContain("The title changed: /offer Not checked yet");
   const all = await changesPage(siteId, { view: "all" });
+  // Nothing is read again after a change of robots.txt or of a date alone.
+  expect(all.match(/Not checked yet/g)).toHaveLength(1);
   expect(all).toContain("The amounts changed: /offer Planned Needs a fix Before: 100 PLN → Now: 120 PLN Kept out of search (noindex). The old price still stands on: /prices");
   expect(all).toContain("New price list");
   expect(all).toContain("The description changed: /offer Not planned Change checked");
@@ -109,6 +123,11 @@ it("[U.12] a rebuilt website: 25 changes at once, then pages, and one decision f
   expect(seen.match(/The title changed/g)!.length).toBeGreaterThanOrEqual(25);
   expect(seen).toContain("Decide all (27)");
   expect(seen).toContain("Page 1 of 2");
+  // The last one of the second page was decided: what still waits is shown.
+  stored.alerts = ids.slice(0, 25).map(alertOf);
+  const clamped = await changesPage(siteId, { view: "open", page: "2" });
+  expect(clamped).toContain("The title changed");
+  expect(clamped).not.toContain("Nothing waits for a decision");
   expect(await markChangesAction(siteId, ids, true, " Relaunch ")).toEqual({ ok: true });
   expect(await db.$count(siteChange, and(eq(siteChange.planned, true), eq(siteChange.note, "Relaunch"), eq(siteChange.markedBy, signedIn.id)))).toBe(27);
 });
@@ -129,6 +148,14 @@ it("[U.8] only an admin has the measurement repeated, after seeing the first dat
   expect(await choice()).toContain("Repeating the measurement: Off");
   await expect(rhythmAction(siteId, true)).rejects.toThrow("not an admin");
   signedIn.role = "admin";
+  // What the dialog says before the yes.
+  const asked = async () => words((await Rhythm({ siteId, estimate: "[estimate]" }))!.props.about);
+  expect(await asked()).toContain("The first time:");
+  await db.update(site).set({ autoPausedAt: new Date() });
+  const held = await asked();
+  expect(held).toContain("It waits: paid readings are switched off");
+  expect(held).not.toContain("The first time:");
+  await db.update(site).set({ autoPausedAt: null });
   expect(await rhythmAction(siteId, true)).toEqual({ ok: true });
   const [{ since }] = await db.select({ since: site.measureSince }).from(site);
   expect(since).not.toBeNull();
@@ -149,6 +176,6 @@ it("[S.5] the overview says what is new since the last visit, that nothing is, a
   expect(await seen()).toBe("");
   stored.since = { since: minutes(600), lines: [] };
   expect(await seen()).toContain("Nothing new.");
-  stored.since.lines = [{ kind: "needs_you", count: 2, at: minutes(5), href: "/a" }, { kind: "measurement", count: 1, at: minutes(6), href: "/b" }, { kind: "change", count: 1, at: minutes(7), href: "/c" }];
-  expect(await seen()).toMatch(/2 things need you .* 1 finished measurement .* 1 change on the website/);
+  stored.since.lines = [{ kind: "needs_you", count: 2, at: minutes(5), href: "/a" }, { kind: "outage", count: 1, from: minutes(60), at: minutes(6), href: "/a" }, { kind: "failed", count: 1, at: minutes(6), href: "/b" }, { kind: "measurement", count: 1, at: minutes(6), href: "/b" }, { kind: "change", count: 1, at: minutes(7), href: "/c" }];
+  expect(await seen()).toMatch(/2 new things to look at .* The website did not answer from .* to .* 1 measurement did not succeed .* 1 finished measurement .* 1 change on the website/);
 });

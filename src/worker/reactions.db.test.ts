@@ -8,7 +8,7 @@ import { recordSiteChange } from "@/platform/runs/events";
 import { newSite } from "@/test/sites";
 import { afterChange, CHECK_CHANGES, react } from "./reactions";
 
-vi.mock("@/features/cycles/server", () => ({ checkChanges: vi.fn(async () => {}) }));
+vi.mock("@/features/cycles/server", () => ({ checkChanges: vi.fn(async () => []) }));
 
 afterAll(() => db.$client.end());
 
@@ -32,7 +32,7 @@ it("[F8.3] a stored change plans its submission within minutes, only where Index
   const next = await react(boss, last);
   expect(next).toBeGreaterThan(last);
   expect(sent.sort()).toEqual([on.siteId, off.siteId].sort());
-  for (const siteId of sent) await afterChange(siteId);
+  for (const siteId of sent) await afterChange(boss, siteId);
   expect(await planOf(on.siteId)).toMatchObject({ kind: "submission" });
   expect((await planOf(on.siteId)).startsAt.getTime()).toBeLessThan(Date.now() + 3 * 60_000);
   expect(await planOf(off.siteId)).toBeUndefined();
@@ -48,11 +48,14 @@ it("[D.7] a changed page is read again first and told to search engines after it
   await db.transaction((tx) => recordSiteChange(tx, { siteId, pageId, at: new Date(), field: "price", before: "199 zł", after: "249 zł", planned: false }));
   const plans = () => db.$count(runPlan, eq(runPlan.siteId, siteId));
   vi.mocked(checkChanges).mockRejectedValueOnce(new Error("no answer"));
-  await expect(afterChange(siteId)).rejects.toThrow();
+  const boss = { send: vi.fn(async () => null) };
+  await expect(afterChange(boss, siteId)).rejects.toThrow();
   expect(await plans()).toBe(0);
   let toldBefore: number | null = null;
-  vi.mocked(checkChanges).mockImplementationOnce(async () => void (toldBefore = await plans()));
-  await afterChange(siteId);
+  vi.mocked(checkChanges).mockImplementationOnce(async () => ((toldBefore = await plans()), [siteId]));
+  await afterChange(boss, siteId);
   expect(checkChanges).toHaveBeenLastCalledWith(siteId);
   expect([toldBefore, await plans()]).toEqual([0, 1]);
+  // [P.5] What was wrong once is read again some minutes later.
+  expect(boss.send).toHaveBeenCalledExactlyOnceWith(CHECK_CHANGES, { siteId }, { startAfter: 300 });
 });

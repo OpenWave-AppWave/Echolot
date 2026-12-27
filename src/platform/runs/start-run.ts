@@ -113,10 +113,18 @@ const stillMeasured = (siteId: string) => async (tx: Tx) => {
   return newest && (UNDER_WAY as readonly string[]).includes(newest.status) ? "measurement_under_way" : null;
 };
 
+/** A cycle is started again only while an admin lets the app measure by itself, and only the newest one: an older one was repeated already. */
+const mayRepeat = (siteId: string, runId: string) => async (tx: Tx) => {
+  const [about] = await tx.select({ since: site.measureSince, pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId));
+  if (!about?.since || about.pausedAt) return "repeating_off";
+  const [newest] = await tx.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "cycle"))).orderBy(desc(run.createdAt)).limit(1);
+  return newest?.id === runId ? null : "run_changed";
+};
+
 /** Starts a run that ended with a failure once more, as a new run with the same parameters and questions. */
 export async function runAgain(boss: PgBoss, siteId: string, runId: string): Promise<Result<{ runId: string }>> {
   const [ended] = await db.select().from(run).where(and(eq(run.id, runId), eq(run.siteId, siteId), inArray(run.status, ["failed", "partial"])));
   if (!ended) return { ok: false, error: "run_changed" };
   const { kind, parameters, questionSetId } = ended;
-  return startRun(boss, { siteId, kind, parameters, questionSetId }, kind === "trial" || kind === "point_zero" ? alreadyMeasured(siteId) : undefined);
+  return startRun(boss, { siteId, kind, parameters, questionSetId }, kind === "trial" || kind === "point_zero" ? alreadyMeasured(siteId) : kind === "cycle" ? mayRepeat(siteId, runId) : undefined);
 }

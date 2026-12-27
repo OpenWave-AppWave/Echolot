@@ -6,6 +6,9 @@ import { lastWorkerReport } from "./status";
 
 export type SiteFlow = { site: typeof site.$inferSelect & { /** A set of questions is approved, so there is something to measure. */ questionsApproved: boolean; /** Search Console and Analytics are each connected, in need of attention or skipped. */ dataSettled: boolean; /** The newest point zero, whatever became of it. */ pointZero: Pick<typeof run.$inferSelect, "id" | "status"> | null }; rows: FlowRow[] };
 
+/** The whole measurement repeats itself, and nothing holds it. */
+const repeats = ({ measureSince, autoPausedAt }: Pick<typeof site.$inferSelect, "measureSince" | "autoPausedAt">) => !!measureSince && !autoPausedAt;
+
 /** The flow of these sites, or of all of them. A site that is gone is absent. */
 export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteFlow[]> {
   if (ids?.length === 0) return [];
@@ -39,7 +42,8 @@ export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteF
         workerSeenAt: one.workerSeenAt ?? worker?.reportedAt ?? null,
         sources: sources.filter(({ siteId }) => siteId === one.id),
         // One that is held, or was switched off since, is not announced.
-        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions") && !(kind === "cycle" && (one.autoPausedAt || !one.measureSince))),
+        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions") && !(kind === "cycle" && !repeats(one))),
+        repeats: repeats(one),
         runs: runs.filter(({ siteId }) => siteId === one.id).map((found) => ({ ...found, steps: steps.filter(({ runId }) => runId === found.id) })),
       },
       now,

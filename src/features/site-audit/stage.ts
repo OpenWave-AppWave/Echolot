@@ -1,5 +1,6 @@
 import { and, desc, eq, exists, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/platform/db/client";
+import { isEnded } from "@/platform/db/ended-run";
 import { page, run, site, SITE_KINDS, siteChange, siteProbe } from "@/platform/db/schema";
 import { BOTS, type Check, checksOf, closedTo, verdictOf } from "./checks";
 import { materialOf } from "./material";
@@ -18,7 +19,7 @@ export async function stageNow(siteId: string) {
   const probes = db.select().from(siteProbe).where(and(eq(siteProbe.runId, run.id), inArray(siteProbe.kind, SITE_KINDS)));
   const [[about], [last], changes] = await Promise.all([
     db.select(ABOUT_SITE).from(site).where(eq(site.id, siteId)),
-    db.select({ id: run.id, kind: run.kind, createdAt: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), ne(run.kind, "drift"), inArray(run.status, ["done", "partial", "failed"]), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
+    db.select({ id: run.id, kind: run.kind, createdAt: run.createdAt }).from(run).where(and(eq(run.siteId, siteId), ne(run.kind, "drift"), isEnded(), exists(probes))).orderBy(desc(run.createdAt)).limit(1),
     db.select({ id: siteChange.id, at: siteChange.at, field: siteChange.field, before: siteChange.before, after: siteChange.after, address: page.address }).from(siteChange).innerJoin(page, eq(page.id, siteChange.pageId)).where(and(eq(siteChange.siteId, siteId), isNotNull(siteChange.field))).orderBy(desc(siteChange.at), siteChange.id).limit(CHANGES),
   ]);
   if (!about) return null;

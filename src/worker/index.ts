@@ -90,7 +90,7 @@ await boss.work(WATCH, async () => {
 await boss.schedule(WATCH, "*/5 * * * *");
 // After a change on a website; once after a start for what changed while no worker ran.
 await boss.createQueue(CHECK_CHANGES);
-await boss.work<{ siteId?: string } | null>(CHECK_CHANGES, async ([job]) => withoutQueryValues(afterChange(job.data?.siteId)));
+await boss.work<{ siteId?: string } | null>(CHECK_CHANGES, async ([job]) => withoutQueryValues(afterChange(boss, job.data?.siteId)));
 await boss.send(CHECK_CHANGES);
 // Once after a start: questions are sorted by today's rules and results that older rules counted are counted again, from
 // what is stored alone.

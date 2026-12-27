@@ -19,7 +19,7 @@ const ago = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
 const day = (days: number) => addDays("2026-12-20", -days);
 
 async function measured(status: "done" | "running" = "done") {
-  const { id: siteId } = await newSite("wzor.example", { timeZone: "UTC" });
+  const { id: siteId } = await newSite("wzor.example", { timeZone: "UTC", probedAt: NOW });
   await db.insert(run).values({ siteId, kind: "point_zero", status, createdAt: ago(41 * DAY), finishedAt: status === "done" ? ago(40 * DAY) : null });
   const [{ id: pageId }] = await db.insert(page).values({ siteId, address: "/oferta", kind: "offer", studied: true }).returning();
   return { siteId, pageId };
@@ -70,8 +70,11 @@ describe("[F9.7] an alert", () => {
     await hit(siteId, 2, { status: 499 });
     await hit(siteId, 2, { path: "/wp-login.php" });
     expect(await codes(siteId)).toEqual([]);
-    await hit(siteId, 1, { status: 500 });
-    expect(await alertsOf(siteId, NOW)).toMatchObject([{ code: "bots_refused", since: ago(3), raisedAt: ago(1), values: { from: "logs", count: 2 } }]);
+    // A page that is gone and a failure turn nobody away.
+    await hit(siteId, 1, { status: 404 });
+    expect(await alertsOf(siteId, NOW)).toMatchObject([{ code: "bot_errors", since: ago(3), raisedAt: ago(1), values: { from: "logs", count: 2 } }]);
+    await hit(siteId, 0.5, { status: 429 });
+    expect(await alertsOf(siteId, NOW)).toMatchObject([{ code: "bots_refused", since: ago(3), raisedAt: ago(0.5), values: { from: "logs", count: 2 } }]);
   });
 
   it("stands when the logs hold seven days without a confirmed bot, and not when a day is missing", async () => {
@@ -83,6 +86,31 @@ describe("[F9.7] an alert", () => {
     await db.insert(logDay).values({ siteId, day: day(7), receivedAt: NOW });
     expect(await alertsOf(siteId, NOW)).toMatchObject([{ code: "no_bot_visits", since: ago(9 * DAY), raisedAt: new Date(`${day(1)}T00:00:00Z`) }]);
     await hit(siteId, 6 * DAY, { status: 200 });
+    expect(await codes(siteId)).toEqual([]);
+  });
+
+  it("[U.1] is not raised about missing bots while one came that could not be confirmed", async () => {
+    const { siteId } = await measured();
+    for (const days of [1, 2, 3, 4, 5, 6, 7]) await db.insert(logDay).values({ siteId, day: day(days), receivedAt: NOW });
+    expect(await codes(siteId)).toEqual(["no_bot_visits"]);
+    await hit(siteId, 3 * DAY, { status: 200, verdict: "unverified" });
+    expect(await codes(siteId)).toEqual([]);
+  });
+
+  it("[S.5] about bots that never came keeps its day from one day to the next", async () => {
+    const { siteId } = await measured();
+    for (const days of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12]) await db.insert(logDay).values({ siteId, day: day(days), receivedAt: NOW });
+    const told = { code: "no_bot_visits", since: new Date(`${day(9)}T00:00:00Z`), isDay: true, raisedAt: new Date(`${day(2)}T00:00:00Z`) };
+    expect(await alertsOf(siteId, NOW)).toMatchObject([told]);
+    expect(await alertsOf(siteId, ago(-DAY))).toMatchObject([told]);
+  });
+
+  it("[U.2] about an outage is not raised when a second place got in, nor kept when nobody has looked for a while", async () => {
+    const { siteId } = await measured();
+    await db.insert(siteOutage).values({ siteId, agent: "browser", since: ago(2), confirmedAt: ago(1.9) });
+    expect(await codes(siteId)).toEqual(["outage"]);
+    expect(await codes(siteId, ago(-1))).toEqual([]);
+    await db.update(siteOutage).set({ second: "no_block_seen" });
     expect(await codes(siteId)).toEqual([]);
   });
 
@@ -120,13 +148,32 @@ describe("[S.5] since the last visit", () => {
     await change(siteId, pageId, 5);
     await change(siteId, pageId, 4, { markedAt: NOW });
     await change(siteId, pageId, 3, { field: "date" });
-    const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: ago(8), finishedAt: ago(7) }).returning();
+    await db.insert(run).values({ siteId, kind: "cycle", status: "done", createdAt: ago(8), finishedAt: ago(7) });
     const { lines } = await sinceOf(siteId, userId, NOW);
     expect(lines).toEqual([
       { kind: "needs_you", count: 2, at: ago(5), href: `/sites/${siteId}/changes` },
-      { kind: "measurement", count: 1, at: ago(7), href: `/sites/${siteId}/runs/${runId}` },
+      { kind: "measurement", count: 1, at: ago(7), href: `/sites/${siteId}/ai` },
       { kind: "change", count: 2, at: ago(3), href: `/sites/${siteId}/changes?view=all` },
     ]);
     expect(lines.length).toBeLessThanOrEqual(5);
+  });
+
+  it("names an outage that is over and a measurement that failed, and leads to the report of point zero only", async () => {
+    const [{ siteId }, userId] = [await measured(), await newMember()];
+    await markVisit(siteId, userId, ago(10));
+    await db.insert(siteOutage).values([
+      { siteId, agent: "browser", since: ago(9), confirmedAt: ago(8.9), until: ago(3) },
+      // One failed visit, one from here alone, and one before the visit.
+      { siteId, agent: "browser", since: ago(2), until: ago(1.9) },
+      { siteId, agent: "browser", since: ago(1.8), confirmedAt: ago(1.7), until: ago(1.6), second: "no_block_seen" },
+      { siteId, agent: "browser", since: ago(20), confirmedAt: ago(19.9), until: ago(19) },
+    ]);
+    await db.insert(run).values({ siteId, kind: "cycle", status: "failed", createdAt: ago(8), finishedAt: ago(7) });
+    expect((await sinceOf(siteId, userId, NOW)).lines).toEqual([
+      { kind: "outage", count: 1, from: ago(9), at: ago(3), href: `/sites/${siteId}/changes` },
+      { kind: "failed", count: 1, at: ago(7), href: `/sites/${siteId}/cost` },
+    ]);
+    const [zero] = await db.update(run).set({ finishedAt: ago(1) }).where(eq(run.kind, "point_zero")).returning();
+    expect((await sinceOf(siteId, userId, NOW)).lines.at(-1)).toMatchObject({ kind: "measurement", href: `/sites/${siteId}/runs/${zero.id}` });
   });
 });

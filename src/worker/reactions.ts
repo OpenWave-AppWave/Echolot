@@ -10,9 +10,11 @@ export const CHECK_CHANGES = "check-changes";
 /** Who reacts to which stored event, all in this one file, so that the wiring of the app can be read in one place. */
 export const REACTIONS: Partial<Record<RunEventType, (boss: Queue, siteId: string) => Promise<unknown>>> = { site_changed: (boss, siteId) => boss.send(CHECK_CHANGES, { siteId }) };
 
+/** What was wrong once is read again so much later. */
+const AGAIN_S = 5 * 60;
 /** What follows a change, in this order: the page is read again, then search engines are told. Without a site: what no worker checked; the hourly planner tells about it. */
-export async function afterChange(siteId?: string) {
-  await checkChanges(siteId);
+export async function afterChange(boss: Queue, siteId?: string) {
+  for (const again of await checkChanges(siteId)) await boss.send(CHECK_CHANGES, { siteId: again }, { startAfter: AGAIN_S });
   if (siteId) await submitSoon(siteId);
 }
 

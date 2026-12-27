@@ -65,8 +65,10 @@ test("@screen:changes [F9.7] [U.8] repeating is switched on, a changed title rai
   const since = page.getByTestId("since-visit");
   // Audit zero ended within those two hours as well.
   await expect(since.getByRole("listitem")).toHaveCount(2);
-  await expect(since).toContainText("1 finished measurement");
-  await since.getByRole("link", { name: /needs? you$/ }).press("Enter");
+  await since.getByRole("link", { name: "1 finished measurement" }).press("Enter");
+  await expect(page.getByTestId("report")).toBeVisible();
+  await page.goBack();
+  await since.getByRole("link", { name: /to look at$/ }).press("Enter");
   await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/changes$`));
   const item = menu(page).getByRole("link", { name: /^Changes and alerts/ });
   await expect(item).toContainText("1");
@@ -109,6 +111,7 @@ function full(host: string, email: string) {
     update site set measure_since = now(), probed_at = now(), language = 'pl' where id = '${siteId}';
     update run set finished_at = now() - interval '20 days', created_at = now() - interval '20 days' where site_id = '${siteId}';
     insert into site_outage (site_id, agent, since, confirmed_at, status, second) values ('${siteId}', 'browser', now() - interval '25 minutes', now() - interval '20 minutes', 503, 'blocked');
+    insert into site_outage (site_id, agent, since, confirmed_at, until, status) values ('${siteId}', 'browser', now() - interval '90 minutes', now() - interval '85 minutes', now() - interval '70 minutes', 503);
     insert into site_source (site_id, kind, state) values ('${siteId}', 'gsc', 'connected') on conflict (site_id, kind) do update set state = 'connected';
     insert into page_inspection (site_id, page_id, day, verdict) select site_id, id, current_date - d, 'NEUTRAL' from page cross join (values (1), (4)) days (d) where site_id = '${siteId}' and kind = 'offer';
     insert into run_plan (site_id, kind, starts_at) values ('${siteId}', 'cycle', now() + interval '10 days'), ('${siteId}', 'drift', now() + interval '9 hours') on conflict (site_id, kind) do update set starts_at = excluded.starts_at;

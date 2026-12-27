@@ -41,6 +41,23 @@ describe("[W3.7] a planned cycle", () => {
     expect(await runAgain(boss, siteId, cycle.id)).toMatchObject({ ok: true });
     expect((await cycles()).map(({ questionSetId }) => questionSetId)).toEqual([first, first]);
   });
+  it("[F9.r] is not started again by a member once it was repeated, where the rhythm is off or paid readings are stopped", async () => {
+    const { siteId, cycles } = await planned({ measureSince: new Date() });
+    const [{ id }] = await cycles();
+    const end = (runId: string) => db.update(run).set({ status: "partial" }).where(eq(run.id, runId));
+    const set = (values: Partial<typeof site.$inferInsert>) => db.update(site).set(values).where(eq(site.id, siteId));
+    await end(id);
+    await set({ measureSince: null });
+    expect(await runAgain(boss, siteId, id)).toEqual({ ok: false, error: "repeating_off" });
+    await set({ measureSince: new Date(), autoPausedAt: new Date() });
+    expect(await runAgain(boss, siteId, id)).toEqual({ ok: false, error: "repeating_off" });
+    await set({ autoPausedAt: null });
+    const again = await runAgain(boss, siteId, id);
+    if (!again.ok) throw new Error(again.error);
+    await end(again.runId);
+    expect(await runAgain(boss, siteId, id)).toEqual({ ok: false, error: "run_changed" });
+    expect(await cycles()).toHaveLength(2);
+  });
   it("[F9.r] does not start, and is not announced, where the rhythm is off or paid readings are stopped", async () => {
     for (const values of [{}, { measureSince: new Date(), autoPausedAt: new Date() }]) {
       const { siteId, cycles } = await planned(values);

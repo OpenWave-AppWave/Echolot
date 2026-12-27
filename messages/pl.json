@@ -928,6 +928,7 @@
     "lookalikes_full": "Lista jest pełna, mieści 50 pozycji.",
     "run_not_needed": "Strona była sprawdzana przed chwilą.",
     "already_measured": "Audyt zero mierzy się raz. Dla tej strony już się odbył albo trwa.",
+    "repeating_off": "Pomiar tej strony teraz się nie powtarza, więc nie można go zacząć od nowa. Administrator może włączyć powtarzanie i płatne odczyty na stronie Koszt i rytm.",
     "measurement_under_way": "Ostatni pomiar tej strony jeszcze się nie skończył, więc jego odpowiedzi nie można czytać osobno. Jeśli zatrzymał się przy limicie, administrator może podnieść limit na stronie Koszt i rytm.",
     "questions_not_approved": "Żaden zestaw pytań nie jest jeszcze zatwierdzony. Najpierw go zatwierdź.",
     "card_gone": "Tej karty już nie ma. Odśwież stronę.",
@@ -4393,7 +4394,10 @@
     "upIn": "Strona odpowiada w <b>{time}</b>, sprawdzone {when}",
     "oneMissed": "Ostatnia próba bez odpowiedzi, <b>{when}</b>. Sprawdzamy ponownie za chwilę",
     "down": "Strona nie odpowiada od <b>{when}</b>",
+    "downForUs": "Nasze wizyty są bez odpowiedzi od <b>{when}</b>, ale z drugiego miejsca strona się otwiera",
+    "notLetIn": "Strona nie wpuszcza naszego czytnika od <b>{when}</b>, więc nie wiemy, czy odpowiada ludziom",
     "probeLate": "Nikt nie sprawdzał, czy strona odpowiada, od <b>{when}</b>",
+    "lastMissed": "Ostatnia wizyta była bez odpowiedzi",
     "notProbed": "Czy strona odpowiada: brak danych",
     "nextLook": "Następna kontrola zmian: <b>{when}</b>",
     "lookSoon": "Kontrola zmian ruszy w ciągu kilku minut",
@@ -4405,16 +4409,16 @@
     "alerts": "Alerty",
     "since": "od {when}",
     "alert": {
-      "change": "Zmiana na stronie",
       "outage": "Strona nie odpowiada",
       "out_of_index": "Poza indeksem Google: {page}",
       "bots_refused": "Strona odrzuca boty",
+      "bot_errors": "Boty dostają błędy",
       "no_bot_visits": "Od 7 dni nie zajrzał żaden bot"
     },
     "alertHelp": {
-      "change": "Sprawdź, czy była planowana.",
       "out_of_index": "Google podał to w dwóch ostatnich odczytach.",
-      "refused": "{count, plural, one {# odmowa} few {# odmowy} many {# odmów} other {# odmowy}} dla potwierdzonych botów w ciągu 24 godzin.",
+      "bots_refused": "{count, plural, one {# odmowa} few {# odmowy} many {# odmów} other {# odmowy}} dla potwierdzonych botów w ciągu 24 godzin.",
+      "bot_errors": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}} dla potwierdzonych botów na znanych podstronach w ciągu 24 godzin: brak podstrony, awaria albo odmowa.",
       "no_bot_visits": "Logi przychodzą, ale bez wizyt potwierdzonych botów."
     },
     "reason": "Powód: {reason}.",
@@ -4428,7 +4432,14 @@
     "alertLink": {
       "out_of_index": "Zobacz podstrony w indeksie",
       "bots_refused": "Zobacz wizyty botów",
+      "bot_errors": "Zobacz wizyty botów",
       "no_bot_visits": "Zobacz wizyty botów"
+    },
+    "ended": {
+      "title": "Zakończone awarie",
+      "browser": "Strona nie odpowiadała",
+      "bot": "Strona odrzucała boty",
+      "when": "{from} do {to}"
     },
     "list": "Zmiany na stronie",
     "filter": "Które zmiany",
@@ -4439,7 +4450,6 @@
     "none": "Nie widzieliśmy jeszcze żadnej zmiany",
     "noneHelp": "Pojawi się tu po kontroli, która ją znajdzie.",
     "nothingOpen": "Nic nie czeka na decyzję.",
-    "noPage": "Na tej stronie listy nic już nie ma.",
     "mark": "Oceń",
     "again": "Zmień",
     "markAll": "Oceń wszystkie ({count, number})",
@@ -4454,6 +4464,7 @@
     "markedNotPlanned": "Oznaczone jako nieplanowane: {count, number}",
     "checked": "Zmiana sprawdzona",
     "checkedSent": "Sprawdzona i zgłoszona wyszukiwarkom",
+    "notChecked": "Jeszcze nie sprawdzona",
     "wrong": "Do poprawy",
     "stale": "Stara cena została na: {pages}",
     "check": {
@@ -4472,7 +4483,9 @@
     "visit": {
       "title": "Od ostatniej wizyty",
       "nothing": "Nic nowego.",
-      "needs_you": "{count, plural, one {# sprawa czeka} few {# sprawy czekają} many {# spraw czeka} other {# sprawy czeka}} na Ciebie",
+      "needs_you": "{count, plural, one {# nowa sprawa} few {# nowe sprawy} many {# nowych spraw} other {# nowej sprawy}} do sprawdzenia",
+      "outage": "Strona nie odpowiadała{count, plural, one {} few { # razy, ostatnio} many { # razy, ostatnio} other { # razy, ostatnio}} od {from} do {to}",
+      "failed": "{count, plural, one {# pomiar się nie udał} few {# pomiary się nie udały} many {# pomiarów się nie udało} other {# pomiaru się nie udało}}",
       "measurement": "{count, plural, one {# zakończony pomiar} few {# zakończone pomiary} many {# zakończonych pomiarów} other {# zakończonego pomiaru}}",
       "change": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} na stronie"
     }

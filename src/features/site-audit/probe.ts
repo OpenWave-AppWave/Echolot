@@ -17,7 +17,8 @@ import { directivesIn, type PageFacts, pageFacts } from "./page-facts";
 export type ProbeFacts = { /** The whole address that was asked for. */ asked?: string; page: PageFacts | null; challenge: boolean; headers: Record<string, string>; hops: { address: string; status: number }[]; bytes: number };
 /** The headers W2 names, and what tells a challenge from a page. */
 const HEADERS = ["link", "vary", "x-robots-tag", "server", "cf-ray", "cf-mitigated", "content-type"];
-const REFUSALS = [401, 403, 407, 429, 451];
+/** The website answered that it does not let this visitor in. */
+export const REFUSALS = [401, 403, 407, 429, 451];
 
 export function factsOf({ answer }: OwnReading, host: string): ProbeFacts {
   if (!answer) return { page: null, challenge: false, headers: {}, hops: [], bytes: 0 };

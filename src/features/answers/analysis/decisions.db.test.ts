@@ -110,9 +110,9 @@ it("[E.3] a newer cycle takes the screen over only when it has ended with answer
   expect(await shown()).toEqual([runId, runId]);
   await db.update(run).set({ status: "partial" }).where(eq(run.id, cycle));
   expect(await shown()).toEqual([cycle, cycle]);
-  // One that failed before it asked anything takes nothing away.
-  await db.insert(run).values({ siteId, kind: "cycle", status: "failed", questionSetId: (await db.select().from(questionSet).where(eq(questionSet.siteId, siteId)))[0].id });
-  expect(await shown()).toEqual([cycle, cycle]);
+  // [W.R] One that broke off with a few answers leaves the measurement before it.
+  await db.update(run).set({ status: "failed" }).where(eq(run.id, cycle));
+  expect(await shown()).toEqual([runId, runId]);
 });
 
 it("[W8c] what ran later changes nothing in the figures of one run", async () => {

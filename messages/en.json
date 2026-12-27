@@ -928,6 +928,7 @@
     "lookalikes_full": "The list is full: it holds 50 entries.",
     "run_not_needed": "The website was checked a moment ago.",
     "already_measured": "The zero audit is measured once. For this site it is done or under way.",
+    "repeating_off": "The measurement of this site does not repeat itself now, so it cannot be started again. An admin can switch repeating and paid readings on, on the page Cost and rhythm.",
     "measurement_under_way": "The last measurement of this site has not ended yet, so its answers cannot be read separately. If it stopped at its limit, an admin can raise the limit on the page Cost and rhythm.",
     "questions_not_approved": "No set of questions is approved yet. Approve one first.",
     "card_gone": "This card no longer exists. Reload the page.",
@@ -4393,7 +4394,10 @@
     "upIn": "The website answers in <b>{time}</b>, checked {when}",
     "oneMissed": "No answer at the last try, <b>{when}</b>. We try again in a moment",
     "down": "The website has not answered since <b>{when}</b>",
+    "downForUs": "Our visits have had no answer since <b>{when}</b>, but from a second place the website opens",
+    "notLetIn": "The website has not let our reader in since <b>{when}</b>, so we do not know whether it answers people",
     "probeLate": "Nobody has checked whether the website answers since <b>{when}</b>",
+    "lastMissed": "The last visit got no answer",
     "notProbed": "Whether the website answers: no data",
     "nextLook": "Next check for changes: <b>{when}</b>",
     "lookSoon": "The check for changes starts within a few minutes",
@@ -4405,16 +4409,16 @@
     "alerts": "Alerts",
     "since": "since {when}",
     "alert": {
-      "change": "A change on the website",
       "outage": "The website does not answer",
       "out_of_index": "Not in Google’s index: {page}",
       "bots_refused": "The website turns bots away",
+      "bot_errors": "Bots get errors",
       "no_bot_visits": "No bot has come for 7 days"
     },
     "alertHelp": {
-      "change": "Check whether it was planned.",
       "out_of_index": "Google said so in the last two readings.",
-      "refused": "{count, plural, one {# refusal} other {# refusals}} for confirmed bots within 24 hours.",
+      "bots_refused": "{count, plural, one {# refusal} other {# refusals}} for confirmed bots within 24 hours.",
+      "bot_errors": "{count, plural, one {# error} other {# errors}} for confirmed bots on known pages within 24 hours: a page that is gone, a failure or a refusal.",
       "no_bot_visits": "Logs arrive, but without visits of confirmed bots."
     },
     "reason": "Reason: {reason}.",
@@ -4428,7 +4432,14 @@
     "alertLink": {
       "out_of_index": "See the pages in the index",
       "bots_refused": "See the visits of bots",
+      "bot_errors": "See the visits of bots",
       "no_bot_visits": "See the visits of bots"
+    },
+    "ended": {
+      "title": "Outages that have ended",
+      "browser": "The website did not answer",
+      "bot": "The website turned bots away",
+      "when": "{from} to {to}"
     },
     "list": "Changes on the website",
     "filter": "Which changes",
@@ -4439,7 +4450,6 @@
     "none": "We have not seen a change yet",
     "noneHelp": "It appears here after the check that finds it.",
     "nothingOpen": "Nothing waits for a decision.",
-    "noPage": "There is nothing on this page of the list any more.",
     "mark": "Decide",
     "again": "Change",
     "markAll": "Decide all ({count, number})",
@@ -4454,6 +4464,7 @@
     "markedNotPlanned": "Marked as not planned: {count, number}",
     "checked": "Change checked",
     "checkedSent": "Checked and sent to search engines",
+    "notChecked": "Not checked yet",
     "wrong": "Needs a fix",
     "stale": "The old price still stands on: {pages}",
     "check": {
@@ -4472,7 +4483,9 @@
     "visit": {
       "title": "Since your last visit",
       "nothing": "Nothing new.",
-      "needs_you": "{count, plural, one {# thing needs} other {# things need}} you",
+      "needs_you": "{count, plural, one {# new thing} other {# new things}} to look at",
+      "outage": "The website did not answer{count, plural, one {} other { # times, the last time}} from {from} to {to}",
+      "failed": "{count, plural, one {# measurement} other {# measurements}} did not succeed",
       "measurement": "{count, plural, one {# finished measurement} other {# finished measurements}}",
       "change": "{count, plural, one {# change} other {# changes}} on the website"
     }

@@ -53,6 +53,10 @@ async function follows(siteId: string, text: string, cells: Cell[] = [], { coreK
   if (readings.length) await db.insert(positionReading).values(readings);
   return row;
 }
+const changes = async (siteId: string, days: number, field: "title" | "date" | "sitemap" = "title") => {
+  const [found] = field === "sitemap" ? [] : await db.insert(page).values({ siteId, address: `/${field}`, studied: true }).returning();
+  await db.insert(siteChange).values({ siteId, pageId: found?.id, at: noon(days), field, before: "a", after: "b", planned: false });
+};
 const same = (cell: Cell, times: number): Cell[] => Array.from({ length: times }, () => cell);
 const zeroAt = (siteId: string, days: number) => db.insert(run).values({ siteId, kind: "point_zero", status: "done", createdAt: noon(days) });
 const newTopic = async (siteId: string, question: string) => (await db.insert(topic).values({ siteId, question, key: question, subject: "other", source: "phrase", sourceText: question, scope: "service" }).returning())[0].id;
@@ -102,7 +106,11 @@ describe("[G.3] what the screens say of the stored days", () => {
       const about = { followedId, siteId: id, surface: "google" as const };
       const read = [39, 35, 32, 28, 25, 21, 18, 9, 8, 4, 3, 0].map((days) => ({ ...about, day: ago(days), rank: 5, url: "https://kowalski.example/", depth: 20 }));
       await db.insert(positionReading).values([...read, { ...about, day: ago(14), problem: "partial" }]);
-      await db.insert(siteChange).values({ siteId: id, at: noon(10), field: "title", before: "a", after: "b", planned: false });
+      await changes(id, 10);
+      // [Q.5] What brings no daily reading leaves no gap and marks nothing.
+      await changes(id, 17, "date");
+      await changes(id, 17, "sitemap");
+      expect((await positionsOf(id))!.changeDays).toEqual([ago(10)]);
       const course = (await positionsOf(id))!.course.map(({ day, isRead }) => [day, isRead]);
       const [readOn, gaps] = [[18, 9, 8, 4, 3, 0], [14, 11, 7, 6, 5]];
       expect(course).toEqual([...readOn, ...gaps].sort((a, b) => b - a).map((days) => [ago(days), readOn.includes(days)]));
@@ -124,7 +132,7 @@ describe("[G.3] what the screens say of the stored days", () => {
     await zeroAt(id, 20);
     await follows(id, "przegląd", [5, 5, 5], { addedAt: noon(2) });
     expect((await positionsOf(id))!.headline).toMatchObject({ of: 0, few: 1, collected: 3, moved: 0 });
-    await db.insert(siteChange).values({ siteId: id, at: noon(0), field: "title", before: "a", after: "b", planned: false });
+    await changes(id, 0);
     // Two days before the change are no reference: the collecting starts again after it.
     expect((await positionsOf(id))!.phrases[0].baseline).toBeNull();
     await follows(id, "naprawa", [5, 5, 5, 5], { addedAt: noon(3) });

@@ -22,6 +22,7 @@ beforeEach(async () => {
 afterEach(() => {
   delete website.dead;
   delete website.refuses;
+  delete website.challenge;
   delete website.pages["/"].status;
 });
 afterAll(async () => {
@@ -103,6 +104,40 @@ describe("[F8.1] [F9.8] the home page is visited as a browser and as a bot", () 
     await watchUptime(at(10));
     await watchUptime(at(15));
     expect(await codes(id, at(15))).toEqual(["outage"]);
+  });
+
+  it("[U.2] a website that only turns our reader away is not down, and a failure after that starts its own count", async () => {
+    const id = await watched();
+    const refusals: (() => void)[] = [() => void (website.challenge = true), () => void ((website.challenge = undefined), (website.pages["/"].status = 403))];
+    for (const [i, refuse] of refusals.entries()) {
+      refuse();
+      await watchUptime(at(i * 10));
+      await watchUptime(at(i * 10 + 5));
+    }
+    expect(await outages(id)).toMatchObject([{ agent: "browser", since: START, confirmedAt: null, until: null, problem: "reader_refused" }]);
+    website.pages["/"].status = 503;
+    await watchUptime(at(20));
+    expect(await codes(id, at(20))).toEqual([]);
+    await watchUptime(at(25));
+    expect(await alertsOf(id, at(25))).toMatchObject([{ code: "outage", since: at(20) }]);
+    website.pages["/"].status = 403;
+    await watchUptime(at(30));
+    expect(await codes(id, at(30))).toEqual([]);
+    expect(await outages(id)).toMatchObject([{ until: at(20) }, { since: at(20), until: at(30) }, { since: at(30), confirmedAt: null, until: null }]);
+  });
+
+  it("a website that comes and goes is asked about from a second place once a day", async () => {
+    const id = await watched({ measureSince: START });
+    const day = 24 * 60;
+    for (const from of [0, 15, day + 15]) {
+      website.pages["/"].status = 500;
+      await watchUptime(at(from));
+      await watchUptime(at(from + 5));
+      delete website.pages["/"].status;
+      await watchUptime(at(from + 10));
+    }
+    expect((await outages(id)).map(({ confirmedAt, second }) => [!!confirmedAt, second])).toEqual([[true, "blocked"], [true, null], [true, "blocked"]]);
+    expect(await paid(id)).toBe(2);
   });
 
   it("a second place is asked once in an outage, only while the rhythm is on and paid readings are not stopped", async () => {

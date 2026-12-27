@@ -541,7 +541,7 @@ before point zero does not change after it. A phrase added later starts its own 
 city changes.
 
 **The reading.** Positions are read every day for 7 days from the first reading of the site and for 7 days after a change on
-the website, otherwise on Monday and Thursday, in the site's time zone. A change found today brings the next reading forward to
+a studied page, otherwise on Monday and Thursday, in the site's time zone. A change found today brings the next reading forward to
 tomorrow. Each phrase is one question to DataForSEO at each reading: Google on a phone, in the firm's city and
 language, down to the 20th place. What counts is the best place of the website among the ordinary results, on a subdomain
 too, and its page is kept. A firm that is only in the box with the map has no place among the results; the screen says that it
@@ -631,7 +631,8 @@ rhythm", where the dialog first shows the date of the first one and what it will
 - It comes 14 days after the newest planned change of the website or the newest task marked done, and 30 days after the
   previous measurement at the latest, at six in the morning in the site's time zone. It never starts on the day of switching
   it on. A change that nobody marked as planned does not move it.
-- One that failed is not repeated at once: the next one keeps to the same days.
+- One that failed is not repeated at once: the next one keeps to the same days. A member can start the newest one again
+  while repeating is on and the paid readings are not off.
 - Switching it off removes the planned one. While the paid readings of a site are off, it waits.
 
 ## Watching the website
@@ -647,13 +648,17 @@ reading of a thing records nothing. robots.txt and the sitemap are read at most 
   search engines and brings no daily readings of positions.
 - A changed page is read once more: whether it opens for browsers and bots, may be indexed, has sound structured data, agrees
   with the facts and is in the sitemap. The list says "Change checked", or what is wrong. A price that left the page and
-  still stands on another studied page is named with that page.
+  still stands on another studied page is named with that page. Something wrong is said only when a second reading, at least
+  four minutes later, finds it too; until then the change is "Not checked yet".
 
 **Whether it answers.** The home page is opened every 5 minutes, as a browser and as a bot whose name ends with
-`EcholotMonitor`; these visits are left out of the figures from the server's logs. An error, a timeout or a page that asks to
-prove one is no robot is a failed visit. Two in a row are an outage, one answer ends it, and a single failure is only said
-on the page. While the measurement repeats itself, one paid visit from another place is made in each outage. Without it the
-alert says that the outage was seen from one place.
+`EcholotMonitor`; these visits are left out of the figures from the server's logs. An error or a timeout is a
+failed visit. Two in a row are an outage, one answer ends it, and a single failure is only said on the page. A refusal, or a
+page that asks to prove one is no robot, is a failed visit for the bot. For the browser it proves nothing about other
+visitors, so the page says that the reader is not let in and no alert is raised. While the measurement repeats itself, one
+paid visit from another place is made in an outage, at most once a day. If the website opens there, no alert is raised;
+without that visit the alert says that the outage was seen from one place. An outage that has ended stays on the page. When
+nobody has looked for 15 minutes, the page says that and an earlier outage is no alert.
 
 **Alerts** are counted anew from what is stored, so one disappears once its reason is gone:
 
@@ -661,9 +666,10 @@ alert says that the outage was seen from one place.
 |---|---|
 | A change on the website | nobody has said whether it was planned, for 30 days at most |
 | The website does not answer | an outage of the visits as a browser |
-| The website turns bots away | an outage of the visits as a bot, or two errors for confirmed bots on known pages within 24 hours |
+| The website turns bots away | an outage of the visits as a bot, or two refusals (401, 403, 407, 429 or 451) of confirmed bots on known pages within 24 hours |
+| Bots get errors | two other errors for confirmed bots on known pages within 24 hours, such as a page that is gone |
 | Not in Google's index | the two newest inspections did not find an offer page |
-| No bot has come for 7 days | the logs hold every one of those days and no confirmed bot |
+| No bot has come for 7 days | the logs hold every one of those days and no confirmed bot, nor one that could not be confirmed |
 
 They are shown in the app only. The overview lists what is new since the member's last visit; coming back within an hour is
 the same visit.
