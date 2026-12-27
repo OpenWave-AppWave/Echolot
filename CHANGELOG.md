@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.34.0...v0.35.0) (2026-12-27)
+
+
+### Features
+
+* show one conclusion, three figures and one funnel first ([#98](https://github.com/OpenWave-AppWave/Echolot/issues/98)) ([5785429](https://github.com/OpenWave-AppWave/Echolot/commit/5785429c79d9694d5ae035f4b5115e699fe0c03a))
+
 ## [0.34.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.33.0...v0.34.0) (2026-12-27)
 
 
