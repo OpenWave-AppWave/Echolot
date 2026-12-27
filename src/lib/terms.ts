@@ -40,9 +40,21 @@ const taxIn = (text: string): Price["tax"] => {
 export const isSamePrice = (a: Price, b: Price) => a.amounts.join() === b.amounts.join() && a.low === b.low && a.high === b.high && (a.currency === b.currency || !a.currency || !b.currency) && a.tax === b.tax && a.per === b.per;
 /** Said "about" a figure, it is still that figure: nothing to call wrong. */
 const plain = (text: string) => text.replace(new RegExp(ABOUT, "giu"), "");
+const prices = new Map<string, Price | null>();
+/** One answer asks about the same prices again and again, next to a register of thousands of rows. */
+function priceOnce(value: string, quote = value) {
+  const key = JSON.stringify([value, quote]);
+  let price = prices.get(key);
+  if (price === undefined) {
+    // shortcut: all are dropped at once, keep the newest when one answer goes through more than fits.
+    if (prices.size >= 10_000) prices.clear();
+    prices.set(key, (price = priceIn(plain(value), plain(quote))));
+  }
+  return price;
+}
 /** Whether two written prices are one. `quote`: the sentence the first one was copied from. */
 export function onePrice(a: string, b: string, quote = a) {
-  const [one, other] = [priceIn(plain(a), plain(quote)), priceIn(plain(b))];
+  const [one, other] = [priceOnce(a, quote), priceOnce(b)];
   return !!one && !!other && isSamePrice(one, other);
 }
 /** What the value itself says wins; the rest of its sentence speaks only where the value is silent. */
