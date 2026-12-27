@@ -59,6 +59,8 @@ From an empty instance to a colleague who is signed in.
    shown once and works for 48 hours.
 9. Your colleague opens the link, types a name and a password, and is signed in.
 
+Where something is not connected, the screen links to a tutorial. All of them are under "Tutorials" in the menu of a site.
+
 ## Roles
 
 | | Admin | Member |

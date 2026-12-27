@@ -115,6 +115,15 @@ export async function hasNoListing(siteId: string) {
   return last?.code === NO_LISTING;
 }
 
+/** The newest reading of Maps: its day, and where the firm's listing opens when it stood in it for any phrase. Null: never read. */
+export async function listingSeen(siteId: string) {
+  const read = (await positionsOf(siteId, "maps"))?.phrases.flatMap(({ last }) => last ?? []) ?? [];
+  const day = read.map((one) => one.day).sort().at(-1);
+  return day ? { day, url: read.find((one) => one.day === day && one.url)?.url ?? null } : null;
+}
+/** Whether that reading found the firm: what its tutorial counts as done. */
+export const listingFound = async (siteId: string) => !!(await listingSeen(siteId))?.url;
+
 export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };
 /** Of each topic: the best range of its phrases and how many of them stand in the first ten. */
 export async function placesByTopic(siteId: string): Promise<{ newest: string | null; topics: Map<string, TopicPlaces> }> {

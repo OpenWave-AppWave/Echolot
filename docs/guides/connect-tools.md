@@ -6,6 +6,24 @@ have an admin account: see [Getting started](getting-started.md).
 This guide is a draft. The screens of Echolot are described as they are; the steps in the panels of other companies come from
 their documentation and have not been walked through on a clean instance yet. A panel may name a button differently.
 
+## Tutorials in the app
+
+Each connection has a tutorial: one short step on screen, the link to the right panel and the values to copy. Open it with "How
+to do it" where the connection is missing, or from "Tutorials" in the menu of a site. "Someone else will do it" copies all of
+it as a message.
+
+| Tutorial | What you need for it |
+|---|---|
+| Search Console | To be an owner of the property |
+| Google Analytics | The role Administrator |
+| Bing | The website verified in Bing Webmaster Tools; in Echolot an admin, or the owner's link |
+| Logs of a server | Access to the server or to the code of the website; an admin of Echolot for the token |
+| Logs of WordPress | The hosting panel (cPanel, Plesk or another) |
+| Cloudflare, only for websites behind it | A role that may change the settings of the domain |
+| IndexNow | To put a file in the main folder of the website |
+| Google listing, for firms that serve a place | The account that manages the listing |
+| OpenRouter, DataForSEO, Google OAuth client (admins) | An account with each of them |
+
 ## What you need
 
 | Tool | What it gives | Without it |
@@ -62,6 +80,8 @@ You need it only if people should sign in with Google instead of adding an addre
 application" in the same project, add the redirect address that App settings, Tools shows, and paste the client ID and secret. Who
 may sign in depends on the [user type](https://support.google.com/cloud/answer/15549945) of the app in Google Cloud. Do not leave
 it in "Testing": the access then ends after 7 days.
+
+While the app is in "Testing", add each account that will connect under Audience, Test users.
 
 ## 4. Connect the data of a website
 

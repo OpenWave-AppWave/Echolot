@@ -1,9 +1,9 @@
-import { Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
+import { BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
 import type { NavItem } from "@/components/app-shell";
 import type { SourceKind } from "@/platform/db/schema";
 
 /** By name: a menu made on the server cannot hand a component to the browser. */
-export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, data: Waypoints, cost: Coins, siteSettings: Settings };
+export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
 /** How much waits under an item. Undefined: nobody knows, which is not zero. */
@@ -31,7 +31,7 @@ export const instanceNav = (sites: { id: string; name: string }[], labels: { all
   footer: [{ href: "/settings", label: labels.settings, icon: "settings", also: ["/connect"] }],
 });
 
-type Label = `site.tabs.${"overview" | "tasks" | "ai" | "google" | "questions" | "traffic" | "facts" | "connections" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
+type Label = `site.tabs.${"overview" | "tasks" | "ai" | "google" | "questions" | "traffic" | "facts" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
 
 /** The pages of a site that have something to show, all of them when nobody knows. The page that is open, or the one it lies under, is the current item. */
 export function siteNav(id: string, t: (label: Label) => string, { stage, isConfirmed, isMeasured }: SiteState = { stage: "ready", isConfirmed: true, isMeasured: true }): Menu["nav"] {
@@ -66,6 +66,7 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
     {
       label: t("nav.groups.app"),
       items: [
+        { href: `${root}/guides`, label: t("site.tabs.guides"), icon: "guides" },
         { href: `${root}/data`, label: t("site.tabs.data"), icon: "data" },
         { href: `${root}/cost`, label: t("site.tabs.cost"), icon: "cost" },
         { href: `${root}/settings`, label: t("site.tabs.settings"), icon: "siteSettings", also: isSetUp ? [`${root}/profile`] : undefined },

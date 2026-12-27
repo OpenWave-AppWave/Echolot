@@ -395,7 +395,8 @@
       "traffic": "Ruch i boty",
       "cost": "Koszt i rytm",
       "facts": "Fakty",
-      "connections": "Połączenia"
+      "connections": "Połączenia",
+      "guides": "Samouczki"
     },
     "businessTypes": {
       "local_service": "usługi lokalne",
@@ -5567,5 +5568,43 @@
     "result": "Wynik",
     "events": "Zdarzenia",
     "keys": "Strzałki w lewo i w prawo przechodzą między pomiarami i zdarzeniami, Home i End do pierwszego i ostatniego."
+  },
+  "guides": {
+    "minutes": "Zajmie {count} min",
+    "step": "Krok {step} z {count}",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "check": "Sprawdź teraz",
+    "open": "Otwórz",
+    "newTab": "(w nowej karcie)",
+    "value": "Do skopiowania",
+    "noGoogle": "Najpierw administrator dodaje klucz Google.",
+    "orButton": "Możesz też od razu użyć przycisku „Połącz z Google” w ostatnim kroku.",
+    "signIn": "Naciśnij „Połącz z Google” i zaloguj się kontem, które ma dostęp.",
+    "how": "Jak to zrobić",
+    "forAdmin": "Ten krok robi administrator. Wyślij mu wiadomość z części niżej.",
+    "blocked": "Nie widzę tego przycisku",
+    "someoneElse": "Zrobi to ktoś inny",
+    "message": {
+      "label": "Wiadomość",
+      "copy": "Kopiuj wiadomość",
+      "all": "Cześć, proszę o pomoc. Zadanie: {title}.",
+      "blocked": "Cześć, nie widzę potrzebnego przycisku. Zadanie: {title}. Zrobisz to albo dasz mi dostęp?"
+    },
+    "state": {
+      "connected": "Połączone",
+      "switchedOn": "Włączone",
+      "found": "Firma jest w Mapach",
+      "read": "Wczytane",
+      "gone": "Było połączone, teraz nie jest",
+      "unchecked": "Nie sprawdzono teraz",
+      "confirmed": "Potwierdzone: {when}, {name}",
+      "lost": "Przestało działać",
+      "open": "Jeszcze nie"
+    },
+    "list": {
+      "site": "Dla tej strony",
+      "instance": "Dla całej aplikacji"
+    }
   }
 }

@@ -12,6 +12,7 @@ vi.mock("@/features/bing", () => ({}));
 vi.mock("@/features/bot-logs", () => ({}));
 vi.mock("../header", () => ({ titled: () => null }));
 vi.mock("../next", () => ({}));
+vi.mock("../guide", () => ({}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`to ${to}`); }, notFound: () => { throw new Error("not found"); } }));
 

@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Facts } from "@/components/facts";
 import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
+import type { ReactNode } from "react";
 import { findLink } from "@/platform/auth/connect-link";
 import { withoutQueryValues } from "@/platform/db/client";
 import { reasonText } from "@/platform/providers/reasons";
@@ -30,7 +31,7 @@ function KeySteps({ t }: { t: T }) {
 }
 
 /** Bing Webmaster Tools of one site: optional, so it never holds back the next step of a new site. */
-export async function BingCard({ siteId, admin }: { siteId: string; admin: boolean }) {
+export async function BingCard({ siteId, admin, help }: { siteId: string; admin: boolean; /** The way to the tutorial, while Bing is not connected; `saysUnknown`: the card says by itself what is not known. */ help?: (saysUnknown: boolean) => ReactNode }) {
   const [t, format, { source, readAt, state, code, matches }] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(bingOf(siteId))]);
   const isConnected = state === "connected";
   const day = (value: string) => format.dateTime(new Date(`${value}T12:00:00Z`), { dateStyle: "medium", timeZone: "UTC" });
@@ -47,6 +48,7 @@ export async function BingCard({ siteId, admin }: { siteId: string; admin: boole
           </div>
           {admin && (isConnected || state === "needs_attention") && <DisconnectBing siteId={siteId} />}
         </div>
+        {!isConnected && help?.(state !== "needs_attention" && !source?.dataUntil)}
         {isConnected && source && (
           <Facts
             items={[

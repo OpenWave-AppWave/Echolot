@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { DayBars } from "@/components/day-bars";
 import { FigureRow, Figure } from "@/components/figure";
@@ -14,7 +15,7 @@ import { wordsOf } from "./words";
 type Words = Awaited<ReturnType<typeof wordsOf>>;
 
 /** Which bots read the website, from the logs of its server. Only visits from an address of the bot's owner count as the bot's. */
-export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: BotFigure }) {
+export async function BotTraffic({ siteId, figure, help }: { siteId: string; figure?: BotFigure; /** The way to the tutorial, while there are no logs. */ help?: ReactNode }) {
   const data = await withoutQueryValues(botVisits(siteId, figure));
   const w = await wordsOf(data?.timeZone ?? "UTC");
   const { t, format, day, at, period, atLeast, nameOf } = w;
@@ -26,7 +27,10 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
   return (
     <Panel id="bots" className="scroll-mt-20" variant="plain" title={t("title")} data-testid="traffic-bots">
       {!data ? (
-        <p className="text-sm text-text-secondary">{t("unknown")} {connect}</p>
+        <div className="grid justify-items-start gap-1">
+          <p className="text-sm text-text-secondary">{t("unknown")} {connect}</p>
+          {help}
+        </div>
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-6">
           <div className="grid max-w-[56ch] gap-2 text-sm text-text-secondary">
