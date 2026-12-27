@@ -1,4 +1,5 @@
 export { type Analysis, analysisOf, zeroVersions } from "./analysis/page";
+export { compare } from "./analysis/compare";
 export { estimateOf } from "./analysis/estimate";
 export { saidIn } from "./analysis/checked";
 export { figure, isRepeated, vacancies } from "./analysis/figures";

@@ -1,4 +1,5 @@
 import { and, count, desc, eq, exists, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import type { RoundDeps } from "@/lib/comparison";
 import { db } from "@/platform/db/client";
 import { changeSubmission, page, run, runPlan, site, siteChange, siteOutage } from "@/platform/db/schema";
 import { type Alert, alertsOf, isSeenByAll } from "../alerts";
@@ -11,11 +12,11 @@ const ENDED = 10;
 type OtherAlert = Alert & { code: Exclude<Alert["code"], "change"> };
 
 /** The page of changes and alerts. `view` left out: what waits for a decision, or everything when nothing does. Null: no such site. */
-export async function changesNow(siteId: string, { view, page: asked }: { view?: "open" | "all"; page: number }, now: Date) {
+export async function changesNow(siteId: string, { view, page: asked }: { view?: "open" | "all"; page: number }, deps: Pick<RoundDeps, "compare">, now: Date) {
   const all = and(eq(siteChange.siteId, siteId), isNotNull(siteChange.field));
   const [[about], alerts, [measured], [look], [failing], ended, [{ total }]] = await Promise.all([
     db.select({ timeZone: site.timeZone, language: site.language, probedAt: site.probedAt, probeMs: site.probeMs, measureSince: site.measureSince }).from(site).where(eq(site.id, siteId)),
-    alertsOf(siteId, now),
+    alertsOf(siteId, deps, now),
     db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))).limit(1),
     db.select({ at: runPlan.startsAt }).from(runPlan).where(and(eq(runPlan.siteId, siteId), eq(runPlan.kind, "drift"))),
     db.select({ since: siteOutage.since, confirmedAt: siteOutage.confirmedAt, problem: siteOutage.problem, second: siteOutage.second }).from(siteOutage).where(and(eq(siteOutage.siteId, siteId), eq(siteOutage.agent, "browser"), isNull(siteOutage.until))),

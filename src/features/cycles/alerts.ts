@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne, sql } from "drizzle-orm";
 import { REFUSALS } from "@/features/site-audit/server";
 import { addDays, dayIn } from "@/lib/days";
+import type { RoundDeps } from "@/lib/comparison";
 import { localInstant } from "@/lib/local-time";
 import { OFFER_KINDS } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
@@ -8,12 +9,13 @@ import { indexState, isAlert } from "@/platform/db/inspections";
 import { botHit, logDay, page, pageInspection, run, site, siteChange, siteOutage, siteSource } from "@/platform/db/schema";
 
 export type Alert = {
-  code: "change" | "outage" | "out_of_index" | "bots_refused" | "bot_errors" | "no_bot_visits";
+  code: "change" | "outage" | "out_of_index" | "bots_refused" | "bot_errors" | "no_bot_visits" | "presence_down" | "wrong_fact";
   /** Since when it is so, and since when the app says it. */
   since: Date;
   /** Only the day is known. */
   isDay?: boolean;
   raisedAt: Date;
+  /** `presence_down`: `metric`, `hits`, `of`, `thenHits`, `thenOf`, `key`. `wrong_fact`: `platform`, `value`, `known` (empty: the register holds nothing about it), `key`. `key` tells alerts of one code apart. */
   values: Record<string, string | number>;
   href: string;
   changeId?: string;
@@ -34,7 +36,7 @@ const HUNG_UP = 499;
 export const isLate = (probedAt: Date | null, now: Date) => !probedAt || now.getTime() - probedAt.getTime() > LATE_MS;
 
 /** The open alerts of a site, told from what is stored: the page, the overview and the menu count the same ones. What stops visitors comes first. */
-export async function alertsOf(siteId: string, now = new Date()): Promise<Alert[]> {
+export async function alertsOf(siteId: string, deps: Pick<RoundDeps, "compare">, now = new Date()): Promise<Alert[]> {
   const [[about], [zero]] = await Promise.all([
     db.select({ zone: site.timeZone, probedAt: site.probedAt }).from(site).where(eq(site.id, siteId)),
     db.select({ at: run.finishedAt }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), inArray(run.status, ["done", "partial"]))),

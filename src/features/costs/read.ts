@@ -40,7 +40,7 @@ export async function costsOf(siteId: string, page: number) {
     stopped,
     runs: runs.map((one) => ({ ...one, state: stateOf(one), dataforseo: of(one.id, "dataforseo"), openrouter: of(one.id, "openrouter") })),
     pages: Math.max(1, Math.ceil(all / PAGE)),
-    // Point zero is measured once; what follows it asks the same questions.
+    // Point zero is measured once; what follows it asks the approved questions.
     next: { kind: measured ? ("cycle" as const) : ("point_zero" as const), at: found.measureSince && !found.pausedAt ? planned(["cycle"]) : null, repeats: !found.measureSince ? ("off" as const) : found.pausedAt ? ("held" as const) : ("on" as const) },
     /** The website is looked at by itself once point zero has ended. */
     isWatched: measured?.status === "done" || measured?.status === "partial",

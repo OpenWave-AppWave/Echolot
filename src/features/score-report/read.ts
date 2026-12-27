@@ -93,6 +93,8 @@ export async function resultOf(siteId: string) {
     work: zero ? { ...doNow(tasks as OpenTask[], zero), stages: zero.stages } : null,
   };
 }
+/** The tasks to do now, at most three, in their order. Empty before point zero is scored. */
+export const doNowIds = async (siteId: string) => (await resultOf(siteId)).work?.now.map(({ id }) => id) ?? [];
 export type SiteResult = Awaited<ReturnType<typeof resultOf>>;
 
 /** A point zero with the site it is of and the number of its questions; null for any other run and for a run of another site. */

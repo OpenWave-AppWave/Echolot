@@ -13,6 +13,7 @@ import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Header } from "./header";
 import { nextOf } from "./next";
+import { roundDeps } from "./round-deps";
 import { SitePage } from "./site-page";
 
 // The title template of the site layout counts for the pages below it, not for this one.
@@ -50,7 +51,7 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
           </>
         }
         result={<><QuestionBars siteId={id} /><SiteResult id={id} search={search} /></>}
-        panel={<div className="grid gap-8"><NextPanel siteId={id} planned={<NextPlanned id={id} />} /><SinceVisit siteId={id} /></div>}
+        panel={<div className="grid gap-8"><NextPanel siteId={id} planned={<NextPlanned id={id} />} /><SinceVisit siteId={id} deps={roundDeps} /></div>}
         evidence={
           <>
             <OutsideStages id={id} stage={stage} search={search} typeControl={(host, type) => <DomainType siteId={id} host={host} type={type} corrected={judgeAgainAction} />} />

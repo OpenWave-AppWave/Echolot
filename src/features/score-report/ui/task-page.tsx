@@ -39,7 +39,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
  * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
  * `nextStep`: what to go on with once nothing is left to do here.
  */
-export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode }) {
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, moves }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The figure this task should move, its value today and the day of the check. */ moves?: ReactNode }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
@@ -103,6 +103,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
         <div className="grid min-w-0 gap-2">
           <h1 className="text-2xl font-medium text-balance [overflow-wrap:anywhere]">{asking && !task.isGuess ? asking.question : guide.title}</h1>
           <p className="text-sm text-text-secondary [overflow-wrap:anywhere]">{task.topicId ? guide.place : pageName(task.place) ?? guide.place} · {t(`tasks.effort.${task.effort}`)}</p>
+          {isOpen && moves}
         </div>
         {/* An open task says its state only aloud: the focus comes here when the pressed button is gone. */}
         <div id={TASK_STATE_ID} tabIndex={-1} className={cn("grid justify-items-start gap-2 text-sm", isOpen && task.state === "open" && "sr-only")} data-testid="task-state">

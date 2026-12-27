@@ -55,6 +55,8 @@ export const site = pgTable(
     autoPausedAt: instant("auto_paused_at"),
     /** Since when the whole measurement is repeated by itself. Null: it is not. */
     measureSince: instant("measure_since"),
+    /** From how many points under point zero a drop is an alert. */
+    alertDropPoints: smallint("alert_drop_points").default(20).notNull(),
     /** When the home page was last visited to see whether it answers, and how long the answer took. */
     probedAt: instant("probed_at"),
     probeMs: integer("probe_ms"),
@@ -68,6 +70,7 @@ export const site = pgTable(
     check("site_business_type_check", sql`${table.businessType} in (${oneOf(BUSINESS_TYPES)})`),
     check("site_platform_check", sql`${table.platform} in (${oneOf(PLATFORMS)})`),
     check("site_voice_check", sql`${table.voice} in (${oneOf(VOICES)})`),
+    check("site_alert_drop_check", sql`${table.alertDropPoints} between 1 and 100`),
     check("site_gender_check", sql`${table.gender} in (${oneOf(GENDERS)})`),
     check("site_confirmed_check", sql`(${table.confirmedAt} is null and ${table.status} = 'setup') or num_nulls(${table.brand}, ${table.country}, ${table.language}) = 0`),
   ],
@@ -137,7 +140,7 @@ export const siteSource = pgTable(
 /** `test` is made of fake steps and runs only where the operator allowed it. */
 export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "google", "bing", "positions", "submission", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
-/** Runs that ask the assistants and read the whole website. A `cycle` repeats point zero with the same questions. */
+/** Runs that ask the assistants and read the whole website. A `cycle` repeats point zero with the newest approved questions. */
 export const MEASUREMENTS = ["trial", "point_zero", "cycle"] as const satisfies RunKind[];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;

@@ -5,7 +5,7 @@ import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { isHeld } from "@/platform/db/google-schema";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
-import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
+import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, movedOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
 import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
 import { firstDayOf, pageChanges, readingDay } from "./plan";
 
@@ -97,6 +97,11 @@ export async function positionsOf(siteId: string, surface: Surface = "google") {
   };
 }
 const CHART_DAYS = 60;
+/** The core phrases in the first ten of Google, now and at point zero. */
+export async function phrasesMoved(siteId: string) {
+  const now = await positionsOf(siteId);
+  return now && movedOf(now.headline);
+}
 export type Positions = NonNullable<Awaited<ReturnType<typeof positionsOf>>>;
 export type Followed = Positions["phrases"][number];
 

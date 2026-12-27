@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
+import type { RoundView } from "@/lib/comparison";
 import { evidenceOf } from "../evidence";
 import { whyFirst } from "../queue";
 import { placeName, titleOf } from "./guide-text";
 import { LINK, resultNow, taskPath } from "./site-result";
 
-/** The next step beside the figures: the first task with the one primary button of the page, the other current ones and what waits. Nothing before point zero is scored. `planned`: what comes next when there is no task. */
-export async function NextPanel({ siteId, planned }: { siteId: string; planned?: ReactNode }) {
+/** The next step beside the figures: the first task with the one primary button of the page, the other current ones and what waits. Nothing before point zero is scored. `planned`: what comes next when there is no task. `round`: the round these tasks belong to. `alerts`: what stands above them. */
+export async function NextPanel({ siteId, planned, alerts }: { siteId: string; planned?: ReactNode; round?: RoundView | null; alerts?: ReactNode }) {
   const [t, format, { work, scored, timeZone }] = await Promise.all([getTranslations(), getFormatter(), resultNow(siteId)]);
   if (!work) return null;
   const { now: [first, ...others], rest, waiting } = work;
@@ -21,6 +22,7 @@ export async function NextPanel({ siteId, planned }: { siteId: string; planned?:
   return (
     <Panel title={t("score.now")} data-testid="do-now">
       <div className="grid gap-5 text-sm">
+        {alerts}
         {first ? (
           <div className="grid justify-items-start gap-3" data-testid="next-step">
             <div className="grid gap-1 [overflow-wrap:anywhere]">

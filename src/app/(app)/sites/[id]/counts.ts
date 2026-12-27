@@ -9,6 +9,7 @@ import { run, UNDER_WAY } from "@/platform/db/schema";
 import type { Counts } from "@/platform/shell/nav";
 import { nextOf } from "./next";
 import { reused } from "./reused";
+import { roundDeps } from "./round-deps";
 
 /** A count that could not be read is unknown, never zero, and the page does not fail with it. */
 async function known(name: keyof Counts, work: Promise<number | null>) {
@@ -32,6 +33,6 @@ const wrongNow = async (id: string) => wrong(id, () => openWrong(id), !!(await d
 
 /** What waits under the items of the menu. */
 export async function siteCounts(id: string): Promise<Counts> {
-  const [tasks, changes, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsOf(id).then(({ length }) => length)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
+  const [tasks, changes, ai, traffic, facts, connections] = await Promise.all([known("tasks", tasksNow(id)), known("changes", alertsOf(id, roundDeps).then(({ length }) => length)), known("ai", wrongNow(id)), known("traffic", pagesOutOfIndex(id)), known("facts", openDisagreements(id)), known("connections", connectionsLeft(id))]);
   return { tasks, changes, ai, traffic, facts, connections };
 }

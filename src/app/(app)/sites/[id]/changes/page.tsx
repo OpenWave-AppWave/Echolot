@@ -1,6 +1,7 @@
 import { ChangesAndAlerts } from "@/features/cycles";
 import { requireMember } from "@/platform/auth/session";
 import { Header, titled } from "../header";
+import { roundDeps } from "../round-deps";
 
 export const generateMetadata = titled("site.tabs.changes");
 
@@ -10,7 +11,7 @@ export default async function ChangesPage({ params, searchParams }: { params: Pr
   return (
     <>
       <Header id={id} title="site.tabs.changes" />
-      <ChangesAndAlerts siteId={id} search={search} />
+      <ChangesAndAlerts siteId={id} deps={roundDeps} search={search} />
     </>
   );
 }

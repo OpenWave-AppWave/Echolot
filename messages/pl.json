@@ -981,7 +981,10 @@
     "copilot_period": "Podaj pierwszy i ostatni dzień okresu. Ostatni nie może być późniejszy niż dzisiaj.",
     "check_under_way": "Sprawdzenie już trwa.",
     "check_not_started": "Sprawdzenie nie ruszyło: brakuje klucza albo modelu nie ma na liście. Odśwież stronę.",
-    "zero_reading_due": "Najpierw przeczytaj punkt zero obecnym modelem."
+    "zero_reading_due": "Najpierw przeczytaj punkt zero obecnym modelem.",
+    "round_changed": "Ta runda zmieniła się w międzyczasie albo nie ma jeszcze wyniku. Odśwież stronę.",
+    "round_nothing_to_do": "W kolejce nie ma teraz zadań, więc nie ma czego zacząć.",
+    "threshold_out_of_range": "Wpisz liczbę całkowitą od 1 do 100."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -3372,7 +3375,7 @@
     "unit": "Na 100, zmierzone {when}.",
     "recounted": "Zmieniliśmy sposób liczenia i {when} policzyliśmy od nowa to, co było już zapisane. Niczego nie mierzyliśmy ponownie.",
     "withdrawn": "Wycofane zadania: {count, number}",
-    "comparedLater": "Porównanie wyników w czasie pojawi się w późniejszej wersji. Wynik porównuje stronę tylko z nią samą.",
+    "comparedLater": "Wynik porównuje stronę tylko z nią samą.",
     "live": "Policzymy go, gdy pomiar się skończy.",
     "notCounted": "Pomiar z {when} skończył się bez wyniku.",
     "noPoints": "Nie ma jeszcze wyniku. Bez punktów: {stages}. Zmierzone {when}.",
@@ -3428,7 +3431,7 @@
       "questions": "zatwierdzonego zestawu pytań"
     },
     "now": "Zrób teraz",
-    "nowHelp": "Najwyżej trzy rzeczy naraz. Następna pojawi się, gdy jedną zrobisz albo odrzucisz.",
+    "nowHelp": "Najwyżej trzy rzeczy naraz. Te same trzy zostają do końca rundy.",
     "more": "W kolejce czeka jeszcze: {count, number}.",
     "shut": "<link>{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} z etapów 4 i 5</link> przyjdzie później. Najpierw strona musi być w Google i wpuszczać boty.",
     "empty": "Nic do zrobienia",
@@ -4154,6 +4157,26 @@
     },
     "panel": {
       "business": "Profil Firmy w Google"
+    },
+    "brief": {
+      "title": "Brief treści",
+      "help": "Plan jednej odpowiedzi dla klienta. Nie jest gotowym tekstem.",
+      "copy": "Kopiuj brief",
+      "question": "Pytanie klienta",
+      "source": "Skąd to pytanie",
+      "topic": "Jak odpowiedzieć uczciwie",
+      "where": "Gdzie na stronie",
+      "facts": "Potwierdzone fakty",
+      "noFacts": "Nie ma jeszcze potwierdzonych faktów na ten temat.",
+      "missing": "Pytania do właściciela",
+      "missingHelp": "Tych faktów nie znamy. Nie wpisuj ich, dopóki właściciel nie odpowie.",
+      "sections": "Dziesięć części strony usługi",
+      "rules": "Dwanaście zasad tekstu, który da się cytować",
+      "phrases": "Frazy i ich miejsce",
+      "phrase": "Fraza",
+      "use": "Użycie",
+      "consents": "Zgody",
+      "worked": "Po czym poznasz, że zadziałało"
     }
   },
   "figure": {
@@ -4304,7 +4327,7 @@
     "next": {
       "point_zero": "Następny: audyt zero.",
       "point_zero_when": "Uruchamia go człowiek, na stronie Przegląd.",
-      "cycle": "Następny: kolejny pomiar z tymi samymi pytaniami.",
+      "cycle": "Następny: kolejny pomiar z zatwierdzonymi pytaniami.",
       "planned": "Zaplanowany na {when}.",
       "apart": "Za pytania do asystentów płacisz w DataForSEO i nie ma ich w tym szacunku. Ile kosztowały do tej pory, widać niżej.",
       "repeats_off": "Nie jest zaplanowany: powtarzanie jest wyłączone.",
@@ -4382,11 +4405,17 @@
       "off": "Wyłączone",
       "on": "Po zmianach i co miesiąc",
       "question": "Powtarzać cały pomiar?",
-      "body": "Pomiar ruszy sam 14 dni po planowanej zmianie, a najpóźniej 30 dni po poprzednim.",
+      "body": "Pomiar ruszy sam 14 dni po planowanej zmianie, a najpóźniej 30 dni po poprzednim. Gdy na wynik rundy będzie za wcześnie, ruszy jeszcze raz 28 dni po zmianie.",
       "first": "Pierwszy raz: {when}.",
       "yes": "Włącz powtarzanie",
       "saidOn": "Powtarzanie pomiaru włączone",
       "saidOff": "Powtarzanie pomiaru wyłączone"
+    },
+    "threshold": {
+      "label": "Alert o spadku widoczności, w punktach procentowych",
+      "help": "Alert pojawi się, gdy firma jest w odpowiedziach o tyle rzadziej niż w punkcie zero, a różnica jest większa niż zwykły rozrzut. Od 1 do 100.",
+      "value": "{points, number} p.p.",
+      "saved": "Próg alertu zapisany"
     }
   },
   "changes": {
@@ -4413,13 +4442,18 @@
       "out_of_index": "Poza indeksem Google: {page}",
       "bots_refused": "Strona odrzuca boty",
       "bot_errors": "Boty dostają błędy",
-      "no_bot_visits": "Od 7 dni nie zajrzał żaden bot"
+      "no_bot_visits": "Od 7 dni nie zajrzał żaden bot",
+      "presence_down": "Firma rzadziej pojawia się w odpowiedziach asystentów",
+      "wrong_fact": "Asystent podaje nowy błędny fakt o firmie"
     },
     "alertHelp": {
       "out_of_index": "Google podał to w dwóch ostatnich odczytach.",
       "bots_refused": "{count, plural, one {# odmowa} few {# odmowy} many {# odmów} other {# odmowy}} dla potwierdzonych botów w ciągu 24 godzin.",
       "bot_errors": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}} dla potwierdzonych botów na znanych podstronach w ciągu 24 godzin: brak podstrony, awaria albo odmowa.",
-      "no_bot_visits": "Logi przychodzą, ale bez wizyt potwierdzonych botów."
+      "no_bot_visits": "Logi przychodzą, ale bez wizyt potwierdzonych botów.",
+      "presence_down": "{figure}: {hits, number} z {of, number}, a w punkcie zero {thenHits, number} z {thenOf, number}.",
+      "wrong_fact": "{platform}: „{value}”. W faktach strony jest: {known}.",
+      "wrong_fact_unknown": "{platform}: „{value}”. W faktach strony tego nie ma."
     },
     "reason": "Powód: {reason}.",
     "code": "Kod odpowiedzi: {status}.",
@@ -4433,7 +4467,9 @@
       "out_of_index": "Zobacz podstrony w indeksie",
       "bots_refused": "Zobacz wizyty botów",
       "bot_errors": "Zobacz wizyty botów",
-      "no_bot_visits": "Zobacz wizyty botów"
+      "no_bot_visits": "Zobacz wizyty botów",
+      "presence_down": "Zobacz odpowiedzi",
+      "wrong_fact": "Zobacz odpowiedź"
     },
     "ended": {
       "title": "Zakończone awarie",
@@ -4488,7 +4524,8 @@
       "failed": "{count, plural, one {# pomiar się nie udał} few {# pomiary się nie udały} many {# pomiarów się nie udało} other {# pomiaru się nie udało}}",
       "measurement": "{count, plural, one {# zakończony pomiar} few {# zakończone pomiary} many {# zakończonych pomiarów} other {# zakończonego pomiaru}}",
       "change": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} na stronie"
-    }
+    },
+    "alertsAbove": "Alerty do sprawdzenia: {count, number}"
   },
   "report": {
     "title": "Audyt zero",
@@ -4718,6 +4755,19 @@
     "bing": {
       "untold": "API Bing nie podaje tytułu, a nikt nie potwierdził w panelu, że Bing pokazuje dzisiejsze tytuły wszystkich podstron z ofertą i cennikiem.",
       "later": "Bing połączono po tym pomiarze. Dla następnego będzie to nowe źródło, więc różnica na etapie 1 może wynikać z niego."
+    },
+    "cycle": {
+      "title": "Raport z pomiaru",
+      "date": "Pomiar",
+      "lifts": "Należy do etapu {stage}, „{name}”, który w tym pomiarze miał {points} z 3 punktów.",
+      "readLater": "Przeczytano je {when}, po pomiarze, i porównano ze stroną z tego dnia.",
+      "asOf": "Pomiar, {when}",
+      "then": "Punkt zero",
+      "now": "Ten pomiar",
+      "change": "Wobec punktu zero",
+      "sources": "Źródła odpowiedzi",
+      "mentions": "Wzmianki poza stroną",
+      "gate": "Google i Bing w tym pomiarze"
     }
   },
   "google": {
@@ -5782,6 +5832,184 @@
     "list": {
       "site": "Dla tej strony",
       "instance": "Dla całej aplikacji"
+    }
+  },
+  "rounds": {
+    "title": "Runda {number, number}",
+    "progress": "Runda {number, number}, zamknięte zadania: {done, number} z {of, number}",
+    "step": "Runda {number, number}, zadanie {task, number} z {of, number}: {title}",
+    "fixed": "Te zadania nie zmienią się do końca rundy. Nowe sprawy czekają w kolejce.",
+    "list": "Ta runda",
+    "open": "Zobacz rundę",
+    "empty": "Nie ma jeszcze żadnej rundy",
+    "emptyHelp": "Pierwsza zacznie się sama, gdy audyt zero będzie miał wynik i zadania.",
+    "closed": {
+      "done": "Zrobione",
+      "dismissed": "Odrzucone",
+      "gone": "Już niewidoczne"
+    },
+    "road": {
+      "title": "Gdzie jest runda",
+      "zero": "Audyt zero",
+      "tasks": "Zadania",
+      "wait": "Czekanie",
+      "result": "Wynik",
+      "count": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "now": "teraz",
+      "noDate": "bez daty"
+    },
+    "wait": {
+      "title": "Do {date} nic nie musisz robić",
+      "why": "Asystenci muszą przeczytać stronę od nowa. Wynik oceniamy 14 dni po ostatniej zmianie. Wcześniej liczby byłyby przypadkowe.",
+      "again": "Na wynik jest jeszcze za wcześnie: nie widać, żeby ktoś przeczytał zmienione podstrony. Sprawdzimy jeszcze raz 28 dni po ostatniej zmianie.",
+      "see": "Zobacz, co sprawdzamy",
+      "seeResult": "Zobacz wynik rundy",
+      "off": "Wynik wymaga nowego pomiaru",
+      "offHelp": "Powtarzanie pomiaru jest wyłączone, więc ta runda nie ma daty wyniku. Włącza je administrator.",
+      "offLink": "Przejdź do „Koszt i rytm”",
+      "paused": "Płatne odczyty tej strony są wyłączone, więc pomiar do tej rundy nie ruszy.",
+      "running": "Trwa pomiar, który pokaże wynik tej rundy.",
+      "limit": "Czytanie odpowiedzi stanęło przy limicie kosztów. Wynik będzie, gdy administrator podniesie limit."
+    },
+    "watch": {
+      "title": "Co w tym czasie sprawdzamy",
+      "kept": "Czy zmiany nadal są na stronie",
+      "google": "Czy Google przeczytał zmienione podstrony",
+      "bing": "Czy Bing ma nową wersję tych podstron",
+      "bots": "Czy boty asystentów wróciły na te podstrony",
+      "cited": "Czy asystenci cytują te podstrony",
+      "of": "{seen, number} z {of, number}",
+      "at": "stan na {when}",
+      "notYet": "jeszcze tego nie widać",
+      "unknown": "nie wiadomo",
+      "connectGoogle": "Połącz Search Console, żeby wiedzieć",
+      "connectBing": "Połącz Bing, żeby wiedzieć",
+      "connectLogs": "Połącz logi serwera, żeby wiedzieć",
+      "noPages": "Te zadania nie dotyczą konkretnych podstron, więc nie czekamy, aż ktoś je przeczyta."
+    },
+    "result": {
+      "title": "Wynik rundy {number, number}",
+      "helped": "{count, plural, one {# zmiana pomogła} few {# zmiany pomogły} many {# zmian pomogło} other {# zmiany pomogło}}",
+      "no_change": "{count, plural, one {# zmiana jeszcze niczego nie pokazała} few {# zmiany jeszcze niczego nie pokazały} many {# zmian jeszcze niczego nie pokazało} other {# zmiany jeszcze niczego nie pokazało}}",
+      "worse": "przy {count, plural, one {# zmianie} few {# zmianach} many {# zmianach} other {# zmiany}} jest gorzej",
+      "too_early": "na ocenę {count, plural, one {# zmiany} few {# zmian} many {# zmian} other {# zmiany}} jest za wcześnie",
+      "unknown": "{count, plural, one {# zmiany} few {# zmian} many {# zmian} other {# zmiany}} nie da się ocenić",
+      "nothing": "Wszystkie zadania odrzucono, więc nie ma czego oceniać.",
+      "tasks": "Co zmieniono i co z tego wynikło",
+      "task": "Zadanie",
+      "figure": "Liczba",
+      "fromTo": "Przed i po",
+      "verdict": "Ocena",
+      "measured": "Zmierzone {when}.",
+      "next": "Zadania następnej rundy",
+      "start": "Zacznij rundę {number, number}",
+      "starting": "Zaczynamy…",
+      "started": "Runda {number, number} rozpoczęta",
+      "optional": "Możesz na tym skończyć. Mierzymy dalej tak samo.",
+      "noNext": "W kolejce nic nie czeka, więc nie ma czego zacząć. Następny pomiar może przynieść nowe zadania.",
+      "earlier": "Inne rundy"
+    },
+    "verdict": {
+      "helped": "Pomogło",
+      "no_change": "Bez zmian",
+      "worse": "Gorzej",
+      "too_early": "Za wcześnie",
+      "unknown": "Nie da się ocenić",
+      "none": "Nie oceniamy"
+    },
+    "why": {
+      "dismissed": "Zadanie odrzucono, więc nic nie zmieniono.",
+      "left": "Zadanie zniknęło z kolejki, zanim ktoś je zrobił.",
+      "still_there": "Pomiar nadal widzi ten sam problem, więc zadanie wróciło do kolejki.",
+      "no_sign": "Przez 28 dni nie było widać, żeby ktoś przeczytał zmienioną podstronę.",
+      "reading_differs": "Oba pomiary czytał inny model albo inna instrukcja, więc ich nie porównujemy.",
+      "unread": "Odpowiedzi z jednego z pomiarów nie są jeszcze przeczytane.",
+      "nothing_shared": "Oba pomiary nie mają ani jednego wspólnego pytania na tej samej platformie.",
+      "no_noise": "Nie wiemy, jak bardzo odpowiedzi różnią się między powtórzeniami, więc nie wiemy, czy to zmiana.",
+      "no_data": "Nie ma danych, żeby policzyć tę liczbę przed zmianą albo po niej.",
+      "not_cited": "Liczba się poprawiła, ale żadna odpowiedź, która się zmieniła, nie cytuje poprawionej podstrony.",
+      "other_changes": "Liczba się poprawiła, ale w tym samym czasie zmieniło się też coś innego.",
+      "off_site": "Liczba się poprawiła, ale zmiana była poza stroną i nie da się sprawdzić, czy to ona pomogła."
+    },
+    "moves": {
+      "label": "Co ma się poprawić",
+      "today": "{figure}: dziś {hits, number} z {of, number}.",
+      "noData": "{figure}: dziś brak danych.",
+      "question": "Tylko odpowiedzi na pytanie: {question}",
+      "on": "Sprawdzimy {date}.",
+      "after": "Sprawdzimy 14 dni po ostatniej zmianie w rundzie.",
+      "off": "Sprawdzi to następny pomiar, ale powtarzanie jest wyłączone."
+    },
+    "chart": {
+      "title": "Od punktu zero do dziś: {figure}",
+      "point": "{share} ({hits, number} z {of, number} odpowiedzi)",
+      "gap": "nie da się porównać z punktem zero",
+      "zero": "punkt zero: {hits, number} z {of, number}",
+      "noise": "zwykły rozrzut odpowiedzi",
+      "round": "początek rundy {number, number}",
+      "change": "zmiany na stronie: {count, number}",
+      "model": "inny model odpowiada: {platforms}",
+      "empty": "Nie ma jeszcze czego pokazać."
+    }
+  },
+  "compared": {
+    "better": "Lepiej",
+    "worse": "Gorzej",
+    "same": "Bez zmian",
+    "within": "Bez zmian, w granicach szumu",
+    "fromTo": "{thenHits, number} z {thenOf, number} → {hits, number} z {of, number}",
+    "said": "{word}: było {thenHits, number} z {thenOf, number}, jest {hits, number} z {of, number}",
+    "points": "{then, number} → {now, number}",
+    "pointsSaid": "{word}: było {then, number}, jest {now, number}",
+    "zero": "wobec punktu zero",
+    "previous": "wobec poprzedniego pomiaru",
+    "before": "Poprzedni pomiar: {hits, number} z {of, number}.",
+    "pairs": "Porównujemy tylko to, co jest w obu pomiarach: {shared, number} z {of, number} par pytania i platformy.",
+    "noise": "„Bez zmian” znaczy, że różnica mieści się w zwykłym rozrzucie odpowiedzi. W punkcie zero wynosił on {points} p.p.",
+    "noNoise": "Nie znamy zwykłego rozrzutu odpowiedzi, więc podajemy liczby bez oceny.",
+    "reasonUnknown": "Nie znamy przyczyny.",
+    "reasonModel": "Możliwa przyczyna: odpowiada inny model ({platforms}).",
+    "reasonChange": "Możliwa przyczyna: zmiany na stronie w tym czasie ({count, number}).",
+    "reasonMissing": "Możliwa przyczyna: {list}.",
+    "toTask": "Zobacz zadanie",
+    "not": {
+      "reading_differs": "Nie porównujemy z punktem zero: odpowiedzi czytał inny model albo inna instrukcja. Porównanie wróci, gdy punkt zero zostanie przeczytany ponownie.",
+      "unread": "Nie porównujemy z punktem zero: odpowiedzi nie są jeszcze przeczytane.",
+      "nothing_shared": "Nie porównujemy z punktem zero: pomiary nie mają wspólnych pytań na tej samej platformie."
+    },
+    "level": {
+      "found": "Strona wśród źródeł",
+      "mentioned": "Firma wymieniona",
+      "recommended": "Firma polecona",
+      "first": "Firma na pierwszym miejscu"
+    }
+  },
+  "levels": {
+    "title": "Poziomy i kamienie milowe",
+    "level": "Poziom {stage, number}: {name}",
+    "won": "Zaliczony",
+    "open": "Do zaliczenia: {list}",
+    "openUnknown": "Niezaliczony",
+    "unread": "Nie wiadomo",
+    "lost": "Utracony {when}: {list}",
+    "lostUnknown": "Utracony {when}. Nie znamy przyczyny.",
+    "points": "{points, number} z 3 punktów",
+    "best": "Najlepszy wynik: {score, number} na 100, {when}",
+    "milestones": "Kamienie milowe",
+    "none": "Pierwszy kamień milowy pojawi się tu z datą i dowodem.",
+    "fromStart": "było od początku",
+    "proof": "Zobacz dowód",
+    "milestone": {
+      "named": "Pierwsza odpowiedź na pytanie zakupowe z nazwą firmy",
+      "cited": "Pierwsze cytowanie Twojej strony",
+      "first_place": "Pierwsze polecenie na pierwszym miejscu",
+      "facts_correct": "Wszystkie sprawdzone fakty o firmie poprawne",
+      "phrase_top3": "Pierwsza fraza w pierwszej trójce Google",
+      "maps_top3": "Pierwsza fraza w pierwszej trójce Map",
+      "ai_enquiry": "Pierwsze zapytanie od osoby z asystenta AI",
+      "level": "Pierwszy zaliczony poziom",
+      "all_levels": "Wszystkie pięć poziomów zaliczone"
     }
   }
 }
