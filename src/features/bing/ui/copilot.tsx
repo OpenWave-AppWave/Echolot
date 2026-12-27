@@ -45,7 +45,7 @@ export async function Copilot({ siteId, figure }: { siteId: string; figure?: Cop
   return (
     <Panel variant="plain" title={t("title")} data-testid="traffic-copilot">
       <div className="grid grid-cols-1 min-w-0 gap-6">
-        <ul className="grid max-w-2xl gap-1 text-sm" data-testid="copilot-files">
+        <ul className="grid max-w-[56ch] gap-1 text-sm" data-testid="copilot-files">
           {reports.map(({ report, last, isLate }) => (
             <li key={report} className="text-text-secondary">
               {t(`report.${report}`)}: {!last ? t("never") : `${t("imported", { when: at(last.at), name: last.name, from: day(last.fromDay), to: day(last.toDay) })}${report === "daily" ? ` ${t("changes", { added: last.added, changed: last.changed })}` : ""}`}{isLate && <span className="text-warning"> {t("late")}</span>}

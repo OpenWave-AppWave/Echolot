@@ -29,7 +29,7 @@ export async function BotTraffic({ siteId, figure }: { siteId: string; figure?: 
         <p className="text-sm text-text-secondary">{t("unknown")} {connect}</p>
       ) : (
         <div className="grid grid-cols-1 min-w-0 gap-6">
-          <div className="grid max-w-2xl gap-2 text-sm text-text-secondary">
+          <div className="grid max-w-[56ch] gap-2 text-sm text-text-secondary">
             <p>{t("span", { period: period(data.week) })} {connect}</p>
             {data.isDoubtful && <p className="text-warning">{t("doubtful")}</p>}
             {data.lists.stale.length > 0 && <p className="text-warning">{t("staleLists", { bots: format.list(data.lists.stale) })}</p>}

@@ -36,7 +36,7 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
     <Closed id="names" title={t("analysis.claim.names")} count={isKnown ? found.length : undefined} open={!!names || search.show !== undefined}>
       {isKnown &&
         (found.length === 0 ? (
-          <EmptyState compact headingLevel={3} title={t("analysis.foundEmpty")} description={t("analysis.foundEmptyHelp")} />
+          <EmptyState compact headingLevel={3} title={t("analysis.foundEmpty")} description={t("analysis.foundEmptyHelp")} action={<Link href={`/sites/${id}/settings`} className={buttonVariants({ variant: "secondary" })}>{t("analysis.foundEmptyAction")}</Link>} />
         ) : (
           <div className="grid min-w-0 grid-cols-1">
             <p className="text-xs text-muted-foreground">{t("analysis.foundHelp")}</p>

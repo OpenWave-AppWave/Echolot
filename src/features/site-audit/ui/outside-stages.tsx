@@ -52,7 +52,7 @@ export async function OutsideStages({ id, stage, search, typeControl }: { id: st
       {stage === 1 && (
         <div className="grid min-w-0 gap-10" data-testid="index-stage">
           <Panel variant="plain" title={t("audit.index.title")} description={measured}>
-            <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+            <div className="grid max-w-[56ch] justify-items-start gap-2 text-sm">
               <Verdict verdict={index.verdict} lead={{ works: t("audit.index.lead.works"), partial: t(index.checks.some(({ code, state }) => code === index.first && state === "unknown") ? "audit.index.lead.unseen" : "audit.index.lead.partial", { first: nameOf(index.first) }), gap: t("audit.index.lead.gap"), needs_access: t("audit.index.lead.needs_access"), none: t("audit.lead.none") }} testId="index-verdict" t={t} />
             </div>
           </Panel>
@@ -138,12 +138,13 @@ function Headline({ now: { outside, candidate }, places, opened, address, t, for
       rows: domains?.first.length ? (
         <>
           <Ledger rows={domains.first.map(({ host, rank: points }) => ({ key: host, label: label(host), value: points === null ? t("audit.noData") : t("figure.rank", { points }) }))} />
-          {domains.domains > domains.first.length && <p className="text-sm text-text-secondary">{t("figure.more", { count: domains.domains - domains.first.length })}</p>}
+          {domains.domains > domains.first.length && <p className="text-sm text-text-secondary">{t(domains.isWhole ? "figure.shown" : "figure.shownAtLeast", { shown: domains.first.length, total: domains.domains })}</p>}
         </>
       ) : domains ? <p className="text-sm">{t("audit.nothing")}</p> : nothing,
     },
   ];
   const mentions = outside.mentions?.facts;
+  const held = mentions?.hosts.reduce((sum, { count }) => sum + count, 0) ?? 0;
   // These two stand further down, in the listing and among the estimates.
   const others: typeof figures = [
     {
@@ -163,7 +164,7 @@ function Headline({ now: { outside, candidate }, places, opened, address, t, for
       rows: mentions?.hosts.length ? (
         <>
           <Ledger rows={mentions.hosts.map(({ host, count }) => ({ key: host, label: label(host), value: format.number(count) }))} />
-          {mentions.count > mentions.hosts.reduce((sum, { count }) => sum + count, 0) && <p className="text-sm text-text-secondary">{t("figure.more", { count: mentions.count - mentions.hosts.reduce((sum, { count }) => sum + count, 0) })}</p>}
+          {mentions.count > held && <p className="text-sm text-text-secondary">{t("figure.shownMentions", { shown: held, total: mentions.count })}</p>}
         </>
       ) : nothing,
     },

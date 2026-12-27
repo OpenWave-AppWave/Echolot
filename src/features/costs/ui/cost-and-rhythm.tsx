@@ -46,7 +46,7 @@ export async function CostAndRhythm({ siteId, search, estimate }: { siteId: stri
       {costs.stopped.map((one) => <Stopped key={one.runId} {...{ one, siteId, isAdmin, stepName }} spent={dollars(one.spent)} />)}
 
       <Panel variant="plain" title={t("costs.atMost", { limit: money(format, limit) })} description={t("costs.atMostHelp")}>
-        <div className="grid max-w-2xl justify-items-start gap-3 text-sm" data-testid="next-measurement">
+        <div className="grid max-w-[56ch] justify-items-start gap-3 text-sm" data-testid="next-measurement">
           <p>
             <span className="font-medium">{t(`costs.next.${next.kind}`)}</span> {next.at ? t("costs.next.planned", { when: when(next.at) }) : t(`costs.next.${next.kind}_when`)}
             {estimate(next.kind)}
@@ -144,7 +144,7 @@ async function Stopped({ one, siteId, isAdmin, spent, stepName }: { one: SiteCos
             ]}
           />
         </div>
-        <p className="max-w-2xl text-sm">{t(one.isRaised ? "costs.raisedHelp" : "costs.stoppedHelp")}</p>
+        <p className="max-w-[56ch] text-sm">{t(one.isRaised ? "costs.raisedHelp" : "costs.stoppedHelp")}</p>
         {one.isRaised ? null : isAdmin ? <RaiseLimit siteId={siteId} runId={one.runId} heading={id} proposed={format.number(proposed, { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 4 })} /> : <p className="text-sm">{t("costs.adminRaises")}</p>}
       </div>
     </Panel>

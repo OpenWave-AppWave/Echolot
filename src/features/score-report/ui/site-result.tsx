@@ -60,7 +60,7 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
             {counted && (
               <details>
                 <summary className="w-fit cursor-pointer">{t("score.reasons")}</summary>
-                <div className="grid max-w-2xl gap-5 pt-2">
+                <div className="grid max-w-[56ch] gap-5 pt-2">
                   <p data-testid="bottleneck">{bottleneckText(counted.stages, t, format)}</p>
                   <Facts items={counted.stages.map((one) => ({ key: `${one.stage}`, label: t(`score.stage.${one.stage}`), value: stepOf(one, false, t, format).reason, wide: true }))} />
                 </div>
@@ -69,7 +69,7 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
             {missing.length > 0 && (
               <details data-testid="incomplete">
                 <summary className="w-fit cursor-pointer">{t("score.incomplete")}</summary>
-                <p className="max-w-2xl pt-1 text-text-secondary">{t("score.gap", { list: format.list(missing) })} {t("report.gapHelp")}</p>
+                <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.gap", { list: format.list(missing) })} {t("report.gapHelp")}</p>
               </details>
             )}
             {(scored?.recounted || withdrawn.length > 0) && (
@@ -77,7 +77,7 @@ export async function SiteResult({ id, search }: { id: string; search: Record<st
                 {scored?.recounted && (
                   <details>
                     <summary className="w-fit cursor-pointer">{t("tasks.list.recounted", { when: day(scored.recounted) })}</summary>
-                    <p className="max-w-2xl pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
+                    <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
                   </details>
                 )}
                 {withdrawn.length > 0 && <Link href={`/sites/${id}/tasks?list=closed`} className={LINK}>{t("score.withdrawn", { count: withdrawn.length })}</Link>}

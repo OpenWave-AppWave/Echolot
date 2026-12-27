@@ -125,10 +125,11 @@ export function AddFact({ siteId, today, corrects, back, next }: { siteId: strin
         <DateField id={`${at}-sourceDate`} name="sourceDate" label={t("register.form.sourceDate")} required max={today} error={values.sourceDate > today ? t("register.form.dateLater") : undefined} value={values.sourceDate} onValueChange={set("sourceDate")} />
       </div>
       <FormMessage error={error && t(`errors.${error}`)} />
-      <div>
-        <Button type="submit" variant="secondary" pending={pending} disabled={isSame}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button type="submit" variant="secondary" pending={pending} disabled={isSame} aria-describedby={isSame ? `${at}-why` : undefined}>
           {t(corrects ? "register.list.correct" : "register.addButton")}
         </Button>
+        {isSame && <p id={`${at}-why`} className="text-sm text-text-secondary">{t("register.list.unchanged")}</p>}
       </div>
     </form>
   );

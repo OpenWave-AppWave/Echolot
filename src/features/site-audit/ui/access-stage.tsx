@@ -46,7 +46,7 @@ export async function AccessStage({ id, disagreements, search }: { id: string; /
         title={t("audit.title")}
         description={t("audit.measured", { when: format.dateTime(run.createdAt, { dateStyle: "long", timeStyle: "short", timeZone }), run: t(`runs.kinds.${run.kind}`) })}
       >
-        <div className="grid max-w-2xl justify-items-start gap-2 text-sm">
+        <div className="grid max-w-[56ch] justify-items-start gap-2 text-sm">
           <Verdict verdict={verdict} lead={{ works: t("audit.lead.works"), partial: t("audit.lead.partial", { first: named }), gap: t("audit.lead.gap", { first: named }), needs_access: t("audit.lead.needs_access"), none: t("audit.lead.none") }} testId="verdict" t={t} />
           {homeProblem && <p>{t("audit.homeProblem", { reason: reasonText(t, homeProblem) })}</p>}
         </div>

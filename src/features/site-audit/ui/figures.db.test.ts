@@ -1,4 +1,5 @@
 import { createFormatter, createTranslator, NextIntlClientProvider } from "next-intl";
+import { and, eq } from "drizzle-orm";
 import { createElement, type ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
@@ -49,7 +50,10 @@ it("[M.3] a figure in its sheet keeps what weakens it: phrases unread, too few l
   expect(await sheet("linking_domains")).toContain("Value no data The DataForSEO database of links does not know this domain. That is not a zero.");
   // [M.2] These two stand outside the headline and open in the same way.
   expect(await sheet("listing_rating")).toMatch(/Value 4\.6 Unit stars, out of 5 Counted from reviews: 12 .*Example 4\.6/);
-  expect(await sheet("brand_mentions")).toMatch(/Value 20 .*portal\.example 14 Not listed here: 6\./);
+  expect(await sheet("brand_mentions")).toMatch(/Value 20 .*portal\.example 14 From these websites: 14 of 20 mentions\./);
+  // A count of linking websites that was cut short is no exact total in the line under the list either.
+  await db.update(siteProbe).set({ facts: { state: "found", domains: 200, isWhole: false, first: [{ host: "portal.example", rank: 10 }] } }).where(and(eq(siteProbe.siteId, siteId), eq(siteProbe.kind, "links")));
+  expect(await sheet("linking_domains")).toContain("Showing 1 of at least 200.");
 });
 
 it("[M.3] a walk that was cut short counts the least there is, also in the sheet", async () => {

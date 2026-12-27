@@ -264,7 +264,8 @@
       "step_waiting": "{what}: waits for a person",
       "step_failed": "{what}: did not succeed",
       "run_done": "Finished: {run}",
-      "run_failed": "Finished with an error: {run}",
+      "run_partial": "Finished, not everything succeeded: {run}",
+      "run_failed": "Did not succeed: {run}",
       "site_changed": "A change on the site",
       "result_unusable": "{what}: no usable result, still {done} of {total}"
     },
@@ -1565,6 +1566,7 @@
     "help": "The model reads 33 invented answers and we compare it with what a person read. A reading model can be saved once it agrees on at least 90% of recommendations and facts.",
     "model": "Model",
     "start": "Check the model",
+    "why": "Choose a model first.",
     "question": "Check {model}?",
     "confirm": "The check is paid: about 40 requests to OpenRouter.",
     "running": "Checking since {when}. You can close the page.",
@@ -1739,6 +1741,7 @@
       "empty": "There is no fact here.",
       "since": "Recorded {when}",
       "correct": "Correct",
+      "unchanged": "To correct it, change “Fact”, “Kind”, “What it is about” or “From”.",
       "correctFor": "Correct: {name}",
       "correctHelp": "A new fact is saved and this one goes to the history.",
       "corrected": "Fact corrected"
@@ -2272,7 +2275,8 @@
     "rival": "Competitor: {name}",
     "untyped": "Unknown kind",
     "typeOf": "Kind of source: {host}",
-    "domainsMore": "Other sources: {count}.",
+    "domainsShown": "Showing {shown, number} of {total, plural, one {# source} other {# sources}}.",
+    "domainsAll": "See them all under “Whom they cite”",
     "types": {
       "listing": "Listing or map",
       "price_page": "Price page",
@@ -2304,6 +2308,7 @@
     "foundHelp": "First the answers in which it is unclear who is meant. Your decision changes the figures at once.",
     "foundEmpty": "No answer holds the firm’s name",
     "foundEmptyHelp": "If the firm is also known by another name, add it in the settings of the site.",
+    "foundEmptyAction": "Open the site settings",
     "why": {
       "named": "Taken for your name.",
       "not_us": "Left out: it is on the list “not to be confused with”.",
@@ -3582,7 +3587,7 @@
       "vacant": "Answers that recommend nobody"
     },
     "vacant": "{hits} of {of}",
-    "guessWhat": "First check whether it is true. If not, dismiss the task and write why.",
+    "guessWhat": "First check whether it is true. If not, choose “This is not for me” and write why.",
     "settles": "What settles it: {how}",
     "today": "Today",
     "fresh": "Right version, from the confirmed facts: {name}",
@@ -4168,7 +4173,9 @@
     },
     "reference": "Compared with",
     "rows": "What it is counted from",
-    "more": "Not listed here: {count, number}.",
+    "shown": "Showing {shown, number} of {total, number}.",
+    "shownAtLeast": "Showing {shown, number} of at least {total, number}.",
+    "shownMentions": "From these websites: {shown, number} of {total, plural, one {# mention} other {# mentions}}.",
     "scoreNone": "There is no score. Without points: {stages}.",
     "scoreOf": "five stages, 0 to 3 points each",
     "stage": "Stage",
@@ -4305,7 +4312,7 @@
       "running": "under way",
       "waiting": "waits for a person",
       "done": "finished",
-      "partial": "finished, incomplete",
+      "partial": "finished, not everything succeeded",
       "failed": "did not succeed"
     },
     "sheetAbout": "Started {when}. Tokens are pieces of text the model reads and writes. Those from the cache are part of the ones read and cost less.",
@@ -4351,11 +4358,12 @@
   },
   "report": {
     "title": "Audit zero",
+    "contents": "Contents",
     "open": "Get the PDF report",
     "pdf": "Save as PDF",
     "running": "The measurement is still under way. The report is ready when it ends.",
     "failed": "This measurement did not succeed, so there is nothing to report. Start it again from the overview.",
-    "partial": "This measurement is incomplete. The report counts what was collected and says where something is missing. You do not have to do anything.",
+    "partial": "Not everything in this measurement succeeded. The report counts what was collected and says where something is missing. You do not have to do anything.",
     "gapHelp": "You do not have to do anything: the result counts what was collected.",
     "date": "Point zero",
     "market": "Market",
@@ -5356,7 +5364,7 @@
       "about": "The list approved before point zero does not change after it, so that the comparison is fair. The name of the firm is left out. If point zero has been measured already, this first list is fixed from the moment you approve it. Every phrase is one paid question at each reading, and for a firm that serves a city at most 20 phrases of the offer have a second one, in Maps.",
       "later": "A phrase added now starts its own history with its first reading.",
       "partial": "The DataForSEO database did not answer, so phrases from that source are missing here. You can choose from the others or try again later.",
-      "more": "Not listed, less important: {count, number}.",
+      "shown": "Showing the {shown, number} most important of {total, plural, one {# phrase} other {# phrases}}.",
       "none": "There are no more phrases to choose from",
       "noneHelp": "Collect questions or connect Search Console, then look for phrases again.",
       "back": "Back to positions",
@@ -5372,6 +5380,7 @@
       "label": "Phrase to add",
       "pick": "Choose a phrase",
       "yes": "Add",
+      "why": "Choose a phrase to add it.",
       "done": "Following: {phrase}"
     },
     "sheet": {

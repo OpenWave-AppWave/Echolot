@@ -67,7 +67,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
     <Panel variant="plain" title={t("title")} data-testid="traffic-bing">
       <div className="grid grid-cols-1 min-w-0 gap-6">
         {state === "connected" ? (
-          <p className="max-w-2xl text-sm text-text-secondary">{data ? t("fresh", { when: day(data.last), from: day(data.from) }) : source?.dataUntil ? t("noWeek") : readAt ? t("noQueries", { when: w.at(readAt) }) : t("notRead")}</p>
+          <p className="max-w-[56ch] text-sm text-text-secondary">{data ? t("fresh", { when: day(data.last), from: day(data.from) }) : source?.dataUntil ? t("noWeek") : readAt ? t("noQueries", { when: w.at(readAt) }) : t("notRead")}</p>
         ) : (
           <p className={`text-sm ${state === "needs_attention" ? "text-destructive" : "text-text-secondary"}`}>{t(state === "needs_attention" ? "lost" : data ? "gone" : "unknown")}{data && ` ${t("keptUntil", { when: day(data.last) })}`} {connect}</p>
         )}
@@ -130,7 +130,7 @@ export async function BingTraffic({ siteId, figure }: { siteId: string; figure?:
         {(state === "connected" || feeds.length > 0) && (
           <section className="grid grid-cols-1 gap-3 text-sm" data-testid="bing-sitemaps">
             <h3 className="font-medium">{t("sitemaps.title")}</h3>
-            <p className="max-w-2xl text-text-secondary">{source?.feedsReadAt ? t(feeds.length ? "sitemaps.about" : "sitemaps.none", { when: w.at(source.feedsReadAt) }) : t("noData")}</p>
+            <p className="max-w-[56ch] text-text-secondary">{source?.feedsReadAt ? t(feeds.length ? "sitemaps.about" : "sitemaps.none", { when: w.at(source.feedsReadAt) }) : t("noData")}</p>
             {feeds.length > 0 && (
               <ul className="grid grid-cols-1 gap-3">
                 {feeds.map((one) => (

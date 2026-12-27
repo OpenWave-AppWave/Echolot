@@ -35,12 +35,12 @@ export function OwnSteps({ guide, places, more, ask, sentence, check, t }: { gui
             {name && <p className="text-xs text-muted-foreground">{label}</p>}
             <CopyField label={label} value={value} />
           </div>
-        )) : <p className="max-w-2xl">{guide.what}</p>}
-        {guide.found.length > 0 && <ul className="grid max-w-2xl gap-1">{guide.found.map((line) => <li key={line}>{line}</li>)}</ul>}
+        )) : <p className="max-w-[56ch]">{guide.what}</p>}
+        {guide.found.length > 0 && <ul className="grid max-w-[56ch] gap-1">{guide.found.map((line) => <li key={line}>{line}</li>)}</ul>}
         {ask}
       </Step>
       <Step number={2} title={t(copy ? "tasks.step.where" : "tasks.step.whereChange")}>
-        <ol className="grid max-w-2xl list-[lower-alpha] gap-2 pl-5 marker:text-muted-foreground">{guide.where.map((step) => <li key={step}>{step}</li>)}</ol>
+        <ol className="grid max-w-[56ch] list-[lower-alpha] gap-2 pl-5 marker:text-muted-foreground">{guide.where.map((step) => <li key={step}>{step}</li>)}</ol>
         {places.length > 0 && (
           <div className="flex max-w-full flex-wrap gap-2">
             {places.map(({ href, label }) => (
@@ -51,7 +51,7 @@ export function OwnSteps({ guide, places, more, ask, sentence, check, t }: { gui
         {more > 0 && <p className="text-text-secondary">{t("tasks.open.more", { count: more })}</p>}
       </Step>
       <Step number={3} title={t("tasks.check")}>
-        <p className="max-w-2xl">{sentence}</p>
+        <p className="max-w-[56ch]">{sentence}</p>
         {check}
       </Step>
     </ol>
@@ -64,12 +64,12 @@ export function Request({ message, brief, ask, sentence, check, t }: { message: 
     <section className="grid min-w-0 justify-items-start gap-4 text-sm">
       <h3 className="text-base font-medium">{t("tasks.send.title")}</h3>
       {ask}
-      <p className="w-full max-w-2xl border border-border p-4 whitespace-pre-wrap [overflow-wrap:anywhere]" data-testid="task-message">{message}</p>
+      <p className="w-full max-w-[56ch] border border-border p-4 whitespace-pre-wrap [overflow-wrap:anywhere]" data-testid="task-message">{message}</p>
       <div className="flex flex-wrap gap-2">
         <CopyTask text={message} label={t("tasks.actions.copyMessage")} variant="default" />
         <CopyTask text={brief} label={t("tasks.actions.copyClaude")} />
       </div>
-      <p className="max-w-2xl text-text-secondary">{sentence}</p>
+      <p className="max-w-[56ch] text-text-secondary">{sentence}</p>
       {check}
     </section>
   );
@@ -105,8 +105,8 @@ export function LastCheck({ result: { outcome, isDone, why, asked, at, still, la
           })}
         </ul>
       )}
-      {next.length > 0 && <p className="max-w-2xl text-text-secondary">{t("tasks.checked.later", { list: names(next) })}</p>}
-      {own.length > 0 && <p className="max-w-2xl text-text-secondary">{t("tasks.checked.person", { list: names(own) })}</p>}
+      {next.length > 0 && <p className="max-w-[56ch] text-text-secondary">{t("tasks.checked.later", { list: names(next) })}</p>}
+      {own.length > 0 && <p className="max-w-[56ch] text-text-secondary">{t("tasks.checked.person", { list: names(own) })}</p>}
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{asked ? t("tasks.checked.at", { when, what: asked }) : t("tasks.checked.atHome", { when })}</p>
     </>
   );

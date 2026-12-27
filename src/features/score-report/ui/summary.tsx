@@ -16,7 +16,7 @@ export function Summary({ siteId, summary: { said: { buying, quote, counted, isN
   const missing = leftOut.map(({ why, count }) => t(`analysis.cell.${why}`, { count })).join("; ");
   return (
     <Panel variant="plain" title={t("report.summary")} data-testid="summary">
-      <div className="grid max-w-2xl gap-5 text-sm">
+      <div className="grid max-w-[56ch] gap-5 text-sm">
         <div className="grid gap-3">
           <p>{said}</p>
           {quote && (

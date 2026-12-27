@@ -155,7 +155,7 @@ export function Crawl({ content: { crawl, sitemap }, link, address, opened, time
   const list = (rows: { key: string; label: ReactNode; value: ReactNode }[], all: number) => (
     <>
       {rows.length > 0 ? <Ledger rows={rows} /> : <p className="text-sm">{t("audit.nothing")}</p>}
-      {all > rows.length && <p className="text-sm text-text-secondary">{t("figure.more", { count: all - rows.length })}</p>}
+      {all > rows.length && <p className="text-sm text-text-secondary">{t("figure.shown", { shown: rows.length, total: all })}</p>}
     </>
   );
   const figures: { metric: Metric; value: string | null; note?: string; rows: ReactNode }[] = !isRead ? [] : [

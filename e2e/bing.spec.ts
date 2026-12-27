@@ -250,7 +250,7 @@ for (const locale of ["en-GB", "pl-PL"])
         insert into change_submission (site_id, channel, url, covers, accepted, code, sent_at) select '${id}', 'indexnow', 'https://${host}/oferta/bardzo-dlugi-adres-podstrony-' || n, now(), true, null, '2026-12-20 08:00Z' from generate_series(1, 1200) n;
         insert into change_submission (site_id, channel, url, covers, accepted, code, sent_at) values ('${id}', 'indexnow', 'https://${host}/', now(), true, 'indexnow_key_pending', '2026-12-19 08:00Z'), ('${id}', 'bing', 'https://${host}/cennik', now(), false, 'too_many', '2026-12-21 08:00Z')`);
       await look("on");
-      await expect(page.getByTestId("submissions-last")).toContainText(/(?:and|i jeszcze) 1.?199/);
+      await expect(page.getByTestId("submissions-last")).toContainText(/(?:and|i\sjeszcze) 1.?199/);
       // Paused, partly read, with an answer that never came, and with Bing under another address.
       sql(`update indexnow set retry_at = now() + interval '1 hour', sitemap_partly = true where site_id = '${id}';
         update bing_source set site_url = 'https://www.${host}/' where site_id = '${id}';
@@ -259,7 +259,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await expect(page.getByTestId("submissions-last")).toContainText(/no clear answer: it is not known whether it was taken|brak jasnej odpowiedzi: nie wiadomo, czy zgłoszenie przyjęto/);
       await expect(page.getByTestId("submit-bing")).toContainText(/Needs attention|Wymaga uwagi/);
       await expect(page.getByTestId("submit-bing")).toContainText(`https://www.${host}/`);
-      await expect(page.getByTestId("submit-indexnow")).toContainText(/A pause was asked for|poprosiła o przerwę/);
+      await expect(page.getByTestId("submit-indexnow")).toContainText(/A pause was asked for|poprosiła o\sprzerwę/);
       await expect(page.getByTestId("submit-indexnow")).toContainText(/Only a part of the sitemap|tylko część mapy/);
       await expect(page.getByTestId("submit-indexnow").getByRole("button")).toHaveText([/Switch off IndexNow|Wyłącz IndexNow/]);
       sql(`update bing_source set submit_since = null where site_id = '${id}'; update indexnow set retry_at = null, all_at = now() where site_id = '${id}'`);

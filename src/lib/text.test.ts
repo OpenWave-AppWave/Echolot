@@ -1,5 +1,7 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { inFull, numbersIn, sentencesOf } from "./text";
+import pl from "../../messages/pl.json";
+import { inFull, numbersIn, sentencesOf, tied, tiedAll } from "./text";
 
 describe("numbers of a text", () => {
   it.each([
@@ -41,5 +43,26 @@ describe("numbers of a text", () => {
     const from = performance.now();
     for (const text of ["000 ".repeat(100_000), "1".repeat(400_000), "między 1 ".repeat(40_000), "$1k-".repeat(80_000), "1-".repeat(100_000)]) inFull(text);
     expect(performance.now() - from).toBeLessThan(3000);
+  });
+});
+
+describe("no-break spaces of Polish", () => {
+  it.each([
+    ["Jak i w czym o to pytać", "Jak i\u00a0w\u00a0czym o\u00a0to pytać"],
+    ["Z domu, a (u nas) też", "Z\u00a0domu, a\u00a0(u\u00a0nas) też"],
+    ["5 USD, {count} zł, # s, 3 km i 2 MB", "5\u00a0USD, {count}\u00a0zł, #\u00a0s, 3\u00a0km i\u00a02\u00a0MB"],
+    // Only a whole word of one letter, and a unit only after its number.
+    ["dla mnie, serwisu i-wifi 5 sekund, ceny w zł", "dla mnie, serwisu i-wifi 5 sekund, ceny w\u00a0zł"],
+  ])("ties %s", (text, out) => expect(tied(text)).toBe(out));
+
+  it("ties every message of the tree and leaves each one readable to the formatter", () => {
+    const messages = tiedAll(pl);
+    expect(tiedAll({ a: { b: "i tak" } })).toEqual({ a: { b: "i\u00a0tak" } });
+    const broken: string[] = [];
+    const t = createTranslator({ locale: "pl", messages: { ...messages, broken: "{n, select, a\u00a0{x} other {y}}" }, onError: (error) => void (error.code === "INVALID_MESSAGE" && broken.push(error.message)) });
+    // A call without any value does not parse the message.
+    const read = (tree: object, path: string[]) => Object.entries(tree).forEach(([key, one]) => (typeof one === "string" ? t([...path, key].join(".") as never, { any: 1 } as never) : read(one as object, [...path, key])));
+    read({ ...messages, broken: "{n, select, a\u00a0{x} other {y}}" }, []);
+    expect(broken).toHaveLength(1);
   });
 });

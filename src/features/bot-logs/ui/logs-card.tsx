@@ -30,7 +30,7 @@ export async function LogsCard({ siteId, admin }: { siteId: string; admin: boole
   return (
     <Panel id="logs" className="scroll-mt-20" title={t("card.title")} description={t("card.about")} data-testid="logs-card">
       <div className="grid gap-5">
-        <div className="grid max-w-2xl justify-items-start gap-1 text-sm">
+        <div className="grid max-w-[56ch] justify-items-start gap-1 text-sm">
           <Badge variant={logs ? "success" : "neutral"}>{t(logs ? "card.given" : "card.notGiven")}</Badge>
           <span className="text-text-secondary">
             {logs ? `${t("card.days", { from: day(logs.from), to: day(logs.to), count: logs.count, when: at(logs.receivedAt) })} ${source ? "" : `${t("card.byFile")} `}${logs.last ? t("card.last", { bot: logs.last.bot, when: at(logs.last.at) }) : t("card.noneConfirmed")}` : t("unknown")}

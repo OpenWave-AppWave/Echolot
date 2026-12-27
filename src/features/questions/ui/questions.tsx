@@ -57,7 +57,7 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
   const none = firm.services.length === 0;
   return (
     <div className="grid w-full max-w-work min-w-0 gap-10">
-      {approved && !draft ? nextStep : <p className="max-w-2xl text-sm" data-testid="step">{t(isMeasured ? "addSite.stepQuestionsMeasured" : "addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
+      {approved && !draft ? nextStep : <p className="max-w-[56ch] text-sm" data-testid="step">{t(isMeasured ? "addSite.stepQuestionsMeasured" : "addSite.stepQuestions", { number: STEP_NUMBERS.questions, of: STEPS })}</p>}
       {!draft && !approved && !works && (
         <EmptyState
           title={t(none || !last ? "questions.title" : "questions.failed")}
@@ -65,13 +65,13 @@ export async function Questions({ id, search, nextStep, map, startAudit, estimat
           action={none ? <Link href={`/sites/${id}/settings`} className={buttonVariants()}>{t("questions.toSettings")}</Link> : <Collect siteId={id} />}
         />
       )}
-      {held ? <p className="max-w-2xl text-sm">{t("questions.held")}</p> : works && <RunProgress steps={steps} starting={t("questions.starting")} expect={t("questions.expect")} />}
+      {held ? <p className="max-w-[56ch] text-sm">{t("questions.held")}</p> : works && <RunProgress steps={steps} starting={t("questions.starting")} expect={t("questions.expect")} />}
       {draft && (
         <div className="grid gap-2">
           <h2 className="text-base font-medium">{t("questions.draft", { version: draft.version })}</h2>
-          <p className="max-w-2xl text-sm text-text-secondary">{t("questions.draftHelp")}</p>
-          {approved && <p className="max-w-2xl text-sm text-text-secondary">{t("questions.versions", { version: approved.version, next: draft.version })}</p>}
-          {draft.wordedBy === "patterns" && <p className="max-w-2xl text-sm">{t("questions.patterns")}</p>}
+          <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.draftHelp")}</p>
+          {approved && <p className="max-w-[56ch] text-sm text-text-secondary">{t("questions.versions", { version: approved.version, next: draft.version })}</p>}
+          {draft.wordedBy === "patterns" && <p className="max-w-[56ch] text-sm">{t("questions.patterns")}</p>}
         </div>
       )}
       {draft && (
@@ -111,8 +111,8 @@ function Approved({ set, out, siteId, timeZone }: { set: SetWithQuestions; out: 
       </div>
       <Fold title={t("approvedList", { count: set.questions.length })}>
         <div className="grid gap-2">
-          <p className="max-w-2xl text-sm text-text-secondary">{t("approvedHelp")}</p>
-          <p className="max-w-2xl text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
+          <p className="max-w-[56ch] text-sm text-text-secondary">{t("approvedHelp")}</p>
+          <p className="max-w-[56ch] text-sm text-text-secondary">{t("versions", { version: set.version, next: set.version + 1 })}</p>
         </div>
         {BASKETS.map((basket) => {
           const here = set.questions.filter((one) => one.basket === basket);
@@ -159,7 +159,7 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
     <Fold title={t("offers.folded", { count: offers.length })} isOpen={metric !== null}>
       <div className="min-w-0">
         <p className="pb-2 text-xs text-muted-foreground">{[t("offers.help"), t("metrics.phrase_demand.what"), t("metrics.phrase_cpc.what"), ...(when ? [t("questions.asOf", { when })] : [])].join(" ")}</p>
-        <ol className="grid max-w-2xl" data-testid="offers">
+        <ol className="grid max-w-[56ch]" data-testid="offers">
           {offers.map((one, i) => (
             <li key={one.service} className="grid gap-1 border-b border-border py-3 text-sm [overflow-wrap:anywhere]">
               <span className="font-medium">{one.service}</span>
@@ -171,7 +171,7 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
         {metric && (
           <FigureSheet metric={metric} of={t("figure.phrases", { count: read.length })} measured={when} back={here}>
             {rows.length ? <Ledger rows={rows.slice(0, LISTED).map(({ one, value, months }) => ({ key: one.id, label: <span className="grid [overflow-wrap:anywhere]">{one.text}{months.length > 0 && <span className="text-xs text-muted-foreground">{months.map(month).join(", ")}</span>}</span>, value }))} /> : <p className="text-sm text-text-secondary">{t("audit.noData")}</p>}
-            {rows.length > LISTED && <p className="text-sm text-text-secondary">{t("figure.more", { count: rows.length - LISTED })}</p>}
+            {rows.length > LISTED && <p className="text-sm text-text-secondary">{t("figure.shown", { shown: LISTED, total: rows.length })}</p>}
           </FigureSheet>
         )}
       </div>
@@ -183,7 +183,7 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
 function Searched({ phrases, timeZone }: { phrases: Phrases; timeZone: string }) {
   const [t, format] = [useTranslations(), useFormatter()];
   const known = phrases.flatMap((one) => { const demand = one.readAt && demandOf(one.months); return demand ? [{ ...one, median: demand.median, readAt: one.readAt! }] : []; }).sort((a, b) => b.median - a.median);
-  if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Fold title={t("questions.searched")}><p className="max-w-2xl text-sm">{t("questions.noVolume")}</p></Fold> : null;
+  if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Fold title={t("questions.searched")}><p className="max-w-[56ch] text-sm">{t("questions.noVolume")}</p></Fold> : null;
   const when = format.dateTime(new Date(Math.min(...known.map(({ readAt }) => readAt.getTime()))), { dateStyle: "medium", timeZone });
   return (
     <Fold title={t("questions.searchedFolded", { count: known.length })}>

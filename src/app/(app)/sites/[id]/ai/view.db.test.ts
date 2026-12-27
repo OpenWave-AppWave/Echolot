@@ -39,14 +39,14 @@ const all = async (id: string) => Object.fromEntries(await Promise.all(VIEWS.map
 
 const READER = { model: "example/reader", canonical: "example/reader", promptVersion: 1 };
 /** A point zero with one answer that says `prices` of the firm. Without `prices` nobody read it. */
-async function measured({ prices, status = "done" }: { prices?: number; status?: "done" | "waiting" }) {
+async function measured({ prices, status = "done", text = "W Krakowie polecam Serwis Kowalski." }: { prices?: number; status?: "done" | "waiting"; text?: string }) {
   const by = await newMember();
   const { id } = await newSite("example.com", { brand: "Serwis Kowalski", city: "Kraków", services: ["Naprawa"], confirmedAt: new Date(), confirmedBy: by });
   const [set] = await db.insert(questionSet).values({ siteId: id, version: 1 }).returning();
   const [one] = await db.insert(question).values({ ...(await asked(id, set.id, 1, "Kto naprawi ekspres?")), basket: "buying" }).returning();
   await db.update(questionSet).set({ approvedAt: new Date(), approvedBy: by }).where(eq(questionSet.id, set.id));
   const [{ id: runId }] = await db.insert(run).values({ siteId: id, kind: "point_zero", status, questionSetId: set.id }).returning();
-  const [{ id: answerId }] = await db.insert(answer).values({ siteId: id, runId, questionId: one.id, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text: "W Krakowie polecam Serwis Kowalski.", language: "pl", answeredAt: new Date() }).returning();
+  const [{ id: answerId }] = await db.insert(answer).values({ siteId: id, runId, questionId: one.id, platform: "chatgpt", origin: "app", repetition: 1, attempt: 1, state: "valid", basis: "searched", text, language: "pl", answeredAt: new Date() }).returning();
   const read = async (by: string, version: typeof READER, count: number) => {
     const [{ id: readingId }] = await db.insert(answerReading).values({ siteId: id, answerId, runId: by, ...version, madeWith: "one", refused: false, treatment: "described", quote: null, recommended: [{ name: "Serwis Kowalski", quote: "Serwis Kowalski" }] }).returning();
     if (count) await db.insert(answerStatement).values(Array.from({ length: count }, (_, i) => ({ readingId, position: i + 1, type: "price" as const, priceOf: "firm" as const, quote: `usługa numer ${i} za ${i + 100} zł`, value: `${i + 100} zł`, verdict: i % 2 ? ("stale" as const) : ("invented" as const), unchecked: null })));
@@ -84,6 +84,13 @@ it("answers that nobody read or that are held leave no page blank and give no co
   const held = await measured({ status: "waiting" });
   await db.insert(runStep).values({ runId: held.runId, position: 0, key: "read_answers", provider: "openrouter", status: "waiting", errorCode: "reading_limit", done: 0, total: 1 });
   for (const [view, page] of Object.entries(await all(held.id))) expect(page, view).toContain(en.answers.held);
+});
+
+it("a name that no answer holds leads to the settings of the site", async () => {
+  const { id } = await measured({ prices: 0, text: "W Krakowie nikogo nie polecam." });
+  const said = await html(id, "said");
+  expect(said).toContain(en.analysis.foundEmpty);
+  expect(said).toMatch(new RegExp(`href="/sites/${id}/settings"[^>]*>${en.analysis.foundEmptyAction}<`));
 });
 
 it("each block stands on one of the pages", async () => {

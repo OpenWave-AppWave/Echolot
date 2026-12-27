@@ -113,7 +113,7 @@ test("[U.10] [U.11] a task for a developer opens as a message to send, shown as 
     await expect(toast(page, "Skopiowano").first()).toBeVisible();
     expect(await clipboard(page)).toBe(await message.innerText());
     await task.getByRole("button", { name: "Kopiuj wersję dla Claude Code", exact: true }).press("Enter");
-    await expect.poll(() => clipboard(page)).toContain("# Wpuść boty w pliku robots.txt");
+    await expect.poll(() => clipboard(page)).toMatch(/# Wpuść boty w\spliku robots\.txt/);
     await expect(task.getByRole("button", { name: "Zrobione, sprawdź" })).toBeVisible();
 
     // The other way is one press away, and the address keeps the choice.

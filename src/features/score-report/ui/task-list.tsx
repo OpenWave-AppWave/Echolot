@@ -29,7 +29,7 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
   if (!work)
     return (
       <div className="grid w-full max-w-work min-w-0 gap-4" data-testid="tasks-before">
-        <p className="max-w-2xl text-sm">{t("tasks.list.before")}</p>
+        <p className="max-w-[56ch] text-sm">{t("tasks.list.before")}</p>
         {nextStep}
       </div>
     );
@@ -57,7 +57,7 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
           </ol>
           <details className="pt-2 text-sm">
             <summary className="w-fit cursor-pointer">{t("tasks.list.nowWhy")}</summary>
-            <p className="max-w-2xl pt-1 text-text-secondary">{t("score.nowHelp")}</p>
+            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.nowHelp")}</p>
           </details>
         </Panel>
       ) : (
@@ -68,7 +68,7 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
         {list === "closed" && scored?.recounted && (
           <details className="text-sm">
             <summary className="w-fit cursor-pointer">{t("tasks.list.recounted", { when: day(scored.recounted) })}</summary>
-            <p className="max-w-2xl pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
+            <p className="max-w-[56ch] pt-1 text-text-secondary">{t("score.recounted", { when: day(scored.recounted) })}</p>
           </details>
         )}
         {!lists[list].length ? (
@@ -79,7 +79,7 @@ export async function TaskList({ siteId, search, nextStep }: { siteId: string; s
           </ol>
         ) : list === "held" ? (
           <>
-            <p className="max-w-2xl text-sm">{t("tasks.list.heldWhy")}</p>
+            <p className="max-w-[56ch] text-sm">{t("tasks.list.heldWhy")}</p>
             <ul className="-mx-2 grid">
               {cut(lists.held).map((one) => <QueueRow key={one.id} siteId={siteId} task={one} since={since} t={t} />)}
             </ul>

@@ -134,7 +134,7 @@ export function Database({ mentions, country, t, format, timeZone }: { mentions:
   const when = format.dateTime(new Date(Math.min(...mentions.map(({ at }) => at.getTime()))), { dateStyle: "medium", timeZone });
   return (
     <Closed title={t("analysis.cites.database")} count={mentions.length}>
-      <p className="max-w-2xl text-xs text-muted-foreground">{t("metrics.database_mentions.what")} {t("analysis.databaseHelp", { when, country })}</p>
+      <p className="max-w-[56ch] text-xs text-muted-foreground">{t("metrics.database_mentions.what")} {t("analysis.databaseHelp", { when, country })}</p>
       <div className="grid gap-8" data-testid="database">
         {mentions.map((one) => {
           const [part, platform] = one.part.split(" ") as ["named" | "compared" | "sources" | "search_results", "google" | "chat_gpt"];

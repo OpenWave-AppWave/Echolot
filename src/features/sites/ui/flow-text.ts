@@ -53,7 +53,7 @@ export function lateTime(at: Date, { format, now }: Pick<Words, "format" | "now"
 export function eventText({ type, code, done, total, runKind, key, platform }: FlowEvent, { t }: Pick<Words, "t">): string {
   const run = runKind ? t(`runs.kinds.${runKind}`) : "";
   const what = key ? (t.has(`runs.steps.${key}`) ? t(`runs.steps.${key}`, { platform: platform ?? "" }) : key) : "";
-  if (type === "run_finished") return t(code === "done" ? "runs.events.run_done" : "runs.events.run_failed", { run });
+  if (type === "run_finished") return t(code === "done" ? "runs.events.run_done" : code === "partial" ? "runs.events.run_partial" : "runs.events.run_failed", { run });
   if (type === "step_failed") return t("runs.events.step_failed", { what: total === null ? what : t("runs.count", { what, done: done ?? 0, total }) });
   if (type === "step_done" && code) return t("runs.skipped", { what, reason: reasonText(t, code) });
   if (type === "result_stored" && code) return t("runs.events.result_unusable", { what, done: done ?? 0, total: total ?? 0 });

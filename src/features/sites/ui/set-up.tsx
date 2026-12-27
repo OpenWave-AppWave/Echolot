@@ -34,7 +34,7 @@ export async function ProfileStep({ id, nextStep }: { id: string; nextStep: Reac
   if (site.confirmedAt)
     return (
       <div className={column}>
-        <p className="max-w-2xl text-sm">{t.rich("addSite.saved", { link: (text) => <Link href={`/sites/${id}/settings`} className="underline underline-offset-4">{text}</Link> })}</p>
+        <p className="max-w-[56ch] text-sm">{t.rich("addSite.saved", { link: (text) => <Link href={`/sites/${id}/settings`} className="underline underline-offset-4">{text}</Link> })}</p>
         {nextStep}
       </div>
     );
@@ -44,7 +44,7 @@ export async function ProfileStep({ id, nextStep }: { id: string; nextStep: Reac
   const reads = status === "queued" || status === "running";
   return (
     <div className={column}>
-      <p className="max-w-2xl text-sm" data-testid="step">{t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number: STEP_NUMBERS.site, of: STEPS })}</p>
+      <p className="max-w-[56ch] text-sm" data-testid="step">{t(reads ? "addSite.stepReading" : "addSite.stepConfirm", { number: STEP_NUMBERS.site, of: STEPS })}</p>
       {reads && <RunProgress steps={profile.steps} starting={t("addSite.starting")} expect={t("addSite.expect")} />}
       {!profile.run && <div><RecogniseAgain siteId={id} first /></div>}
       {!reads && <ReadingPanel profile={profile} words={words} folded />}

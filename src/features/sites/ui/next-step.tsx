@@ -20,7 +20,7 @@ type Shown = { site: SiteFlow["site"]; words: Words; rows?: FlowRow[]; task?: Ta
 export function NextStep({ site, words, rows, task = null, quiet = false, start }: Shown) {
   const { t } = words;
   const { key, number, of } = nextStep(site);
-  if (key === "audit" && task === "nothing") return <p className="max-w-2xl text-sm" data-testid="next-step">{t("addSite.stepNothing")}</p>;
+  if (key === "audit" && task === "nothing") return <p className="max-w-[56ch] text-sm" data-testid="next-step">{t("addSite.stepNothing")}</p>;
   const audit = key === "audit" && site.pointZero ? AUDIT[site.pointZero.status] : null;
   // A step only a person can start again, or a silent worker: then nothing may be promised.
   const stuck = audit === "Runs" ? rows?.find((row) => row.state === "attention" && "runId" in row && row.runId === site.pointZero!.id) : undefined;
@@ -33,7 +33,7 @@ export function NextStep({ site, words, rows, task = null, quiet = false, start 
   const said = isTask ? t("addSite.stepTask", { number: task.number, of: task.of, title: task.title }) : number !== undefined ? t(STEP[key], { number, of }) : held ? t(isStopped ? "addSite.stepAuditStopped" : "addSite.stepAuditPart", { reason: flowText(held, words) }) : t(`addSite.stepAudit${audit ?? ""}`);
   if (quiet && key !== "site")
     return (
-      <p className="max-w-2xl text-sm" data-testid="next-step">
+      <p className="max-w-[56ch] text-sm" data-testid="next-step">
         {said}{" "}
         <Link href={isTask ? task.href : `/sites/${site.id}`} className="underline underline-offset-4">
           {isTask ? t("addSite.openTask", { number: task.number }) : t("addSite.seeNext")}
@@ -42,7 +42,7 @@ export function NextStep({ site, words, rows, task = null, quiet = false, start 
     );
   return (
     <div className="grid justify-items-start gap-3" data-testid="next-step">
-      <p className="max-w-2xl text-sm">{said}</p>
+      <p className="max-w-[56ch] text-sm">{said}</p>
       {offersSearchConsole && <Link href={`/sites/${site.id}/connect`} className="text-sm underline underline-offset-4">{t("addSite.connectMeanwhile")}</Link>}
       {isTask ? (
         <Link href={task.href} className={buttonVariants()}>{t("addSite.openTask", { number: task.number })}</Link>
