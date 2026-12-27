@@ -5,7 +5,7 @@ import { and, asc, eq, getTableColumns, gt, inArray, type SQL } from "drizzle-or
 import type { PgTable } from "drizzle-orm/pg-core";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
-import { analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, guideStep, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteProbe, siteProposal, siteSource, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
+import { analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, guideStep, connectionTest, enquiryCount, googleGrant, googleSource, mentionData, modelCall, page, pageCard, pageInspection, pageReading, panelConfirmation, phrase, positionReading, providerCall, question, questionSet, rawResponse, run, searchRow, runEvent, runEventDaily, runPlan, runPlatform, runResult, runScore, runStep, site, siteChange, siteLookalike, siteOutage, siteProbe, siteProposal, siteSource, siteVisit, statementDecision, task, taskDecision, topic, topicAnswer } from "@/platform/db/schema";
 
 const unpack = promisify(gunzip);
 const EVENTS_AT_ONCE = 5000;
@@ -53,6 +53,8 @@ export async function* exportSite(id: string): AsyncGenerator<string> {
     ["tasks", task, eq(task.siteId, id)],
     ["taskDecisions", taskDecision, inArray(taskDecision.taskId, db.select({ id: task.id }).from(task).where(eq(task.siteId, id)))],
     ["changes", siteChange, eq(siteChange.siteId, id)],
+    ["outages", siteOutage, eq(siteOutage.siteId, id)],
+    ["memberVisits", siteVisit, eq(siteVisit.siteId, id)],
     ["findings", finding, eq(finding.siteId, id)],
     ["calls", providerCall, eq(providerCall.siteId, id)],
     ["modelCalls", modelCall, eq(modelCall.siteId, id)],
