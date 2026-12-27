@@ -4,7 +4,7 @@ import { changeSubmission, page, run, runPlan, site, siteChange, siteOutage } fr
 import { type Alert, alertsOf, isSeenByAll } from "../alerts";
 
 /** Changes on the page at once. */
-const PAGE = 25;
+const PAGE = 20;
 /** Outages that have ended, the last ones. */
 const ENDED = 10;
 /** One that waits for a decision stands in the list of changes. */

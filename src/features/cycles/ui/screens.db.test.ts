@@ -120,11 +120,11 @@ it("[U.12] a rebuilt website: 25 changes at once, then pages, and one decision f
   for (let i = 0; i < 27; i++) ids.push(await changed({ siteId, pageId, at: minutes(i + 1) }));
   stored.alerts = ids.map(alertOf);
   const seen = await changesPage(siteId);
-  expect(seen.match(/The title changed/g)!.length).toBeGreaterThanOrEqual(25);
+  expect(seen.match(/The title changed/g)!.length).toBeGreaterThanOrEqual(20);
   expect(seen).toContain("Decide all (27)");
   expect(seen).toContain("Page 1 of 2");
   // The last one of the second page was decided: what still waits is shown.
-  stored.alerts = ids.slice(0, 25).map(alertOf);
+  stored.alerts = ids.slice(0, 20).map(alertOf);
   const clamped = await changesPage(siteId, { view: "open", page: "2" });
   expect(clamped).toContain("The title changed");
   expect(clamped).not.toContain("Nothing waits for a decision");
