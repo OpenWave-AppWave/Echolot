@@ -42,20 +42,22 @@ export async function GuideBody({ guide, siteId, facts, admin, finish, ownerLink
 
   const steps = actions.flatMap((action, i) => {
     if (signInOnly && action.kind !== "finish") return [];
+    // Nothing to do here before an admin adds a key: one line, not the control that would say it again.
+    if (signInOnly && !hasClient)
+      return (
+        <p key={i}>
+          {t("noGoogle")}{" "}
+          {admin && (
+            <Link href="/settings/tools?guide=google_client" className="underline underline-offset-4">
+              {t("how")}
+            </Link>
+          )}
+        </p>
+      );
     const value = action.kind === "copy" ? action.value(facts) : "";
     return (
       <div key={i} className="grid min-w-0 gap-3">
-        {signInOnly && !hasClient && (
-          <p>
-            {t("noGoogle")}{" "}
-            {admin && (
-              <Link href="/settings/tools?guide=google_client" className="underline underline-offset-4">
-                {t("how")}
-              </Link>
-            )}
-          </p>
-        )}
-        {signInOnly && hasClient && <p>{t("signIn")}</p>}
+        {signInOnly && <p>{t("signIn")}</p>}
         <p>{text.steps[i].do}</p>
         {i === 0 && !signInOnly && hasClient && <p className="text-text-secondary">{t("orButton")}</p>}
         {text.steps[i].see && <p className="text-text-secondary">{text.steps[i].see}</p>}

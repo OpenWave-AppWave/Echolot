@@ -26,10 +26,12 @@ export function Stepper({ guide, siteId, saved, steps }: { guide: GuideKey; site
   const of = t("step", { step, count: steps.length });
   return (
     <div className="grid min-w-0 gap-3">
-      <div className="grid gap-1.5">
-        <p className="text-xs text-text-secondary">{of}</p>
-        <Gauge value={step} of={steps.length} />
-      </div>
+      {steps.length > 1 && (
+        <div className="grid gap-1.5">
+          <p className="text-xs text-text-secondary">{of}</p>
+          <Gauge value={step} of={steps.length} />
+        </div>
+      )}
       {steps.map((content, i) => (
         <div key={i} ref={i === step - 1 ? shown : undefined} hidden={i !== step - 1} tabIndex={-1} role="group" aria-label={of} className="grid min-w-0 gap-3 text-sm">
           {content}
