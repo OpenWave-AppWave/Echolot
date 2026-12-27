@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.33.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.32.0...v0.33.0) (2026-12-27)
+
+
+### Features
+
+* **cycles:** repeat the measurement, watch the website every day and raise alerts ([#95](https://github.com/OpenWave-AppWave/Echolot/issues/95)) ([acf4330](https://github.com/OpenWave-AppWave/Echolot/commit/acf4330ca9c58d747e8481b2552cd4d834271542))
+
+
+### Performance
+
+* **analysis:** read each price once when comparing many of them ([#93](https://github.com/OpenWave-AppWave/Echolot/issues/93)) ([e3eba14](https://github.com/OpenWave-AppWave/Echolot/commit/e3eba149820f4c8bfa2b723906ed493caa87e95e))
+
 ## [0.32.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.31.0...v0.32.0) (2026-12-27)
 
 
