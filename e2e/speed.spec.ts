@@ -14,11 +14,14 @@ test("a click in the menu shows the title at once and the page soon after, on a 
   test.setTimeout(170_000);
   const member = createMember("speed");
   const { siteId } = realSized(`speed-${Date.now()}.example`);
+  // As many phrases as a list of new topics reads, in groups of six.
+  sql(`insert into phrase (site_id, text, country, language, origin, group_head, read_at, months)
+    select '${siteId}', 'ekspres numer ' || i, 'PL', 'pl', 'idea', 'ekspres numer ' || i - i % 6, now(), (select jsonb_agg(jsonb_build_object('year', 2026, 'month', m, 'volume', i)) from generate_series(1, 12) m) from generate_series(0, 699) i`);
   const page = await newUserPage(browser, { viewport: { width: 1440, height: 900 } });
   await signIn(page, member);
   await page.goto(`/sites/${siteId}`);
   const menu = page.locator("aside nav a");
-  await expect(menu).toHaveCount(13);
+  await expect(menu).toHaveCount(15);
   const [home, ...others] = await menu.evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
   // The links ahead of a click are fetched while nothing else happens.
   await page.waitForLoadState("networkidle");

@@ -7,7 +7,6 @@ import { page, phrase, providerCall, type Purpose, run, runPlan, runStep, search
 import { LIMITS } from "./estimate";
 import { decide, type Decision, inOrder, isSkipped, type Member, type Place } from "./grouping";
 import type { Place as Range } from "./history";
-import { placeOf } from "./place";
 import { consoleSince } from "./queries";
 import { isRecentIn, RECENT_DAYS } from "./topics";
 import { positionsOf } from "./view";
@@ -40,8 +39,10 @@ const rankOf = (place: Place) => (place && place !== "none" ? place.rank : Infin
 
 /** The groups with what is known about each, those to decide first. Everything but the groups themselves is computed here from what is stored. */
 export async function groupsOf(siteId: string): Promise<GroupRow[]> {
-  const place = await placeOf(siteId);
-  if (!place) return [];
+  // Only what is stored: a page never waits for the provider, nor falls with it.
+  const [about] = await db.select({ country: site.country, language: site.language, locationCode: site.locationCode }).from(site).where(eq(site.id, siteId));
+  if (!about?.country || !about.language) return [];
+  const place = { ...about, country: about.country, language: about.language };
   const [rows, positions, since] = await Promise.all([
     db.select({ phrase, isRecent: sql<boolean>`coalesce(${isRecentIn(place)}, false)`, readAt: providerCall.readAt, rawResponseId: providerCall.rawResponseId, by: user.name, question: topic.question })
       .from(phrase).leftJoin(providerCall, eq(providerCall.id, phrase.resultsCallId)).leftJoin(user, eq(user.id, phrase.skippedBy))
