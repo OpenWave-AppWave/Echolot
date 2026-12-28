@@ -1,5 +1,6 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or } from "drizzle-orm";
 import { db } from "@/platform/db/client";
+import { servesPlace } from "@/platform/db/listing";
 import { followedPhrase, logSource, MEASUREMENTS, modelCall, providerCall, run, runPlan, runStep, site } from "@/platform/db/schema";
 import { addUp, runJobsOf } from "@/platform/providers/costs";
 import { ROUTINE } from "@/platform/runs/flow";
@@ -23,7 +24,7 @@ async function hasOtherCosts(siteId: string) {
 export async function costsOf(siteId: string, page: number) {
   const listed = and(eq(run.siteId, siteId), notInArray(run.kind, [...ROUTINE]));
   const [[found], all, stops, [measured], plans, followed, senders, isPart] = await Promise.all([
-    db.select({ zone: site.timeZone, pausedAt: site.autoPausedAt, measureSince: site.measureSince, dropPoints: site.alertDropPoints }).from(site).where(eq(site.id, siteId)),
+    db.select({ zone: site.timeZone, pausedAt: site.autoPausedAt, measureSince: site.measureSince, dropPoints: site.alertDropPoints, businessType: site.businessType, locationCode: site.locationCode }).from(site).where(eq(site.id, siteId)),
     db.select({ id: run.id, kind: run.kind, status: run.status, at: run.createdAt }).from(run).where(listed).orderBy(desc(run.createdAt)),
     db.select({ runId: run.id, kind: run.kind, limit: run.readingLimit, key: runStep.key, platform: runStep.platform, done: runStep.done, total: runStep.total, code: runStep.errorCode }).from(runStep).innerJoin(run, eq(run.id, runStep.runId)).where(and(eq(run.siteId, siteId), inArray(run.status, ["queued", "running", "waiting"]), eq(runStep.status, "waiting"), inArray(runStep.errorCode, [AT_LIMIT, LIMIT_RAISED]))).orderBy(desc(run.createdAt), runStep.position),
     db.select({ status: run.status }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "point_zero"), ne(run.status, "failed"))).limit(1),
@@ -68,6 +69,8 @@ export async function costsOf(siteId: string, page: number) {
     /** The website is looked at by itself once point zero has ended. */
     isWatched: measured?.status === "done" || measured?.status === "partial",
     positions: { state: !followed ? ("none" as const) : found.pausedAt ? ("off" as const) : ("on" as const), at: planned(["positions"]) },
+    /** Null: the page of the listing is not for this firm. */
+    listing: servesPlace(found) ? { at: planned(["listing"]) } : null,
     hasLogs: senders > 0,
   };
 }

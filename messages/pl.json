@@ -40,7 +40,8 @@
       "google": "dane z Google",
       "positions": "pozycje w Google",
       "bing": "dane z Bing",
-      "submission": "zgłaszanie zmian wyszukiwarkom"
+      "submission": "zgłaszanie zmian wyszukiwarkom",
+      "listing": "odczyt wizytówki i opinii"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -98,7 +99,11 @@
       "read_maps": "Odczyt pozycji fraz w Mapach Google",
       "join_topics": "Łączenie fraz z pytaniami",
       "judge_positions": "Szukanie podstron, które walczą o jedną frazę",
-      "submit_changes": "Zgłaszanie zmienionych podstron wyszukiwarkom"
+      "submit_changes": "Zgłaszanie zmienionych podstron wyszukiwarkom",
+      "read_profile": "Czytanie wizytówki",
+      "read_reviews": "Czytanie opinii",
+      "read_review_topics": "Szukanie tematów w opiniach",
+      "draft_replies": "Pisanie szkiców odpowiedzi"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -405,6 +410,7 @@
       "traffic": "Ruch i boty",
       "cost": "Koszt i rytm",
       "facts": "Fakty",
+      "listing": "Wizytówka i opinie",
       "connections": "Połączenia",
       "guides": "Samouczki"
     },
@@ -1187,6 +1193,10 @@
       "name": "Opinie w Google",
       "what": "Liczba opinii w wizytówce obok mediany innych wizytówek tej kategorii w okolicy."
     },
+    "reviews_answered": {
+      "name": "Opinie z odpowiedzią",
+      "what": "Ile z najnowszych opinii na wizytówce ma odpowiedź firmy."
+    },
     "phrases_estimated": {
       "name": "Frazy w pierwszej dziesiątce, szacunek",
       "what": "Na ile fraz cała domena stoi w pierwszej dziesiątce, według bazy DataForSEO."
@@ -1956,7 +1966,8 @@
       "autocomplete": "Podpowiedź Google: {text}",
       "profile": "Z profilu firmy: {text}",
       "customer": "Pytanie od klienta: {text}",
-      "team": "Dodane przez zespół"
+      "team": "Dodane przez zespół",
+      "reviews": "Z opinii klientów: {text}"
     },
     "demand": "Wyszukiwania miesięcznie, {country}: {median, number}. To mediana z {months, number} mies., Google Ads, odczyt {when}",
     "odd": "Nietypowy miesiąc: {months}. Mediana go nie podnosi.",
@@ -2899,6 +2910,14 @@
         "name": "Liczba opinii",
         "what": "Firma ma mniej opinii niż połowa innych wizytówek z tej kategorii w okolicy. Proś o opinię każdego klienta po usłudze."
       },
+      "reviews_unanswered": {
+        "name": "Opinie bez odpowiedzi",
+        "what": "Odpowiedz na opinie, które czekają."
+      },
+      "reviews_unanswered_low": {
+        "name": "Złe opinie bez odpowiedzi",
+        "what": "Odpowiedz najpierw na opinie z 1 lub 2 gwiazdkami."
+      },
       "contact_differs": {
         "name": "Różne dane firmy",
         "what": "Wizytówka, zatwierdzone fakty i dane na stronie podają co innego. Ustal, które dane są prawdziwe, i popraw resztę."
@@ -3730,6 +3749,8 @@
       "phrases_low": "{hits, number} z {of, number} fraz w pierwszej dziesiątce",
       "page_type_mismatch": "{hits, number} z {of, number} fraz wymaga innej podstrony",
       "reviews_below_median": "Opinie: {reviews, number}, mediana podobnych firm: {median, number}",
+      "reviews_unanswered": "Opinie bez odpowiedzi: {count, number}",
+      "reviews_unanswered_low": "Złe opinie bez odpowiedzi: {hits, number} z {of, number}",
       "card_low": "Treść podstrony: {hits, number} z {of, number} punktów",
       "robots_blocks_bot": "{count, plural, one {# bot zablokowany} few {# boty zablokowane} many {# botów zablokowanych} other {# bota zablokowanego}} w robots.txt",
       "bot_refused": "{count, plural, one {# bot} few {# boty} many {# botów} other {# boty}} bez dostępu do strony",
@@ -3973,6 +3994,12 @@
         "why": "Firma ma mniej opinii niż połowa podobnych firm w okolicy, więc jest mniej powodów, żeby ją wybrać.",
         "what": "Proś o opinię każdego klienta po usłudze. Nie płać za opinie i nie proś tylko zadowolonych: Google zabrania jednego i drugiego.",
         "where": "W Profilu Firmy w Google skopiuj link do opinii.\nWysyłaj go każdemu klientowi po usłudze, w wiadomości, którą i tak wysyłasz.\nOdpowiadaj na każdą opinię, także złą."
+      },
+      "review_reply": {
+        "title": "Odpowiedz na opinie",
+        "why": "Opinie i odpowiedzi czyta każdy, kto porównuje firmy w Mapach. Zła opinia bez odpowiedzi zostaje ostatnim słowem.",
+        "what": "Odpowiedz krótko na każdą opinię. Nie pisz niczego, co zdradza, kim jest klient i co u niego zrobiono.",
+        "where": "Otwórz stronę „Wizytówka i opinie” i wybierz opinię.\nPopraw szkic i skopiuj go.\nWklej odpowiedź w Profilu Firmy w Google."
       },
       "contact_agrees": {
         "title": "Podaj wszędzie te same dane firmy",
@@ -4579,7 +4606,10 @@
       "uptime_off": "Po audycie zero: co 5 minut. Bez kosztu.",
       "logs": "Wizyty botów",
       "logsWhen": "Na bieżąco, gdy serwer przysyła logi. Bez kosztu.",
-      "logsOff": "Niepołączone. Bez kosztu, gdy serwer zacznie przysyłać logi."
+      "logsOff": "Niepołączone. Bez kosztu, gdy serwer zacznie przysyłać logi.",
+      "listing": "Wizytówka i opinie",
+      "listing_on": "Raz w tygodniu. Płatne.",
+      "listing_off": "Gdy ktoś pierwszy raz przeczyta je na stronie „Wizytówka i opinie”, potem raz w tygodniu. Płatne."
     },
     "repeat": {
       "label": "Powtarzanie pomiaru",
@@ -6009,6 +6039,101 @@
       "google": "Wyniki Google",
       "maps": "Mapy"
     }
+  },
+  "listing": {
+    "notLooked": "Wizytówki szukamy podczas audytu zero.",
+    "toOverview": "Zobacz, na jakim etapie jest audyt",
+    "notFound": "Nie znaleźliśmy w Google wizytówki tej firmy.",
+    "notFoundHelp": "Szukamy jej po adresie strony oraz po telefonie i adresie z faktów. Załóż wizytówkę albo wpisz w niej adres strony. Sprawdzimy znowu przy następnym pomiarze.",
+    "noReviews": "Wizytówka nie ma jeszcze opinii.",
+    "notRead": "Nie czytaliśmy jeszcze Twojej wizytówki i opinii.",
+    "lowWait": "{count, plural, one {# zła opinia czeka} few {# złe opinie czekają} many {# złych opinii czeka} other {# złej opinii czeka}} na odpowiedź.",
+    "wait": "{count, plural, one {# opinia czeka} few {# opinie czekają} many {# opinii czeka} other {# opinii czeka}} na odpowiedź.",
+    "allAnswered": "Każda opinia ma odpowiedź.",
+    "median": "podobne firmy: {value}",
+    "noMedian": "podobne firmy: brak danych",
+    "medianOf": "{value}: mediana podobnych firm w okolicy (tyle ich porównaliśmy: {count, number})",
+    "before": "poprzednio {value}, {when}",
+    "firstReading": "pierwszy odczyt",
+    "readAt": "Odczyt z Google: {when}.",
+    "seenAt": "Dane z audytu: {when}. Mogą być starsze niż w Google.",
+    "newest": "Najnowsza opinia: {when}.",
+    "failed": "Ostatni odczyt się nie udał. Poniżej są dane z poprzedniego.",
+    "starting": "Zaczynamy czytać wizytówkę",
+    "expect": "Zwykle trwa to kilka minut. Możesz zamknąć kartę.",
+    "several": "W Google są {count, plural, one {# wizytówka} few {# wizytówki} many {# wizytówek} other {# wizytówki}} tej firmy: {names}. Pokazujemy pierwszą.",
+    "read": "Przeczytaj wizytówkę i opinie",
+    "readAgain": "Przeczytaj teraz jeszcze raz",
+    "paid": "Odczyt jest płatny. Potem powtarza się sam co tydzień.",
+    "toAnswer": "Do odpowiedzi ({count, number})",
+    "nothingWaits": "Nic nie czeka na odpowiedź.",
+    "notReadYet": "Nie ma jeszcze żadnego odczytu.",
+    "stars": "{count, plural, one {# gwiazdka} few {# gwiazdki} many {# gwiazdek} other {# gwiazdki}}",
+    "starsOn": "{count, plural, one {# gwiazdka} few {# gwiazdki} many {# gwiazdek} other {# gwiazdki}}, {when}",
+    "noText": "Same gwiazdki, bez słów",
+    "more": "Pokaż {count, plural, one {# następną} few {# następne} many {# następnych} other {# następnej}}",
+    "review": "Opinia",
+    "yourAnswer": "Odpowiedź firmy",
+    "reply": "Odpowiedź do poprawienia",
+    "replyDrafted": "To szkic napisany przez model. Sprawdź, czy nie zdradza niczego o kliencie.",
+    "replyFixed": "To gotowy, ogólny tekst. Dopisz coś od siebie.",
+    "copyReply": "Kopiuj odpowiedź",
+    "pasteIt": "Aplikacja niczego nie publikuje. Wklej odpowiedź w Google.",
+    "openPanel": "Otwórz Profil Firmy w Google",
+    "answeredOn": "Odpowiedź",
+    "answered": "jest",
+    "waits": "czeka",
+    "ofNewest": "najnowsze opinie, najwyżej 200: {count, number}",
+    "fromListing": "liczba podana na wizytówce",
+    "readOn": "Odczyt",
+    "compare": "Co poprawić na wizytówce",
+    "allSame": "Wszystkie pola są wypełnione i zgadzają się z faktami o firmie.",
+    "others": "Pozostałe pola",
+    "field": "Pole",
+    "onListing": "Na wizytówce",
+    "leadersTitle": "Pierwsi w Mapach",
+    "leaders": "Pierwsi w Mapach dla głównej frazy, po kolei: {names}.",
+    "noLeaders": "Nie wiemy, kto jest pierwszy w Mapach: główna fraza nie była tam jeszcze czytana.",
+    "lacks": "Na wizytówce brakuje: {names}",
+    "sides": "Wizytówka: {listing}",
+    "register": "Fakty: {value}",
+    "leadersHave": "Z pierwszych w Mapach mają to pole: {count, number} z {of, number}",
+    "filled": "jest",
+    "empty": "brak",
+    "fields": {
+      "category": "Kategoria",
+      "more": "Dodatkowe kategorie",
+      "services": "Usługi",
+      "hours": "Godziny otwarcia",
+      "phone": "Telefon",
+      "address": "Adres",
+      "link": "Adres strony",
+      "description": "Opis",
+      "photos": "Zdjęcia"
+    },
+    "states": {
+      "same": "zgodne z faktami",
+      "different": "różni się od faktów",
+      "present": "wypełnione",
+      "missing": "puste",
+      "area": "bez adresu: firma dojeżdża do klienta",
+      "unknown": "brak danych"
+    },
+    "topics": "O czym piszą klienci",
+    "quotes": "Cytaty z opinii",
+    "unknown": "Pytania do właściciela",
+    "unknownHelp": "Klienci piszą o tych rzeczach, a nie ma ich w faktach o firmie.",
+    "ownerMessage": "Wiadomość do właściciela",
+    "ownerAsk": "Klienci piszą w opiniach o tych rzeczach. Czy to prawda i czy możemy napisać o tym na stronie?",
+    "ownerLine": "- {value} (opinie: {count, number}), na przykład: „{quote}”",
+    "copyMessage": "Kopiuj wiadomość",
+    "askForReviews": "Poproś klientów o opinie",
+    "requestLabel": "Wiadomość do klienta",
+    "requestHelp": "Wysyłaj ją każdemu klientowi, nie tylko zadowolonym. Google zabrania płacić za opinie.",
+    "ranking": "Google układa firmy w Mapach według dopasowania do pytania, odległości od klienta i rozpoznawalności. Na odległość nie masz wpływu, na resztę tak.",
+    "privacy": "Nie zapisujemy, kto napisał opinię: ani nazwiska, ani zdjęcia, ani profilu.",
+    "weekly": "Wizytówkę i najwyżej 200 najnowszych opinii czytamy raz w tygodniu.",
+    "paused": "Płatne odczyty są teraz wstrzymane."
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

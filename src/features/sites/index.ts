@@ -9,7 +9,7 @@ export { SiteNextStep } from "./ui/next-step";
 export { Register } from "./ui/register";
 export { ProfileStep, SetUp } from "./ui/set-up";
 export { SiteFlow } from "./ui/site-flow";
-export { SiteFrame, siteName } from "./ui/site-frame";
+export { SiteFrame, siteName, siteServesPlace } from "./ui/site-frame";
 export { ReportActions, SiteHeader } from "./ui/site-header";
 export { SiteOverview } from "./ui/site-overview";
 export { SiteSettings } from "./ui/site-settings";

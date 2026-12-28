@@ -40,7 +40,8 @@
       "google": "data from Google",
       "positions": "positions in Google",
       "bing": "data from Bing",
-      "submission": "telling search engines about changes"
+      "submission": "telling search engines about changes",
+      "listing": "reading of the listing and reviews"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -98,7 +99,11 @@
       "read_maps": "Reading positions in Google Maps",
       "join_topics": "Joining phrases with questions",
       "judge_positions": "Looking for pages that compete for one phrase",
-      "submit_changes": "Telling search engines about changed pages"
+      "submit_changes": "Telling search engines about changed pages",
+      "read_profile": "Reading the listing",
+      "read_reviews": "Reading reviews",
+      "read_review_topics": "Finding topics in reviews",
+      "draft_replies": "Drafting replies"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -405,6 +410,7 @@
       "traffic": "Traffic and bots",
       "cost": "Cost and rhythm",
       "facts": "Facts",
+      "listing": "Listing and reviews",
       "connections": "Connections",
       "guides": "Tutorials"
     },
@@ -1187,6 +1193,10 @@
       "name": "Reviews in Google",
       "what": "Number of reviews of the listing next to the median of other listings of its category nearby."
     },
+    "reviews_answered": {
+      "name": "Reviews answered",
+      "what": "How many of the newest reviews on the listing have an answer of the firm."
+    },
     "phrases_estimated": {
       "name": "Phrases in the first ten, an estimate",
       "what": "For how many phrases the whole domain stands in the first ten, according to the DataForSEO database."
@@ -1956,7 +1966,8 @@
       "autocomplete": "Google suggestion: {text}",
       "profile": "From the firm's profile: {text}",
       "customer": "Question from a customer: {text}",
-      "team": "Added by the team"
+      "team": "Added by the team",
+      "reviews": "From reviews of customers: {text}"
     },
     "demand": "Searches a month, {country}: {median, number}. The median of {months, number} months, Google Ads, read {when}",
     "odd": "Unusual month: {months}. It does not raise the median.",
@@ -2899,6 +2910,14 @@
         "name": "Number of reviews",
         "what": "The firm has fewer reviews than half of the other listings of this category nearby. Ask every customer for a review after the service."
       },
+      "reviews_unanswered": {
+        "name": "Reviews without an answer",
+        "what": "Answer the reviews that wait."
+      },
+      "reviews_unanswered_low": {
+        "name": "Bad reviews without an answer",
+        "what": "Answer the reviews with 1 or 2 stars first."
+      },
       "contact_differs": {
         "name": "Different details of the firm",
         "what": "The listing, the approved facts and the data on the website say different things. Decide which is true and correct the others."
@@ -3730,6 +3749,8 @@
       "phrases_low": "{hits, number} of {of, number} phrases in the first ten",
       "page_type_mismatch": "{hits, number} of {of, number} phrases needing another page",
       "reviews_below_median": "Reviews: {reviews, number}, median of similar firms: {median, number}",
+      "reviews_unanswered": "Reviews without an answer: {count, number}",
+      "reviews_unanswered_low": "Bad reviews without an answer: {hits, number} of {of, number}",
       "card_low": "Content of the page: {hits, number} of {of, number} points",
       "robots_blocks_bot": "{count, plural, one {# bot} other {# bots}} blocked in robots.txt",
       "bot_refused": "{count, plural, one {# bot} other {# bots}} kept out",
@@ -3973,6 +3994,12 @@
         "why": "The firm has fewer reviews than half of the similar firms nearby, so there is less reason to choose it.",
         "what": "Ask every customer for a review after the service. Do not pay for reviews and do not ask only the satisfied ones: Google forbids both.",
         "where": "In Google Business Profile copy the link for reviews.\nSend it to each customer after the service, in the message you send anyway.\nAnswer every review, also a bad one."
+      },
+      "review_reply": {
+        "title": "Answer the reviews",
+        "why": "Everybody who compares firms in Maps reads the reviews and the answers. A bad review without one has the last word.",
+        "what": "Answer every review in a few words. Write nothing that gives away who the customer is or what was done for them.",
+        "where": "Open the page \"Listing and reviews\" and choose a review.\nCorrect the draft and copy it.\nPaste the reply in Google Business Profile."
       },
       "contact_agrees": {
         "title": "Give the same firm details everywhere",
@@ -4579,7 +4606,10 @@
       "uptime_off": "After audit zero: every 5 minutes. No cost.",
       "logs": "Visits of bots",
       "logsWhen": "As the server sends its logs. No cost.",
-      "logsOff": "Not connected. No cost once the server sends its logs."
+      "logsOff": "Not connected. No cost once the server sends its logs.",
+      "listing": "Listing and reviews",
+      "listing_on": "Once a week. Paid.",
+      "listing_off": "Once somebody reads them for the first time on the page \"Listing and reviews\", then once a week. Paid."
     },
     "repeat": {
       "label": "Repeating the measurement",
@@ -6009,6 +6039,101 @@
       "google": "Google results",
       "maps": "Maps"
     }
+  },
+  "listing": {
+    "notLooked": "We look for the listing during point zero.",
+    "toOverview": "See how far the audit is",
+    "notFound": "We found no listing of this firm on Google.",
+    "notFoundHelp": "We look for it by the address of the website, and by the phone and address in the facts. Create a listing or add the website to it. We check again at the next measurement.",
+    "noReviews": "The listing has no reviews yet.",
+    "notRead": "Your listing and its reviews have not been read yet.",
+    "lowWait": "{count, plural, one {# bad review waits} other {# bad reviews wait}} for an answer.",
+    "wait": "{count, plural, one {# review waits} other {# reviews wait}} for an answer.",
+    "allAnswered": "Every review has an answer.",
+    "median": "similar firms: {value}",
+    "noMedian": "similar firms: no data",
+    "medianOf": "{value}: the median of similar firms nearby (firms compared: {count, number})",
+    "before": "before: {value}, {when}",
+    "firstReading": "first reading",
+    "readAt": "Read from Google on {when}.",
+    "seenAt": "From the audit of {when}. It may be older than what Google shows.",
+    "newest": "Newest review: {when}.",
+    "failed": "The last reading failed. What you see is from the one before.",
+    "starting": "Starting to read the listing",
+    "expect": "It usually takes a few minutes. You can close this tab.",
+    "several": "Google has {count, plural, one {# listing} other {# listings}} of this firm: {names}. We show the first.",
+    "read": "Read the listing and reviews",
+    "readAgain": "Read again now",
+    "paid": "The reading is paid. After that it repeats every week by itself.",
+    "toAnswer": "To answer ({count, number})",
+    "nothingWaits": "Nothing waits for an answer.",
+    "notReadYet": "Nothing has been read yet.",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "starsOn": "{count, plural, one {# star} other {# stars}}, {when}",
+    "noText": "Stars only, without words",
+    "more": "Show {count, plural, one {# more} other {# more}}",
+    "review": "Review",
+    "yourAnswer": "The firm's answer",
+    "reply": "Reply to correct",
+    "replyDrafted": "A draft written by a model. Check that it gives away nothing about the customer.",
+    "replyFixed": "A ready, general text. Add something of your own.",
+    "copyReply": "Copy the reply",
+    "pasteIt": "The app publishes nothing. Paste the reply on Google.",
+    "openPanel": "Open Google Business Profile",
+    "answeredOn": "Answer",
+    "answered": "given",
+    "waits": "waits",
+    "ofNewest": "the newest reviews, at most 200: {count, number}",
+    "fromListing": "the count shown on the listing",
+    "readOn": "Read on",
+    "compare": "What to correct on the listing",
+    "allSame": "Every field is filled in and agrees with the facts about the firm.",
+    "others": "Other fields",
+    "field": "Field",
+    "onListing": "On the listing",
+    "leadersTitle": "First in Maps",
+    "leaders": "First in Maps for the main phrase, in order: {names}.",
+    "noLeaders": "We do not know who is first in Maps: the main phrase has not been read there yet.",
+    "lacks": "Not on the listing: {names}",
+    "sides": "Listing: {listing}",
+    "register": "Facts: {value}",
+    "leadersHave": "Of the first in Maps, this field is filled by {count, number} of {of, number}",
+    "filled": "given",
+    "empty": "none",
+    "fields": {
+      "category": "Category",
+      "more": "More categories",
+      "services": "Services",
+      "hours": "Opening hours",
+      "phone": "Phone",
+      "address": "Address",
+      "link": "Website",
+      "description": "Description",
+      "photos": "Photos"
+    },
+    "states": {
+      "same": "agrees with the facts",
+      "different": "differs from the facts",
+      "present": "filled in",
+      "missing": "empty",
+      "area": "no address: the firm goes to its customers",
+      "unknown": "no data"
+    },
+    "topics": "What customers write about",
+    "quotes": "Quotes from reviews",
+    "unknown": "Questions to the owner",
+    "unknownHelp": "Customers write about these things, and the facts about the firm do not have them.",
+    "ownerMessage": "Message to the owner",
+    "ownerAsk": "Customers mention these things in reviews. Are they true, and may we say so on the website?",
+    "ownerLine": "- {value} (reviews: {count, number}), for example: “{quote}”",
+    "copyMessage": "Copy the message",
+    "askForReviews": "Ask customers for reviews",
+    "requestLabel": "Message to a customer",
+    "requestHelp": "Send it to every customer, not only to the satisfied ones. Google forbids paying for reviews.",
+    "ranking": "Google orders firms in Maps by how well they fit the question, how far they are from the customer and how well known they are. You cannot change the distance; the rest you can work on.",
+    "privacy": "We do not store who wrote a review: no name, no picture, no profile.",
+    "weekly": "The listing and at most 200 of its newest reviews are read once a week.",
+    "paused": "Paid readings are paused now."
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

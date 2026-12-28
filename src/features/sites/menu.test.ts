@@ -31,11 +31,11 @@ it("the data of Google: attention first, then what is not connected, then what i
 
 it("the menu follows what is stored of the site", async () => {
   Object.assign(read, { site: { confirmedAt: new Date(), questionsApproved: true, pointZero: null }, google: async () => [{ state: "connected" }, { state: "skipped" }] });
-  expect(await siteMenu("one")).toEqual({ state: { stage: "setup", isConfirmed: true, isMeasured: false }, setup: { id: "one", isConfirmed: true, data: "skipped", hasQuestions: true } });
+  expect(await siteMenu("one")).toEqual({ state: { stage: "setup", isConfirmed: true, isMeasured: false, servesPlace: false }, setup: { id: "one", isConfirmed: true, data: "skipped", hasQuestions: true } });
   Object.assign(read, { site: { confirmedAt: new Date(), questionsApproved: true, pointZero: { status: "running" } }, measurements: 1 });
-  expect(await siteMenu("one")).toEqual({ state: { stage: "audit", isConfirmed: true, isMeasured: true }, setup: "audit" });
+  expect(await siteMenu("one")).toEqual({ state: { stage: "audit", isConfirmed: true, isMeasured: true, servesPlace: false }, setup: "audit" });
   Object.assign(read, { site: { confirmedAt: new Date(), questionsApproved: true, pointZero: { status: "failed" } } });
-  expect(await siteMenu("one")).toEqual({ state: { stage: "ready", isConfirmed: true, isMeasured: true }, setup: undefined });
+  expect(await siteMenu("one")).toEqual({ state: { stage: "ready", isConfirmed: true, isMeasured: true, servesPlace: false }, setup: undefined });
 });
 
 it("a menu that cannot be read hides no page and says nothing about the data", async () => {

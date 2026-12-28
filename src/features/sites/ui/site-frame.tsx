@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { servesPlace } from "@/platform/db/listing";
 import { Live } from "./live";
 import { sitePage } from "./site-parts";
 
@@ -16,4 +17,6 @@ export async function SiteFrame({ id, children }: { id: string; children: ReactN
   );
 }
 
+/** Whether the page of its listing is there. */
+export const siteServesPlace = async (id: string) => sitePage(id).then(({ site }) => servesPlace(site) && site.confirmedAt !== null);
 export const siteName = async (id: string) => sitePage(id).then(({ site }) => site.host + site.basePath);

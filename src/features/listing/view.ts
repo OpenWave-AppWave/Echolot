@@ -1,9 +1,9 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { ownOf } from "@/lib/own-address";
 import { loose } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { heldReviews, type ListingNow, LOW, type Profile, profilesOf, type Review } from "@/platform/db/listing";
-import { fact, review, run, runPlan, site, UNDER_WAY } from "@/platform/db/schema";
+import { fact, review, run, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { fieldsOf, figuresOf, isNamed } from "./compare";
 import { fixedReply } from "./replies";
 import { topicsOf } from "./topics";
@@ -25,6 +25,13 @@ export function unknownOf(reviews: Pick<Review, "reviewId" | "read">[], known: s
 /** Where a customer writes a review. Null: the listing's own address is not known. */
 const reviewLink = ({ placeId }: Pick<Profile, "placeId">) => (placeId ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}` : null);
 
+/** What a firm may send after a service, in the language of its website. Everybody is asked, not only the satisfied: Google forbids to choose. */
+const REQUEST = {
+  pl: "Dzień dobry, dziękujemy, że skorzystali Państwo z naszych usług. Będziemy wdzięczni za kilka słów opinii w Google:",
+  en: "Hello, thank you for choosing us. We would be grateful for a few words about it on Google:",
+};
+const requestOf = (link: string, language: string | null) => `${REQUEST[language === "pl" ? "pl" : "en"]}\n${link}`;
+
 /** Everything the page of the listing shows. `audit`: what the newest measurement knows of the firm's listings; null when none looked. */
 export async function listingView(siteId: string, audit: ListingNow | null, now = new Date()) {
   const [[about], facts, { own, leaders }, reviews, past, runs, [planned]] = await Promise.all([
@@ -37,6 +44,9 @@ export async function listingView(siteId: string, audit: ListingNow | null, now 
     db.select({ at: runPlan.startsAt }).from(runPlan).where(and(eq(runPlan.siteId, siteId), eq(runPlan.kind, "listing"))),
   ]);
   if (!about) return null;
+  const [last] = runs;
+  const isUnderWay = !!last && (UNDER_WAY as readonly string[]).includes(last.status);
+  const steps = isUnderWay ? await db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position)) : [];
   const [newest, before] = own;
   // Until the listing itself is read, what the audit saw of it is shown, with its own date.
   const profile = newest?.profile ?? audit?.listings[0] ?? null;
@@ -47,9 +57,10 @@ export async function listingView(siteId: string, audit: ListingNow | null, now 
     const { reviewId, rating, at, text, language, ownerAnswer, answeredAt } = one;
     return { reviewId, rating, at, text, language, ownerAnswer, answeredAt, reply: ownerAnswer ? null : (one.draft ?? fixedReply(one, about.language)), isDrafted: one.draftBy === "model" };
   };
+  const link = profile && reviewLink(profile);
   return {
     zone: about.zone, language: about.language, isPaused: !!about.pausedAt, nextAt: planned?.at ?? null,
-    run: runs[0] ? { id: runs[0].id, status: runs[0].status, isUnderWay: (UNDER_WAY as readonly string[]).includes(runs[0].status) } : null,
+    isUnderWay, steps, hasFailed: last?.status === "failed" || last?.status === "partial",
     /** Null: no audit looked for a listing. */
     listings: audit && audit.listings.map(({ title, address }) => ({ title, address })),
     profile, readAt: newest?.at ?? (profile && audit ? audit.at : null), isRead: !!newest,
@@ -62,7 +73,8 @@ export async function listingView(siteId: string, audit: ListingNow | null, now 
     alert: waiting.filter(({ rating, at }) => rating <= LOW && now.getTime() - at.getTime() < ALERT_DAYS * DAY).length,
     waiting: waiting.map(shown), answered: reviews.filter(({ ownerAnswer }) => ownerAnswer).map(shown),
     topics: topicsOf(reviews), unknown: unknownOf(reviews, facts.map(({ value }) => value).concat(about.services)),
-    link: profile && reviewLink(profile),
+    link, request: link && requestOf(link, about.language),
+    history: own.map(({ at, profile: { rating, votes } }) => ({ at, rating, votes })),
   };
 }
 export type View = NonNullable<Awaited<ReturnType<typeof listingView>>>;
