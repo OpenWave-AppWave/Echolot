@@ -999,7 +999,10 @@
     "zero_reading_due": "Najpierw przeczytaj punkt zero obecnym modelem.",
     "round_changed": "Ta runda zmieniła się w międzyczasie albo nie ma jeszcze wyniku. Odśwież stronę.",
     "round_nothing_to_do": "W kolejce nie ma teraz zadań, więc nie ma czego zacząć.",
-    "threshold_out_of_range": "Wpisz liczbę całkowitą od 1 do 100."
+    "threshold_out_of_range": "Wpisz liczbę całkowitą od 1 do 100.",
+    "topic_invalid": "Wpisz jeden temat: najwyżej 10 słów i 80 znaków, bez adresu e-mail i numeru telefonu.",
+    "group_gone": "Tego tematu nie ma już na liście. Odśwież stronę.",
+    "group_changed": "Aplikacja proponuje teraz co innego dla tego tematu. Zobacz go jeszcze raz."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -5863,7 +5866,11 @@
       "idea": "zebrane przy pytaniach",
       "made": "z usług i miasta",
       "search_console": "Search Console",
-      "ranked": "baza DataForSEO"
+      "ranked": "baza DataForSEO",
+      "related": "wpisywane obok Twoich usług",
+      "gap": "po tym znajdują konkurenta",
+      "asked": "pytanie klientów",
+      "typed": "wpisane przez Ciebie"
     },
     "choose": {
       "title": "Wybierz frazy do śledzenia",
@@ -6175,6 +6182,100 @@
     "nothingFound": "Nie ma nic do poprawienia w tym, co udało się porównać.",
     "topicsFrom": "Opinie, które przeczytał model: {count, number}",
     "quote": "„{quote}”"
+  },
+  "newTopics": {
+    "none": "Nie ma jeszcze listy nowych tematów",
+    "nothing": "Nie znaleźliśmy nowych tematów",
+    "making": "Powstaje pierwsza lista",
+    "toDecide": "{count, plural, one {# temat czeka na decyzję} few {# tematy czekają na decyzję} many {# tematów czeka na decyzję} other {# tematu czeka na decyzję}}",
+    "allDecided": "Każdy temat ma już decyzję",
+    "about": "Aplikacja zbiera to, co ludzie wpisują w Google wokół Twojej oferty, łączy frazy o tym samym znaczeniu i mówi, co zrobić z każdą grupą.",
+    "find": "Znajdź nowe tematy",
+    "findAgain": "Znajdź nowe tematy teraz",
+    "cost": "Lista kosztuje w DataForSEO najwyżej {cost}.",
+    "costMonthly": "Gdy raz uruchomisz listę nowych tematów, będzie wracać co miesiąc, za najwyżej {cost}.",
+    "listedAt": "Lista z dnia {when}",
+    "failed": "Ostatnia lista nie powstała. Poniżej jest poprzednia.",
+    "starting": "Zaczynamy",
+    "expect": "Potrwa do godziny. Możesz wyjść z tej strony.",
+    "list": "Tematy",
+    "filter": "Które tematy",
+    "filters": {
+      "open": "Do decyzji",
+      "chosen": "Wybrane",
+      "skipped": "Pominięte"
+    },
+    "emptyFilter": {
+      "open": "Nic nie czeka na decyzję.",
+      "chosen": "Nie ma jeszcze wybranych tematów.",
+      "skipped": "Nie ma pominiętych tematów."
+    },
+    "more": "Pokaż jeszcze {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}",
+    "demand": "{count, plural, one {{value} wyszukiwanie} few {{value} wyszukiwania} many {{value} wyszukiwań} other {{value} wyszukiwania}} w miesiącu",
+    "noDemand": "wyszukiwania: brak danych",
+    "place": "miejsce {place}",
+    "noPlace": "poza pierwszą dwudziestką",
+    "placeNotRead": "miejsce jeszcze nieodczytane",
+    "notRead": "jeszcze nieodczytane",
+    "phrases": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}",
+    "impressions": "{value} wyświetleń w 90 dni",
+    "decision": {
+      "follow": "Obserwuj",
+      "improve": "Popraw podstronę",
+      "article": "Napisz artykuł",
+      "offer_page": "Załóż podstronę oferty",
+      "unknown": "Za mało danych"
+    },
+    "because": {
+      "follow": "Twoja strona jest w pierwszej trójce na każdą frazę z tej grupy. Nie ma czego poprawiać.",
+      "improve": "Google już łączy tę podstronę z tym tematem. Lepiej ją poprawić, niż pisać nową.",
+      "article": "Ludzie o to pytają, a Google nie pokazuje żadnej Twojej podstrony. Napisz taką, która odpowie.",
+      "offer_page": "Ludzie szukają tej usługi, a Google nie pokazuje żadnej Twojej podstrony. Załóż ją.",
+      "unknown": "Odczytaliśmy wyniki dla {read, number} z {all, number} fraz. To za mało, żeby powiedzieć, czy masz o tym podstronę."
+    },
+    "choose": "Dodaj do zadań",
+    "chosen": "Dodane do zadań",
+    "toTask": "Otwórz zadanie",
+    "follow": "Śledź frazę",
+    "followed": "Fraza jest śledzona od dziś",
+    "followToo": "Śledź miejsce w Google",
+    "isFollowed": "Zobacz miejsce w Google",
+    "months": "Wyszukiwania „{phrase}” w kolejnych miesiącach",
+    "estimated": "Szacunek dla kraju: {country}. Odczyt z dnia {when}.",
+    "inGroup": "Frazy z tej grupy",
+    "moreInGroup": "Pokaż więcej w grupie ({count, number})",
+    "firstTen": "Kto jest w pierwszej dziesiątce",
+    "noTopic": "Ta grupa nie ma jeszcze pytania. Doda je zadanie o tym temacie.",
+    "moved": "Grupa należy teraz do tego pytania",
+    "skipTitle": "Pomiń ten temat",
+    "skip": "Pomiń",
+    "why": "Dlaczego",
+    "skippedNow": "Temat jest pominięty",
+    "restore": "Przywróć",
+    "restored": "Temat wrócił na listę",
+    "skippedOn": "Pominięty: {reason}. {when}, {who}.",
+    "reasons": {
+      "not_ours": "nie robimy tego",
+      "not_worth": "nie warto",
+      "done": "już to mamy",
+      "other": "inny powód"
+    },
+    "typed": {
+      "title": "Sprawdź jeden temat",
+      "label": "Temat",
+      "help": "Na przykład usługa, którą chcesz dodać. Kosztuje najwyżej {cost}.",
+      "check": "Sprawdź temat",
+      "last": "ostatnio sprawdzony: {topic}"
+    },
+    "how": "Frazy pochodzą z Search Console, z pytań klientów, z Twoich usług i ze stron konkurencji. Dwie frazy to jeden temat, gdy Google odpowiada na nie co najmniej trzema tymi samymi podstronami.",
+    "googleEstimate": "Wyszukiwania to szacunek DataForSEO dla całego kraju, zwykły miesiąc roku. Miejsce to jeden odczyt, chyba że śledzisz frazę.",
+    "capped": "To pierwsze {count, number} z {all, number} tematów. Następne pojawią się, gdy zdecydujesz o tych.",
+    "cut": "Znaleźliśmy więcej fraz, niż odczytujemy w miesiącu. Najpierw odczytaliśmy te najbliższe Twojej ofercie.",
+    "noConsole": "Search Console nie jest połączone, więc na liście brakuje tego, po czym ludzie już Cię znajdują.",
+    "partly": "Nie wszystko udało się odczytać: {steps}.",
+    "soon": "Następna lista powstanie miesiąc po ostatniej.",
+    "notRepeating": "Lista sama się nie powtórzy: powtarzanie pomiaru jest wyłączone.",
+    "onPage": "Tematy w Google"
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

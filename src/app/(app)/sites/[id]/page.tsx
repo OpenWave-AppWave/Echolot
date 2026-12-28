@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { FigureRow } from "@/components/figure";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AnswerFigure, AnswerNotes, AnswerRows, answersAbout, AnswerWay, DomainType, estimateFor, WeakestQuestions } from "@/features/answers";
+import { AnswerFigure, AnswerNotes, AnswerRows, answersAbout, AnswerWay, DomainType, WeakestQuestions } from "@/features/answers";
 import { wrongStatements } from "@/features/answers/server";
 import { AlertsAbove, AlertStep, levelsOf, Moves, movesOf, RoundLine, RoundPanel, SinceVisit } from "@/features/cycles";
 import { EnquiriesRow } from "@/features/google";
@@ -16,6 +16,7 @@ import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { comparedRuns } from "@/platform/db/measured-runs";
 import { WhereFrom } from "@/platform/shell/calm";
+import { estimateFor } from "./estimate";
 import { Header } from "./header";
 import { nextOf, roundNow } from "./next";
 import { roundDeps } from "./round-deps";
@@ -107,7 +108,7 @@ export default async function SiteOverviewPage({ params, searchParams }: { param
         id={id}
         task={task}
         estimate={estimateFor}
-        start={<StartAudit siteId={id} estimate={estimateFor({ siteId: id, kind: "point_zero" })} />}
+        start={<StartAudit siteId={id} estimate={estimateFor({ siteId: id, kind: "point_zero", again: "" })} />}
         conclusion={<SiteConclusion siteId={id} />}
         figures={isMeasured && (
           <>

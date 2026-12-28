@@ -999,7 +999,10 @@
     "zero_reading_due": "Read point zero with the current model first.",
     "round_changed": "This round changed in the meantime or has no result yet. Reload the page.",
     "round_nothing_to_do": "There are no tasks in the queue now, so there is nothing to start.",
-    "threshold_out_of_range": "Enter a whole number from 1 to 100."
+    "threshold_out_of_range": "Enter a whole number from 1 to 100.",
+    "topic_invalid": "Type one topic: at most 10 words and 80 characters, without an e-mail address or a phone number.",
+    "group_gone": "This topic is no longer on the list. Refresh the page.",
+    "group_changed": "What the app proposes for this topic has changed. Look at it again."
   },
   "notFound": {
     "title": "There is no such page",
@@ -5863,7 +5866,11 @@
       "idea": "collected with the questions",
       "made": "from the services and the city",
       "search_console": "Search Console",
-      "ranked": "DataForSEO database"
+      "ranked": "DataForSEO database",
+      "related": "searched for beside your services",
+      "gap": "a competitor is found by it",
+      "asked": "a question of customers",
+      "typed": "typed by you"
     },
     "choose": {
       "title": "Choose the phrases to follow",
@@ -6175,6 +6182,100 @@
     "nothingFound": "There is nothing to correct in what could be compared.",
     "topicsFrom": "Reviews read by the model: {count, number}",
     "quote": "“{quote}”"
+  },
+  "newTopics": {
+    "none": "There is no list of new topics yet",
+    "nothing": "No new topics were found",
+    "making": "The first list is being made",
+    "toDecide": "{count, plural, one {# topic waits for a decision} other {# topics wait for a decision}}",
+    "allDecided": "Every topic has a decision",
+    "about": "The app collects what people type in Google around your offer, joins phrases that mean the same and says what to do about each group.",
+    "find": "Find new topics",
+    "findAgain": "Find new topics now",
+    "cost": "The list costs at most {cost} at DataForSEO.",
+    "costMonthly": "Once you have started the list of new topics, it comes back every month too, for at most {cost}.",
+    "listedAt": "List of {when}",
+    "failed": "The last list could not be made. What you see is the earlier one.",
+    "starting": "Starting",
+    "expect": "It takes up to an hour. You can leave this page.",
+    "list": "Topics",
+    "filter": "Which topics",
+    "filters": {
+      "open": "To decide",
+      "chosen": "Chosen",
+      "skipped": "Skipped"
+    },
+    "emptyFilter": {
+      "open": "Nothing waits for a decision.",
+      "chosen": "You have not chosen any topic yet.",
+      "skipped": "You have not skipped any topic."
+    },
+    "more": "Show {count, plural, one {# more topic} other {# more topics}}",
+    "demand": "{count, plural, one {{value} search a month} other {{value} searches a month}}",
+    "noDemand": "searches: no data",
+    "place": "place {place}",
+    "noPlace": "not in the first 20",
+    "placeNotRead": "place not read yet",
+    "notRead": "not read yet",
+    "phrases": "{count, plural, one {# phrase} other {# phrases}}",
+    "impressions": "{value} impressions in 90 days",
+    "decision": {
+      "follow": "Keep watching",
+      "improve": "Improve the page",
+      "article": "Write an article",
+      "offer_page": "Create an offer page",
+      "unknown": "Not enough data"
+    },
+    "because": {
+      "follow": "Your website is in the first three for every phrase of this group. There is nothing to fix.",
+      "improve": "Google already ties this page to the topic. It is better to improve it than to write a new one.",
+      "article": "People ask about this, and Google shows no page of yours. Write one that answers.",
+      "offer_page": "People look for this service, and Google shows no page of yours. Create one.",
+      "unknown": "Results were read for {read, number} of {all, number} phrases. That is too little to say whether you have a page for this."
+    },
+    "choose": "Add to tasks",
+    "chosen": "Added to the tasks",
+    "toTask": "Open the task",
+    "follow": "Follow the phrase",
+    "followed": "The phrase is followed from today",
+    "followToo": "Follow the place in Google",
+    "isFollowed": "See its place in Google",
+    "months": "Searches of “{phrase}” by month",
+    "estimated": "Estimate for the country: {country}. Read on {when}.",
+    "inGroup": "Phrases of this group",
+    "moreInGroup": "Show more in the group ({count, number})",
+    "firstTen": "Who is in the first ten",
+    "noTopic": "This group has no question yet. A task about it will add one.",
+    "moved": "The group belongs to this question now",
+    "skipTitle": "Skip this topic",
+    "skip": "Skip",
+    "why": "Why",
+    "skippedNow": "The topic is skipped",
+    "restore": "Bring back",
+    "restored": "The topic is back on the list",
+    "skippedOn": "Skipped: {reason}. {when}, {who}.",
+    "reasons": {
+      "not_ours": "we do not do this",
+      "not_worth": "it is not worth it",
+      "done": "we have it already",
+      "other": "another reason"
+    },
+    "typed": {
+      "title": "Check one topic",
+      "label": "Topic",
+      "help": "For example a service you want to add. It costs at most {cost}.",
+      "check": "Check the topic",
+      "last": "last checked: {topic}"
+    },
+    "how": "Phrases come from Search Console, the questions of customers, your services and the websites of competitors. Two phrases are one topic when Google answers them with at least three of the same pages.",
+    "googleEstimate": "Searches are an estimate of DataForSEO for the whole country, the usual month of a year. The place is one reading, unless you follow the phrase.",
+    "capped": "Here are the first {count, number} of {all, number} topics. The next ones come when you decide about these.",
+    "cut": "More phrases were found than are read in a month. The ones closest to your offer were read first.",
+    "noConsole": "Search Console is not connected, so the list lacks what people already find you by.",
+    "partly": "Not everything could be read: {steps}.",
+    "soon": "The next list comes a month after the last one.",
+    "notRepeating": "The list does not repeat by itself: repeating the measurement is off.",
+    "onPage": "Topics in Google"
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

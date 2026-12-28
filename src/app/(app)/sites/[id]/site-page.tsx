@@ -5,7 +5,7 @@ import { wrongStatements } from "@/features/answers/server";
 import { PageInBing } from "@/features/bing";
 import { PageBots } from "@/features/bot-logs";
 import { PageTasks } from "@/features/score-report";
-import { PagePhrases } from "@/features/search";
+import { PageGroups, PagePhrases } from "@/features/search";
 import { PageAbout, pageOfSite } from "@/features/site-audit";
 import { openDisagreements } from "@/features/sites";
 import { withoutQueryValues } from "@/platform/db/client";
@@ -25,6 +25,7 @@ export async function SitePage({ id, search, here }: { id: string; search: Recor
         <PageTasks siteId={id} isPage={page.is} />
         <PageCitations siteId={id} isPage={page.is} />
         <PagePhrases siteId={id} isPage={page.is} />
+        <PageGroups siteId={id} isPage={page.is} />
         <PageInBing siteId={id} isPage={page.is} />
         <PageBots siteId={id} address={page.address} />
       </PageAbout>

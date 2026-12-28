@@ -5,5 +5,6 @@ export { ListingReading } from "./ui/listing-reading";
 export { Google } from "./ui/google";
 export { Maps } from "./ui/maps";
 export { listingFound } from "./view";
+export { GROUP_FILTERS, ListEstimate, NewTopics, PageGroups } from "./ui/topics";
 export { Positions } from "./ui/positions";
 export { ReadingsPanel } from "./ui/readings";

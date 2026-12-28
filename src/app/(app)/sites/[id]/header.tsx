@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { estimateFor } from "@/features/answers";
 import { SiteHeader } from "@/features/sites";
+import { estimateFor } from "./estimate";
 
 type Title = `site.tabs.${"overview" | "tasks" | "changes" | "questions" | "topics" | "answers" | "ai" | "google" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | "setup.firm" | "site.noView.title";
 

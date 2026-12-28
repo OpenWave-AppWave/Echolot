@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { estimateFor } from "@/features/answers";
 import { RoundPage } from "@/features/cycles";
 import { SiteHeader } from "@/features/sites";
 import { requireMember } from "@/platform/auth/session";
+import { estimateFor } from "../estimate";
 import { nextOf } from "../next";
 import { roundDeps } from "../round-deps";
 

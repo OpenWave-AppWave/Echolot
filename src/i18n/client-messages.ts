@@ -53,6 +53,7 @@ export const CLIENT_MESSAGES = [
   "ownerLink.panel.title", "ownerLink.panel.make", "ownerLink.panel.once", "ownerLink.panel.another", "ownerLink.panel.anotherTitle", "ownerLink.panel.anotherBody", "ownerLink.panel.revoke", "ownerLink.panel.revokeTitle", "ownerLink.panel.revokeBody", "ownerLink.panel.revoked",
   "panels",
   "positions.propose", "positions.proposing", "positions.stop", "positions.stopAsk", "positions.stopBody", "positions.stopYes", "positions.groups", "positions.groupsAbout", "positions.moveTo", "positions.choose.none", "positions.choose.noneHere", "positions.choose.count", "positions.choose.yes", "positions.choose.done", "positions.choose.donePaused", "positions.add", "positions.topic", "positions.readings.label",
+  "newTopics.choose", "newTopics.chosen", "newTopics.follow", "newTopics.followed", "newTopics.restore", "newTopics.restored", "newTopics.skip", "newTopics.skippedNow", "newTopics.why", "newTopics.reasons", "newTopics.moved", "newTopics.typed.label", "newTopics.typed.check",
   "rate",
   "guides.step", "guides.back", "guides.next", "guides.check", "guides.message",
   "rounds.result.start", "rounds.result.starting", "rounds.result.started",

@@ -30,7 +30,7 @@ export type Bank = {
 const LONGEST = 80;
 const MOST_WORDS = 10;
 /** What the provider takes. Anything longer is never sent, and never shortened: its figures would be of other words. */
-const fits = (text: string) => text.length > 0 && text.length <= LONGEST && text.split(" ").length <= MOST_WORDS;
+export const fits = (text: string) => text.length > 0 && text.length <= LONGEST && text.split(" ").length <= MOST_WORDS;
 /** Sources of the bank whose questions people asked by themselves. */
 const ASKED: QuestionSource[] = ["people_also_ask", "customer", "team", "reviews"];
 
