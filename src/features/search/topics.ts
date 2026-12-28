@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { pageOf } from "@/lib/own-address";
 import type { Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
@@ -15,9 +15,11 @@ const WORKING = inArray(topic.scope, [...WORKING_SCOPES]);
 
 /** Older results may not be what Google answers now. */
 export const RECENT_DAYS = 30;
-/** Whether a stored reading still says where a website of this place stands. */
-export const isRecentIn = ({ locationCode, language }: { locationCode: number; language: string }) =>
-  and(gt(providerCall.readAt, sql`now() - make_interval(days => ${RECENT_DAYS})`), eq(providerCall.askedLocation, locationCode), eq(providerCall.askedLanguage, language))!;
+/** Google numbers countries below this and the places inside them above it. */
+const COUNTRIES_BELOW = 3000;
+/** Whether a stored reading still says where a website of this place stands. `locationCode` null: it serves the whole country. */
+export const isRecentIn = ({ locationCode, language }: { locationCode: number | null; language: string }) =>
+  and(gt(providerCall.readAt, sql`now() - make_interval(days => ${RECENT_DAYS})`), locationCode === null ? lt(providerCall.askedLocation, COUNTRIES_BELOW) : eq(providerCall.askedLocation, locationCode), eq(providerCall.askedLanguage, language))!;
 
 type Asked = { text: string; location: number; language: string };
 const keyOf = ({ text, location, language }: Asked) => `${location} ${language} ${text}`;

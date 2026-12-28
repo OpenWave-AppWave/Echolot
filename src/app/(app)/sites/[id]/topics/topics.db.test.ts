@@ -44,6 +44,12 @@ it("[H.3] results of another city, or older than a month, count as not read", as
   expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ read: 0, best: null, decision: { kind: "unknown" }, phrases: [{ callId: null, readAt: null }, { callId: null, readAt: null }] });
 });
 
+it("[H.4] a firm of the whole country sees its list while nobody can reach the provider; results of a city are not its own", async () => {
+  const { siteId } = await listed([{ text: "naprawa ekspresu", rank: 14 }, { text: "serwis ekspresu", rank: 3, location: 1011367 }]);
+  await db.update(site).set({ locationCode: null }).where(eq(site.id, siteId));
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ read: 1, best: { text: "naprawa ekspresu" } });
+});
+
 /** What Search Console holds: the words as they were typed, the page and how often. */
 async function shown(siteId: string, by: string, ...rows: [string, string, number][]) {
   await db.insert(googleSource).values({ siteId, kind: "gsc", property: "sc-domain:example.com", dataProperty: "sc-domain:example.com", confirmedAt: new Date(), confirmedBy: by });
