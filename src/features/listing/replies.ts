@@ -37,8 +37,10 @@ const wordsOf = (text: string) => evened(text).toLowerCase().match(/[\p{L}\p{N}]
 export function isSafe(reply: string, { text }: Pick<Review, "text">, privateFacts: string[]): boolean {
   if (!reply.trim() || reply.length > LONGEST) return false;
   if ([MONEY, LINK, PHONE, STREET, OFFER, TREATMENT].some((sign) => sign.test(reply))) return false;
-  if (privateFacts.some((one) => loose(one).length > 2 && loose(reply).includes(loose(one)))) return false;
   const [said, theirs] = [wordsOf(reply), ` ${wordsOf(text ?? "").join(" ")} `];
+  if (privateFacts.some((one) => loose(one).length > 2 && loose(reply).includes(loose(one)))) return false;
+  // Polish changes the end of a word, so its beginning is looked for: "chore serce" is still there in "chorego serca".
+  if (privateFacts.flatMap(wordsOf).some((one) => one.length > 3 && said.some((word) => word.startsWith(one.slice(0, Math.max(4, one.length - 3)))))) return false;
   return !said.some((_, i) => i + RUN_OF_WORDS <= said.length && theirs.includes(` ${said.slice(i, i + RUN_OF_WORDS).join(" ")} `));
 }
 

@@ -73,6 +73,8 @@ const PATHS: Record<string, string> = {
   "domain_analytics/technologies/domain_technologies": "domain_technologies",
   "domain_analytics/whois/overview": "domain_age",
   "business_data/business_listings/search": "listings",
+  "business_data/google/my_business_info": "my_business_info",
+  "business_data/google/reviews": "google_reviews",
   "dataforseo_labs/google/competitors_domain": "site_competitors",
   "dataforseo_labs/google/domain_rank_overview": "site_rank",
   "dataforseo_labs/google/relevant_pages": "site_pages",
@@ -183,6 +185,20 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       if (name === "crawl_pages") first.items = there.map(({ url, title }) => ({ ...items[0], url, meta: { title, canonical: null }, checks: { is_orphan_page: new URL(url).pathname !== "/" && !links.some(({ to }) => to === url) } }));
       if (name === "crawl_links") first.items = links.map(({ from, to, text, status }) => ({ ...items[0], link_from: from, link_to: to, text, page_to_status_code: status, is_broken: status !== 200 }));
       if (name !== "site_crawl") Object.assign(first, { items_count: (first.items as unknown[]).length, total_items_count: (first.items as unknown[]).length });
+    }
+    // Any other number is a firm that leads the map; it has no phone of ours and no services.
+    if (name === "my_business_info" && data.keyword !== "cid:1000000000000000001" && data.keyword !== "place_id:invented-place-1") {
+      const place = String(data.keyword).split(":")[1];
+      const last = Number(place.at(-1)) || 0;
+      Object.assign(items[0], { title: `Serwis numer ${last}`, cid: place, place_id: `other-${place}`, phone: `+4812000000${last}`, url: `https://serwis-${last}.example/`, additional_categories: ["Coffee store", "Repair service"], total_photos: 40 + last, services: last % 2 ? [{ title: "Naprawa ekspresów" }] : undefined, rating: { value: 4.5, votes_count: 200 + last } });
+    }
+    // The newest one was written two days ago, and the others as long before it as in the recorded answer.
+    if (name === "google_reviews") {
+      const at = (value: unknown) => Date.parse(String(value).replace(" +00:00", "Z").replace(" ", "T"));
+      const later = Date.now() - 2 * 86_400_000 - Math.max(...items.map(({ timestamp }) => at(timestamp)));
+      for (const item of items) for (const key of ["timestamp", "owner_timestamp"]) if (item[key]) item[key] = stamp(at(item[key]) + later);
+      first.items = items.slice(0, Number(data.depth));
+      first.items_count = (first.items as unknown[]).length;
     }
     if (name === "lighthouse") Object.assign(first, { requestedUrl: data.url, finalUrl: data.url });
     // Asked without search, a model names no source.

@@ -44,7 +44,8 @@ it("the proof leads to the screen that shows it", () => {
   expect(href("Naprawa", reason("price_differs"))).toBe("/sites/s/facts");
   expect(href("", reason("phrases_low"))).toBe("/sites/s/google");
   // Nothing in the app shows a listing or its reviews, so no link promises it.
-  for (const code of ["listing_missing", "listing_twice", "listing_fields", "reviews_below_median", "contact_differs", "contact_spelling"]) expect(href("/oferta", reason(code)), code).toBeNull();
+  for (const code of ["contact_differs", "contact_spelling"]) expect(href("/oferta", reason(code)), code).toBeNull();
+  for (const code of ["listing_missing", "listing_twice", "listing_fields", "reviews_below_median", "reviews_unanswered", "reviews_unanswered_low"]) expect(href("/oferta", reason(code)), code).toMatch(/\/listing$/);
   expect(href("/oferta", reason("title"))).toBe("/sites/s/tasks/t?page=%2Foferta");
   expect(href("", reason("title"))).toBeNull();
   // The reason with a number leads, and a measured one before a guess.

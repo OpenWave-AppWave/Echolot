@@ -1,0 +1,106 @@
+{
+  "cost": 0.0054,
+  "result": [
+    {
+      "keyword": "cid:1000000000000000001",
+      "se_domain": "google.com",
+      "location_code": 1011419,
+      "language_code": "pl",
+      "check_url": "https://maps.example/",
+      "datetime": "2026-12-23 09:00:00 +00:00",
+      "item_types": [
+        "google_business_info"
+      ],
+      "items_count": 1,
+      "items": [
+        {
+          "type": "google_business_info",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "position": "left",
+          "title": "Serwis Kowalski",
+          "original_title": null,
+          "description": "Naprawa ekspresów do kawy.",
+          "category": "Coffee machine repair",
+          "category_ids": [
+            "coffee_machine_repair"
+          ],
+          "additional_categories": [
+            "Coffee store"
+          ],
+          "cid": "1000000000000000001",
+          "feature_id": "invented",
+          "address": "Długa 5, 31-147 Kraków",
+          "address_info": {
+            "borough": null,
+            "address": "Długa 5",
+            "city": "Kraków",
+            "zip": "31-147",
+            "region": null,
+            "country_code": "PL"
+          },
+          "place_id": "invented-place-1",
+          "phone": "+48123456789",
+          "url": "https://example.com/",
+          "contributor_url": "https://maps.example/contrib/owner",
+          "contacts": null,
+          "book_online_url": null,
+          "logo": null,
+          "main_image": null,
+          "total_photos": 14,
+          "snippet": null,
+          "latitude": 50.05,
+          "longitude": 19.93,
+          "is_claimed": true,
+          "attributes": null,
+          "place_topics": null,
+          "rating": {
+            "rating_type": "Max5",
+            "value": 4.8,
+            "votes_count": 120,
+            "rating_max": 5
+          },
+          "hotel_rating": null,
+          "price_level": null,
+          "rating_distribution": {
+            "1": 3,
+            "2": 2,
+            "3": 4,
+            "4": 11,
+            "5": 100
+          },
+          "people_also_search": null,
+          "work_time": {
+            "work_hours": {
+              "timetable": {
+                "monday": [
+                  {
+                    "open": {
+                      "hour": 8,
+                      "minute": 0
+                    },
+                    "close": {
+                      "hour": 16,
+                      "minute": 0
+                    }
+                  }
+                ]
+              },
+              "current_status": "open"
+            }
+          },
+          "popular_times": null,
+          "local_business_links": null,
+          "services": [
+            {
+              "title": "Naprawa ekspresów"
+            },
+            {
+              "title": "Czyszczenie ekspresów"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

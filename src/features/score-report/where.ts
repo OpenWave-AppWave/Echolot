@@ -1,6 +1,6 @@
 import type { TaskReason } from "@/platform/db/schema";
 import { evidenceOf } from "./evidence";
-import { REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
+import { REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 import { placeOf } from "./proposals";
 
 // Where a task sends a person: the pages it names, the panel to change them in and the screen that shows the proof.
@@ -23,7 +23,7 @@ export function pagesOf({ place, reasons }: About, host: string): PageLink[] {
   return [...found.values()];
 }
 
-const LISTING = ["listing", "listing_twice", "listing_fields", "reviews"];
+const LISTING = ["listing", "listing_twice", "listing_fields", "reviews", "review_reply"];
 
 /** The panels in which the change is made or asked for. `property`: the one of Search Console, when the site has one. */
 export function panelOf(task: About & { matter: string; area: string }, { host, basePath, platform }: { host: string; basePath: string; platform: string | null }, property: string | null): Panel[] {
@@ -39,8 +39,9 @@ export function panelOf(task: About & { matter: string; area: string }, { host, 
 
 const has = (list: readonly string[], code: string) => list.includes(code);
 const ON_GOOGLE = ["phrases_low", "page_type_mismatch"];
-/** No screen shows the listing or its reviews: their values stand on the task's own page. */
-const NOWHERE = ["listing_missing", "listing_twice", "listing_fields", "reviews_below_median", "contact_differs", "contact_spelling"];
+const ON_LISTING = ["listing_missing", "listing_twice", "listing_fields", "reviews_below_median", ...REVIEW_CODES];
+/** One value stands on the listing and the other on a page or in the register: both are on the task's own page. */
+const NOWHERE = ["contact_differs", "contact_spelling"];
 
 /** The screen that shows what the task was found in, led by the reason whose number stands on the page; null when there is none. */
 export function evidenceHref(siteId: string, task: About & { id: string }, host: string): string | null {
@@ -52,6 +53,7 @@ export function evidenceHref(siteId: string, task: About & { id: string }, host:
   if (has(SYMPTOM_CODES, code)) return `${site}/ai`;
   if (code === TOPIC_CODE) return `${site}/questions`;
   if (has(REGISTER_CODES, code)) return `${site}/facts`;
+  if (has(ON_LISTING, code)) return `${site}/listing`;
   if (ON_GOOGLE.includes(code)) return `${site}/google`;
   const [page] = pagesOf({ place: task.place, reasons: [reason] }, host);
   return page ? `${site}/tasks/${task.id}?${new URLSearchParams({ page: page.address })}` : null;

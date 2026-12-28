@@ -5,6 +5,7 @@ import { type Check, inBingSince, judgedRun, seenBy } from "@/features/site-audi
 import { isOwn } from "@/lib/own-address";
 import { BING_HOLDS_MS, type BingPage, bingPagesOf, bingState } from "@/platform/db/bing-pages";
 import { db, type Tx } from "@/platform/db/client";
+import { waitingReviews } from "@/platform/db/listing";
 import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision, topic } from "@/platform/db/schema";
 import { isSetAside } from "@/platform/db/question-kinds";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
@@ -26,6 +27,12 @@ export type Deps = { registerOf(siteId: string): Promise<{ isBuilt: boolean; fin
 const ofBing = ({ address, code, status, readAt, rawResponseId }: BingPage & { code: (typeof BING_CODES)[number] | null }): Finding[] =>
   code ? [{ code, stage: 1, strength: "medium", receiver: "task", details: { routes: [address], ...(code === "bing_page_refused" && { answered: status }) }, evidence: "confirmed", tool: "bing_url_info", measuredAt: readAt, rawResponseId, confirmedBy: null }] : [];
 
+/** Reviews that wait, as one finding: the reading of them is its proof. */
+const ofReviews = ({ all, low, readAt, rawResponseId }: NonNullable<Awaited<ReturnType<typeof waitingReviews>>>): Finding[] =>
+  all ? [{ code: low ? "reviews_unanswered_low" : "reviews_unanswered", stage: 2, strength: low ? "strong" : "medium", receiver: "task", details: { waiting: all, low }, evidence: "confirmed", tool: "google_reviews", measuredAt: readAt, rawResponseId, confirmedBy: null }] : [];
+/** After four missed weeks a reading says nothing any more: its task leaves. */
+const REVIEWS_HOLD_MS = 35 * 86_400_000;
+
 async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const [[about], [own]] = await Promise.all([
     db.select().from(site).where(eq(site.id, siteId)),
@@ -33,7 +40,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes] = await Promise.all([
+  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes, reviews] = await Promise.all([
     // Results are compared with each other, so a later reading moves none of them.
     reportOf(siteId, runId, isAdvising(own.kind)),
     registerOf(siteId),
@@ -46,6 +53,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     bingPagesOf(siteId),
     seenBy(siteId, runId),
     db.select({ id: topic.id, scope: topic.scope }).from(topic).where(eq(topic.siteId, siteId)),
+    waitingReviews(siteId),
   ]);
   const answers = report?.answers ?? [];
   // Members may have corrected a statement or the register since the run held them against the pages.
@@ -77,7 +85,8 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   // A word of Bing that nobody has renewed, after a disconnect or a lost key, says nothing any more: its task leaves.
   // Nor does one against which Bing or Copilot showed the page since, or its bot was served it.
   const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: Date.now() - one.readAt.getTime() < BING_HOLDS_MS && !(seen && inBingSince(seen, one.address, one.readAt).length) ? (({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null) : null }] : []));
-  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing)], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
+  const waiting = reviews && Date.now() - reviews.readAt.getTime() < REVIEWS_HOLD_MS ? ofReviews(reviews) : [];
+  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing), ...waiting], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
   const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;
@@ -107,7 +116,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     readBy: report?.readBy ?? new Set<string>(),
     result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** The model and the instructions that read the answers, null when nobody did: results of two readers are not compared. */ reader: report?.chosen ? versionOf(report.chosen.version) : null, /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
     proposals,
-    now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
+    now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, areReviewsRead: !!reviews, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
 }
 

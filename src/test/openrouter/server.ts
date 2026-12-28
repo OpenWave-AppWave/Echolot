@@ -165,6 +165,30 @@ function sortQuestions(input: string) {
   return { questions: questions.map(({ number, question }) => ({ number, scope: /pogod|przepis/i.test(question) ? "off_topic" : "service" })) };
 }
 
+/** What a review speaks of, by its words; among it a quote that no review holds. */
+function readReviews(input: string) {
+  const { reviews } = inputIn<{ reviews: { number: number; text: string }[] }>(input);
+  const quoteOf = (text: string, what: RegExp) => sentencesOf(text).find((one) => what.test(one)) ?? "";
+  return {
+    reviews: reviews.map(({ number, text }) => ({
+      number,
+      topics: [
+        ...(/trwała|took|warten/.test(text) ? [{ label: "czas naprawy", quote: quoteOf(text, /trwała|took|warten/), question: "Ile dni trwa naprawa ekspresu?" }] : []),
+        ...(/[Cc]ena/.test(text) ? [{ label: "cena", quote: quoteOf(text, /[Cc]ena/), question: null }] : []),
+        { label: "wymyślony temat", quote: "Tego nikt nie napisał w opinii.", question: "Skąd wziął się ten temat?" },
+      ],
+      named: /[Pp]arking/.test(text) ? [{ kind: "fact", value: "parking", quote: quoteOf(text, /[Pp]arking/) }] : [],
+    })),
+  };
+}
+const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/).filter(Boolean);
+/** A quiet reply; to a review that speaks of health one that repeats it, which may not be shown. */
+function draftReply(input: string) {
+  const { language, review } = inputIn<{ language: string | null; review: string }>(input);
+  if (/serce/.test(review)) return { reply: "Przykro nam z powodu chorego serca. Prosimy o kontakt z nami.", privateFacts: ["chore serce"] };
+  return { reply: language === "en" ? "Thank you for the kind words. We are glad that it works." : "Dziękujemy, że o tym piszesz. Chcemy to wyjaśnić, prosimy o kontakt.", privateFacts: [] };
+}
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   const input = textOf(messages[1]);
@@ -174,6 +198,8 @@ function answerTo({ messages, response_format: { json_schema: { name, schema } }
   if (name === "propose_card") return proposeCard(input);
   if (name === "find_answers") return findAnswers(input);
   if (name === "sort_questions") return sortQuestions(input);
+  if (name === "read_reviews") return readReviews(input);
+  if (name === "draft_reply") return draftReply(input);
   if (name === "classify_source") return { domains: inputIn<{ domains: { domain: string }[] }>(input).domains.map(({ domain }) => ({ domain, type: domain.startsWith("poradnik.") ? "guide" : null })) };
   return (name === "read_site" && readBy(input, "claims" in (schema.properties ?? {}))) || sample(schema);
 }

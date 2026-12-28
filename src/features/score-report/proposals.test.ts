@@ -156,7 +156,7 @@ it("[T.3] a question that no page answers is a task of its topic", () => {
 // The life of a task
 
 const stored = ({ matter, place, reasons }: Proposal, more: Partial<StoredTask> = {}): StoredTask => ({ id: "task-1", matter, place, reasons, state: "open", doneAt: null, ...more });
-const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, bing: new Map(), proposals: [], aside: { topics: new Set(), answers: new Set() }, isCorrection: false, ...more });
+const now = (more: Partial<Now> = {}): Now => ({ checks: [], topics: new Map(), symptoms: [], isRegisterRead: false, areReviewsRead: false, bing: new Map(), proposals: [], aside: { topics: new Set(), answers: new Set() }, isCorrection: false, ...more });
 
 describe("[D.5] a task between two runs", () => {
   it("a dismissed price stays dismissed when its service becomes known, and its row takes the service", () => {
@@ -234,6 +234,12 @@ describe("[U.2] a task that rested on a wrong reading", () => {
     // Nor does Bing showing a page since it said it does not know it: the task leaves the ordinary way.
     const bing = of(found("bing_page_unknown", { routes: ["/oferta"] }, { stage: 1 }))[0];
     expect(fate(stored(bing), null, { bing: new Map([["/oferta", null]]), isCorrection: true })).toBe("gone");
+  });
+  it("the task to answer reviews leaves once a reading shows nothing that waits, and is stronger with a low one among them", () => {
+    const waits = of(found("reviews_unanswered_low", { waiting: 4, low: 1 }, { stage: 2 }))[0];
+    expect(waits).toMatchObject({ matter: "review_reply", place: "", impact: 3 });
+    expect(of(found("reviews_unanswered", { waiting: 3, low: 0 }, { stage: 2 }))[0]).toMatchObject({ matter: "review_reply", place: "", impact: 2 });
+    expect([fate(stored(waits), null, { areReviewsRead: true }), fate(stored(waits), null)]).toEqual(["gone", "kept"]);
   });
   it("a price of the answers leaves only when both its values are one price, another fact only when it was not read", () => {
     const answer = (wrong: string, types = "price") => stored(of(found("no_https"))[0], { matter: "price_truth", place: "Naprawa", reasons: [{ code: "answer_from_page", stage: 4, details: { wrong: [wrong], types: [types] }, evidence: "confirmed", tool: "read_website", measuredAt: AT.toISOString(), rawResponseId: null }] });

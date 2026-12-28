@@ -7,6 +7,8 @@ const safe = (reply: string, privateFacts: string[] = []) => isSafe(reply, revie
 test("[V.3] a draft that repeats a private fact, offers something or speaks of treatment is not shown", () => {
   expect(safe("Dziękujemy za miłe słowa. Cieszymy się, że mogliśmy pomóc.")).toBe(true);
   expect(safe("Dziękujemy, dużo siły po tej grypie.", ["grypie"])).toBe(false);
+  // The quote and the reply say it in two grammatical forms.
+  expect(safe("Przykro nam z powodu chorego serca.", ["chore serce"])).toBe(false);
   for (const reply of [
     "Dziękujemy. Następnym razem damy rabat.", "Oddamy 50 zł.", "Prosimy o telefon: 123 456 789.", "Zapraszamy na www.example.com.", "Prosimy pisać na biuro@example.com.",
     "Zapraszamy na ul. Długą 5.", "Dziękujemy za wizytę.", "Cieszymy się, że leczenie pomogło.", "Thank you for being our patient.", "We will give you a refund.",
