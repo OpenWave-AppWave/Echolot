@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.36.1...v0.37.0) (2026-12-28)
+
+
+### Features
+
+* say less twice and keep the place when more rows come ([#105](https://github.com/OpenWave-AppWave/Echolot/issues/105)) ([5dd19d6](https://github.com/OpenWave-AppWave/Echolot/commit/5dd19d683a9489b82f34ecb0f08aca9aaab86295))
+
 ## [0.36.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.36.0...v0.36.1) (2026-12-28)
 
 
