@@ -330,6 +330,13 @@
       "when": 1798487364360,
       "tag": "0046_puzzling_sunset_bain",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798490673292,
+      "tag": "0047_complete_sprite",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,218 @@
+{
+  "cost": 0.0156,
+  "result": [
+    {
+      "se_type": "google",
+      "seed_keyword": "",
+      "seed_keyword_data": null,
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 3,
+      "items_count": 3,
+      "offset": 0,
+      "offset_token": "",
+      "items": [
+        {
+          "se_type": "google",
+          "keyword": "naprawa ekspresu do kawy w domu klienta",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": null,
+            "competition_level": null,
+            "cpc": null,
+            "search_volume": null,
+            "monthly_searches": null
+          },
+          "keyword_properties": {
+            "core_keyword": null,
+            "keyword_difficulty": null,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "commercial",
+            "foreign_intent": null
+          }
+        },
+        {
+          "se_type": "google",
+          "keyword": "naprawa ekspresu ciśnieniowego",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": 2.6,
+            "search_volume": 140,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 140
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 140
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 140
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": null,
+            "keyword_difficulty": 27,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "commercial",
+            "foreign_intent": null
+          }
+        },
+        {
+          "se_type": "google",
+          "keyword": "serwis ekspresów ciśnieniowych",
+          "location_code": 0,
+          "language_code": "",
+          "keyword_info": {
+            "se_type": "google",
+            "last_updated_time": "2026-12-05 08:00:00 +00:00",
+            "competition": 0.4,
+            "competition_level": "MEDIUM",
+            "cpc": 2.4,
+            "search_volume": 110,
+            "monthly_searches": [
+              {
+                "year": 2026,
+                "month": 11,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 10,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 9,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 8,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 7,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 6,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 5,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 4,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 3,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 2,
+                "search_volume": 110
+              },
+              {
+                "year": 2026,
+                "month": 1,
+                "search_volume": 110
+              },
+              {
+                "year": 2025,
+                "month": 12,
+                "search_volume": 110
+              }
+            ]
+          },
+          "keyword_properties": {
+            "core_keyword": "naprawa ekspresu ciśnieniowego",
+            "keyword_difficulty": 26,
+            "detected_language": "pl",
+            "is_another_language": false
+          },
+          "serp_info": null,
+          "search_intent_info": {
+            "main_intent": "commercial",
+            "foreign_intent": null
+          }
+        }
+      ]
+    }
+  ]
+}

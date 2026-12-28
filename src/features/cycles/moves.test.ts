@@ -16,12 +16,12 @@ const compared: Compared = {
 const aim = (matter: string, topicId: string | null = null) => ({ matter, topicId });
 
 describe("[M.4] the figure of a task", () => {
-  it("exists for every matter that can become a task", () => {
+  it("exists for every matter that a measurement proposes; phrases that a member chose have none", () => {
     // The table belongs to another feature, which does not give it away.
     const table = readFileSync("src/features/score-report/matters.ts", "utf8");
     const matters = [...new Set([...table.matchAll(/ does\("(\w+)"/g)].map(([, matter]) => matter))];
     expect(matters.length).toBeGreaterThan(50);
-    expect(matters.filter((matter) => !figureOf(aim(matter), compared, null))).toEqual([]);
+    expect(matters.filter((matter) => !figureOf(aim(matter), compared, null))).toEqual(["page_for_phrases", "offer_page"]);
     expect(figureOf(aim("something_else"), compared, null)).toBeNull();
   });
 
@@ -48,5 +48,6 @@ describe("[M.4] the figure of a task", () => {
     expect(isSameFigure(aim("reviews"), aim("title"))).toBe(false);
     expect(isSameFigure(aim("answer_question", "price"), aim("answer_question", "advice"))).toBe(false);
     expect(isSameFigure(aim("answer_question", "price"), aim("robots"))).toBe(false);
+    expect(isSameFigure(aim("page_for_phrases"), aim("offer_page"))).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ type Metric = keyof typeof METRICS;
 const QUESTION = "answer_question";
 /** Phrases in Google: this figure does not come from the answers. */
 export const PHRASES = "phrases_first_ten" satisfies Metric;
-/** The figure that each matter should move. */
+/** The figure that each matter should move. A page for a group of phrases has none: the phrases that are counted are those of point zero, and may be others. */
 const MATTERS_OF = {
   // What assistants say about the firm.
   facts_correct: ["price_truth", "price_unseen", "facts_agree", "facts_in_file", "facts_outside", "contact_agrees", "contact_in_html", "about_contact"],
@@ -44,4 +44,4 @@ export function figureOf({ matter, topicId }: Aim, compared: Compared | null, ph
   return { metric: found?.metric ?? metric, key: question?.key ?? null, moved: found ?? null };
 }
 /** Two tasks with the same one cannot tell which of them moved it. */
-export const isSameFigure = (one: Aim, other: Aim) => FIGURE.get(one.matter) === FIGURE.get(other.matter) && (one.matter === QUESTION ? one.topicId : null) === (other.matter === QUESTION ? other.topicId : null);
+export const isSameFigure = (one: Aim, other: Aim) => FIGURE.has(one.matter) && FIGURE.get(one.matter) === FIGURE.get(other.matter) && (one.matter === QUESTION ? one.topicId : null) === (other.matter === QUESTION ? other.topicId : null);

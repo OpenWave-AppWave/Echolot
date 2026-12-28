@@ -9,7 +9,7 @@ import { waitingReviews } from "@/platform/db/listing";
 import { finding, firm, page, question, questionSet, run, runPlatform, runScore, site, sourceDomain, task, taskDecision, topic } from "@/platform/db/schema";
 import { isSetAside } from "@/platform/db/question-kinds";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
-import type { BING_CODES } from "./matters";
+import { type BING_CODES, isOfGroup } from "./matters";
 import { causeOf, fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
 import { READING_VERSION, RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
@@ -157,7 +157,9 @@ async function keep(tx: Tx, siteId: string, runId: string, services: string[], p
     }
     const fate = fateOf(known, proposal, now);
     if (fate === "kept") continue;
-    await tx.update(task).set({ ...proposal, place, lastRunId: runId, goneAt: null, ...(fate === "reopened" && { state: "open" as const, doneHow: null, doneAt: null }) }).where(eq(task.id, known.id));
+    // What a member chose stands beside what was measured.
+    const chosen = known.reasons.filter((one) => isOfGroup(one.code) && !now.aside.topics.has(`${one.details.topicId}`));
+    await tx.update(task).set({ ...proposal, reasons: [...proposal.reasons, ...chosen], isGuess: proposal.isGuess && !chosen.length, place, lastRunId: runId, goneAt: null, ...(fate === "reopened" && { state: "open" as const, doneHow: null, doneAt: null }) }).where(eq(task.id, known.id));
     if (fate === "reopened") await tx.insert(taskDecision).values({ taskId: known.id, kind: "reopened" });
   }
   const taken = new Set(pairs.flatMap(({ stored: known }) => known?.id ?? []));

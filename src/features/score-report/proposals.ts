@@ -5,7 +5,7 @@ import { compared, onePrice, priceIn } from "@/lib/terms";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
-import { BING_CODES, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import { BING_CODES, isOfGroup, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
 
 // The one way into the queue. Three kinds of input become proposals: findings, what the answers show, and questions of
 // customers that no page answers. Proposals about one matter in one place are one task with all its reasons.
@@ -244,7 +244,8 @@ export type Now = {
 };
 /** Whether the reason was looked at again and is gone. What nobody looked at stays. */
 function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
-  if (code === TOPIC_CODE) return now.topics.get(place) === "yes";
+  // A page that answers the question by now ends the work on it, whoever asked for it.
+  if (code === TOPIC_CODE || code === "phrase_group_article" || code === "phrase_group_offer") return now.topics.get(place) === "yes";
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
   if ((REVIEW_CODES as readonly string[]).includes(code)) return now.areReviewsRead;
@@ -276,6 +277,7 @@ function wasOnePrice(code: string, details: Record<string, unknown>) {
  */
 function misreadOf({ code, details }: TaskReason, place: string, now: Now): Cause | null {
   if (code === TOPIC_CODE) return now.aside.topics.has(place) ? "aside" : null;
+  if (isOfGroup(code)) return now.aside.topics.has(`${details.topicId}`) ? "aside" : null;
   const wrong = textsIn(details.wrong);
   const isWrongPrice = wrong.length > 0 && wrong.every(isOnePrice);
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) {

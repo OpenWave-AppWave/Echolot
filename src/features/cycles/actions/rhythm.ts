@@ -1,14 +1,14 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Result } from "@/platform/auth/access";
 import { requireAdmin } from "@/platform/auth/session";
 import { db, withoutQueryValues } from "@/platform/db/client";
-import { runPlan, site } from "@/platform/db/schema";
+import { REPEATED, runPlan, site } from "@/platform/db/schema";
 
-/** Has the whole measurement repeated by itself, which costs money, or no longer. Switched off, the planned one goes at once. */
+/** Has the whole measurement repeated by itself, which costs money, or no longer. Switched off, what is planned goes at once. */
 export async function rhythmAction(siteId: string, on: boolean): Promise<Result> {
   await requireAdmin();
   const input = z.tuple([z.uuid(), z.boolean()]).safeParse([siteId, on]);
@@ -16,7 +16,7 @@ export async function rhythmAction(siteId: string, on: boolean): Promise<Result>
   const [id, value] = input.data;
   const changed = await withoutQueryValues(db.transaction(async (tx) => {
     const found = await tx.update(site).set({ measureSince: value ? sql`coalesce(${site.measureSince}, now())` : null }).where(eq(site.id, id)).returning({ id: site.id });
-    if (!value) await tx.delete(runPlan).where(and(eq(runPlan.siteId, id), eq(runPlan.kind, "cycle")));
+    if (!value) await tx.delete(runPlan).where(and(eq(runPlan.siteId, id), inArray(runPlan.kind, [...REPEATED])));
     return found;
   }));
   if (!changed.length) return { ok: false, error: "site_gone" };

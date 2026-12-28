@@ -22,8 +22,10 @@ const PHRASE = z.looseObject({
   search_intent_info: z.looseObject({ main_intent: text }).nullish(),
 });
 export type KnownPhrase = { text: string; coreKeyword: string | null; months: Month[]; cpc: number | null; competition: number | null; difficulty: number | null; intent: string | null };
-export const readPhrases = (answer: Answer<"phrase_overview"> | Answer<"phrase_ideas">): KnownPhrase[] =>
-  rowsOf(answer, PHRASE).map(({ keyword, keyword_info: info, keyword_properties: about, search_intent_info: intent }) => ({
+/** Some answers hold the phrase beside something else about it. */
+const WRAPPED = z.preprocess((one) => (one as { keyword_data?: unknown } | null)?.keyword_data ?? one, PHRASE);
+export const readPhrases = (answer: Answer<"phrase_overview" | "phrase_ideas" | "phrase_related" | "phrase_matches" | "phrase_gap">): KnownPhrase[] =>
+  rowsOf(answer, WRAPPED).map(({ keyword, keyword_info: info, keyword_properties: about, search_intent_info: intent }) => ({
     text: keyword.toLowerCase(),
     coreKeyword: about?.core_keyword?.toLowerCase() ?? null,
     months: (info?.monthly_searches ?? []).flatMap(({ year, month, search_volume: volume }) => (volume == null ? [] : [{ year, month, volume }])),

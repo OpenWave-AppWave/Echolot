@@ -5,6 +5,7 @@ import { db } from "@/platform/db/client";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
 import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
 import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
+import { endedZero } from "@/platform/runs/start-run";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
@@ -48,7 +49,11 @@ const readGoogle = ({ buyingPhrases }: Joined): StepDefinition => ({
     const [chosen] = (await probes(context.runId, "google")).filter(({ address }) => address === "chosen");
     let phrases = (chosen?.facts as { phrases?: string[] } | undefined)?.phrases;
     if (!phrases) {
-      phrases = await buyingPhrases(context.siteId);
+      // A repeat searches what point zero searched: what was learned about phrases since would make two measurements of two things.
+      const [{ kind }] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, context.runId));
+      const zero = kind === "cycle" ? await endedZero(context.siteId) : undefined;
+      const [first] = zero ? (await probes(zero.id, "google")).filter(({ address }) => address === "chosen") : [];
+      phrases = (first?.facts as { phrases?: string[] } | undefined)?.phrases ?? (await buyingPhrases(context.siteId));
       // Written down at once: after a restart, and when a phrase cannot be read, the choice is still known.
       await db.transaction(keep(context, { kind: "google", address: "chosen" }, null, { phrases }));
     }

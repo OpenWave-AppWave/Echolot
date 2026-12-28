@@ -41,7 +41,8 @@
       "positions": "positions in Google",
       "bing": "data from Bing",
       "submission": "telling search engines about changes",
-      "listing": "reading of the listing and reviews"
+      "listing": "reading of the listing and reviews",
+      "keywords": "list of new topics"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -103,7 +104,12 @@
       "read_profile": "Reading the listing",
       "read_reviews": "Reading reviews",
       "read_review_topics": "Finding topics in reviews",
-      "draft_replies": "Drafting replies"
+      "draft_replies": "Drafting replies",
+      "collect_own": "Collecting phrases you already have",
+      "expand_phrases": "Finding more phrases",
+      "read_phrase_demand": "Reading how often they are searched for",
+      "read_group_results": "Reading who stands in Google for them",
+      "group_phrases": "Grouping phrases that mean the same"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -404,6 +410,7 @@
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
+      "topics": "New topics",
       "answers": "Answers",
       "ai": "What AI says",
       "google": "Google",
@@ -992,7 +999,10 @@
     "zero_reading_due": "Read point zero with the current model first.",
     "round_changed": "This round changed in the meantime or has no result yet. Reload the page.",
     "round_nothing_to_do": "There are no tasks in the queue now, so there is nothing to start.",
-    "threshold_out_of_range": "Enter a whole number from 1 to 100."
+    "threshold_out_of_range": "Enter a whole number from 1 to 100.",
+    "topic_invalid": "Type one topic: at most 10 words and 80 characters, without an e-mail address or a phone number.",
+    "group_gone": "This topic is no longer on the list. Refresh the page.",
+    "group_changed": "What the app proposes for this topic has changed. Look at it again."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1104,6 +1114,10 @@
     "phrase_demand": {
       "name": "Searches a month",
       "what": "The monthly median of the last year in the whole country (at most 12 and at least 6 months), from Google Ads. One unusual month does not change it."
+    },
+    "phrase_difficulty": {
+      "name": "Difficulty",
+      "what": "From 0 to 100: an estimate of DataForSEO of how strong the pages in the first ten are. It orders the list and decides nothing."
     },
     "ai_demand": {
       "name": "Questions to assistants a month",
@@ -3490,7 +3504,10 @@
       "process_shown": "How the service goes, on the page of the offer",
       "business_type": "The kind of business in the profile",
       "bing_page_unknown": "Bing does not know the address",
-      "bing_page_refused": "Bing got an error from the page"
+      "bing_page_refused": "Bing got an error from the page",
+      "phrase_group_improve": "A page for these phrases",
+      "phrase_group_article": "A topic people search for",
+      "phrase_group_offer": "A service people search for"
     },
     "gap": "This measurement is incomplete. Missing: {list}.",
     "gate": {
@@ -3776,7 +3793,8 @@
       "platforms": "Assistants",
       "missing": "What is missing",
       "demand": "Searches a month",
-      "vacant": "Answers that recommend nobody"
+      "vacant": "Answers that recommend nobody",
+      "phrases": "Phrases"
     },
     "vacant": "{hits} of {of}",
     "guessWhat": "First check whether it is true. If not, choose “This is not for me” and write why.",
@@ -4348,7 +4366,22 @@
         "why": "Customers ask this, and none of the pages that were read gives a full answer.",
         "what": "Write the answer in the first sentence, with a fact. Then add the conditions and an example.",
         "where": "Choose the page where a customer would look for the answer.\nUse the question as a heading and put the answer right under it.\nPublish the page.",
+        "whySearched": "People search for this, and Google shows no page of this website for it.",
         "many": "Answer the questions customers ask"
+      },
+      "page_for_phrases": {
+        "title": "Improve the page for these phrases",
+        "why": "You already have a page that fits what people search for. It can stand higher in Google.",
+        "what": "The page should answer these phrases in full: what it is about, the price, the time and the questions people ask.",
+        "where": "Open the page and read it as somebody who typed these phrases.\nPut the answer in the heading and the first sentences.\nAdd what is missing and link to the page from similar pages.\nPublish the page.",
+        "many": "Improve the pages for the phrases"
+      },
+      "offer_page": {
+        "title": "Create a page of the offer",
+        "why": "People search for this service, and Google shows no page of this website for it.",
+        "what": "One page for this one service: a price, a time, a scope, and questions with answers.",
+        "where": "Create a page with the name of the service in the title and the heading.\nFill it in from the content brief below.\nLink to it from the home page and the list of services.\nPublish the page.",
+        "many": "Create pages of the offer"
       }
     },
     "panel": {
@@ -5833,7 +5866,11 @@
       "idea": "collected with the questions",
       "made": "from the services and the city",
       "search_console": "Search Console",
-      "ranked": "DataForSEO database"
+      "ranked": "DataForSEO database",
+      "related": "searched for beside your services",
+      "gap": "a competitor is found by it",
+      "asked": "a question of customers",
+      "typed": "typed by you"
     },
     "choose": {
       "title": "Choose the phrases to follow",
@@ -6145,6 +6182,104 @@
     "nothingFound": "There is nothing to correct in what could be compared.",
     "topicsFrom": "Reviews read by the model: {count, number}",
     "quote": "“{quote}”"
+  },
+  "newTopics": {
+    "none": "There is no list of new topics yet",
+    "nothing": "No new topics were found",
+    "making": "The first list is being made",
+    "toDecide": "{count, plural, one {# topic waits for a decision} other {# topics wait for a decision}}",
+    "allDecided": "Every topic has a decision",
+    "about": "The app collects what people type in Google around your offer, joins phrases that mean the same and says what to do about each group.",
+    "find": "Find new topics",
+    "findAgain": "Find new topics now",
+    "cost": "The list costs at most {cost} at DataForSEO.",
+    "costMonthly": "Once you have started the list of new topics, it comes back every month too, for at most {cost}.",
+    "listedAt": "List of {when}",
+    "failed": "The last list could not be made. What you see is the earlier one.",
+    "starting": "Starting",
+    "expect": "It takes up to an hour. You can leave this page.",
+    "list": "Topics",
+    "filter": "Which topics",
+    "filters": {
+      "open": "To decide",
+      "chosen": "Chosen",
+      "skipped": "Skipped"
+    },
+    "emptyFilter": {
+      "open": "Nothing waits for a decision.",
+      "chosen": "You have not chosen any topic yet.",
+      "skipped": "You have not skipped any topic."
+    },
+    "more": "Show {count, plural, one {# more topic} other {# more topics}}",
+    "demand": "{count, plural, one {{value} search a month} other {{value} searches a month}}",
+    "noDemand": "searches: no data",
+    "place": "place {place}",
+    "noPlace": "not in the first 20",
+    "placeNotRead": "place not read yet",
+    "notRead": "not read yet",
+    "phrases": "{count, plural, one {# phrase} other {# phrases}}",
+    "impressions": "{value} impressions in 90 days",
+    "decision": {
+      "follow": "Keep watching",
+      "improve": "Improve the page",
+      "article": "Write an article",
+      "offer_page": "Create an offer page",
+      "unknown": "Not enough data"
+    },
+    "because": {
+      "follow": "Your website is in the first three for every phrase of this group. There is nothing to fix.",
+      "improve": "You already have a page that fits this topic. It is better to improve it than to write a new one.",
+      "article": "People ask about this, and Google shows no page of yours. Write one that answers.",
+      "offer_page": "People look for this service, and Google shows no page of yours. Create one.",
+      "unknown": "Results were read for {read, number} of {all, number} phrases. We say that a page is missing only when two sources agree."
+    },
+    "choose": "Add to tasks",
+    "chosen": "Added to the tasks",
+    "toTask": "Open the task",
+    "follow": "Follow the phrase",
+    "followed": "The phrase is followed from today",
+    "followToo": "Follow the place in Google",
+    "isFollowed": "See its place in Google",
+    "months": "Searches of “{phrase}” by month",
+    "estimated": "Estimate for the country: {country}. Read on {when}.",
+    "inGroup": "Phrases of this group",
+    "moreInGroup": "Show more in the group ({count, number})",
+    "firstTen": "Who is in the first ten",
+    "noTopic": "This group has no question yet. A task about it will add one.",
+    "moved": "The group belongs to this question now",
+    "skipTitle": "Skip this topic",
+    "skip": "Skip",
+    "why": "Why",
+    "skippedNow": "The topic is skipped",
+    "restore": "Bring back",
+    "restored": "The topic is back on the list",
+    "skippedOn": "Skipped: {reason}. {when}, {who}.",
+    "reasons": {
+      "not_ours": "we do not do this",
+      "not_worth": "it is not worth it",
+      "done": "we have it already",
+      "other": "another reason"
+    },
+    "typed": {
+      "title": "Check one topic",
+      "label": "Topic",
+      "help": "For example a service you want to add. It costs at most {cost}.",
+      "check": "Check the topic",
+      "last": "last checked: {topic}, {when}"
+    },
+    "how": "Phrases come from Search Console, the questions of customers, your services and the websites of competitors. Two phrases are one topic when they hold the same words, when DataForSEO counts them together, or when Google answers them with at least three of the same pages.",
+    "googleEstimate": "Searches are an estimate of DataForSEO for the whole country, the usual month of a year. The place is one reading, unless you follow the phrase.",
+    "capped": "Here are the first {count, number} of {all, number} topics. The next ones come when you decide about these.",
+    "cut": "More phrases were found than are read in a month. The ones closest to your offer were read first.",
+    "noConsole": "Search Console is not connected, so the list lacks what people already find you by.",
+    "partly": "Not everything could be read: {steps}.",
+    "soon": "The next list comes a month after the last one.",
+    "notRepeating": "The list does not repeat by itself: repeating the measurement is off.",
+    "onPage": "Topics in Google",
+    "placeSome": "place: {read, number} of {all, number} phrases read",
+    "once": "one reading, {when}",
+    "firstTenOf": "Results for “{phrase}” on {when}.",
+    "byMonth": "Searches by month"
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

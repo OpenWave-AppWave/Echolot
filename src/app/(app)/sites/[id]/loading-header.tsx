@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { OpenSite } from "@/platform/shell/open-site";
 
 /** The pages of the menu by what follows the site in their address. A task, a round and a report bring their own title with their data. */
-const TITLES = { "": "overview", tasks: "tasks", changes: "changes", ai: "ai", google: "google", questions: "questions", traffic: "traffic", facts: "facts", listing: "listing", connect: "connections", guides: "guides", data: "data", cost: "cost", settings: "settings" } as const;
+const TITLES = { "": "overview", tasks: "tasks", changes: "changes", ai: "ai", google: "google", questions: "questions", topics: "topics", traffic: "traffic", facts: "facts", listing: "listing", connect: "connections", guides: "guides", data: "data", cost: "cost", settings: "settings" } as const;
 
 /** The key of the title of a page of the menu; undefined for any other address. */
 export function menuTitle(path: string) {

@@ -92,6 +92,8 @@ const PATHS: Record<string, string> = {
   "serp/youtube/organic": "video_results",
   "dataforseo_labs/google/keyword_overview": "phrase_overview",
   "dataforseo_labs/google/keyword_ideas": "phrase_ideas",
+  "dataforseo_labs/google/related_keywords": "phrase_related",
+  "dataforseo_labs/google/keyword_suggestions": "phrase_matches",
   "serp/google/autocomplete": "phrase_suggestions",
   "keywords_data/dataforseo_trends/explore": "phrase_trend",
   "ai_optimization/ai_keyword_data/keywords_search_volume": "ai_volume",
@@ -231,6 +233,14 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const others = Array.from({ length: 21 }, (_, i) => ({ ...last, rank_group: i + 4, rank_absolute: i + 5, title: `Serwis numer ${i + 4}`, cid: `30${i}`, place_id: `map-${i}`, phone: `+4812000001${i}` }));
       first.items = [...items, ...others].filter(({ cid }) => cid !== "1000000000000000001" || siteOffering(String(first.keyword))?.listing !== null);
       first.items_count = (first.items as unknown[]).length;
+    }
+    // Two needs nobody of ours answers: other websites fill both pages of results.
+    const need = name === "google_results" && data.depth === 20 ? (/kamienia|wyczyścić/.test(String(first.keyword)) ? "poradnik" : /ciśnieniow/.test(String(first.keyword)) ? "warsztat" : null) : null;
+    if (need) {
+      const [row] = items.filter(({ type }) => type === "organic");
+      const rows = Array.from({ length: 20 }, (_, i) => ({ ...row, rank_group: i + 1, rank_absolute: i + 1, domain: `${need}-${i + 1}.example`, url: `https://${need}-${i + 1}.example/`, title: `${need} ${i + 1}` }));
+      first.items = [...rows, ...items.filter(({ type }) => type === "people_also_ask")];
+      Object.assign(first, { items_count: 21, pages_count: 2 });
     }
     // The recorded answer is a short one. For a search of ten it holds all there is, so that it reads as whole.
     if (name === "google_results" && data.depth === 10) first.se_results_count = items.filter((item) => item.type === "organic").length;

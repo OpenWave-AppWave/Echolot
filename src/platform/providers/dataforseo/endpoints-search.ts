@@ -130,6 +130,22 @@ export const OF_SEARCH = {
     params: z.strictObject({ keywords: phrases(200, 80), ...place, limit: z.int().min(1).max(1000) }),
     confirms: "result",
   },
+  /** What Google shows as searches related to the phrase, and what those lead to. */
+  phrase_related: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/related_keywords/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/related_keywords/live", method: "POST" },
+    params: z.strictObject({ keyword: z.string().trim().min(1).max(80), ...place, depth: z.literal(2), limit: z.int().min(1).max(1000) }),
+    confirms: "result",
+  },
+  /** Longer phrases that hold the words of this one, in any order. */
+  phrase_matches: {
+    doc: "https://docs.dataforseo.com/v3/dataforseo_labs/google/keyword_suggestions/live/",
+    family: "dataforseo_labs",
+    live: { path: "dataforseo_labs/google/keyword_suggestions/live", method: "POST" },
+    params: z.strictObject({ keyword: z.string().trim().min(1).max(80), ...place, limit: z.int().min(1).max(1000) }),
+    confirms: "result",
+  },
   phrase_suggestions: {
     doc: `${google}/autocomplete/live/advanced/`,
     family: "serp",

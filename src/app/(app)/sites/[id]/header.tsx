@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { estimateFor } from "@/features/answers";
 import { SiteHeader } from "@/features/sites";
+import { estimateFor } from "./estimate";
 
-type Title = `site.tabs.${"overview" | "tasks" | "changes" | "questions" | "answers" | "ai" | "google" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | "setup.firm" | "site.noView.title";
+type Title = `site.tabs.${"overview" | "tasks" | "changes" | "questions" | "topics" | "answers" | "ai" | "google" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | "setup.firm" | "site.noView.title";
 
 /** The title of a page of a site in the browser; the layout adds the site. */
 export const titled = (title: Title) => async (): Promise<Metadata> => ({ title: (await getTranslations())(title) });

@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addDays } from "@/lib/days";
-import { isQuestion, names, phraseOf, serviceOf } from "@/lib/phrases";
+import { holdsPerson, isQuestion, names, phraseOf, serviceOf } from "@/lib/phrases";
 import { plain } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { isHeld } from "@/platform/db/google-schema";
@@ -18,7 +18,7 @@ const DAYS_SHOWN = 90;
 
 const PHRASES = z.looseObject({ keyword_data: z.looseObject({ keyword: z.string() }) });
 /** What people never type to find a firm: a search of one website, or an address. */
-const isOperator = (text: string) => /\b(?:site|inurl|intitle|cache|related):|https?:|www\./i.test(text);
+export const isOperator = (text: string) => /\b(?:site|inurl|intitle|cache|related):|https?:|www\./i.test(text);
 const usable = (text: string) => text.length > 0 && text.length <= LONGEST;
 
 /** What Google showed the website for in the last 90 days it has data of, with how often. */
@@ -64,7 +64,7 @@ export async function collect(siteId: string): Promise<{ ok: true; ranked: boole
   const [shown, ranked] = await Promise.all([shownFor(siteId), rankedPhrases(siteId, found.host, place)]);
   const all: { text: string; origin: PhraseOrigin }[] = [
     ...ownPhrases(found).map((text) => ({ text, origin: "made" as const })),
-    ...shown.filter(({ text }) => !isOperator(text)).map(({ text }) => ({ text: phraseOf(text), origin: "search_console" as const })),
+    ...shown.filter(({ text }) => !isOperator(text) && !holdsPerson(text)).map(({ text }) => ({ text: phraseOf(text), origin: "search_console" as const })),
     ...(ranked ?? []).filter((text) => !isOperator(text)).map((text) => ({ text: phraseOf(text), origin: "ranked" as const })),
   ];
   const rows = [...new Map(all.toReversed().filter(({ text }) => usable(text)).map((one) => [one.text, one])).values()]

@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, isNotNull, isNull, min, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNotNull, isNull, max, min, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { db } from "@/platform/db/client";
@@ -86,5 +86,21 @@ async function followTheFirm() {
         .values(ended.map(({ phraseId, purpose, core, onMaps, addedBy }) => ({ phraseId, siteId, purpose, core, onMaps, addedBy, city, locationCode })))
         .onConflictDoUpdate({ target: [followedPhrase.phraseId, followedPhrase.locationCode], set: { purpose: sql`excluded.purpose`, core: sql`excluded.core`, onMaps: sql`excluded.on_maps`, city: sql`excluded.city`, addedAt: sql`now()`, endedAt: null } });
     });
+  }
+}
+
+const LIST_DAYS = 30;
+/**
+ * Plans the next list of new topics, a month after the last one. The first is paid, so a person starts it, and later ones
+ * come only while an admin lets the app measure by itself. A list of one typed topic does not move the date.
+ */
+export async function planKeywords(now = new Date()) {
+  const sites = await db
+    .select({ id: site.id, zone: site.timeZone, last: max(run.createdAt) })
+    .from(site).innerJoin(run, and(eq(run.siteId, site.id), eq(run.kind, "keywords"), sql`not ${run.parameters} ? 'topic'`))
+    .where(and(isNotNull(site.confirmedAt), isNotNull(site.measureSince), isNull(site.autoPausedAt))).groupBy(site.id);
+  for (const { id, zone, last } of sites) {
+    const morning = localInstant(addDays(dayIn(last!, zone), LIST_DAYS), FROM, zone);
+    await planRun(db, id, "keywords", morning > now ? morning : now);
   }
 }
