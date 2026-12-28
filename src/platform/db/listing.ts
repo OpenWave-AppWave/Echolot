@@ -1,5 +1,5 @@
 import { and, count, desc, eq, isNotNull, isNull, like, lte, sql } from "drizzle-orm";
-import { db } from "./client";
+import { db, type Tx } from "./client";
 import { review, run, site, siteProbe } from "./schema";
 
 // The firm's listing on Google Maps and its reviews, as they were read last.
@@ -39,7 +39,7 @@ export async function profilesOf(siteId: string): Promise<{ own: { profile: Prof
 }
 
 /** What Google shows now, the newest first. */
-export const heldReviews = (siteId: string) => db.select().from(review).where(and(eq(review.siteId, siteId), isNull(review.goneAt))).orderBy(desc(review.at), review.reviewId);
+export const heldReviews = (siteId: string, on: Pick<Tx, "select"> = db) => on.select().from(review).where(and(eq(review.siteId, siteId), isNull(review.goneAt))).orderBy(desc(review.at), review.reviewId);
 export type Review = Awaited<ReturnType<typeof heldReviews>>[number];
 
 /** One or two stars. */

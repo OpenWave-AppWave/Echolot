@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, exists, getTableColumns, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { GOOGLE_KINDS, questionSet, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
+import { GOOGLE_KINDS, questionSet, PAID_ROUTINE, run, runEvent, runPlan, runStep, site, siteProbe, siteSource } from "@/platform/db/schema";
 import { type FlowRow, flowRows, ROUTINE } from "./flow";
 import { lastWorkerReport } from "./status";
 
@@ -42,7 +42,7 @@ export async function siteFlows(ids?: string[], now = new Date()): Promise<SiteF
         workerSeenAt: one.workerSeenAt ?? worker?.reportedAt ?? null,
         sources: sources.filter(({ siteId }) => siteId === one.id),
         // One that is held, or was switched off since, is not announced.
-        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && kind === "positions") && !(kind === "cycle" && !repeats(one))),
+        plans: plans.filter(({ siteId, kind }) => siteId === one.id && !(one.autoPausedAt && PAID_ROUTINE.includes(kind)) && !(kind === "cycle" && !repeats(one))),
         repeats: repeats(one),
         runs: runs.filter(({ siteId }) => siteId === one.id).map((found) => ({ ...found, steps: steps.filter(({ runId }) => runId === found.id) })),
       },

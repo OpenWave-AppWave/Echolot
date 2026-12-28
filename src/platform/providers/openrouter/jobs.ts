@@ -17,6 +17,7 @@ export const JOBS = {
   find_answers: { model: "reading", input: 200_000, maxTokens: 12_000 },
   explain: { model: "reading", input: 60_000, maxTokens: 8000 },
   write_article: { model: "writing", input: 200_000, maxTokens: 24_000 },
+  read_reviews: { model: "reading", input: 60_000, maxTokens: 12_000 },
   draft_reply: { model: "writing", input: 20_000, maxTokens: 4000 },
 } as const satisfies Record<string, { model: "reading" | "writing"; input: number; maxTokens: number }>;
 
