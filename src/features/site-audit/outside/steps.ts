@@ -246,7 +246,7 @@ const readListing = (after: string[]): StepDefinition => ({
       const city = from.city ?? us.city;
       // The same listing may come back here without its website, and is still ours.
       const others = listings.filter((one) => !isOurs(one, us) && !known.some(({ id }) => id !== null && id === one.id) && (!city || isSameCity(one.city, city)));
-      return keep(context, about, got, { category: from.category, radius: RADIUS, city, isWhole, others: others.length, reviews: others.flatMap(({ reviews }) => reviews ?? []).sort((a, b) => a - b) });
+      return keep(context, about, got, { category: from.category, radius: RADIUS, city, isWhole, others: others.length, reviews: others.flatMap(({ reviews }) => reviews ?? []).sort((a, b) => a - b), ratings: others.flatMap(({ rating }) => rating ?? []).sort((a, b) => a - b) });
     }
     const about = { kind: "web" as const, address: unit };
     return orInactive(context, about, async () => {

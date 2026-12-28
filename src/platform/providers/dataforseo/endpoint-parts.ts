@@ -37,6 +37,8 @@ export type Endpoint = {
   list?: boolean;
   /** Its `keyword` is decoded by the provider, so it is sent encoded. */
   encoded?: boolean;
+  /** Fields that name or show people. They are taken out of an answer before it is stored. */
+  drops?: string[];
   /** Parameters that hold the address of a website. */
   websites?: string[];
   /** Its `id` is the task of a crawl, which has to be one of this site. */

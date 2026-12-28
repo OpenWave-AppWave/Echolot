@@ -11,6 +11,7 @@ import { encodeQuestion, type Endpoint, endpoint as endpointOf, type EndpointNam
 import { LIMITS, LIVE_MS, type Received, send, TransportError } from "./http";
 import { checkWebsites } from "./targets";
 import { judge, openAnswer, type Task, type Verdict } from "./verdict";
+import { withoutPeople } from "./without-people";
 
 export const PROVIDER = "dataforseo";
 /** Who asks. A step names itself and its unit, so that after a restart it gets the answer it paid for. */
@@ -146,8 +147,9 @@ export function settle(call: Pick<Call, "id">, { cost, ...ending }: Ending, raw?
     const open = ending.state === "ordered";
     // Nothing of a removed site is stored any more; what it cost is.
     const removed = before.askKey === null;
-    const keep = raw && !removed;
-    const [stored] = keep ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: raw.packed, bytes: raw.bytes }).returning({ id: rawResponse.id }) : [];
+    const drops = endpointOf(before.endpoint).drops;
+    const kept = raw && !removed ? (drops ? withoutPeople(raw, drops) : raw) : undefined;
+    const [stored] = kept ? await tx.insert(rawResponse).values({ siteId: before.siteId, body: kept.packed, bytes: kept.bytes }).returning({ id: rawResponse.id }) : [];
     const answered = ["done", "partial", "empty"].includes(ending.state);
     const [after] = await tx
       .update(providerCall)

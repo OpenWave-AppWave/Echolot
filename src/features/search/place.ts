@@ -14,8 +14,6 @@ export async function placeOf(siteId: string) {
   return found.locationCode === null ? { country, language, countryCode, city: null, locationCode: countryCode } : { country, language, countryCode, city: found.city, locationCode: found.locationCode };
 }
 
-/** Google Maps mean something only to a firm that customers look for in its city. */
-export const servesPlace = ({ businessType, locationCode }: Pick<typeof site.$inferSelect, "businessType" | "locationCode">) => businessType === "local_service" && locationCode !== null;
 /** Phrases read in Maps: from the middle of a city, never of a country. */
 export const ON_MAPS = and(eq(followedPhrase.onMaps, true), isNotNull(followedPhrase.city));
 /** The step that reads them, and what it ends with when nothing tells which listing is the firm's. */

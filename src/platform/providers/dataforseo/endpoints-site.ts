@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Endpoint, host } from "./endpoint-parts";
+import { type Endpoint, host, place } from "./endpoint-parts";
 
 // What is read of a website, of its domain and of what others say about it.
 
@@ -57,6 +57,26 @@ export const OF_WEBSITES = {
       .refine(({ filters, title, categories, location_coordinate: near }) => filters || title || (categories && near)),
     confirms: "none",
     websites: ["filters"],
+  },
+  /** One listing as Google shows it today, by its own number. */
+  my_business_info: {
+    doc: "https://docs.dataforseo.com/v3/business_data/google/my_business_info/live/",
+    family: "business_data",
+    live: { path: "business_data/google/my_business_info/live", method: "POST" },
+    params: z.strictObject({ keyword: z.string().regex(/^(cid:\d{1,25}|place_id:[\w-]{1,300})$/), ...place }),
+    confirms: "result",
+    drops: ["contributor_url"],
+  },
+  /** The reviews of one listing, the newest first; every ten have a price. */
+  google_reviews: {
+    doc: "https://docs.dataforseo.com/v3/business_data/google/reviews/task_post/",
+    family: "business_data",
+    queue: { post: "business_data/google/reviews/task_post", ready: "business_data/google/reviews/tasks_ready", get: "business_data/google/reviews/task_get" },
+    params: z
+      .strictObject({ cid: z.string().regex(/^\d{1,25}$/).optional(), place_id: z.string().regex(/^[\w-]{1,300}$/).optional(), ...place, depth: z.int().min(10).max(200).multipleOf(10), sort_by: z.literal("newest") })
+      .refine(({ cid, place_id: placeId }) => !cid !== !placeId),
+    confirms: "result",
+    drops: ["profile_name", "profile_url", "profile_image_url", "review_url", "images"],
   },
   links_summary: {
     doc: "https://docs.dataforseo.com/v3/backlinks/summary/live/",

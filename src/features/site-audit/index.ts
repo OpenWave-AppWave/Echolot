@@ -9,3 +9,4 @@ export { pictureOf } from "./content/picture";
 export { type Detail, detailsIn } from "./ui/detail-words";
 export { PageAbout } from "./ui/page-about";
 export { pageOfSite } from "./page-now";
+export { listingNow } from "./outside/listing-now";

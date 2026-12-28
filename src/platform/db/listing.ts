@@ -1,8 +1,13 @@
-import { and, count, desc, eq, isNull, like, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, like, lte, sql } from "drizzle-orm";
 import { db } from "./client";
-import { review, run, siteProbe } from "./schema";
+import { review, run, site, siteProbe } from "./schema";
 
 // The firm's listing on Google Maps and its reviews, as they were read last.
+
+/** Google Maps mean something only to a firm that customers look for in its city. */
+export const servesPlace = ({ businessType, locationCode }: Pick<typeof site.$inferSelect, "businessType" | "locationCode">) => businessType === "local_service" && locationCode !== null;
+/** The same for the database. */
+export const SERVES_PLACE = and(eq(site.businessType, "local_service"), isNotNull(site.locationCode));
 
 /** A listing. Null anywhere: not read, or the provider does not say; never "the listing has none" by itself. */
 export type Profile = {
