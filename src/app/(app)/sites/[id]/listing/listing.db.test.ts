@@ -13,8 +13,7 @@ import reviewsGiven from "@/test/dataforseo/fixtures/google_reviews.json";
 import { FAKE_LOGIN, startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
 import { newMember, newSite } from "@/test/sites";
-import { planListings } from "@/features/listing/server";
-import { listingSteps } from "@/features/listing/server";
+import { listingSteps, planListings } from "@/features/listing/server";
 import { listingView } from "@/features/listing";
 
 const [data, models] = await Promise.all([startFake(), startFakeModels()]);
@@ -34,7 +33,7 @@ afterAll(async () => {
 const CID = "1000000000000000001";
 const DAY = 86_400_000;
 const listed = { cid: CID, placeId: "invented-place-1", title: "Serwis Kowalski", category: "Coffee machine repair", more: [], services: null, hasDescription: true, hasHours: true, phone: "+48123456789", address: "Długa 5", url: "https://kowalski.example/", photos: null, rating: 4.8, votes: 120 };
-const seen = (listings: ListingNow["listings"] = [listed]): ListingNow => ({ at: new Date(), listings, median: 40, ratingMedian: 4.6, counted: 8 });
+const seen = (listings: ListingNow["listings"] = [listed]): ListingNow => ({ at: new Date(), listings, median: 40, ratingMedian: 4.6, counted: { votes: 8, rating: 8 } });
 
 async function newFirm(values: Partial<typeof site.$inferInsert> = {}) {
   const by = await newMember();
@@ -64,6 +63,7 @@ async function later(siteId: string) {
   await db.update(providerCall).set({ createdAt: earlier(providerCall.createdAt), settledAt: earlier(providerCall.settledAt), readAt: earlier(providerCall.readAt) }).where(eq(providerCall.siteId, siteId));
   await db.execute(sql`alter table provider_call enable trigger user`);
   await db.update(siteProbe).set({ at: earlier(siteProbe.at) }).where(eq(siteProbe.siteId, siteId));
+  await db.update(review).set({ readAt: earlier(review.readAt) }).where(eq(review.siteId, siteId));
 }
 const viewOf = async (siteId: string, audit = seen()) => (await listingView(siteId, audit))!;
 
@@ -109,8 +109,8 @@ describe("[V.2] reviews", () => {
     await reads(id);
     const none = items.filter((one) => !one.owner_answer).length;
     const first = await viewOf(id);
-    expect(first.figures!.answered).toEqual({ now: { hits: items.length - none, of: items.length }, before: null });
-    expect(first).toMatchObject({ alert: 2, median: { votes: 40, rating: 4.6, of: 8 }, profile: { rating: 4.8, votes: 120 }, previous: null });
+    expect(first.figures).toMatchObject({ now: { hits: items.length - none, of: items.length }, before: null });
+    expect(first).toMatchObject({ alert: 2, median: { votes: 40, rating: 4.6, of: { votes: 8, rating: 8 } }, profile: { rating: 4.8, votes: 120 } });
     expect(first.waiting).toHaveLength(none);
     expect(await waitingReviews(id)).toMatchObject({ all: none, low: 2 });
 
@@ -121,9 +121,10 @@ describe("[V.2] reviews", () => {
     data.control({ of: "google/reviews", result: { items_count: items.length - 1, items: [{ ...a, owner_answer: "Dziękujemy, wyjaśniamy to.", owner_timestamp: now }, { ...b, review_text: "Jednak naprawili. Dziękuję." }, ...rest] } });
     expect(await reads(id)).toEqual(ALL_DONE);
     const second = await viewOf(id);
-    expect(second.figures!.answered).toMatchObject({ now: { hits: items.length - none + 1, of: items.length - 1 }, before: { of: items.length } });
+    expect(second.figures).toMatchObject({ now: { hits: items.length - none + 1, of: items.length - 1 }, before: { hits: items.length - none, of: items.length } });
     expect(second.waiting.map(({ reviewId }) => reviewId)).not.toContain("invented-review-1");
-    expect(await db.select({ gone: review.goneAt }).from(review).where(and(eq(review.siteId, id), eq(review.reviewId, "invented-review-3")))).toMatchObject([{ gone: expect.any(Date) }]);
+    // Its words are gone with it.
+    expect(await db.select({ gone: review.goneAt, text: review.text, read: review.read }).from(review).where(and(eq(review.siteId, id), eq(review.reviewId, "invented-review-3")))).toMatchObject([{ gone: expect.any(Date), text: null, read: null }]);
     expect(await db.select({ text: review.text, read: review.read }).from(review).where(and(eq(review.siteId, id), eq(review.reviewId, "invented-review-2")))).toMatchObject([{ text: "Jednak naprawili. Dziękuję.", read: { topics: [] } }]);
   });
 
@@ -134,6 +135,39 @@ describe("[V.2] reviews", () => {
     data.control({ of: "google/reviews", result: { items_count: 2, items: [items[0], { ...items[1], rating: null }] } });
     expect(await reads(id)).toEqual(ALL_DONE);
     expect(await db.$count(review, and(eq(review.siteId, id), isNull(review.goneAt)))).toBe(items.length);
+  });
+
+  it("a review older than the reading reaches is not counted, since nobody knows whether it was answered", async () => {
+    const { id } = await newFirm();
+    await reads(id);
+    await later(id);
+    // Google has more reviews than the answer holds, and the newest five are all it holds.
+    data.control({ of: "google/reviews", result: { items_count: 5, reviews_count: 500, items: items.slice(0, 5).map((one, i) => ({ ...one, timestamp: new Date(Date.now() - (i + 1) * 60_000).toISOString().slice(0, 19).replace("T", " ") + " +00:00" })) } });
+    expect(await reads(id)).toEqual(ALL_DONE);
+    const view = await viewOf(id);
+    const none = items.slice(0, 5).filter((one) => !one.owner_answer).length;
+    expect(view.figures).toMatchObject({ now: { of: 5, hits: 5 - none }, before: { of: items.length } });
+    expect(view.waiting).toHaveLength(none);
+    expect(await waitingReviews(id)).toMatchObject({ all: none });
+    expect(await db.$count(review, and(eq(review.siteId, id), isNull(review.goneAt)))).toBe(items.length);
+  });
+
+  it("reviews that could not be read keep their own date, and are never none", async () => {
+    const { id } = await newFirm();
+    data.control({ of: "google/reviews", result: { items_count: 0, reviews_count: 0, items: [] } });
+    await reads(id);
+    expect(await viewOf(id)).toMatchObject({ isRead: true, figures: null, profile: { votes: 120 } });
+    data.control({ reset: true });
+    await later(id);
+    await reads(id);
+    const first = await viewOf(id);
+    await later(id);
+    data.control({ of: "google/reviews", result: { items_count: 1, items: [{ type: "something else" }] } });
+    expect(await reads(id)).toMatchObject({ read_profile: "done", read_reviews: "not_understood" });
+    const second = await viewOf(id);
+    expect(second.failed).toBe("read_reviews");
+    expect(second.figures!.now).toMatchObject({ hits: first.figures!.now.hits, of: first.figures!.now.of });
+    expect(second.figures!.now.at.getTime()).toBeLessThan(second.readAt!.getTime() - DAY);
   });
 
   it("a topic of three reviews becomes one question of the bank, and a quote nobody wrote is dropped", async () => {
@@ -175,11 +209,15 @@ describe("[V.3] drafts of replies", () => {
 
 it("[V.5] who wrote a review is in no table, no raw answer and no export", async () => {
   const { id } = await newFirm();
+  const answers: Record<string, string> = { "Zofia Wymyślona": "Szanowna Zofio, dziękujemy.", "Emma Invented": "Dear Emma, thank you." };
+  data.control({ of: "google/reviews", result: { items: items.map((one) => ({ ...one, owner_answer: answers[one.profile_name] ?? one.owner_answer })) } });
   await reads(id);
   const raw = (await db.select().from(rawResponse)).map(({ body }) => gunzipSync(body).toString("utf8")).join("\n");
   const kept = JSON.stringify([await db.select().from(review), await db.select().from(siteProbe), await db.select().from(topic)]);
   let given = "";
   for await (const part of exportSite(id)) given += part;
+  // The owner greets by the first name alone, and in another form of it.
+  for (const said of ["Szanowna Zofio", "Dear Emma"]) expect(raw).not.toContain(said);
   expect(raw).toContain("invented-review-1");
   expect(given).toContain("invented-review-1");
   for (const { profile_name: name } of items) for (const [where, text] of Object.entries({ raw, kept, given })) expect(text.includes(name), `${name} in ${where}`).toBe(false);

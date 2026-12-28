@@ -3,14 +3,16 @@ import { ownOf } from "@/lib/own-address";
 import { loose } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { heldReviews, type ListingNow, LOW, type Profile, profilesOf, type Review } from "@/platform/db/listing";
-import { fact, review, run, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
-import { fieldsOf, figuresOf, isNamed } from "./compare";
+import { fact, run, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
+import { fieldsOf, isNamed } from "./compare";
 import { fixedReply } from "./replies";
 import { topicsOf } from "./topics";
 
 const DAY = 86_400_000;
 /** A low review this young that nobody answered is said before anything else. */
 export const ALERT_DAYS = 30;
+/** So many questions an owner still answers. */
+const MOST_ASKED = 10;
 
 export type Shown = Pick<Review, "reviewId" | "rating" | "at" | "text" | "language" | "ownerAnswer" | "answeredAt"> & { /** Of one that waits: the reply to correct and paste. */ reply: string | null; isDrafted: boolean };
 
@@ -34,20 +36,21 @@ const requestOf = (link: string, language: string | null) => `${REQUEST[language
 
 /** Everything the page of the listing shows. `audit`: what the newest measurement knows of the firm's listings; null when none looked. */
 export async function listingView(siteId: string, audit: ListingNow | null, now = new Date()) {
-  const [[about], facts, { own, leaders }, reviews, past, runs, [planned]] = await Promise.all([
+  const [[about], facts, { own, reviews: readings, leaders }, reviews, runs, [planned]] = await Promise.all([
     db.select({ host: site.host, basePath: site.basePath, typedAddress: site.typedAddress, services: site.services, language: site.language, zone: site.timeZone, pausedAt: site.autoPausedAt }).from(site).where(eq(site.id, siteId)),
     db.select({ type: fact.type, value: fact.value }).from(fact).where(and(eq(fact.siteId, siteId), isNull(fact.until))),
     profilesOf(siteId),
     heldReviews(siteId),
-    db.select({ rating: review.rating, at: review.at, ownerAnswer: review.ownerAnswer, answeredAt: review.answeredAt, goneAt: review.goneAt }).from(review).where(eq(review.siteId, siteId)),
     db.select({ id: run.id, status: run.status }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "listing"))).orderBy(desc(run.createdAt)).limit(1),
     db.select({ at: runPlan.startsAt }).from(runPlan).where(and(eq(runPlan.siteId, siteId), eq(runPlan.kind, "listing"))),
   ]);
   if (!about) return null;
   const [last] = runs;
   const isUnderWay = !!last && (UNDER_WAY as readonly string[]).includes(last.status);
-  const steps = isUnderWay ? await db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position)) : [];
-  const [newest, before] = own;
+  const steps = last ? await db.select().from(runStep).where(eq(runStep.runId, last.id)).orderBy(asc(runStep.position)) : [];
+  const [newest] = own;
+  const [latest, earlier] = readings;
+  const failed = isUnderWay ? undefined : (["read_profile", "read_reviews"] as const).find((key) => steps.some((step) => step.key === key && step.status === "failed"));
   // Until the listing itself is read, what the audit saw of it is shown, with its own date.
   const profile = newest?.profile ?? audit?.listings[0] ?? null;
   const of = (type: string) => [...new Set(facts.filter((one) => one.type === type).map(({ value }) => value))];
@@ -60,19 +63,22 @@ export async function listingView(siteId: string, audit: ListingNow | null, now 
   const link = profile && reviewLink(profile);
   return {
     zone: about.zone, language: about.language, isPaused: !!about.pausedAt, nextAt: planned?.at ?? null,
-    isUnderWay, steps, hasFailed: last?.status === "failed" || last?.status === "partial",
+    isUnderWay, steps: isUnderWay ? steps : [],
+    /** What the newest reading could not read. */
+    failed,
+    /** A model did not read all of it: topics and drafts may be missing. */
+    isUnread: !isUnderWay && !failed && last?.status === "partial",
     /** Null: no audit looked for a listing. */
     listings: audit && audit.listings.map(({ title, address }) => ({ title, address })),
     profile, readAt: newest?.at ?? (profile && audit ? audit.at : null), isRead: !!newest,
     fields: profile ? fieldsOf(profile, register, leaders.map((one) => one.profile)) : [],
     leaders: leaders.map(({ profile: { title } }) => title),
-    median: { votes: audit?.median ?? null, rating: audit?.ratingMedian ?? null, of: audit?.counted ?? 0 },
-    previous: before ? { rating: before.profile.rating, votes: before.profile.votes, at: before.at } : null,
-    // Reviews were read when their rows were; without a row nothing is known of answers.
-    figures: past.length ? figuresOf(past, now, before?.at ?? null) : null,
+    median: { votes: audit?.median ?? null, rating: audit?.ratingMedian ?? null, of: audit?.counted ?? { votes: 0, rating: 0 }, at: audit?.at ?? null },
+    /** What was counted at the two newest readings of the reviews. Null: they were not read. */
+    figures: latest ? { now: latest, before: earlier ?? null } : null,
     alert: waiting.filter(({ rating, at }) => rating <= LOW && now.getTime() - at.getTime() < ALERT_DAYS * DAY).length,
     waiting: waiting.map(shown), answered: reviews.filter(({ ownerAnswer }) => ownerAnswer).map(shown),
-    topics: topicsOf(reviews), unknown: unknownOf(reviews, facts.map(({ value }) => value).concat(about.services)),
+    topics: topicsOf(reviews), /** Of so many reviews: those a model read. */ topicsFrom: reviews.filter(({ read }) => read).length, unknown: unknownOf(reviews, facts.map(({ value }) => value).concat(about.services)).slice(0, MOST_ASKED),
     link, request: link && requestOf(link, about.language),
     history: own.map(({ at, profile: { rating, votes } }) => ({ at, rating, votes })),
   };

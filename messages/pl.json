@@ -6052,13 +6052,16 @@
     "allAnswered": "Każda opinia ma odpowiedź.",
     "median": "podobne firmy: {value}",
     "noMedian": "podobne firmy: brak danych",
-    "medianOf": "{value}: mediana podobnych firm w okolicy (tyle ich porównaliśmy: {count, number})",
+    "medianOf": "{value}: mediana podobnych firm w okolicy, {when} (tyle ich porównaliśmy: {count, number})",
     "before": "poprzednio {value}, {when}",
     "firstReading": "pierwszy odczyt",
-    "readAt": "Odczyt z Google: {when}.",
+    "readAt": "Wizytówka: {when}.",
     "seenAt": "Dane z audytu: {when}. Mogą być starsze niż w Google.",
     "newest": "Najnowsza opinia: {when}.",
-    "failed": "Ostatni odczyt się nie udał. Poniżej są dane z poprzedniego.",
+    "failed": {
+      "read_profile": "Ostatnim razem nie udało się odczytać wizytówki.",
+      "read_reviews": "Ostatnim razem nie udało się odczytać opinii."
+    },
     "starting": "Zaczynamy czytać wizytówkę",
     "expect": "Zwykle trwa to kilka minut. Możesz zamknąć kartę.",
     "several": "W Google są {count, plural, one {# wizytówka} few {# wizytówki} many {# wizytówek} other {# wizytówki}} tej firmy: {names}. Pokazujemy pierwszą.",
@@ -6133,7 +6136,15 @@
     "ranking": "Google układa firmy w Mapach według dopasowania do pytania, odległości od klienta i rozpoznawalności. Na odległość nie masz wpływu, na resztę tak.",
     "privacy": "Nie zapisujemy, kto napisał opinię: ani nazwiska, ani zdjęcia, ani profilu.",
     "weekly": "Wizytówkę i najwyżej 200 najnowszych opinii czytamy raz w tygodniu.",
-    "paused": "Płatne odczyty są teraz wstrzymane."
+    "paused": "Płatne odczyty są teraz wstrzymane.",
+    "reviewsNotRead": "Wizytówka jest przeczytana, a opinie jeszcze nie.",
+    "newestAnswered": "Każda z {count, number} najnowszych opinii ma odpowiedź.",
+    "reviewsAt": "Opinie: {when}.",
+    "medianAt": "Podobne firmy: {when}.",
+    "unread": "Model nie przeczytał wszystkich opinii, więc może brakować tematów i szkiców.",
+    "nothingFound": "Nie ma nic do poprawienia w tym, co udało się porównać.",
+    "topicsFrom": "Opinie, które przeczytał model: {count, number}",
+    "quote": "„{quote}”"
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

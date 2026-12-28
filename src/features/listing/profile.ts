@@ -29,10 +29,10 @@ export function readProfile(answer: Answer<"my_business_info">): Profile | null 
   if (!one) return null;
   const said = <T>(key: keyof typeof one, value: T) => (key in one ? value : null);
   return {
-    cid: cut(one.cid), placeId: cut(one.place_id), title: cut(one.original_title ?? one.title) ?? "", category: cut(one.category), more: (one.additional_categories ?? []).slice(0, 10).flatMap((name) => cut(name) ?? []),
+    cid: cut(one.cid), placeId: cut(one.place_id), title: cut(one.original_title ?? one.title) ?? "", category: said("category", cut(one.category) ?? ""), more: said("additional_categories", (one.additional_categories ?? []).slice(0, 10).flatMap((name) => cut(name) ?? [])),
     services: one.services ? [...new Set(one.services.flatMap(({ title }) => cut(title) ?? []))].slice(0, MOST_SERVICES) : null,
-    hasDescription: said("description", !!one.description?.trim()), hasHours: said("work_time", !!one.work_time?.work_hours?.timetable), phone: cut(one.phone, 40), address: cut(one.address_info?.address ?? one.address),
-    url: one.url && URL.canParse(one.url) ? cut(one.url, 2000) : null, photos: one.total_photos ?? null, rating: one.rating?.value ?? null, votes: one.rating?.votes_count ?? null,
+    hasDescription: said("description", !!one.description?.trim()), hasHours: said("work_time", !!one.work_time?.work_hours?.timetable), phone: said("phone", cut(one.phone, 40) ?? ""), address: said("address_info" in one ? "address_info" : "address", cut(one.address_info?.address ?? one.address) ?? ""),
+    url: said("url", one.url && URL.canParse(one.url) ? cut(one.url, 2000)! : ""), photos: one.total_photos ?? null, rating: one.rating?.value ?? null, votes: one.rating?.votes_count ?? null,
   };
 }
 

@@ -13,6 +13,8 @@ test("[V.3] a draft that repeats a private fact, offers something or speaks of t
     "Dziękujemy. Następnym razem damy rabat.", "Oddamy 50 zł.", "Prosimy o telefon: 123 456 789.", "Zapraszamy na www.example.com.", "Prosimy pisać na biuro@example.com.",
     "Zapraszamy na ul. Długą 5.", "Dziękujemy za wizytę.", "Cieszymy się, że leczenie pomogło.", "Thank you for being our patient.", "We will give you a refund.",
     "Miło, że naprawiła mój ekspres w dwa dni nasza ekipa.", "", "Dziękujemy. ".repeat(80),
+    "Dziękujemy, więcej na bit.ly/abc", "Dziękujemy. Zobacz firma.shop.", "Thank you. See evil\u200b.com", "Thank you. 10% off your next order!", "Thank you. Get money off your next order.", "Dziękujemy. Będzie taniej, dorzucimy upust i bonus.", "Dziękujemy. Oddamy pieniądze.",
+    "Dziękujemy. Zwracamy sto złotych.", "Dziękujemy, prosimy dzwonić: 600 - 100 - 200.", "Dziękujemy, 600/100/200.", "Dziękujemy. Długa 5, Warszawa.", "Спасибо, dziękujemy.", "Vielen Dank für alles.",
   ]) expect(safe(reply), reply).toBe(false);
 });
 

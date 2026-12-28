@@ -13,7 +13,7 @@ export type Field = { key: FieldKey; state: FieldState; value: Value; /** What t
 /** What the register and the site say about the firm. */
 export type Register = { phones: string[]; addresses: string[]; hours: string[]; services: string[]; own: Own };
 
-const listed = (value: string | null) => (value ? [value] : []);
+const listed = (value: string | null) => (value === null ? null : value ? [value] : []);
 export function valueOf(key: FieldKey, one: Profile): Value {
   switch (key) {
     case "category": return listed(one.category);
@@ -55,19 +55,6 @@ export function fieldsOf(own: Profile, register: Register, leaders: Profile[]): 
     return { key, state: state(), value, register: known, lacks, leaders: leaders.map((one) => valueOf(key, one)) };
   });
 }
-
-export type Reviewed = { rating: number; at: Date; ownerAnswer: string | null; answeredAt: Date | null; goneAt: Date | null };
-/** How many of the reviews were answered at a moment. Null: there were none to answer. */
-export function answeredAt(reviews: Reviewed[], when: Date) {
-  const there = reviews.filter(({ at, goneAt }) => at <= when && (!goneAt || goneAt > when));
-  return there.length ? { hits: there.filter((one) => one.ownerAnswer && (!one.answeredAt || one.answeredAt <= when)).length, of: there.length } : null;
-}
-const newestAt = (reviews: Reviewed[], when: Date) => reviews.reduce<Date | null>((newest, { at, goneAt }) => (at <= when && (!goneAt || goneAt > when) && (!newest || at > newest) ? at : newest), null);
-/** Null anywhere: no data. `before`: the reading before the newest one. */
-export const figuresOf = (reviews: Reviewed[], now: Date, before: Date | null) => ({
-  newest: { now: newestAt(reviews, now), before: before && newestAt(reviews, before) },
-  answered: { now: answeredAt(reviews, now), before: before && answeredAt(reviews, before) },
-});
 
 /** One quote of a review stands in it word for word, however its signs are written. */
 export const isIn = (text: string | null, quote: string) => evened(quote).length > 2 && !!text && evened(text).toLowerCase().includes(evened(quote).toLowerCase());

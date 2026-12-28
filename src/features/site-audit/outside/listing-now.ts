@@ -23,7 +23,7 @@ export async function listingNow(siteId: string, until = new Date()): Promise<Li
     .orderBy(desc(siteProbe.at)).limit(1);
   const outside = last && (await outsideOf(siteId, last.runId))?.outside;
   if (!outside || (!outside.own?.facts && !outside.named?.facts)) return null;
-  const { listing, counted, median, ratingMedian } = reviewsOf(outside);
+  const { listing, around, counted, median, ratingMedian } = reviewsOf(outside);
   const others = ourListings(outside).filter(({ id }) => id !== listing?.id);
-  return { at: last.at, listings: [...(listing ? [listing] : []), ...others].map(profileOf), median, ratingMedian, counted };
+  return { at: last.at, listings: [...(listing ? [listing] : []), ...others].map(profileOf), median, ratingMedian, counted: { votes: counted, rating: around?.ratings?.length ?? 0 } };
 }

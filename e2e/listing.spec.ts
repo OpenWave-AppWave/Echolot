@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, isShort, menu, newUserPage, primaries, signIn, sql, test, unfoldAll, wcagViolations } from "./fixtures";
+import { createMember, expect, isShort, menu, newUserPage, primaries, signIn, sql, test, toast, unfoldAll, wcagViolations } from "./fixtures";
 import { anew, connected, createAuditedSite, ended, forget } from "./invented";
 
 test.beforeEach(anew);
@@ -62,7 +62,7 @@ test("@screen:listing [V.1] [V.2] [V.3] the listing is read when somebody asks, 
   await expect(main.getByTestId("field-services")).toContainText("Wynajem ekspresów");
   await expect(main.getByTestId("listing-topics")).toContainText("czas naprawy");
   expect((await primaries(page)).length).toBeLessThanOrEqual(1);
-  await isShort(page, { words: 250, height: 1900 }, ROWS);
+  await isShort(page, { words: 250, height: 1700 }, ROWS);
   await inEveryLook(page, "read-pl");
 
   // The review that speaks of an illness: the draft that repeated it is not shown.
@@ -76,6 +76,11 @@ test("@screen:listing [V.1] [V.2] [V.3] the listing is read when somebody asks, 
   await inEveryLook(page, "review-pl");
   await sheet.getByRole("button", { name: "Kopiuj odpowiedź" }).press("Enter");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Dziękujemy za opinię\..* Pozdrawiamy!$/);
+  // The notice stands over the sheet, so the first Escape is for it.
+  await expect(toast(page, "Skopiowano")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toast(page, "Skopiowano")).toBeHidden();
+  await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(main.getByRole("link", { name: /Ekspres po naprawie dalej cieknie/ })).toBeFocused();

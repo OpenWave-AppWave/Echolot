@@ -6052,13 +6052,16 @@
     "allAnswered": "Every review has an answer.",
     "median": "similar firms: {value}",
     "noMedian": "similar firms: no data",
-    "medianOf": "{value}: the median of similar firms nearby (firms compared: {count, number})",
+    "medianOf": "{value}: the median of similar firms nearby, {when} (firms compared: {count, number})",
     "before": "before: {value}, {when}",
     "firstReading": "first reading",
-    "readAt": "Read from Google on {when}.",
+    "readAt": "Listing: {when}.",
     "seenAt": "From the audit of {when}. It may be older than what Google shows.",
     "newest": "Newest review: {when}.",
-    "failed": "The last reading failed. What you see is from the one before.",
+    "failed": {
+      "read_profile": "The listing could not be read last time.",
+      "read_reviews": "The reviews could not be read last time."
+    },
     "starting": "Starting to read the listing",
     "expect": "It usually takes a few minutes. You can close this tab.",
     "several": "Google has {count, plural, one {# listing} other {# listings}} of this firm: {names}. We show the first.",
@@ -6133,7 +6136,15 @@
     "ranking": "Google orders firms in Maps by how well they fit the question, how far they are from the customer and how well known they are. You cannot change the distance; the rest you can work on.",
     "privacy": "We do not store who wrote a review: no name, no picture, no profile.",
     "weekly": "The listing and at most 200 of its newest reviews are read once a week.",
-    "paused": "Paid readings are paused now."
+    "paused": "Paid readings are paused now.",
+    "reviewsNotRead": "The listing is read, its reviews not yet.",
+    "newestAnswered": "Each of the {count, number} newest reviews has an answer.",
+    "reviewsAt": "Reviews: {when}.",
+    "medianAt": "Similar firms: {when}.",
+    "unread": "The model did not read all the reviews, so topics and drafts may be missing.",
+    "nothingFound": "There is nothing to correct in what could be compared.",
+    "topicsFrom": "Reviews read by the model: {count, number}",
+    "quote": "“{quote}”"
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { storable } from "@/lib/storable";
-import { OWN_PROFILE, type Profile } from "@/platform/db/listing";
+import { heldReviews, OWN_PROFILE, type Profile, REVIEWS_READ, type ReviewsRead } from "@/platform/db/listing";
 import { db } from "@/platform/db/client";
 import { review, siteProbe } from "@/platform/db/schema";
 import { type Answer, queueStep } from "@/platform/providers/dataforseo";
@@ -49,15 +49,24 @@ export const readReviewsStep = (listingOf: ListingOf): StepDefinition => ({
       const [name, value] = id.split(":");
       return { own: { endpoint: "google_reviews" as const, params: { [name]: value, ...place, depth: depthFor(votes), sort_by: "newest" as const }, rhythm: "daily" as const } };
     },
-    async store(_, take, { siteId }) {
+    async store(_, take, { siteId, runId }) {
       const answer = await take();
+      const [listing] = await db.select({ facts: siteProbe.facts }).from(siteProbe).where(and(eq(siteProbe.runId, runId), eq(siteProbe.kind, "listing"), eq(siteProbe.address, OWN_PROFILE), isNull(siteProbe.problem)));
+      const hasNone = (listing?.facts as Profile | undefined)?.votes === 0;
       const { reviews, isRead, isAll } = readReviews(answer);
       const readAt = answer.readAt ?? new Date();
       const isChanged = sql`(${review.text} is distinct from excluded.text or ${review.rating} <> excluded.rating)`;
       const kept = (column: "read" | "draft" | "draft_by") => sql`case when ${isChanged} then null else ${sql.identifier("review")}.${sql.identifier(column)} end`;
+      /** Withdrawn by who wrote it, so its words go too. */
+      const gone = { goneAt: readAt, text: null, ownerAnswer: null, answeredAt: null, read: null, draft: null, draftBy: null };
+      const probe = { siteId, runId, kind: "listing" as const, address: REVIEWS_READ, rawResponseId: answer.rawResponseId, callId: answer.callId, at: readAt };
       return async (tx) => {
-        if (reviews.length)
-          await tx.insert(review).values(reviews.map((one) => ({ ...one, siteId, rawResponseId: answer.rawResponseId, readAt }))).onConflictDoUpdate({
+        if (!reviews.length) {
+          // No review in the answer means that there is none only when the listing says so too.
+          if (hasNone) await tx.update(review).set(gone).where(and(eq(review.siteId, siteId), isNull(review.goneAt)));
+          return void (await tx.insert(siteProbe).values({ ...probe, ...(hasNone ? { facts: { hits: 0, of: 0, newest: null } satisfies ReviewsRead } : { problem: "no_results" }) }));
+        }
+        await tx.insert(review).values(reviews.map((one) => ({ ...one, siteId, rawResponseId: answer.rawResponseId, readAt }))).onConflictDoUpdate({
             target: [review.siteId, review.reviewId],
             set: {
               rating: sql`excluded.rating`, at: sql`excluded.at`, text: sql`excluded.text`, language: sql`excluded.language`, ownerAnswer: sql`excluded.owner_answer`, answeredAt: sql`excluded.answered_at`,
@@ -65,9 +74,10 @@ export const readReviewsStep = (listingOf: ListingOf): StepDefinition => ({
             },
           });
         // Only an answer that is whole can say what is not there. Of older ones than it holds it says nothing.
-        if (answer.state !== "done" || !isRead) return;
         const oldest = new Date(Math.min(...reviews.map(({ at }) => at.getTime())));
-        await tx.update(review).set({ goneAt: readAt }).where(and(eq(review.siteId, siteId), isNull(review.goneAt), notInArray(review.reviewId, reviews.map(({ reviewId }) => reviewId)), isAll ? undefined : gt(review.at, oldest)));
+        if (answer.state === "done" && isRead) await tx.update(review).set(gone).where(and(eq(review.siteId, siteId), isNull(review.goneAt), notInArray(review.reviewId, reviews.map(({ reviewId }) => reviewId)), isAll ? undefined : gt(review.at, oldest)));
+        const held = await heldReviews(siteId, tx);
+        await tx.insert(siteProbe).values({ ...probe, facts: { hits: held.filter(({ ownerAnswer }) => ownerAnswer).length, of: held.length, newest: held[0]?.at.toISOString() ?? null } satisfies ReviewsRead });
       };
     },
   }),

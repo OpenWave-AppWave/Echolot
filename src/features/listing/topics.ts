@@ -9,6 +9,7 @@ import { review, site, topic } from "@/platform/db/schema";
 import { ask, type Question } from "@/platform/providers/openrouter";
 import { AT_LIMIT, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { isIn } from "./compare";
+import { LINK } from "./replies";
 
 /** The bank of questions belongs to another feature: the worker passes in the way to it. */
 export type AddTopics = (tx: Tx, siteId: string, language: string, found: { question: string; source: QuestionSource; sourceText: string }[]) => Promise<unknown>;
@@ -20,12 +21,17 @@ const LONGEST_SENT = 1500;
 export const FEWEST = 3;
 const MOST_LABELS = 60;
 
+/** So many new questions one reading may add. */
+const MOST_ADDED = 5;
+
 const short = z.string().trim().min(1).max(200);
+/** On one line: these words come to stand in messages and lists. */
+const line = (most: number) => z.string().max(most).transform((text) => text.replace(/\s+/g, " ").trim());
 const READ = z.object({
   reviews: z.array(z.object({
     number: z.int(),
-    topics: z.array(z.object({ label: z.string().trim().min(1).max(60), quote: short, question: z.string().trim().max(200).nullable() })).max(6),
-    named: z.array(z.object({ kind: z.enum(["service", "fact"]), value: z.string().trim().min(1).max(120), quote: short })).max(6),
+    topics: z.array(z.object({ label: line(60), quote: short, question: line(200).nullable() })).max(6),
+    named: z.array(z.object({ kind: z.enum(["service", "fact"]), value: line(120), quote: short })).max(6),
   })).max(AT_ONCE),
 });
 
@@ -55,7 +61,7 @@ async function addAsked(tx: Tx, siteId: string, language: string, addTopics: Add
   if (!frequent.length) return;
   const known = await tx.select({ label: topic.sourceText }).from(topic).where(and(eq(topic.siteId, siteId), eq(topic.source, "reviews")));
   const fresh = frequent.filter(({ label }) => !known.some((one) => loose(one.label) === loose(label)));
-  if (fresh.length) await addTopics(tx, siteId, language, fresh.map(({ label, question }) => ({ question: question!, source: "reviews", sourceText: label })));
+  if (fresh.length) await addTopics(tx, siteId, language, fresh.slice(0, MOST_ADDED).map(({ label, question }) => ({ question: question!, source: "reviews", sourceText: label })));
 }
 
 const hash = (value: string) => createHash("sha256").update(value).digest("base64url").slice(0, 12);
@@ -79,9 +85,9 @@ export const readReviewTopics = (addTopics: AddTopics): StepDefinition => ({
         const { result } = await ask(question, { siteId, runStepId, unit: `${unit} ${hash(question.input)}`, signal });
         batch.forEach(({ reviewId, text }, i) => {
           const its = result.reviews.filter(({ number }) => number === i + 1);
-          // What the review does not say word for word is not said.
-          const stand = <T extends { quote: string }>(all: T[]) => all.filter(({ quote }) => isIn(text, quote));
-          read.push({ reviewId, text: text!, read: { topics: stand(its.flatMap(({ topics }) => topics)), named: stand(its.flatMap(({ named }) => named)) } });
+          // What the review does not say word for word is not said, and an address in it is nobody's topic.
+          const stand = <T extends { quote: string }>(all: T[], says: (one: T) => string) => all.filter((one) => isIn(text, one.quote) && says(one) && !LINK.test(says(one)));
+          read.push({ reviewId, text: text!, read: { topics: stand(its.flatMap(({ topics }) => topics), ({ label, question }) => label && `${label} ${question ?? ""}`), named: stand(its.flatMap(({ named }) => named), ({ value }) => value) } });
         });
       } catch (error) {
         if (!(error instanceof StepError) || error.kind === "later" || error.kind === "retry" || error.code === "site_gone" || error.code === AT_LIMIT) throw error;

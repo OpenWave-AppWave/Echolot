@@ -24,6 +24,8 @@ const asName = (text: string) => (text === text.toLowerCase() ? text : text.repl
 /** Null: only the model can tell. */
 export function scopeByRules(question: string, source: QuestionSource, { brands, services, others, heard, city, language }: KnownFirm): Scope | null {
   if (isPersonal(question)) return "personal";
+  // Anybody may write a review, so nothing of it is measured before a person or the model sorts it.
+  if (source === "reviews") return null;
   const isAboutPay = services.some((service) => PAY_TRADE.test(service));
   if (!isAboutPay && SALARY.test(question)) return "salary";
   // A customer or the team wrote it, or it was made of what the team confirmed.
