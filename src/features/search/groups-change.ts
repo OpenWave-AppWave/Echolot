@@ -1,12 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { phraseOf } from "@/lib/phrases";
+import { holdsPerson, phraseOf } from "@/lib/phrases";
 import type { Result } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
 import { SKIP_REASONS, type SkipReason, WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { phrase, topic } from "@/platform/db/schema";
 import { fits } from "./keyword-steps";
-import { holdsPerson } from "./queries";
 
 /** A group as the browser names it: by its main phrase. What else is known of it is read again here. */
 export const HEAD = z.string().min(1).max(200);

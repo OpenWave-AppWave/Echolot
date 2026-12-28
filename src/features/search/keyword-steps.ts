@@ -1,18 +1,18 @@
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { ownOf } from "@/lib/own-address";
-import { phraseOf, serviceOf, stems } from "@/lib/phrases";
+import { holdsPerson, phraseOf, serviceOf, stems } from "@/lib/phrases";
 import { db, type Tx } from "@/platform/db/client";
 import { demandOf, isWorking, type PhraseOrigin, type QuestionSource } from "@/platform/db/question-kinds";
-import { firm, followedPhrase, phrase, run, site, topic, topicAnswer } from "@/platform/db/schema";
+import { firm, followedPhrase, phrase, providerCall, run, site, topic, topicAnswer } from "@/platform/db/schema";
 import { type Answer, askNow, type Question, queueStep, readSerp } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { LIMITS } from "./estimate";
 import { type Candidate, groupPhrases } from "./grouping";
 import { placeOf } from "./place";
-import { holdsPerson, queriesBehind } from "./queries";
+import { queriesOf } from "./queries";
 import { readPosition } from "./reading";
 import { paramsOf } from "./steps";
-import { firstTen, RECENT_DAYS } from "./topics";
+import { firstTen, isRecentIn, RECENT_DAYS } from "./topics";
 
 // The monthly list of new topics: what is known already, what the provider adds, how much each is searched for, who stands
 // in Google for it, and which phrases mean the same. A run with a topic of its own does the same for that topic alone.
@@ -58,7 +58,7 @@ const collectOwn = ({ asideOf }: Bank): StepDefinition => ({
       const [newest] = await db.select({ runId: topicAnswer.runId }).from(topicAnswer).innerJoin(run, eq(run.id, topicAnswer.runId)).where(eq(run.siteId, siteId)).orderBy(desc(run.createdAt)).limit(1);
       const bank = await db.select({ id: topic.id, question: topic.question, scope: topic.scope, source: topic.source, state: topicAnswer.state })
         .from(topic).leftJoin(topicAnswer, and(eq(topicAnswer.topicId, topic.id), eq(topicAnswer.runId, newest?.runId ?? sql`null`))).where(eq(topic.siteId, siteId));
-      const queries = await queriesBehind(siteId);
+      const queries = await queriesOf(siteId, true);
       rows.push(
         ...queries.map((text) => ({ text, origin: "search_console" as const })),
         ...bank.filter(({ scope, source, state, question }) => !holdsPerson(question) && scope && isWorking(scope) && (ASKED.includes(source) || state === "no")).map(({ id, question }) => ({ text: phraseOf(question), origin: "asked" as const, topicId: id })),
@@ -109,7 +109,7 @@ const expandPhrases = ({ readPhrases, keepPhrases, asideOf }: Bank): StepDefinit
             : await askNow({ endpoint: "phrase_ideas", params: { keywords: typed ? [typed] : own.services.map(phraseOf).filter(fits).slice(0, LIMITS.services), ...labs, limit: limits.ideas }, rhythm }, asker);
     const isAside = await asideOf(siteId);
     const origin: PhraseOrigin = kind === "gap" || kind === "related" ? kind : "idea";
-    const near = kind === "gap" ? wordsOf([...own.services, ...(await queriesBehind(siteId))]) : null;
+    const near = kind === "gap" ? wordsOf([...own.services, ...(await queriesOf(siteId, true))]) : null;
     const found = readPhrases(answer)
       .filter((one) => fits(one.text) && phraseOf(one.text) === one.text && !holdsPerson(one.text) && one.intent !== "navigational" && !isAside(one.text, origin) && (!near || stems(one.text).some((word) => near.has(word))))
       .map((one) => ({ ...one, service: serviceOf(one.text, own.services), origin }));
@@ -129,8 +129,7 @@ async function note(tx: Pick<Tx, "select" | "update">, runId: string, { found, c
 
 type Row = typeof phrase.$inferSelect;
 /** What is worth paying for first: what customers type or ask already, then what is close to the offer, then what is searched for most. */
-async function byPriority(siteId: string, rows: Row[], services: string[]): Promise<Row[]> {
-  const followed = new Set((await db.select({ id: followedPhrase.phraseId }).from(followedPhrase).where(and(eq(followedPhrase.siteId, siteId), isNull(followedPhrase.endedAt)))).map(({ id }) => id));
+function byPriority(rows: Row[], services: string[], followed: Set<string>): Row[] {
   const near = wordsOf(services);
   const tier = ({ id, text, origin }: Row) => (origin === "typed" ? 0 : followed.has(id) || origin === "search_console" ? 1 : origin === "asked" ? 2 : stems(text).some((word) => near.has(word)) ? 3 : 4);
   const ranked = rows.map((row) => ({ row, tier: tier(row), median: demandOf(row.months)?.median ?? -1 }));
@@ -140,7 +139,11 @@ async function byPriority(siteId: string, rows: Row[], services: string[]): Prom
 /** The phrases that may stand in the list: still about the firm, searched for by people, and nobody's name. */
 async function listed(context: StepContext, asideOf: Bank["asideOf"], only?: string[]) {
   const { firm: own, ofMarket } = await start(context);
-  const isAside = await asideOf(context.siteId);
+  const [isAside, queries, follows] = await Promise.all([
+    asideOf(context.siteId), queriesOf(context.siteId, false),
+    db.select({ id: followedPhrase.phraseId }).from(followedPhrase).where(and(eq(followedPhrase.siteId, context.siteId), isNull(followedPhrase.endedAt))),
+  ]);
+  const [common, followed] = [new Set(queries), new Set(follows.map(({ id }) => id))];
   const rows = await db.select().from(phrase).where(and(ofMarket, only ? inArray(phrase.text, only) : undefined));
   const kept: Row[] = [];
   for (const [i, row] of rows.entries()) {
@@ -149,9 +152,11 @@ async function listed(context: StepContext, asideOf: Bank["asideOf"], only?: str
     const isAlive = !row.service || own.services.includes(row.service);
     // This app put it together, and nobody is known to type it.
     const isTyped = row.origin !== "made" || !!demandOf(row.months)?.median;
-    if (isAlive && isTyped && fits(row.text) && row.intent !== "navigational" && (row.origin === "typed" || !isAside(row.text, row.origin))) kept.push(row);
+    // A query of Search Console may have been kept before anybody asked whether it tells of one person.
+    const isCommon = row.origin !== "search_console" || followed.has(row.id) || common.has(row.text);
+    if (isAlive && isTyped && isCommon && fits(row.text) && row.intent !== "navigational" && (row.origin === "typed" || !isAside(row.text, row.origin))) kept.push(row);
   }
-  return byPriority(context.siteId, kept, own.services);
+  return byPriority(kept, own.services, followed);
 }
 const ofTopic = ({ topic: typed, found }: Parameters) => (typed ? [typed, ...(found ?? [])] : undefined);
 
@@ -211,12 +216,13 @@ const groupAll = ({ asideOf }: Bank): StepDefinition => ({
   needs: ["read_group_results"],
   units: () => ["groups"],
   async run(_unit, context) {
-    const { ofMarket } = await start(context);
+    const { ofMarket, place } = await start(context);
     const rows = await listed(context, asideOf);
+    const recent = new Set((await db.select({ id: providerCall.id }).from(providerCall).where(and(inArray(providerCall.id, rows.flatMap(({ resultsCallId }) => resultsCallId ?? [])), isRecentIn(place)))).map(({ id }) => id));
     const working = new Map((await db.select({ id: topic.id, scope: topic.scope }).from(topic).where(eq(topic.siteId, context.siteId))).map(({ id, scope }) => [id, isWorking(scope)]));
     const all: (Candidate & { row: Row })[] = [];
     for (let from = 0; from < rows.length; from += AT_ONCE)
-      all.push(...(await Promise.all(rows.slice(from, from + AT_ONCE).map(async (row) => ({ text: row.text, core: row.coreKeyword, median: row.readAt ? (demandOf(row.months)?.median ?? null) : null, urls: [...(await firstTen(row.resultsCallId))], row })))));
+      all.push(...(await Promise.all(rows.slice(from, from + AT_ONCE).map(async (row) => ({ text: row.text, core: row.coreKeyword, median: row.readAt ? (demandOf(row.months)?.median ?? null) : null, urls: [...(await firstTen(row.resultsCallId && recent.has(row.resultsCallId) ? row.resultsCallId : null))], row })))));
     const byText = new Map(all.map((one) => [one.text, one.row]));
     const placed = [...groupPhrases(all)].flatMap(([head, texts]) => {
       const members = texts.map((text) => byText.get(text)!);

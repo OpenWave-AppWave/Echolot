@@ -13,6 +13,9 @@ export const stems = (text: string) => (flat(text).match(/[\p{L}\p{N}]+/gu) ?? [
 /** Two questions with one key ask the same: the order of words, their endings and the signs between them do not count. */
 export const questionKey = (question: string) => stems(question).sort().join(" ");
 
+/** An address or a number of somebody. Asked of the words as they were typed: a phrase loses such signs. */
+export const holdsPerson = (text: string) => /@|\d(?:[\s()./-]{0,3}\d){5}/.test(text);
+
 /** Signs the provider refuses in a phrase, and its limits. */
 export const phraseOf = (text: string) => evened(text).toLowerCase().replace(/[^\p{L}\p{N}\s.'&-]/gu, " ").replace(/\s+/g, " ").trim();
 

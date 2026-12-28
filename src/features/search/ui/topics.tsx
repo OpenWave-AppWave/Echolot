@@ -59,7 +59,7 @@ function Row({ group, most, href, words: w }: { group: GroupRow; most: number; h
       </span>
       {median !== null && <ShareBar value={median} of={most} />}
       <span className="text-xs text-text-secondary">
-        {[median === null ? t("newTopics.noDemand") : t("newTopics.demand", { count: median, value: format.number(median) }), best ? t("newTopics.place", { place: placeText(best, w) }) : t(read ? "newTopics.noPlace" : "newTopics.placeNotRead"), t("newTopics.phrases", { count: phrases.length })].join(" · ")}
+        {[median === null ? t("newTopics.noDemand") : t("newTopics.demand", { count: median, value: format.number(median) }), best ? t("newTopics.place", { place: placeText(best, w) }) : read === phrases.length ? t("newTopics.noPlace") : read ? t("newTopics.placeSome", { read, all: phrases.length }) : t("newTopics.placeNotRead"), t("newTopics.phrases", { count: phrases.length })].join(" · ")}
       </span>
     </li>
   );
@@ -68,19 +68,19 @@ function Row({ group, most, href, words: w }: { group: GroupRow; most: number; h
 /** What the page says first. */
 function saidOf(view: View, open: GroupRow[], { t }: Words) {
   if (view.isUnderWay && !view.groups.length) return t("newTopics.making");
-  if (!view.listedAt) return t("newTopics.none");
-  if (!view.groups.length) return t("newTopics.nothing");
+  if (!view.groups.length) return t(view.listedAt || view.typed ? "newTopics.nothing" : "newTopics.none");
   return open.length ? t("newTopics.toDecide", { count: open.length }) : t("newTopics.allDecided");
 }
 
 /** Who stands in the first ten of Google for the main phrase. Text only: these are other people's websites. */
-async function FirstTen({ callId, words: { t } }: { callId: string | null; words: Words }) {
+async function FirstTen({ phrase: { callId, text, readAt }, day, words: { t } }: { phrase: PhraseRow; day: (at: Date) => string; words: Words }) {
   const answer = await stored(callId);
   const organic = answer && readSerp(answer).organic;
   if (!organic || organic.state !== "present") return null;
   const rows = organic.items.filter(({ rank_group: rank }) => rank <= FIRST_TEN);
   return (
     <Closed title={t("newTopics.firstTen")}>
+      {readAt && <p className="text-xs text-muted-foreground">{t("newTopics.firstTenOf", { phrase: text, when: day(readAt) })}</p>}
       <ol className="grid gap-1 text-sm">{rows.map(({ rank_group: rank, url }) => <li key={rank} className="[overflow-wrap:anywhere]">{rank}. {URL.parse(url ?? "")?.host ?? t("audit.noData")}</li>)}</ol>
     </Closed>
   );
@@ -98,7 +98,7 @@ async function GroupSheet({ siteId, group, country, zone, back, choose, words: w
   const isTask = decision.kind === "improve" || decision.kind === "article" || decision.kind === "offer_page";
   const rows = (some: PhraseRow[]) => some.map((one) => ({ key: one.id, cells: [
     <span key="text">{one.text}<span className="block text-xs text-muted-foreground">{[t(`positions.origins.${one.origin}`), one.impressions && t("newTopics.impressions", { value: format.number(one.impressions) })].filter(Boolean).join(" · ")}</span></span>,
-    demandText(one, w), placeText(one, w),
+    demandText(one, w), <span key="place">{placeText(one, w)}{one.usual === null && one.readAt && <span className="block text-xs text-muted-foreground">{t("newTopics.once", { when: day(one.readAt) })}</span>}</span>,
   ] }));
   const head3 = [t("positions.phrase"), t("metrics.phrase_demand.name"), t("positions.place")];
   return (
@@ -130,7 +130,7 @@ async function GroupSheet({ siteId, group, country, zone, back, choose, words: w
       <Rows label={t("newTopics.inGroup")} head={head3} empty={t("audit.noData")} rows={rows(phrases.slice(0, IN_GROUP))} />
       <div className="grid gap-3">
         {phrases.length > IN_GROUP && <Rows isClosed label={t("newTopics.moreInGroup", { count: phrases.length - IN_GROUP })} head={head3} empty="" rows={rows(phrases.slice(IN_GROUP))} />}
-        <FirstTen callId={group.callId} words={w} />
+        <FirstTen phrase={main} day={day} words={w} />
         <Closed title={t("positions.topic.title")}>
           <p className="text-sm text-text-secondary">{group.topic ? group.topic.question : t("newTopics.noTopic")}</p>
           {topics.length > 0 && <MoveGroup siteId={siteId} head={head} topicId={group.topic?.id ?? null} topics={topics} />}
@@ -167,7 +167,7 @@ export async function NewTopics({ siteId, choose, show = "open", purpose, group,
     <div className="grid w-full max-w-work min-w-0 grid-cols-1 gap-10" data-testid="new-topics">
       <div className="grid gap-5">
         <Conclusion>{saidOf(view, open.slice(0, MOST), w)}</Conclusion>
-        {view.listedAt && <p className="text-xs text-muted-foreground" data-testid="topics-fresh">{[t("newTopics.listedAt", { when: day(view.listedAt) }), view.typed && t("newTopics.typed.last", { topic: view.typed })].filter(Boolean).join(" · ")}</p>}
+        {(view.listedAt || view.typed) && <p className="text-xs text-muted-foreground" data-testid="topics-fresh">{[view.listedAt && t("newTopics.listedAt", { when: day(view.listedAt) }), view.typed && t("newTopics.typed.last", { topic: view.typed.topic, when: view.typed.at ? day(view.typed.at) : "–" })].filter(Boolean).join(" · ")}</p>}
         {view.hasFailed && <StatusLine tone="error" items={[t("newTopics.failed")]} />}
         {view.isUnderWay && <RunProgress steps={view.steps} starting={t("newTopics.starting")} expect={t("newTopics.expect")} />}
         {isFirst && (

@@ -1,10 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
-import { moveGroup } from "@/features/search/server";
+import { groupNow, moveGroup } from "@/features/search/server";
 import { db } from "@/platform/db/client";
-import { page, phrase, providerCall, run, runStep, site, task, topic } from "@/platform/db/schema";
+import { googleSource, page, phrase, providerCall, run, runStep, searchRow, site, task, topic } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
-import { groupNow } from "@/features/search/server";
 import { chooseGroup } from "./choose";
 
 beforeEach(async () => void (await db.delete(site)));
@@ -42,7 +41,30 @@ it("[H.4] demand is the largest of the group and never a sum; what nobody knows 
 
 it("[H.3] results of another city, or older than a month, count as not read", async () => {
   const { siteId } = await listed([{ text: "naprawa ekspresu", rank: 14, location: 1011367 }, { text: "serwis ekspresu", rank: 14, daysAgo: 45 }]);
-  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ read: 0, best: null, decision: { kind: "unknown" } });
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ read: 0, best: null, decision: { kind: "unknown" }, phrases: [{ callId: null, readAt: null }, { callId: null, readAt: null }] });
+});
+
+/** What Search Console holds: the words as they were typed, the page and how often. */
+async function shown(siteId: string, by: string, ...rows: [string, string, number][]) {
+  await db.insert(googleSource).values({ siteId, kind: "gsc", property: "sc-domain:example.com", dataProperty: "sc-domain:example.com", confirmedAt: new Date(), confirmedBy: by });
+  const day = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+  const row = { siteId, day, scope: "all" as const, clicks: 0, position: 35 };
+  await db.insert(searchRow).values(rows.flatMap(([query, url, impressions]) => [{ ...row, grain: "query" as const, keys: [query], impressions }, { ...row, grain: "page_query" as const, keys: [url, query], impressions }]));
+}
+
+it("[H.3] a page that Search Console knows for other forms of the phrase is improved, and the task names that source", async () => {
+  const { siteId, by } = await listed([{ text: "naprawa ekspresu cena", rank: null }, { text: "serwis ekspresu", rank: null }]);
+  await shown(siteId, by, ["Naprawa ekspresu, cena?", "https://example.com/oferta", 7], ["naprawa ekspresu cena", "https://example.com/oferta", 5]);
+  expect(await now(siteId, "naprawa ekspresu cena")).toMatchObject({ decision: { kind: "improve", url: "https://example.com/oferta" }, source: { tool: "search_console" }, phrases: [{ impressions: 12 }, {}] });
+  await chooseGroup(siteId, by, "naprawa ekspresu cena");
+  expect(await tasksOf(siteId)).toMatchObject([{ reasons: [{ tool: "search_console", rawResponseId: null }] }]);
+});
+
+it("[H.3] a few impressions are too little to improve a page, and enough not to say that there is none", async () => {
+  const { siteId, by } = await listed([{ text: "naprawa ekspresu", rank: null }, { text: "serwis ekspresu", rank: null }]);
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ decision: { kind: "offer_page" }, source: { tool: "google_results" } });
+  await shown(siteId, by, ["naprawa ekspresu", "https://example.com/oferta", 3]);
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ decision: { kind: "unknown", url: null } });
 });
 
 it("[H.3] a page of our own becomes one task of that page, and the group stands as chosen", async () => {

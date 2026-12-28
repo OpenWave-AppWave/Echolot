@@ -31,7 +31,7 @@ async function firm(state: "no" | "yes" = "no") {
   await db.insert(topicAnswer).values({ runId, topicId: topicId!, state, ...(state === "yes" ? { pageId, quote: "Raz na miesiąc" } : { missing: "no_fact" }), model: "example/reader", promptVersion: 1 });
   return { by, siteId, runId, topicId: topicId! };
 }
-const about = { phrases: ["odkamienianie ekspresu", "jak odkamienić ekspres"], phrase: "odkamienianie ekspresu", demand: 390, rawResponseId: null, measuredAt: new Date() };
+const about = { phrases: ["odkamienianie ekspresu", "jak odkamienić ekspres"], phrase: "odkamienianie ekspresu", demand: 390, source: { tool: "google_results", at: new Date(), rawResponseId: null } };
 const tasksOf = (siteId: string) => db.select().from(task).where(eq(task.siteId, siteId)).orderBy(task.createdAt);
 const codesOf = async (siteId: string) => (await tasksOf(siteId)).filter(({ goneAt }) => !goneAt).map(({ matter, reasons }) => [matter, reasons.map(({ code }) => code).sort()]);
 

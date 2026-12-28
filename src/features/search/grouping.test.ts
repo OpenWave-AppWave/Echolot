@@ -26,10 +26,10 @@ it("[H.2] the same phrases give the same groups in whatever order they come, als
 const page = "https://example.com/naprawa";
 const at = (rank: number): Member => ({ text: "x", place: { rank, url: page }, shown: null });
 const [none, unread]: Member[] = [{ text: "x", place: "none", shown: null }, { text: "x", place: null, shown: null }];
-const of = (members: Member[], more: Partial<Group> = {}) => decide({ members, purpose: "advice", audit: null, hasConsole: false, ...more });
+const of = (members: Member[], more: Partial<Group> = {}) => decide({ members, purpose: "advice", audit: null, isShown: null, ...more });
 
 it("[H.3] an own page stands before a new one, whatever told of it", () => {
-  for (const rank of [4, 10, 20]) expect(of([none, at(rank)], { hasConsole: true })).toEqual({ kind: "improve", url: page });
+  for (const rank of [4, 10, 20]) expect(of([none, at(rank)], { isShown: false })).toEqual({ kind: "improve", url: page });
   expect(of([none, none, { ...none, shown: { url: page, impressions: 12 } }])).toEqual({ kind: "improve", url: page });
   expect(of([none, none], { audit: { isAnswered: true, url: page } })).toEqual({ kind: "improve", url: page });
   // The best place names the page, before the one that was shown more often.
@@ -44,10 +44,13 @@ it("[H.3] only follow what stands in the first three for every phrase that was r
 
 it("[H.3] that there is no page of our own takes two readings; advice becomes an article and a service its page", () => {
   expect(of([none]).kind).toBe("unknown");
-  expect(of([unread, none], { hasConsole: true }).kind).toBe("unknown");
+  expect(of([unread, none], { isShown: false }).kind).toBe("unknown");
   expect(of([none, none]).kind).toBe("article");
   expect(of([none], { audit: { isAnswered: false } }).kind).toBe("article");
-  expect(of([none], { hasConsole: true, purpose: "offer" }).kind).toBe("offer_page");
+  expect(of([none], { isShown: false, purpose: "offer" }).kind).toBe("offer_page");
+  // One stored sign of the opposite, however weak, and nobody says that there is none.
+  expect(of([none, none], { isShown: true }).kind).toBe("unknown");
+  expect(of([none, { ...none, seen: page }])).toEqual({ kind: "improve", url: page });
 });
 
 it("[H.4] a phrase nobody knows the demand of is last and stays, and is not a zero", () => {

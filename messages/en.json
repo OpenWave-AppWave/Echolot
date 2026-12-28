@@ -4371,7 +4371,7 @@
       },
       "page_for_phrases": {
         "title": "Improve the page for these phrases",
-        "why": "Google already ties this page to what people search for, but it can stand higher.",
+        "why": "You already have a page that fits what people search for. It can stand higher in Google.",
         "what": "The page should answer these phrases in full: what it is about, the price, the time and the questions people ask.",
         "where": "Open the page and read it as somebody who typed these phrases.\nPut the answer in the heading and the first sentences.\nAdd what is missing and link to the page from similar pages.\nPublish the page.",
         "many": "Improve the pages for the phrases"
@@ -6228,7 +6228,7 @@
     },
     "because": {
       "follow": "Your website is in the first three for every phrase of this group. There is nothing to fix.",
-      "improve": "Google already ties this page to the topic. It is better to improve it than to write a new one.",
+      "improve": "You already have a page that fits this topic. It is better to improve it than to write a new one.",
       "article": "People ask about this, and Google shows no page of yours. Write one that answers.",
       "offer_page": "People look for this service, and Google shows no page of yours. Create one.",
       "unknown": "Results were read for {read, number} of {all, number} phrases. We say that a page is missing only when two sources agree."
@@ -6265,9 +6265,9 @@
       "label": "Topic",
       "help": "For example a service you want to add. It costs at most {cost}.",
       "check": "Check the topic",
-      "last": "last checked: {topic}"
+      "last": "last checked: {topic}, {when}"
     },
-    "how": "Phrases come from Search Console, the questions of customers, your services and the websites of competitors. Two phrases are one topic when Google answers them with at least three of the same pages.",
+    "how": "Phrases come from Search Console, the questions of customers, your services and the websites of competitors. Two phrases are one topic when they hold the same words, when DataForSEO counts them together, or when Google answers them with at least three of the same pages.",
     "googleEstimate": "Searches are an estimate of DataForSEO for the whole country, the usual month of a year. The place is one reading, unless you follow the phrase.",
     "capped": "Here are the first {count, number} of {all, number} topics. The next ones come when you decide about these.",
     "cut": "More phrases were found than are read in a month. The ones closest to your offer were read first.",
@@ -6275,7 +6275,10 @@
     "partly": "Not everything could be read: {steps}.",
     "soon": "The next list comes a month after the last one.",
     "notRepeating": "The list does not repeat by itself: repeating the measurement is off.",
-    "onPage": "Topics in Google"
+    "onPage": "Topics in Google",
+    "placeSome": "place: {read, number} of {all, number} phrases read",
+    "once": "one reading, {when}",
+    "firstTenOf": "Results for “{phrase}” on {when}."
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

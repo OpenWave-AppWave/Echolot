@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addDays } from "@/lib/days";
-import { isQuestion, names, phraseOf, serviceOf } from "@/lib/phrases";
+import { holdsPerson, isQuestion, names, phraseOf, serviceOf } from "@/lib/phrases";
 import { plain } from "@/lib/text";
 import { db } from "@/platform/db/client";
 import { isHeld } from "@/platform/db/google-schema";
@@ -64,7 +64,7 @@ export async function collect(siteId: string): Promise<{ ok: true; ranked: boole
   const [shown, ranked] = await Promise.all([shownFor(siteId), rankedPhrases(siteId, found.host, place)]);
   const all: { text: string; origin: PhraseOrigin }[] = [
     ...ownPhrases(found).map((text) => ({ text, origin: "made" as const })),
-    ...shown.filter(({ text }) => !isOperator(text)).map(({ text }) => ({ text: phraseOf(text), origin: "search_console" as const })),
+    ...shown.filter(({ text }) => !isOperator(text) && !holdsPerson(text)).map(({ text }) => ({ text: phraseOf(text), origin: "search_console" as const })),
     ...(ranked ?? []).filter((text) => !isOperator(text)).map((text) => ({ text: phraseOf(text), origin: "ranked" as const })),
   ];
   const rows = [...new Map(all.toReversed().filter(({ text }) => usable(text)).map((one) => [one.text, one])).values()]

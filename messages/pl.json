@@ -4371,7 +4371,7 @@
       },
       "page_for_phrases": {
         "title": "Popraw podstronę pod te frazy",
-        "why": "Google już łączy tę podstronę z tym, czego szukają ludzie, ale może ona stać wyżej.",
+        "why": "Masz już podstronę, która pasuje do tego, czego szukają ludzie. Może stać wyżej w Google.",
         "what": "Podstrona powinna w całości odpowiadać na te frazy: o czym jest, ile to kosztuje, ile trwa i o co pytają klienci.",
         "where": "Otwórz podstronę i przeczytaj ją jak ktoś, kto wpisał te frazy.\nUmieść odpowiedź w nagłówku i w pierwszych zdaniach.\nUzupełnij to, czego brakuje, i dodaj linki z podobnych podstron.\nOpublikuj podstronę.",
         "many": "Popraw podstrony pod frazy"
@@ -6228,7 +6228,7 @@
     },
     "because": {
       "follow": "Twoja strona jest w pierwszej trójce na każdą frazę z tej grupy. Nie ma czego poprawiać.",
-      "improve": "Google już łączy tę podstronę z tym tematem. Lepiej ją poprawić, niż pisać nową.",
+      "improve": "Masz już podstronę, która pasuje do tego tematu. Lepiej ją poprawić, niż pisać nową.",
       "article": "Ludzie o to pytają, a Google nie pokazuje żadnej Twojej podstrony. Napisz taką, która odpowie.",
       "offer_page": "Ludzie szukają tej usługi, a Google nie pokazuje żadnej Twojej podstrony. Załóż ją.",
       "unknown": "Odczytaliśmy wyniki dla {read, number} z {all, number} fraz. O braku podstrony mówimy dopiero, gdy potwierdzą to dwa źródła."
@@ -6265,9 +6265,9 @@
       "label": "Temat",
       "help": "Na przykład usługa, którą chcesz dodać. Kosztuje najwyżej {cost}.",
       "check": "Sprawdź temat",
-      "last": "ostatnio sprawdzony: {topic}"
+      "last": "ostatnio sprawdzony: {topic}, {when}"
     },
-    "how": "Frazy pochodzą z Search Console, z pytań klientów, z Twoich usług i ze stron konkurencji. Dwie frazy to jeden temat, gdy Google odpowiada na nie co najmniej trzema tymi samymi podstronami.",
+    "how": "Frazy pochodzą z Search Console, z pytań klientów, z Twoich usług i ze stron konkurencji. Dwie frazy to jeden temat, gdy mają te same słowa, gdy DataForSEO liczy je razem albo gdy Google odpowiada na nie co najmniej trzema tymi samymi podstronami.",
     "googleEstimate": "Wyszukiwania to szacunek DataForSEO dla całego kraju, zwykły miesiąc roku. Miejsce to jeden odczyt, chyba że śledzisz frazę.",
     "capped": "To pierwsze {count, number} z {all, number} tematów. Następne pojawią się, gdy zdecydujesz o tych.",
     "cut": "Znaleźliśmy więcej fraz, niż odczytujemy w miesiącu. Najpierw odczytaliśmy te najbliższe Twojej ofercie.",
@@ -6275,7 +6275,10 @@
     "partly": "Nie wszystko udało się odczytać: {steps}.",
     "soon": "Następna lista powstanie miesiąc po ostatniej.",
     "notRepeating": "Lista sama się nie powtórzy: powtarzanie pomiaru jest wyłączone.",
-    "onPage": "Tematy w Google"
+    "onPage": "Tematy w Google",
+    "placeSome": "miejsce: odczytano {read, number} z {all, number} fraz",
+    "once": "jeden odczyt, {when}",
+    "firstTenOf": "Wyniki na „{phrase}” z dnia {when}."
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

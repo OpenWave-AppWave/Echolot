@@ -11,7 +11,8 @@ export async function chooseGroup(siteId: string, by: string, head: string): Pro
   const group = await groupNow(siteId, head);
   if (!group || group.state === "skipped") return { ok: false, error: "group_gone" };
   const { kind, url } = group.decision;
-  const about = { phrase: head, phrases: group.phrases.map(({ text }) => text), demand: group.median, measuredAt: group.readAt ?? new Date(), rawResponseId: group.rawResponseId };
+  if (!group.source) return { ok: false, error: "group_changed" };
+  const about = { phrase: head, phrases: group.phrases.map(({ text }) => text), demand: group.median, source: group.source };
   if (kind === "improve" && url) return handTask(siteId, by, { ...about, code: "phrase_group_improve", url, topicId: group.topic?.id ?? null });
   if (kind !== "article" && kind !== "offer_page") return { ok: false, error: "group_changed" };
   let topicId = group.topic?.id ?? null;

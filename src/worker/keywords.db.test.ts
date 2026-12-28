@@ -52,16 +52,19 @@ async function withConsole(siteId: string, queries: [string, number, number][]) 
 it("[H.1] five sources fill the list, each phrase with its own; what tells of a person or another firm never leaves", async () => {
   const id = await newFirm();
   await db.insert(firm).values({ siteId: id, name: "Rywal Kawa", host: "rywal.example", reason: "{}" });
-  await withConsole(id, [["ekspres nie grzeje", 40, 14], ["naprawa ekspresu jan@example.com", 90, 14], ["ekspres 600700800", 90, 14], ["ekspres przecieka", 3, 14], ["dobry ekspres", 90, 4], ["serwis rywal kawa", 50, 15]]);
+  await withConsole(id, [["ekspres nie grzeje", 40, 14], ["naprawa ekspresu jan@example.com", 90, 14], ["ekspres 600700800", 90, 14], ["ekspres ewa@example.com", 90, 14], ["ekspres 22.345.67", 90, 14], ["ekspres przecieka", 3, 14], ["dobry ekspres", 90, 4], ["serwis rywal kawa", 50, 15]]);
   await db.transaction((tx) => addTopics(tx, id, "pl", [{ question: "Ile trwa naprawa ekspresu?", source: "people_also_ask", sourceText: "x" }]));
+  // Kept by an earlier look for phrases to follow, before anybody asked what they tell.
+  const kept = { siteId: id, country: "PL", language: "pl", origin: "search_console" as const };
+  await db.insert(phrase).values(["ekspres ewa example.com", "ekspres 22.345.67", "ekspres przecieka"].map((text) => ({ ...kept, text })));
   expect(await lists(id)).toEqual(DONE);
   const found = await phrasesOf(id);
   const origins = Object.fromEntries([...found].map(([text, { origin }]) => [text, origin]));
   expect(origins).toMatchObject({ "ekspres nie grzeje": "search_console", "ile trwa naprawa ekspresu": "asked", "odkamienianie ekspresu": "idea", "naprawa ekspresu ciśnieniowego": "idea", "jak wyczyścić ekspres do kawy": "related", "serwis ekspresów cennik": "gap" });
   expect(found.get("ile trwa naprawa ekspresu")!.topicId).not.toBeNull();
-  expect([...found.keys()].filter((text) => /jan|600700800|przecieka|dobry|rywal/.test(text))).toEqual([]);
+  expect([...found.keys()].filter((text) => /jan|600700800|dobry|rywal/.test(text))).toEqual([]);
   const sent = JSON.stringify(data.tasks.map((one) => one.data));
-  expect(sent).not.toMatch(/jan@|600700800|przecieka|serwis rywal kawa/);
+  expect(sent).not.toMatch(/jan|ewa|345|600700800|przecieka|serwis rywal kawa/);
   // The audit asks the very same of a competitor, so one answer serves both.
   expect((await callsOf(id, "phrase_gap"))[0].parameters).toEqual({ target1: "rywal.example", target2: "kowalski.example", location_code: 2616, language_code: "pl", intersections: false, item_types: ["organic"], limit: 100 });
 });

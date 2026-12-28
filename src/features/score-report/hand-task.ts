@@ -6,7 +6,7 @@ import { type GroupCode, isOfGroup, MATTERS } from "./matters";
 import { placeOf } from "./proposals";
 
 /** What a member chose for a group of phrases. `phrase`: its main one. `demand`: searches a month, null when nobody knows. */
-export type Handed = { phrase: string; phrases: string[]; demand: number | null; rawResponseId: string | null; measuredAt: Date } & (
+export type Handed = { phrase: string; phrases: string[]; demand: number | null; /** The reading that the choice rests on. */ source: { tool: string; at: Date; rawResponseId: string | null } } & (
   | { code: "phrase_group_improve"; /** The page to work on. */ url: string; topicId: string | null }
   | { code: Exclude<GroupCode, "phrase_group_improve">; topicId: string }
 );
@@ -17,7 +17,7 @@ const NAMED = 10;
 export async function handTask(siteId: string, by: string, handed: Handed): Promise<Result<{ taskId: string }>> {
   const { matter, impact, effort, owner, area, phase } = MATTERS[handed.code];
   const reason: TaskReason = {
-    code: handed.code, stage: null, evidence: "confirmed", tool: "google_results", measuredAt: handed.measuredAt.toISOString(), rawResponseId: handed.rawResponseId,
+    code: handed.code, stage: null, evidence: "confirmed", tool: handed.source.tool, measuredAt: handed.source.at.toISOString(), rawResponseId: handed.source.rawResponseId,
     details: { phrase: handed.phrase, phrases: handed.phrases.slice(0, NAMED), demand: handed.demand, topicId: handed.topicId },
   };
   return db.transaction(async (tx): Promise<Result<{ taskId: string }>> => {

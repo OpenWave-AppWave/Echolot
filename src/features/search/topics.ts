@@ -15,6 +15,9 @@ const WORKING = inArray(topic.scope, [...WORKING_SCOPES]);
 
 /** Older results may not be what Google answers now. */
 export const RECENT_DAYS = 30;
+/** Whether a stored reading still says where a website of this place stands. */
+export const isRecentIn = ({ locationCode, language }: { locationCode: number; language: string }) =>
+  and(gt(providerCall.readAt, sql`now() - make_interval(days => ${RECENT_DAYS})`), eq(providerCall.askedLocation, locationCode), eq(providerCall.askedLanguage, language))!;
 
 type Asked = { text: string; location: number; language: string };
 const keyOf = ({ text, location, language }: Asked) => `${location} ${language} ${text}`;
