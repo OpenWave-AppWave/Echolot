@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
 import { anew, auditZero, connected, firm, forget } from "./invented";
 
 const HOST = "ogrody.example";
@@ -148,32 +148,36 @@ test("the score, report, task and map screens pass axe and never scroll sideways
   readGoogle(siteId);
   const end = (status: string) => sql(`update run set status = '${status}' where id = '${runId}'`);
   const STATES = { partial: "partial", waits: "failed" };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("scorescreens"));
-      for (const [state, [address, shown]] of Object.entries(SCREENS))
-        for (const width of [390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(address);
-          await expect(page.getByTestId(shown)).toBeVisible();
-          if (state === "report") await expect(page.getByTestId("report-before")).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
-        }
-      for (const [state, status] of Object.entries(STATES)) {
-        end(status);
-        for (const [name, address, shown] of [["overview", `/sites/${siteId}`, "next-step"], ["report", `/sites/${siteId}/runs/${runId}`, state === "waits" ? "report-waits" : "partial"]]) {
-          await page.setViewportSize({ width: 390, height: 900 });
-          await page.goto(address);
-          await expect(page.getByTestId(shown)).toBeVisible();
-          expect(await wcagViolations(page), `${name}, ${state}, ${locale}, ${colorScheme}`).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${name}-390-${locale}-${colorScheme}.png`, fullPage: true });
-        }
+  const open = new Map<string, Page>();
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    open.set(`${locale}, ${colorScheme}`, page);
+    await signIn(page, createMember("scorescreens"));
+    for (const [state, [address, shown]] of Object.entries(SCREENS))
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(address);
+        await expect(page.getByTestId(shown)).toBeVisible();
+        if (state === "report") await expect(page.getByTestId("report-before")).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
       }
-      end("done");
-      await page.context().close();
-    }
+  });
+  // The state is one for all of them.
+  for (const [state, status] of Object.entries(STATES)) {
+    end(status);
+    await inEveryLook(async ({ locale, colorScheme }) => {
+      const page = open.get(`${locale}, ${colorScheme}`)!;
+      for (const [name, address, shown] of [["overview", `/sites/${siteId}`, "next-step"], ["report", `/sites/${siteId}/runs/${runId}`, state === "waits" ? "report-waits" : "partial"]]) {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto(address);
+        await expect(page.getByTestId(shown)).toBeVisible();
+        expect(await wcagViolations(page), `${name}, ${state}, ${locale}, ${colorScheme}`).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${name}-390-${locale}-${colorScheme}.png`, fullPage: true });
+      }
+    });
+  }
+  end("done");
 });

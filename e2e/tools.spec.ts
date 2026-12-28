@@ -1,10 +1,9 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { createMember, createSite, expect, expectSignedIn, HOME, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
-import { chooseModel } from "./invented";
+import { chooseModel, FAKE } from "./invented";
 
 // The fake provider of compose.dev.yaml, with the login its source gives (src/test/dataforseo/server.ts).
-const FAKE = "http://127.0.0.1:3009";
 const LOGIN = { login: "tests@example.com", password: "invented-password-1" };
 const control = (behaviour: object) => fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify(behaviour) });
 const forget = () => sql("delete from app_setting where name in ('dataforseo', 'dataforseo_balance', 'openrouter', 'tools_skipped'); delete from provider_error where provider in ('dataforseo', 'openrouter'); delete from model_check");

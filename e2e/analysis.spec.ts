@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, measure, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, inEveryLook, measure, newUserPage, signIn, sql, test, toast, wcagViolations } from "./fixtures";
 import { anew, approved, chooseModel, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
@@ -151,22 +151,21 @@ test("what the assistants say passes axe and never scrolls sideways, in both lan
   const siteId = await measured();
   const question = sql(`select q.id from question q join question_set s on s.id = q.question_set_id where s.site_id = '${siteId}' and q.position = 2`);
   const PAGES = { screen: `/sites/${siteId}/ai`, figures: `/sites/${siteId}/ai?open=figures`, names: `/sites/${siteId}/ai/said?names=1`, cited: `/sites/${siteId}/ai/cited`, sheet: `/sites/${siteId}/ai?question=${question}&platform=chatgpt` };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("analysisscreens"));
-      for (const [state, path] of Object.entries(PAGES))
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(path);
-          await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "screen" ? "totals" : state === "cited" ? "domains" : state).filter({ visible: true })).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/analysis-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
-        }
-      await page.context().close();
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("analysisscreens"));
+    for (const [state, path] of Object.entries(PAGES))
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(state === "sheet" ? page.getByRole("dialog") : page.getByTestId(state === "screen" ? "totals" : state === "cited" ? "domains" : state).filter({ visible: true })).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/analysis-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
+      }
+    await page.context().close();
+  });
 });
 
 test("[L.2] after a change of the model point zero is read again on request, and both readings stand side by side without a difference", async ({ page, browser }) => {

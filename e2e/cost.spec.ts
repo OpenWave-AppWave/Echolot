@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { createMember, createSite, expect, menu, newUserPage, primaries, signIn, sql, test, toast, unfold, wcagViolations } from "./fixtures";
+import { createMember, createSite, expect, menu, inEveryLook, newUserPage, primaries, signIn, sql, test, toast, unfold, wcagViolations } from "./fixtures";
 
 const newHost = (label: string) => `e2e-${label}-${randomBytes(4).toString("hex")}.example`;
 const remove = (id: string) => sql(`delete from site where id = '${id}'`);
@@ -126,22 +126,21 @@ test("the page of the cost passes axe and never scrolls sideways, in both langua
   const id = createSite(newHost("looks"));
   try {
     const { runId } = stopped(id);
-    for (const locale of ["en-GB", "pl-PL"])
-      for (const colorScheme of ["light", "dark"] as const) {
-        const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-        await signIn(page, createMember("costlooks"));
-        for (const [state, path] of [["page", `/sites/${id}/cost`], ["sheet", `/sites/${id}/cost?run=${runId}`], ["map", `/sites/${id}/data`]])
-          for (const width of [320, 390, 1440]) {
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto(path);
-            await expect(state === "sheet" ? page.getByRole("dialog") : state === "map" ? page.locator("[data-flow-card]") : page.getByTestId("costs")).toBeVisible();
-            const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-            expect(await sideways(page), at).toBe(0);
-            if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-            if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cost-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
-          }
-        await page.context().close();
-      }
+    await inEveryLook(async ({ locale, colorScheme }) => {
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      await signIn(page, createMember("costlooks"));
+      for (const [state, path] of [["page", `/sites/${id}/cost`], ["sheet", `/sites/${id}/cost?run=${runId}`], ["map", `/sites/${id}/data`]])
+        for (const width of [320, 390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(path);
+          await expect(state === "sheet" ? page.getByRole("dialog") : state === "map" ? page.locator("[data-flow-card]") : page.getByTestId("costs")).toBeVisible();
+          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+          expect(await sideways(page), at).toBe(0);
+          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cost-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
+        }
+      await page.context().close();
+    });
   } finally {
     remove(id);
   }

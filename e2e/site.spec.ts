@@ -199,8 +199,9 @@ for (const [locale, colorScheme, width] of [["pl-PL", "light", 390], ["pl-PL", "
     const host = newHost("look");
     const id = createSite(host);
     try {
+      // At its limit, because every other waiting run is started again by the worker while the test looks.
       sql(`with r as (insert into run (site_id, kind, status, started_at) values ('${id}', 'trial', 'waiting', now()) returning id),
-             s as (insert into run_step (run_id, position, key, platform, status, done, total, started_at, error_code) select r.id, v.* from r, (values (0, 'test_read', null, 'done', 3, 3, now(), null), (1, 'test_ask', 'ChatGPT', 'waiting', 4, 6, now(), 'timeout'), (2, 'test_count', null, 'queued', 0, null::int, null::timestamptz, null)) v returning id, run_id, done, total)
+             s as (insert into run_step (run_id, position, key, platform, status, done, total, started_at, error_code) select r.id, v.* from r, (values (0, 'test_read', null, 'done', 3, 3, now(), null), (1, 'test_ask', 'ChatGPT', 'waiting', 4, 6, now(), 'reading_limit'), (2, 'test_count', null, 'queued', 0, null::int, null::timestamptz, null)) v returning id, run_id, done, total)
            insert into run_event (site_id, run_id, run_step_id, type, done, total) select '${id}', run_id, id, 'result_stored', done, total from s where done > 0;
            insert into site_source (site_id, kind, state, last_success_at) values ('${id}', 'bing', 'connected', now()), ('${id}', 'logs', 'not_connected', null) on conflict (site_id, kind) do nothing;
            update site set measure_since = now() where id = '${id}'; insert into run_plan (site_id, kind, starts_at) values ('${id}', 'cycle', now() + interval '3 days')`);

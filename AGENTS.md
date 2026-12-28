@@ -40,7 +40,8 @@ results grow old.
 | Lint with import rules, types, unit tests | `pnpm lint`, `pnpm typecheck`, `pnpm test` |
 | Tests of stored data (need the local database, and Docker for the script of the logs) | `pnpm test:db` |
 | Build | `pnpm build && pnpm build:server` |
-| Smoke and e2e (need the local stack) | `pnpm test:smoke`, `pnpm test:e2e` |
+| Smoke (needs the local stack) | `pnpm test:smoke` |
+| All browser tests (build the app and start three stacks of their own) | `pnpm test:e2e`, some specs: `pnpm test:e2e google logs` |
 | New migration | edit `src/platform/db/schema.ts`, then `pnpm db:generate` |
 
 ## Git workflow

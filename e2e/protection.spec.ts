@@ -3,12 +3,12 @@ import { createMember, expect, signIn, test } from "./fixtures";
 
 const PAGES = ["/", "/sites", "/settings", "/settings/team", "/settings/instance", "/new-password"];
 
-test("@critical every page and action needs a session, and a forged cookie is none", async ({ request }) => {
+test("@critical every page and action needs a session, and a forged cookie is none", async ({ request, baseURL }) => {
   for (const path of PAGES) {
     for (const headers of [{} as Record<string, string>, { cookie: "better-auth.session_token=forged.value" }]) {
       const response = await request.get(path, { headers, maxRedirects: 0 });
       expect(response.status(), path).toBe(307);
-      expect(response.headers().location, path).toMatch(/^(http:\/\/localhost:3004)?\/sign-in/);
+      expect(response.headers().location.replace(baseURL!, ""), path).toMatch(/^\/sign-in/);
     }
     expect((await request.post(path, { headers: { "Next-Action": "0".repeat(42) }, data: "[]", maxRedirects: 0 })).status(), path).toBe(307);
   }
