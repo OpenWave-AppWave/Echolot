@@ -13,7 +13,7 @@ export default defineConfig({
   testDir: ".",
   outputDir: "./results",
   globalSetup: "./global-setup.ts",
-  workers: 4,
+  workers: 3,
   use: { baseURL: process.env.BASE_URL ?? "http://localhost:3004", locale: "en-GB" },
   projects: [
     { name: "app", testIgnore: [MAIL, ...TOOLS, SPEED, WORKER] },

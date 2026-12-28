@@ -114,6 +114,7 @@ test("[S.3] an empty balance stops a run, the site says why and leads to the too
   try {
     await page.goto(`/sites/${site}`);
     await expect(page.getByTestId("site-status")).toContainText("no money left at the provider");
+    await page.getByTestId("site-status").getByRole("link", { name: "Where the data comes from" }).click();
     await expect(page.getByText(/^Cost of DataForSEO, test run \(.*\): \$0\.0312\.$/)).toBeVisible();
     await page.getByTestId("site-status").getByRole("link", { name: "See the tools" }).click();
     await expect(card(page).getByText(/^Work with this tool has been stopped since .* no money left at the provider\.$/)).toBeVisible();

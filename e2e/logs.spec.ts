@@ -96,7 +96,7 @@ test("@screen:connect [F1.2] [F9.3] a log is read in the browser by keyboard, on
   await page.goto(`/sites/${id}/traffic?part=bots`);
   await page.waitForLoadState("networkidle");
   await bots(page).locator("summary").filter({ hasText: "Other requests of bots" }).press("Enter");
-  await bots(page).getByRole("link", { name: /: Requests for robots\.txt/ }).press("Enter");
+  await bots(page).getByRole("link", { name: /^Requests for robots\.txt, / }).press("Enter");
   await expect(page.getByTestId("figure-rows")).toContainText("/robots.txt");
 });
 

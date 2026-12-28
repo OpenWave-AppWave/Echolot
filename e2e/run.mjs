@@ -36,7 +36,7 @@ const compose = (stack, ...args) => run(stack, `stack-${stack}`, "docker", ["com
 const failed = [];
 async function play(stack, part) {
   const [name, started] = [part[0].replace(/^--project=|\.spec\.ts$/g, ""), Date.now()];
-  const isGood = await run(stack, name, "npx", ["playwright", "test", "-c", "e2e/playwright.config.ts", "--no-deps", "--reporter=list", `--output=results/${name}`, ...part]);
+  const isGood = await run(stack, name, "npx", ["playwright", "test", "-c", "e2e/playwright.config.ts", "--no-deps", "--reporter=list", `--output=e2e/results/${name}`, ...part]);
   if (!isGood) failed.push(name);
   console.log(`${isGood ? "passed" : "FAILED"} ${name} in ${Math.round((Date.now() - started) / 1000)} s (${LOGS}/${name}.txt)`);
 }

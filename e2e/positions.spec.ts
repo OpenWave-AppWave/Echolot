@@ -169,7 +169,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("positions-headline")).toContainText("compared with point zero of");
   // What left the first ten stands first.
-  const left = positions(page).getByRole("row").filter({ has: page.getByRole("rowheader"), visible: true }).first();
+  const left = positions(page).getByRole("table", { name: "Positions" }).getByRole("row").filter({ has: page.getByRole("rowheader"), visible: true }).first();
   await expect(left).toContainText("Out of the first ten since");
   await left.getByRole("link", { name: /^naprawa ekspresu/ }).focus();
   await page.keyboard.press("Enter");
