@@ -2088,6 +2088,7 @@
     "missing": "{count, plural, one {# answer missing} other {# answers missing}}",
     "waiting": "{count, plural, one {# still to come} other {# still to come}}",
     "missingOne": "{question}: {reason}",
+    "notAsked": "Not asked: {reason}",
     "noReason": "it was not collected",
     "origin": {
       "app": "The real app",

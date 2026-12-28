@@ -2088,6 +2088,7 @@
     "missing": "{count, plural, one {# odpowiedzi brakuje} few {# odpowiedzi brakuje} many {# odpowiedzi brakuje} other {# odpowiedzi brakuje}}",
     "waiting": "{count, plural, one {# odpowiedź w drodze} few {# odpowiedzi w drodze} many {# odpowiedzi w drodze} other {# odpowiedzi w drodze}}",
     "missingOne": "{question}: {reason}",
+    "notAsked": "Nie pytamy: {reason}",
     "noReason": "nie udało się jej zebrać",
     "origin": {
       "app": "Prawdziwa aplikacja",

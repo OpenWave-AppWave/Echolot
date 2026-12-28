@@ -100,3 +100,11 @@ it("every figure has a name and a meaning, and nothing else has", () => {
   expect(Object.keys(en.metrics).sort()).toEqual(Object.keys(METRICS).sort());
   for (const metric of Object.values(en.metrics)) expect(Object.keys(metric).sort()).toEqual(["name", "what"]);
 });
+
+it("every text a file asks for by its name exists", () => {
+  // A file may ask from inside a part of the texts, so the end of a name is enough.
+  const texts = leaves(en).map(([key]) => `.${key}`);
+  const missing = globSync("src/**/*.tsx", { exclude: ["**/*.test.tsx"] }).flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/(?<![\w.])t(?:\.rich|\.markup)?\("([\w.]+)"/g)].flatMap(([, key]) => (texts.some((one) => one.endsWith(`.${key}`)) ? [] : [`${file}: ${key}`])));
+  expect(missing).toEqual([]);
+});
