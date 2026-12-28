@@ -637,16 +637,18 @@ reviews. The first reading starts with a button, because it is paid; from then o
 for the firm's listing, for the listings of up to three other firms that led Maps for the main phrase, and for the reviews.
 
 - Who wrote a review is never stored. The name, the picture, the profile and the address of the review are removed from the
-  provider's answer before it is kept, and the writer's full name is taken out of the texts.
+  provider's answer before it is kept. The writer's full name is taken out of the texts, and each part of it out of the
+  firm's answer, which often greets by the first name.
 - Only the phone, the address, the website and the services are compared with the register of facts, by the same rules as in the
   audit. The other fields are filled, empty or, when the answer does not have the field at all, "no data".
 - The rating and the number of reviews stand beside the median of similar firms from the newest measurement. The share of
   answered reviews counts the newest reviews that were read, and stands beside the reading before.
-- A review leaves the count when a whole answer no longer has it. An answer that could not be read in full removes nothing.
+- A review leaves the count, and its words are deleted, when a whole answer no longer has it. An answer that could not be read
+  in full removes nothing. A review older than the newest reading reached is not counted: nobody knows whether it was answered.
 - A language model names what a review speaks of and quotes it. Code drops a quote that is not in the review word for word, and
   counts. A topic of three reviews or more becomes a question of the bank, which a member sorts before it is measured.
 - A model drafts a reply to at most 20 reviews in one reading, only to those in Polish and English. Code shows a general text
-  instead when the draft holds a price, a link, a contact, an offer, a word about treatment, something the review tells about a
+  instead when the draft holds a number, a link, a contact, an offer, a word about treatment, something the review tells about a
   person, or five words in a row of the review. No rule finds everything, so a person reads each reply, and pastes it by hand.
 - Reviews without an answer are one task. It does not change the score, and it leaves when a reading shows them answered or
   when the newest reading is older than 35 days.
