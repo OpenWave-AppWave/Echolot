@@ -90,7 +90,7 @@ it("the bank has everything that is not in the set: its list, the services by de
   for (const said of ['data-testid="bank"', "Questions from customers", "Which service to put first, services: 1", "Collect questions again"]) expect(html, said).toContain(said);
   expect(html).not.toContain('data-testid="approved"');
   // Where a question comes from is one press away, not under every line.
-  expect(html).toMatch(/<details[^>]*><summary[^>]*>Gdzie naprawić ekspres\?<\/summary><p[^>]*>Google phrase: /);
+  expect(html).toMatch(/<details[^>]*><summary[^>]*><span lang="pl">Gdzie naprawić ekspres\?<\/span><\/summary><p[^>]*>Google phrase: /);
 });
 
 it("counts every phrase with a known number of searches, and says that the table lists only five of them", async () => {
