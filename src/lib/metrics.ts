@@ -93,6 +93,8 @@ export const METRICS = {
   phrase_demand: { unit: "count", source: "google", rhythm: "month", minimum: 6 },
   /** What advertisers pay for a click on the phrase, as Google Ads gives it. */
   phrase_cpc: { unit: "usd", source: "google", rhythm: "month" },
+  /** From 0 to 100, how strong the pages of the first ten are: an estimate of the provider. */
+  phrase_difficulty: { unit: "points", source: "database", rhythm: "month" },
   /** An estimate of the provider, made of questions in Google; nobody measured it in the assistants. */
   ai_demand: { unit: "count", source: "google", rhythm: "month" },
   /** Of a run and a platform: questions with a usable answer, or with the record that there is none, of those it was to ask. */
@@ -101,9 +103,9 @@ export const METRICS = {
   answers_read: { unit: "count", source: "answers", rhythm: "cycle" },
   /** Of the phrases chosen to be read: those with the firm among the first five results or on the map. Below eight there is no verdict. */
   phrases_high: { unit: "share", source: "google", rhythm: "cycle", minimum: 8 },
-  /** Next to the median of at least five other listings of the category in the city. */
   /** Of the newest reviews that were read, at most 200. */
   reviews_answered: { unit: "share", source: "google", rhythm: "week" },
+  /** Next to the median of at least five other listings of the category in the city. */
   listing_reviews: { unit: "count", source: "google", rhythm: "cycle", minimum: 5 },
   /** Phrases with the website in the first ten, as the provider estimates once a week. Never added to our own readings. */
   phrases_estimated: { unit: "count", source: "database", rhythm: "cycle" },

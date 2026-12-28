@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, doublePrecision, index, integer, jsonb, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
 import { modelCall, providerCall } from "./provider-schema";
-import { AI_VOLUME_STATES, BASKETS, type Demand, type Month, PHRASE_ORIGINS, QUESTION_SOURCES, SCOPES, SUBJECTS, WORDED_BY } from "./question-kinds";
+import { AI_VOLUME_STATES, BASKETS, type Demand, type Month, PHRASE_ORIGINS, QUESTION_SOURCES, SCOPES, SKIP_REASONS, SUBJECTS, WORDED_BY } from "./question-kinds";
 import { run, site } from "./site-schema";
 
 // What customers ask, what they type, and the sets of questions that are measured.
@@ -77,11 +77,25 @@ export const phrase = pgTable(
     origin: text("origin", { enum: PHRASE_ORIGINS }).notNull(),
     /** When its demand was asked for. Null: not yet, so nothing can be said about it. */
     readAt: instant("read_at"),
+    /** The main phrase of the group it stands in. Null: it is in no group of the list. */
+    groupHead: text("group_head"),
+    /** The answer with Google's results for it that was read whole. Null: none was. */
+    resultsCallId: uuid("results_call_id").references(() => providerCall.id, { onDelete: "set null" }),
+    /** Where the website stood in those results; null beside an answer: not among the first twenty. */
+    ownUrl: text("own_url"),
+    ownRank: integer("own_rank"),
+    /** A member does not want it. The same three on every phrase of the group. */
+    skipReason: text("skip_reason", { enum: SKIP_REASONS }),
+    skippedBy: text("skipped_by").references(() => user.id),
+    skippedAt: instant("skipped_at"),
   },
   (table) => [
     unique("phrase_once").on(table.siteId, table.country, table.language, table.text),
     index("phrase_topic_idx").on(table.topicId),
     check("phrase_text_check", sql`length(${table.text}) between 1 and 250`),
+    index("phrase_group_idx").on(table.siteId, table.groupHead),
+    check("phrase_skip_check", sql`${table.skipReason} in (${oneOf(SKIP_REASONS)}) and (${table.skipReason} is null) = (${table.skippedAt} is null) and (${table.skipReason} is null) = (${table.skippedBy} is null)`),
+    check("phrase_rank_check", sql`(${table.ownRank} is null) = (${table.ownUrl} is null) and ${table.ownRank} between 1 and 20`),
     check("phrase_origin_check", sql`${table.origin} in (${oneOf(PHRASE_ORIGINS)})`),
     check("phrase_ai_volume_check", sql`${table.aiVolumeState} in (${oneOf(AI_VOLUME_STATES)}) and (${table.aiVolumeState} = 'known') = (${table.aiVolume} is not null)`),
   ],

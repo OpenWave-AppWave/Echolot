@@ -40,6 +40,11 @@ export type Demand = { phrase: string; median: number; /** Of how many months, a
 /**
  * Where a phrase was taken from. `made`: this app put it together of a service, so by itself it proves nothing about people.
  * `search_console`: Google showed the website for it. `ranked`: the provider's database saw the website in its results.
+ * `related`: people look for it beside a phrase of the offer. `gap`: a competitor stands in Google for it and the website does not.
+ * `asked`: a question of the bank. `typed`: a member typed it as a topic.
  */
-export const PHRASE_ORIGINS = ["suggested", "idea", "made", "search_console", "ranked"] as const;
+export const PHRASE_ORIGINS = ["suggested", "idea", "made", "search_console", "ranked", "related", "gap", "asked", "typed"] as const;
 export type PhraseOrigin = (typeof PHRASE_ORIGINS)[number];
+/** Why a member does not want a group of phrases. */
+export const SKIP_REASONS = ["not_ours", "not_worth", "done", "other"] as const;
+export type SkipReason = (typeof SKIP_REASONS)[number];
