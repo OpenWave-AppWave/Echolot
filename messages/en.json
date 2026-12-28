@@ -1119,6 +1119,26 @@
       "name": "Difficulty",
       "what": "From 0 to 100: an estimate of DataForSEO of how strong the pages in the first ten are. It orders the list and decides nothing."
     },
+    "rival_recommended": {
+      "name": "Recommended by AI",
+      "what": "Answers to buying questions that recommend this firm, of all that could be read."
+    },
+    "rival_above": {
+      "name": "Above you in Google",
+      "what": "Followed phrases where this firm stood above your website on at least 4 of the last 7 days that were read."
+    },
+    "rival_domains": {
+      "name": "Websites that link to it",
+      "what": "Websites with a followed link to this firm and a spam score up to 30. At most 1,000 are read."
+    },
+    "rival_new_domains": {
+      "name": "New websites that link to it",
+      "what": "Websites that link to this firm now and did not at the comparison before."
+    },
+    "rival_ads": {
+      "name": "Ads in Google",
+      "what": "Ads of this firm that Google showed in the last 30 days."
+    },
     "ai_demand": {
       "name": "Questions to assistants a month",
       "what": "Questions to assistants are an estimate of DataForSEO made from questions in Google, not a number measured at the assistants."

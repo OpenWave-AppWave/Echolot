@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, pgTable, primaryKey, smallint, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { instant, oneOf, user } from "./auth-schema";
 import { providerCall } from "./provider-schema";
 import { phrase } from "./question-schema";
@@ -49,6 +49,8 @@ export const SURFACES = ["google", "maps"] as const;
 export const PLACES_READ = 20;
 
 /** One phrase on one day of the site. A day without a row was not read, which is the same as a row with a problem: a gap. */
+/** `unread`: the answer it would come from is gone or cannot be read. */
+export type TopHosts = { organic: Record<string, number>; paid: string[] } | { unread: true };
 export const positionReading = pgTable(
   "position_reading",
   {
@@ -68,6 +70,8 @@ export const positionReading = pgTable(
     problem: text("problem"),
     /** How far down the results were read. Null: there was nothing to count. */
     depth: smallint("depth"),
+    /** Who stood in the same results: the best place of each website, and those that paid. Null: not kept yet. */
+    top: jsonb("top").$type<TopHosts>(),
     callId: uuid("call_id").references(() => providerCall.id, { onDelete: "set null" }),
     /** The run that read it: a later run of the same day does not ask for this phrase again. */
     runId: uuid("run_id"),

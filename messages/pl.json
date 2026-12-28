@@ -1119,6 +1119,26 @@
       "name": "Trudność",
       "what": "Od 0 do 100: szacunek DataForSEO, jak mocne są strony z pierwszej dziesiątki. Ustala kolejność, o niczym nie decyduje."
     },
+    "rival_recommended": {
+      "name": "Polecenia w AI",
+      "what": "Odpowiedzi na pytania zakupowe, które polecają tę firmę, spośród wszystkich, które dało się odczytać."
+    },
+    "rival_above": {
+      "name": "Nad Tobą w Google",
+      "what": "Śledzone frazy, na które ta firma stała nad Twoją stroną w co najmniej 4 z 7 ostatnich odczytanych dni."
+    },
+    "rival_domains": {
+      "name": "Strony, które do niej linkują",
+      "what": "Strony z linkiem, który przekazuje wartość, i z oceną spamu do 30. Odczytujemy najwyżej 1000."
+    },
+    "rival_new_domains": {
+      "name": "Nowe strony, które do niej linkują",
+      "what": "Strony, które linkują do tej firmy teraz, a przy poprzednim porównaniu nie linkowały."
+    },
+    "rival_ads": {
+      "name": "Reklamy w Google",
+      "what": "Reklamy tej firmy, które Google pokazał w ostatnich 30 dniach."
+    },
     "ai_demand": {
       "name": "Pytania do asystentów miesięcznie",
       "what": "Pytania do asystentów to szacunek DataForSEO na podstawie pytań z Google, a nie liczba zmierzona u asystentów."
