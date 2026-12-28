@@ -123,6 +123,7 @@ async function GroupSheet({ siteId, group, country, zone, back, choose, words: w
       </div>
       {months.length > 0 && (
         <section className="grid gap-2">
+          <h3 className="text-sm font-medium">{t("newTopics.byMonth")}</h3>
           <DayBars label={t("newTopics.months", { phrase: head })} points={months.map((one) => ({ label: month(one), value: one.volume }))} average={false} />
           <p className="text-xs text-muted-foreground">{t("newTopics.estimated", { country: countryName ?? "–", when: main.askedAt ? day(main.askedAt) : "–" })}</p>
         </section>

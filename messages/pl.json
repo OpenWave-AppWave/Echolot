@@ -6278,7 +6278,8 @@
     "onPage": "Tematy w Google",
     "placeSome": "miejsce: odczytano {read, number} z {all, number} fraz",
     "once": "jeden odczyt, {when}",
-    "firstTenOf": "Wyniki na „{phrase}” z dnia {when}."
+    "firstTenOf": "Wyniki na „{phrase}” z dnia {when}.",
+    "byMonth": "Wyszukiwania w kolejnych miesiącach"
   },
   "rate": {
     "last": "Ostatni pomiar, {day}: {value}",

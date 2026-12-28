@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isQuestion, names, questionKey } from "@/lib/phrases";
+import { holdsPerson, isQuestion, names, questionKey } from "@/lib/phrases";
 import { isPersonal, pastedQuestions, stillAsks } from "./bank";
 import { type Candidate, compose } from "./compose";
 import { demandOf } from "@/platform/db/question-kinds";
@@ -105,6 +105,7 @@ describe("[T.1] the bank", () => {
   });
   it("sees a phone number however it is written, and lets years and prices through", () => {
     expect(["600/700/800", "600 - 700 - 800", "+48 (12) 345-67-89", "a@b.pl"].map(isPersonal)).toEqual([true, true, true, true]);
+    expect(["ekspres 22.345.67", "501–234–567", "(12) 345 67", "jan@example.com", "ekspres 2000 zł", "2 naprawy w 24 h"].map(holdsPerson)).toEqual([true, true, true, true, false, false]);
     expect(["lata 2019 - 2020", "od 1000 do 2000 zł", "model 12345678"].map(isPersonal)).toEqual([false, false, false]);
   });
   it("takes no range of amounts for a phone number, and still sees the number beside it", () => {

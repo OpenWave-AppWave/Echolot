@@ -203,7 +203,8 @@ const readGroupResults = ({ addTopics, asideOf }: Bank): StepDefinition => ({
         // An answer that ends early proves no absence, so the phrase stays unread.
         if (!problem) await tx.update(phrase).set({ resultsCallId: answer.callId, ownRank: rank, ownUrl: rank ? url : null }).where(and(ofMarket, eq(phrase.text, text)));
         await addTopics(tx, context.siteId, place.language, asked.map((title) => ({ question: title, source: "people_also_ask", sourceText: title, service: serviceOf(title, own.services), callId: answer.callId })));
-        if (problem) return "unusable";
+        // A short answer is an answer: its phrase says "not read", and nobody has to do anything about the run.
+        if (problem === "not_understood") return "unusable";
       };
     },
   }),

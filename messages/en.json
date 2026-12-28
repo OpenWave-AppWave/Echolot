@@ -6278,7 +6278,8 @@
     "onPage": "Topics in Google",
     "placeSome": "place: {read, number} of {all, number} phrases read",
     "once": "one reading, {when}",
-    "firstTenOf": "Results for “{phrase}” on {when}."
+    "firstTenOf": "Results for “{phrase}” on {when}.",
+    "byMonth": "Searches by month"
   },
   "rate": {
     "last": "Last measurement, {day}: {value}",

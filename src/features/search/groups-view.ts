@@ -115,7 +115,8 @@ export async function groupsOf(siteId: string): Promise<GroupRow[]> {
       skipped: skippedOne ? { reason: skippedOne.phrase.skipReason!, by: skippedOne.by, at: skippedOne.phrase.skippedAt! } : null,
     };
   });
-  const byState = Map.groupBy(inOrder(groups), ({ state }) => state);
+  // What nothing can be said about yet stands after what waits for a yes.
+  const byState = Map.groupBy(inOrder(groups).toSorted((a, b) => Number(a.decision.kind === "unknown") - Number(b.decision.kind === "unknown")), ({ state }) => state);
   return GROUP_STATES.flatMap((state) => byState.get(state) ?? []);
 }
 

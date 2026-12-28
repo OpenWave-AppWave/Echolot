@@ -37,8 +37,7 @@ async function lists(siteId: string, parameters: Record<string, unknown> = {}) {
   const rows = await db.select({ key: runStep.key, status: runStep.status, code: runStep.errorCode }).from(runStep).where(eq(runStep.runId, id)).orderBy(runStep.position);
   return Object.fromEntries(rows.map(({ key, status, code }) => [key, code ?? status]));
 }
-/** The results of one phrase end early, which proves nothing about the website. */
-const DONE = { collect_own: "done", expand_phrases: "done", read_phrase_demand: "done", read_group_results: "incomplete", group_phrases: "done" };
+const DONE = { collect_own: "done", expand_phrases: "done", read_phrase_demand: "done", read_group_results: "done", group_phrases: "done" };
 const phrasesOf = async (siteId: string) => new Map((await db.select().from(phrase).where(eq(phrase.siteId, siteId))).map((one) => [one.text, one]));
 const callsOf = (siteId: string, endpoint: string) => db.select().from(providerCall).where(and(eq(providerCall.siteId, siteId), eq(providerCall.endpoint, endpoint)));
 const groupsOf = async (siteId: string) =>
