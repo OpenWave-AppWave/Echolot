@@ -9,7 +9,7 @@ import { type StepContext, type StepDefinition, StepError } from "@/platform/run
 import { LIMITS } from "./estimate";
 import { type Candidate, groupPhrases } from "./grouping";
 import { placeOf } from "./place";
-import { queriesBehind } from "./queries";
+import { holdsPerson, queriesBehind } from "./queries";
 import { readPosition } from "./reading";
 import { paramsOf } from "./steps";
 import { firstTen, RECENT_DAYS } from "./topics";
@@ -31,8 +31,6 @@ const LONGEST = 80;
 const MOST_WORDS = 10;
 /** What the provider takes. Anything longer is never sent, and never shortened: its figures would be of other words. */
 const fits = (text: string) => text.length > 0 && text.length <= LONGEST && text.split(" ").length <= MOST_WORDS;
-/** An address or a number of somebody. */
-const holdsPerson = (text: string) => /@|\d(?:[\s-]?\d){5}/.test(text);
 /** Sources of the bank whose questions people asked by themselves. */
 const ASKED: QuestionSource[] = ["people_also_ask", "customer", "team", "reviews"];
 
@@ -63,10 +61,10 @@ const collectOwn = ({ asideOf }: Bank): StepDefinition => ({
       const queries = await queriesBehind(siteId);
       rows.push(
         ...queries.map((text) => ({ text, origin: "search_console" as const })),
-        ...bank.filter(({ scope, source, state }) => scope && isWorking(scope) && (ASKED.includes(source) || state === "no")).map(({ id, question }) => ({ text: phraseOf(question), origin: "asked" as const, topicId: id })),
+        ...bank.filter(({ scope, source, state, question }) => !holdsPerson(question) && scope && isWorking(scope) && (ASKED.includes(source) || state === "no")).map(({ id, question }) => ({ text: phraseOf(question), origin: "asked" as const, topicId: id })),
       );
     }
-    const usable = rows.filter(({ text, origin }) => fits(text) && !holdsPerson(text) && (origin === "typed" || !isAside(text, origin)));
+    const usable = rows.filter(({ text, origin }) => fits(text) && (origin === "typed" || !isAside(text, origin)));
     const values = [...new Map(usable.toReversed().map((one) => [one.text, one])).values()].sort((a, b) => a.text.localeCompare(b.text))
       .map((one) => ({ ...one, siteId, country: place.country, language: place.language, service: serviceOf(one.text, own.services) }));
     if (!values.length) return;

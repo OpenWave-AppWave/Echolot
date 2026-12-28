@@ -10,6 +10,8 @@ const DAYS = 90;
 /** Rarer ones may tell of one person. */
 const FEWEST = 10;
 const FIRST_PAGE = 10;
+/** An address or a number of somebody. Asked of the words as they were typed: a phrase loses such signs. */
+export const holdsPerson = (text: string) => /@|\d(?:[\s-]?\d){5}/.test(text);
 
 /** Since when Search Console is counted for this site. Null: it holds nothing of the property that is chosen. */
 export async function consoleSince(siteId: string): Promise<string | null> {
@@ -28,5 +30,5 @@ export async function queriesBehind(siteId: string): Promise<string[]> {
   const rows = await db.select({ text: sql<string>`${searchRow.keys}->>0` }).from(searchRow)
     .where(and(eq(searchRow.siteId, siteId), eq(searchRow.grain, "query"), eq(searchRow.scope, "all"), gt(searchRow.day, since)))
     .groupBy(sql`1`).having(sql`sum(${searchRow.impressions}) >= ${FEWEST} and ${position} > ${FIRST_PAGE}`).orderBy(sql`1`);
-  return [...new Set(rows.filter(({ text }) => !isOperator(text)).map(({ text }) => phraseOf(text)))];
+  return [...new Set(rows.filter(({ text }) => !isOperator(text) && !holdsPerson(text)).map(({ text }) => phraseOf(text)))];
 }
