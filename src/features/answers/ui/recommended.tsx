@@ -249,40 +249,47 @@ type Path = (query: Record<string, string>) => string;
 /** Each question on each platform, a square for every answer. A field opens what was read in its answers. `totals`: the table says how each question does in all, and in colour once the answers are enough to judge. */
 function Matrix({ label, columns, rows, totals, path, language, t }: { label: string; columns: Column[]; rows: Row[]; totals?: { isJudged: boolean }; path: Path; language: string; t: T }) {
   const total = ({ hits, of }: { hits: number; of: number }) => (of ? t("analysis.fraction", { hits, of }) : "—");
+  // An assistant that nobody asked is named under the table, not drawn as a column of dashes.
+  const asked = columns.map((column, i) => ({ ...column, i })).filter(({ isAsked }) => isAsked);
+  const silent = columns.filter(({ isAsked }) => !isAsked).map(({ platform }) => t(`answers.platform.${platform}`));
   const all = columns.reduce((sum, { hits, of }) => ({ hits: sum.hits + hits, of: sum.of + of }), { hits: 0, of: 0 });
   // A question is one by itself, so here only its assistants can be too few.
   const share = (row: Row) => <span className="grid gap-1.5">{total(row)}<ShareBar value={row.hits} of={row.of} tone={totals?.isJudged ? toneOf(row.hits, row.of, row.cells.filter((cell) => cell?.of).length > 1) : "neutral"} /></span>;
   return (
-    <Table aria-label={label}>
-      <TableHeader>
-        <TableRow>
-          <TableHead scope="col" className={ASIDE}>{t("analysis.question")}</TableHead>
-          {totals && <TableHead scope="col" className="min-w-28 @max-3xl:hidden">{t("analysis.whom.total")}</TableHead>}
-          {columns.map(({ platform }) => <TableHead key={platform} scope="col" className="h-auto min-w-20 py-2 whitespace-normal">{t(`answers.platform.${platform}`)}</TableHead>)}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {totals && (
-          <TableRow className="bg-muted" data-testid="totals">
-            <TableHead scope="row" className={cn(ASIDE, "bg-muted text-sm text-foreground")}>{t("analysis.whom.total")} <span className="@3xl:hidden">{total(all)}</span></TableHead>
-            <TableCell className="font-medium @max-3xl:hidden">{total(all)}</TableCell>
-            {columns.map((column) => <TableCell key={column.platform} className="font-medium whitespace-normal">{column.isAsked ? total(column) : <span className="font-normal text-text-secondary">{t("analysis.cell.notAsked")}</span>}</TableCell>)}
+    <>
+      <Table aria-label={label}>
+        <TableHeader>
+          <TableRow>
+            {/* Its own surface covers the rule under the header. */}
+            <TableHead scope="col" className={cn(ASIDE, "shadow-[inset_0_-1px_0_var(--foreground)]")}>{t("analysis.question")}</TableHead>
+            {totals && <TableHead scope="col" className="min-w-28 @max-3xl:hidden">{t("analysis.whom.total")}</TableHead>}
+            {asked.map(({ platform }) => <TableHead key={platform} scope="col" className="h-auto min-w-20 py-2 whitespace-normal">{t(`answers.platform.${platform}`)}</TableHead>)}
           </TableRow>
-        )}
-        {rows.map((row) => (
-          <TableRow key={row.id}>
-            <TableHead scope="row" className={cn(ASIDE, "h-auto py-2 text-sm font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]")}>
-              <span className="text-muted-foreground">{code(row.position)}</span> <span lang={language}>{row.text}</span>
-              {!totals && <span className="block text-xs text-muted-foreground">{t(`questions.baskets.${row.basket}`)}</span>}
-              {totals && row.rival && <span className="block text-xs text-muted-foreground">{t("analysis.whom.instead", { ...row.rival, of: row.of })}</span>}
-              {totals && <span className="mt-1 block @3xl:hidden">{share(row)}</span>}
-            </TableHead>
-            {totals && <TableCell className="h-auto py-2 @max-3xl:hidden">{share(row)}</TableCell>}
-            {columns.map(({ platform }, i) => <Cell key={platform} cell={row.cells[i]} href={path({ question: row.id, platform })} id={`${row.id}-${platform}`} name={`${code(row.position)}, ${t(`answers.platform.${platform}`)}`} t={t} />)}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {totals && (
+            <TableRow className="bg-muted" data-testid="totals">
+              <TableHead scope="row" className={cn(ASIDE, "bg-muted text-sm text-foreground")}>{t("analysis.whom.total")} <span className="@3xl:hidden">{total(all)}</span></TableHead>
+              <TableCell className="font-medium @max-3xl:hidden">{total(all)}</TableCell>
+              {asked.map((column) => <TableCell key={column.platform} className="font-medium">{total(column)}</TableCell>)}
+            </TableRow>
+          )}
+          {rows.map((row) => (
+            <TableRow key={row.id}>
+              <TableHead scope="row" className={cn(ASIDE, "h-auto py-2 text-sm font-normal whitespace-normal text-foreground [overflow-wrap:anywhere]")}>
+                <span className="text-muted-foreground">{code(row.position)}</span> <span lang={language}>{row.text}</span>
+                {!totals && <span className="block text-xs text-muted-foreground">{t(`questions.baskets.${row.basket}`)}</span>}
+                {totals && row.rival && <span className="block text-xs text-muted-foreground">{t("analysis.whom.instead", { ...row.rival, of: row.of })}</span>}
+                {totals && <span className="mt-1 block @3xl:hidden">{share(row)}</span>}
+              </TableHead>
+              {totals && <TableCell className="h-auto py-2 @max-3xl:hidden">{share(row)}</TableCell>}
+              {asked.map(({ platform, i }) => <Cell key={platform} cell={row.cells[i]} href={path({ question: row.id, platform })} id={`${row.id}-${platform}`} name={`${code(row.position)}, ${t(`answers.platform.${platform}`)}`} t={t} />)}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {silent.length > 0 && <p className="pt-3 text-xs text-muted-foreground">{t("report.gap.not_reached", { platform: silent.join("; ") })}</p>}
+    </>
   );
 }
 

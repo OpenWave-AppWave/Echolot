@@ -34,7 +34,7 @@ export function InviteForm({ canEmail }: { canEmail: boolean }) {
     <div className="grid gap-4">
       <form method="post" onSubmit={submit} className="grid gap-4">
         <div className="grid items-start gap-4 @2xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]">
-          <Field id="invite-email" name="email" type="email" required maxLength={254} label={t("common.email")} error={at === "email" ? error : undefined} />
+          <Field id="invite-email" name="email" type="email" autoComplete="off" required maxLength={254} label={t("common.email")} error={at === "email" ? error : undefined} />
           <div className="grid gap-2.5">
             <Label htmlFor="invite-role">{t("team.role")}</Label>
             <Select id="invite-role" name="role" defaultValue="member" aria-describedby="invite-role-help" options={[{ value: "member", label: t("team.roles.member") }, { value: "admin", label: t("team.roles.admin") }]} />

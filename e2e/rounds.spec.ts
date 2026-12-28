@@ -40,13 +40,13 @@ test("@screen:round [E.1] [E.6] [E.7] three tasks, a day until which nothing is 
   }
 
   await page.goto(`/sites/${siteId}`);
-  await expect(step.getByRole("heading").filter({ visible: true })).toHaveText(/^Nothing to do until \w+ \d+$/);
+  await expect(step.getByRole("heading").filter({ visible: true })).toHaveText(/^No new tasks until \w+ \d+$/);
   expect(await primaries(page)).toEqual([]);
   await step.getByRole("link", { name: "See what we check" }).press("Enter");
   await expect(page.getByTestId("round-waiting")).toBeVisible();
   await expect(page.getByTestId("round-road")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Round 1");
-  await expect(page.getByTestId("conclusion")).toHaveText(/^Nothing to do until/);
+  await expect(page.getByTestId("conclusion")).toHaveText(/^No new tasks until/);
   // The day is that of the planned measurement.
   await expect.poll(() => (watch(), sql(`select (starts_at at time zone 'Europe/Warsaw')::date - (now() at time zone 'Europe/Warsaw')::date from run_plan where site_id = '${siteId}' and kind = 'cycle'`)), { timeout: 60_000, intervals: [3000] }).toBe("14");
 

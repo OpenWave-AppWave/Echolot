@@ -51,6 +51,7 @@ describe("no-break spaces of Polish", () => {
     ["Jak i w czym o to pytać", "Jak i\u00a0w\u00a0czym o\u00a0to pytać"],
     ["Z domu, a (u nas) też", "Z\u00a0domu, a\u00a0(u\u00a0nas) też"],
     ["5 USD, {count} zł, # s, 3 km i 2 MB", "5\u00a0USD, {count}\u00a0zł, #\u00a0s, 3\u00a0km i\u00a02\u00a0MB"],
+    ["poleca Cię 21 z 47, {hits, number} z {of, number} odpowiedzi", "poleca Cię 21\u00a0z\u00a047, {hits, number}\u00a0z\u00a0{of, number} odpowiedzi"],
     // Only a whole word of one letter, and a unit only after its number.
     ["dla mnie, serwisu i-wifi 5 sekund, ceny w zł", "dla mnie, serwisu i-wifi 5 sekund, ceny w\u00a0zł"],
   ])("ties %s", (text, out) => expect(tied(text)).toBe(out));

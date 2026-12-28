@@ -9,7 +9,6 @@ import { LiveFilterForm } from "@/components/live-filter-form";
 import { Panel } from "@/components/panel";
 import { StatusLine } from "@/components/status-line";
 import { TideProgress } from "@/components/tide-progress";
-import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +18,7 @@ import type { RunKind } from "@/platform/db/schema";
 import { code } from "@/platform/db/question-kinds";
 import { reasonText } from "@/platform/providers/reasons";
 import { Conclusion, ShareBar, WhereFrom } from "@/platform/shell/calm";
+import { ShowMore } from "@/platform/shell/show-more";
 import { answerNow } from "../analysis/judged";
 import { markOf } from "../analysis/matrix";
 import { collectedOf, timesOf } from "../coverage";
@@ -72,6 +72,9 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
 
   const { run, version, steps, works, platforms } = measured;
   const asked = platforms.filter(({ plan }) => plan?.state !== "not_asked");
+  // One line for each reason, with everybody it holds for.
+  const silent = new Map<string, string[]>();
+  for (const { platform: one, plan } of platforms) if (plan?.state === "not_asked") silent.set(reasonText(t, plan.reason), [...(silent.get(reasonText(t, plan.reason)) ?? []), t(`answers.platform.${one}`)]);
   // A platform that is not asked has no list of its own.
   const platform = asked.find((one) => one.platform === shown.platform)?.platform;
   const [{ rows }, data] = await Promise.all([withoutQueryValues(answersOf(run.id, undefined, EVERY)), analysisNow(id)]);
@@ -102,11 +105,9 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
       </div>
       <Panel variant="plain" title={t("answers.byAssistant")}>
         <ul className="grid gap-x-8 gap-y-4 @3xl/main:grid-cols-2" data-testid="platforms">
-          {/* What nobody asks goes last. */}
-          {platforms.toSorted((a, b) => Number(a.plan?.state === "not_asked") - Number(b.plan?.state === "not_asked")).map((one) => (
-            <PlatformRow key={one.platform} one={one} works={works} kind={run.kind} t={t} />
-          ))}
+          {asked.map((one) => <PlatformRow key={one.platform} one={one} works={works} kind={run.kind} t={t} />)}
         </ul>
+        {[...silent].map(([reason, names]) => <p key={reason} className="pt-4 text-xs text-muted-foreground">{t("report.gap.not_asked", { platform: names.join("; "), reason })}</p>)}
       </Panel>
       <Panel variant="plain" title={<span id="answers-list" tabIndex={-1}>{t("answers.list")}</span>}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
@@ -157,7 +158,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
           ) : (
             <p className="text-sm text-text-secondary">{rows.length && isFiltered ? <>{t("answers.find.nothing")} {clear}</> : t(works ? "answers.none" : "answers.noneEnded")}</p>
           )}
-          {found.length > PAGE * shown.show && shown.show < MOST && <Link href={address({ ...here, show: shown.show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} justify-self-start`}>{t("answers.more")}</Link>}
+          <ShowMore href={address({ ...here, show: shown.show + 1 })} next={shown.show < MOST && found[PAGE * shown.show] ? `read-${found[PAGE * shown.show].id}` : undefined}>{t("answers.more")}</ShowMore>
         </div>
       </Panel>
       {nextStep}
@@ -200,34 +201,27 @@ function PlatformRow({ one, works, kind, t }: { one: Measured["platforms"][numbe
   const { platform, asked, valid, none, plan, step } = one;
   const { lost, waiting } = standing(one, works);
   const failed = step?.status === "failed" && step.errorCode && step.errorCode !== "incomplete" ? reasonText(t, step.errorCode) : null;
-  const isAsked = plan?.state !== "not_asked";
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-baseline gap-x-4 gap-y-1.5 text-sm">
       <div className="[overflow-wrap:anywhere]"><h3 className="inline font-medium">{t(`answers.platform.${platform}`)}</h3>{plan?.model && <span className="text-xs text-muted-foreground"> {plan.model}</span>}</div>
-      {isAsked ? (
-        <>
-          <span className="tabular-nums">{asked ? t("analysis.fraction", { hits: valid + none.length, of: asked }) : t("audit.noData")}</span>
-          <div className="col-span-2"><ShareBar value={valid + none.length} of={asked} /></div>
-          <div className="col-span-2 grid gap-1 text-xs text-muted-foreground empty:hidden">
-            {none.length > 0 && <p>{t("answers.overviewNone", { count: none.length })}</p>}
-            {waiting > 0 && <p>{t("answers.waiting", { count: waiting })}</p>}
-            {failed && !lost.length && <p>{failed}</p>}
-            {lost.length > 0 && (
-              <details>
-                <summary className="min-h-6 w-fit cursor-pointer py-0.5 text-text-secondary">{t("answers.missing", { count: lost.length })}</summary>
-                {failed && <p>{failed}</p>}
-                <ul className="grid gap-1 pt-1">
-                  {lost.map((ask) => (
-                    <li key={`${ask.id}-${ask.repetition}`}>{t("answers.missingOne", { question: [code(ask.position), ...timeOf(t, ask, kind)].join(", "), reason: ask.reason ? reasonText(t, ask.reason) : t("answers.noReason") })}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="col-span-2 text-xs text-muted-foreground">{t("answers.notAsked", { reason: reasonText(t, plan.reason) })}</p>
-      )}
+      <span className="tabular-nums">{asked ? t("analysis.fraction", { hits: valid + none.length, of: asked }) : t("audit.noData")}</span>
+      <div className="col-span-2"><ShareBar value={valid + none.length} of={asked} /></div>
+      <div className="col-span-2 grid gap-1 text-xs text-muted-foreground empty:hidden">
+        {none.length > 0 && <p>{t("answers.overviewNone", { count: none.length })}</p>}
+        {waiting > 0 && <p>{t("answers.waiting", { count: waiting })}</p>}
+        {failed && !lost.length && <p>{failed}</p>}
+        {lost.length > 0 && (
+          <details>
+            <summary className="min-h-6 w-fit cursor-pointer py-0.5 text-text-secondary">{t("answers.missing", { count: lost.length })}</summary>
+            {failed && <p>{failed}</p>}
+            <ul className="grid gap-1 pt-1">
+              {lost.map((ask) => (
+                <li key={`${ask.id}-${ask.repetition}`}>{t("answers.missingOne", { question: [code(ask.position), ...timeOf(t, ask, kind)].join(", "), reason: ask.reason ? reasonText(t, ask.reason) : t("answers.noReason") })}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
     </li>
   );
 }

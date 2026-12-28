@@ -124,7 +124,7 @@ export async function TaskList({ siteId, search, nextStep, round }: { siteId: st
       {isNoneHere ? (
         <p className="text-sm">{t("tasks.group.noStage")}</p>
       ) : (
-        <div id="tasks-list" className="grid min-w-0 scroll-mt-4 gap-4" data-testid="tasks-list">
+        <div id="tasks-list" tabIndex={-1} className="grid min-w-0 scroll-mt-4 gap-4 outline-none" data-testid="tasks-list">
           {one ? (
             <div className="grid justify-items-start gap-1">
               <Link href={`${address(list)}#tasks-list`} className={cn(LINK, "text-sm")}>{t("tasks.group.back")}</Link>

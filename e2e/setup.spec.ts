@@ -39,7 +39,7 @@ test("[E.3] [U.10] a new site, by what is written on the screen: the address, th
   const main = page.getByRole("main");
   const button = (name: string) => main.getByRole("button", { name, exact: true });
 
-  await expect(main.getByText(/^Krok 1 z\s4: .*Potem: /)).toBeVisible();
+  await expect(main.getByText(/^Krok 1\sz\s4: .*Potem: /)).toBeVisible();
   await step(page, "address", ["Przeczytaj stronę"]);
   await page.getByLabel("Adres strony").fill("kowalski.example");
   await button("Przeczytaj stronę").click();

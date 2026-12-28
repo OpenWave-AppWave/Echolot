@@ -126,7 +126,7 @@ async function ToolStatus({ tool, state, check, admin, empty, wrong = [], notes 
   if (!state.from)
     return (
       <div className="pl-4">
-        <StatusLine tone={state.stored ? "error" : "stale"} items={[t(`tools.${tool}.${state.stored ? "unreadable" : "missing"}`), state.stored && admin && t("tools.typeAgain")]} />
+        <StatusLine tone={state.stored ? "error" : "neutral"} items={[t(`tools.${tool}.${state.stored ? "unreadable" : "missing"}`), state.stored && admin && t("tools.typeAgain")]} />
       </div>
     );
   const { paused, lastError } = state;
@@ -155,7 +155,7 @@ async function ToolStatus({ tool, state, check, admin, empty, wrong = [], notes 
   ];
   return (
     <div className="pl-4">
-      <StatusLine tone={stopped || (refused && !silent) ? "error" : answered?.ok ? "ok" : "stale"} items={items} />
+      <StatusLine tone={stopped || (refused && !silent) ? "error" : answered?.ok ? "ok" : silent ? "stale" : "neutral"} items={items} />
     </div>
   );
 }
@@ -176,7 +176,7 @@ async function GoogleStatus({ tool, way, admin }: { tool: "google" | "google_oau
         : [t(`${tool}.missing`)];
   return (
     <div className="pl-4">
-      <StatusLine tone={broken ? "error" : way.from ? "ok" : way.stored ? "error" : "stale"} items={items} />
+      <StatusLine tone={broken ? "error" : way.from ? "ok" : way.stored ? "error" : "neutral"} items={items} />
     </div>
   );
 }

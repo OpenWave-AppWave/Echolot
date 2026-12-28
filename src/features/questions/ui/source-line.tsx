@@ -23,10 +23,10 @@ export function SourceLine(one: From) {
 }
 
 /** A question, which opens where it comes from. */
-export function Sourced({ text, from }: { text: string; from: From }) {
+export function Sourced({ text, language, from }: { text: string; language: string; from: From }) {
   return (
     <details className="min-w-0">
-      <summary className="cursor-pointer py-1 text-sm font-medium [overflow-wrap:anywhere]">{text}</summary>
+      <summary className="cursor-pointer py-1 text-sm font-medium [overflow-wrap:anywhere]"><span lang={language}>{text}</span></summary>
       <SourceLine {...from} />
     </details>
   );

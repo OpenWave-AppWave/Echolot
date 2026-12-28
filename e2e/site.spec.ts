@@ -16,7 +16,7 @@ test("[S.7] the page of a site shows a run live: the sentence, the map, and in t
     const status = page.getByTestId("site-status");
     const strip = page.getByRole("list", { name: "In the background now" });
     await expect(strip.getByRole("listitem")).toHaveCount(1);
-    await expect(strip).toContainText(/Then: next measurement.*in 3 days/);
+    await expect(strip).toContainText(/Then: repeat measurement.*in 3 days/);
     await page.goto(`/sites/${id}`);
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
     await expect(page.getByRole("main").getByText(host, { exact: true }).first()).toBeVisible();

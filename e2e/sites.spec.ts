@@ -21,7 +21,7 @@ test("a run streams to two open pages, also over a broken connection, and the se
     await two.context().setOffline(true);
     await expect(row(one, host)).toContainText(/Asking ChatGPT, [3-6] of 6/, { timeout: 15_000 });
     await two.context().setOffline(false);
-    for (const page of [one, two]) await expect(row(page, host)).toContainText(/Waiting.*Next time: .*next measurement/, { timeout: 25_000 });
+    for (const page of [one, two]) await expect(row(page, host)).toContainText(/Waiting.*Next time: .*repeat measurement/, { timeout: 25_000 });
   } finally {
     sql(`delete from site where id = '${id}'`);
   }

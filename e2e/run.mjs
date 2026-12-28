@@ -5,7 +5,7 @@ import { createWriteStream, mkdirSync, rmSync } from "node:fs";
 
 const STACKS = 3;
 /** What may run beside others on one stack is one part; every other spec changes the whole instance and is a part of its own. The longest first. */
-const PARTS = [["--project=app", "--project=mail"], ..."rounds score positions google chain changes content outside analysis restarts setup answers audit bing logs tools recognition questions guides".split(" ").map((name) => [`${name}.spec.ts`])];
+const PARTS = [["--project=app"], ..."rounds score positions google chain changes content outside analysis restarts setup answers audit bing logs tools recognition questions guides mail".split(" ").map((name) => [`${name}.spec.ts`])];
 /** It measures time, so it runs once everything else is quiet. */
 const SPEED = "speed.spec.ts";
 const LOGS = "e2e/logs";

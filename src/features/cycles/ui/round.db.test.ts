@@ -74,19 +74,19 @@ it("[E.7] a round that waits says until when nothing is to be done, what was see
   const { siteId, round } = await given({ state: "waiting", dueAt: due, watched: { pages: 3, kept: { seen: 3, of: 3, at: days(-1) }, google: 2, bing: 0, bots: null, cited: null } }, done);
   const text = await page(siteId);
   const date = createFormatter(about()).dateTime(due, { day: "numeric", month: "long" });
-  expect(plain(text)).toContain(`Round 1 Nothing to do until ${date}.`);
+  expect(plain(text)).toContain(`Round 1 No new tasks until ${date}.`);
   expect(plain(text)).toContain("5 of 14 days have passed");
   const watch = plain(text.split('data-testid="watch"')[1].split("</section>")[0]);
   expect(watch).toMatch(/still on the website 3 of 3 .*Google has read the changed pages 2 of 3 .*Bing has the new version of these pages not seen yet .*Connect the server logs to know .*cite these pages not known/);
   expect(primaries(text)).toBe(0);
-  expect(await roundStep(siteId, round)).toMatchObject({ said: `Nothing to do until ${date}`, isQuiet: true, href: `/sites/${siteId}/round` });
+  expect(await roundStep(siteId, round)).toMatchObject({ said: `No new tasks until ${date}`, isQuiet: true, href: `/sites/${siteId}/round` });
 });
 
 it("[E.7] without the rhythm no day is named, and the one button leads to where it is switched on", async () => {
   const { siteId, round } = await given({ state: "waiting", held: "off" }, done);
   const text = await page(siteId);
   expect(plain(text)).toContain(en.rounds.wait.off);
-  expect(plain(text)).not.toContain("Nothing to do until");
+  expect(plain(text)).not.toContain("No new tasks until");
   expect(plain(text)).toContain(en.rounds.road.noDate);
   expect(plain(text)).toContain(en.rounds.watch.noPages);
   expect(text).toContain(`href="/sites/${siteId}/cost"`);
@@ -96,7 +96,7 @@ it("[E.7] without the rhythm no day is named, and the one button leads to where 
   expect(primaries(panel)).toBe(1);
   // One that is under way needs nobody, and a day that has passed is not promised again.
   expect(await roundStep(siteId, { ...round, held: "running" })).toMatchObject({ said: en.rounds.wait.running, isQuiet: true });
-  expect((await roundStep(siteId, { ...round, held: null, dueAt: days(-1) })).said).not.toContain("Nothing to do until");
+  expect((await roundStep(siteId, { ...round, held: null, dueAt: days(-1) })).said).not.toContain("No new tasks until");
 });
 
 const OK: Compared = { state: "ok", pairs: { shared: 5, of: 6 }, gone: [], figures: [], levels: { found: moved(3, 9, "better"), mentioned: moved(3, 9, "better"), recommended: moved(3, 9, "better"), first: moved(3, 9, "better") }, questions: [], cited: [], wrong: [], domains: [], mentions: [], models: [] };
@@ -202,7 +202,7 @@ it("[E.9] shows the course against point zero with its events, and levels, best 
   const text = await page(siteId);
   expect(plain(text)).toContain(`From point zero to today: ${en.metrics.answers_recommended.name}`);
   expect(plain(text)).toContain("50% (9 of 18 answers)");
-  expect(plain(text)).toContain("point zero: 3 of 18");
+  expect(plain(text)).toContain("point zero 3/18");
   expect(plain(text)).toMatch(/Lost on [^:]+: /);
   expect(plain(text).split("Lost on ")[1]).toContain(`: ${en.audit.checks.noindex.name}`);
   expect(plain(text)).toContain(en.levels.unread);

@@ -92,7 +92,7 @@ export async function Questions({ id, search, nextStep, quietStep, map, startAud
   const searched = (
     <div className="grid min-w-0">
       <Offers offers={offersOf(firm.services, current(phrases, firm))} phrases={current(phrases, firm)} timeZone={firm.timeZone} here={here} opened={search.figure} />
-      <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} />
+      <Searched phrases={current(phrases, firm)} timeZone={firm.timeZone} language={firm.language} />
     </div>
   );
   if (!draft && !approved && !topics.length) return <div className="grid w-full max-w-work min-w-0 gap-10">{empty}{progress}{step}{searched}</div>;
@@ -125,7 +125,7 @@ export async function Questions({ id, search, nextStep, quietStep, map, startAud
           />
         </>
       )}
-      {!draft && approved && <Approved set={approved} title={isMapped ? title : null} out={out} siteId={id} />}
+      {!draft && approved && <Approved set={approved} title={isMapped ? title : null} out={out} siteId={id} language={firm.language} />}
     </>
   );
   const frame = (isMapped: boolean): Frame => {
@@ -138,7 +138,7 @@ export async function Questions({ id, search, nextStep, quietStep, map, startAud
       tabs: <SectionTabs label={t("map.tabs")} current={tab(part)} tabs={PARTS.map((one) => ({ href: tab(one), label: t(`map.tab.${one}`), count: one === "set" ? (draft ?? approved)?.questions.length : one === "bank" ? bank.length : undefined }))} />,
       other: part === "set" ? set(isMapped) : part === "bank" && (
         <>
-          <Bank siteId={id} topics={bank} out={out} used={new Set((draft ?? approved)?.questions.map(({ topicId }) => topicId))} isAlone />
+          <Bank siteId={id} language={firm.language} topics={bank} out={out} used={new Set((draft ?? approved)?.questions.map(({ topicId }) => topicId))} isAlone />
           {searched}
           {!draft && approved && !works && !none && <CollectAgain siteId={id} effect={t("questions.again.version", { next: approved.version + 1 })} />}
         </>
@@ -155,7 +155,7 @@ export async function Questions({ id, search, nextStep, quietStep, map, startAud
 }
 
 /** The set that is measured. `title`: null when the page says it already. */
-function Approved({ set, title, out, siteId }: { set: SetWithQuestions; title: ReactNode; out: OutTopic[]; siteId: string }) {
+function Approved({ set, title, out, siteId, language }: { language: string; set: SetWithQuestions; title: ReactNode; out: OutTopic[]; siteId: string }) {
   const t = useTranslations("questions");
   return (
     <div className="grid min-w-0 gap-6" data-testid="approved">
@@ -177,7 +177,7 @@ function Approved({ set, title, out, siteId }: { set: SetWithQuestions; title: R
                 <li key={one.id} className="grid grid-cols-[2.5rem_minmax(0,1fr)] border-b border-border py-2">
                   <span className="font-mono text-xs leading-7 text-muted-foreground">{code(one.position)}</span>
                   <div className="min-w-0">
-                    <Sourced text={one.text} from={one} />
+                    <Sourced text={one.text} language={language} from={one} />
                     {out.map(({ id, scope }) => scope && id === one.topicId && <p key={id} className="text-xs">{t("asideInApproved", { why: t(`scopes.${scope}`) })}</p>)}
                   </div>
                 </li>
@@ -232,7 +232,7 @@ function Offers({ offers, phrases, timeZone, here, opened }: { offers: Offer[]; 
 }
 
 /** The phrases people search most, as numbers of the whole country. "No data" is said only when it was asked for. */
-function Searched({ phrases, timeZone }: { phrases: Phrases; timeZone: string }) {
+function Searched({ phrases, timeZone, language }: { phrases: Phrases; timeZone: string; language: string }) {
   const [t, format] = [useTranslations(), useFormatter()];
   const known = phrases.flatMap((one) => { const demand = one.readAt && demandOf(one.months); return demand ? [{ ...one, median: demand.median, readAt: one.readAt! }] : []; }).sort((a, b) => b.median - a.median);
   if (!known.length) return phrases.some(({ readAt }) => readAt) ? <Fold title={t("questions.searched")}><p className="max-w-[56ch] text-sm">{t("questions.noVolume")}</p></Fold> : null;
@@ -253,7 +253,7 @@ function Searched({ phrases, timeZone }: { phrases: Phrases; timeZone: string })
           <TableBody>
             {known.slice(0, SEARCHED).map((one) => (
               <TableRow key={one.id}>
-                <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{one.text}</TableCell>
+                <TableCell lang={language} className="whitespace-normal [overflow-wrap:anywhere]">{one.text}</TableCell>
                 <TableCell className="text-right tabular-nums">{format.number(one.median)}</TableCell>
                 <TableCell className="text-right whitespace-normal tabular-nums">{one.aiVolume === null ? t(`questions.aiStates.${one.aiVolumeState}`) : format.number(one.aiVolume)}</TableCell>
               </TableRow>

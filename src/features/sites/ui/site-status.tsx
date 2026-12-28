@@ -40,7 +40,7 @@ export async function SiteStatus({ id, estimate }: { id: string; estimate: Estim
       {/* The mark hangs in the margin; on a narrow page the margin is this padding. Focus comes here when a button did its work and is gone. */}
       <div id={STATUS_ID} tabIndex={-1} className="pl-4" data-testid="site-status">
         <StatusLine
-          tone={lead?.state === "attention" ? "error" : lead?.state === "late" ? "stale" : "ok"}
+          tone={!lead ? "neutral" : lead.state === "attention" ? "error" : lead.state === "late" ? "stale" : "ok"}
           live={!silent && !user.reduceMotion}
           items={[
             lead ? say(lead) : t("runs.nothingPlanned"),

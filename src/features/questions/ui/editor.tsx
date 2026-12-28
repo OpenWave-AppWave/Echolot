@@ -152,7 +152,7 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                         <li key={row.key} className="grid items-start gap-x-3 gap-y-1 border-b border-border py-3 @2xl:grid-cols-[3rem_minmax(0,1fr)_auto]">
                           <span className="font-mono text-xs leading-5 text-muted-foreground">{number}</span>
                           <div className="grid min-w-0 gap-1">
-                            <p className="text-sm [overflow-wrap:anywhere]">{row.text}</p>
+                            <p lang={firm.language} className="text-sm [overflow-wrap:anywhere]">{row.text}</p>
                             {why && <p className="text-xs">{why}</p>}
                           </div>
                           <div className="flex gap-1">
@@ -181,6 +181,7 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
                           help={[sourceOf(row), why].filter(Boolean).join(" ")}
                           error={wrong.map((one) => t(`questions.rules.${one.rule}`, said(one))).join(" ") || undefined}
                           rows={2}
+                          lang={firm.language}
                           value={row.text}
                           onChange={(event) => edit(row.key, { text: event.target.value.replace(/\n/g, " ") })}
                           className="min-h-14"
@@ -289,7 +290,7 @@ export function Editor({ siteId, set, firm, topics, out, works, startAudit, esti
         </div>
       </Panel>
       <div className="contents" inert={pending}>
-        <Bank siteId={siteId} topics={topics} out={out} used={new Set(rows.flatMap(({ topicId }) => topicId ?? []))} onUse={(one) => add({ questionId: null, topicId: one.id, text: one.question.slice(0, LONGEST), basket: names(one.question, firm.brands) ? "brand" : "informational", service: one.service && firm.services.includes(one.service) ? one.service : null, source: one.source, sourceText: one.source === "customer" ? one.question : one.sourceText, demand: one.demand })} />
+        <Bank siteId={siteId} language={firm.language} topics={topics} out={out} used={new Set(rows.flatMap(({ topicId }) => topicId ?? []))} onUse={(one) => add({ questionId: null, topicId: one.id, text: one.question.slice(0, LONGEST), basket: names(one.question, firm.brands) ? "brand" : "informational", service: one.service && firm.services.includes(one.service) ? one.service : null, source: one.source, sourceText: one.source === "customer" ? one.question : one.sourceText, demand: one.demand })} />
       </div>
       {/* A new proposal would take the place of what is not saved yet. */}
       {!works && !dirty && <CollectAgain siteId={siteId} effect={t(`questions.again.${set.seen ? "keep" : "replace"}`)} />}

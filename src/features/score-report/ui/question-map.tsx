@@ -7,7 +7,6 @@ import { FilterBar } from "@/components/filter-bar";
 import { Ledger } from "@/components/ledger";
 import { LiveFilterForm } from "@/components/live-filter-form";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +16,7 @@ import type { TaskState } from "@/platform/db/schema";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import { Conclusion, ShareRow, toneOf, WhereFrom } from "@/platform/shell/calm";
 import { FigureLink, FigureSheet } from "@/platform/shell/figure-sheet";
+import { ShowMore } from "@/platform/shell/show-more";
 import { answeredBySubject, inOrder, type MapRow, type MapTopic, onMap } from "../question-map";
 import { mapOf } from "../read";
 import type { Format, T } from "./guide-text";
@@ -118,7 +118,7 @@ export async function QuestionMap({ id, topics, search, google, frame = () => ({
                 </TableBody>
               </Table>
             )}
-            {here.length > listed.length && <Link href={address({ ...view, show: shown.show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} justify-self-start`}>{t("map.more", { count: here.length - listed.length })}</Link>}
+            <ShowMore href={address({ ...view, show: shown.show + 1 })} next={here[listed.length] && `read-topic-${here[listed.length].id}`}>{t("map.more", { count: here.length - listed.length })}</ShowMore>
           </div>
         )}
       </div>
