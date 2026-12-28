@@ -132,6 +132,11 @@ Maps need to know which listing is yours. Put the address of the website in the 
 the phone and the address in the facts about the firm. Without them the page says that no listing was found. If you want Maps in the
 comparison, start point zero after seven days with readings in Maps too.
 
+The page "Listing and reviews" shows what differs between the listing and the facts, which reviews wait for an answer and what
+customers write about. Press "Read the listing and reviews" once after point zero. The reading is paid and then repeats every
+week: one question for your listing, one for each of up to three firms that lead Maps, and the reviews, priced for every ten.
+Echolot drafts replies but cannot post them: correct a draft, copy it and paste it in Google Business Profile.
+
 ## Follow changes and alerts
 
 Once audit zero has ended, "Changes and alerts" in the menu shows whether the website answers, the open alerts and every
