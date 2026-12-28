@@ -24,6 +24,10 @@ approves a set of questions; the app measures point zero, repeats the measuremen
 - `src/components`: files synced from the Ocean design system. Never edit them here (see [DESIGN.md](DESIGN.md)).
 - `src/lib`: small pure helpers.
 
+Code in the browser gets only the messages listed in `src/i18n/client-messages.ts`; a unit test names the missing ones.
+A table that `reportOf` or `compare` starts to read goes into `src/features/answers/analysis/data-version.ts`, or their kept
+results grow old.
+
 `pnpm lint` enforces these imports. A new top-level folder needs a decision record in `docs/adr/`.
 
 ## Commands

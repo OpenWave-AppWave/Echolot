@@ -18,7 +18,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: { id: "member", role: "member" } }) }));
 // They have tests of their own.
 vi.mock("../header", () => ({ Header: () => null, titled: () => async () => ({}) }));
-vi.mock("../next", () => ({ nextStepOf: async () => "the next step" }));
+vi.mock("../next", () => ({ nextOf: async () => null, nextStepOf: async () => "the next step" }));
 beforeEach(async () => {
   await db.delete(site);
   await db.delete(appSetting).where(eq(appSetting.name, "openrouter"));

@@ -36,7 +36,8 @@ async function historyOf(siteId: string, surface: Surface) {
   const phrases = rows.map((one) => {
     const all = of.get(one.id) ?? [];
     // One that was taken up again starts anew from then.
-    const days = all.filter(({ day }) => day >= dayIn(one.addedAt, found.zone));
+    const since = dayIn(one.addedAt, found.zone);
+    const days = all.filter(({ day }) => day >= since);
     /** Read in another place than at point zero: held against its own first readings, and not counted with the others. */
     const isMoved = one.core && !!zero && one.addedAt > zero.at && rows.some(({ id, phraseId, addedAt }) => id !== one.id && phraseId === one.phraseId && addedAt < one.addedAt);
     const read = days.filter(({ problem }) => !problem);

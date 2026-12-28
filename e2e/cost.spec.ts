@@ -58,6 +58,8 @@ test("@screen:cost [U.5] a stopped reading leads to the page of the cost, opens 
     await stop.getByRole("button", { name: /^Raise the limit to .*0\.50 and finish$/ }).click();
     await expect(stop).toContainText("This is not above the present limit of the run.");
     await amount.fill("2,5");
+    // A button that showed its progress keeps showing it for half a second and takes no press until then.
+    await expect(stop.getByRole("button", { name: /2\.50 and finish$/ })).not.toHaveAttribute("aria-disabled");
     await amount.press("Enter");
     await expect(toast(page, "The limit is raised")).toBeVisible();
     await expect(page.getByRole("region", { name: "The limit is raised" })).toContainText("within a minute");

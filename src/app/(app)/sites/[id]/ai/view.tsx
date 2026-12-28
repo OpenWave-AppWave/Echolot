@@ -7,7 +7,7 @@ import { Analysis, collectedOf, lastMeasured, Names, type View } from "@/feature
 import { judgeAgainAction } from "@/features/site-audit";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Header, titled } from "../header";
-import { nextStepOf } from "../next";
+import { nextOf, nextStepOf } from "../next";
 
 export const aiTitle = titled("site.tabs.ai");
 export type AiProps = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -16,7 +16,7 @@ export type AiProps = { params: Promise<{ id: string }>; searchParams: Promise<R
 export async function AiView({ view, params, searchParams }: AiProps & { view: View }) {
   const [{ id }, search, t] = await Promise.all([params, searchParams, getTranslations()]);
   if (!z.uuid().safeParse(id).success) notFound();
-  const measured = await withoutQueryValues(lastMeasured(id));
+  const [measured] = await Promise.all([withoutQueryValues(lastMeasured(id)), nextOf(id)]);
   // Beside a conclusion the next step is a link; before a measurement it is all there is to do.
   const nextStep = await nextStepOf(id, !!measured);
   const { collected: done, total } = collectedOf(measured?.platforms ?? []);

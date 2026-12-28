@@ -6,7 +6,7 @@ import { QuestionMap, startAuditAction } from "@/features/score-report";
 import { topicPlaces } from "@/features/search";
 import { requireMember } from "@/platform/auth/session";
 import { Header, titled } from "../header";
-import { nextStepOf } from "../next";
+import { nextOf, nextStepOf } from "../next";
 import { SitePage } from "../site-page";
 
 export const generateMetadata = titled("site.tabs.questions");
@@ -15,7 +15,7 @@ export default async function QuestionsPage({ params, searchParams }: { params: 
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
-  const google = await topicPlaces(id);
+  const [google] = await Promise.all([topicPlaces(id), nextOf(id)]);
   return (
     <>
       <Header id={id} title="site.tabs.questions" />

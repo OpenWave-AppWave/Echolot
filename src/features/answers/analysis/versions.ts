@@ -55,6 +55,6 @@ export const APP_UPDATED = "reading_app_updated";
 /** The answers of a run that may be judged, with their readings in every version. */
 export async function readingsOf(runId: string) {
   const answers = await db.select().from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid"))).orderBy(asc(answer.answeredAt), asc(answer.id));
-  const rows = answers.length ? await db.select().from(answerReading).where(inArray(answerReading.answerId, answers.map(({ id }) => id))) : [];
+  const rows = answers.length ? await db.select().from(answerReading).where(inArray(answerReading.answerId, db.select({ id: answer.id }).from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid"))))) : [];
   return { answers, rows };
 }

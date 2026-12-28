@@ -73,8 +73,8 @@ const INPUTS = '{"citedOn":1,"businessType":null,"bing":false,"questionSet":1,"r
  * register speaks against. `isRepeated`: point zero was a month before, with fewer recommendations, the same places in Google
  * and a better score.
  */
-export function measured(host: string, { wrong = 2, isRepeated = false, way = NOW }: { wrong?: number; isRepeated?: boolean; way?: Way } = {}) {
-  const audited = createAuditedSite(host, { buying: BUYING, platforms: ["chatgpt", "gemini"] });
+export function measured(host: string, { wrong = 2, isRepeated = false, way = NOW, more = [] }: { wrong?: number; isRepeated?: boolean; way?: Way; /** More questions of people who want to buy. */ more?: string[] } = {}) {
+  const audited = createAuditedSite(host, { buying: [...BUYING, ...more], platforms: ["chatgpt", "gemini"] });
   const { siteId, runId } = audited;
   if (way === NOW) readAudited(audited, wrong);
   else sql(`set session_replication_role = replica; delete from answer where run_id = '${runId}'`);
@@ -112,8 +112,8 @@ const DAY = "(now() at time zone 'Europe/Warsaw')::date";
  * The same site with something to read on every page: Google, Bing and the bots of the logs, questions held against the pages,
  * facts that contradict each other, changes of the last weeks, a round, alerts, and what the measurements cost. A member has to be there.
  */
-export function furnished(host: string) {
-  const audited = measured(host, { wrong: 5, isRepeated: true });
+export function furnished(host: string, more?: string[]) {
+  const audited = measured(host, { wrong: 5, isRepeated: true, more });
   const { siteId, runId } = audited;
   const member = '(select id from "user" limit 1)';
   const [recognitionId, zeroId] = [crypto.randomUUID(), sql(`select id from run where site_id = '${siteId}' and kind = 'point_zero'`)];
@@ -180,5 +180,24 @@ export function furnished(host: string) {
     insert into task_decision (task_id, kind, by, at) select id, 'done', ${member}, done_at from task where site_id = '${siteId}' and state = 'done';
     insert into round (site_id, number, task_ids, opened_at) select '${siteId}', 1, array_agg(id), now() - interval '29 days' from task where site_id = '${siteId}' and place in ('/blog/1', '/blog/2', '/blog/3') and state = 'done';
     ${steps(zeroId, 3.1, 1.02)} ${steps(runId, 2.9, 0.94)}`);
+  return audited;
+}
+
+/**
+ * The same site in the size of a real one: over 309 answers in each of two measurements, each as long as an assistant writes
+ * and with nine sources and four statements, 308 facts and 400 questions in the bank. A member has to be there.
+ */
+export function realSized(host: string) {
+  const audited = furnished(host, Array.from({ length: 43 }, (_, i) => `Kto w Krakowie naprawi ekspres model ${i + 1}?`));
+  const { siteId } = audited;
+  sql(`
+    set session_replication_role = replica;
+    update answer set text = text || repeat(E'\n\nSerwis sprawdza pompę, uszczelki i młynek, a potem podaje termin oraz cenę przeglądu.', 28) where site_id = '${siteId}';
+    set session_replication_role = origin;
+    insert into answer_source (answer_id, position, url, host, cited) select a.id, 100 + i, 'https://zrodlo-' || (a.n * i) % 60 || '.example/ekspresy/' || i, 'zrodlo-' || (a.n * i) % 60 || '.example', i % 3 > 0 from (select id, row_number() over (order by id) n from answer where site_id = '${siteId}') a, generate_series(1, 8) i;
+    insert into answer_statement (reading_id, position, type, price_of, quote, value, verdict) select r.id, 200 + i, 'price', 'firm', 'usługa ' || i || ' za ' || i || '0 zł', i || '0 zł', 'correct' from answer_reading r, generate_series(1, 4) i where r.site_id = '${siteId}';
+    insert into fact (site_id, type, subject, value, source, reference, source_date, confirmed_at) select '${siteId}', 'price', 'Część ' || i, i || ' zł', 'owner', 'cennik', '2026-12-01', case when i % 5 > 0 then now() end from generate_series(1, 308 - (select count(*)::int from fact where site_id = '${siteId}' and until is null)) i;
+    insert into topic (site_id, question, key, subject, source, source_text) select '${siteId}', 'Ile kosztuje część numer ' || i || ' do ekspresu?', 'r' || i, 'price', 'people_also_ask', 'część ' || i from generate_series(1, 340) i;
+    analyze;`);
   return audited;
 }
