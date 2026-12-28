@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { createMember, expect, menu, inEveryLook, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { anew, approved, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
@@ -169,7 +169,7 @@ test("[G.3] [G.4] [G.6] [D.2] the history of a phrase is opened, filtered and jo
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("positions-headline")).toContainText("compared with point zero of");
   // What left the first ten stands first.
-  const left = positions(page).getByRole("row").filter({ has: page.getByRole("rowheader"), visible: true }).first();
+  const left = positions(page).getByRole("table", { name: "Positions" }).getByRole("row").filter({ has: page.getByRole("rowheader"), visible: true }).first();
   await expect(left).toContainText("Out of the first ten since");
   await left.getByRole("link", { name: /^naprawa ekspresu/ }).focus();
   await page.keyboard.press("Enter");
@@ -296,28 +296,28 @@ test("every state reads well in both languages and themes, on a phone and a larg
     insert into run_step (run_id, position, key, status, error_code, finished_at) select id, 1, 'read_maps', 'done', 'no_listing', now() from r`);
   Object.assign(states, { maps: `/sites/${local}/google?surface=maps`, mapsUnlistedFigure: `/sites/${unlisted}/google?figure=maps_position`, mapsSheet: `/sites/${local}/google?maps=${phraseId(local, "serwis")}`, mapsFigure: `/sites/${local}/google?figure=maps_first_three`, mapsFirst: `/sites/${local}`, mapsReport: `/sites/${local}/runs/${zero}`, mapsUnlisted: `/sites/${unlisted}/google?surface=maps`, paused: `/sites/${local}/cost` });
   const seen: Record<string, string> = { choose: "phrase-chooser", first: "google-figure", map: "question-map", report: "report-positions", sheet: "rivals", page: "page-phrases", maps: "maps", mapsSheet: "maps-above", mapsFigure: "figure-rows", mapsFirst: "maps-figure", mapsReport: "report-maps", mapsUnlisted: "no-listing", mapsUnlistedFigure: "figure-rows", paused: "readings-card" };
-  for (const locale of ["en", "pl"] as const)
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale: locale === "en" ? "en-GB" : "pl-PL", colorScheme });
-      // The language is kept with the member.
-      await signIn(page, createMember("positions"));
-      for (const [state, path] of Object.entries(states))
-        for (const width of [390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(path);
-          await expect(page.locator("html")).toHaveAttribute("lang", locale);
-          // A page still streaming in holds a second, hidden copy for a moment.
-          if (state === "first" || state === "mapsFirst") {
-            await expect(page.getByTestId("freshness")).toBeVisible();
-            await unfoldAll(page);
-          }
-          await expect(page.getByTestId(seen[state] ?? "positions").filter({ visible: true }).first()).toBeVisible();
-          if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
-          const at = `${state} ${width} ${locale} ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);
-          expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+  await inEveryLook(async ({ locale: tag, colorScheme }) => {
+    const locale = tag.slice(0, 2);
+    const page = await newUserPage(browser, { locale: tag, colorScheme });
+    // The language is kept with the member.
+    await signIn(page, createMember("positions"));
+    for (const [state, path] of Object.entries(states))
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+        // A page still streaming in holds a second, hidden copy for a moment.
+        if (state === "first" || state === "mapsFirst") {
+          await expect(page.getByTestId("freshness")).toBeVisible();
+          await unfoldAll(page);
         }
-      await page.context().close();
-    }
+        await expect(page.getByTestId(seen[state] ?? "positions").filter({ visible: true }).first()).toBeVisible();
+        if (state === "figure") await expect(page.getByTestId("figure-rows")).toBeVisible();
+        const at = `${state} ${width} ${locale} ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);
+        expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+      }
+    await page.context().close();
+  });
 });

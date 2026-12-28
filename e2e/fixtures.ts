@@ -35,6 +35,10 @@ export async function newUserPage(browser: Browser, options: BrowserContextOptio
   return context.newPage();
 }
 
+/** Checks in both languages and themes at the same time. For what only reads: the four share the data of the test. */
+export const inEveryLook = (check: (look: { locale: "en-GB" | "pl-PL"; colorScheme: "light" | "dark" }) => Promise<void>) =>
+  Promise.all((["en-GB", "pl-PL"] as const).flatMap((locale) => (["light", "dark"] as const).map((colorScheme) => check({ locale, colorScheme }))));
+
 export const uniqueEmail = (label: string) => `${label}.${Date.now()}.${randomBytes(3).toString("hex")}@example.com`;
 export const newPassword = () => `e2e-${randomBytes(15).toString("base64url")}`;
 
@@ -167,7 +171,7 @@ export async function wcagViolations(page: Page, within = "html") {
 /** Messages GreenMail delivered to an address; it makes the account, with the address as password, on the first one. */
 export async function inbox(address: string) {
   // GreenMail's self-signed test certificate on the loopback; never used outside e2e.
-  const client = new ImapFlow({ host: "127.0.0.1", port: 3996, secure: true, tls: { rejectUnauthorized: false }, auth: { user: address, pass: address }, logger: false });
+  const client = new ImapFlow({ host: "127.0.0.1", port: Number(process.env.E2E_MAIL_PORT ?? 3996), secure: true, tls: { rejectUnauthorized: false }, auth: { user: address, pass: address }, logger: false });
   const messages: { subject: string; from: string; body: string; source: string }[] = [];
   try {
     await client.connect();

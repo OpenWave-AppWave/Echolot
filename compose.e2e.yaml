@@ -1,0 +1,18 @@
+# A stack of its own for the browser tests, beside the local one: its own ports and an empty database in memory.
+# Started by e2e/run.mjs, which also names the port of the fake providers.
+services:
+  db:
+    tmpfs: !override
+      - /var/lib/postgresql
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:${E2E_DB_PORT:-5536}:5432"
+  greenmail:
+    ports: !override
+      - "127.0.0.1:${E2E_MAIL_PORT:-4096}:3993"
+  web:
+    image: echolot-web
+    ports: !override
+      - "127.0.0.1:${E2E_PORT:-3104}:3000"
+  worker:
+    image: echolot-worker

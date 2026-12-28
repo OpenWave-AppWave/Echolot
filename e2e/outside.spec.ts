@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
-import { anew, approved, connected, ended, forget, studied } from "./invented";
+import { createMember, expect, inEveryLook, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { anew, approved, connected, ended, FAKE, forget, studied } from "./invented";
 
 const HOST = "kowalski.example";
 const stage = (page: Page, name: "index" | "candidate") => page.getByTestId(`${name}-stage`);
@@ -69,25 +69,24 @@ test("the first two stages pass axe and never scroll sideways, in both languages
   const first = await newUserPage(browser);
   await connected(first);
   // An account without the part about links.
-  await fetch("http://127.0.0.1:3009/control", { method: "POST", body: JSON.stringify({ of: "backlinks", code: { status: 40204, at: "task", cost: 0 } }) });
+  await fetch(`${FAKE}/control`, { method: "POST", body: JSON.stringify({ of: "backlinks", code: { status: 40204, at: "task", cost: 0 } }) });
   const siteId = firm();
   measure(HOST, "trial");
   await ended(siteId);
   const PAGES = { index: "?stage=1", candidate: "?stage=2", all: "?all=candidate", check: "?check=contact_differs", phrase: `?phrase=${encodeURIComponent("naprawa ekspresu")}` };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("outsidescreens"));
-      for (const [state, query] of Object.entries(PAGES))
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(`/sites/${siteId}${query}`);
-          await expect(state === "check" || state === "phrase" ? page.getByRole("dialog") : page.getByTestId(state === "index" ? "index-verdict" : "candidate-verdict")).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/outside-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "check" && state !== "phrase" });
-        }
-      await page.context().close();
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("outsidescreens"));
+    for (const [state, query] of Object.entries(PAGES))
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/sites/${siteId}${query}`);
+        await expect(state === "check" || state === "phrase" ? page.getByRole("dialog") : page.getByTestId(state === "index" ? "index-verdict" : "candidate-verdict")).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/outside-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "check" && state !== "phrase" });
+      }
+    await page.context().close();
+  });
 });

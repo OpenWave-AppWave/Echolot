@@ -1,10 +1,10 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { choose, createMember, createSite, expect, menu, newUserPage, signIn, sql, steps, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
-import { approved, studied } from "./invented";
+import { approved, FAKE as PROVIDERS, studied } from "./invented";
 
 // The fake Google of compose.dev.yaml, with what its source gives (src/test/google/server.ts).
-const FAKE = "http://127.0.0.1:3009/google";
+const FAKE = `${PROVIDERS}/google`;
 const CLIENT = { id: "invented-client.apps.googleusercontent.com", secret: "invented-client-secret" };
 const ADDRESS = "echolot-e2e@example.iam.gserviceaccount.com";
 const KEY_FILE = JSON.stringify({ type: "service_account", client_email: ADDRESS, private_key: generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } }).privateKey });

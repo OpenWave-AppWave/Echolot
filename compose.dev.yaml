@@ -35,10 +35,13 @@ services:
     volumes:
       - ./src/test:/fake:ro
     user: node
+    # The browser reaches the fake sign-in of Google at the same port as the app.
+    environment:
+      PORT: ${E2E_FAKE_PORT:-3009}
     ports:
-      - "127.0.0.1:3009:3009"
+      - "127.0.0.1:${E2E_FAKE_PORT:-3009}:${E2E_FAKE_PORT:-3009}"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3009/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -46,7 +49,7 @@ services:
 
   web:
     environment:
-      DATAFORSEO_TEST_URL: &fake-provider http://fake-providers:3009
+      DATAFORSEO_TEST_URL: &fake-provider http://fake-providers:${E2E_FAKE_PORT:-3009}
       OPENROUTER_TEST_URL: *fake-provider
       WEBSITES_TEST_URL: *fake-provider
       GOOGLE_TEST_URL: *fake-provider

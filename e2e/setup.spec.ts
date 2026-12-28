@@ -60,6 +60,7 @@ test("[E.3] [U.10] a new site, by what is written on the screen: the address, th
   await expect(main.getByTestId("panel-settings")).toBeHidden();
   await step(page, "data", ["Pomiń i przejdź do pytań"]);
   await unfold(page, "Inne źródła, można później");
+  await unfold(page, "Ustawienia do sprawdzenia ręcznie");
   await expect(main.getByTestId("panel-settings")).toBeVisible();
   await button("Pomiń i przejdź do pytań").click();
 

@@ -17,7 +17,7 @@ import { dropOldAnswers, dropOldTurns, foldOldEvents } from "@/platform/runs/ret
 import { resumeRuns, startDuePlans } from "@/platform/runs/start-run";
 import { reportWorker } from "@/platform/runs/status";
 import { DEAD_RUNS, queueOf, RUN_QUEUE } from "@/platform/runs/steps";
-import { checkEnvironment } from "@/platform/start";
+import { checkEnvironment, testRunsAllowed } from "@/platform/start";
 import { afterChange, CHECK_CHANGES, react } from "./reactions";
 import { RUNS, SCORING } from "./runs";
 
@@ -103,6 +103,9 @@ await boss.work(RECOUNT, async () => {
 await boss.send(RECOUNT);
 console.log("worker ready");
 
+// Real providers take their time; the fake ones of the tests have answered already.
+const ROUND_MS = testRunsAllowed() ? 2_000 : 30_000;
+
 // Every 30 s: to the database for the instance card, then to a file for the container healthcheck (compose.yaml).
 let lastEvent: number | null = null;
 const HEARTBEAT_FILE = "/tmp/worker-heartbeat";
@@ -121,7 +124,8 @@ async function heartbeat() {
   await resumeRuns(boss).catch(failed("waiting runs not resumed"));
 }
 await heartbeat();
-const heartbeatTimer = setInterval(heartbeat, 30_000);
+let beat: Promise<void> | undefined;
+const heartbeatTimer = setInterval(() => void (beat ??= heartbeat().finally(() => (beat = undefined))), ROUND_MS);
 
 // What was ordered from a provider's queue is fetched here, one round at a time, whether or not its run is looked at.
 let round: Promise<void> | undefined;
@@ -131,7 +135,7 @@ const collect = () => {
     .finally(() => (round = undefined));
 };
 collect();
-const collectTimer = setInterval(collect, 30_000);
+const collectTimer = setInterval(collect, ROUND_MS);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {

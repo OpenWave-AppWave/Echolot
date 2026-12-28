@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
 import { anew, connected, ended, firm, forget } from "./invented";
 
 const HOST = "ogrody.example";
@@ -68,21 +68,20 @@ test("the last two stages pass axe and never scroll sideways, in both languages 
     select gen_random_uuid(), p.site_id, p.run_id, 'firm_content', 'https://zielen.example/', f.id, 200, p.facts, now() from site_probe p join firm f on f.site_id = p.site_id and f.host = 'zielen.example'
     where p.site_id = '${siteId}' and p.kind = 'content' and p.address = '/oferta/projekt' on conflict do nothing`);
   const PAGES = { understanding: "?stage=4", citation: "?stage=5", all: "?all=understanding", questions: "?all=questions", check: "?check=price_in_data", card: `?page=${encodeURIComponent("/oferta/projekt")}` };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("contentscreens"));
-      for (const [state, query] of Object.entries(PAGES))
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(`/sites/${siteId}${query}`);
-          await expect(state === "check" || state === "card" ? page.getByRole("dialog") : page.getByTestId(state === "understanding" || state === "all" ? "understanding-verdict" : "citation-verdict")).toBeVisible();
-          if (state === "citation") await expect(page.getByRole("table", { name: /^(Beside the cited competitors|Porównanie z cytowanymi konkurentami)/ })).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/content-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: !["check", "card"].includes(state) });
-        }
-      await page.context().close();
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("contentscreens"));
+    for (const [state, query] of Object.entries(PAGES))
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/sites/${siteId}${query}`);
+        await expect(state === "check" || state === "card" ? page.getByRole("dialog") : page.getByTestId(state === "understanding" || state === "all" ? "understanding-verdict" : "citation-verdict")).toBeVisible();
+        if (state === "citation") await expect(page.getByRole("table", { name: /^(Beside the cited competitors|Porównanie z cytowanymi konkurentami)/ })).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/content-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: !["check", "card"].includes(state) });
+      }
+    await page.context().close();
+  });
 });

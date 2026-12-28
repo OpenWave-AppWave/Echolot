@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, inEveryLook, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
 import { anew, approved, connected, ended, FAKE, forget } from "./invented";
 
 const HOST = "kowalski.example";
@@ -84,20 +84,19 @@ test("the answers pass axe and never scroll sideways, in both languages and them
   await ended(siteId);
   const answer = sql(`select a.id from answer a join question q on q.id = a.question_id where a.site_id = '${siteId}' and a.platform = 'chatgpt' order by q.position, a.repetition limit 1`);
   const PAGES = { empty: `/sites/${empty}/ai/answers`, list: `/sites/${siteId}/ai/answers`, sheet: `/sites/${siteId}/ai/answers?answer=${answer}` };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("answerscreens"));
-      for (const [state, path] of Object.entries(PAGES))
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(path);
-          await expect(state === "sheet" ? page.getByRole("dialog") : state === "list" ? platforms(page).first() : page.getByRole("heading", { name: /^(No answers yet|Nie ma jeszcze odpowiedzi)$/ })).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/answers-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
-        }
-      await page.context().close();
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("answerscreens"));
+    for (const [state, path] of Object.entries(PAGES))
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(state === "sheet" ? page.getByRole("dialog") : state === "list" ? platforms(page).first() : page.getByRole("heading", { name: /^(No answers yet|Nie ma jeszcze odpowiedzi)$/ })).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/answers-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "sheet" });
+      }
+    await page.context().close();
+  });
 });

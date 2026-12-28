@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, hydrated, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, hydrated, menu, inEveryLook, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { add, anew, approved, connected, editQuestions, forget, skipData } from "./invented";
 
 /** A confirmed profile with its tools, and the questions collected from it. */
@@ -220,29 +220,27 @@ test("the questions pass axe and never scroll sideways, in both languages and th
       unsorted(id, "Jaka będzie pogoda w weekend?", "Przepis na sernik bez pieczenia?", "Gdzie w Krakowie oddać młynek?");
       sql(`update topic set scope = 'off_topic' where site_id = '${id}' and key = 'u0'; update topic set scope = 'salary' where site_id = '${id}' and key = 'u1'`);
     }
-    // The four looks do not depend on each other.
-    await Promise.all((["en-GB", "pl-PL"] as const).flatMap((locale) =>
-      (["light", "dark"] as const).map(async (colorScheme) => {
-        const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-        await signIn(page, createMember("questionscreens"));
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(state === "empty" ? `/sites/${empty}/questions` : state === "aside" || state === "unsorted" ? `${path}?part=bank` : path);
-          // Rows and parts that wait closed are checked open, once the page stands.
-          await page.waitForLoadState("networkidle");
-          if (state === "draft") await editQuestions(page);
-          await unfoldAll(page);
-          const out = state === "aside" ? 1 : state === "unsorted" ? 2 : 0;
-          if (out) {
-            await page.getByRole("radiogroup", { name: /^(Which questions to show|Które pytania pokazać)/ }).getByRole("radio").nth(out).click();
-            await expect(page.getByTestId("bank-out")).toBeVisible();
-          }
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/questions-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+    await inEveryLook(async ({ locale, colorScheme }) => {
+      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+      await signIn(page, createMember("questionscreens"));
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(state === "empty" ? `/sites/${empty}/questions` : state === "aside" || state === "unsorted" ? `${path}?part=bank` : path);
+        // Rows and parts that wait closed are checked open, once the page stands.
+        await page.waitForLoadState("networkidle");
+        if (state === "draft") await editQuestions(page);
+        await unfoldAll(page);
+        const out = state === "aside" ? 1 : state === "unsorted" ? 2 : 0;
+        if (out) {
+          await page.getByRole("radiogroup", { name: /^(Which questions to show|Które pytania pokazać)/ }).getByRole("radio").nth(out).click();
+          await expect(page.getByTestId("bank-out")).toBeVisible();
         }
-        await page.context().close();
-      })));
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/questions-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+      }
+      await page.context().close();
+    });
   }
 });

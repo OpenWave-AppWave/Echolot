@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, createMember, expect, menu, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { choose, createMember, expect, menu, inEveryLook, newUserPage, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { add, anew, connected, forget, skipData } from "./invented";
 
 const notes = (page: Page) => page.getByTestId("reading-notes");
@@ -153,20 +153,19 @@ test("the screens of a new site pass axe and never scroll sideways, in both lang
   await add(first, "studio.example");
   const id = new URL(first.url()).pathname.split("/")[2];
   sql(`update site set brand = 'Studio', country = 'PL', language = 'pl', confirmed_at = now() where id = '${id}'`);
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("newscreens"));
-      for (const path of ["/sites/new", unfinished, `/sites/${id}/profile`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/facts`])
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(path);
-          // What waits closed is checked open.
-          if (path === unfinished) await unfoldAll(page);
-          const at = `${path} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${path.replace(id, "id").replace(/[0-9a-f-]{36}/, "unfinished").replace(/\W+/g, "_")}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
-        }
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("newscreens"));
+    for (const path of ["/sites/new", unfinished, `/sites/${id}/profile`, `/sites/${id}`, `/sites/${id}/settings`, `/sites/${id}/facts`])
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        // What waits closed is checked open.
+        if (path === unfinished) await unfoldAll(page);
+        const at = `${path} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${path.replace(id, "id").replace(/[0-9a-f-]{36}/, "unfinished").replace(/\W+/g, "_")}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+      }
+  });
 });

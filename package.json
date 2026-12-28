@@ -16,7 +16,7 @@
     "test": "vitest run --config src/test/vitest.config.mts",
     "test:db": "VITEST_DB=1 vitest run --config src/test/vitest.config.mts",
     "test:smoke": "playwright test -c e2e/playwright.config.ts smoke.spec.ts",
-    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "node e2e/run.mjs"
   },
   "dependencies": {
     "better-auth": "1.7.31",

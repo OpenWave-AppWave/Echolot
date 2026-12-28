@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, measure, newUserPage, signIn, sql, test, wcagViolations } from "./fixtures";
 import { anew, approved, connected, ended, forget, studied } from "./invented";
 
 const stage = (page: Page) => page.getByTestId("access-stage");
@@ -73,20 +73,19 @@ test("whether bots can read passes axe and never scrolls sideways, in both langu
   for (const host of ["wzor.example", "wpis.example"]) measure(host, "trial");
   await Promise.all([clean, siteId].map((id) => ended(id)));
   const PAGES = { empty: `/sites/${empty}?stage=3`, clean: `/sites/${clean}?all=1`, gap: `/sites/${siteId}?stage=3`, check: `/sites/${siteId}?check=noindex`, page: `/sites/${siteId}?page=%2Foferta%2Fmasaz` };
-  for (const locale of ["en-GB", "pl-PL"])
-    for (const colorScheme of ["light", "dark"] as const) {
-      const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-      await signIn(page, createMember("auditscreens"));
-      for (const [state, path] of Object.entries(PAGES))
-        for (const width of [320, 390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(path);
-          await expect(state === "empty" ? page.getByRole("heading", { name: /^(No result yet|Nie ma jeszcze wyniku)$/ }) : state === "clean" || state === "gap" ? page.getByTestId("verdict") : page.getByRole("dialog")).toBeVisible();
-          const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
-          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-          if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
-          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/access-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "check" && state !== "page" });
-        }
-      await page.context().close();
-    }
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("auditscreens"));
+    for (const [state, path] of Object.entries(PAGES))
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(state === "empty" ? page.getByRole("heading", { name: /^(No result yet|Nie ma jeszcze wyniku)$/ }) : state === "clean" || state === "gap" ? page.getByTestId("verdict") : page.getByRole("dialog")).toBeVisible();
+        const at = `${state} at ${width} px, ${locale}, ${colorScheme}`;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+        if (width !== 320) expect(await wcagViolations(page), at).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/access-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: state !== "check" && state !== "page" });
+      }
+    await page.context().close();
+  });
 });

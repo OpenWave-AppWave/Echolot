@@ -208,6 +208,8 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   expect(log.filter(({ body }) => body.host === host)).toMatchObject([{ body: { key, keyLocation: `https://${host}/${key}.txt`, urlList: [`https://${host}/oferta`] } }]);
 
   await control({ keys: { [KEY]: [own(host)] }, quota: 1 });
+  // After a reload the page shows its header first; a key pressed on a row that is not shown yet goes nowhere.
+  await expect(page.locator("#bing summary").first()).toBeVisible();
   await page.locator("#bing summary").first().press("Enter");
   await card(page).getByLabel("API key from Bing").fill(KEY);
   await card(page).getByLabel("API key from Bing").press("Enter");
