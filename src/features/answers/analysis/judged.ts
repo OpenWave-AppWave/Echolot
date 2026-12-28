@@ -4,8 +4,10 @@ import { onePrice } from "@/lib/terms";
 import { isTodays, loose, numbersIn } from "@/lib/text";
 import type { LocalBusiness, PriceOwner, Verdict } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
-import { answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, siteProposal, statementDecision, user } from "@/platform/db/schema";
+import { kept } from "@/platform/db/kept";
+import { answer, answerRuling, answerSource, answerStatement, fact, pageReading, question, run, site, siteProposal, statementDecision, user } from "@/platform/db/schema";
 
+import { answersVersion } from "./data-version";
 import { detect, isNamed } from "./detect";
 import { type Judged, provenIn } from "./figures";
 import { type Rival, type Us, usOf } from "./material";
@@ -67,15 +69,20 @@ async function titlesIn(runIds: string[], displayUrl: string) {
  * speaks from that reading, and with `isOriginal` from the one before.
  */
 export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false): Promise<Report | null> {
+  return reports(`${siteId} ${runId} ${isAlone} ${isOriginal}`, await answersVersion(siteId), () => putTogether(siteId, runId, isAlone, isOriginal));
+}
+/** Some megabytes each: of a site its last measurement, read both ways, and point zero. */
+const reports = kept<Report | null>(16);
+async function putTogether(siteId: string, runId: string, isAlone: boolean, isOriginal: boolean): Promise<Report | null> {
   const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId, runId) : undefined]);
   if (!us) return null;
   const stored = isOriginal ? rows.filter((one) => !rereads?.has(one.runId)) : rows;
   if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, isReread: false, readAgain: null, readBy: new Set(), answers: [] };
-  const ids = answers.map(({ id }) => id);
+  const ofRun = db.select({ id: answer.id }).from(answer).where(and(eq(answer.runId, runId), eq(answer.state, "valid")));
   const [questions, sources, rulings] = await Promise.all([
     db.select().from(question).where(inArray(question.id, [...new Set(answers.map(({ questionId }) => questionId))])),
-    db.select().from(answerSource).where(inArray(answerSource.answerId, ids)).orderBy(asc(answerSource.position)),
-    db.select().from(answerRuling).where(inArray(answerRuling.answerId, ids)),
+    db.select().from(answerSource).where(inArray(answerSource.answerId, ofRun)).orderBy(asc(answerSource.position)),
+    db.select().from(answerRuling).where(inArray(answerRuling.answerId, ofRun)),
   ]);
   const asked = new Map(questions.map((one) => [one.id, one]));
   const sourcesBy = Map.groupBy(sources, ({ answerId }) => answerId);
@@ -91,7 +98,7 @@ export async function reportOf(siteId: string, runId: string, isAlone = false, i
   const newest = isAlone ? null : await lastMeasuring(siteId);
   const later = newest?.id === runId ? await db.select({ id: run.id }).from(run).where(and(eq(run.siteId, siteId), eq(run.kind, "analysis"), gt(run.createdAt, newest.createdAt))) : [];
   const [decisions, statements, titles] = await Promise.all([
-    db.select({ decision: statementDecision, by: user.name }).from(statementDecision).innerJoin(user, eq(user.id, statementDecision.by)).where(inArray(statementDecision.answerId, ids)),
+    db.select({ decision: statementDecision, by: user.name }).from(statementDecision).innerJoin(user, eq(user.id, statementDecision.by)).where(inArray(statementDecision.answerId, ofRun)),
     // `value` first: Drizzle drops a joined object whose first column is null, and a price may have no subject.
     readings.length ? db.select({ statement: answerStatement, known: { value: fact.value, subject: fact.subject } }).from(answerStatement).leftJoin(fact, eq(fact.id, answerStatement.factId)).where(inArray(answerStatement.readingId, readings.map(({ id }) => id))).orderBy(asc(answerStatement.position)) : [],
     titlesIn([runId, ...later.map(({ id }) => id)], home.displayUrl),

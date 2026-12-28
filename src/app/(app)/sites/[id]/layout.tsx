@@ -7,6 +7,7 @@ import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
 import { Frame } from "@/platform/shell/frame";
 import { siteNav } from "@/platform/shell/nav";
+import { Arriving } from "./arriving";
 import { siteCounts } from "./counts";
 
 type Props = { params: Promise<{ id: string }> };
@@ -28,7 +29,7 @@ export default async function SiteLayout({ params, children }: Props & { childre
     <Frame user={user} nav={siteNav(id, t, state)} setup={setup} site={{ id, name, all }} counts={siteCounts(id)}>
       <SiteFrame id={id}>
         <LookOnOpen siteId={id} />
-        {children}
+        <Arriving>{children}</Arriving>
       </SiteFrame>
     </Frame>
   );

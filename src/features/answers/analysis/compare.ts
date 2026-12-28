@@ -1,11 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { Compare, FigureMoved, Fraction, Moved, NewWrong, Side } from "@/lib/comparison";
+import type { Compare, Compared, FigureMoved, Fraction, Moved, NewWrong, Side } from "@/lib/comparison";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { questionKey } from "@/lib/phrases";
 import { loose, numbersIn } from "@/lib/text";
 import { db } from "@/platform/db/client";
+import { kept } from "@/platform/db/kept";
 import { comparedRuns } from "@/platform/db/measured-runs";
 import { answer, question, runPlatform } from "@/platform/db/schema";
+import { answersVersion } from "./data-version";
 import { figure, type FigureName, FIGURES, isRepeated, needsRepetitions, noiseOf, ONLY, partsOf, rankBasis } from "./figures";
 import { type AnswerNow, reportOf, type StatementNow } from "./judged";
 import { citedBy, sideOf } from "./outcome";
@@ -97,7 +99,9 @@ async function namedIn(siteId: string, runId: string) {
 const modelsOf = async (runId: string) => new Map((await db.select({ platform: runPlatform.platform, model: runPlatform.model }).from(runPlatform).where(eq(runPlatform.runId, runId))).flatMap(({ platform, model }) => (model ? [[platform, model] as const] : [])));
 
 /** Two measurements side by side, the later one against the earlier. */
-export const compare: Compare = async (siteId, base, run) => {
+export const compare: Compare = async (siteId, base, run) => comparisons(`${siteId} ${base} ${run}`, await answersVersion(siteId), () => compared(siteId, base, run));
+const comparisons = kept<Compared>(100);
+async function compared(siteId: string, base: string, run: string): Promise<Compared> {
   const zeroId = (await comparedRuns(siteId))?.zero.id;
   const ids = [...new Set([base, run, ...(zeroId ? [zeroId] : [])])];
   const read = new Map(await Promise.all(ids.map(async (id) => [id, await measuredBy(siteId, id)] as const)));
@@ -136,4 +140,4 @@ export const compare: Compare = async (siteId, base, run) => {
     mentions: [...new Set([...namedNow.keys(), ...namedThen.keys()])].map((name) => ({ name, then: namedThen.get(name) ?? null, now: namedNow.get(name) ?? null })),
     models: [...modelsNow].flatMap(([platform, now]) => { const then = modelsThen.get(platform); return then && then !== now ? [{ platform, then, now }] : []; }),
   };
-};
+}

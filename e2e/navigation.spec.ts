@@ -451,6 +451,36 @@ test("the browser's Back after a sheet leaves its page open", async ({ browser }
   }
 });
 
+test("a click shows the title of its page before the server answers, and a click back to the open page shows that page", async ({ browser }) => {
+  const prefix = newPrefix();
+  const host = `${prefix}.example`;
+  try {
+    const siteId = contradictory(host);
+    const page = await newUserPage(browser);
+    await signIn(page, createMember("navwait", "member"), { path: `/sites/${siteId}` });
+    const main = page.getByRole("main");
+    const waiting = main.locator(".skeleton");
+    await isOpen(page, { h1: "Overview", of: host, current: "Overview" });
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(new RegExp(`/sites/${siteId}/facts\\?`), async (route) => {
+      await answered;
+      await route.continue().catch(() => {});
+    });
+    await item(page, "Facts").click();
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText("Facts");
+    await expect(waiting).not.toHaveCount(0);
+    await item(page, "Overview").click();
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText("Overview");
+    await expect(waiting).toHaveCount(0);
+    answer();
+    await item(page, "Facts").click();
+    await isOpen(page, { h1: "Facts", of: host, current: "Facts" });
+  } finally {
+    remove(prefix);
+  }
+});
+
 test("what is not there says so inside its site, a page that failed names the site, and a removed site leads to the list", async ({ browser }) => {
   test.setTimeout(60_000);
   const prefix = newPrefix();

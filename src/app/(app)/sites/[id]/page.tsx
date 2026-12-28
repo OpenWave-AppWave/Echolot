@@ -83,12 +83,12 @@ async function Freshness({ answers, isHeld, google, score, zero }: { answers: Pi
 export default async function SiteOverviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireMember();
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const task = await nextOf(id);
+  // The answers do not wait for a correction to be counted in: only the score and the tasks rest on that.
+  const [task, answers] = await Promise.all([nextOf(id), Promise.all(OF_ANSWERS.map((name) => answersAbout(id, name)))]);
   const stage = stageOf(search);
   const [t, round, levels, google, maps, score, runs] = await Promise.all([getTranslations(), roundNow(id), withoutQueryValues(levelsOf(id, roundDeps)), googleAbout(id), mapsWorse(id), scoredAt(id), withoutQueryValues(comparedRuns(id))]);
   // While no phrase is followed the website as a source takes the place of Google.
   const large: string[] = google ? ["answers_recommended"] : ["answers_recommended", "own_cited"];
-  const answers = await Promise.all(OF_ANSWERS.map((name) => answersAbout(id, name)));
   const hasPrevious = !!runs?.previous;
   // Before anything is measured there is no figure, also not one of Google alone.
   const isMeasured = !!levels || !!answers[0].at;
