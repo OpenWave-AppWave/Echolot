@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.37.0...v0.38.0) (2026-12-28)
+
+
+### Features
+
+* **listing:** show the Google listing and its reviews, with replies to copy ([#107](https://github.com/OpenWave-AppWave/Echolot/issues/107)) ([00f0e3c](https://github.com/OpenWave-AppWave/Echolot/commit/00f0e3cb4e3d5ab9c584e7f6431c444171e07673))
+
 ## [0.37.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.36.1...v0.37.0) (2026-12-28)
 
 
