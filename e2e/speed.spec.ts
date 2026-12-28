@@ -1,9 +1,12 @@
-import { createMember, expect, newUserPage, signIn, test } from "./fixtures";
+import { createMember, expect, newUserPage, signIn, sql, test } from "./fixtures";
 import { realSized } from "./measured";
 
 /** Milliseconds from a click in the menu. The title needs nothing from the server, so it counts at every click; the content of a page by the middle one of its rounds: a stall of the machine hits one of them, a slow page all. */
 const LIMITS = { title: 150, usual: 500, longest: 800 };
 const ROUNDS = 3;
+
+// The menu outside a site fetches every site ahead: large ones left behind would slow down the specs that follow.
+test.afterEach(() => void sql("delete from site where host like 'speed-%.example'"));
 
 type Seen = { page: string; title: number; content: number };
 

@@ -220,8 +220,9 @@ test("the questions pass axe and never scroll sideways, in both languages and th
       unsorted(id, "Jaka będzie pogoda w weekend?", "Przepis na sernik bez pieczenia?", "Gdzie w Krakowie oddać młynek?");
       sql(`update topic set scope = 'off_topic' where site_id = '${id}' and key = 'u0'; update topic set scope = 'salary' where site_id = '${id}' and key = 'u1'`);
     }
-    for (const locale of ["en-GB", "pl-PL"])
-      for (const colorScheme of ["light", "dark"] as const) {
+    // The four looks do not depend on each other.
+    await Promise.all((["en-GB", "pl-PL"] as const).flatMap((locale) =>
+      (["light", "dark"] as const).map(async (colorScheme) => {
         const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
         await signIn(page, createMember("questionscreens"));
         for (const width of [320, 390, 1440]) {
@@ -242,6 +243,6 @@ test("the questions pass axe and never scroll sideways, in both languages and th
           if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/questions-${state}-${width}-${locale}-${colorScheme}.png`, fullPage: true });
         }
         await page.context().close();
-      }
+      })));
   }
 });

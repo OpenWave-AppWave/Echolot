@@ -22,7 +22,8 @@ export function Arriving({ children }: { children: ReactNode }) {
       if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute("download")) return;
       const [here, to] = [location.pathname, new URL(link.href)];
       const isOfSite = to.origin === location.origin && to.pathname.split("/", 3).join("/") === here.split("/", 3).join("/");
-      if (isOfSite && to.pathname !== here && menuTitle(to.pathname)) setWay({ from: here, to: to.pathname });
+      // Back to where one still is, before the other page came: nothing is awaited any more.
+      setWay(isOfSite && to.pathname !== here && menuTitle(to.pathname) ? { from: here, to: to.pathname } : undefined);
     };
     document.addEventListener("click", follow);
     return () => document.removeEventListener("click", follow);
