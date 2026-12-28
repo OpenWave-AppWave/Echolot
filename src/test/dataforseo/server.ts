@@ -92,6 +92,8 @@ const PATHS: Record<string, string> = {
   "serp/youtube/organic": "video_results",
   "dataforseo_labs/google/keyword_overview": "phrase_overview",
   "dataforseo_labs/google/keyword_ideas": "phrase_ideas",
+  "dataforseo_labs/google/related_keywords": "phrase_related",
+  "dataforseo_labs/google/keyword_suggestions": "phrase_matches",
   "serp/google/autocomplete": "phrase_suggestions",
   "keywords_data/dataforseo_trends/explore": "phrase_trend",
   "ai_optimization/ai_keyword_data/keywords_search_volume": "ai_volume",

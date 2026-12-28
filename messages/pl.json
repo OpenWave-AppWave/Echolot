@@ -41,7 +41,8 @@
       "positions": "pozycje w Google",
       "bing": "dane z Bing",
       "submission": "zgłaszanie zmian wyszukiwarkom",
-      "listing": "odczyt wizytówki i opinii"
+      "listing": "odczyt wizytówki i opinii",
+      "keywords": "lista nowych tematów"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -103,7 +104,12 @@
       "read_profile": "Czytanie wizytówki",
       "read_reviews": "Czytanie opinii",
       "read_review_topics": "Szukanie tematów w opiniach",
-      "draft_replies": "Pisanie szkiców odpowiedzi"
+      "draft_replies": "Pisanie szkiców odpowiedzi",
+      "collect_own": "Zbieranie fraz, które już mamy",
+      "expand_phrases": "Szukanie kolejnych fraz",
+      "read_phrase_demand": "Sprawdzanie, jak często ich szukają",
+      "read_group_results": "Sprawdzanie, kto jest na nie w Google",
+      "group_phrases": "Łączenie fraz o tym samym znaczeniu"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -404,6 +410,7 @@
       "data": "Skąd są dane",
       "settings": "Ustawienia",
       "questions": "Pytania",
+      "topics": "Nowe tematy",
       "answers": "Odpowiedzi",
       "ai": "Co mówi AI",
       "google": "Google",
@@ -1104,6 +1111,10 @@
     "phrase_demand": {
       "name": "Wyszukiwania miesięcznie",
       "what": "Mediana miesięczna w całym kraju z ostatniego roku (najwyżej 12, najmniej 6 miesięcy), według Google Ads. Jeden nietypowy miesiąc jej nie zmienia."
+    },
+    "phrase_difficulty": {
+      "name": "Trudność",
+      "what": "Od 0 do 100: szacunek DataForSEO, jak mocne są strony z pierwszej dziesiątki. Ustala kolejność, o niczym nie decyduje."
     },
     "ai_demand": {
       "name": "Pytania do asystentów miesięcznie",

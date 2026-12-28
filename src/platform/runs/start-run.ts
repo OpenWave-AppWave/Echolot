@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql
 import { fromDrizzle, type PgBoss } from "pg-boss";
 import { isUniqueViolation, type Result } from "@/platform/auth/access";
 import { db, type Tx } from "@/platform/db/client";
-import { MEASUREMENTS, PAID_ROUTINE, providerError, questionSet, run, type RunKind, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
+import { MEASUREMENTS, PAID_ROUTINE, providerError, questionSet, REPEATED, run, type RunKind, runPlan, runStep, site, UNDER_WAY } from "@/platform/db/schema";
 import { testRunsAllowed } from "@/platform/start";
 import { appendEvent } from "./events";
 import { AT_LIMIT, queueOf } from "./steps";
@@ -53,7 +53,7 @@ export async function startDuePlans(boss: PgBoss, now = new Date()) {
   const free = db.select({ id: site.id }).from(site).where(isNull(site.autoPausedAt));
   // Switched off since it was planned: the planner takes the row away.
   const measured = db.select({ id: site.id }).from(site).where(and(isNull(site.autoPausedAt), isNotNull(site.measureSince)));
-  const mayStart = or(notInArray(runPlan.kind, [...PAID_ROUTINE, "cycle"]), and(inArray(runPlan.kind, [...PAID_ROUTINE]), inArray(runPlan.siteId, free)), and(eq(runPlan.kind, "cycle"), inArray(runPlan.siteId, measured)));
+  const mayStart = or(notInArray(runPlan.kind, [...PAID_ROUTINE, ...REPEATED]), and(inArray(runPlan.kind, PAID_ROUTINE.filter((kind) => !REPEATED.includes(kind))), inArray(runPlan.siteId, free)), and(inArray(runPlan.kind, [...REPEATED]), inArray(runPlan.siteId, measured)));
   for (const due of await db.select().from(runPlan).where(and(lte(runPlan.startsAt, now), mayStart))) {
     if (!(await boss.getQueue(queueOf(due.kind)))) continue;
     try {

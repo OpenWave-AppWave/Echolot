@@ -18,7 +18,7 @@ const DAYS_SHOWN = 90;
 
 const PHRASES = z.looseObject({ keyword_data: z.looseObject({ keyword: z.string() }) });
 /** What people never type to find a firm: a search of one website, or an address. */
-const isOperator = (text: string) => /\b(?:site|inurl|intitle|cache|related):|https?:|www\./i.test(text);
+export const isOperator = (text: string) => /\b(?:site|inurl|intitle|cache|related):|https?:|www\./i.test(text);
 const usable = (text: string) => text.length > 0 && text.length <= LONGEST;
 
 /** What Google showed the website for in the last 90 days it has data of, with how often. */

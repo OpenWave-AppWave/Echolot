@@ -144,6 +144,8 @@ export type RunKind = (typeof RUN_KINDS)[number];
 export const MEASUREMENTS = ["trial", "point_zero", "cycle"] as const satisfies RunKind[];
 /** Paid readings that repeat by themselves: they wait while those of the site are switched off. */
 export const PAID_ROUTINE: readonly RunKind[] = ["positions", "listing", "keywords"];
+/** Those that start by themselves only while an admin lets the app measure by itself. */
+export const REPEATED: readonly RunKind[] = ["cycle", "keywords"];
 /** `waiting`: a paused provider keeps a step; the rest is done. `partial`: finished, but a step failed. */
 export const RUN_STATUSES = ["queued", "running", "waiting", "done", "partial", "failed"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];

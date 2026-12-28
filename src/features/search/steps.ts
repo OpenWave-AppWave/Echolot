@@ -16,7 +16,7 @@ type Asked = Question<"google_results">;
 type Pinned = Question<"google_maps">;
 
 /** What is read: each phrase in its own place, on a phone, down to the 20th result. */
-const paramsOf = (keyword: string, language: string, location: number): Asked["params"] => ({ keyword, location_code: location, language_code: language, device: "mobile", depth: PLACES_READ, load_async_ai_overview: false });
+export const paramsOf = (keyword: string, language: string, location: number): Asked["params"] => ({ keyword, location_code: location, language_code: language, device: "mobile", depth: PLACES_READ, load_async_ai_overview: false });
 /** More places than are shown, for the same price: advertisements may count among them. */
 const ON_MAP = { device: "mobile", depth: 40, search_places: false } as const;
 

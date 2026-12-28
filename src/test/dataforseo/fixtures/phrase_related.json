@@ -1,0 +1,292 @@
+{
+  "cost": 0.0156,
+  "result": [
+    {
+      "se_type": "google",
+      "seed_keyword": "",
+      "seed_keyword_data": null,
+      "location_code": 0,
+      "language_code": "",
+      "total_count": 3,
+      "items_count": 3,
+      "items": [
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "se_type": "google",
+            "keyword": "jak wyczyścić ekspres do kawy",
+            "location_code": 0,
+            "language_code": "",
+            "keyword_info": {
+              "se_type": "google",
+              "last_updated_time": "2026-12-05 08:00:00 +00:00",
+              "competition": 0.4,
+              "competition_level": "MEDIUM",
+              "cpc": 1.4,
+              "search_volume": 480,
+              "monthly_searches": [
+                {
+                  "year": 2026,
+                  "month": 11,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 10,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 9,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 8,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 7,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 6,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 5,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 4,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 3,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 2,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2026,
+                  "month": 1,
+                  "search_volume": 480
+                },
+                {
+                  "year": 2025,
+                  "month": 12,
+                  "search_volume": 480
+                }
+              ]
+            },
+            "keyword_properties": {
+              "core_keyword": null,
+              "keyword_difficulty": 18,
+              "detected_language": "pl",
+              "is_another_language": false
+            },
+            "serp_info": null,
+            "search_intent_info": {
+              "main_intent": "informational",
+              "foreign_intent": null
+            }
+          },
+          "depth": 1,
+          "related_keywords": null
+        },
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "se_type": "google",
+            "keyword": "odkamienianie ekspresu octem",
+            "location_code": 0,
+            "language_code": "",
+            "keyword_info": {
+              "se_type": "google",
+              "last_updated_time": "2026-12-05 08:00:00 +00:00",
+              "competition": 0.4,
+              "competition_level": "MEDIUM",
+              "cpc": 1.4,
+              "search_volume": 210,
+              "monthly_searches": [
+                {
+                  "year": 2026,
+                  "month": 11,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 10,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 9,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 8,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 7,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 6,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 5,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 4,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 3,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 2,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2026,
+                  "month": 1,
+                  "search_volume": 210
+                },
+                {
+                  "year": 2025,
+                  "month": 12,
+                  "search_volume": 210
+                }
+              ]
+            },
+            "keyword_properties": {
+              "core_keyword": null,
+              "keyword_difficulty": 12,
+              "detected_language": "pl",
+              "is_another_language": false
+            },
+            "serp_info": null,
+            "search_intent_info": {
+              "main_intent": "informational",
+              "foreign_intent": null
+            }
+          },
+          "depth": 1,
+          "related_keywords": null
+        },
+        {
+          "se_type": "google",
+          "keyword_data": {
+            "se_type": "google",
+            "keyword": "naprawa ekspresu do kawy cennik",
+            "location_code": 0,
+            "language_code": "",
+            "keyword_info": {
+              "se_type": "google",
+              "last_updated_time": "2026-12-05 08:00:00 +00:00",
+              "competition": 0.4,
+              "competition_level": "MEDIUM",
+              "cpc": 1.4,
+              "search_volume": 90,
+              "monthly_searches": [
+                {
+                  "year": 2026,
+                  "month": 11,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 10,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 9,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 8,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 7,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 6,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 5,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 4,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 3,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 2,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2026,
+                  "month": 1,
+                  "search_volume": 90
+                },
+                {
+                  "year": 2025,
+                  "month": 12,
+                  "search_volume": 90
+                }
+              ]
+            },
+            "keyword_properties": {
+              "core_keyword": null,
+              "keyword_difficulty": 24,
+              "detected_language": "pl",
+              "is_another_language": false
+            },
+            "serp_info": null,
+            "search_intent_info": {
+              "main_intent": "commercial",
+              "foreign_intent": null
+            }
+          },
+          "depth": 2,
+          "related_keywords": null
+        }
+      ]
+    }
+  ]
+}

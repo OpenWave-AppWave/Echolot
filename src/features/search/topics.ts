@@ -5,6 +5,7 @@ import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { followedPhrase, phrase, providerCall, topic } from "@/platform/db/schema";
 import { readSerp } from "@/platform/providers/dataforseo";
+import { SHARED } from "./grouping";
 import { FIRST_TEN } from "./history";
 import { stored } from "./results";
 
@@ -12,10 +13,8 @@ import { stored } from "./results";
 // share, and only when it has none; a person can move it. No topic is opened here, and only a working one is joined.
 const WORKING = inArray(topic.scope, [...WORKING_SCOPES]);
 
-/** How many addresses of the first ten two phrases have in common when they mean the same. */
-const SHARED = 3;
 /** Older results may not be what Google answers now. */
-const RECENT_DAYS = 30;
+export const RECENT_DAYS = 30;
 
 type Asked = { text: string; location: number; language: string };
 const keyOf = ({ text, location, language }: Asked) => `${location} ${language} ${text}`;
@@ -31,7 +30,7 @@ async function newestResults(siteId: string, texts: string[]) {
 }
 
 /** The addresses of the first ten in a stored answer. One that was dropped with age shares nothing. */
-async function firstTen(callId: string | undefined): Promise<Set<string>> {
+export async function firstTen(callId: string | null | undefined): Promise<Set<string>> {
   const answer = await stored(callId ?? null);
   if (!answer) return new Set();
   const { organic } = readSerp(answer);

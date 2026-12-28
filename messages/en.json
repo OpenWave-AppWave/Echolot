@@ -41,7 +41,8 @@
       "positions": "positions in Google",
       "bing": "data from Bing",
       "submission": "telling search engines about changes",
-      "listing": "reading of the listing and reviews"
+      "listing": "reading of the listing and reviews",
+      "keywords": "list of new topics"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -103,7 +104,12 @@
       "read_profile": "Reading the listing",
       "read_reviews": "Reading reviews",
       "read_review_topics": "Finding topics in reviews",
-      "draft_replies": "Drafting replies"
+      "draft_replies": "Drafting replies",
+      "collect_own": "Collecting phrases you already have",
+      "expand_phrases": "Finding more phrases",
+      "read_phrase_demand": "Reading how often they are searched for",
+      "read_group_results": "Reading who stands in Google for them",
+      "group_phrases": "Grouping phrases that mean the same"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -404,6 +410,7 @@
       "data": "Where the data comes from",
       "settings": "Settings",
       "questions": "Questions",
+      "topics": "New topics",
       "answers": "Answers",
       "ai": "What AI says",
       "google": "Google",
@@ -1104,6 +1111,10 @@
     "phrase_demand": {
       "name": "Searches a month",
       "what": "The monthly median of the last year in the whole country (at most 12 and at least 6 months), from Google Ads. One unusual month does not change it."
+    },
+    "phrase_difficulty": {
+      "name": "Difficulty",
+      "what": "From 0 to 100: an estimate of DataForSEO of how strong the pages in the first ten are. It orders the list and decides nothing."
     },
     "ai_demand": {
       "name": "Questions to assistants a month",
