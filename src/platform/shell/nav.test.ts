@@ -26,7 +26,7 @@ describe("the menu of a site", () => {
     expect(menu("pl").map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
       [undefined, ["Przegląd", "Zadania", "Zmiany i alerty"]],
       ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Ruch i boty"]],
-      ["Moja firma", ["Fakty", "Połączenia"]],
+      ["Moja firma", ["Fakty", "Wizytówka i opinie", "Połączenia"]],
       ["Aplikacja", ["Samouczki", "Skąd są dane", "Koszt i rytm", "Ustawienia"]],
     ]);
   });
@@ -59,6 +59,7 @@ describe("the menu of a site", () => {
     ["/ai/cited", "What AI says"],
     ["/google", "Google"],
     ["/facts", "Facts"],
+    ["/listing", "Listing and reviews"],
     ["/connect", "Connections"],
     ["/guides", "Tutorials"],
     ["/settings", "Settings"],
@@ -79,6 +80,11 @@ describe("the menu of a site", () => {
     const groups = menu("en", { stage, isConfirmed, isMeasured });
     expect(groups.flatMap(({ items }) => items.map(({ label }) => label))).toEqual(labels);
     expect(groups.every(({ items }) => items.length > 0)).toBe(true);
+  });
+
+  it("has the listing only for a firm that customers look for in its city", () => {
+    const has = (servesPlace?: boolean) => menu("en", { stage: "ready", isConfirmed: true, isMeasured: true, servesPlace }).flatMap(({ items }) => items).some(({ href }) => href.endsWith("/listing"));
+    expect([has(true), has(false), has()]).toEqual([true, false, false]);
   });
 
   it("the profile is a step before point zero, and no item is current for it", () => {

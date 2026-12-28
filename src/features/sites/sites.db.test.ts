@@ -5,7 +5,7 @@ import { PgBoss } from "pg-boss";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { adminChange } from "@/platform/auth/access";
 import { db } from "@/platform/db/client";
-import { accountEvent, analyticsRow, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, round, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteOutage, siteProbe, siteProposal, siteSource, siteVisit, statementDecision, user, pageCard, panelConfirmation, guideStep, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
+import { accountEvent, analyticsRow, review, botHit, logAlive, logDay, logSource, bingCrawl, bingFeed, bingPage, bingRow, bingSource, bingTitle, copilotImport, copilotRow, changeSubmission, indexNow, sitemapAddress, answer, connectionTest, enquiryCount, pageInspection, searchRow, answerReading, answerRuling, answerSource, answerStatement, connectLink, fact, finding, firm, followedPhrase, googleGrant, googleSource, mentionData, modelCall, page, pageReading, phrase, positionReading, providerCall, question, questionSet, rawResponse, round, run, runEvent, runEventDaily, runPlan, runPlatform, session, site, siteChange, siteLookalike, siteOutage, siteProbe, siteProposal, siteSource, siteVisit, statementDecision, user, pageCard, panelConfirmation, guideStep, topic, topicAnswer, runScore, task, taskDecision } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { foldOldEvents } from "@/platform/runs/retention";
 import { alreadyMeasured, runAgain, startRun } from "@/platform/runs/start-run";
@@ -97,6 +97,7 @@ async function fullSite(host: string) {
   await db.insert(modelCall).values({ job: "read_site", promptVersion: 1, modelAsked: "example/m", modelReturned: "example/m", siteId, askKey: "k", state: "done", cost: "0.001", rawResponseId: raw.id, settledAt: new Date() });
   const [reading] = await db.insert(pageReading).values({ siteId, runId: started.runId, pageId: address.id, address: "/", how: "html", at: new Date(), rawResponseId: raw.id }).returning();
   await db.insert(fact).values({ siteId, type: "price", value: "1200", source: "site", quote: "From 1200", pageId: address.id, pageReadingId: reading.id });
+  await db.insert(review).values({ siteId, reviewId: "one", rating: 5, at: new Date(), readAt: new Date(), rawResponseId: raw.id });
   await db.insert(siteProbe).values({ siteId, runId: started.runId, pageId: address.id, kind: "page", address: "/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProbe).values({ siteId, runId: started.runId, firmId: rival.id, kind: "firm_page", address: "https://rival.example/", rawResponseId: raw.id, at: new Date() });
   await db.insert(siteProposal).values({ siteId, field: "profile", value: {}, runId: started.runId });

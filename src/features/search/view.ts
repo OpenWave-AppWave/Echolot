@@ -4,9 +4,10 @@ import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
 import { isHeld } from "@/platform/db/google-schema";
+import { servesPlace } from "@/platform/db/listing";
 import { finding, followedPhrase, googleSource, phrase, positionReading, run, runStep, searchRow, site, siteChange, type SURFACES, topic } from "@/platform/db/schema";
 import { type Baseline, beforeZero, byPlace, courseOf, DAYS_NEEDED, daysBehind, firstReadings, headlineOf, HIT, inFirstTen, leftFirstTen, mediansOf, movedOf, type Place, type Rivals, valueOn, verdictOf, withoutRest } from "./history";
-import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
+import { NO_LISTING, ON_MAPS, READ_MAPS } from "./place";
 import { firstDayOf, pageChanges, readingDay } from "./plan";
 
 export type Surface = (typeof SURFACES)[number];

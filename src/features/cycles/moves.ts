@@ -23,7 +23,7 @@ const MATTERS_OF = {
     "consent_wall", "next_metadata", "next_host", "test_copy", "accessibility", "outline", "data_missing", "data_broken", "data_entity", "data_position", "data_unseen", "hidden_text", "orphan_pages", "article_signed", QUESTION,
   ],
   // Whether they have a reason to choose the firm.
-  buying_presence: ["listing", "listing_twice", "listing_fields", "reviews", "cited_sources", "price_page", "offer_pages", "offer_elements", "offer_numbers", "card", "differentiator", "behind_cited", "pages_by_city"],
+  buying_presence: ["listing", "listing_twice", "listing_fields", "reviews", "review_reply", "cited_sources", "price_page", "offer_pages", "offer_elements", "offer_numbers", "card", "differentiator", "behind_cited", "pages_by_city"],
   [PHRASES]: ["phrases", "page_type"],
 } satisfies Partial<Record<Metric, string[]>>;
 const FIGURE = new Map(Object.entries(MATTERS_OF).flatMap(([metric, matters]) => matters.map((matter) => [matter, metric as Metric] as const)));

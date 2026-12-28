@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
 import { db, withoutQueryValues } from "@/platform/db/client";
+import { servesPlace } from "@/platform/db/listing";
 import { GOOGLE_KINDS, logSource, MEASUREMENTS, run, type RunStatus, site, type SOURCE_STATES, siteSource, type SourceKind } from "@/platform/db/schema";
 import { CONNECTIONS, type DataStep, type Menu, type SiteState } from "@/platform/shell/nav";
 import { sitePage } from "./ui/site-parts";
@@ -40,7 +41,7 @@ export async function siteMenu(id: string): Promise<{ state?: SiteState; setup?:
     ]));
     const [stage, isConfirmed] = [stageOf(found.pointZero?.status), found.confirmedAt !== null];
     return {
-      state: { stage, isConfirmed, isMeasured: measurements > 0 },
+      state: { stage, isConfirmed, isMeasured: measurements > 0, servesPlace: servesPlace(found) },
       setup: stage === "setup" ? { id, isConfirmed, data: dataStep(google.map(({ state }) => state)), hasQuestions: found.questionsApproved } : stage === "audit" ? stage : undefined,
     };
   } catch (error) {

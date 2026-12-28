@@ -5,7 +5,7 @@ import { compared, onePrice, priceIn } from "@/lib/terms";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
-import { BING_CODES, type Matter, MATTERS, NO_TASK, REGISTER_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import { BING_CODES, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
 
 // The one way into the queue. Three kinds of input become proposals: findings, what the answers show, and questions of
 // customers that no page answers. Proposals about one matter in one place are one task with all its reasons.
@@ -236,7 +236,7 @@ export function matched(stored: StoredTask[], proposals: Proposal[], services: s
 /** What the newest run knows of the checks behind the tasks. */
 export type Now = {
   checks: (Pick<Check<string>, "code" | "state"> & Partial<Pick<Check<string>, "details">>)[];
-  topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; /** The pages Bing was asked about, each with what is wrong with it there. */ bing: ReadonlyMap<string, (typeof BING_CODES)[number] | null>; proposals: Proposal[];
+  topics: ReadonlyMap<string, TopicState | null>; symptoms: Symptom[]; /** Whether the register of facts was built. */ isRegisterRead: boolean; /** Whether the reviews of the listing were ever read. */ areReviewsRead: boolean; /** The pages Bing was asked about, each with what is wrong with it there. */ bing: ReadonlyMap<string, (typeof BING_CODES)[number] | null>; proposals: Proposal[];
   /** The questions that are set aside, and the answers to them: no task rests on either. */
   aside: { topics: ReadonlySet<string>; answers: ReadonlySet<string> };
   /** The first count of a result that older rules read: see READING_VERSION. */
@@ -247,6 +247,7 @@ function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   if (code === TOPIC_CODE) return now.topics.get(place) === "yes";
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
+  if ((REVIEW_CODES as readonly string[]).includes(code)) return now.areReviewsRead;
   if ((BING_CODES as readonly string[]).includes(code)) return now.bing.has(place) && now.bing.get(place) !== code;
   // A check speaks of every page at once and does not say which of them it could judge, so one page alone is never settled.
   const state = now.checks.find((one) => one.code === code)?.state;

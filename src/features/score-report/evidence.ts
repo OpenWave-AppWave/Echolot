@@ -50,6 +50,10 @@ function evidenceIn({ code, details }: TaskReason): Found | null {
       return share(code, sizeOf(details.phrases), details.judged);
     case "reviews_below_median":
       return isNumber(details.reviews) && isNumber(details.median) ? { key: code, values: { reviews: details.reviews, median: details.median } } : null;
+    case "reviews_unanswered":
+      return count(code, details.waiting);
+    case "reviews_unanswered_low":
+      return share(code, details.low, details.waiting);
     case "card_low": {
       // "/oferta: 12 / 40", one line for the page of the task.
       const [line, ...others] = Array.isArray(details.points) ? details.points : [];

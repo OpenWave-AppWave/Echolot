@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/platform/db/client";
+import { servesPlace } from "@/platform/db/listing";
 import { bingSource, finding, googleSource, guideStep, indexNow, logAlive, logDay, logSource, panelConfirmation, run, runStep, site, siteSource, type SourceKind, user } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
 import { checkLogin, currentLogin } from "@/platform/providers/dataforseo";
@@ -23,8 +24,7 @@ export async function factsOf(siteId: string, listingFound: boolean): Promise<Fa
     account: google.account.name,
     platform: about.platform,
     behindCloudflare: !!behind,
-    // The same rule as for reading Google Maps (`search/place.ts`).
-    servesPlace: about.businessType === "local_service" && about.locationCode !== null,
+    servesPlace: servesPlace(about),
     listingFound,
   };
 }

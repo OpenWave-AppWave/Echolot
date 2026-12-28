@@ -6,8 +6,8 @@ export const code = (position: number) => `P${String(position).padStart(2, "0")}
 /** Five things customers ask about before they buy, and the rest. */
 export const SUBJECTS = ["price", "problems", "comparisons", "reviews", "lists", "other"] as const;
 export type Subject = (typeof SUBJECTS)[number];
-/** Where a question comes from. `profile`: made of what the team confirmed about the firm. `customer`: a customer asked it. `team`: typed in by the team. */
-export const QUESTION_SOURCES = ["phrase", "people_also_ask", "autocomplete", "profile", "customer", "team"] as const;
+/** Where a question comes from. `profile`: made of what the team confirmed about the firm. `customer`: a customer asked it. `team`: typed in by the team. `reviews`: several reviews on Google ask it or speak of it. */
+export const QUESTION_SOURCES = ["phrase", "people_also_ask", "autocomplete", "profile", "customer", "team", "reviews"] as const;
 export type QuestionSource = (typeof QUESTION_SOURCES)[number];
 /** Whether a question is one of the firm's customers: these are worked on, the others are set aside and only shown. */
 export const WORKING_SCOPES = ["service", "place", "price", "choice", "risk", "kept"] as const;

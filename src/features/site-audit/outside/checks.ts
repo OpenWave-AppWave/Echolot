@@ -107,7 +107,7 @@ export function indexVerdict(checks: Check<IndexCode>[]): { verdict: StageVerdic
 /** Whether a place on the map or in the panel is ours, by what the live results tell of it. */
 const isOurPlace = (m: Outside, ids: Set<string>) => ({ host, cid }: Listed) => leadsToUs(host, m.us.own) === true || (!!cid && ids.has(cid));
 const idsOf = (listings: Listing[]) => new Set(listings.flatMap(({ id }) => id ?? []));
-const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
+export const ourListings = (m: Outside): Listing[] => [...new Map([...(m.own?.facts?.listings ?? []), ...(m.named?.facts?.listings ?? [])].filter((one) => isOurs(one, m.us)).map((one, i) => [one.id ?? `${i}`, one])).values()];
 
 export type Place = { phrase: string; /** Null: the phrase was not read. */ got: Results | null; at: Date | null; rawId: string | null; rank: number | null; page: string | null; onMap: boolean | null; isTen: boolean; isHit: boolean; /** The daily reading that shows us better than this one did. */ seen: Sighting | null };
 /** Where the firm stands for each phrase that was to be read. */
@@ -165,7 +165,8 @@ const median = (sorted: number[]) => (sorted.length % 2 ? sorted[(sorted.length 
 export function reviewsOf(m: Outside) {
   const [listing, around] = [mainListing(ourListings(m), m.us), m.category?.facts ?? null];
   const counted = around?.reviews.length ?? 0;
-  return { listing, around, counted, median: around?.isWhole && counted >= FEWEST_OTHERS ? median(around.reviews) : null };
+  const middle = (sorted: number[] = []) => (around?.isWhole && sorted.length >= FEWEST_OTHERS ? median(sorted) : null);
+  return { listing, around, counted, median: middle(around?.reviews), ratingMedian: middle(around?.ratings) };
 }
 
 /** The firm's name, phone and address as its listing, the register of facts and the data in its pages give them. */

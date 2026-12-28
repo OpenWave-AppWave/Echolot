@@ -3,12 +3,13 @@ import { dayIn } from "@/lib/days";
 import { localInstant } from "@/lib/local-time";
 import { ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
+import { servesPlace } from "@/platform/db/listing";
 import { followedPhrase, phrase, PLACES_READ, positionReading, providerCall, run, site, type SURFACES } from "@/platform/db/schema";
 import { type Answer, type Question, queueStep } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { joinTopics, judgePositions } from "./judge";
 import { knownListing } from "./listing";
-import { NO_LISTING, ON_MAPS, READ_MAPS, servesPlace } from "./place";
+import { NO_LISTING, ON_MAPS, READ_MAPS } from "./place";
 import { type Reading, readOnMap, readPosition } from "./reading";
 
 type Asked = Question<"google_results">;

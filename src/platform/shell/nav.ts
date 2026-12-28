@@ -1,9 +1,9 @@
-import { Bell, BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
+import { MapPin, Bell, BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
 import type { NavItem } from "@/components/app-shell";
 import type { SourceKind } from "@/platform/db/schema";
 
 /** By name: a menu made on the server cannot hand a component to the browser. */
-export const NAV_ICONS = { sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
+export const NAV_ICONS = { listing: MapPin, sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
 /** What is to be done now and what is to be looked at; what else waits is counted on its own page. Undefined: nobody knows, which is not zero. */
@@ -23,7 +23,7 @@ export type DataStep = "done" | "attention" | "skipped" | null;
 /** Before point zero the steps of setting up, without an `id` those of a site that is not added yet; while it runs only that the tasks come after it. */
 export type Setup = { id?: string; isConfirmed: boolean; data: DataStep; hasQuestions: boolean } | "audit";
 /** What of a site decides which pages have something to show. `ready`: point zero came to an end or waits for a person. */
-export type SiteState = { stage: "setup" | "audit" | "ready"; isConfirmed: boolean; isMeasured: boolean };
+export type SiteState = { stage: "setup" | "audit" | "ready"; isConfirmed: boolean; isMeasured: boolean; /** Customers look for the firm in its city, so its listing matters. */ servesPlace?: boolean };
 
 /** Every site, and the settings of the app at the bottom. */
 export const instanceNav = (sites: { id: string; name: string }[], labels: { allSites: string; settings: string }): Menu => ({
@@ -31,10 +31,10 @@ export const instanceNav = (sites: { id: string; name: string }[], labels: { all
   footer: [{ href: "/settings", label: labels.settings, icon: "settings", also: ["/connect"] }],
 });
 
-type Label = `site.tabs.${"overview" | "tasks" | "changes" | "ai" | "google" | "questions" | "traffic" | "facts" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
+type Label = `site.tabs.${"overview" | "tasks" | "changes" | "ai" | "google" | "questions" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
 
 /** The pages of a site that have something to show, all of them when nobody knows. The page that is open, or the one it lies under, is the current item. */
-export function siteNav(id: string, t: (label: Label) => string, { stage, isConfirmed, isMeasured }: SiteState = { stage: "ready", isConfirmed: true, isMeasured: true }): Menu["nav"] {
+export function siteNav(id: string, t: (label: Label) => string, { stage, isConfirmed, isMeasured, servesPlace = false }: SiteState = { stage: "ready", isConfirmed: true, isMeasured: true, servesPlace: true }): Menu["nav"] {
   const root = `/sites/${id}`;
   const only = (isShown: boolean, item: MenuItem) => (isShown ? [item] : []);
   const isSetUp = stage !== "setup";
@@ -62,6 +62,7 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
       label: t("nav.groups.firm"),
       items: [
         ...only(isConfirmed, { href: `${root}/facts`, label: t("site.tabs.facts"), icon: "facts" }),
+        ...only(isConfirmed && servesPlace, { href: `${root}/listing`, label: t("site.tabs.listing"), icon: "listing" }),
         ...only(isSetUp, { href: `${root}/connect`, label: t("site.tabs.connections"), icon: "connections" }),
       ],
     },

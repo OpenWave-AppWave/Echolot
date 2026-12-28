@@ -135,6 +135,7 @@ export async function CostAndRhythm({ siteId, search, estimate, rhythm, readings
               {([
                 ["answers", next.at ? `${t("costs.rhythm.answers_on")} ${t("costs.rhythm.nextTime", { when: when(next.at) })}` : t(`costs.rhythm.answers_${next.repeats}`)],
                 ["positions", costs.positions.state === "on" && costs.positions.at ? `${t("costs.rhythm.positions_on")} ${t("costs.rhythm.nextTime", { when: when(costs.positions.at) })}` : t(`costs.rhythm.positions_${costs.positions.state}`)],
+                ...(costs.listing ? [["listing", costs.listing.at && costs.positions.state !== "off" ? `${t("costs.rhythm.listing_on")} ${t("costs.rhythm.nextTime", { when: when(costs.listing.at) })}` : t("costs.rhythm.listing_off")] as const] : []),
                 ["changes", t(costs.isWatched ? "costs.rhythm.changes_on" : "costs.rhythm.changes_off")],
                 ["uptime", t(costs.isWatched ? "costs.rhythm.uptime_on" : "costs.rhythm.uptime_off")],
                 ["logs", t(costs.hasLogs ? "costs.rhythm.logsWhen" : "costs.rhythm.logsOff")],

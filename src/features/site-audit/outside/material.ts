@@ -17,7 +17,7 @@ import { type Surroundings, usOf } from "./us";
 export type Part<T> = { facts: T | null; isEmpty: boolean; problem: string | null; rawId: string | null; at: Date; /** It broke off before all was read. */ isPartial?: boolean; /** What was searched for. */ asked?: string } | null;
 type Own = { host: string; address: string; kind: string | null; facts: PageFacts | null; rawId: string | null };
 export type Listings = { listings: Listing[]; isWhole: boolean };
-export type Category = { category: string | null; radius: number; city: string | null; isWhole: boolean; others: number; reviews: number[] };
+export type Category = { category: string | null; radius: number; city: string | null; isWhole: boolean; others: number; reviews: number[]; /** Not in a run that began before they were kept. */ ratings?: number[] };
 export type { Listed, Listing, Result, Results };
 
 /** What one run stored about the surroundings of the website, in the form the checks read. */

@@ -25,6 +25,9 @@ export const TOPIC_CODE = "question_unanswered";
 /** What Bing says of one page, read every day where Bing is connected. */
 export const BING_CODES = ["bing_page_unknown", "bing_page_refused"] as const;
 
+/** Reviews of the listing without an answer, read every week where somebody started that. `low`: one or two stars among them. */
+export const REVIEW_CODES = ["reviews_unanswered", "reviews_unanswered_low"] as const;
+
 type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | CitationCode;
 /**
  * Never a task: it changes nothing, only somebody inside can see it, or another feature takes it. What Google calls
@@ -35,7 +38,7 @@ export const NO_TASK = [
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
-type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number];
+type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number];
 
 const TABLE: Record<TaskCode, Matter> = {
   // Stage 1
@@ -54,6 +57,8 @@ const TABLE: Record<TaskCode, Matter> = {
   listing_twice: does("listing_twice", "site", 2, "m", "owner", "off_site", "F8", "next_measurement"),
   listing_fields: does("listing_fields", "site", 2, "s", "owner", "off_site", "F8", "next_measurement"),
   reviews_below_median: does("reviews", "site", 3, "l", "owner", "off_site", "F8", "next_measurement"),
+  reviews_unanswered: does("review_reply", "site", 2, "s", "owner", "off_site", "F8", "next_measurement"),
+  reviews_unanswered_low: does("review_reply", "site", 3, "s", "owner", "off_site", "F8", "next_measurement"),
   contact_differs: does("contact_agrees", "site", 3, "s", "owner", "off_site", "F8", "next_measurement"),
   contact_spelling: does("contact_agrees", "site", 1, "s", "owner", "off_site", "F8", "next_measurement"),
   name_collision: does("name_confused", "site", 2, "m", "owner", "off_site", "F8", "person"),
