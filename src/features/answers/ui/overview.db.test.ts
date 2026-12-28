@@ -41,7 +41,7 @@ const bars = async (siteId: string) => [...html(await WeakestQuestions({ siteId 
 async function zero(hits: number[], { isRead = true, repetitions = 3, unread = 0, problem = null as string | null, platforms = ["chatgpt"] as (typeof PLATFORMS)[number][] } = {}) {
   const { id: siteId } = await newSite("kowalski.example", { brand: "Serwis Kowalski", city: "Kraków", confirmedAt: new Date() });
   const [set] = await db.insert(questionSet).values({ siteId, version: 1 }).returning();
-  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId: set.id, createdAt: new Date("2026-08-03T10:00:00Z") }).returning();
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "point_zero", status: "done", questionSetId: set.id, createdAt: new Date("2026-08-03T11:30:00Z") }).returning();
   const questions: string[] = [];
   for (const [i, count] of hits.entries()) {
     const [{ id: questionId }] = await db.insert(question).values({ ...(await asked(siteId, set.id, i + 1, `Question ${i + 1}?`)), basket: "buying" }).returning();
