@@ -209,15 +209,15 @@ describe("[V.3] drafts of replies", () => {
 
 it("[V.5] who wrote a review is in no table, no raw answer and no export", async () => {
   const { id } = await newFirm();
-  const answers: Record<string, string> = { "Zofia Wymyślona": "Szanowna Zofio, dziękujemy.", "Emma Invented": "Dear Emma, thank you." };
-  data.control({ of: "google/reviews", result: { items: items.map((one) => ({ ...one, owner_answer: answers[one.profile_name] ?? one.owner_answer })) } });
+  const answers: Record<string, string> = { "Zofia Wymyślona": "Szanowna Zofio, dziękujemy.", "Emma Invented": "Dear Emma, thank you.", "Hans Nowak-Erfunden": "Dear Mr Erfunden, thank you." };
+  data.control({ of: "google/reviews", result: { items: items.map((one) => (one.profile_name === "Hans Erfunden" ? { ...one, profile_name: "Hans Nowak-Erfunden" } : one)).map((one) => ({ ...one, owner_answer: answers[one.profile_name] ?? one.owner_answer })) } });
   await reads(id);
   const raw = (await db.select().from(rawResponse)).map(({ body }) => gunzipSync(body).toString("utf8")).join("\n");
   const kept = JSON.stringify([await db.select().from(review), await db.select().from(siteProbe), await db.select().from(topic)]);
   let given = "";
   for await (const part of exportSite(id)) given += part;
   // The owner greets by the first name alone, and in another form of it.
-  for (const said of ["Szanowna Zofio", "Dear Emma"]) expect(raw).not.toContain(said);
+  for (const said of ["Szanowna Zofio", "Dear Emma", "Mr Erfunden"]) expect(raw).not.toContain(said);
   expect(raw).toContain("invented-review-1");
   expect(given).toContain("invented-review-1");
   for (const { profile_name: name } of items) for (const [where, text] of Object.entries({ raw, kept, given })) expect(text.includes(name), `${name} in ${where}`).toBe(false);

@@ -11,7 +11,7 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The full name, however it is spaced; and each part of it, for the owner's answer, which greets by one: "Dear John", "Pani Anno". Only with a capital letter, so that an ordinary word stays. */
 const namesOf = (name: string) => {
   const parts = name.split(/\s+/u);
-  const alone = parts.filter((part) => part.length >= SHORTEST_NAME && /^\p{L}/u.test(part)).map((part) => `${escaped(part[0].toUpperCase())}(?i:${escaped(part.length > 3 ? part.slice(1, -1) : part.slice(1))}\\p{L}{0,3})`);
+  const alone = parts.flatMap((part) => part.split("-")).filter((part) => part.length >= SHORTEST_NAME && /^\p{L}/u.test(part)).map((part) => `${escaped(part[0].toUpperCase())}(?i:${escaped(part.length > 3 ? part.slice(1, -1) : part.slice(1))}\\p{L}{0,3})`);
   return { whole: new RegExp(`(?<![\\p{L}\\p{N}])${parts.map(escaped).join("\\s+")}(?![\\p{L}\\p{N}])`, "giu"), parts: alone.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${alone.join("|")})(?![\\p{L}\\p{N}])`, "gu") : null };
 };
 type Names = ReturnType<typeof namesOf>;

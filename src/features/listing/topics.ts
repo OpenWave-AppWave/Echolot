@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { loose } from "@/lib/text";
+import { evened, loose } from "@/lib/text";
 import { db, type Tx } from "@/platform/db/client";
 import { heldReviews, type Review } from "@/platform/db/listing";
 import type { QuestionSource } from "@/platform/db/question-kinds";
@@ -24,14 +24,13 @@ const MOST_LABELS = 60;
 /** So many new questions one reading may add. */
 const MOST_ADDED = 5;
 
-const short = z.string().trim().min(1).max(200);
 /** On one line: these words come to stand in messages and lists. */
 const line = (most: number) => z.string().max(most).transform((text) => text.replace(/\s+/g, " ").trim());
 const READ = z.object({
   reviews: z.array(z.object({
     number: z.int(),
-    topics: z.array(z.object({ label: line(60), quote: short, question: line(200).nullable() })).max(6),
-    named: z.array(z.object({ kind: z.enum(["service", "fact"]), value: line(120), quote: short })).max(6),
+    topics: z.array(z.object({ label: line(60), quote: line(200), question: line(200).nullable() })).max(6),
+    named: z.array(z.object({ kind: z.enum(["service", "fact"]), value: line(120), quote: line(200) })).max(6),
   })).max(AT_ONCE),
 });
 
@@ -86,7 +85,7 @@ export const readReviewTopics = (addTopics: AddTopics): StepDefinition => ({
         batch.forEach(({ reviewId, text }, i) => {
           const its = result.reviews.filter(({ number }) => number === i + 1);
           // What the review does not say word for word is not said, and an address in it is nobody's topic.
-          const stand = <T extends { quote: string }>(all: T[], says: (one: T) => string) => all.filter((one) => isIn(text, one.quote) && says(one) && !LINK.test(says(one)));
+          const stand = <T extends { quote: string }>(all: T[], says: (one: T) => string) => all.filter((one) => isIn(text, one.quote) && says(one) && !LINK.test(evened(says(one))));
           read.push({ reviewId, text: text!, read: { topics: stand(its.flatMap(({ topics }) => topics), ({ label, question }) => label && `${label} ${question ?? ""}`), named: stand(its.flatMap(({ named }) => named), ({ value }) => value) } });
         });
       } catch (error) {
