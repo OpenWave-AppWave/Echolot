@@ -1,0 +1,74 @@
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeEach, expect, it } from "vitest";
+import { moveGroup } from "@/features/search/server";
+import { db } from "@/platform/db/client";
+import { page, phrase, providerCall, run, runStep, site, task, topic } from "@/platform/db/schema";
+import { newMember, newSite } from "@/test/sites";
+import { groupNow } from "@/features/search/server";
+import { chooseGroup } from "./choose";
+
+beforeEach(async () => void (await db.delete(site)));
+afterAll(async () => {
+  await db.delete(site);
+  await db.$client.end();
+});
+
+const year = (volume: number) => Array.from({ length: 12 }, (_, i) => ({ year: 2026, month: i + 1, volume }));
+type Given = { text: string; head?: string; volume?: number | null; /** Undefined: not read. Null: read, and we are nowhere. */ rank?: number | null; url?: string; location?: number; daysAgo?: number; intent?: string };
+
+/** A firm whose list was made: phrases in groups, each with what Google answered. */
+async function listed(given: Given[]) {
+  const by = await newMember();
+  const { id: siteId } = await newSite("example.com", { brand: "Serwis Kowalski", confirmedAt: new Date(), confirmedBy: by, businessType: "local_service", locationCode: 2616, services: ["Naprawa"] });
+  await db.insert(page).values({ siteId, address: "/oferta", kind: "offer" });
+  const [{ id: runId }] = await db.insert(run).values({ siteId, kind: "keywords", status: "done", finishedAt: new Date() }).returning();
+  const [{ id: runStepId }] = await db.insert(runStep).values({ runId, position: 1, key: "read_group_results", total: 1 }).returning();
+  for (const { text, head = given[0].text, volume = 100, rank, url = "https://example.com/oferta", location = 2616, daysAgo = 1, intent } of given) {
+    const at = new Date(Date.now() - daysAgo * 86_400_000);
+    const call = rank === undefined ? null : (await db.insert(providerCall).values({ siteId, runStepId, unit: text, endpoint: "google_results", mode: "queue", shared: false, state: "done", parameters: { keyword: text }, askedLocation: location, askedLanguage: "pl", settledAt: at, readAt: at }).returning())[0];
+    await db.insert(phrase).values({ siteId, text, country: "PL", language: "pl", origin: "idea", groupHead: head, intent, readAt: at, months: volume === null ? [] : year(volume), resultsCallId: call?.id, ownRank: rank ?? null, ownUrl: rank ? url : null });
+  }
+  return { siteId, by };
+}
+const now = async (siteId: string, head: string) => (await groupNow(siteId, head))!;
+const tasksOf = (siteId: string) => db.select().from(task).where(eq(task.siteId, siteId));
+
+it("[H.4] demand is the largest of the group and never a sum; what nobody knows is no data and not zero", async () => {
+  const { siteId } = await listed([{ text: "naprawa ekspresu", volume: 300, rank: 14 }, { text: "serwis ekspresu", volume: 200, rank: null }, { text: "ekspres nie działa", head: "ekspres nie działa", volume: null }]);
+  const group = await now(siteId, "naprawa ekspresu");
+  expect(group).toMatchObject({ median: 300, state: "open", read: 2, decision: { kind: "improve", url: "https://example.com/oferta" }, best: { text: "naprawa ekspresu" } });
+  expect(await now(siteId, "ekspres nie działa")).toMatchObject({ median: null, read: 0, decision: { kind: "unknown" } });
+});
+
+it("[H.3] results of another city, or older than a month, count as not read", async () => {
+  const { siteId } = await listed([{ text: "naprawa ekspresu", rank: 14, location: 1011367 }, { text: "serwis ekspresu", rank: 14, daysAgo: 45 }]);
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ read: 0, best: null, decision: { kind: "unknown" } });
+});
+
+it("[H.3] a page of our own becomes one task of that page, and the group stands as chosen", async () => {
+  const { siteId, by } = await listed([{ text: "naprawa ekspresu", rank: 14 }, { text: "serwis ekspresu", rank: 8 }]);
+  const chosen = await chooseGroup(siteId, by, "naprawa ekspresu");
+  expect(await chooseGroup(siteId, by, "naprawa ekspresu")).toEqual(chosen);
+  expect(await tasksOf(siteId)).toMatchObject([{ matter: "page_for_phrases", place: "/oferta", reasons: [{ code: "phrase_group_improve", details: { phrases: ["naprawa ekspresu", "serwis ekspresu"], demand: 100 } }] }]);
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ state: "tasked", taskId: (chosen as { taskId: string }).taskId });
+});
+
+it("[H.3] a need without a page opens a question of customers with all its phrases, and the task is about it", async () => {
+  const { siteId, by } = await listed([{ text: "jak odkamienić ekspres", rank: null, intent: "informational" }, { text: "odkamienianie ekspresu", rank: null }]);
+  expect(await chooseGroup(siteId, by, "jak odkamienić ekspres")).toMatchObject({ ok: true });
+  const [own] = await db.select().from(topic).where(eq(topic.siteId, siteId));
+  expect(own).toMatchObject({ question: "jak odkamienić ekspres", scope: "kept", source: "team", addedBy: by });
+  expect((await db.select().from(phrase).where(eq(phrase.siteId, siteId))).map(({ topicId }) => topicId)).toEqual([own.id, own.id]);
+  expect(await tasksOf(siteId)).toMatchObject([{ matter: "answer_question", place: own.id, topicId: own.id, reasons: [{ code: "phrase_group_article" }] }]);
+  const { siteId: other } = { siteId: (await newSite("inna.example")).id };
+  expect(await moveGroup(other, "jak odkamienić ekspres", own.id)).toEqual({ ok: false, error: "topic_gone" });
+  expect(await chooseGroup(other, by, "jak odkamienić ekspres")).toEqual({ ok: false, error: "group_gone" });
+});
+
+it("[H.3] a skipped group takes no task and stays skipped while its main phrase does", async () => {
+  const { siteId, by } = await listed([{ text: "naprawa ekspresu", rank: null }, { text: "serwis ekspresu", rank: null }]);
+  const skip = { skipReason: "not_ours" as const, skippedBy: by, skippedAt: new Date() };
+  await db.update(phrase).set(skip).where(and(eq(phrase.siteId, siteId), eq(phrase.text, "naprawa ekspresu")));
+  expect(await now(siteId, "naprawa ekspresu")).toMatchObject({ state: "skipped", skipped: { reason: "not_ours" } });
+  expect(await chooseGroup(siteId, by, "naprawa ekspresu")).toEqual({ ok: false, error: "group_gone" });
+});
