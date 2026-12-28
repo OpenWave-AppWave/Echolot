@@ -24,7 +24,7 @@ const LISTS = ["working", "aside", "unsorted"] as const;
 const AT_ONCE = 20;
 
 /** The working list of questions, and on demand those that are not on it. Without `onUse` there is no draft to add one to. `isAlone`: it is what the page shows, so it is not folded. */
-export function Bank({ siteId, topics, out, used, onUse, isAlone }: { siteId: string; topics: BankTopic[]; out: OutTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void; isAlone?: boolean }) {
+export function Bank({ siteId, language, topics, out, used, onUse, isAlone }: { siteId: string; language: string; topics: BankTopic[]; out: OutTopic[]; used: Set<string>; onUse?: (topic: BankTopic) => void; isAlone?: boolean }) {
   const t = useTranslations("questions");
   const [shown, setShown] = useState(AT_ONCE);
   const [chosen, choose] = useState<(typeof LISTS)[number]>("working");
@@ -54,14 +54,14 @@ export function Bank({ siteId, topics, out, used, onUse, isAlone }: { siteId: st
           </div>
         )}
         {list !== "working" ? (
-          <Out siteId={siteId} topics={others[list].slice(0, shown)} />
+          <Out siteId={siteId} language={language} topics={others[list].slice(0, shown)} />
         ) : topics.length === 0 ? (
           <EmptyState compact headingLevel={3} title={t("bankEmpty")} description={t("bankEmptyHelp")} />
         ) : (
           <ul className="grid" data-testid="bank">
             {topics.slice(0, shown).map((one, i) => (
               <li key={one.id} id={`bank-${i}`} tabIndex={-1} className="grid gap-3 border-b border-border py-3 focus-visible:outline-offset-2 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
-                <Sourced text={one.question} from={one} />
+                <Sourced text={one.question} language={language} from={one} />
                 <div className="flex flex-wrap items-center gap-3">
                   {used.has(one.id) ? (
                     <span className="text-sm text-text-secondary">{t("used")}</span>
@@ -92,14 +92,14 @@ export function Bank({ siteId, topics, out, used, onUse, isAlone }: { siteId: st
   return isAlone ? <div className="grid min-w-0 gap-6">{content}</div> : <Fold title={t("bank", { count: topics.length })}>{content}</Fold>;
 }
 
-function Out({ siteId, topics }: { siteId: string; topics: OutTopic[] }) {
+function Out({ siteId, language, topics }: { siteId: string; language: string; topics: OutTopic[] }) {
   const t = useTranslations("questions");
   if (!topics.length) return <p className="py-3 text-sm text-text-secondary">{t("lists.none")}</p>;
   return (
     <ul className="grid" data-testid="bank-out">
       {topics.map((one, i) => (
         <li key={one.id} id={`bank-${i}`} tabIndex={-1} className="grid gap-3 border-b border-border py-3 focus-visible:outline-offset-2 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center">
-          <Sourced text={one.question} from={one} />
+          <Sourced text={one.question} language={language} from={one} />
           <div className="flex flex-wrap items-center gap-3">
             {one.scope && <span className="text-sm text-text-secondary">{t(`scopes.${one.scope}`)}</span>}
             <Keep siteId={siteId} topicId={one.id} label={t(one.scope ? "bringBack" : "addToList")} name={t(one.scope ? "bringBackOf" : "addToListOf", { question: one.question })} />

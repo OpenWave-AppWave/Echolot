@@ -84,7 +84,7 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
     await dismiss(page, "Not this month");
   }
   await page.goto(`/sites/${siteId}/round`);
-  await expect(page.getByTestId("conclusion")).toHaveText(/^Nothing to do until/);
+  await expect(page.getByTestId("conclusion")).toHaveText(/^No new tasks until/);
 
   // The assistant has read the mended page by the day of the planned measurement.
   await control({ of: "chat_gpt/llm_scraper", result: { markdown: "Polecam Ogrody Lipa. Projekt ogrodu kosztuje 1500 zł brutto.", sources: [{ type: "chat_gpt_source", title: "Projekt ogrodu", url: `https://${HOST}/oferta/projekt`, domain: HOST }] } });

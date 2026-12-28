@@ -89,10 +89,11 @@ export function isTodays(cited: string, today: string) {
   return said === now || (!!cut && now.startsWith(cut)) || (long.startsWith(short) && /^\s*[-|·:•]\s/.test(long.slice(short.length)));
 }
 
-/** Polish typography for what the app says: a one-letter word stays with the word after it, a unit with its number. */
+/** Polish typography for what the app says: a one-letter word stays with the word after it, a unit with its number, and a part with its whole ("21 z 47"). */
 export const tied = (text: string) =>
   text
     .replace(/(?<![\p{L}\p{N}])([aiouwz]) /giu, "$1\u00a0")
+    .replace(/(?<=[\d#}]) (?=z\u00a0[\d#{])/gu, "\u00a0")
     .replace(/(?<=[\d#}]) (?=(?:USD|zł|km|s|MB)(?![\p{L}\p{N}]))/gu, "\u00a0");
 
 /** Every message of a tree of messages, tied. */

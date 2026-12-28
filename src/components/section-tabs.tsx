@@ -5,11 +5,13 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useFormatter } from "next-intl";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 /**
  * Sub-navigation of a section; the first tab is active unless another tab's path matches, or `current` (the href of the
  * active tab, for tabs kept in the query string) says which. State map (Tabs): idle · hover · current · focus-visible ·
  * with count. The current tab keeps its weight (no reflow) and sits on a 2 px ink underline; nothing animates (all-day nav).
+ * Where the row is wider than the screen, it opens with the current tab in view.
  */
 export function SectionTabs({
   label,
@@ -24,10 +26,19 @@ export function SectionTabs({
   const pathname = usePathname();
   const format = useFormatter();
   const match = current ?? tabs.slice(1).find((tab) => pathname.startsWith(tab.href))?.href ?? tabs[0].href;
+  const row = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = row.current;
+    const tab = list?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!list || !tab) return;
+    // Only the row moves, never the page, and only when the tab is not wholly in sight.
+    const isInView = tab.offsetLeft >= list.scrollLeft && tab.offsetLeft + tab.offsetWidth <= list.scrollLeft + list.clientWidth;
+    if (!isInView) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+  }, [match]);
   return (
     <nav aria-label={label}>
       {/* One row that scrolls on narrow screens; the divider is a shadow so the underline sits on it inside the scroll box. */}
-      <ul className="relative flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] contain-inline-size [scrollbar-width:none]">
+      <ul ref={row} className="relative flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] contain-inline-size [scrollbar-width:none]">
         {tabs.map((tab) => (
           <li key={tab.href} className="shrink-0">
             <Link

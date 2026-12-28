@@ -17,7 +17,7 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
   await ended(siteId);
   await page.goto(`/sites/${siteId}?stage=3`);
   await expect(stage(page).getByRole("heading", { name: NAME })).toBeVisible();
-  await expect(page.getByTestId("verdict")).toHaveText("Gap");
+  await expect(page.getByTestId("verdict")).toHaveText("Needs fixing");
   await expect(stage(page)).toContainText("The main obstacle: “Hidden from search results (noindex)”.");
 
   await expect(page.getByTestId("gate")).toContainText("Every studied page opens");
@@ -54,7 +54,7 @@ test("@screen:access [W2.7] [W2.6] [S.8] a trial says whether bots can read the 
   await expect(changes).toContainText("The title changed: /", { timeout: 30_000 });
   await expect(changes).toContainText("Dawny tytuł");
   // The measurement stays on the screen: a look is no measurement.
-  await expect(page.getByTestId("verdict")).toHaveText("Gap");
+  await expect(page.getByTestId("verdict")).toHaveText("Needs fixing");
   expect(sql(`select count(*) from run where site_id = '${siteId}' and kind = 'drift'`)).toBe("1");
   await page.reload();
   await expect(changes).toBeVisible();

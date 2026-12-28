@@ -31,7 +31,7 @@
       "recognition": "rozpoznanie strony",
       "trial": "przebieg próbny",
       "point_zero": "punkt zero",
-      "cycle": "kolejny pomiar",
+      "cycle": "pomiar powtórny",
       "monthly": "pomiar miesięczny",
       "drift": "kontrola zmian",
       "test": "przebieg testowy",
@@ -2088,7 +2088,6 @@
     "missing": "{count, plural, one {# odpowiedzi brakuje} few {# odpowiedzi brakuje} many {# odpowiedzi brakuje} other {# odpowiedzi brakuje}}",
     "waiting": "{count, plural, one {# odpowiedź w drodze} few {# odpowiedzi w drodze} many {# odpowiedzi w drodze} other {# odpowiedzi w drodze}}",
     "missingOne": "{question}: {reason}",
-    "notAsked": "Nie pytamy: {reason}",
     "noReason": "nie udało się jej zebrać",
     "origin": {
       "app": "Prawdziwa aplikacja",
@@ -2181,7 +2180,7 @@
         "all": "Wszystkie"
       },
       "empty": "Nie ma tu żadnego stwierdzenia.",
-      "oursNone": "u Ciebie brak",
+      "oursNone": "brak",
       "inAnswers": "w {count, plural, one {# odpowiedzi} other {# odpowiedziach}}",
       "settle": "Rozstrzygnij",
       "settleOf": "Rozstrzygnij: {about}",
@@ -2452,7 +2451,7 @@
     "verdict": {
       "works": "Działa",
       "partial": "Częściowo",
-      "gap": "Luka",
+      "gap": "Do naprawy",
       "needs_access": "Wymaga dostępu",
       "none": "Nie sprawdzono"
     },
@@ -6086,7 +6085,7 @@
       "noDate": "bez daty"
     },
     "wait": {
-      "title": "Do {date} nic nie musisz robić",
+      "title": "Do {date} nie ma nowych zadań",
       "why": "Asystenci muszą przeczytać stronę od nowa. Wynik oceniamy 14 dni po ostatniej zmianie. Wcześniej liczby byłyby przypadkowe.",
       "again": "Na wynik jest jeszcze za wcześnie: nie widać, żeby ktoś przeczytał zmienione podstrony. Sprawdzimy jeszcze raz 28 dni po ostatniej zmianie.",
       "see": "Zobacz, co sprawdzamy",
@@ -6182,8 +6181,8 @@
       "part": "{share} ({hits, number} z {of, number} odpowiedzi); porównujemy {shared, number} z {all, number} par, w których punkt zero miał {thenHits, number} z {thenOf, number}",
       "gapPart": "poza linią, bo da się porównać tylko {shared, number} z {all, number} par: w nich {thenHits, number} z {thenOf, number} w punkcie zero, {hits, number} z {of, number} teraz",
       "gap": "nie da się porównać z punktem zero",
-      "zero": "punkt zero: {hits, number} z {of, number}",
-      "noise": "zwykły rozrzut odpowiedzi",
+      "zero": "punkt zero {hits, number}/{of, number}",
+      "noise": "zwykły rozrzut",
       "round": "początek rundy {number, number}",
       "change": "zmiany na stronie: {count, number}",
       "model": "inny model odpowiada: {platforms}",

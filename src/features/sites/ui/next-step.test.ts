@@ -80,15 +80,15 @@ it("while audit zero runs, offers Search Console only when it is off", () => {
 
 it("names the next planned reading, says a late one is late, and that none is planned", () => {
   const plan = (days: number, runKind = "cycle") => ({ id: `plan-${days}`, kind: "plan", state: "waiting", runKind, at: new Date(now.getTime() + days * 86_400_000) }) as Row;
-  expect(plannedText([plan(-1), plan(2)], words)).toMatch(/^Next planned reading: next measurement, Monday/);
+  expect(plannedText([plan(-1), plan(2)], words)).toMatch(/^Next planned reading: repeat measurement, Monday/);
   expect(plannedText([plan(-1)], words)).toBe(t("runs.overdue", { run: t("runs.kinds.cycle"), when: siteTime(new Date(now.getTime() - 86_400_000), words) }));
   // The status line says that nothing is planned.
   expect(plannedText([], words)).toBeNull();
   // Telling search engines reads nothing.
-  expect(plannedText([plan(1, "submission"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
+  expect(plannedText([plan(1, "submission"), plan(2)], words)).toMatch(/^Next planned reading: repeat measurement/);
   expect(plannedText([plan(1, "submission")], words)).toBeNull();
   // The daily look at the website is no measurement.
-  expect(plannedText([plan(1, "drift"), plan(2)], words)).toMatch(/^Next planned reading: next measurement/);
+  expect(plannedText([plan(1, "drift"), plan(2)], words)).toMatch(/^Next planned reading: repeat measurement/);
 });
 
 it("[E.1] [E.7] with a round the next step names it, and one that waits has at most one action", () => {

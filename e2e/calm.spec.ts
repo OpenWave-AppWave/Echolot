@@ -66,6 +66,8 @@ for (const [locale, colorScheme] of [["en-GB", "light"], ["en-GB", "dark"], ["pl
           await expect.soft(page.getByTestId(shown).filter({ visible: true }).first(), at).toBeVisible();
           expect.soft(await sideways(page), at).toBe(0);
           if (width === 320) continue;
+          // The lines of the map are drawn once the browser has measured its rows.
+          if (name === "data") await expect.soft(page.locator("main svg path[data-kind]"), at).not.toHaveCount(0);
           await shot(page, at);
           const main = page.getByRole("main");
           const conclusion = main.getByTestId("conclusion");

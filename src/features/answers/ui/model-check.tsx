@@ -32,7 +32,7 @@ export async function ModelCheck({ admin }: { admin: boolean }) {
       <div className="grid gap-5">
         {(said || isUnchecked) && (
           <div className="pl-4" role="status">
-            <StatusLine tone={check && !isRunning && !check.enough ? "error" : isUnchecked ? "stale" : "ok"} items={[said, isUnchecked && t("modelCheck.notChecked")]} />
+            <StatusLine tone={check && !isRunning && !check.enough ? "error" : isUnchecked || isRunning ? "neutral" : "ok"} items={[said, isUnchecked && t("modelCheck.notChecked")]} />
           </div>
         )}
         {isRunning && <LookAgain />}

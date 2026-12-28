@@ -12,6 +12,7 @@ import { db, withoutQueryValues } from "@/platform/db/client";
 import { code } from "@/platform/db/question-kinds";
 import { siteLookalike } from "@/platform/db/schema";
 import { Closed } from "@/platform/shell/explain";
+import { ShowMore } from "@/platform/shell/show-more";
 import type { AnswerNow } from "../analysis/judged";
 import { siteNow } from "../reports";
 import { holdsName, ROWS as AT_ONCE, SAID, saidPath } from "./claims";
@@ -42,7 +43,7 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
             <p className="text-xs text-muted-foreground">{t("analysis.foundHelp")}</p>
             <ul className="grid" data-testid="names">
               {found.slice(0, show * AT_ONCE).map((one) => (
-                <li key={one.id} data-row tabIndex={-1} className="grid gap-x-6 gap-y-3 border-b border-border py-3 text-sm @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <li key={one.id} id={`name-${one.id}`} data-row tabIndex={-1} className="grid gap-x-6 gap-y-3 border-b border-border py-3 text-sm @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                   <Found answer={one} language={language} t={t} />
                   <div className="grid content-start justify-items-start gap-2">
                     <Badge variant={one.outcome.standing === "ours" ? "success" : one.outcome.standing === "uncertain" ? "warning" : "neutral"}>{t(`analysis.standing.${one.outcome.standing}`)}</Badge>
@@ -52,7 +53,7 @@ export async function Names({ id, search, corrected }: { id: string; search: Rec
                 </li>
               ))}
             </ul>
-            {found.length > show * AT_ONCE && <Link href={saidPath(id, { verdict, claims, show: show + 1 })} scroll={false} className={`${buttonVariants({ variant: "secondary" })} mt-4 justify-self-start`}>{t("answers.more")}</Link>}
+            <ShowMore href={saidPath(id, { verdict, claims, show: show + 1 })} next={found[show * AT_ONCE] && `name-${found[show * AT_ONCE].id}`} className="mt-4">{t("answers.more")}</ShowMore>
           </div>
         ))}
       <Panel headingLevel={3} title={<span id="lookalikes" tabIndex={-1}>{t("analysis.lookalikes")}</span>} description={t("analysis.lookalikesHelp")}>

@@ -129,7 +129,7 @@ export async function ChangesAndAlerts({ siteId, deps, search }: { siteId: strin
         {/* Before point zero nobody looks; that it does not answer is said above and in the first alert. */}
         {says !== "before" && says !== "down" && (
           <div className="pl-4" data-testid="watch-status">
-            <StatusLine tone={isDown ? "error" : failing || isLate || !probedAt ? "stale" : "ok"} items={[answers, isLate && failing && !isNotLetIn && t("changes.lastMissed")]} />
+            <StatusLine tone={isDown ? "error" : failing || isLate ? "stale" : probedAt ? "ok" : "neutral"} items={[answers, isLate && failing && !isNotLetIn && t("changes.lastMissed")]} />
           </div>
         )}
       </div>

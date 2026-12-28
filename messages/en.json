@@ -31,7 +31,7 @@
       "recognition": "site recognition",
       "trial": "trial run",
       "point_zero": "point zero",
-      "cycle": "next measurement",
+      "cycle": "repeat measurement",
       "monthly": "monthly measurement",
       "drift": "check for changes",
       "test": "test run",
@@ -2088,7 +2088,6 @@
     "missing": "{count, plural, one {# answer missing} other {# answers missing}}",
     "waiting": "{count, plural, one {# still to come} other {# still to come}}",
     "missingOne": "{question}: {reason}",
-    "notAsked": "Not asked: {reason}",
     "noReason": "it was not collected",
     "origin": {
       "app": "The real app",
@@ -2181,7 +2180,7 @@
         "all": "All"
       },
       "empty": "There is no statement here.",
-      "oursNone": "yours: none",
+      "oursNone": "no fact",
       "inAnswers": "in {count, plural, one {# answer} other {# answers}}",
       "settle": "Settle",
       "settleOf": "Settle: {about}",
@@ -2452,7 +2451,7 @@
     "verdict": {
       "works": "Works",
       "partial": "Partial",
-      "gap": "Gap",
+      "gap": "Needs fixing",
       "needs_access": "Needs access",
       "none": "Not checked"
     },
@@ -3249,7 +3248,7 @@
     "understanding": {
       "title": "Can the content be understood and cited?",
       "lead": {
-        "works": "The offers have enough concretes, and the data agree.",
+        "works": "The offers have enough specific details, and the data agree.",
         "partial": "The content can be read, but not fully. Start with: “{first}”.",
         "gap": "The offer has no headings, no questions with answers and no data from which a machine could read facts."
       },
@@ -6086,7 +6085,7 @@
       "noDate": "no date"
     },
     "wait": {
-      "title": "Nothing to do until {date}",
+      "title": "No new tasks until {date}",
       "why": "Assistants have to read the website again. We judge the result 14 days after the last change. Before that the numbers would be chance.",
       "again": "It is still too early for a result: we have not seen anybody read the changed pages. We check once more 28 days after the last change.",
       "see": "See what we check",
@@ -6182,8 +6181,8 @@
       "part": "{share} ({hits, number} of {of, number} answers); compared over {shared, number} of {all, number} pairs, where point zero had {thenHits, number} of {thenOf, number}",
       "gapPart": "not on the line, because only {shared, number} of {all, number} pairs can be compared: in them {thenHits, number} of {thenOf, number} at point zero, {hits, number} of {of, number} now",
       "gap": "cannot be compared with point zero",
-      "zero": "point zero: {hits, number} of {of, number}",
-      "noise": "the usual spread of answers",
+      "zero": "point zero {hits, number}/{of, number}",
+      "noise": "usual spread",
       "round": "round {number, number} starts",
       "change": "changes on the website: {count, number}",
       "model": "another model answers: {platforms}",
