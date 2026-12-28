@@ -3501,7 +3501,10 @@
       "process_shown": "How the service goes, on the page of the offer",
       "business_type": "The kind of business in the profile",
       "bing_page_unknown": "Bing does not know the address",
-      "bing_page_refused": "Bing got an error from the page"
+      "bing_page_refused": "Bing got an error from the page",
+      "phrase_group_improve": "A page for these phrases",
+      "phrase_group_article": "A topic people search for",
+      "phrase_group_offer": "A service people search for"
     },
     "gap": "This measurement is incomplete. Missing: {list}.",
     "gate": {
@@ -3787,7 +3790,8 @@
       "platforms": "Assistants",
       "missing": "What is missing",
       "demand": "Searches a month",
-      "vacant": "Answers that recommend nobody"
+      "vacant": "Answers that recommend nobody",
+      "phrases": "Phrases"
     },
     "vacant": "{hits} of {of}",
     "guessWhat": "First check whether it is true. If not, choose “This is not for me” and write why.",
@@ -4359,7 +4363,22 @@
         "why": "Customers ask this, and none of the pages that were read gives a full answer.",
         "what": "Write the answer in the first sentence, with a fact. Then add the conditions and an example.",
         "where": "Choose the page where a customer would look for the answer.\nUse the question as a heading and put the answer right under it.\nPublish the page.",
+        "whySearched": "People search for this, and Google shows no page of this website for it.",
         "many": "Answer the questions customers ask"
+      },
+      "page_for_phrases": {
+        "title": "Improve the page for these phrases",
+        "why": "Google already ties this page to what people search for, but it can stand higher.",
+        "what": "The page should answer these phrases in full: what it is about, the price, the time and the questions people ask.",
+        "where": "Open the page and read it as somebody who typed these phrases.\nPut the answer in the heading and the first sentences.\nAdd what is missing and link to the page from similar pages.\nPublish the page.",
+        "many": "Improve the pages for the phrases"
+      },
+      "offer_page": {
+        "title": "Create a page of the offer",
+        "why": "People search for this service, and Google shows no page of this website for it.",
+        "what": "One page for this one service: a price, a time, a scope, and questions with answers.",
+        "where": "Create a page with the name of the service in the title and the heading.\nFill it in from the content brief below.\nLink to it from the home page and the list of services.\nPublish the page.",
+        "many": "Create pages of the offer"
       }
     },
     "panel": {

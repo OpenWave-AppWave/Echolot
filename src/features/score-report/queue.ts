@@ -1,5 +1,5 @@
 import type { TaskReason } from "@/platform/db/schema";
-import { BOT_MATTERS, TOPIC_CODE } from "./matters";
+import { BOT_MATTERS, isOfGroup, TOPIC_CODE } from "./matters";
 import type { Proposal } from "./proposals";
 import type { StagePoints } from "./rubric";
 import { bottleneckOf, isFunnelShut, isHeldBack } from "./score";
@@ -27,8 +27,9 @@ export const isQuickWin = (one: Queued, stages: StagePoints[]) => one.impact >= 
 
 /** What is asked most first, then what assistants answer without recommending anybody. */
 function wantOf({ reasons }: Queued): [number, number] {
-  const { demand, vacant } = (reasons.find(({ code }) => code === TOPIC_CODE)?.details ?? {}) as { demand?: number | null; vacant?: { hits: number; of: number } | null };
-  return [demand ?? -1, vacant?.of ? vacant.hits / vacant.of : -1];
+  const { vacant } = (reasons.find(({ code }) => code === TOPIC_CODE)?.details ?? {}) as { vacant?: { hits: number; of: number } | null };
+  const demands = reasons.flatMap(({ code, details }) => ((code === TOPIC_CODE || isOfGroup(code)) && typeof details.demand === "number" ? [details.demand] : []));
+  return [Math.max(-1, ...demands), vacant?.of ? vacant.hits / vacant.of : -1];
 }
 
 /**

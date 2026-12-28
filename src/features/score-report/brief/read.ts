@@ -7,7 +7,7 @@ import { page, phrase, question, questionSet, run, site, topic, topicAnswer } fr
 import { registerFor } from "../disputes";
 import { doneOf } from "../done-read";
 import { notCheckedOf } from "../not-checked";
-import { TOPIC_CODE } from "../matters";
+import { isOfGroup, TOPIC_CODE } from "../matters";
 import { confirmedPanels, connectedSources, plannedTasks, pointZeroOf, readSources, scoredRun, type TaskRow } from "../read";
 import { briefOf, textOf, type Words } from "./brief";
 import { commonParts, contentMarkdown, contentOf, ownParts, type TopicKnown } from "./content";
@@ -31,7 +31,7 @@ async function topicsOf(siteId: string, tasks: TaskRow[]): Promise<TopicKnown[]>
   return tasks.flatMap(({ id, topicId, reasons }) => {
     const own = topics.find((one) => one.topic.id === topicId)?.topic;
     if (!own) return [];
-    const { missing = null, demand = null, vacant = null } = (reasons.find(({ code }) => code === TOPIC_CODE)?.details ?? {}) as Partial<Pick<TopicKnown, "missing" | "demand" | "vacant">>;
+    const { missing = null, demand = null, vacant = null } = ((reasons.find(({ code }) => code === TOPIC_CODE) ?? reasons.find(({ code }) => isOfGroup(code)))?.details ?? {}) as Partial<Pick<TopicKnown, "missing" | "demand" | "vacant">>;
     const { question: words, subject, source, sourceText, service } = own;
     return [{
       taskId: id, question: words, subject, source, sourceText, service, missing, demand, vacant,

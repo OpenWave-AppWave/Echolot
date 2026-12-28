@@ -2,7 +2,7 @@ import type { getFormatter, getTranslations } from "next-intl/server";
 import { type Detail, detailsIn } from "@/features/site-audit";
 import type { TaskReason } from "@/platform/db/schema";
 import { type Known, settledBy } from "../guide";
-import { checkOf, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
+import { checkOf, isOfGroup, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
 import type { TaskNow, TaskRow } from "../read";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
@@ -18,7 +18,8 @@ export function titleOf({ matter, isGuess }: Pick<TaskRow, "matter" | "isGuess">
   return isGuess ? t("tasks.guess", { title }) : title;
 }
 export function placeName({ place, area, reasons, topicId }: Pick<TaskRow, "place" | "area" | "reasons" | "topicId">, t: T): string {
-  const asked = reasons.find(({ code }) => code === TOPIC_CODE)?.details.question;
+  const searched = reasons.find(({ code }) => isOfGroup(code))?.details.phrase;
+  const asked = reasons.find(({ code }) => code === TOPIC_CODE)?.details.question ?? (topicId ? searched : undefined);
   if (topicId || asked) return t("tasks.question", { question: typeof asked === "string" ? asked : place });
   if (place === "") return t(area === "off_site" ? "tasks.offSite" : "tasks.wholeSite");
   return place === "/" ? t("audit.home") : place;
@@ -51,6 +52,12 @@ function detailsOf(reason: TaskReason, { t, format, language }: Words): Detail[]
       ...(missing ? [{ key: "missing", label: t("tasks.detail.missing"), value: missing === "no_fact" || missing === "buried" ? t(`audit.questions.${missing}`) : missing }] : []),
       ...(demand != null ? [{ key: "demand", label: t("tasks.detail.demand"), value: format.number(demand) }] : []),
       ...(vacant ? [{ key: "vacant", label: t("tasks.detail.vacant"), value: t("tasks.vacant", vacant) }] : []),
+    ];
+  }
+  if (isOfGroup(code)) {
+    return [
+      { key: "phrases", label: t("tasks.detail.phrases"), value: listOf(details.phrases) },
+      ...(typeof details.demand === "number" ? [{ key: "demand", label: t("tasks.detail.demand"), value: format.number(details.demand) }] : []),
     ];
   }
   if (has(SYMPTOM_CODES, code)) {
@@ -110,7 +117,8 @@ export function guideOf({ task, site, facts }: Pick<TaskNow, "task" | "site"> & 
   return {
     title: titleOf(task, t),
     place: placeName(task, t),
-    why: t(of("why")),
+    // Nobody read the website for a topic that a member chose from the phrases.
+    why: t(task.reasons.every(({ code }) => isOfGroup(code)) && t.has(of("whySearched")) ? of("whySearched") : of("why")),
     reasons,
     guess: task.isGuess ? t("tasks.guessWhat") : null,
     what: t(of("what")),

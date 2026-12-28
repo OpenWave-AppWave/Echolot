@@ -25,7 +25,7 @@ describe("the menu of a site", () => {
   it("has its pages in the order of the method", () => {
     expect(menu("pl").map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
       [undefined, ["Przegląd", "Zadania", "Zmiany i alerty"]],
-      ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Ruch i boty"]],
+      ["Skąd to wiemy", ["Co mówi AI", "Google", "Pytania", "Nowe tematy", "Ruch i boty"]],
       ["Moja firma", ["Fakty", "Wizytówka i opinie", "Połączenia"]],
       ["Aplikacja", ["Samouczki", "Skąd są dane", "Koszt i rytm", "Ustawienia"]],
     ]);
@@ -59,6 +59,7 @@ describe("the menu of a site", () => {
     ["/ai/cited", "What AI says"],
     ["/google", "Google"],
     ["/facts", "Facts"],
+    ["/topics", "New topics"],
     ["/listing", "Listing and reviews"],
     ["/connect", "Connections"],
     ["/guides", "Tutorials"],
@@ -75,7 +76,7 @@ describe("the menu of a site", () => {
     ["setup", true, false, ["Overview", "Google", "Traffic and bots", "Facts", ...APP]],
     ["setup", true, true, ["Overview", "What AI says", "Google", "Traffic and bots", "Facts", ...APP]],
     ["audit", true, true, ["Overview", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
-    ["ready", true, true, ["Overview", "Tasks", "Changes and alerts", "What AI says", "Google", "Questions", "Traffic and bots", "Facts", "Connections", ...APP]],
+    ["ready", true, true, ["Overview", "Tasks", "Changes and alerts", "What AI says", "Google", "Questions", "New topics", "Traffic and bots", "Facts", "Connections", ...APP]],
   ] as const)("in the stage %s (confirmed: %s, measured: %s) it holds what has something to show", (stage, isConfirmed, isMeasured, labels) => {
     const groups = menu("en", { stage, isConfirmed, isMeasured });
     expect(groups.flatMap(({ items }) => items.map(({ label }) => label))).toEqual(labels);

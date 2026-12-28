@@ -1,7 +1,7 @@
 import { onePrice } from "@/lib/terms";
 import { loose } from "@/lib/text";
 import type { TaskReason } from "@/platform/db/schema";
-import { REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
+import { isOfGroup, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 
 /** The key of a sentence under `tasks.proof`, with its numbers. */
 type Found = { key: string; values: Record<string, number> };
@@ -30,6 +30,7 @@ function versionsOf(code: string, values: string[]) {
 }
 
 function evidenceIn({ code, details }: TaskReason): Found | null {
+  if (isOfGroup(code)) return count("demand", details.demand);
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return share(code, details.hits, details.of);
   // Two listings of one firm often have one name and street.
   if (code === "listing_twice") return count(code, Array.isArray(details.listings) ? details.listings.length : 0);

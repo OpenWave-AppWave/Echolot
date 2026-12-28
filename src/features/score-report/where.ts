@@ -1,6 +1,6 @@
 import type { TaskReason } from "@/platform/db/schema";
 import { evidenceOf } from "./evidence";
-import { REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
+import { isOfGroup, REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, TOPIC_CODE } from "./matters";
 import { placeOf } from "./proposals";
 
 // Where a task sends a person: the pages it names, the panel to change them in and the screen that shows the proof.
@@ -52,6 +52,7 @@ export function evidenceHref(siteId: string, task: About & { id: string }, host:
   const site = `/sites/${siteId}`;
   if (has(SYMPTOM_CODES, code)) return `${site}/ai`;
   if (code === TOPIC_CODE) return `${site}/questions`;
+  if (isOfGroup(code)) return `${site}/topics`;
   if (has(REGISTER_CODES, code)) return `${site}/facts`;
   if (has(ON_LISTING, code)) return `${site}/listing`;
   if (ON_GOOGLE.includes(code)) return `${site}/google`;

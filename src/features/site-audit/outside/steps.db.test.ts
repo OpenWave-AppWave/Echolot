@@ -54,6 +54,21 @@ const go = (runId: string) => executeRun(runId, { trial: [nothing, ...auditSteps
 const stepsOf = async (runId: string) => Object.fromEntries((await db.select().from(runStep).where(eq(runStep.runId, runId)).orderBy(asc(runStep.position))).map(({ key, status, errorCode }) => [key, errorCode ? `${status} ${errorCode}` : status]));
 const rowsOf = async (runId: string) => new Map((await db.select().from(siteProbe).where(eq(siteProbe.runId, runId))).map((row) => [`${row.kind} ${row.address}${row.agent === "browser" ? "" : ` ${row.agent}`}`, row]));
 
+it("[G.3] a repeat searches the phrases of point zero, whatever was learned about phrases since", async () => {
+  const { siteId, runId } = await started("kowalski.example", { rivals: [] });
+  const steps = outsideSteps(joined, []).slice(0, 1);
+  const goes = async (kind: "point_zero" | "cycle", id: string) => {
+    await db.update(run).set({ kind }).where(eq(run.id, id));
+    await executeRun(id, { [kind]: steps }, new AbortController().signal, { tries: 2, firstPauseMs: 1 });
+    await db.update(run).set({ status: "done" }).where(eq(run.id, id));
+    return (await rowsOf(id)).get("google chosen")!.facts;
+  };
+  expect(await goes("point_zero", runId)).toMatchObject({ phrases: PHRASES });
+  chosen = ["zupełnie nowa fraza"];
+  const [{ id }] = await db.insert(run).values({ siteId, kind: "trial" }).returning();
+  expect(await goes("cycle", id)).toMatchObject({ phrases: PHRASES });
+}, 60_000);
+
 describe("[W4a] [W4b] [W4d] [W4e] everything around the website is read and kept with its answer", () => {
   it("ends done, with the evidence of every paid answer and nothing asked twice", async () => {
     const { siteId, runId } = await started("kowalski.example");

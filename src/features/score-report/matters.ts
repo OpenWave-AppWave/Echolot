@@ -28,6 +28,11 @@ export const BING_CODES = ["bing_page_unknown", "bing_page_refused"] as const;
 /** Reviews of the listing without an answer, read every week where somebody started that. `low`: one or two stars among them. */
 export const REVIEW_CODES = ["reviews_unanswered", "reviews_unanswered_low"] as const;
 
+/** What a member chose for a group of phrases. No measurement proposes these, and none says that the website was read for them. */
+export const GROUP_CODES = ["phrase_group_improve", "phrase_group_article", "phrase_group_offer"] as const;
+export type GroupCode = (typeof GROUP_CODES)[number];
+export const isOfGroup = (code: string) => (GROUP_CODES as readonly string[]).includes(code);
+
 type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | CitationCode;
 /**
  * Never a task: it changes nothing, only somebody inside can see it, or another feature takes it. What Google calls
@@ -38,7 +43,7 @@ export const NO_TASK = [
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
-type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number];
+type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number] | GroupCode;
 
 const TABLE: Record<TaskCode, Matter> = {
   // Stage 1
@@ -149,6 +154,10 @@ const TABLE: Record<TaskCode, Matter> = {
   only_home_cited: does("offer_pages", "site", 2, "l", "us", "content", "F4", "next_measurement"),
   bots_absent: does("bot_access", "site", 3, "s", "developer", "technical", "F8", "next_measurement"),
   firm_confused: does("name_confused", "site", 2, "m", "owner", "off_site", "F8", "next_measurement"),
+  // Groups of phrases
+  phrase_group_improve: does("page_for_phrases", "page", 2, "m", "us", "content", "F4", "next_measurement"),
+  phrase_group_article: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
+  phrase_group_offer: does("offer_page", "topic", 2, "l", "us", "content", "F4", "next_measurement"),
   [TOPIC_CODE]: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
 };
 export const MATTERS: Readonly<Record<string, Matter>> = TABLE;

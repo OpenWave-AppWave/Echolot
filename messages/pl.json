@@ -3501,7 +3501,10 @@
       "process_shown": "Przebieg usługi na stronie oferty",
       "business_type": "Rodzaj działalności w profilu",
       "bing_page_unknown": "Bing nie zna adresu",
-      "bing_page_refused": "Bing dostał błąd od podstrony"
+      "bing_page_refused": "Bing dostał błąd od podstrony",
+      "phrase_group_improve": "Podstrona pod te frazy",
+      "phrase_group_article": "Temat, którego ludzie szukają",
+      "phrase_group_offer": "Usługa, której ludzie szukają"
     },
     "gap": "Ten pomiar jest niepełny. Brakuje: {list}.",
     "gate": {
@@ -3787,7 +3790,8 @@
       "platforms": "Asystenci",
       "missing": "Czego brakuje",
       "demand": "Wyszukiwania w miesiącu",
-      "vacant": "Odpowiedzi, które nikogo nie polecają"
+      "vacant": "Odpowiedzi, które nikogo nie polecają",
+      "phrases": "Frazy"
     },
     "vacant": "{hits} z {of}",
     "guessWhat": "Najpierw sprawdź, czy to prawda. Jeśli nie, wybierz „To mnie nie dotyczy” i napisz dlaczego.",
@@ -4359,7 +4363,22 @@
         "why": "Klienci o to pytają, a żadna z przeczytanych podstron nie daje pełnej odpowiedzi.",
         "what": "Odpowiedz w pierwszym zdaniu, z faktem. Potem dodaj warunki i przykład.",
         "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę.",
+        "whySearched": "Ludzie tego szukają, a Google nie pokazuje na to żadnej podstrony tej strony.",
         "many": "Odpowiedz na pytania klientów"
+      },
+      "page_for_phrases": {
+        "title": "Popraw podstronę pod te frazy",
+        "why": "Google już łączy tę podstronę z tym, czego szukają ludzie, ale może ona stać wyżej.",
+        "what": "Podstrona powinna w całości odpowiadać na te frazy: o czym jest, ile to kosztuje, ile trwa i o co pytają klienci.",
+        "where": "Otwórz podstronę i przeczytaj ją jak ktoś, kto wpisał te frazy.\nUmieść odpowiedź w nagłówku i w pierwszych zdaniach.\nUzupełnij to, czego brakuje, i dodaj linki z podobnych podstron.\nOpublikuj podstronę.",
+        "many": "Popraw podstrony pod frazy"
+      },
+      "offer_page": {
+        "title": "Załóż podstronę oferty",
+        "why": "Ludzie szukają tej usługi, a Google nie pokazuje na nią żadnej podstrony tej strony.",
+        "what": "Jedna podstrona o tej jednej usłudze: cena, czas, zakres i pytania z odpowiedziami.",
+        "where": "Załóż podstronę z nazwą usługi w tytule i w nagłówku.\nWypełnij ją według planu treści poniżej.\nDodaj do niej linki ze strony głównej i z listy usług.\nOpublikuj podstronę.",
+        "many": "Załóż podstrony oferty"
       }
     },
     "panel": {

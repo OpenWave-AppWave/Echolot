@@ -55,7 +55,7 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
         ...only(isConfirmed, { href: `${root}/google`, label: t("site.tabs.google"), icon: "google" }),
         // Until then the questions and the connections are steps of setting up.
         ...only(isSetUp, { href: `${root}/questions`, label: t("site.tabs.questions"), icon: "questions" }),
-        ...only(isMeasured, { href: `${root}/topics`, label: t("site.tabs.topics"), icon: "topics" }),
+        ...only(stage === "ready", { href: `${root}/topics`, label: t("site.tabs.topics"), icon: "topics" }),
         ...only(isConfirmed, { href: `${root}/traffic`, label: t("site.tabs.traffic"), icon: "traffic" }),
       ],
     },
