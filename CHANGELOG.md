@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.1](https://github.com/OpenWave-AppWave/Echolot/compare/v0.36.0...v0.36.1) (2026-12-28)
+
+
+### Performance
+
+* answer a click in the menu at once ([#102](https://github.com/OpenWave-AppWave/Echolot/issues/102)) ([9fc42ab](https://github.com/OpenWave-AppWave/Echolot/commit/9fc42abdc81c85e01450c0a4ace6f3dbe33313ef))
+
 ## [0.36.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.35.0...v0.36.0) (2026-12-27)
 
 
