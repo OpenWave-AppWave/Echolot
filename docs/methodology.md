@@ -632,6 +632,29 @@ such days of the last 14 beside the phrase. A map that ended early or has no fir
 
 A position changes no point of the score.
 
+**New topics.** Once point zero is done, a member can have the app look for what else people type in Google around the offer. The
+first list starts with a button, because it is paid; from then on it comes back every month while the measurement repeats
+itself. Phrases come from the queries of Search Console, the questions of customers in the bank, and from DataForSEO: ideas for the
+services, phrases that hold their names, related searches, and phrases that competitors are found by. A phrase with an
+e-mail address, a phone number or another trace of a person is never stored. A phrase that names a firm, or that the rules of the
+question bank set aside, stays out of the list.
+
+- **One group is one need.** A phrase joins a group when the provider counts it together with the group's main phrase, when
+  both hold the same words, or when Google answers both with at least three of the same addresses in the first ten. The main
+  phrase is the one searched for most. No language model takes part.
+- **Demand** of a group is that of its main phrase: the median month of the last twelve, an estimate for the whole country. It is
+  never a sum, because the provider counts close phrases together. A phrase without an estimate has "no data", never zero.
+- **The place** comes from one reading of the first 20 results, for the place of the firm, at most 30 days old. A followed
+  phrase shows the median of its own readings instead. A reading that was cut short counts as not read.
+- **The decision** is computed. "Keep watching": the website is in the first three for every phrase of the group. "Improve the
+  page": Google shows a page of the website for the group, Search Console ties one to it, or the audit found one that answers. "Write an article" or "Create an offer
+  page": no page of the website is in the results of the main phrase, and a second source agrees; which of the two depends on whether
+  people ask or look for a service. "Not enough data": nothing confirms yet that there is no page.
+- A member takes the decision, and it becomes a task in the same queue as the findings of the audit, or skips the group with a
+  reason. A skipped group does not come back with the next list. A choice changes no point of the score.
+- A list reads at most 700 phrases and the results of 200 of them; the ones closest to the offer go first, and the page says
+  when some were left. The repeat of point zero keeps searching the phrases of point zero, so that this list changes no comparison.
+
 **The listing and its reviews.** For the same firms a member can have the public listing read, with at most 200 of its newest
 reviews. The first reading starts with a button, because it is paid; from then on it repeats every seven days. Each reading asks
 for the firm's listing, for the listings of up to three other firms that led Maps for the main phrase, and for the reviews.

@@ -200,6 +200,14 @@ of everything is in App settings, Tools. "Where these numbers come from" also sa
 person starts a measurement or an admin has it repeated, approved phrases are read in Google every day at first and after a change on the website, otherwise on Monday and Thursday, whether the website changed is looked at every day and when
 somebody opens it, whether it answers every 5 minutes, and visits of bots arrive as the server sends its logs.
 
+## New topics
+
+After audit zero the menu of a site has the page "New topics". "Find new topics" makes the first list; the highest cost at DataForSEO
+stands under the button. Each row is one need of customers with the phrases that mean the same. Open it to read what to do
+about it and why, then add it to the tasks, follow its phrase in Google, or skip it with a reason. "Check one topic" looks at one topic that you
+type, for a fraction of the cost. When the measurement repeats itself, the list comes back every month; turn the repeating off on the page
+"Cost and rhythm".
+
 ## Behind a reverse proxy
 
 Open pages receive news from `/api/live` as server-sent events. The proxy must pass them on at once: no buffering or

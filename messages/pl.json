@@ -6231,7 +6231,7 @@
       "improve": "Google już łączy tę podstronę z tym tematem. Lepiej ją poprawić, niż pisać nową.",
       "article": "Ludzie o to pytają, a Google nie pokazuje żadnej Twojej podstrony. Napisz taką, która odpowie.",
       "offer_page": "Ludzie szukają tej usługi, a Google nie pokazuje żadnej Twojej podstrony. Załóż ją.",
-      "unknown": "Odczytaliśmy wyniki dla {read, number} z {all, number} fraz. To za mało, żeby powiedzieć, czy masz o tym podstronę."
+      "unknown": "Odczytaliśmy wyniki dla {read, number} z {all, number} fraz. O braku podstrony mówimy dopiero, gdy potwierdzą to dwa źródła."
     },
     "choose": "Dodaj do zadań",
     "chosen": "Dodane do zadań",

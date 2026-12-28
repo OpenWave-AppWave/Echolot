@@ -6231,7 +6231,7 @@
       "improve": "Google already ties this page to the topic. It is better to improve it than to write a new one.",
       "article": "People ask about this, and Google shows no page of yours. Write one that answers.",
       "offer_page": "People look for this service, and Google shows no page of yours. Create one.",
-      "unknown": "Results were read for {read, number} of {all, number} phrases. That is too little to say whether you have a page for this."
+      "unknown": "Results were read for {read, number} of {all, number} phrases. We say that a page is missing only when two sources agree."
     },
     "choose": "Add to tasks",
     "chosen": "Added to the tasks",
