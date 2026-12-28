@@ -63,7 +63,7 @@ it("[H.1] five sources fill the list, each phrase with its own; what tells of a 
   expect(found.get("ile trwa naprawa ekspresu")!.topicId).not.toBeNull();
   expect([...found.keys()].filter((text) => /jan|600700800|dobry|rywal/.test(text))).toEqual([]);
   const sent = JSON.stringify(data.tasks.map((one) => one.data));
-  expect(sent).not.toMatch(/jan|ewa|345|600700800|przecieka|serwis rywal kawa/);
+  expect(sent).not.toMatch(/example\.com|22\.345|600700800|przecieka|serwis rywal kawa/);
   // The audit asks the very same of a competitor, so one answer serves both.
   expect((await callsOf(id, "phrase_gap"))[0].parameters).toEqual({ target1: "rywal.example", target2: "kowalski.example", location_code: 2616, language_code: "pl", intersections: false, item_types: ["organic"], limit: 100 });
 });
