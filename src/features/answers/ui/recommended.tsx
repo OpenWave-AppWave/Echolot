@@ -260,7 +260,8 @@ function Matrix({ label, columns, rows, totals, path, language, t }: { label: st
       <Table aria-label={label}>
         <TableHeader>
           <TableRow>
-            <TableHead scope="col" className={ASIDE}>{t("analysis.question")}</TableHead>
+            {/* Its own surface covers the rule under the header. */}
+            <TableHead scope="col" className={cn(ASIDE, "shadow-[inset_0_-1px_0_var(--foreground)]")}>{t("analysis.question")}</TableHead>
             {totals && <TableHead scope="col" className="min-w-28 @max-3xl:hidden">{t("analysis.whom.total")}</TableHead>}
             {asked.map(({ platform }) => <TableHead key={platform} scope="col" className="h-auto min-w-20 py-2 whitespace-normal">{t(`answers.platform.${platform}`)}</TableHead>)}
           </TableRow>
@@ -287,7 +288,7 @@ function Matrix({ label, columns, rows, totals, path, language, t }: { label: st
           ))}
         </TableBody>
       </Table>
-      {silent.length > 0 && <p className="pt-3 text-xs text-muted-foreground">{t("report.gap.not_reached", { platform: silent.join(", ") })}</p>}
+      {silent.length > 0 && <p className="pt-3 text-xs text-muted-foreground">{t("report.gap.not_reached", { platform: silent.join("; ") })}</p>}
     </>
   );
 }

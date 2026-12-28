@@ -107,7 +107,7 @@ export async function Answers({ id, search, nextStep }: { id: string; search: Re
         <ul className="grid gap-x-8 gap-y-4 @3xl/main:grid-cols-2" data-testid="platforms">
           {asked.map((one) => <PlatformRow key={one.platform} one={one} works={works} kind={run.kind} t={t} />)}
         </ul>
-        {[...silent].map(([reason, names]) => <p key={reason} className="pt-4 text-xs text-muted-foreground">{t("report.gap.not_asked", { platform: names.join(", "), reason })}</p>)}
+        {[...silent].map(([reason, names]) => <p key={reason} className="pt-4 text-xs text-muted-foreground">{t("report.gap.not_asked", { platform: names.join("; "), reason })}</p>)}
       </Panel>
       <Panel variant="plain" title={<span id="answers-list" tabIndex={-1}>{t("answers.list")}</span>}>
         <div className="grid min-w-0 grid-cols-1 gap-5">
