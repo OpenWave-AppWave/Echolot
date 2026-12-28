@@ -235,7 +235,7 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       first.items_count = (first.items as unknown[]).length;
     }
     // Two needs nobody of ours answers: other websites fill both pages of results.
-    const need = name === "google_results" && data.depth === 20 ? (/kamien|wyczyścić/.test(String(first.keyword)) ? "poradnik" : /ciśnieniow/.test(String(first.keyword)) ? "warsztat" : null) : null;
+    const need = name === "google_results" && data.depth === 20 ? (/kamienia|wyczyścić/.test(String(first.keyword)) ? "poradnik" : /ciśnieniow/.test(String(first.keyword)) ? "warsztat" : null) : null;
     if (need) {
       const [row] = items.filter(({ type }) => type === "organic");
       const rows = Array.from({ length: 20 }, (_, i) => ({ ...row, rank_group: i + 1, rank_absolute: i + 1, domain: `${need}-${i + 1}.example`, url: `https://${need}-${i + 1}.example/`, title: `${need} ${i + 1}` }));
