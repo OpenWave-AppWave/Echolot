@@ -42,7 +42,8 @@
       "bing": "data from Bing",
       "submission": "telling search engines about changes",
       "listing": "reading of the listing and reviews",
-      "keywords": "list of new topics"
+      "keywords": "list of new topics",
+      "links": "checking links to the firm"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -92,6 +93,8 @@
       "crawl_site": "Walking through the whole website",
       "judge_content": "Judging the content and the reasons to cite",
       "rival_changes": "Comparing competitors with the month before",
+      "collect_places": "Collecting places for links",
+      "check_places": "Checking whether there are links to the firm",
       "score_run": "Score and task list",
       "read_search": "Reading Search Console",
       "read_analytics": "Reading Google Analytics",
@@ -1011,7 +1014,10 @@
     "firm_own": "This is your own website, not a competitor’s.",
     "firm_portal": "This is a portal or a directory, not one firm.",
     "firms_full": "The list has 5 firms already. Clear one first.",
-    "proposal_gone": "This proposal is out of date. Reload the page."
+    "proposal_gone": "This proposal is out of date. Reload the page.",
+    "link_place_gone": "This place is not on the list any more. Refresh the page.",
+    "link_page_elsewhere": "Type the whole address of a page in the same domain.",
+    "link_reason_missing": "Choose a reason."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1531,6 +1537,14 @@
     "facts_confirmed": {
       "name": "Confirmed facts",
       "what": "How many facts of the register a person confirmed."
+    },
+    "links_gained": {
+      "name": "New linking domains",
+      "what": "Of these domains, those the database first saw in the month before the measurement."
+    },
+    "links_lost": {
+      "name": "Lost linking domains",
+      "what": "Domains that stopped linking to the firm in the month before the measurement."
     }
   },
   "tools": {
@@ -3540,7 +3554,9 @@
       "rivals_reviews_faster": "Competitors gain reviews faster",
       "phrase_group_improve": "A page for these phrases",
       "phrase_group_article": "A topic people search for",
-      "phrase_group_offer": "A service people search for"
+      "phrase_group_offer": "A service people search for",
+      "linked_dead": "Other websites link to an address that does not work",
+      "paid_link_plain": "A paid link that is not marked"
     },
     "gap": "This measurement is incomplete. Missing: {list}.",
     "gate": {
@@ -3772,7 +3788,8 @@
       "page_text": "Text of the page, DataForSEO",
       "answers": "Answers of the assistants",
       "rival_changes": "Comparison of competitors",
-      "bing_url_info": "Bing Webmaster Tools"
+      "bing_url_info": "Bing Webmaster Tools",
+      "link_check": "Our own visit to the pages with links"
     },
     "symptom": {
       "facts_old": "Assistants give old facts",
@@ -3820,7 +3837,9 @@
       "test_copy": "{count, plural, one {# test copy} other {# test copies}} online",
       "resources_blocked": "{count, plural, one {# file} other {# files}} closed to bots",
       "orphan_pages": "{count, plural, one {# page} other {# pages}} without any link",
-      "wp_sitemap_noise": "{count, plural, one {# needless address} other {# needless addresses}} in the sitemap"
+      "wp_sitemap_noise": "{count, plural, one {# needless address} other {# needless addresses}} in the sitemap",
+      "linked_dead": "Websites that link here: {count, number}",
+      "paid_link_plain": "Paid links without a mark: {count, number}"
     },
     "detail": {
       "values": "Found values",
@@ -4420,6 +4439,12 @@
         "what": "One page for this one service: a price, a time, a scope, and questions with answers.",
         "where": "Create a page with the name of the service in the title and the heading.\nFill it in from the content brief below.\nLink to it from the home page and the list of services.\nPublish the page.",
         "many": "Create pages of the offer"
+      },
+      "paid_links": {
+        "title": "Mark the paid links",
+        "why": "Google asks for a mark on every link that was paid for. Without it, it may lower the website.",
+        "what": "Every paid link should have rel=\"sponsored\".",
+        "where": "Open the list of links and find the places marked as paid.\nAsk the owner of each website to add rel=\"sponsored\" to the link.\nIf they refuse, ask them to remove the link."
       }
     },
     "panel": {
@@ -4444,7 +4469,8 @@
       "use": "Use",
       "consents": "Consents",
       "worked": "What will show that it worked"
-    }
+    },
+    "links": "The “Links” tab of the “Google” page shows which websites these are."
   },
   "figure": {
     "open": "How it is counted",
@@ -6119,7 +6145,8 @@
     "tabs": "Results and Maps",
     "tab": {
       "google": "Google results",
-      "maps": "Maps"
+      "maps": "Maps",
+      "links": "Links"
     }
   },
   "listing": {
@@ -6709,7 +6736,7 @@
       "topic": "Task: answer this question",
       "our_page": "Task: complete your page",
       "listing": "Task: reviews",
-      "place": "Task: a place for a link",
+      "place": "A place for a link",
       "none": "No open task"
     },
     "how": "About every 4 weeks a measurement reads the websites of the firms on the list and compares them with the reading before. Code does this, not a language model.",
@@ -6773,5 +6800,107 @@
     "firstReading": "This is the first reading of what competitors change. It will be compared next time.",
     "missed": "The websites of these firms could not be compared: {firms}.",
     "freshAll": "Read on: {when}"
+  },
+  "links": {
+    "open": "Places to win",
+    "taken": "Under way and won",
+    "dropped": "Set aside",
+    "notGathered": "The next measurement will gather places for links",
+    "gone": "Links to the firm that are gone: {count, number}",
+    "toDo": "{count, plural, one {# website where the firm should be} other {# websites where the firm should be}}",
+    "nothingToDo": "There is no website worth writing to now",
+    "nothingOpen": "No website waits. New ones will come after the next measurement.",
+    "why": {
+      "dead": "Links to an address of the firm that does not work",
+      "mention": "Writes about the firm without a link",
+      "cited": "AI answers without the firm rest on it: {count, number} of {of, number}",
+      "press": "Wrote about competitors: {count, number}",
+      "rivals": "Links to competitors: {count, number}. Not to the firm."
+    },
+    "moreReasons": "Other reasons: {count, number}.",
+    "noReason": "The last measurement sees no reason any more.",
+    "states": {
+      "todo": "To do",
+      "sent": "Message sent",
+      "linked": "There is a link",
+      "gone": "The link is gone",
+      "dropped": "Set aside"
+    },
+    "drops": {
+      "refused": "They refused",
+      "no_answer": "No answer",
+      "not_for_us": "Does not suit the firm",
+      "wants_payment": "They want to be paid",
+      "competitor": "It is a competitor",
+      "other": "Another reason"
+    },
+    "comeBack": "come back on {when}",
+    "plain": "paid and not marked",
+    "more": "Show more places ({count, number})",
+    "waiting": "Weaker places that wait for their turn: {count, number}",
+    "atLeast": "at least {count, number}",
+    "since": "since {when}",
+    "readAt": "as of {when}",
+    "notRead": "not read",
+    "noAccess": "no access to the link database",
+    "ofBase": "websites in the DataForSEO link database",
+    "before": "{value} on {when}",
+    "website": "Website",
+    "none": "No website.",
+    "history": "Earlier readings",
+    "readOn": "Reading",
+    "looking": "The app is looking at these websites now.",
+    "checkedOn": "Looked at on {when}.",
+    "notChecked": "The app has not looked at these websites yet.",
+    "nextOn": "Next time: {when}.",
+    "how": "The places come from the last measurement: the sources of AI answers, links to competitors, the press and pages that write about the firm. The list holds at most 20 open places.",
+    "unseen": "Reasons that a visit to the page did not confirm, so they are not on the list: {count, number}.",
+    "howChecked": "Once a week the app opens these pages and checks whether they have the link. It costs nothing.",
+    "howGone": "A link counts as gone when two visits in a row do not find it.",
+    "ourLimits": "The app sends nothing and looks for no e-mail addresses. Buying links breaks the rules of Google.",
+    "saw": {
+      "link": "There is a link to the firm.",
+      "linkOf": "There is a link to the firm, marked: {kinds}.",
+      "dead": "The link leads to an address that does not work: {address}",
+      "named": "The name of the firm is there, without a link.",
+      "nothing": "There is neither a link nor the name of the firm.",
+      "missing": "This page is gone.",
+      "unread": "Could not be checked: {why}."
+    },
+    "unread": {
+      "robots_refused": "the website does not let robots in",
+      "needs_javascript": "the text shows only after scripts have run",
+      "website_address_refused": "the address does not lead to a public website",
+      "other": "the website did not answer as it should"
+    },
+    "sheet": {
+      "about": "A website where the firm should be",
+      "why": "Why here",
+      "seen": "What the page shows",
+      "notSeen": "The app has not looked here yet.",
+      "noPage": "Nobody knows which page to look at. Type its address below.",
+      "state": "State",
+      "saidBy": "{name}, {when}",
+      "sawOn": "seen on {when}"
+    },
+    "form": {
+      "draft": "Message to the owner of the website",
+      "draftHelp": "Correct it and send it from your own mail.",
+      "copy": "Copy the message",
+      "state": "What about this place",
+      "reason": "Reason",
+      "nextOn": "When to come back to it",
+      "nextOnHelp": "It may stay empty.",
+      "page": "The page where the link should be",
+      "pageHelp": "The app will look there first.",
+      "note": "Note",
+      "paid": "This link is paid",
+      "paidHelp": "Google asks for rel=\"sponsored\" on a paid link.",
+      "plain": "This link has no rel=\"sponsored\", which Google asks for.",
+      "save": "Save",
+      "saved": "Saved",
+      "look": "Check now",
+      "lookStarted": "The app is looking at the page"
+    }
   }
 }

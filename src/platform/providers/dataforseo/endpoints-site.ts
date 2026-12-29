@@ -140,6 +140,24 @@ export const OF_WEBSITES = {
     confirms: "none",
     websites: ["targets", "exclude_targets"],
   },
+  /** Pages that link to an address of the target that does not work, one of each website. */
+  links_broken: {
+    doc: "https://docs.dataforseo.com/v3/backlinks/backlinks/live/",
+    family: "backlinks",
+    live: { path: "backlinks/backlinks/live", method: "POST" },
+    params: z.strictObject({ target: host, mode: z.literal("one_per_domain"), filters: z.tuple([z.literal("is_broken"), z.literal("="), z.literal(true)]), order_by: z.tuple([z.literal("domain_from_rank,desc")]), limit: z.int().min(1).max(100), rank_scale }),
+    confirms: "none",
+    websites: ["target"],
+  },
+  /** Pages of other websites that write the name, one of each website. */
+  brand_pages: {
+    doc: "https://docs.dataforseo.com/v3/content_analysis/search/live/",
+    family: "content_analysis",
+    live: { path: "content_analysis/search/live", method: "POST" },
+    params: z.strictObject({ keyword: exactly, search_mode: z.literal("one_per_domain"), filters: z.tuple([z.literal("main_domain"), z.literal("<>"), host]), order_by: z.tuple([z.literal("domain_rank,desc")]), limit: z.int().min(1).max(50), rank_scale }),
+    confirms: "none",
+    drops: ["author", "snippet", "highlighted_text"],
+  },
   brand_mentions: {
     doc: "https://docs.dataforseo.com/v3/content_analysis/summary/live/",
     family: "content_analysis",

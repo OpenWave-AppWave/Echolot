@@ -12,7 +12,7 @@ const TITLES = { "": "overview", tasks: "tasks", changes: "changes", ai: "ai", g
 /** The key of the title of a page of the menu; undefined for any other address. */
 export function menuTitle(path: string) {
   const [, , , segment = "", ...more] = path.split("/");
-  return (more.length === 0 || segment === "ai") && Object.hasOwn(TITLES, segment) ? TITLES[segment as keyof typeof TITLES] : undefined;
+  return (more.length === 0 || segment === "ai" || segment === "google") && Object.hasOwn(TITLES, segment) ? TITLES[segment as keyof typeof TITLES] : undefined;
 }
 
 /** The top of the page that was asked for, as it will stand there: the browser knows it before any data comes. */

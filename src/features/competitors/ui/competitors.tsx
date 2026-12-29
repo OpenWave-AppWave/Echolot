@@ -108,7 +108,7 @@ function Line({ one, id, siteId, words }: { one: Shown; id: string; siteId: stri
         {said && <span className="line-clamp-3 text-text-secondary">{said}</span>}
         <span className="text-xs text-muted-foreground">{one.at ? day(one.at) : one.from ? t("competitors.between", { from: day(one.from), to: day(one.to) }) : t("competitors.seenOn", { when: day(one.to) })}{one.url && <> · {outward(one.url, t("competitors.evidence"))}</>}</span>
       </span>
-      {one.consequence !== "inform" && <span>{one.taskId ? <Link href={`/sites/${siteId}/tasks/${one.taskId}`} className={link}>{t(`competitors.went.${one.consequence}`)}</Link> : <span className="text-text-secondary">{t("competitors.went.none")}</span>}</span>}
+      {one.consequence !== "inform" && <span>{one.linkPlaceId ? <Link href={`/sites/${siteId}/google/links?place=${one.linkPlaceId}`} className={link}>{t("competitors.went.place")}</Link> : one.taskId ? <Link href={`/sites/${siteId}/tasks/${one.taskId}`} className={link}>{t(`competitors.went.${one.consequence}`)}</Link> : <span className="text-text-secondary">{t("competitors.went.none")}</span>}</span>}
     </li>
   );
 }

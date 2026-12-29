@@ -11,7 +11,7 @@ import { type StepContext, type StepDefinition, StepError, type StoreUnit } from
 import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
 import { type About, keep, probes, split } from "./kept";
-import { type Listing, readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
+import { type Listing, readAds, readAnchors, readBing, readBroken, readDomains, readGap, readListings, readMentions, readNaming, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
 import { type Rival, type Surroundings, usOf } from "./us";
 import { snapshotFirms, visitCited } from "./visits";
 
@@ -98,7 +98,7 @@ const readPosition: StepDefinition = {
   apart: true,
   async units({ siteId }) {
     const hosts = (await usOf(siteId)).rivals.flatMap(({ host }) => (host ? [host] : []));
-    return ["labs rank", "labs phrases", "labs pages", "labs traffic", ...hosts.map((host) => `labs gap ${host}`), "links summary", "links clean", "links new", "links lost", "links anchors", "links ranks", "links spam", ...(hosts.length > 1 ? ["links places"] : [])];
+    return ["labs rank", "labs phrases", "labs pages", "labs traffic", ...hosts.map((host) => `labs gap ${host}`), "links summary", "links clean", "links new", "links lost", "links anchors", "links ranks", "links spam", "links broken", ...(hosts.length > 1 ? ["links places"] : [])];
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
@@ -154,6 +154,10 @@ const readPosition: StepDefinition = {
       if (part === "spam") {
         const got = await askNow({ endpoint: "links_spam", params: { targets: [target, ...rivals] }, rhythm }, asker);
         return keep(context, about, got, { spam: readSpam(got) });
+      }
+      if (part === "broken") {
+        const got = await askNow({ endpoint: "links_broken", params: { target, mode: "one_per_domain", filters: ["is_broken", "=", true], order_by: ["domain_from_rank,desc"], limit: 100, rank_scale: "one_hundred" }, rhythm }, asker);
+        return keep(context, about, got, { pages: readBroken(got) });
       }
       const got = await askNow({ endpoint: "links_places", params: { targets: Object.fromEntries(rivals.map((host, i) => [`${i + 1}`, host])), exclude_targets: [target], intersection_mode: "partial", backlinks_filters: ["dofollow", "=", true], limit: 1000, rank_scale: "one_hundred" }, rhythm }, asker);
       return keep(context, about, got, readPlaces(got));
@@ -290,7 +294,7 @@ const readListing = (after: string[]): StepDefinition => ({
     const us = await usOf(siteId);
     const cited = await db.selectDistinct({ host: answerSource.host }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.runId, runId), eq(answer.state, "valid"), eq(answerSource.cited, true)));
     // Films are looked for only where the assistants already lead people to them.
-    return ["own", "named", "category", "mentions", "trend", ...(cited.some(({ host }) => isFilm(host)) ? us.site.services.slice(0, FILM_SERVICES).map((service) => `video ${service}`) : [])];
+    return ["own", "named", "category", "mentions", "pages", "trend", ...(cited.some(({ host }) => isFilm(host)) ? us.site.services.slice(0, FILM_SERVICES).map((service) => `video ${service}`) : [])];
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
@@ -324,6 +328,10 @@ const readListing = (after: string[]): StepDefinition => ({
         const got = await askNow({ endpoint: "brand_mentions", params: { keyword: exactly(us.brand), internal_list_limit: 20 }, rhythm }, asker);
         const read = readMentions(got);
         return keep(context, about, got, read ?? { state: "empty" });
+      }
+      if (unit === "pages") {
+        const got = await askNow({ endpoint: "brand_pages", params: { keyword: exactly(us.brand), search_mode: "one_per_domain", filters: ["main_domain", "<>", nameOf(us.site.host)], order_by: ["domain_rank,desc"], limit: 50, rank_scale: "one_hundred" }, rhythm }, asker);
+        return keep(context, about, got, { pages: readNaming(got) });
       }
       if (unit === "trend") {
         const from = new Date();

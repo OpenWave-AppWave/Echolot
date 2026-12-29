@@ -18,6 +18,7 @@ export * from "./google-schema";
 export * from "./bing-schema";
 export * from "./position-schema";
 export * from "./listing-schema";
+export * from "./link-schema";
 export * from "./log-schema";
 export * from "./guide-schema";
 export * from "./cycle-schema";

@@ -8,7 +8,7 @@ import { seenBy } from "../sightings";
 import type { PageFacts } from "../page-facts";
 import type { ProbeFacts } from "../probe";
 import type { HostType } from "./page-kind";
-import type { Listed, Listing, readAds, readAnchors, readDomains, readGap, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, Result, Results, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
+import type { Listed, Listing, readAds, readAnchors, readBroken, readDomains, readGap, readMentions, readNaming, readPages, readPhrases, readPlaces, readRank, readRanks, Result, Results, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
 import type { CitedFacts } from "./visits";
 import type { Titles } from "./titles";
 import { type Surroundings, usOf } from "./us";
@@ -53,6 +53,9 @@ export type Outside = {
   ranks: Part<{ ranks: ReturnType<typeof readRanks> }>;
   spam: Part<{ spam: ReturnType<typeof readSpam> }>;
   places: Part<ReturnType<typeof readPlaces>>;
+  broken: Part<{ pages: ReturnType<typeof readBroken> }>;
+  /** Pages of others that write the name of the firm. */
+  naming: Part<{ pages: ReturnType<typeof readNaming> }>;
   mentions: Part<NonNullable<ReturnType<typeof readMentions>>>;
   trend: Part<{ months: ReturnType<typeof readTrend> }>;
   films: { service: string; got: NonNullable<Part<{ films: ReturnType<typeof readVideos> }>> }[];
@@ -119,6 +122,8 @@ export async function outsideOf(siteId: string, runId: string) {
     ranks: part("links", "ranks"),
     spam: part("links", "spam"),
     places: part("links", "places"),
+    broken: part("links", "broken"),
+    naming: part("web", "pages"),
     mentions: part("web", "mentions"),
     trend: part("web", "trend"),
     films: each("web", "video ").map(([service, row]) => ({ service, got: about<{ films: ReturnType<typeof readVideos> }>(row)! })),

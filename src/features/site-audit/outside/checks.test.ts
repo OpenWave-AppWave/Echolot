@@ -36,7 +36,7 @@ const good = (more: Partial<Outside> = {}): Outside => ({
   brand: part(results([hit(1, "https://wzor.example/", "Wzór")], { maps: [{ title: "Inna firma", host: "inny.example", cid: "1" }] })), brandService: part(results([hit(1, "https://wzor.example/", "Wzór")])), site: part(results([hit(1, "https://wzor.example/", "Wzór")], { total: 7 })), bing: part({ organic: [] }), inBing: null,
   titles: part({ said: [said("current")], named: 1 }), cited: cited(), visits: [], pages: [site()],
   own: listings(listing()), named: listings(listing()), category: around([10, 20, 30, 40, 50]),
-  rank: part({}), ranked: part({ phrases: [] }), strongest: null, traffic: null, gaps: [], summary: null, clean: null, gained: null, lost: null, anchors: null, ranks: null, spam: null, places: null, mentions: null, trend: null, films: [], firms: [], types: new Map(), strangers: new Set(), ...more,
+  rank: part({}), ranked: part({ phrases: [] }), strongest: null, traffic: null, gaps: [], summary: null, clean: null, gained: null, lost: null, anchors: null, ranks: null, spam: null, places: null, broken: null, naming: null, mentions: null, trend: null, films: [], firms: [], types: new Map(), strangers: new Set(), ...more,
 });
 const index = (m: Outside) => Object.fromEntries(indexChecks(m).map((one) => [one.code, one]));
 const candidate = (m: Outside) => Object.fromEntries(candidateChecks(m).map((one) => [one.code, one]));

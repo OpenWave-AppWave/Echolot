@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Answer, EndpointName } from "@/platform/providers/dataforseo";
-import { readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
+import { readAds, readAnchors, readBroken, readNaming, readBing, readDomains, readGap, readListings, readMentions, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
 
 type Item = Record<string, unknown>;
 const about = { callId: "c", taskId: null, rawResponseId: "r", parameters: { load_async_ai_overview: true }, readAt: null, reused: false, confirmed: "result" } as const;
@@ -64,6 +64,9 @@ describe("[W4d] links without noise", () => {
     expect(readPlaces(given("links_places"))).toMatchObject({ places: [{ host: "katalog-uslug.example", firms: 2 }], isWhole: true });
   });
   it("reads anchors, ranks and spam of everybody", () => {
+    // Spam is left out, and nobody who wrote a page is kept.
+    expect(readBroken(given("links_broken"))).toEqual([{ url: "https://poradnik.example/najlepsze-serwisy", to: "https://kowalski.example/stary-cennik" }]);
+    expect(readNaming(given("brand_pages"))).toEqual([{ url: "https://gazeta.example/kawa-w-biurze", title: "Kto naprawi ekspres w biurze" }]);
     expect(readAnchors(given("links_anchors"))[0]).toEqual({ anchor: "Serwis Kowalski", domains: 18 });
     expect(readRanks(given("links_ranks"))).toHaveLength(2);
     expect(readSpam(given("links_spam"))[1]).toEqual({ host: "rywal.example", spam: 5 });

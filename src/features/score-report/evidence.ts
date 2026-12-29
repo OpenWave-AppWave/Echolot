@@ -43,6 +43,9 @@ function evidenceIn({ code, details }: TaskReason): Found | null {
   switch (code) {
     case "rivals_reviews_faster":
       return count(code, details.firms);
+    case "linked_dead":
+    case "paid_link_plain":
+      return count(code, details.count);
     case TOPIC_CODE: {
       const { hits, of } = (details.vacant ?? {}) as { hits?: number; of?: number };
       return (hits && of && of >= FEWEST ? share("vacant", hits, of) : null) ?? count("demand", details.demand);

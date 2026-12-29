@@ -245,6 +245,8 @@ describe("what goes wrong", () => {
       [{ endpoint: "links_places", params: { targets: { "1": "rywal.example" }, exclude_targets: [target], intersection_mode: "partial", backlinks_filters: [...dofollow], limit: 1000, rank_scale }, rhythm }, "none"],
       [{ endpoint: "ads", params: { target: "rywal.example", location_code: 2616, depth: 40 }, rhythm }, "echo"],
       [{ endpoint: "brand_mentions", params: { keyword: '"Serwis Kowalski"', internal_list_limit: 20 }, rhythm }, "none"],
+      [{ endpoint: "links_broken", params: { target, mode: "one_per_domain", filters: ["is_broken", "=", true], order_by: ["domain_from_rank,desc"], limit: 100, rank_scale }, rhythm }, "none"],
+      [{ endpoint: "brand_pages", params: { keyword: '"Serwis Kowalski"', search_mode: "one_per_domain", filters: ["main_domain", "<>", target], order_by: ["domain_rank,desc"], limit: 50, rank_scale }, rhythm }, "none"],
       [{ endpoint: "brand_trend", params: { keyword: '"Serwis Kowalski"', date_from: "2026-01-01", date_group: "month" }, rhythm }, "none"],
       [{ endpoint: "video_results", params: { keyword: "naprawa ekspresu", ...place, block_depth: 20 }, rhythm }, "result"],
       [{ endpoint: "listings", params: { title: "Serwis Kowalski", limit: 20 }, rhythm }, "none"],

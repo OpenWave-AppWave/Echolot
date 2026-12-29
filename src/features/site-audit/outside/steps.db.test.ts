@@ -113,7 +113,7 @@ describe("[W4d] an account without the part about links", () => {
     await go(runId);
     expect(await stepsOf(runId)).toMatchObject({ read_position: "done", read_firms: "done" });
     const links = [...(await rowsOf(runId)).entries()].filter(([key]) => key.startsWith("links ") || key.startsWith("firm links"));
-    expect(links.length).toBe(8);
+    expect(links.length).toBe(9);
     expect(links.every(([, { problem, rawResponseId }]) => problem === "module_inactive" && !rawResponseId)).toBe(true);
   }, 60_000);
   it("a refused address of the caller is an error and not a missing part", async () => {

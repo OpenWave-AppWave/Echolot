@@ -1,5 +1,6 @@
 export { type Analysis, analysisOf, zeroVersions } from "./analysis/page";
 export { compare, type FirmsRecommended, recommendedByFirm, recommendedRuns } from "./analysis/compare";
+export { citedPlaces } from "./analysis/cited-places";
 export { estimateOf } from "./analysis/estimate";
 export { saidIn } from "./analysis/checked";
 export { figure, isRepeated, vacancies } from "./analysis/figures";
