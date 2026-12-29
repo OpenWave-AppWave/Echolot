@@ -6,7 +6,8 @@ export type Block = { type: "h2" | "h3" | "p"; content: Inline[] } | { type: "ul
 
 /** Links that a page may hold: whole web addresses and paths of the website. */
 export const isLink = (href: string) => /^\/(?!\/)/.test(href) || /^https?:$/.test(URL.parse(href)?.protocol ?? "");
-const INLINE = /\[([^\]\n]{1,300})\]\(([^()\s]{1,2000})\)|\*\*([^*\n]{1,1000})\*\*|\*([^*\n]{1,1000})\*/g;
+/** An address with a sign that another reader may take for a mark is no link. */
+const INLINE = /\[([^\]\n]{1,300})\]\(([^()\s\\<>`\x00-\x1f\x7f]{1,2000})\)|\*\*([^*\n]{1,1000})\*\*|\*([^*\n]{1,1000})\*/g;
 
 function inlineOf(text: string): Inline[] {
   const found: Inline[] = [];
@@ -57,8 +58,8 @@ export const linksOf = (markdown: string) => blocksOf(markdown).flatMap(rowsOf).
 
 /** Nothing in plain words may become a mark, a tag or a link in another reader of Markdown. */
 export const plainMarkdown = (text: string) =>
-  text.replace(/[\\`*_[\]<>&~|]/g, "\\$&").replace(/\b(https?|ftp):\/\//gi, "$1\\://").replace(/\bwww\./gi, "www\\.").replace(/^[-+=#]/, "\\$&").replace(/^(\d+)([.)])/, "$1\\$2");
-const inlineMarkdown = (row: Inline[]) => row.map(({ text, href, isStrong, isEm }) => (href ? `[${plainMarkdown(text)}](${href})` : isStrong ? `**${plainMarkdown(text)}**` : isEm ? `*${plainMarkdown(text)}*` : plainMarkdown(text))).join("");
+  text.replace(/[\\`*_[\]<>&~|@]/g, "\\$&").replace(/(https?|ftp):\/\//gi, "$1\\://").replace(/(www)\./gi, "$1\\.").replace(/^[-+=#]/, "\\$&").replace(/^(\d+)([.)])/, "$1\\$2");
+const inlineMarkdown = (row: Inline[]) => row.map(({ text, href, isStrong, isEm }) => (href ? `[${plainMarkdown(text)}](${href.replaceAll("&", "&amp;")})` : isStrong ? `**${plainMarkdown(text)}**` : isEm ? `*${plainMarkdown(text)}*` : plainMarkdown(text))).join("");
 /** The text written again from what was read in it, so another reader sees no link that `linksOf` does not name. */
 export const markdownOf = (markdown: string) =>
   blocksOf(markdown).map((block) => ("items" in block ? block.items.map((item, i) => `${block.type === "ul" ? "-" : `${i + 1}.`} ${inlineMarkdown(item)}`).join("\n") : `${{ h2: "## ", h3: "### ", p: "" }[block.type]}${inlineMarkdown(block.content)}`)).join("\n\n");

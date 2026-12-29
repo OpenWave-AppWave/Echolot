@@ -1,3 +1,4 @@
+import { build } from "esbuild";
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { ENDPOINTS } from "@/platform/providers/dataforseo/endpoints";
@@ -84,4 +85,9 @@ it("every endpoint names its documentation and has an answer in the fake provide
   const names = Object.keys(ENDPOINTS);
   expect(globSync("src/test/dataforseo/fixtures/*.json").map((file) => file.replace(/^.*\/|\.json$/g, "")).sort()).toEqual(names.sort());
   for (const [name, { doc }] of Object.entries(ENDPOINTS)) expect(doc, name).toMatch(/^https:\/\/docs\.dataforseo\.com\/v3\//);
+});
+
+it("the worker starts without sign-in: it has no secret of a session, and sign-in refuses to load without one", async () => {
+  const { metafile } = await build({ entryPoints: ["src/worker/index.ts"], bundle: true, write: false, metafile: true, platform: "node", packages: "external", format: "esm", outfile: "worker.mjs", logLevel: "silent" });
+  expect(Object.keys(metafile.inputs)).not.toContain("src/platform/auth/auth.ts");
 });

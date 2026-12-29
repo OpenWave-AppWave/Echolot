@@ -31,6 +31,18 @@ describe("[B.4] the check of an article", () => {
     expect(codes({ ...text, body: `${text.body} [Kontakt](/kontakt-2)` })).toEqual([["link", "/kontakt-2"]]);
     expect(codes({ ...text, body: `${text.body} [Cennik](https://pralki.example/cennik/)` })).toEqual([]);
   });
+  it("finds an address in plain words too, unless the website or the firm's own words hold it", () => {
+    const add = (more: string) => codes({ ...text, body: `${text.body} ${more}` });
+    expect(add("Zobacz https://zly.example/x.")).toEqual([["link", "https://zly.example/x"]]);
+    expect(add("Zobacz _www.zly.example_ i ola@zly.example.")).toEqual([["link", "www.zly.example"], ["link", "ola@zly.example"]]);
+    expect(codes({ ...text, title: "Cennik: www.zly.example" })).toEqual([["link", "www.zly.example"]]);
+    expect(add("Zobacz www.pralki.example/cennik.")).toEqual([]);
+    expect(codes({ ...text, body: `${text.body} Napisz: biuro@pralki.example.` }, { asks: [{ key: "case", answer: "Klientka z pralką za 900 zł napisała na biuro@pralki.example.", isUnknown: false }] })).toEqual([]);
+    const from = performance.now();
+    add("a".repeat(60_000));
+    add("a@".repeat(30_000));
+    expect(performance.now() - from).toBeLessThan(2000);
+  });
   it("keeps what the reading holds against this very text until a person vouches for it", () => {
     const sentence = "Pralki starszej niż dziesięć lat zwykle nie naprawiamy.";
     const reading = { of: hashOf(text, known), at: "2026-12-29T00:00:00Z", claims: [{ sentence, why: "no_source" as const }, { sentence: "Tego zdania nie ma.", why: "no_source" as const }] };

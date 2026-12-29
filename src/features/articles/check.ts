@@ -43,8 +43,13 @@ export const hashOf = ({ title, description, body }: Text, { facts, asks, source
 /** Every sentence that a reader or a search result shows, once. */
 export const sentencesIn = ({ title, description, body }: Text) => [...new Set([title, description, plainOf(body)].flatMap(sentencesOf))];
 
+/** Web and e-mail addresses in plain words: many websites make a link of them by themselves. */
+const BARE = /(?:(?:https?|ftp):\/\/|www\.)[^\s<>()[\]"]+|[^\s<>()[\]"@:]{1,64}@[^\s<>()[\]"@]{1,255}/gi;
+const bareIn = (text: string) => (text.match(BARE) ?? []).map((one) => one.replace(/[.,:;!?*_]+$/, ""));
+
 export function findingsOf(text: Text, { question, facts, asks, sources, pages, own, vouched, reading, isLapsed }: Known): Finding[] {
-  const known = new Set([question, ...facts.flatMap(({ subject, value }) => [subject ?? "", value]), ...asks.map(({ answer }) => answer ?? ""), ...sources.filter(FOUND).map(({ quote }) => quote)].flatMap(numbersIn));
+  const held = [question, ...facts.flatMap(({ subject, value }) => [subject ?? "", value]), ...asks.map(({ answer }) => answer ?? ""), ...sources.filter(FOUND).map(({ quote }) => quote)];
+  const known = new Set(held.flatMap(numbersIn));
   const sentences = sentencesIn(text);
   const numbers = sentences.flatMap((about): Finding[] => {
     const missing = [...new Set(numbersIn(about).filter((one) => !known.has(one)))];
@@ -53,10 +58,12 @@ export function findingsOf(text: Text, { question, facts, asks, sources, pages, 
   const home = `https://${own[0].host}/`;
   const ours = new Set(pages.map((one) => pageOf(new URL(one, home).href)));
   const outside = new Set(sources.map(({ url }) => pageOf(url)));
-  const links = [...new Set(linksOf(text.body))].flatMap((about): Finding[] => {
-    const url = new URL(about, home).href;
-    return outside.has(pageOf(url)) || (isOwn(url, own) && ours.has(pageOf(url))) ? [] : [{ code: "link", about }];
-  });
+  const isKnown = (address: string) => {
+    if (/^[^/]*@/.test(address)) return held.some((one) => one.toLowerCase().includes(address.toLowerCase()));
+    const url = URL.parse(address.replace(/^www\./i, "https://$&"), home)?.href;
+    return !!url && (outside.has(pageOf(url)) || (isOwn(url, own) && ours.has(pageOf(url))));
+  };
+  const links = [...new Set([...linksOf(text.body), ...[text.title, text.description, plainOf(text.body)].flatMap(bareIn)])].flatMap((about): Finding[] => (isKnown(about) ? [] : [{ code: "link", about }]));
   // A reading of another text or of other material says nothing.
   const claims = reading?.of === hashOf(text, { facts, asks, sources }) ? reading.claims.filter(({ sentence }) => sentences.includes(sentence) && !vouched.some((one) => one.sentence === sentence)) : [];
   return [
