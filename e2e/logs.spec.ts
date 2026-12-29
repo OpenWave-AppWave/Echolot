@@ -216,8 +216,9 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await expect(app.getByLabel("File proxy.ts")).toHaveCount(0);
 });
 
-test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard, its token works, and a new copy asks first", async ({ page, request }) => {
-  await signIn(page, createMember("logsplugin", "admin"));
+test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard, its token works, and a new copy asks first", async ({ page, request, browser }) => {
+  const member = createMember("logsplugin", "admin");
+  await signIn(page, member);
   const host = newHost();
   const id = approved(host);
   sql(`update site set platform = 'wordpress' where id = '${id}'`);
