@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { linksOf, plainOf } from "@/lib/markdown";
 import { isOwn, type Own, pageOf } from "@/lib/own-address";
-import { evened, numbersIn, sentencesOf, stands } from "@/lib/text";
+import { evened, numbersIn, sentencesOf } from "@/lib/text";
 import type { ArticleAsk, ArticleReading, ArticleSource, Vouched } from "@/platform/db/article-schema";
 
 // What stands between a draft and its approval. Code counts it from the text and from what is known now, so an edit by hand is
@@ -36,11 +36,12 @@ export const hasExperience = (asks: ArticleAsk[]) => asks.some(({ key, answer })
 /** Every question has an answer, or somebody said that they do not know. */
 export const isAnswered = (asks: ArticleAsk[]) => asks.every(({ answer, isUnknown }) => !!answer || isUnknown);
 
-export const hashOf = ({ title, description, body }: Text) => createHash("sha256").update(JSON.stringify([title, description, body])).digest("base64url").slice(0, 22);
+const FOUND = ({ state }: ArticleSource) => state === "found";
+/** Of the text and of all it may rest on: a reading holds only while neither changes. */
+export const hashOf = ({ title, description, body }: Text, { facts, asks, sources }: Pick<Known, "facts" | "asks" | "sources">) =>
+  createHash("sha256").update(JSON.stringify([title, description, body, facts.map(({ id, subject, value }) => [id, subject, value]).sort(), asks.map(({ key, answer }) => [key, answer]), sources.filter(FOUND).map(({ url, quote }) => [url, quote])])).digest("base64url").slice(0, 22);
 /** Every sentence that a reader or a search result shows, once. */
 export const sentencesIn = ({ title, description, body }: Text) => [...new Set([title, description, plainOf(body)].flatMap(sentencesOf))];
-
-const FOUND = ({ state }: ArticleSource) => state === "found";
 
 export function findingsOf(text: Text, { question, facts, asks, sources, pages, own, vouched, reading, isLapsed }: Known): Finding[] {
   const known = new Set([question, ...facts.flatMap(({ subject, value }) => [subject ?? "", value]), ...asks.map(({ answer }) => answer ?? ""), ...sources.filter(FOUND).map(({ quote }) => quote)].flatMap(numbersIn));
@@ -56,8 +57,8 @@ export function findingsOf(text: Text, { question, facts, asks, sources, pages, 
     const url = new URL(about, home).href;
     return outside.has(pageOf(url)) || (isOwn(url, own) && ours.has(pageOf(url))) ? [] : [{ code: "link", about }];
   });
-  // Only what stands in this very text; a reading of an older one says nothing.
-  const claims = reading?.of === hashOf(text) ? reading.claims.filter(({ sentence }) => sentences.includes(sentence) && !vouched.some((one) => one.sentence === sentence)) : [];
+  // A reading of another text or of other material says nothing.
+  const claims = reading?.of === hashOf(text, { facts, asks, sources }) ? reading.claims.filter(({ sentence }) => sentences.includes(sentence) && !vouched.some((one) => one.sentence === sentence)) : [];
   return [
     ...(isLapsed ? [{ code: "fact_ended" as const, about: "" }] : []),
     ...numbers, ...links,
@@ -70,25 +71,40 @@ const DAY = 86_400_000;
 const SOURCE_DAYS = 7;
 /** A source is looked at again before an approval when the last look is older than a week. */
 export const isDueSource = ({ at }: ArticleSource, now = new Date()) => !at || now.getTime() - Date.parse(at) > SOURCE_DAYS * DAY;
-/** Whether this very text was read and its sources were looked at lately. */
-export const isRead = (text: Text, { reading, sources }: Pick<Known, "reading" | "sources">, now = new Date()) => reading?.of === hashOf(text) && !sources.some((one) => isDueSource(one, now));
+/** Whether this very text was read against what is known now, and its sources were looked at lately. */
+export const isRead = (text: Text, known: Pick<Known, "reading" | "facts" | "asks" | "sources">, now = new Date()) => known.reading?.of === hashOf(text, known) && !known.sources.some((one) => isDueSource(one, now));
 
-/** The facts whose words or numbers stand in the text: when one of them ends, the text is not true any more. */
+/** The facts to watch: when one of them ends, the text may not be true any more. One without a number may stand there in other words, so it always counts. */
 export function factsIn(text: Text, facts: Fact[]): string[] {
-  const all = sentencesIn(text).join("\n");
-  const numbers = new Set(numbersIn(all));
-  return facts.filter(({ value }) => { const own = numbersIn(value); return own.length ? own.every((one) => numbers.has(one)) : stands(value, all); }).map(({ id }) => id);
+  const numbers = new Set(sentencesIn(text).flatMap(numbersIn));
+  return facts.filter(({ value }) => { const own = numbersIn(value); return !own.length || own.some((one) => numbers.has(one)); }).map(({ id }) => id);
 }
 
 const LIKE = 0.6;
 /** Fewer words stand on any page by chance. */
 const WORDS = 5;
+const WORDS_REMOVED = 3;
 /** Letters and figures alone: a page sets signs, spaces and links its own way. */
 const plain = (text: string) => ` ${(evened(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
-/** How much of the text stands on a page, and the sentences that do not. */
-export function heldAgainst({ body }: Pick<Text, "body">, page: string) {
-  const all = [...new Set(sentencesOf(plainOf(body)))].filter((one) => plain(one).split(" ").length > WORDS + 1);
-  const seen = plain(page);
-  const differs = all.filter((one) => !seen.includes(plain(one)));
-  return { isSame: all.length > 0 && (all.length - differs.length) / all.length >= LIKE, differs };
+const wordsIn = (text: string) => plain(text).trim().split(" ").length;
+const says = (sentence: string, most: number) => wordsIn(sentence) >= most || numbersIn(sentence).length > 0;
+type Shown = Pick<Text, "title" | "body">;
+/**
+ * How much of the text stands on a page, and the sentences that keep the page from saying the same. `before`: the text that was
+ * published there; then every new sentence has to be there and every removed one gone.
+ */
+export function heldAgainst(text: Shown, page: string, before: Shown | null = null) {
+  // A theme may show the title its own way, so it counts only when it was changed.
+  const partsOf = ({ title, body }: Shown) => [...new Set([...(before && before.title !== text.title ? sentencesOf(title) : []), ...sentencesOf(plainOf(body))])];
+  const [all, old] = [partsOf(text), before ? partsOf(before) : []];
+  const [seen, own] = [plain(page), plain(all.join(" "))];
+  const isThere = (one: string) => seen.includes(plain(one));
+  const long = all.filter((one) => wordsIn(one) >= WORDS);
+  return {
+    isSame: long.length > 0 && long.filter(isThere).length / long.length >= LIKE,
+    differs: [
+      ...all.filter((one) => !isThere(one) && (says(one, WORDS) || (before && !old.includes(one)))),
+      ...old.filter((one) => says(one, WORDS_REMOVED) && !own.includes(plain(one)) && isThere(one)),
+    ],
+  };
 }

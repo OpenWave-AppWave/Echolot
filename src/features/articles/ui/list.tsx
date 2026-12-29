@@ -32,7 +32,7 @@ export async function ArticleList({ siteId }: { siteId: string }) {
   const { rows, zone, language } = found;
   const [work, published, closed] = [rows.filter(({ state }) => IN_WORK.includes(state)), rows.filter(({ state }) => state === "published"), rows.filter(({ state }) => state === "closed")];
   const improve = published.filter(toImprove);
-  const judged = published.filter(({ verdict }) => verdict);
+  const judged = published.filter(({ verdict }) => verdict?.day === 90 && verdict.word !== "unknown");
   const map = `/sites/${siteId}/questions?part=map`;
   const line = (one: Listed) => (
     <li key={one.id} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @2xl/main:grid-cols-[minmax(0,1fr)_auto]" data-testid="article">

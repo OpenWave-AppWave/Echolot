@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { endedAmong } from "@/platform/db/articles";
+import { endedAmong, verdictsOf } from "@/platform/db/articles";
 import { db } from "@/platform/db/client";
 import { article, run, runStep, site, topic, UNDER_WAY, user } from "@/platform/db/schema";
 import { articleNow } from "./load";
@@ -15,7 +15,7 @@ export async function articlesOf(siteId: string) {
   ]);
   if (!about?.confirmedAt) return null;
   const ended = await endedAmong([...new Set(rows.flatMap(({ facts }) => facts))]);
-  return { ...about, rows: rows.map(({ facts, verdicts, ...one }) => ({ ...one, verdict: verdicts.at(-1) ?? null, isLapsed: facts.some((id) => ended.has(id)) })) };
+  return { ...about, rows: rows.map(({ facts, verdicts, ...one }) => ({ ...one, verdict: verdictsOf({ verdicts, publishedAt: one.publishedAt }).at(-1) ?? null, isLapsed: facts.some((id) => ended.has(id)) })) };
 }
 export type Listed = NonNullable<Awaited<ReturnType<typeof articlesOf>>>["rows"][number];
 

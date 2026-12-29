@@ -722,18 +722,22 @@ Code decides what stands in the way of an approval, each time anew:
 - every number in the title, the description and the text has to be in a fact, an answer, the question or a source that was found,
 - every link has to lead to a known page of the website or to a named source,
 - a sentence that the reading marked needs a correction, or a person who vouches for it by name,
-- the reading has to be of this very text, and a source has to be seen within the last seven days.
+- the reading has to be of this very text and of what is known now: another fact, answer or source asks for a new one,
+- a source has to be seen within the last seven days.
 
-The text is taken as published when at least 60% of its sentences of more than five words stand on a page of the website. The rest
-is listed as different. A corrected article counts as published again only once none of its sentences differs.
+The text is taken as published when at least 60% of its sentences of five words or more stand on a page of the website. The rest
+is listed as different. A corrected article counts as published again only once every new sentence stands there and none of the
+removed ones does. The description for search results is not compared: many websites do not show it.
 
-The verdict comes after 28 and after 90 days, and uses only what was read since the publication:
+The verdict comes after 28 and after 90 days. It uses only what was read since the publication and lately: an inspection of Google,
+clicks and visits of the last week, a measurement of the AI answers of the last 45 days. Clicks and visits are of at most 28 days,
+and the screen says of how many.
 
 | Verdict | When |
 |---|---|
 | works | an AI answer cites it, it has a click or a visit from an assistant, or one of its phrases is in the first ten |
-| correct it | Google does not have it in its index; after 90 days also when nothing above happened |
-| join it | Google shows another page of the website for its phrases |
+| correct it | its text is gone from its address, or Google does not have it in its index; after 90 days also when at least one of these sources was read and none shows any use |
+| join it | Google shows the article for none of its phrases, and another page of the website on most of the last seven days read |
 | too early | after 28 days, when nothing speaks for or against it |
 | no data | none of these sources was read |
 

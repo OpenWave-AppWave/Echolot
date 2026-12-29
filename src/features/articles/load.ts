@@ -25,5 +25,3 @@ export async function articleNow(siteId: string, id: string, materialOf: Materia
   return { own, about, material, known, text, findings, isRead: !!text && isRead(text, known), isLapsed: known.isLapsed };
 }
 export type Now = NonNullable<Awaited<ReturnType<typeof articleNow>>>;
-/** Only such a text may leave the app. */
-export const mayLeave = ({ own, isLapsed }: Pick<Now, "own" | "isLapsed">) => own.state === "published" || (own.state === "approved" && !isLapsed);

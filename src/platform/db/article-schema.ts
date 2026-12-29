@@ -30,9 +30,11 @@ export type ArticleSeen = {
   checks: { isIndexable: boolean; isCanonical: boolean; hasData: boolean } | null;
 };
 export const VERDICT_DAYS = [28, 90] as const;
+/** `days`: how many were read. */
+export type Counted = { count: number; days: number };
 /** A figure is null when there is no data. */
-export type ArticleFigures = { index: "in" | "out" | null; /** Whether a phrase of the question stands in the first ten. */ firstTen: { hits: number; of: number } | null; clicks: number | null; cited: { hits: number; of: number } | null; visits: number | null };
-export type ArticleVerdict = { day: (typeof VERDICT_DAYS)[number]; at: string; word: "works" | "too_early" | "improve" | "join" | "unknown"; why: "not_indexed" | "not_seen" | null; /** The other page of ours. */ with: string | null; figures: ArticleFigures };
+export type ArticleFigures = { index: "in" | "out" | null; /** Whether a phrase of the question stands in the first ten. */ firstTen: { hits: number; of: number } | null; clicks: Counted | null; cited: { hits: number; of: number } | null; visits: Counted | null };
+export type ArticleVerdict = { day: (typeof VERDICT_DAYS)[number]; at: string; word: "works" | "too_early" | "improve" | "join" | "unknown"; why: "gone" | "not_indexed" | "not_seen" | null; /** The other page of ours. */ with: string | null; figures: ArticleFigures };
 
 /** An article that answers one question of customers. The app writes a draft and never publishes. */
 export const article = pgTable(
@@ -50,7 +52,7 @@ export const article = pgTable(
     description: text("description"),
     author: text("author"),
     body: text("body"),
-    /** Facts of the register that the writer was given. */
+    /** Facts of the register that the approved text rests on. */
     facts: jsonb("facts").$type<string[]>().default([]).notNull(),
     reading: jsonb("reading").$type<ArticleReading>(),
     vouched: jsonb("vouched").$type<Vouched[]>().default([]).notNull(),
@@ -59,8 +61,11 @@ export const article = pgTable(
     /** Where a person says that it was published. */
     typedUrl: text("typed_url"),
     seen: jsonb("seen").$type<ArticleSeen>(),
+    /** The text that the app saw on the website last. A correction is there only once nothing of it is left. */
+    onSite: jsonb("on_site").$type<{ title: string; body: string }>(),
     pageId: uuid("page_id").references(() => page.id, { onDelete: "set null" }),
     publishedAt: instant("published_at"),
+    /** Of every publication; `verdictsOf` gives those of the present one. */
     verdicts: jsonb("verdicts").$type<ArticleVerdict[]>().default([]).notNull(),
     closeReason: text("close_reason", { enum: CLOSE_REASONS }),
     closeNote: text("close_note"),

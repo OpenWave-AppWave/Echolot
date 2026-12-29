@@ -1,5 +1,6 @@
 import { and, asc, between, desc, eq, inArray, isNotNull, isNull, max, min, ne, notInArray, or, sql } from "drizzle-orm";
 import { addDays, dayIn } from "@/lib/days";
+import { pageOf } from "@/lib/own-address";
 import { phraseOf } from "@/lib/phrases";
 import { db } from "@/platform/db/client";
 import { WORKING_SCOPES } from "@/platform/db/question-kinds";
@@ -145,10 +146,15 @@ export async function listingSeen(siteId: string) {
 /** Whether that reading found the firm: what its tutorial counts as done. */
 export const listingFound = async (siteId: string) => !!(await listingSeen(siteId))?.url;
 
-/** The phrases of one question that have a value now: whether they stand in the first ten, and with which page of ours. */
+/** The phrases of one question that have a value now: whether they stand in the first ten, and with which page of ours on most of the days behind it. */
 export async function topicStanding(siteId: string, topicId: string) {
-  const phrases = (await positionsOf(siteId))?.phrases.filter((one) => one.topicId === topicId) ?? [];
-  return phrases.flatMap(({ value, last }) => (value ? [{ isFirstTen: inFirstTen(value), url: last?.url ?? null }] : []));
+  const now = await positionsOf(siteId);
+  return (now?.phrases ?? []).flatMap(({ topicId: of, value, read }) => {
+    if (of !== topicId || !value) return [];
+    const days = daysBehind(read, now!.today);
+    const pages = Map.groupBy(days.flatMap(({ url }) => url ?? []), (url) => pageOf(url));
+    return [{ isFirstTen: inFirstTen(value), url: [...pages.values()].find((urls) => urls.length * 2 > days.length)?.at(-1) ?? null }];
+  });
 }
 
 export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };

@@ -1567,6 +1567,10 @@
     "links_lost": {
       "name": "Lost linking domains",
       "what": "Domains that stopped linking to the firm in the month before the measurement."
+    },
+    "articles_working": {
+      "name": "Articles that work",
+      "what": "Of the articles judged after 90 days, those with a citation, a click, a visit from an assistant or a place in the first ten. One without data does not count."
     }
   },
   "tools": {
@@ -6973,8 +6977,8 @@
       "published": "On the website",
       "found": "the app saw them there",
       "works": "They work",
-      "judged": "of those judged: {count, number}",
-      "notJudged": "the first verdict comes after 28 days"
+      "judged": "of those judged after 90 days: {count, number}",
+      "notJudged": "the verdict comes 90 days after publication"
     },
     "inWork": "In work",
     "closedOnes": "Closed",
@@ -7091,7 +7095,8 @@
       "found": "The earlier version of the text is still at {url} ({when}).",
       "elsewhere": "This text is not at {url} ({when}).",
       "missing": "There is no page at {url} ({when}).",
-      "unread": "The address {url} could not be opened ({when})."
+      "unread": "The address {url} could not be opened ({when}).",
+      "differs": "These sentences still differ:"
     },
     "waits": "The article is on the website",
     "waitsHelp": "The first verdict: {when}.",
@@ -7106,18 +7111,19 @@
       "works": "It has a citation, a click, a visit or a place in the first ten.",
       "too_early": "Google has it in its index or says nothing of it yet. The next verdict comes after 90 days.",
       "not_indexed": "Google does not have it in its index.",
-      "not_seen": "After 90 days nobody cites or clicks it, and it is not in the first ten.",
+      "not_seen": "After 90 days the sources that were read do not show that anybody uses it.",
       "join": "For the same phrases Google shows another page: {page}",
-      "unknown": "The sources that would tell are not connected."
+      "unknown": "The sources that would tell have no recent readings.",
+      "gone": "Its text is not at its address any more."
     },
     "judgedOn": "Verdict after {day, number} days, {when}.",
     "verdictsBefore": "Earlier verdicts",
     "figure": {
       "index": "In the index of Google",
       "firstTen": "Phrases in the first ten",
-      "clicks": "Clicks from Google, 28 days",
+      "clicks": "Clicks from Google",
       "cited": "AI answers that cite it",
-      "visits": "Visits from assistants, 28 days"
+      "visits": "Visits from assistants"
     },
     "index": {
       "in": "yes",
@@ -7158,9 +7164,12 @@
     "improve": {
       "fact_ended": "A fact that this article rests on is no longer true.",
       "not_indexed": "Google does not have this article in its index.",
-      "not_seen": "After 90 days nobody cites or clicks it.",
-      "join": "For the same phrases Google shows another page of the firm."
+      "not_seen": "After 90 days the sources that were read do not show that anybody uses it.",
+      "join": "For the same phrases Google shows another page of the firm.",
+      "gone": "The text of the article is not at its address any more."
     },
-    "onSite": "On the website"
+    "onSite": "On the website",
+    "inDays": "{count, number}, from {days, plural, one {# day} other {# days}}",
+    "vouchedOnes": "Sentences that a person confirmed"
   }
 }

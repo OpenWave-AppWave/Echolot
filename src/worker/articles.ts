@@ -5,7 +5,7 @@ import { articleMaterial } from "@/features/score-report/server";
 import { topicStanding } from "@/features/search/server";
 import { factsOf } from "@/features/site-audit/server";
 import { contradictions, registerOf } from "@/features/sites/server";
-import { dayIn } from "@/lib/days";
+import { addDays, dayIn } from "@/lib/days";
 import { pageOf } from "@/lib/own-address";
 import { siteAddress } from "@/lib/site-address";
 import { inspectionOf, indexState } from "@/platform/db/inspections";
@@ -14,13 +14,15 @@ import { inspectionOf, indexState } from "@/platform/db/inspections";
 
 export const materialOf: MaterialOf = (siteId, topicId) => articleMaterial(siteId, topicId, { registerOf, contradictions });
 
-/** A figure is null when nothing was read since the article is there. */
+/** An older reading does not say how the article does now. A measurement of all questions is made once a month. */
+const FRESH_DAYS = { inspection: 7, answers: 45 };
+/** A figure is null when nothing was read lately and since the article is there. */
 const figuresOf: FiguresOf = async (siteId, { topicId, pageId, url, since, zone }) => {
-  const day = dayIn(since, zone);
-  const [inspected, standing, traffic, measured] = await Promise.all([pageId ? inspectionOf(pageId) : null, topicStanding(siteId, topicId), pageTraffic(siteId, url, day), lastAnswered(siteId)]);
-  const state = inspected && inspected.day >= day ? indexState(inspected.verdict) : "unknown";
+  const [day, today] = [dayIn(since, zone), dayIn(new Date(), zone)];
+  const [inspected, standing, traffic, measured] = await Promise.all([pageId ? inspectionOf(pageId) : null, topicStanding(siteId, topicId), pageTraffic(siteId, url, day, today), lastAnswered(siteId)]);
+  const state = inspected && inspected.day >= day && inspected.day >= addDays(today, -FRESH_DAYS.inspection) ? indexState(inspected.verdict) : "unknown";
   const isHere = (address: string | null) => !!address && pageOf(address) === pageOf(url);
-  const report = measured && measured.at > since ? await reportOf(siteId, measured.id) : null;
+  const report = measured && measured.at > since && dayIn(measured.at, zone) >= addDays(today, -FRESH_DAYS.answers) ? await reportOf(siteId, measured.id) : null;
   const asked = report?.answers.filter(({ basis, outcome }) => basis !== "memory" && outcome.standing !== "refused") ?? [];
   return {
     figures: {
@@ -29,7 +31,8 @@ const figuresOf: FiguresOf = async (siteId, { topicId, pageId, url, since, zone 
       cited: asked.length ? { hits: asked.filter(({ sources }) => sources.some((one) => one.cited && isHere(one.url))).length, of: asked.length } : null,
       ...traffic,
     },
-    rival: standing.find((one) => one.url && !isHere(one.url))?.url ?? null,
+    // Only when Google shows the article for none of them.
+    rival: standing.some((one) => isHere(one.url)) ? null : (standing.find((one) => one.url)?.url ?? null),
   };
 };
 

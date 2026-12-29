@@ -23,6 +23,13 @@ export const SOURCE = z.object({ url: words(2048), quote: words(1000).min(10) })
 export const CLOSING = z.object({ reason: z.enum(CLOSE_REASONS), note: words(500) });
 
 const no = (error: string) => ({ ok: false, error }) as const;
+/** What is known about the question, read before anything is locked: inside a change it would ask for a second connection. */
+async function heldMaterial(siteId: string, id: string, materialOf: MaterialOf): Promise<MaterialOf> {
+  const [own] = await db.select({ topicId: article.topicId }).from(article).where(and(eq(article.id, id), eq(article.siteId, siteId)));
+  const material = own ? await materialOf(siteId, own.topicId) : null;
+  return async () => material;
+}
+const inWork = async (tx: Tx, siteId: string) => (await tx.select({ open: count() }).from(article).where(and(eq(article.siteId, siteId), inArray(article.state, [...IN_WORK]))))[0].open;
 /** Every change of an article is made while nobody else can make one. */
 const change = (siteId: string, id: string, make: (now: Article, tx: Tx) => Promise<Result>) =>
   db.transaction(async (tx): Promise<Result> => {
@@ -47,8 +54,7 @@ export async function startArticle(siteId: string, topicId: string, by: string, 
       const [about] = await tx.select({ at: site.confirmedAt }).from(site).where(eq(site.id, siteId)).for("no key update");
       const [asked] = await tx.select({ id: topic.id }).from(topic).where(and(eq(topic.id, topicId), eq(topic.siteId, siteId)));
       if (!about?.at || !asked) return no("topic_gone");
-      const [{ open }] = await tx.select({ open: count() }).from(article).where(and(eq(article.siteId, siteId), inArray(article.state, [...IN_WORK])));
-      if (open >= MOST_AT_ONCE) return no("articles_in_work");
+      if ((await inWork(tx, siteId)) >= MOST_AT_ONCE) return no("articles_in_work");
       const asks = [EXPERIENCE, ...material.asks.slice(0, MOST_ASKS - 1)].map((key) => ({ key, answer: null, isUnknown: false }));
       const [{ id }] = await tx.insert(article).values({ siteId, topicId, asks, changedById: by }).returning({ id: article.id });
       return { ok: true, id };
@@ -66,7 +72,7 @@ export const saveAnswers = (siteId: string, id: string, by: string, answers: z.o
       const said = answers.find(({ key }) => key === one.key);
       return said ? { key: one.key, answer: said.answer || null, isUnknown: !said.answer && said.isUnknown } : one;
     });
-    return set(tx, id, by, { asks, ...(isText(now) && { ...NOT_APPROVED, reading: null }) });
+    return set(tx, id, by, { asks, ...(isText(now) && NOT_APPROVED) });
   });
 
 export const saveText = (siteId: string, id: string, by: string, { version, author, ...text }: z.output<typeof TEXT>) =>
@@ -89,16 +95,19 @@ export const dropSource = (siteId: string, id: string, by: string, sourceId: str
   change(siteId, id, async (now, tx) => (now.state !== "asking" && !isText(now) ? no("article_changed") : set(tx, id, by, { sources: now.sources.filter((one) => one.id !== sourceId), ...(isText(now) && NOT_APPROVED) })));
 
 /** A person says that a sentence is true. A number needs more than that: a fact, an answer or a source. */
-export const vouch = (siteId: string, id: string, by: { id: string; name: string }, sentence: string, materialOf: MaterialOf) =>
-  change(siteId, id, async (now, tx) => {
-    const about = await articleNow(siteId, id, materialOf, tx);
+export async function vouch(siteId: string, id: string, by: { id: string; name: string }, sentence: string, materialOf: MaterialOf) {
+  const held = await heldMaterial(siteId, id, materialOf);
+  return change(siteId, id, async (now, tx) => {
+    const about = await articleNow(siteId, id, held, tx);
     if (!isText(now) || !about?.findings.some((one) => one.about === sentence && ["no_source", "says_more", "about_other", "puts_us_first"].includes(one.code))) return no("article_changed");
     return set(tx, id, by.id, { vouched: [...now.vouched, { sentence, by: by.name, at: new Date().toISOString() }] });
   });
+}
 
-export const approve = (siteId: string, id: string, by: string, version: number, materialOf: MaterialOf) =>
-  change(siteId, id, async (now, tx) => {
-    const about = await articleNow(siteId, id, materialOf, tx);
+export async function approve(siteId: string, id: string, by: string, version: number, materialOf: MaterialOf) {
+  const held = await heldMaterial(siteId, id, materialOf);
+  return change(siteId, id, async (now, tx) => {
+    const about = await articleNow(siteId, id, held, tx);
     const text = textOf(now);
     if (!about || !text || now.version !== version || !isText(now)) return no("article_changed");
     if (!now.author) return no("article_no_author");
@@ -107,6 +116,7 @@ export const approve = (siteId: string, id: string, by: string, version: number,
     if (!about.isRead || about.findings.some(({ code }) => code !== "fact_ended")) return no("article_not_ready");
     return set(tx, id, by, { state: "approved", approvedAt: new Date(), approvedById: by, facts: factsIn(text, about.material.facts) });
   });
+}
 
 /** Where it was published, as a person says it. Only our own visit makes it published. */
 export const saveAddress = (siteId: string, id: string, by: string, url: string) =>
@@ -121,11 +131,12 @@ export const saveAddress = (siteId: string, id: string, by: string, url: string)
 export const reviseArticle = (siteId: string, id: string, by: string) =>
   change(siteId, id, async (now, tx) => {
     if (now.state !== "published") return no("article_changed");
-    // The task about it is over once somebody works on it.
+    // The task about it is over once somebody works on it. The site is locked with it, so that the limit holds.
     await tx.update(site).set({ correctedAt: new Date() }).where(eq(site.id, siteId));
-    return set(tx, id, by, { ...NOT_APPROVED, typedUrl: now.seen!.url, seen: null, publishedAt: null, verdicts: [], reading: null });
+    if ((await inWork(tx, siteId)) >= MOST_AT_ONCE) return no("articles_in_work");
+    return set(tx, id, by, { ...NOT_APPROVED, typedUrl: now.seen!.url, seen: null, publishedAt: null, reading: null });
   });
 
-/** A published article stays: its page is on the website. */
+/** One that was published stays, also while it is corrected: its page is on the website. */
 export const closeArticle = (siteId: string, id: string, by: string, { reason, note }: z.output<typeof CLOSING>) =>
-  change(siteId, id, async (now, tx) => (now.state === "published" || now.state === "closed" ? no("article_changed") : set(tx, id, by, { state: "closed", closeReason: reason, closeNote: note || null })));
+  change(siteId, id, async (now, tx) => (now.onSite || now.state === "closed" ? no("article_changed") : set(tx, id, by, { state: "closed", closeReason: reason, closeNote: note || null })));

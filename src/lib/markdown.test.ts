@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { blocksOf, htmlOf, linksOf, plainOf } from "./markdown";
+import { blocksOf, htmlOf, linksOf, markdownOf, plainOf } from "./markdown";
 
 const TEXT = `Naprawa kosztuje **200 zł**. Zobacz [cennik](/cennik).
 Druga linia.
@@ -29,4 +29,15 @@ it("takes a hostile text in no time", () => {
   const from = performance.now();
   for (const one of ["[", "*", "**a", "[a](", "[a](b", "- ", "# "]) blocksOf(one.repeat(30_000));
   expect(performance.now() - from).toBeLessThan(3000);
+});
+
+it("writes the same text as Markdown in which nothing else is a link or a tag", () => {
+  expect(markdownOf(TEXT)).toBe("Naprawa kosztuje **200 zł**. Zobacz [cennik](/cennik). Druga linia.\n\n## Od czego zależy\n\n- marka\n- *wiek*\n\n1. Telefon\n2. Wycena");
+  for (const one of ["<img src=x onerror=alert(1)>", "[x](javascript:alert(1))", '[x](https://zly.example "t")', "[x](<https://zly.example>)", "[x][1]", "[1]: https://zly.example", "<https://zly.example>", "https://zly.example", "www.zly.example", "---", "+ x", "1986. rok", "`x`", "a\\](b)"]) {
+    expect(linksOf(one), one).toEqual([]);
+    const written = markdownOf(one);
+    expect(written, one).not.toMatch(/(?<!\\)[[\]<>`]|https:\/\/|www\.|^(?:[-+]|\d+\.) ?/);
+    // A reader takes the signs away and sees what was typed.
+    expect(written.replace(/\\([!-/:-@[-`{-~])/g, "$1"), one).toBe(one);
+  }
 });

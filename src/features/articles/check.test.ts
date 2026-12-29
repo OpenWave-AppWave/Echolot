@@ -33,16 +33,27 @@ describe("[B.4] the check of an article", () => {
   });
   it("keeps what the reading holds against this very text until a person vouches for it", () => {
     const sentence = "Pralki starszej niż dziesięć lat zwykle nie naprawiamy.";
-    const reading = { of: hashOf(text), at: "2026-12-29T00:00:00Z", claims: [{ sentence, why: "no_source" as const }, { sentence: "Tego zdania nie ma.", why: "no_source" as const }] };
+    const reading = { of: hashOf(text, known), at: "2026-12-29T00:00:00Z", claims: [{ sentence, why: "no_source" as const }, { sentence: "Tego zdania nie ma.", why: "no_source" as const }] };
     expect(codes(text, { reading })).toEqual([["no_source", sentence]]);
     expect(codes(text, { reading, vouched: [{ sentence, by: "Ewa", at: "2026-12-29T00:00:00Z" }] })).toEqual([]);
-    expect(isRead(text, { reading, sources: [] })).toBe(true);
-    expect(isRead({ ...text, title: "Inny" }, { reading, sources: [] })).toBe(false);
-    expect(isRead(text, { reading, sources: [{ id: "s", url: "https://a.example", quote: "x", state: "found", at: "2026-12-01T00:00:00Z" }] }, new Date("2026-12-29"))).toBe(false);
+    const read = { ...known, reading };
+    expect(isRead(text, read)).toBe(true);
+    expect(isRead({ ...text, title: "Inny" }, read)).toBe(false);
+    const source = { id: "s", url: "https://a.example", quote: "Zwykle nie warto.", state: "found" as const, at: "2026-12-28T00:00:00Z" };
+    const held = { ...known, sources: [source] };
+    const later = (more: Partial<Known>) => isRead(text, { ...held, reading: { ...reading, of: hashOf(text, held) }, ...more }, new Date("2026-12-29"));
+    expect(later({})).toBe(true);
+    expect(later({ sources: [{ ...source, at: "2026-12-01T00:00:00Z" }] })).toBe(false);
+    // What the text rested on is gone or says something else.
+    expect(later({ sources: [] })).toBe(false);
+    expect(later({ asks: [{ key: "case", answer: "Inny przypadek.", isUnknown: false }] })).toBe(false);
+    expect(later({ facts: known.facts.slice(1) })).toBe(false);
   });
   it("says that a fact of the text ended", () => {
     expect(codes(text, { isLapsed: true })).toEqual([["fact_ended", ""]]);
     expect(factsIn(text, known.facts)).toEqual(["f1"]);
+    // One of two numbers is enough, and words may stand there in another order.
+    expect(factsIn({ ...text, description: "", body: "Naprawa od 200 zł. Na części dajemy gwarancję." }, [...known.facts, { id: "f3", type: "terms", subject: null, value: "Gwarancja na części i robociznę" }])).toEqual(["f1", "f3"]);
   });
 });
 
@@ -58,4 +69,15 @@ it("[B.7] knows the text on a page, and the sentences that were changed there", 
   expect(heldAgainst(text, page)).toMatchObject({ isSame: true, differs: [] });
   expect(heldAgainst(text, page.replace("dziesięć", "osiem"))).toMatchObject({ isSame: false, differs: ["Pralki starszej niż dziesięć lat zwykle nie naprawiamy."] });
   expect(heldAgainst(text, "Zupełnie inna strona")).toMatchObject({ isSame: false });
+});
+
+it("[B.7] a corrected text is there only when the page says all that is new and nothing that was removed", () => {
+  const old = { title: "Ile kosztuje naprawa?", body: "Naprawa pralki kosztuje od 200 do 450 zł. Dojazd kosztuje 50 zł. Zawsze oddajemy pieniądze. Termin ustalamy przez telefon." };
+  const page = ({ title, body }: typeof old) => `Menu ${title} ${body} Stopka`;
+  const now = { ...old, body: old.body.replace("kosztuje 50 zł", "kosztuje 80 zł").replace(" Zawsze oddajemy pieniądze.", "") };
+  expect(heldAgainst(now, page(old), old)).toMatchObject({ isSame: true, differs: ["Dojazd kosztuje 80 zł.", "Dojazd kosztuje 50 zł.", "Zawsze oddajemy pieniądze."] });
+  expect(heldAgainst(now, page(now), old)).toEqual({ isSame: true, differs: [] });
+  expect(heldAgainst({ ...old, title: "Cena naprawy pralki" }, page(old), old).differs).toEqual(["Cena naprawy pralki", "Ile kosztuje naprawa?"]);
+  // The first time a short sentence counts only with its number.
+  expect(heldAgainst(now, page(old)).differs).toEqual(["Dojazd kosztuje 80 zł."]);
 });

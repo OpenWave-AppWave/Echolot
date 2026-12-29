@@ -23,13 +23,14 @@ There is no draft without a real case of your own. When the firm has none, close
 - a sentence that says more than its source, or puts the firm first without a criterion. You can confirm such a sentence; a number
   needs a source.
 
-A changed text is checked and approved again. When a fact in an approved text ends, the text cannot be copied until somebody
-corrects it. Two people cannot write over each other: the later save is refused and keeps what was typed.
+A changed text is checked and approved again, and so is one whose facts, answers or sources changed. When a fact of an approved
+text ends, the text cannot be copied until somebody corrects it. Two people cannot write over each other: the later save is refused and keeps what was typed.
 
 ## On the website
 
 The app publishes nothing. Copy the text as HTML with its `BlogPosting` data, as Markdown, or as a file. The app finds it through
-the sitemap, or at the address you type, and names the sentences that differ from the approved text.
+the sitemap, or at the address you type, and names the sentences that differ from the approved text. A text that is on the website
+can be corrected and not closed; its earlier verdicts stay.
 
 Writing and checking use the language model that is set for the instance and count towards the limit of the website. Looking for
 the text and judging it cost nothing.

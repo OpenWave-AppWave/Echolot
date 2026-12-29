@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { addSource, approve, articleSteps, articleView, type Asked, closeArticle, planArticles, reviseArticle, saveAddress, saveAnswers, saveText, startArticle, vouch } from "@/features/articles/server";
+import { addSource, approve, articleSteps, articlesOf, articleView, type Asked, closeArticle, dropSource, planArticles, reviseArticle, saveAddress, saveAnswers, saveText, startArticle, vouch } from "@/features/articles/server";
 import { articlesToImprove } from "@/platform/db/articles";
 import { db } from "@/platform/db/client";
-import { appSetting, article, fact, modelCall, page, pageInspection, providerError, run, runPlan, runStep, site, siteChange, topic, topicAnswer, websiteTurn } from "@/platform/db/schema";
+import { appSetting, article, fact, followedPhrase, modelCall, page, pageInspection, phrase, positionReading, providerError, run, runPlan, runStep, site, siteChange, topic, topicAnswer, websiteTurn } from "@/platform/db/schema";
 import { executeRun } from "@/platform/runs/execute-run";
 import { startFake } from "@/test/dataforseo/server";
 import { FAKE_KEY, MODEL, startFakeModels } from "@/test/openrouter/server";
@@ -92,7 +92,8 @@ async function published() {
   expect((await own(text.id)).state).toBe("published");
   return text;
 }
-const later = (id: string, days: number) => db.update(article).set({ publishedAt: new Date(Date.now() - days * DAY) }).where(eq(article.id, id));
+/** A minute more, because the clock of the database may be a little behind. */
+const later = (id: string, days: number) => db.update(article).set({ publishedAt: new Date(Date.now() - days * DAY - 60_000) }).where(eq(article.id, id));
 
 describe("[B.1] an article starts from one question of customers", () => {
   it("one question has one article, also for two clicks at once, and it asks for the firm's own case first", async () => {
@@ -230,6 +231,30 @@ describe("[B.4] [B.5] nothing without a source is approved", () => {
   });
 });
 
+describe("[B.4] a source and its reading", () => {
+  const url = "https://zrodlo.example/raport";
+  const quote = "Kamień w ekspresie skraca jego życie.";
+  it("a source that is taken away or whose sentence vanished takes the reading with it", async () => {
+    const draft = await drafted();
+    const { siteId, id, by } = draft;
+    await save(draft, { author: "Anna Lipa" });
+    FILES.set("zrodlo.example/raport", `<!doctype html><title>Raport</title><p>${quote}</p>`);
+    await addSource(siteId, id, by, { url, quote });
+    await work(siteId, { article: id, does: "read" });
+    for (const { about } of (await view(siteId, id)).findings) await vouch(siteId, id, { id: by, name: "Ola" }, about, materialOf);
+    expect(await view(siteId, id)).toMatchObject({ isRead: true, findings: [] });
+    const [source] = (await own(id)).sources;
+    await dropSource(siteId, id, by, source.id);
+    expect((await view(siteId, id)).isRead).toBe(false);
+    expect(await approve(siteId, id, by, (await own(id)).version, materialOf)).toEqual({ ok: false, error: "article_not_ready" });
+    // Seen eight days ago, and gone since.
+    await db.update(article).set({ sources: [{ ...source, at: new Date(Date.now() - 8 * DAY).toISOString() }] }).where(eq(article.id, id));
+    FILES.set("zrodlo.example/raport", "<!doctype html><title>Raport</title><p>Nic tu nie ma.</p>");
+    await work(siteId, { article: id, does: "read" });
+    expect((await view(siteId, id)).findings).toContainEqual({ code: "source_missing", about: url });
+  });
+});
+
 describe("[B.7] the app sees by itself that a text is on the website", () => {
   it("finds it at a page of the sitemap, notes the change and never asks a model", async () => {
     const { siteId, id } = await approved();
@@ -277,9 +302,47 @@ describe("[B.7] the app sees by itself that a text is on the website", () => {
     expect(await approve(siteId, id, by, (await own(id)).version, materialOf)).toEqual(ok);
     await work(siteId, { article: id, does: "find" });
     expect((await own(id)).state).toBe("approved");
+    expect((await own(id)).seen!.differs.join()).toContain("250 zł");
     FILES.set(HOST + PATH, html(body!));
     await work(siteId, { article: id, does: "find" });
     expect(await own(id)).toMatchObject({ state: "published", seen: { url, differs: [] } });
+  });
+
+  it("a sentence that was taken out of a correction keeps the old page from counting as the new one", async () => {
+    const text = await published();
+    const { siteId, id, by } = text;
+    const { body } = await own(id);
+    expect(await reviseArticle(siteId, id, by)).toEqual(ok);
+    // Its page is on the website, so it is corrected and not closed.
+    expect(await closeArticle(siteId, id, by, { reason: "other", note: "" })).toEqual({ ok: false, error: "article_changed" });
+    const shorter = body!.replace(/[^.\n]*250 zł[^.\n]*\./g, "").trim();
+    expect(shorter).not.toBe(body);
+    await save(text, { body: shorter, description: "" });
+    await work(siteId, { article: id, does: "read" });
+    for (const { about } of (await view(siteId, id)).findings) await vouch(siteId, id, { id: by, name: "Ola" }, about, materialOf);
+    expect(await approve(siteId, id, by, (await own(id)).version, materialOf)).toEqual(ok);
+    await work(siteId, { article: id, does: "find" });
+    expect((await own(id)).state).toBe("approved");
+    FILES.set(HOST + PATH, html(shorter));
+    await work(siteId, { article: id, does: "find" });
+    expect((await own(id)).state).toBe("published");
+  });
+
+  it("three in work leave no room for a correction", async () => {
+    const text = await published();
+    for (const question of ["Drugie pytanie?", "Trzecie pytanie?", "Czwarte pytanie?"]) await started({ ...text, topicId: await text.ask(question) });
+    expect(await reviseArticle(text.siteId, text.id, text.by)).toEqual({ ok: false, error: "articles_in_work" });
+    expect((await own(text.id)).state).toBe("published");
+  });
+
+  it("a text that stands elsewhere than the typed address is found there", async () => {
+    const { siteId, id, by } = await approved();
+    FILES.set(`${HOST}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: https://${HOST}/sitemap.xml`);
+    FILES.set(`${HOST}/sitemap.xml`, `<urlset><url><loc>https://${HOST}${PATH}</loc></url></urlset>`);
+    FILES.set(HOST + PATH, html((await own(id)).body!));
+    await saveAddress(siteId, id, by, `https://${HOST}/nie-ma`);
+    await work(siteId, { article: id, does: "find" });
+    expect(await own(id)).toMatchObject({ state: "published", seen: { url: `https://${HOST}${PATH}` } });
   });
 });
 
@@ -301,13 +364,51 @@ describe("[B.8] a verdict after 28 and after 90 days", () => {
     const { siteId, id, by } = await published();
     await later(id, 91);
     const { pageId, title, seen } = await own(id);
-    await db.insert(pageInspection).values({ siteId, pageId: pageId!, day: new Date().toISOString().slice(0, 10), verdict: "NEUTRAL" } as typeof pageInspection.$inferInsert);
+    await db.insert(pageInspection).values({ siteId, pageId: pageId!, day: new Date().toISOString().slice(0, 10), verdict: "NEUTRAL" });
     await work(siteId);
     expect((await own(id)).verdicts).toMatchObject([{ day: 90, word: "improve", why: "not_indexed" }]);
     expect(await articlesToImprove(siteId)).toMatchObject([{ url: seen!.url, title, why: "not_indexed" }]);
     await reviseArticle(siteId, id, by);
     expect(await articlesToImprove(siteId)).toEqual([]);
     expect(await db.$count(siteChange, and(eq(siteChange.siteId, siteId)))).toBe(1);
+    // What was said of the old text stays, and says nothing of the new one.
+    expect((await own(id)).verdicts).toHaveLength(1);
+    expect((await articlesOf(siteId))!.rows[0].verdict).toBeNull();
+  });
+
+  it("an inspection of a month ago says nothing of today", async () => {
+    const { siteId, id } = await published();
+    await later(id, 91);
+    await db.insert(pageInspection).values({ siteId, pageId: (await own(id)).pageId!, day: new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10), verdict: "NEUTRAL" });
+    await work(siteId);
+    expect((await own(id)).verdicts).toMatchObject([{ day: 90, word: "unknown", figures: { index: null } }]);
+  });
+
+  it("a page that is gone has to be corrected, and it is a task of the website", async () => {
+    const { siteId, id } = await published();
+    await later(id, 28);
+    FILES.delete(HOST + PATH);
+    await work(siteId);
+    expect((await own(id)).verdicts).toMatchObject([{ day: 28, word: "improve", why: "gone" }]);
+    expect(await articlesToImprove(siteId)).toMatchObject([{ why: "gone" }]);
+  });
+
+  it("places of its phrases and clicks: the page that led on most days counts, and old days say nothing", async () => {
+    const { siteId, id, by, topicId } = await published();
+    await later(id, 28);
+    const url = (await own(id)).seen!.url;
+    const day = (ago: number) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
+    const [{ id: phraseId }] = await db.insert(phrase).values({ siteId, text: "naprawa ekspresu cena", country: "PL", language: "pl", origin: "made", topicId } as typeof phrase.$inferInsert).returning();
+    const [{ id: followedId }] = await db.insert(followedPhrase).values({ phraseId, siteId, purpose: "offer", locationCode: 2616, core: true, onMaps: false, addedBy: by, addedAt: new Date(Date.now() - 60 * DAY) }).returning();
+    // The newest day alone shows another page.
+    await db.insert(positionReading).values(Array.from({ length: 8 }, (_, ago) => ({ followedId, siteId, surface: "google" as const, day: day(ago), rank: 14, url: ago ? url : `https://${HOST}/uslugi`, otherUrls: [], depth: 40 })));
+    const since = new Date(Date.now() - 28 * DAY);
+    const of = { topicId, pageId: null, url, since, zone: "Europe/Warsaw" };
+    expect(await ARTICLES.figuresOf(siteId, of)).toMatchObject({ rival: null, figures: { firstTen: { hits: 0, of: 1 }, clicks: null, visits: null, cited: null } });
+    await db.update(positionReading).set({ url: `https://${HOST}/uslugi` }).where(eq(positionReading.followedId, followedId));
+    expect((await ARTICLES.figuresOf(siteId, of)).rival).toBe(`https://${HOST}/uslugi`);
+    await db.update(positionReading).set({ url, rank: 6 }).where(eq(positionReading.followedId, followedId));
+    expect((await ARTICLES.figuresOf(siteId, of)).figures.firstTen).toEqual({ hits: 1, of: 1 });
   });
 
   it("a fact that ended asks for a correction before any verdict", async () => {

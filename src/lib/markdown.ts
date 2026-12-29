@@ -55,7 +55,15 @@ const rowsOf = (block: Block) => ("items" in block ? block.items : [block.conten
 export const plainOf = (markdown: string) => blocksOf(markdown).flatMap(rowsOf).map((row) => row.map(({ text }) => text).join("")).join("\n");
 export const linksOf = (markdown: string) => blocksOf(markdown).flatMap(rowsOf).flat().flatMap(({ href }) => href ?? []);
 
-const escaped = (text: string) => text.replace(/[&<>"]/g, (sign) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[sign]!);
+/** Nothing in plain words may become a mark, a tag or a link in another reader of Markdown. */
+export const plainMarkdown = (text: string) =>
+  text.replace(/[\\`*_[\]<>&~|]/g, "\\$&").replace(/\b(https?|ftp):\/\//gi, "$1\\://").replace(/\bwww\./gi, "www\\.").replace(/^[-+=#]/, "\\$&").replace(/^(\d+)([.)])/, "$1\\$2");
+const inlineMarkdown = (row: Inline[]) => row.map(({ text, href, isStrong, isEm }) => (href ? `[${plainMarkdown(text)}](${href})` : isStrong ? `**${plainMarkdown(text)}**` : isEm ? `*${plainMarkdown(text)}*` : plainMarkdown(text))).join("");
+/** The text written again from what was read in it, so another reader sees no link that `linksOf` does not name. */
+export const markdownOf = (markdown: string) =>
+  blocksOf(markdown).map((block) => ("items" in block ? block.items.map((item, i) => `${block.type === "ul" ? "-" : `${i + 1}.`} ${inlineMarkdown(item)}`).join("\n") : `${{ h2: "## ", h3: "### ", p: "" }[block.type]}${inlineMarkdown(block.content)}`)).join("\n\n");
+
+export const escaped = (text: string) => text.replace(/[&<>"]/g, (sign) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[sign]!);
 const inlineHtml = (row: Inline[]) => row.map(({ text, href, isStrong, isEm }) => (href ? `<a href="${escaped(href)}">${escaped(text)}</a>` : isStrong ? `<strong>${escaped(text)}</strong>` : isEm ? `<em>${escaped(text)}</em>` : escaped(text))).join("");
 export const htmlOf = (markdown: string) =>
   blocksOf(markdown).map((block) => ("items" in block ? `<${block.type}>\n${block.items.map((item) => `  <li>${inlineHtml(item)}</li>`).join("\n")}\n</${block.type}>` : `<${block.type}>${inlineHtml(block.content)}</${block.type}>`)).join("\n");

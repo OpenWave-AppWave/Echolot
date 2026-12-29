@@ -102,7 +102,7 @@ const readArticle = ({ materialOf }: Joined): StepDefinition => ({
   async run(id, { siteId, runStepId, signal }) {
     const now = await articleNow(siteId, id, materialOf);
     if (!now?.text || now.own.state === "closed" || now.own.state === "published") return;
-    const of = hashOf(now.text);
+    const of = hashOf(now.text, now.known);
     const claims = await readText(now.text, aboutOf(now), { siteId, runStepId, signal });
     // It says which text it read, so a text that changed meanwhile stays unread.
     return async (tx) => void (await tx.update(article).set({ reading: { of, at: new Date().toISOString(), claims } }).where(and(eq(article.id, id), eq(article.siteId, siteId))));
@@ -120,13 +120,13 @@ const ascii = (text: string) => text.replaceAll("ł", "l").normalize("NFD").repl
 const decoded = (path: string) => { try { return decodeURIComponent(path); } catch { return path; } };
 
 /** What our visit says of one address of our website. */
-async function seeAt(url: string, text: Text, own: Own, { checksOf }: Pick<Joined, "checksOf">, context: StepContext): Promise<ArticleSeen> {
+async function seeAt(url: string, text: Text, before: Article["onSite"], own: Own, { checksOf }: Pick<Joined, "checksOf">, context: StepContext): Promise<ArticleSeen> {
   const at = new Date().toISOString();
   const none = (outcome: ArticleSeen["outcome"]): ArticleSeen => ({ url, at, outcome, differs: [], checks: null });
   const { answer } = await visit(url, context, { mayFollow: (address) => isOwn(address, own) });
   if (!answer) return none("unread");
   if (answer.status !== 200) return none(answer.status === 404 || answer.status === 410 ? "missing" : "unread");
-  const { isSame, differs } = heldAgainst(text, visibleText(answer.text));
+  const { isSame, differs } = heldAgainst(text, visibleText(answer.text), before);
   return isSame ? { url: answer.address, at, outcome: "found", differs: differs.slice(0, 20), checks: checksOf(answer) } : none("elsewhere");
 }
 
@@ -153,10 +153,10 @@ const findArticles = (joined: Joined): StepDefinition => ({
       const { addresses } = await readSitemap(robots, { start: about.displayUrl, host: about.host }, context, async () => {});
       return likely(addresses.filter((url) => isOwn(url, own)), text.title);
     };
-    let seen: ArticleSeen | null = typed ? await seeAt(typed, text, own, joined, context) : null;
+    let seen: ArticleSeen | null = typed ? await seeAt(typed, text, found.onSite, own, joined, context) : null;
     // What a person typed is looked at first; a text that stands elsewhere is found there.
     if (seen?.outcome !== "found") for (const url of await listed()) {
-      const one = await seeAt(url, text, own, joined, context);
+      const one = await seeAt(url, text, found.onSite, own, joined, context);
       if (one.outcome !== "found") continue;
       seen = one;
       break;
@@ -165,14 +165,14 @@ const findArticles = (joined: Joined): StepDefinition => ({
     return async (tx) => {
       const now = await lock(tx, siteId, id);
       if (now?.state !== "approved" || now.version !== found.version) return;
-      // One that was corrected is there only when the page says the new words: most of the old text is the same.
-      if (seen.outcome !== "found" || (now.pageId && seen.differs.length > 0)) return void (await tx.update(article).set({ seen }).where(eq(article.id, id)));
+      // One that was corrected is there only when nothing of the old text is left: most of both is the same.
+      if (seen.outcome !== "found" || (now.onSite && seen.differs.length > 0)) return void (await tx.update(article).set({ seen }).where(eq(article.id, id)));
       const url = new URL(seen.url);
       // A page of ours is kept as its path; one of a subdomain by its whole address.
       const address = url.host === new URL(about.displayUrl).host ? url.pathname + url.search : url.href;
       const [stored] = await tx.insert(page).values({ siteId, address, kind: "post" }).onConflictDoUpdate({ target: [page.siteId, page.address], set: { address } }).returning({ id: page.id });
       const at = new Date();
-      await tx.update(article).set({ seen, state: "published", pageId: stored.id, publishedAt: at }).where(eq(article.id, id));
+      await tx.update(article).set({ seen, state: "published", pageId: stored.id, publishedAt: at, onSite: { title: text.title, body: text.body } }).where(eq(article.id, id));
       // Planned, because a person approved it: what follows it is held against this day, and search engines hear of it the usual way.
       await recordSiteChange(tx, { siteId, pageId: stored.id, at, note: text.title, planned: true, markedAt: at, markedBy: now.approvedById }, runId);
     };
@@ -200,13 +200,13 @@ const judgeArticles = (joined: Joined): StepDefinition => ({
     const day = found?.publishedAt && dueVerdict(found.publishedAt, found.verdicts);
     if (!text || !day || !found.seen) return;
     const own = ownOf(about);
-    const [{ figures, rival }, again] = await Promise.all([joined.figuresOf(siteId, { topicId: found.topicId, pageId: found.pageId, url: found.seen.url, since: found.publishedAt!, zone: about.timeZone }), seeAt(found.seen.url, text, own, joined, context)]);
+    const [{ figures, rival }, again] = await Promise.all([joined.figuresOf(siteId, { topicId: found.topicId, pageId: found.pageId, url: found.seen.url, since: found.publishedAt!, zone: about.timeZone }), seeAt(found.seen.url, text, null, own, joined, context)]);
     const other = rival && pageOf(rival) !== pageOf(found.seen.url) ? rival : null;
     return async (tx) => {
       const now = await lock(tx, siteId, id);
       if (now?.state !== "published" || !dueVerdict(now.publishedAt!, now.verdicts)) return;
       const at = new Date();
-      await tx.update(article).set({ seen: { ...again, url: found.seen!.url }, verdicts: [...now.verdicts, { day, at: at.toISOString(), figures, ...verdictOf(day, figures, other) }] }).where(eq(article.id, id));
+      await tx.update(article).set({ seen: { ...again, url: found.seen!.url }, verdicts: [...now.verdicts, { day, at: at.toISOString(), figures, ...verdictOf(day, figures, other, again.outcome) }] }).where(eq(article.id, id));
       // The queue of tasks reads the verdict.
       await tx.update(site).set({ correctedAt: at }).where(eq(site.id, siteId));
     };

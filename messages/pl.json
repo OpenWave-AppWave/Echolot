@@ -1567,6 +1567,10 @@
     "links_lost": {
       "name": "Utracone domeny z linkami",
       "what": "Domeny, które w miesiącu przed pomiarem przestały linkować do firmy."
+    },
+    "articles_working": {
+      "name": "Artykuły, które działają",
+      "what": "Z artykułów ocenionych po 90 dniach te, które mają cytowanie, kliknięcie, wejście od asystenta albo miejsce w pierwszej dziesiątce. Bez danych artykuł się nie liczy."
     }
   },
   "tools": {
@@ -6973,8 +6977,8 @@
       "published": "Na stronie",
       "found": "aplikacja widziała je na stronie",
       "works": "Działają",
-      "judged": "z ocenionych: {count, number}",
-      "notJudged": "pierwsza ocena po 28 dniach"
+      "judged": "z ocenionych po 90 dniach: {count, number}",
+      "notJudged": "ocena po 90 dniach od publikacji"
     },
     "inWork": "W pracy",
     "closedOnes": "Zamknięte",
@@ -7091,7 +7095,8 @@
       "found": "Pod adresem {url} jest jeszcze poprzednia wersja tekstu ({when}).",
       "elsewhere": "Pod adresem {url} nie ma tego tekstu ({when}).",
       "missing": "Pod adresem {url} nie ma strony ({when}).",
-      "unread": "Nie udało się otworzyć adresu {url} ({when})."
+      "unread": "Nie udało się otworzyć adresu {url} ({when}).",
+      "differs": "Te zdania jeszcze się różnią:"
     },
     "waits": "Artykuł jest na stronie",
     "waitsHelp": "Pierwsza ocena: {when}.",
@@ -7106,18 +7111,19 @@
       "works": "Ma cytowanie, kliknięcie, wejście albo miejsce w pierwszej dziesiątce.",
       "too_early": "Google ma go w indeksie albo jeszcze o nim nie mówi. Następna ocena po 90 dniach.",
       "not_indexed": "Google nie ma go w indeksie.",
-      "not_seen": "Po 90 dniach nikt go nie cytuje, nie klika i nie ma go w pierwszej dziesiątce.",
+      "not_seen": "Po 90 dniach odczytane źródła nie pokazują, że ktoś z niego korzysta.",
       "join": "Na te same frazy Google pokazuje inną podstronę: {page}",
-      "unknown": "Nie są podłączone źródła, które by o nim powiedziały."
+      "unknown": "Źródła, które by to pokazały, nie mają świeżych odczytów.",
+      "gone": "Pod jego adresem nie ma już tego tekstu."
     },
     "judgedOn": "Ocena po {day, number} dniach, {when}.",
     "verdictsBefore": "Poprzednie oceny",
     "figure": {
       "index": "W indeksie Google",
       "firstTen": "Frazy w pierwszej dziesiątce",
-      "clicks": "Kliknięcia z Google, 28 dni",
+      "clicks": "Kliknięcia z Google",
       "cited": "Odpowiedzi AI, które go cytują",
-      "visits": "Wejścia od asystentów, 28 dni"
+      "visits": "Wejścia od asystentów"
     },
     "index": {
       "in": "tak",
@@ -7158,9 +7164,12 @@
     "improve": {
       "fact_ended": "Fakt, na którym stoi ten artykuł, już nie obowiązuje.",
       "not_indexed": "Google nie ma tego artykułu w indeksie.",
-      "not_seen": "Po 90 dniach nikt go nie cytuje i nie klika.",
-      "join": "Na te same frazy Google pokazuje inną podstronę firmy."
+      "not_seen": "Po 90 dniach odczytane źródła nie pokazują, że ktoś z niego korzysta.",
+      "join": "Na te same frazy Google pokazuje inną podstronę firmy.",
+      "gone": "Pod adresem artykułu nie ma już tego tekstu."
     },
-    "onSite": "Na stronie"
+    "onSite": "Na stronie",
+    "inDays": "{count, number}, z {days, plural, one {# dnia} other {# dni}}",
+    "vouchedOnes": "Zdania potwierdzone przez człowieka"
   }
 }
