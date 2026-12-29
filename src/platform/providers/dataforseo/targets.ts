@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { answer, answerSource, firm, providerCall, site } from "@/platform/db/schema";
 import { StepError } from "@/platform/runs/steps";
@@ -29,9 +29,9 @@ export async function checkWebsites(endpoint: Endpoint, params: Record<string, u
   const known = siteId
     ? [
         ...(await db.select({ host: site.host }).from(site).where(eq(site.id, siteId))),
-        ...(await db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host)))),
+        ...(await db.select({ host: firm.host, alsoHosts: firm.alsoHosts }).from(firm).where(eq(firm.siteId, siteId))).flatMap(({ host, alsoHosts }) => [...(host ? [host] : []), ...alsoHosts].map((one) => ({ host: one }))),
         ...(await db.selectDistinct({ host: answerSource.host }).from(answerSource).innerJoin(answer, eq(answer.id, answerSource.answerId)).where(and(eq(answer.siteId, siteId), inArray(answerSource.host, hosts)))),
-      ].map(({ host }) => bare(host as string))
+      ].map(({ host }) => bare(host))
     : [];
   if (hosts.some((host) => isIP(host) || host.startsWith("[") || !host.includes(".") || !known.includes(host))) throw new StepError("unit", "website_not_ours");
 }

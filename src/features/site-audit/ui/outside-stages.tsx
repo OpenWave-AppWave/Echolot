@@ -14,7 +14,7 @@ import { AddressSheet } from "@/platform/shell/address-sheet";
 import { FigureLink, FigureSheet, type Metric } from "@/platform/shell/figure-sheet";
 import { rangeOf } from "@/lib/ranges";
 import { CANDIDATE_CODES, INDEX_CODES, OPENED_BY, OUTSIDE_SETTLED_BY } from "../codes";
-import { FEWEST_PHRASES, kindIn, mainKind, type Place, placesOn, reviewsOf } from "../outside/checks";
+import { FEWEST_PHRASES, isRivalHost, kindIn, mainKind, type Place, placesOn, reviewsOf } from "../outside/checks";
 import type { Outside } from "../outside/material";
 import { outsideNow } from "../outside/stage";
 import { CheckSheet, Part } from "./check-sheet";
@@ -252,7 +252,7 @@ function PhraseSheet({ outside, place: { got, rank, page, onMap }, link, typeCon
           {got.organic!.filter((one) => one.rank <= 10).map((one, i) => {
             const kind = kindIn(outside, one);
             const isOurs = one.host === ours;
-            const isRival = outside.us.rivals.some(({ host }) => host === one.host);
+            const isRival = isRivalHost(outside, one.host);
             return (
               <li key={`${one.url} ${i}`} className="grid gap-2 border-b border-border py-3 text-sm">
                 <span className="[overflow-wrap:anywhere]"><span className="tabular-nums">{one.rank}.</span> <LinkChip href={one.url} newTab={newTab}>{one.title ?? one.host}</LinkChip></span>

@@ -7,6 +7,8 @@ const page = z.url({ protocol: /^https?$/ });
 const task = z.string().regex(/^[\w-]{1,100}$/);
 /** Rows about one website only: without the filter these two give, and charge for, everybody's. */
 const ofDomain = z.tuple([z.literal("domain"), z.literal("="), z.string().min(1)]);
+/** A listing by its own number. */
+const listing = z.string().regex(/^(cid:\d{1,25}|place_id:[\w-]{1,300})$/);
 const day = z.string().regex(/^\d{4}-\d\d-\d\d$/);
 /** Ranks are read on the scale of 0 to 100 everywhere. */
 const rank_scale = z.literal("one_hundred");
@@ -63,7 +65,7 @@ export const OF_WEBSITES = {
     doc: "https://docs.dataforseo.com/v3/business_data/google/my_business_info/live/",
     family: "business_data",
     live: { path: "business_data/google/my_business_info/live", method: "POST" },
-    params: z.strictObject({ keyword: z.string().regex(/^(cid:\d{1,25}|place_id:[\w-]{1,300})$/), ...place }),
+    params: z.strictObject({ keyword: listing, ...place }),
     confirms: "result",
     drops: ["contributor_url"],
   },
@@ -77,6 +79,15 @@ export const OF_WEBSITES = {
       .refine(({ cid, place_id: placeId }) => !cid !== !placeId),
     confirms: "result",
     drops: ["profile_name", "profile_url", "profile_image_url", "review_url", "images"],
+  },
+  /** What a firm posted on its listing, the newest first; every ten have a price. */
+  business_updates: {
+    doc: "https://docs.dataforseo.com/v3/business_data/google/my_business_updates/task_post/",
+    family: "business_data",
+    queue: { post: "business_data/google/my_business_updates/task_post", ready: "business_data/google/my_business_updates/tasks_ready", get: "business_data/google/my_business_updates/task_get" },
+    params: z.strictObject({ keyword: listing, ...place, depth: z.literal(10) }),
+    confirms: "result",
+    drops: ["author", "profile_name", "profile_url", "profile_image_url", "images_url"],
   },
   links_summary: {
     doc: "https://docs.dataforseo.com/v3/backlinks/summary/live/",

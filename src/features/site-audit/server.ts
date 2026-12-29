@@ -3,6 +3,7 @@ import { measuringSteps } from "./content/measure";
 import { type Joined, readingContent } from "./content/steps";
 
 export { judgeOutside } from "./outside/judge";
+export { adsIn } from "./outside/kept";
 export { listingNow } from "./outside/listing-now";
 export { outsideSteps } from "./outside/steps";
 export { isReadOld, readAgain } from "./read-again";

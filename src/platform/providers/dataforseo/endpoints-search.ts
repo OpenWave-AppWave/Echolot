@@ -106,6 +106,16 @@ export const OF_SEARCH = {
     confirms: "echo",
     websites: ["target"],
   },
+  /** What the press wrote in the last three months. Every ten results have a price, and only those that came are paid. */
+  google_news: {
+    doc: `${google}/news/live/advanced/`,
+    family: "serp",
+    live: { path: "serp/google/news/live/advanced", method: "POST" },
+    params: z.strictObject({ keyword: question, ...place, depth, search_param: z.literal("&tbs=qdr:m3") }),
+    confirms: "result",
+    encoded: true,
+    drops: ["author"],
+  },
   /** Its depth is counted in blocks and it has its own list of places, countries only. */
   video_results: {
     doc: "https://docs.dataforseo.com/v3/serp/youtube/organic/live/advanced/",

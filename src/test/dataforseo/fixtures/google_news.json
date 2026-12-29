@@ -1,0 +1,58 @@
+{
+  "cost": 0.002,
+  "result": [
+    {
+      "keyword": "",
+      "type": "news",
+      "se_domain": "google.pl",
+      "location_code": 2616,
+      "language_code": "pl",
+      "check_url": "https://www.google.pl/search?tbm=nws",
+      "datetime": "2026-12-23 09:00:00 +00:00",
+      "spell": null,
+      "item_types": [
+        "news_search"
+      ],
+      "se_results_count": 3,
+      "items_count": 3,
+      "items": [
+        {
+          "type": "news_search",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "domain": "kronika-rzemiosla.example",
+          "title": "Rywal otwiera drugi punkt w Krakowie",
+          "url": "https://kronika-rzemiosla.example/artykul-1",
+          "image_url": null,
+          "snippet": "Rywal naprawia ekspresy od dziesięciu lat, a od stycznia przyjmie je także na Podgórzu.",
+          "time_published": "2 days ago",
+          "timestamp": "2026-12-21 09:00:00 +00:00"
+        },
+        {
+          "type": "news_search",
+          "rank_group": 2,
+          "rank_absolute": 2,
+          "domain": "gazeta-przyklad.example",
+          "title": "Kto naprawi ekspres przed świętami",
+          "url": "https://gazeta-przyklad.example/artykul-2",
+          "image_url": null,
+          "snippet": "Pytamy serwisy w Krakowie, wśród nich Rywal, ile trwa naprawa.",
+          "time_published": "2 days ago",
+          "timestamp": "2026-12-01 09:00:00 +00:00"
+        },
+        {
+          "type": "news_search",
+          "rank_group": 3,
+          "rank_absolute": 3,
+          "domain": "dawny-tygodnik.example",
+          "title": "Rywal ma pięć lat",
+          "url": "https://dawny-tygodnik.example/artykul-3",
+          "image_url": null,
+          "snippet": "Tekst sprzed pół roku, o który nikt nie pytał.",
+          "time_published": "2 days ago",
+          "timestamp": "2026-07-01 09:00:00 +00:00"
+        }
+      ]
+    }
+  ]
+}

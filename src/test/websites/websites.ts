@@ -238,7 +238,7 @@ export function answerAs(request: IncomingMessage, response: ServerResponse) {
   const path = new URL(request.url ?? "/", "http://fake").pathname;
   const send = (status: number, text: string, type = "text/html; charset=utf-8", headers = {}) => void response.writeHead(status, { "content-type": type, ...headers }).end(text);
   const file = FILES.get(`${host}${path}`);
-  if (file !== undefined) return send(200, file, "text/plain; charset=utf-8");
+  if (file !== undefined) return send(200, file, `text/${/^<!doctype html/i.test(file) ? "html" : "plain"}; charset=utf-8`);
   if (!site) return send(404, "no such website");
   if (site.dead) return void request.socket.destroy();
   if (site.redirect) return send(301, "", "text/html", { location: site.redirect });

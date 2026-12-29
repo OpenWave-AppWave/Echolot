@@ -1,0 +1,45 @@
+{
+  "cost": 0.0008,
+  "result": [
+    {
+      "keyword": "",
+      "type": "my_business_updates",
+      "se_domain": "google.com",
+      "location_code": 2616,
+      "language_code": "pl",
+      "check_url": "https://www.google.com/search",
+      "datetime": "2026-12-23 09:00:00 +00:00",
+      "items_count": 2,
+      "items": [
+        {
+          "type": "google_business_post",
+          "rank_group": 1,
+          "rank_absolute": 1,
+          "position": "left",
+          "author": "Zofia Wymyślona",
+          "snippet": "Od stycznia przyjmujemy ekspresy także w",
+          "post_text": "Od stycznia przyjmujemy ekspresy także w soboty.",
+          "url": "https://maps.example/posts/1",
+          "images_url": "https://pictures.example/1.png",
+          "post_date": "12/21/2026 09:00:00",
+          "timestamp": "2026-12-21 09:00:00 +00:00",
+          "links": null
+        },
+        {
+          "type": "google_business_post",
+          "rank_group": 2,
+          "rank_absolute": 2,
+          "position": "left",
+          "author": "Zofia Wymyślona",
+          "snippet": "W listopadzie przegląd ekspresu taniej o",
+          "post_text": "W listopadzie przegląd ekspresu taniej o 20 zł.",
+          "url": "https://maps.example/posts/2",
+          "images_url": "https://pictures.example/2.png",
+          "post_date": "12/21/2026 09:00:00",
+          "timestamp": "2026-11-05 09:00:00 +00:00",
+          "links": null
+        }
+      ]
+    }
+  ]
+}

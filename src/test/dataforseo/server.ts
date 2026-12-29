@@ -75,6 +75,7 @@ const PATHS: Record<string, string> = {
   "business_data/business_listings/search": "listings",
   "business_data/google/my_business_info": "my_business_info",
   "business_data/google/reviews": "google_reviews",
+  "business_data/google/my_business_updates": "business_updates",
   "dataforseo_labs/google/competitors_domain": "site_competitors",
   "dataforseo_labs/google/domain_rank_overview": "site_rank",
   "dataforseo_labs/google/relevant_pages": "site_pages",
@@ -87,6 +88,7 @@ const PATHS: Record<string, string> = {
   "backlinks/bulk_spam_score": "links_spam",
   "backlinks/domain_intersection": "links_places",
   "serp/google/ads_search": "ads",
+  "serp/google/news": "google_news",
   "content_analysis/summary": "brand_mentions",
   "content_analysis/phrase_trends": "brand_trend",
   "serp/youtube/organic": "video_results",
@@ -194,8 +196,16 @@ export async function startFake(port = 0, host = "127.0.0.1", others: Record<str
       const last = Number(place.at(-1)) || 0;
       Object.assign(items[0], { title: `Serwis numer ${last}`, cid: place, place_id: `other-${place}`, phone: `+4812000000${last}`, url: `https://serwis-${last}.example/`, additional_categories: ["Coffee store", "Repair service"], total_photos: 40 + last, services: last % 2 ? [{ title: "Naprawa ekspresów" }] : undefined, rating: { value: 4.5, votes_count: 200 + last } });
     }
+    // An article names the firm that is asked about. Of a search for a hundred, which is about our own firm, only one paper wrote.
+    if (name === "google_news") {
+      first.items = (data.depth === 100 ? items.slice(1, 2) : items).map((item) => ({ ...item, ...Object.fromEntries(["title", "snippet"].map((key) => [key, String(item[key]).replaceAll("Rywal", String(first.keyword).replaceAll('"', ""))])) }));
+      Object.assign(first, { items_count: (first.items as unknown[]).length, se_results_count: (first.items as unknown[]).length });
+    }
+    // The firm whose number ends with a zero has posted nothing.
+    if (name === "business_updates" && String(data.keyword).endsWith("0")) Object.assign(first, { items: null, items_count: 0 });
     // The newest one was written two days ago, and the others as long before it as in the recorded answer.
-    if (name === "google_reviews") {
+    if (["google_reviews", "google_news", "business_updates"].includes(name) && first.items) {
+      const items = first.items as Record<string, unknown>[];
       const at = (value: unknown) => Date.parse(String(value).replace(" +00:00", "Z").replace(" ", "T"));
       const later = Date.now() - 2 * 86_400_000 - Math.max(...items.map(({ timestamp }) => at(timestamp)));
       for (const item of items) for (const key of ["timestamp", "owner_timestamp"]) if (item[key]) item[key] = stamp(at(item[key]) + later);
