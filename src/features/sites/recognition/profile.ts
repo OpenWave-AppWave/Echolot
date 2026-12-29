@@ -25,6 +25,8 @@ export const PROFILE_INPUT = z.object({
   city: line, /** Chosen among cities of one name. */ cityCode: z.int().positive().nullable(), services: lines, pages: lines, platform: choice(PLATFORMS), voice: choice(VOICES), gender: choice(GENDERS),
   /** Which of the proposed firms and of those already there stay. */
   firms: z.array(z.string().max(300)).max(MOST_FIRMS),
+  /** Those the form showed. One that was added meanwhile is not taken off by a form that never saw it. */
+  seen: z.array(z.string().max(300)).max(50).optional(),
 });
 export type ProfileInput = z.infer<typeof PROFILE_INPUT>;
 
@@ -101,9 +103,12 @@ export async function confirmProfile(siteId: string, memberId: string, input: Pr
     const otherMarket = Boolean(competitors && isOther(competitors.market, { country, language, locationCode: city?.code ?? null }));
     const active = await tx.select().from(firm).where(and(eq(firm.siteId, siteId), isNull(firm.until)));
     const offered = firmsOf(active, competitors && !otherMarket ? competitorsOf(competitors, ownOf(saved, proposals)) : []);
-    const gone = active.filter(({ host, listingId }) => !input.firms.includes(firmKey({ host, cid: listingId })));
+    const gone = active.filter(({ host, listingId }) => {
+      const key = firmKey({ host, cid: listingId });
+      return !input.firms.includes(key) && (!input.seen || input.seen.includes(key));
+    });
     if (gone.length) await tx.update(firm).set({ until: new Date() }).where(inArray(firm.id, gone.map(({ id }) => id)));
-    const added = offered.filter((one) => !one.active && input.firms.includes(one.key));
+    const added = offered.filter((one) => !one.active && input.firms.includes(one.key)).slice(0, MOST_FIRMS - (active.length - gone.length));
     if (added.length) await tx.insert(firm).values(added.map(({ name, host, cid, searches, asked, maps, mapsAsked, phrases }) => ({ siteId, name, host, listingId: cid, reason: JSON.stringify({ searches, asked, maps, mapsAsked, phrases }) })));
     return { ok: true, otherMarket: otherMarket && input.firms.some((key) => !active.some(({ host, listingId }) => firmKey({ host, cid: listingId }) === key)) };
   });

@@ -81,6 +81,7 @@ export function Recommended({ data, id, search, here, phase, under, next, agains
         <Panel variant="plain" title={<span id="questions-table" tabIndex={-1}>{t("analysis.whom.table")}</span>} description={<Legend hit={t("analysis.whom.hit")} miss={t("analysis.whom.miss")} t={t} />}>
           <Matrix {...matrix} label={t("analysis.whom.table")} columns={buying.columns} rows={buying.rows.slice((page - 1) * TABLE_ROWS, page * TABLE_ROWS)} totals={{ isJudged: judged }} />
           <Pages page={page} pages={pages} to={(number) => path({}, number)} t={t} />
+          <p className="pt-3 text-sm"><Link href={`/sites/${id}/competitors`} className="inline-flex min-h-6 items-center underline underline-offset-4">{t("competitors.see")}</Link></p>
         </Panel>
       )}
       {next}

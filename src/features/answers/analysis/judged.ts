@@ -10,7 +10,7 @@ import { answer, answerRuling, answerSource, answerStatement, fact, pageReading,
 import { answersVersion } from "./data-version";
 import { detect, isNamed } from "./detect";
 import { type Judged, provenIn } from "./figures";
-import { type Rival, type Us, usOf } from "./material";
+import { hostsOf, type Rival, type Us, usOf } from "./material";
 import { NOT_CONFIRMED } from "./checked";
 import { mayBeOurs, outcomeOf } from "./outcome";
 import { isPortal } from "./sources";
@@ -41,10 +41,10 @@ function isCurrent({ type, verdict, value, quote }: typeof answerStatement.$infe
   return onePrice(value, known.value, quote);
 }
 
-const ownOfRival = ({ host }: Rival): Own => (host ? [{ host, basePath: "" }] : []);
+const ownOfRival = (rival: Rival): Own => hostsOf(rival).map((host) => ({ host, basePath: "" }));
 /** Whether a recommended name is that of a chosen competitor. One seen only in Google is saved under its address. */
 const isRival = (rival: Rival, name: string) =>
-  isNamed(detect(name, { names: [rival.name], context: [], notUs: [] }, true)) || isOwn(name, ownOfRival(rival)) || (!!rival.host && loose(name) === loose(rival.host.split(".")[0]));
+  isNamed(detect(name, { names: [rival.name], context: [], notUs: [] }, true)) || isOwn(name, ownOfRival(rival)) || hostsOf(rival).some((host) => loose(name) === loose(host.split(".")[0]));
 
 /** The chosen competitors with those the answers prove, and every answer with all of them that it recommends. `cards`: of all these answers. */
 export function competing<One extends Judged>({ own, names, rivals }: Pick<Us, "own" | "names" | "rivals">, answers: One[], cards: LocalBusiness[]): { rivals: Rival[]; answers: One[] } {
@@ -66,15 +66,17 @@ async function titlesIn(runIds: string[], displayUrl: string) {
 /**
  * Everything that is known about the answers of one run, put together from what is stored. `isAlone`: as the run itself
  * read them and the website, whatever ran later; what a person decided counts either way. A point zero that was read again
- * speaks from that reading, and with `isOriginal` from the one before.
+ * speaks from that reading, and with `isOriginal` from the one before. The competitors are those of the list when the run
+ * began, and with `isListNow` those of the list as it is now.
  */
-export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false): Promise<Report | null> {
-  return reports(`${siteId} ${runId} ${isAlone} ${isOriginal}`, await answersVersion(siteId), () => putTogether(siteId, runId, isAlone, isOriginal));
+export async function reportOf(siteId: string, runId: string, isAlone = false, isOriginal = false, isListNow = false): Promise<Report | null> {
+  return reports(`${siteId} ${runId} ${isAlone} ${isOriginal} ${isListNow}`, await answersVersion(siteId), () => putTogether(siteId, runId, isAlone, isOriginal, isListNow));
 }
 /** Some megabytes each: of a site its last measurement, read both ways, and point zero. */
 const reports = kept<Report | null>(16);
-async function putTogether(siteId: string, runId: string, isAlone: boolean, isOriginal: boolean): Promise<Report | null> {
-  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId, runId) : undefined]);
+async function putTogether(siteId: string, runId: string, isAlone: boolean, isOriginal: boolean, isListNow: boolean): Promise<Report | null> {
+  const [began] = await db.select({ at: run.createdAt }).from(run).where(eq(run.id, runId));
+  const [us, { answers, rows }, [home], rereads] = await Promise.all([usOf(siteId, isListNow ? undefined : began?.at), readingsOf(runId), db.select({ displayUrl: site.displayUrl }).from(site).where(eq(site.id, siteId)), isAlone ? rereadsOf(siteId, runId) : undefined]);
   if (!us) return null;
   const stored = isOriginal ? rows.filter((one) => !rereads?.has(one.runId)) : rows;
   if (!answers.length) return { us, rivals: us.rivals, chosen: null, isOwn: false, isReread: false, readAgain: null, readBy: new Set(), answers: [] };

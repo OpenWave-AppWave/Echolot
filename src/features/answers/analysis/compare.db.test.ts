@@ -5,7 +5,8 @@ import type { Platform, Treatment } from "@/platform/db/answer-kinds";
 import { db } from "@/platform/db/client";
 import { answer, answerReading, answerSource, answerStatement, firm, mentionData, question, questionSet, run, runPlatform, site } from "@/platform/db/schema";
 import { asked, newMember, newSite } from "@/test/sites";
-import { compare } from "./compare";
+import { compare, recommendedByFirm } from "./compare";
+import { analysisOf } from "./page";
 
 beforeEach(async () => void (await db.delete(site)));
 afterAll(async () => {
@@ -166,7 +167,7 @@ it("a firm that only one measurement proves to be a competitor counts in both", 
   const first = await zero([...at(both, WHO), ...at(OURS, COST)]);
   const share = figureIn(ok(await compare(siteId, first, await measure([...at(both, WHO), ...at(both, COST)]))), "share_of_voice");
   expect(share).toMatchObject({ then: { hits: 6, of: 9 }, now: { hits: 6, of: 12 } });
-  await db.insert(firm).values({ siteId, name: "Ekspres Plus", host: "ekspres-plus.example", reason: "seen" });
+  await db.insert(firm).values({ siteId, name: "Ekspres Plus", host: "ekspres-plus.example", reason: "seen", since: new Date(0) });
   expect(figureIn(ok(await compare(siteId, first, first)), "share_of_voice")).toMatchObject({ then: { hits: 6, of: 9 } });
 });
 
@@ -199,4 +200,84 @@ it("[F8.11] mentions in the database stand side by side, and what was not read o
   const said = (runId: string, part: string, mentions: number | null) => ({ runId, part, at: new Date(), value: mentions === null ? { state: "empty", about: US, country: "PL" } : { state: "found", about: US, country: "PL", rows: [{ key: US, mentions }] } });
   await db.insert(mentionData).values([said(first, "named google", 4), said(cycle, "named google", 9), said(first, "named chat_gpt", null), said(cycle, "named chat_gpt", 2), said(cycle, "compared google", 7)]);
   expect(ok(await compare(siteId, first, cycle)).mentions).toEqual([{ name: "Serwis Kowalski (ChatGPT)", then: null, now: 2 }, { name: "Serwis Kowalski (Google)", then: 4, now: 9 }]);
+});
+
+const NEW = { text: "Polecam Ekspres Plus.", names: ["Ekspres Plus"], treatment: "not_named" } satisfies Given;
+const day = (of: number) => new Date(Date.UTC(2026, 9, of, 12));
+const listed = async (siteId: string, name: string, more: Partial<typeof firm.$inferInsert> = {}) => (await db.insert(firm).values({ siteId, name, host: `${name.toLowerCase().replace(" ", "-")}.example`, reason: "added", since: new Date(0), ...more }).returning())[0].id;
+
+it("[J.1] after a swap the share of voice of an earlier measurement stays, and across the change both values stand without a word", async () => {
+  const { siteId, zero, measure } = await measuring();
+  const old = await listed(siteId, "Serwis Nowak");
+  const first = await zero([...thrice(OURS), ...thrice(OTHER).map((one) => ({ ...one, question: COST }))]);
+  const shareOf = async (runId: string) => figureIn(ok(await compare(siteId, runId, runId)), "share_of_voice")!.now;
+  expect(await shareOf(first)).toEqual({ hits: 3, of: 6 });
+  // In the middle of the month, between two measurements.
+  await db.update(firm).set({ until: day(1) }).where(eq(firm.id, old));
+  await listed(siteId, "Ekspres Plus", { since: day(1) });
+  expect(await shareOf(first)).toEqual({ hits: 3, of: 6 });
+  const next = await measure([...thrice(OURS), ...thrice(NEW).map((one, i) => (i ? { ...one, ...OURS, question: COST } : { ...one, question: COST }))]);
+  const share = figureIn(ok(await compare(siteId, first, next)), "share_of_voice");
+  expect(share).toMatchObject({ then: { hits: 3, of: 6 }, now: { hits: 5, of: 6 }, side: null, isOtherList: true });
+  expect(figureIn(ok(await compare(siteId, first, next)), "answers_recommended")).not.toHaveProperty("isOtherList");
+  // Two measurements of one list are compared as before.
+  const last = await measure([...thrice(OURS), ...thrice(NEW).map((one) => ({ ...one, question: COST }))]);
+  const same = figureIn(ok(await compare(siteId, next, last)), "share_of_voice")!;
+  expect(same).toMatchObject({ then: { hits: 5, of: 6 }, now: { hits: 3, of: 6 }, side: "worse" });
+  expect(same).not.toHaveProperty("isOtherList");
+});
+
+it("[J.1] a measurement made without a list takes the first one that is made, and a later swap leaves it alone", async () => {
+  const { siteId, zero } = await measuring();
+  const first = await zero([...thrice(OURS), ...thrice(OTHER).map((one) => ({ ...one, question: COST }))]);
+  const share = async () => figureIn(ok(await compare(siteId, first, first)), "share_of_voice")?.now;
+  expect(await share()).toBeUndefined();
+  const [later, last] = [new Date(Date.now() + 86_400_000), new Date(Date.now() + 2 * 86_400_000)];
+  const old = await listed(siteId, "Serwis Nowak", { since: later });
+  expect(await share()).toEqual({ hits: 3, of: 6 });
+  await db.update(firm).set({ until: last }).where(eq(firm.id, old));
+  await listed(siteId, "Ekspres Plus", { since: last });
+  expect(await share()).toEqual({ hits: 3, of: 6 });
+});
+
+it("[J.1] a firm that left the list and is proven by the answers counts once on each side", async () => {
+  const { siteId, zero, measure } = await measuring();
+  const old = await listed(siteId, "Serwis Nowak");
+  const both = [...thrice(OTHER), ...thrice(OTHER).map((one) => ({ ...one, question: COST }))];
+  const first = await zero(both);
+  await db.update(firm).set({ until: day(1) }).where(eq(firm.id, old));
+  expect(figureIn(ok(await compare(siteId, first, await measure(both))), "share_of_voice")).toMatchObject({ then: { hits: 0, of: 6 }, now: { hits: 0, of: 6 }, side: null });
+});
+
+it("[J.1] a second domain is the firm wherever the first is, in both measurements", async () => {
+  const { siteId, zero, measure } = await measuring();
+  const id = await listed(siteId, "Serwis Nowak", { alsoHosts: ["nowak-expres.example"] });
+  const byAddress = thrice({ ...OTHER, text: "Polecam nowak-expres.example.", names: ["nowak-expres.example"], cites: ["https://sklep.nowak-expres.example/cennik"] });
+  const [first, next] = [await zero(byAddress), await measure(byAddress)];
+  expect(figureIn(ok(await compare(siteId, first, next)), "share_of_voice")).toMatchObject({ then: { hits: 0, of: 3 }, now: { hits: 0, of: 3 }, side: "same" });
+  expect((await analysisOf(siteId))!.domains.all).toMatchObject([{ host: "sklep.nowak-expres.example", type: "competitor", rival: "Serwis Nowak" }]);
+  expect((await recommendedByFirm(siteId))!.firms.find((one) => one.id === id)!.now).toEqual({ hits: 3, of: 3 });
+});
+
+it("[J.2] buying answers of each firm: the newest count, and point zero against now over the pairs that both have", async () => {
+  const { siteId, zero, measure, newSet } = await measuring();
+  expect(await recommendedByFirm(siteId)).toBeNull();
+  const old = await listed(siteId, "Serwis Nowak");
+  const first = await zero([...thrice(OURS, {}, {}, OTHER), ...thrice(OTHER).map((one) => ({ ...one, question: ABOUT }))]);
+  // With point zero alone there is a count and nothing to compare it with.
+  expect((await recommendedByFirm(siteId))!.firms).toEqual([{ id: null, now: { hits: 2, of: 3 }, since: null }, { id: old, now: { hits: 1, of: 3 }, since: null }]);
+  const joined = await listed(siteId, "Ekspres Plus", { since: day(1) });
+  const added = "Gdzie wynająć ekspres do biura?";
+  const next = await measure([...thrice(OTHER, {}, {}, OURS), ...thrice(NEW).map((one) => ({ ...one, question: added }))], { set: await newSet([WHO, added]) });
+  // The question added later is in the newest count and moves no change; the firm that joined later has none.
+  expect(await recommendedByFirm(siteId)).toMatchObject({ zero: { runId: first }, newest: { runId: next }, firms: [
+    { id: null, now: { hits: 1, of: 6 }, since: { then: { hits: 2, of: 3 }, now: { hits: 1, of: 3 } } },
+    { id: old, now: { hits: 2, of: 6 }, since: { then: { hits: 1, of: 3 }, now: { hits: 2, of: 3 } } },
+    { id: joined, now: { hits: 3, of: 6 }, since: null },
+  ] });
+  // Another model read the next one, and nobody the last.
+  await measure(thrice(OTHER), { model: "example/newer" });
+  expect((await recommendedByFirm(siteId))!.firms[1]).toEqual({ id: old, now: { hits: 3, of: 3 }, since: null });
+  await measure([{ ...OTHER, unread: true }]);
+  expect((await recommendedByFirm(siteId))!.firms[1]).toEqual({ id: old, now: { hits: 0, of: 0 }, since: null });
 });

@@ -8,6 +8,7 @@ import { lastMeasured, type Measured } from "../reports";
 import { isOpen } from "./checked";
 import { FIGURES, type FigureName, figure, type Fraction, isRepeated, needsRepetitions, noiseOf, ONLY, partsOf, rankBasis, vacancies } from "./figures";
 import { type AnswerNow, type Report, reportOf, type StatementNow } from "./judged";
+import { hostsOf } from "./material";
 import { type Side, sideOf } from "./outcome";
 import { MENTIONED } from "./steps";
 import { versionOf } from "./versions";
@@ -60,7 +61,7 @@ async function domainsOf({ answers, us }: Report) {
   const typed = by.size ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, [...by.keys()])) : [];
   const all = [...by].map(([host, of]): Domain => {
     const known = typed.find((one) => one.host === host);
-    const rival = us.rivals.find((one) => one.host && (host === one.host || host.endsWith(`.${one.host}`)))?.name ?? null;
+    const rival = us.rivals.find((one) => hostsOf(one).some((its) => host === its || host.endsWith(`.${its}`)))?.name ?? null;
     const { hits: named, of: placed } = presenceIn(of);
     return { host, type: rival ? "competitor" : (known?.type ?? null), typedBy: known?.typedBy ?? null, rival, answers: of.length, named, placed };
   }).sort((a, b) => b.answers - a.answers || a.host.localeCompare(b.host));

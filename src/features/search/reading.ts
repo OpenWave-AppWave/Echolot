@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isOwn, type Own, pageOf } from "@/lib/own-address";
-import { PLACES_READ, type positionReading } from "@/platform/db/schema";
+import { PLACES_READ, type positionReading, type TopHosts } from "@/platform/db/schema";
+import { siteAddress } from "@/lib/site-address";
 import { type Answer, readSerp } from "@/platform/providers/dataforseo";
 import { isOurListing, type Known, LISTING, listingUrl, mayBeOurs } from "./listing";
 
@@ -33,6 +34,18 @@ export function readPosition(answer: Answer<"google_results">, own: Own): Readin
   const pages = PAGES.safeParse(answer.result[0]).data?.pages_count ?? 0;
   // Two fetched pages count only when the second held something; how far they reached is kept, and said instead of "outside 20".
   return absent(answer, rows.length, depth, inPack, pages >= BOTH_PAGES && depth > FIRST_PAGE);
+}
+
+/** Who stands in the same results: the best place of each website, and those that paid to be there. Null: the answer cannot be read. */
+export function topOf(answer: Answer<"google_results">): Exclude<TopHosts, { unread: true }> | null {
+  const { organic, paid } = readSerp(answer);
+  if (organic.state === "unknown") return null;
+  const best: Record<string, number> = {};
+  for (const { url, rank_group: rank } of organic.state === "present" ? organic.items : []) {
+    const host = siteAddress(url)?.host;
+    if (host && rank <= PLACES_READ) best[host] = Math.min(rank, best[host] ?? rank);
+  }
+  return { organic: best, paid: [...new Set(paid.state === "present" ? paid.items.flatMap(({ domain, url }) => siteAddress(domain || url || "")?.host ?? []) : [])] };
 }
 
 /** The website is in none of the places that were read: a reading only when enough of them were. */

@@ -55,6 +55,12 @@ function ProfileForm({ siteId, confirmed, values: initial, options, firms, firms
   const t = useTranslations();
   const toast = useToast();
   const [values, setValues] = useState(initial);
+  // The list of firms also changes elsewhere on this page.
+  const [stored, setStored] = useState(initial.firms);
+  if (stored.join() !== initial.firms.join()) {
+    setStored(initial.firms);
+    setValues((now) => ({ ...now, firms: [...new Set([...now.firms.filter((key) => initial.firms.includes(key) || !stored.includes(key)), ...initial.firms.filter((key) => !stored.includes(key))])] }));
+  }
   const [cities, setCities] = useState<SelectOption[]>([]);
   const [error, setError] = useState<{ code: string; field?: keyof ProfileValues }>();
   const [pending, startTransition] = useTransition();
@@ -78,7 +84,7 @@ function ProfileForm({ siteId, confirmed, values: initial, options, firms, firms
     if (required.length) return focus(required[0]);
     const { brandVariants, services, pages, cityCode, ...rest } = values;
     const result = await settle(confirmProfileAction)(siteId, {
-      ...rest, brandVariants: lines(brandVariants), services: lines(services), pages: lines(pages), cityCode: Number(cityCode) || null,
+      ...rest, brandVariants: lines(brandVariants), services: lines(services), pages: lines(pages), cityCode: Number(cityCode) || null, seen: firms.map(({ key }) => key),
       businessType: rest.businessType || null, platform: rest.platform || null, voice: rest.voice || null, gender: rest.gender || null,
     });
     if (!result.ok) {

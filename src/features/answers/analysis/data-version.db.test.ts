@@ -71,8 +71,10 @@ it("a new row, a changed one and one that is gone are seen at once", async () =>
     return (await reportOf(siteId, runId))!;
   };
   expect((await reportOf(siteId, runId))!.rivals).toEqual([]);
-  expect((await change(db.insert(firm).values({ siteId, name: "Serwis Nowak", host: "nowak.example", reason: "added" }))).rivals).toHaveLength(1);
+  expect((await change(db.insert(firm).values({ siteId, name: "Serwis Nowak", host: "nowak.example", reason: "added", since: new Date(0) }))).rivals).toHaveLength(1);
   expect((await change(db.update(firm).set({ name: "Serwis Nowy" }).where(eq(firm.siteId, siteId)))).rivals[0].name).toBe("Serwis Nowy");
+  expect((await change(db.update(firm).set({ alsoHosts: ["nowy.example"] }).where(eq(firm.siteId, siteId)))).rivals[0].alsoHosts).toEqual(["nowy.example"]);
+  expect((await change(db.update(firm).set({ until: new Date(1) }).where(eq(firm.siteId, siteId)))).rivals).toEqual([]);
   expect((await change(db.delete(firm).where(eq(firm.siteId, siteId)))).rivals).toEqual([]);
   expect((await change(db.insert(answerRuling).values({ answerId, isUs: false, by }))).answers[0].isUs).toBe(false);
   expect((await change(db.insert(answerStatement).values({ readingId, position: 2, type: "phone", quote: "600", value: "600", verdict: "correct" }))).answers[0].statements).toHaveLength(2);

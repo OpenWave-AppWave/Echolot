@@ -20,14 +20,17 @@ export type Change = {
   url: string | null;
   before: string | number | null;
   after: string | number | null;
+  /** Of how many the two numbers are, when both times hold the same ones. */
+  of?: number;
   consequence: Consequence;
   topicId?: string;
-  taskId?: string;
 };
+/** What of a firm two readings could be held against each other. */
+export type ComparedPart = "site" | "listing" | "ads" | "links" | "posts" | "news";
 /** Of one firm: what changed since an earlier reading. `from` null: nothing to compare with yet. */
-export type FirmChanges = { from: string | null; to: string; changes: Change[] };
+export type FirmChanges = { from: string | null; to: string; parts: ComparedPart[]; changes: Change[] };
 /** Across the firms, with what tells whether a reason that came from them still stands. */
-export type AcrossChanges = FirmChanges & {
+export type AcrossChanges = Omit<FirmChanges, "parts"> & {
   /** Of each question: whether our pages or the register say a price and a term. Null: nobody read them. */
   have: Record<string, { price: boolean | null; term: boolean | null }>;
   /** Whether their reviews grow faster than ours. */
@@ -57,6 +60,12 @@ export async function comparisonDue(runId: string): Promise<boolean> {
   const since = last?.at ?? zero?.at;
   // Plans are made for an hour of a day, so a month of 28 days may lack some minutes.
   return !!since && found.at.getTime() - since.getTime() >= COMPARED_EVERY * DAY - DAY / 2;
+}
+
+/** Of which firms this comparison could say something, and of which part of them. */
+export async function comparedIn(runId: string): Promise<{ firmId: string; from: string | null; parts: ComparedPart[] }[]> {
+  const rows = await db.select({ firmId: siteProbe.firmId, facts: siteProbe.facts }).from(siteProbe).where(and(eq(siteProbe.runId, runId), eq(siteProbe.kind, "firm"), like(siteProbe.address, `${CHANGES} %`)));
+  return rows.flatMap(({ firmId, facts }) => (firmId ? [{ firmId, from: (facts as FirmChanges).from, parts: (facts as FirmChanges).parts }] : []));
 }
 
 export type RivalChange = Change & { runId: string; from: string | null; to: string; firms: string[] };
