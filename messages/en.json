@@ -5616,7 +5616,7 @@
     "toConnect": "Add logs",
     "addMore": "Add newer logs",
     "toCard": "See the connection",
-    "silent": "No data from the server or the app since {when}.",
+    "silent": "No data from the website since {when}.",
     "stale": "The script calls, but the log it reads was last written {when}. Check that it is the log the web server writes now.",
     "noLog": "The script calls, but it does not find the log it reads. Run it again on the server and choose the log.",
     "check": {
@@ -5626,7 +5626,7 @@
     },
     "connectedNoDay": "Connected. There is no day with data yet.",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
-    "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
+    "lowerBound": "Every number is “at least”: a page served from a cache (of a CDN such as Cloudflare, or of a WordPress plugin) is not in the logs.",
     "doubtful": "No visit of these days could be confirmed.",
     "doubtfulWhy": "The log may hold the address of a proxy instead of the bot's. Check that the server writes the real address of the visitor.",
     "unanswered": "Requests of confirmed bots for pages without a known answer of the server, in 28 days: {count, number}. Nobody knows whether the page opened, so they are not among the opened ones.",
@@ -5842,11 +5842,11 @@
         "unknown": "The visit arrived: ChatGPT asked for {path} on {when}. The answer of the website is not known. This visit is not counted among the pages opened on a question."
       },
       "missing": {
-        "silent": "The visit did not arrive: the server or the app sent nothing. Check that it still runs.",
-        "quiet": "No visit of ChatGPT came from the app. ChatGPT may have answered without opening the website, or the app no longer sends. Ask it once more.",
+        "silent": "The visit did not arrive: the website sent nothing. Check that sending still works.",
+        "quiet": "No visit of ChatGPT came. ChatGPT may have answered without opening the website, or sending has stopped. Ask it once more.",
         "stale": "The visit did not arrive: the log on the server was not written since the test began. Check that the script reads the log the web server writes now.",
         "unverified": "A visit came, but its address could not be confirmed. The server may write the address of a proxy instead of the visitor’s.",
-        "nothing": "The server or the app works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
+        "nothing": "Sending works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
       }
     }
   },

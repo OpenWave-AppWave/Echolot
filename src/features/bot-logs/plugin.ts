@@ -45,14 +45,16 @@ export function zipOf(files: Record<string, string>, at = new Date()): Buffer {
 /** Text of PHP in single quotes, in which only these two signs mean anything. */
 const quoted = (text: string) => `'${text.replace(/[\\']/g, "\\$&")}'`;
 
-export type Connection = { url: string; token: string; key: string; hosts: string[]; path: string };
-/** The files of the plugin (plugins/wordpress) with the connection of one site. */
-export async function pluginFiles({ url, token, key, hosts, path }: Connection): Promise<Record<string, string>> {
+/** The files of the plugin (plugins/wordpress), without a connection. */
+async function pluginFiles() {
   const from = join(process.cwd(), "plugins/wordpress");
   const { version } = JSON.parse(await readFile(join(process.cwd(), "package.json"), "utf8")) as { version: string };
   const names = (await readdir(from)).filter((name) => /\.(php|txt)$/.test(name)).sort();
-  const files = await Promise.all(names.map(async (name) => [`${FOLDER}/${name}`, (await readFile(join(from, name), "utf8")).replaceAll("0.0.0", version)] as const));
-  const config = `<?php
+  return Promise.all(names.map(async (name) => [`${FOLDER}/${name}`, (await readFile(join(from, name), "utf8")).replaceAll("0.0.0", version)] as const));
+}
+
+type Connection = { url: string; token: string; key: string; hosts: string[]; path: string };
+const configOf = ({ url, token, key, hosts, path }: Connection) => `<?php
 // Made by Echolot for one website. The token is a secret: do not give this file to anybody.
 defined( 'ABSPATH' ) || exit;
 
@@ -65,23 +67,23 @@ return array(
 	'bots'  => ${quoted(`~${NAMED.source}~`)},
 );
 `;
-  return Object.fromEntries([...files, [`${FOLDER}/config.php`, config]]);
-}
 
 /** The plugin with a new token. The one before stops working, and the zip is kept nowhere. */
 export async function makePlugin(siteId: string, by: SignedIn): Promise<Result<{ name: string; zip: string }>> {
+  // Read first: a token that nobody gets would end the one that works.
+  const files = await pluginFiles();
   const made = await makeToken(siteId, "wordpress", by);
   if (!made.ok) return made;
   // The key is public, and with the plugin its file is there before anybody asks for it.
   await db.insert(indexNow).values({ siteId, key: randomBytes(16).toString("hex") }).onConflictDoNothing();
   const [about] = await db.select().from(site).innerJoin(indexNow, eq(indexNow.siteId, site.id)).where(eq(site.id, siteId));
   if (!about) return { ok: false, error: "site_gone" };
-  const files = await pluginFiles({
+  const config = configOf({
     url: new URL("/api/ingest/logs", process.env.BETTER_AUTH_URL).href,
     token: made.token,
     key: about.indexnow.key,
     hosts: [...new Set(ownOf(about.site).map(({ host }) => host.replace(/:\d+$/, "")))],
     path: about.site.basePath,
   });
-  return { ok: true, name: `echolot-logs-${about.site.host.replace(/[^\w.-]/g, "-")}.zip`, zip: zipOf(files).toString("base64") };
+  return { ok: true, name: `echolot-logs-${about.site.host.replace(/[^\w.-]/g, "-")}.zip`, zip: zipOf({ ...Object.fromEntries(files), [`${FOLDER}/config.php`]: config }).toString("base64") };
 }

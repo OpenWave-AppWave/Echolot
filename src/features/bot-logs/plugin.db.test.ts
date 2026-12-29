@@ -103,6 +103,12 @@ it("[F1.2] keeps the visits while the app does not take them, never above the li
   await wp.php("global $wpdb; $wpdb->query(\"INSERT INTO {$wpdb->prefix}echolot_visits (line) WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 999) SELECT line FROM {$wpdb->prefix}echolot_visits, n, (SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6) m LIMIT 4999\");");
   await wp.visit("/za-duzo/", GPT);
   expect(await waiting()).toBe(5000);
+  expect(await pageOf()).toContain("This is the limit");
+  // Many wait, but while the app refuses, a crowd of bots does not make the website ask at every visit.
+  const tried = "echo get_option('echolot_logs_state')['tried'];";
+  const last = await wp.php(tried);
+  await wp.visit("/tlum/", GPT);
+  expect(await wp.php(tried)).toBe(last);
   there.refuse = 0;
   await cron();
   // Ten batches of five hundred, and one line that came many times is one visit.
@@ -129,6 +135,24 @@ it("[F1.2] keeps the visits while the app does not take them, never above the li
   expect((await pathsOf()).join()).not.toContain("z-pamieci");
   await wp.run("rm /var/www/html/wp-content/advanced-cache.php");
   await wp.constants();
+});
+
+it("[F1.2] [F9.3] without its table it gives no sign of life, says so, and makes the table again", async () => {
+  await wp.php("global $wpdb; $wpdb->query(\"DROP TABLE {$wpdb->prefix}echolot_visits\");");
+  await cron();
+  expect(there.signs + there.bodies.length).toBe(0);
+  expect(await pageOf()).toContain("no table for the visits");
+  await cron();
+  expect(there.signs).toBe(1);
+  expect(await pageOf()).toContain("Works");
+});
+
+it("[F1.2] a batch that nobody can read is dropped, and the page says so", async () => {
+  await wp.php("global $wpdb; $wpdb->insert($wpdb->prefix . 'echolot_visits', ['line' => 'rubbish GPTBot/1.4']);");
+  await cron();
+  expect(await waiting()).toBe(0);
+  expect(await pageOf()).toContain("it was dropped");
+  await cron();
 });
 
 it("[F1.2] a withdrawn token is said where plugins are looked at, and a new copy takes over", async () => {

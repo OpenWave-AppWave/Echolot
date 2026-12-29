@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/platform/db/client";
 import { servesPlace } from "@/platform/db/listing";
-import { bingSource, finding, googleSource, guideStep, indexNow, logAlive, logDay, logSource, panelConfirmation, run, runStep, site, siteSource, type SourceKind, user } from "@/platform/db/schema";
+import { bingSource, finding, googleSource, guideStep, indexNow, logAlive, logSource, panelConfirmation, run, runStep, site, siteSource, type SourceKind, user } from "@/platform/db/schema";
 import { allow } from "@/platform/net/rate-limit";
 import { checkLogin, currentLogin } from "@/platform/providers/dataforseo";
 import { googleConnection, oauthClient } from "@/platform/providers/google";
@@ -111,8 +111,8 @@ export async function doneOf(guide: GuideKey, siteId: string | null, facts: Pick
       return state(!!sender?.heartbeatAt, false, alive);
     }
     case "logs_wordpress": {
-      const [day] = await db.select({ day: logDay.day }).from(logDay).where(eq(logDay.siteId, siteId)).limit(1);
-      return { done: !!day };
+      const [plugin] = await db.select({ heartbeatAt: logSource.heartbeatAt }).from(logSource).where(and(eq(logSource.siteId, siteId), eq(logSource.kind, "wordpress")));
+      return { done: !!plugin?.heartbeatAt };
     }
     case "indexnow": {
       const [setup] = await db.select().from(indexNow).where(eq(indexNow.siteId, siteId));

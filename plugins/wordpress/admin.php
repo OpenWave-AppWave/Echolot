@@ -31,6 +31,12 @@ function trouble( array $settings, array $state ): ?string {
 	if ( 'not_https' === $answer ) {
 		return say( 'The address of Echolot has no HTTPS, so the plugin sends nothing.', 'Adres Echolota nie ma HTTPS, dlatego wtyczka niczego nie wysyła.' );
 	}
+	if ( 'no_table' === $answer ) {
+		return say( 'WordPress has no table for the visits. The database user needs the right to create one (CREATE). The plugin tries again every few minutes.', 'WordPress nie ma tabeli na wizyty. Użytkownik bazy danych potrzebuje prawa do jej utworzenia (CREATE). Wtyczka próbuje znowu co kilka minut.' );
+	}
+	if ( 400 === $answer || 413 === $answer ) {
+		return say( 'Echolot could not read the last batch of visits, so it was dropped. The next ones are sent as usual.', 'Echolot nie odczytał ostatniej paczki wizyt, więc przepadła. Następne idą jak zwykle.' );
+	}
 	if ( is_int( $answer ) ) {
 		/* translators: %d: status of the answer. */
 		return sprintf( say( 'Echolot answered with an error (%d). The plugin keeps the visits and tries again.', 'Echolot odpowiedział błędem (%d). Wtyczka trzyma wizyty i spróbuje znowu.' ), $answer );
@@ -152,15 +158,15 @@ function show_page(): void {
 	};
 	// Without a token there is no table yet.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$waiting = empty( $settings['token'] ) ? array() : (array) $wpdb->get_col( $wpdb->prepare( 'SELECT line FROM %i ORDER BY id DESC LIMIT %d', table(), MOST_WAITING ) );
-	$last    = explode( "\t", $waiting[0] ?? $state['bot'] ?? '' );
+	list( $waiting, $newest ) = empty( $settings['token'] ) ? array( 0, null ) : $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*), (SELECT line FROM %i ORDER BY id DESC LIMIT 1) FROM %i', table(), table() ), ARRAY_N ) ?? array( 0, null );
+	$last    = explode( "\t", $newest ?? $state['bot'] ?? '' );
 	$config  = config();
 	$bot     = isset( $last[10], $config['bots'] ) && preg_match( $config['bots'], $last[10], $found ) ? $found[1] . ', ' . $last[6] . ', ' . $when( $last[1] ) : $none;
 	$facts   = array(
 		say( 'State', 'Stan' )            => $trouble ? say( 'Does not work', 'Nie działa' ) : ( empty( $state['sent'] ) ? say( 'Waits for the first call', 'Czeka na pierwsze połączenie' ) : say( 'Works', 'Działa' ) ),
 		say( 'Last sent', 'Ostatnia wysyłka' ) => empty( $state['sent'] ) ? $none : $when( '@' . $state['sent'] ),
 		say( 'Last bot', 'Ostatni bot' )  => $bot,
-		say( 'Visits that wait', 'Wizyty do wysłania' ) => number_format_i18n( count( $waiting ) ),
+		say( 'Visits that wait', 'Wizyty do wysłania' ) => number_format_i18n( $waiting ) . ( $waiting >= MOST_WAITING ? '. ' . say( 'This is the limit: newer visits are not kept.', 'To limit: nowszych wizyt wtyczka nie zapisuje.' ) : '' ),
 	);
 	echo '<div class="wrap"><h1>Echolot</h1><p>' . esc_html( say( 'Only visits of bots are stored and sent. Visits of people never are.', 'Zapisywane i wysyłane są tylko wizyty botów, wizyty ludzi nigdy.' ) ) . '</p>';
 	if ( $trouble ) {

@@ -218,8 +218,7 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
 });
 
 test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard, its token works, and a new copy asks first", async ({ page, request, browser }) => {
-  const member = createMember("logsplugin", "admin");
-  await signIn(page, member);
+  await signIn(page, createMember("logsplugin", "admin"));
   const host = newHost();
   const id = approved(host);
   sql(`update site set platform = 'wordpress' where id = '${id}'`);
@@ -243,7 +242,7 @@ test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard
   await expect(card(page)).toContainText("Last GPTBot:");
   await inEveryLook(async ({ locale, colorScheme }) => {
     const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
-    await signIn(page, member, { path: `/sites/${id}/connect?open=logs` });
+    await signIn(page, createMember("logslooks", "admin"), { path: `/sites/${id}/connect?open=logs` });
     await expect(way(page, "wordpress")).toBeVisible();
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -350,7 +349,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await expect(visitTest).toHaveAttribute("data-state", "missing");
       sql(`update log_source set heartbeat_at = now() - interval '5 hours' where site_id = '${id}'`);
       await look("silent", connect);
-      await expect(card(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await expect(card(page)).toContainText(isPolish ? "Brak danych ze strony od" : "No data from the website since");
       await look("traffic-silent", traffic);
-      await expect(page.getByTestId("traffic-first")).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await expect(page.getByTestId("traffic-first")).toContainText(isPolish ? "Brak danych ze strony od" : "No data from the website since");
     });

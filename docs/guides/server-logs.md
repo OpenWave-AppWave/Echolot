@@ -201,7 +201,7 @@ It needs WordPress 6.2 and PHP 7.4 or newer. An admin of Echolot does this once:
 3. Settings, Echolot says whether it works, what went last and what may hide visits. "Send a test" calls Echolot at once.
 
 The plugin stores only visits of bots from the list, each with the status it was given in the end, and sends them within minutes. For
-a visit of a person it compares one name and does nothing else. What could not be sent waits in a table of its own, at most 5,000
+a visit of a person it looks at the name of the browser and at the address, and does nothing else. What could not be sent waits in a table of its own, at most 5,000
 visits. It also answers for the key file of IndexNow, so that no file has to be uploaded.
 
 What to know:
@@ -210,6 +210,8 @@ What to know:
   plugin, so its numbers are "at least". For all of them add the access log of the hosting (step 2) instead of the plugin, not next to
   it: a visit could count twice.
 - **A security plugin** such as Wordfence may stop a bot before WordPress starts. A refusal inside WordPress is seen, with its 403.
+- **Behind a proxy** WordPress often takes the visitor's address from `X-Forwarded-For`, set up in `wp-config.php`. Echolot then reads that
+  header from its end, which the proxy wrote. Without a proxy in front remove such a line: anybody could pose as a bot.
 - **WP-Cron off:** visits then go with the next bot, and a quiet website looks silent after 24 hours.
 - **A network of sites:** activate the plugin for the network and install the zip of each site, one after another. Every site keeps
   its own token.
@@ -227,7 +229,7 @@ The card, the page "Traffic and bots" and the map of the data say how the sender
 |---|---|
 | Waiting for the first signal | There is a token, and nothing has used it yet |
 | Works | The server called within the last 3 hours, or the app within the last 24. The code in Next.js calls only when somebody visits, so its time is longer |
-| Not sending, "No data from the server or the app since ..." | Nothing came for longer than that. The time without logs is "no data", never a zero |
+| Not sending, "No data from the website since ..." | Nothing came for longer than that. The time without logs is "no data", never a zero |
 | Log not written | The script calls, but the log it reads was not written for 24 hours, or it does not find it |
 
 A day counts as a day of the logs once the sender gave a sign of life in at least 21 of its hours, also when no bot came. For a
@@ -260,9 +262,9 @@ because a day had reached [its limit](../reference/ingest.md#limits).
 | The script says "The format of this log is not known" | Choose the access log, not the error log. Other formats than combined and the JSON of Caddy and Traefik are not read |
 | The script says "Echolot does not know this token" | A newer token was made or it was withdrawn. Make a new one and run the script again |
 | "The log was written last" is long ago | The web server writes to another file. Run the script again and choose that one |
-| "Not sending" | The server or the app stopped, cannot reach Echolot, or has an old token. On a server see `journalctl`, in point 3 |
+| "Not sending" | The server, the app or the plugin stopped, cannot reach Echolot, or has an old token. On a server see `journalctl`, in point 3 |
 | "Log not written" | Run the script again and choose the log the web server writes now |
-| The test visit did not arrive, "the server or the app sent nothing" | The same |
+| The test visit did not arrive, "the website sent nothing" | The same |
 | The test visit came, "but its address could not be confirmed" | The log or the app gets the address of a proxy. See "Behind Cloudflare" and `X-Forwarded-For` in point 4 |
 | The test visit did not arrive, though the sender works | ChatGPT answered without opening the website. Ask it again to open the address |
 | The test visit did not arrive, "no visit of ChatGPT came from the app" | The same, or the app stopped: the code in Next.js calls only when somebody visits, so its silence shows late |

@@ -74,11 +74,14 @@ it("[U.14] a connection that was taken away is not done, and says that it worked
 
   // A file that was read is not a server that sends.
   await db.insert(logDay).values({ siteId: id, day: "2026-01-01", receivedAt: new Date() });
-  expect(await doneOf("logs_wordpress", id, none)).toEqual({ done: true });
+  expect(await doneOf("logs_wordpress", id, none)).toEqual({ done: false });
   expect(await doneOf("logs_server", id, none)).toEqual({ done: false });
   await db.insert(logSource).values({ siteId: id, kind: "server", tokenHash: randomUUID(), heartbeatAt: new Date() });
   await db.insert(logAlive).values({ siteId: id, hour: new Date() });
   expect(await doneOf("logs_server", id, none)).toEqual({ done: true });
+  expect(await doneOf("logs_wordpress", id, none)).toEqual({ done: false });
+  await db.update(logSource).set({ kind: "wordpress" }).where(eq(logSource.siteId, id));
+  expect(await doneOf("logs_wordpress", id, none)).toEqual({ done: true });
   // Revoked: the sender is gone, what it sent stays.
   await db.delete(logSource).where(eq(logSource.siteId, id));
   expect(await doneOf("logs_server", id, none)).toEqual({ done: false, why: "gone" });

@@ -69,7 +69,7 @@ it("[F9.3] a sender waits, works or is silent since a time, and none of it is a 
 
   const silent = await site();
   await sends(silent.id, { heartbeatAt: ago(5) });
-  for (const text of [atOnce(await card(silent.id)), await traffic(silent.id)]) expect(text).toMatch(/Brak danych z serwera albo aplikacji od \d/);
+  for (const text of [atOnce(await card(silent.id)), await traffic(silent.id)]) expect(text).toMatch(/Brak danych ze strony od \d/);
   const quiet = await card(silent.id);
   expect(atOnce(quiet)).toContain(pl.botLogs.card.states.silent);
   expect(atOnce(quiet)).toContain(pl.botLogs.check.server);

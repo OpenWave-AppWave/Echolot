@@ -1,6 +1,7 @@
 <?php
 /**
- * The part that runs on every request, as early as it can. For a visit of a person it does one regular expression.
+ * The part that runs on every request, as early as it can. For a visit of a person it looks at the name of the browser and at the
+ * address, and does nothing else.
  *
  * @package echolot-logs
  */
@@ -15,7 +16,7 @@ const EVENT    = 'echolot_logs_send';
 /** Visits that wait at most, so that a long break of Echolot fills nobody's database. */
 const MOST_WAITING = 5000;
 const MOST_AT_ONCE = 500;
-/** A batch goes when so many wait, or when the last try is so old. */
+/** A batch goes when so many wait and Echolot takes them, or when the last try is so old. */
 const ENOUGH  = 100;
 const SECONDS = 60;
 
@@ -35,9 +36,12 @@ function is_ours( array $config ): bool {
 		return true;
 	}
 	foreach ( $config['hosts'] as $host ) {
-		$site = get_site_by_path( $host, trailingslashit( $config['path'] ) );
-		if ( $site ) {
-			return (int) $site->blog_id === get_current_blog_id();
+		// Echolot knows a website without its www.
+		foreach ( array( $host, 'www.' . $host ) as $name ) {
+			$site = get_site_by_path( $name, trailingslashit( $config['path'] ) );
+			if ( $site ) {
+				return (int) $site->blog_id === get_current_blog_id();
+			}
 		}
 	}
 	return false;
@@ -48,9 +52,7 @@ function settings(): array {
 	$kept   = (array) get_option( SETTINGS, array() );
 	$config = config();
 	if ( $config && ( $kept['token'] ?? '' ) !== $config['token'] && is_ours( $config ) ) {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( $wpdb->prepare( 'CREATE TABLE IF NOT EXISTS %i (id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, line text NOT NULL) CHARACTER SET utf8mb4', table() ) );
+		make_table();
 		$kept = array(
 			'url'   => $config['url'],
 			'token' => $config['token'],
@@ -61,6 +63,12 @@ function settings(): array {
 		delete_option( STATE );
 	}
 	return $kept;
+}
+
+function make_table(): void {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$wpdb->query( $wpdb->prepare( 'CREATE TABLE IF NOT EXISTS %i (id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, line text NOT NULL) CHARACTER SET utf8mb4', table() ) );
 }
 
 function table(): string {
@@ -82,18 +90,20 @@ function start(): void {
 	}
 	$started = true;
 	if ( preg_match( $config['bots'], server( 'HTTP_USER_AGENT' ) ) ) {
-		$at = gmdate( 'Y-m-d\TH:i:s\Z' );
+		// Read now: other plugins may change what the bot asked for.
+		$asked = array( gmdate( 'Y-m-d\TH:i:s\Z' ), server( 'HTTP_HOST' ), server( 'REMOTE_ADDR' ), substr( server( 'HTTP_X_FORWARDED_FOR' ), -1000 ), server( 'REQUEST_METHOD' ), without_query( server( 'REQUEST_URI' ) ) );
+		$agent = server( 'HTTP_USER_AGENT' );
 		// Registered again at the end, so that it comes after everything WordPress still has to send.
 		register_shutdown_function(
-			function () use ( $at ) {
-				register_shutdown_function( __NAMESPACE__ . '\record', $at );
+			function () use ( $asked, $agent ) {
+				register_shutdown_function( __NAMESPACE__ . '\record', $asked, $agent );
 			}
 		);
 	}
 	// The file that proves to IndexNow whose website this is.
-	if ( preg_match( '~^/([a-zA-Z0-9-]{8,128})\.txt(?:\?|$)~D', server( 'REQUEST_URI' ), $asked ) ) {
+	if ( preg_match( '~^/([a-zA-Z0-9-]{8,128})\.txt(?:\?|$)~D', server( 'REQUEST_URI' ), $found ) ) {
 		$settings = settings();
-		if ( empty( $settings['off'] ) && ( $settings['key'] ?? '' ) === $asked[1] ) {
+		if ( empty( $settings['off'] ) && ( $settings['key'] ?? '' ) === $found[1] ) {
 			status_header( 200 );
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			header( 'X-Content-Type-Options: nosniff' );
@@ -109,7 +119,7 @@ function without_query( string $address ): string {
 }
 
 /** Stores one visit of a bot with the status it was given in the end, and sends what waits when it is time. */
-function record( string $at ): void {
+function record( array $asked, string $agent ): void {
 	global $wpdb;
 	$settings = settings();
 	if ( empty( $settings['token'] ) || ! empty( $settings['off'] ) ) {
@@ -119,19 +129,20 @@ function record( string $at ): void {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$waiting = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', table() ) );
 	if ( $waiting < MOST_WAITING ) {
-		$parts = array( 'b1', $at, server( 'HTTP_HOST' ), server( 'REMOTE_ADDR' ), substr( server( 'HTTP_X_FORWARDED_FOR' ), -1000 ), server( 'REQUEST_METHOD' ), without_query( server( 'REQUEST_URI' ) ), (string) http_response_code(), '', '', server( 'HTTP_USER_AGENT' ) );
 		$clean = array_map(
 			function ( $part ) {
 				$part = substr( (string) preg_replace( '/[\x00-\x1f\x7f]/', ' ', $part ), 0, 1000 );
 				return '' === $part ? '-' : wp_check_invalid_utf8( $part, true );
 			},
-			$parts
+			array_merge( array( 'b1' ), $asked, array( (string) http_response_code(), '', '', $agent ) )
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->insert( table(), array( 'line' => implode( "\t", $clean ) ) );
 	}
 	$state = (array) get_option( STATE, array() );
-	if ( $waiting + 1 >= ENOUGH || time() - ( $state['tried'] ?? 0 ) >= SECONDS ) {
+	// While Echolot does not answer, a crowd of bots must not keep the server busy with asking.
+	$is_well = in_array( $state['answer'] ?? 0, array( 200, 204 ), true );
+	if ( ( $is_well && $waiting + 1 >= ENOUGH ) || time() - ( $state['tried'] ?? 0 ) >= SECONDS ) {
 		// The bot has its page; what comes now keeps nobody waiting.
 		foreach ( array( 'fastcgi_finish_request', 'litespeed_finish_request' ) as $finish ) {
 			if ( function_exists( $finish ) ) {
@@ -158,9 +169,16 @@ function send(): void {
 	if ( '1' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
 		return;
 	}
+	$errors = $wpdb->suppress_errors( true );
 	for ( $round = 0; $round < 10; $round++ ) {
 		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, line FROM %i ORDER BY id LIMIT %d', $table, MOST_AT_ONCE ) );
 		$state = array( 'tried' => time() ) + $state;
+		// Without its table nothing is known of the bots, so no sign of life says that none came.
+		if ( $wpdb->last_error ) {
+			make_table();
+			$state['answer'] = 'no_table';
+			break;
+		}
 		// The token never travels in the open. The constant is for tests.
 		if ( 0 !== strpos( $settings['url'], 'https://' ) && ! defined( 'ECHOLOT_LOGS_HTTP' ) ) {
 			$state['answer'] = 'not_https';
@@ -182,9 +200,11 @@ function send(): void {
 		$state['answer'] = is_wp_error( $answer ) ? $answer->get_error_message() : $code;
 		$is_taken        = $code >= 200 && $code < 300;
 		if ( $rows && ( $is_taken || 400 === $code || 413 === $code ) ) {
-			$last = end( $rows );
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id <= %d', $table, $last->id ) );
-			$state['bot'] = $last->line;
+			// Only these: one with a lower number may have been stored meanwhile.
+			$ids = array_column( $rows, 'id' );
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $table ), $ids ) ) );
+			$state['bot'] = end( $rows )->line;
 		}
 		if ( ! $is_taken ) {
 			break;
@@ -194,6 +214,7 @@ function send(): void {
 			break;
 		}
 	}
+	$wpdb->suppress_errors( $errors );
 	update_option( STATE, $state, false );
 	$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 	// phpcs:enable

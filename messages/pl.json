@@ -5616,7 +5616,7 @@
     "toConnect": "Dodaj logi",
     "addMore": "Dodaj nowsze logi",
     "toCard": "Zobacz połączenie",
-    "silent": "Brak danych z serwera albo aplikacji od {when}.",
+    "silent": "Brak danych ze strony od {when}.",
     "stale": "Skrypt się zgłasza, ale ostatni zapis w logu, który czyta, to {when}. Sprawdź, czy to ten log, do którego serwer teraz pisze.",
     "noLog": "Skrypt się zgłasza, ale nie znajduje logu, który ma czytać. Uruchom go na serwerze jeszcze raz i wybierz log.",
     "check": {
@@ -5626,7 +5626,7 @@
     },
     "connectedNoDay": "Połączone. Nie ma jeszcze dnia z danymi.",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
-    "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej CDN (na przykład Cloudflare) nie widać w logach serwera.",
+    "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej (CDN, na przykład Cloudflare, albo wtyczki WordPress) nie widać w logach.",
     "doubtful": "Żadnej wizyty z tych dni nie udało się potwierdzić.",
     "doubtfulWhy": "Możliwe, że log zapisuje adres serwera pośredniczącego zamiast adresu bota. Sprawdź, czy serwer zapisuje prawdziwy adres odwiedzającego.",
     "unanswered": "Zapytania potwierdzonych botów o podstrony bez znanej odpowiedzi serwera, z 28 dni: {count, number}. Nie wiadomo, czy podstrona się otworzyła, więc nie ma ich wśród otwartych.",
@@ -5842,11 +5842,11 @@
         "unknown": "Wizyta dotarła: ChatGPT poprosił o {path}, {when}. Nie wiadomo, co odpowiedziała strona. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta."
       },
       "missing": {
-        "silent": "Wizyta nie dotarła: serwer albo aplikacja nic nie wysłała. Sprawdź, czy nadal działa.",
-        "quiet": "Z aplikacji nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo aplikacja przestała wysyłać. Zapytaj go jeszcze raz.",
+        "silent": "Wizyta nie dotarła: ze strony nic nie przyszło. Sprawdź, czy wysyłanie nadal działa.",
+        "quiet": "Nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo wysyłanie przestało działać. Zapytaj go jeszcze raz.",
         "stale": "Wizyta nie dotarła: od początku testu nic nie zapisano w logu na serwerze. Sprawdź, czy skrypt czyta log, do którego serwer teraz pisze.",
         "unverified": "Wizyta dotarła, ale nie udało się potwierdzić jej adresu. Serwer może zapisywać adres serwera pośredniczącego zamiast adresu odwiedzającego.",
-        "nothing": "Serwer albo aplikacja działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
+        "nothing": "Wysyłanie działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
       }
     }
   },
