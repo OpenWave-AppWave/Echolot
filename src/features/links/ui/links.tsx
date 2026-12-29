@@ -60,7 +60,7 @@ function Line({ one, href, words }: { one: Shown; href: string; words: Words }) 
     <li className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @2xl/main:grid-cols-[minmax(0,1fr)_auto]" data-testid="place">
       <span className="grid min-w-0 gap-0.5">
         <span><Link id={`read-place-${one.id}`} href={href} scroll={false} className={`${link} font-medium`}>{one.host}</Link></span>
-        <span className="text-text-secondary [overflow-wrap:anywhere]">{first ? whyOf(first, words) : withoutReason(one, words)}{more.length > 0 && ` ${t("links.moreReasons", { count: more.length })}`}</span>
+        <span className="text-text-secondary [overflow-wrap:anywhere]">{first ? whyOf(first, words) : withoutReason(one, words)}{more.length > 0 && ` · ${t("links.moreReasons", { count: more.length })}`}</span>
       </span>
       {one.state !== "todo" && (
         <span className="text-text-secondary @2xl/main:text-right">

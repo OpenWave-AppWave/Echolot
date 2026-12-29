@@ -74,7 +74,7 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
   await expect(open).toHaveCount(11);
 
   // Behind each figure stand the websites.
-  await main.getByRole("link", { name: /Domeny z linkami: 34/ }).press("Enter");
+  await main.getByRole("link", { name: /^Domeny z linkami, 34/ }).press("Enter");
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("link", { name: /portal\.example/ })).toHaveAttribute("rel", "noopener noreferrer nofollow");
   await inEveryLook(page, "figure-pl");
