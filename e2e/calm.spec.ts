@@ -103,7 +103,7 @@ test("[U.11] by keyboard through the parts and the closed blocks of the calm pag
     const page = await newUserPage(browser, { reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
     await signIn(page, member, { path: `/sites/${siteId}` });
     const main = page.getByRole("main");
-    for (const [path, tabs] of [["/questions", 3], ["/traffic", 5], ["/google", 2]] as const) {
+    for (const [path, tabs] of [["/questions", 3], ["/traffic", 5], ["/google", 3]] as const) {
       await page.goto(`/sites/${siteId}${path}`);
       const parts = main.locator("nav").filter({ has: page.locator('a[href*="part="], a[href*="surface="]') }).first().getByRole("link");
       await expect(parts, path).toHaveCount(tabs);
