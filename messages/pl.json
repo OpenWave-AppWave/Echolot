@@ -4443,7 +4443,7 @@
       "paid_links": {
         "title": "Oznacz płatne linki",
         "why": "Google wymaga, żeby opłacony link miał oznaczenie. Bez niego może obniżyć pozycje strony.",
-        "what": "Każdy opłacony link powinien mieć rel=\"sponsored\".",
+        "what": "Każdy opłacony link powinien mieć rel=\"sponsored\" albo \"nofollow\".",
         "where": "Otwórz listę linków i znajdź miejsca z oznaczeniem „płatne”.\nNapisz do właściciela strony, żeby dodał do linku rel=\"sponsored\".\nJeśli odmówi, poproś o usunięcie linku."
       }
     },
@@ -6813,12 +6813,16 @@
     "why": {
       "dead": "Linkuje pod adres firmy, który nie działa",
       "mention": "Pisze o firmie, ale bez linku",
-      "cited": "Na tej stronie opierają się odpowiedzi AI bez nazwy firmy: {count, number} z {of, number}",
+      "cited": "Odpowiedzi zakupowe oparte na tej stronie, bez nazwy firmy: {count, number} z {of, number}",
       "press": "Napisała o konkurentach: {count, number}",
       "rivals": "Linkuje do konkurentów: {count, number}. Do firmy nie."
     },
     "moreReasons": "Inne powody: {count, number}.",
     "noReason": "Ostatni pomiar nie widzi już powodu.",
+    "notConfirmed": "Ostatnia wizyta nie potwierdziła powodu.",
+    "toOpen": "Strony, które aplikacja dopiero otworzy: {count, number}",
+    "partial": "Nie wszystkie źródła udało się odczytać",
+    "partialList": "Nie wszystkie źródła udało się odczytać, więc na liście może brakować miejsc.",
     "states": {
       "todo": "Do zrobienia",
       "sent": "Wysłana wiadomość",
@@ -6854,9 +6858,9 @@
     "notChecked": "Aplikacja jeszcze nie oglądała tych stron.",
     "nextOn": "Następny raz: {when}.",
     "how": "Miejsca pochodzą z ostatniego pomiaru: ze źródeł odpowiedzi AI, z linków do konkurentów, z prasy i ze stron, które piszą o firmie. Na liście jest najwyżej 20 otwartych miejsc.",
-    "unseen": "Powody, których wizyta na stronie nie potwierdziła, więc nie ma ich na liście: {count, number}.",
+    "unseen": "Miejsca, których wizyta na stronie nie potwierdziła, więc nie ma ich na liście: {count, number}.",
     "howChecked": "Raz w tygodniu aplikacja otwiera te strony i sprawdza, czy jest na nich link. Nic to nie kosztuje.",
-    "howGone": "Link uznajemy za usunięty, gdy nie ma go przy dwóch wizytach z rzędu.",
+    "howGone": "Link uznajemy za usunięty, gdy na stronie, która go miała, nie ma go przy dwóch wizytach z rzędu. Usunięta strona zabiera link od razu.",
     "ourLimits": "Aplikacja niczego nie wysyła i nie szuka adresów e-mail. Kupowanie linków łamie zasady Google.",
     "saw": {
       "link": "Jest link do firmy.",
@@ -6895,8 +6899,8 @@
       "pageHelp": "Aplikacja zajrzy tam jako pierwsza.",
       "note": "Notatka",
       "paid": "Ten link jest płatny",
-      "paidHelp": "Google wymaga, żeby płatny link miał rel=\"sponsored\".",
-      "plain": "Ten link nie ma rel=\"sponsored\", a Google tego wymaga.",
+      "paidHelp": "Google wymaga oznaczenia płatnych linków: rel=\"sponsored\" albo \"nofollow\".",
+      "plain": "Ten link nie ma oznaczenia rel=\"sponsored\" ani \"nofollow\", a Google go wymaga.",
       "save": "Zapisz",
       "saved": "Zapisano",
       "look": "Sprawdź teraz",

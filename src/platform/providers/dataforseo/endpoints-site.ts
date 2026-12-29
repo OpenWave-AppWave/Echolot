@@ -148,6 +148,8 @@ export const OF_WEBSITES = {
     params: z.strictObject({ target: host, mode: z.literal("one_per_domain"), filters: z.tuple([z.literal("is_broken"), z.literal("="), z.literal(true)]), order_by: z.tuple([z.literal("domain_from_rank,desc")]), limit: z.int().min(1).max(100), rank_scale }),
     confirms: "none",
     websites: ["target"],
+    // Words around a link of a stranger may name a person.
+    drops: ["anchor", "text_pre", "text_post", "page_from_title"],
   },
   /** Pages of other websites that write the name, one of each website. */
   brand_pages: {

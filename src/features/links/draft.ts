@@ -10,16 +10,16 @@ const line = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 120);
 type Say = { [Code in PlaceReason["code"]]: (reason: Extract<PlaceReason, { code: Code }>, firm: { brand: string; home: string; does: string }) => string };
 
 const PL: Say = {
-  dead: ({ pages: [{ url, to }] }, { home }) => `na stronie ${url} jest link do ${to}. Ta podstrona już nie działa, więc Państwa czytelnicy trafiają na błąd.\n\nTo, czego szukają, jest teraz tutaj: ${home}\nCzy mogą Państwo podmienić ten link?`,
+  dead: ({ pages: [{ url, to }] }, { home }) => `na stronie ${url} jest link do ${to}. Ta podstrona już nie działa, więc Państwa czytelnicy trafiają na błąd.\n\nNasza strona działa pod adresem ${home}\nCzy mogą Państwo podmienić ten link?`,
   mention: ({ pages: [{ url }] }, { brand, home }) => `na stronie ${url} piszą Państwo o firmie ${brand}. Dziękujemy.\n\nNie ma tam adresu naszej strony, więc czytelnik musi go szukać sam. Czy mogą Państwo dodać link do ${home}?`,
-  cited: ({ urls: [url] }, { brand, home, does }) => `piszę w sprawie Państwa strony${url ? ` ${url}` : ""}. Korzystają z niej osoby, które wybierają firmę.\n\n${brand} to firma, która się tym zajmuje: ${does}. Czy mogą Państwo ją dodać? Wszystkie dane da się sprawdzić na stronie ${home}`,
+  cited: ({ urls: [url] }, { brand, home, does }) => `piszę w sprawie Państwa strony${url ? ` ${url}` : ""}. Powołują się na nią asystenci AI, gdy ktoś pyta o firmę z naszej branży.\n\n${brand} to firma, która się tym zajmuje: ${does}. Czy mogą Państwo ją dodać? Wszystkie dane da się sprawdzić na stronie ${home}`,
   press: ({ url, title }, { brand, home, does }) => `${title ? `przeczytaliśmy Państwa artykuł „${line(title)}”` : "przeczytaliśmy Państwa artykuł"} (${url}).\n\n${brand} działa w tej samej branży: ${does}. Jeśli wrócą Państwo do tego tematu, chętnie odpowiemy na pytania i pokażemy, jak to wygląda w praktyce. O firmie: ${home}`,
   rivals: (_, { brand, home, does }) => `na Państwa stronie są linki do firm z naszej branży, więc pewnie szukają ich tam też klienci.\n\n${brand} zajmuje się tym samym: ${does}. Czy przyjmują Państwo nowe firmy? Dane do sprawdzenia: ${home}`,
 };
 const EN: Say = {
-  dead: ({ pages: [{ url, to }] }, { home }) => `your page ${url} links to ${to}. That page does not work any more, so your readers land on an error.\n\nWhat they look for is now here: ${home}\nCould you change the link?`,
+  dead: ({ pages: [{ url, to }] }, { home }) => `your page ${url} links to ${to}. That page does not work any more, so your readers land on an error.\n\nOur website is at ${home}\nCould you change the link?`,
   mention: ({ pages: [{ url }] }, { brand, home }) => `your page ${url} writes about ${brand}. Thank you.\n\nIt does not give the address of our website, so a reader has to look for it. Could you add a link to ${home}?`,
-  cited: ({ urls: [url] }, { brand, home, does }) => `I am writing about your page${url ? ` ${url}` : ""}. People who choose a firm use it.\n\n${brand} does just that: ${does}. Could you add it? Everything can be checked at ${home}`,
+  cited: ({ urls: [url] }, { brand, home, does }) => `I am writing about your page${url ? ` ${url}` : ""}. AI assistants cite it when somebody asks about a firm of our trade.\n\n${brand} does just that: ${does}. Could you add it? Everything can be checked at ${home}`,
   press: ({ url, title }, { brand, home, does }) => `we read your article${title ? ` "${line(title)}"` : ""} (${url}).\n\n${brand} works in the same trade: ${does}. If you come back to this topic, we will gladly answer questions and show how it looks in practice. About the firm: ${home}`,
   rivals: (_, { brand, home, does }) => `your website links to firms of our trade, so customers probably look for them there too.\n\n${brand} does the same: ${does}. Do you take new firms? What can be checked: ${home}`,
 };

@@ -1,6 +1,6 @@
 import { isOwn, type Own, pageOf } from "@/lib/own-address";
 import { siteAddress } from "@/lib/site-address";
-import type { DropReason, PlaceReason, PlaceReasonCode, PlaceSeen, PlaceState } from "@/platform/db/schema";
+import type { DropReason, PlaceCheck, PlaceReason, PlaceReasonCode, PlaceSeen, PlaceState } from "@/platform/db/schema";
 import type { SourceType } from "@/platform/db/answer-kinds";
 
 // Why the firm should be on a website, and which places come first. Only from what is stored; nothing here asks anybody.
@@ -16,7 +16,7 @@ export type Material = {
   /** Websites of competitors and of firms that only look like ours. */
   notPlaces: string[];
   cited: { host: string; type: SourceType | null; answers: number; urls: string[] }[];
-  /** All buying answers with a search. */
+  /** All buying answers with a search that could be read. */
   asked: number;
   citedAt: string | null;
   rivals: { host: string; firms: number }[] | null;
@@ -54,16 +54,16 @@ export type Place = {
   reasons: PlaceReason[];
   state: PlaceState;
   isPaid: boolean;
-  checked: { at: string; pages: PlaceSeen[] } | null;
+  checked: PlaceCheck | null;
   dropReason?: DropReason | null;
 };
 
 const sameTo = (seen: PlaceSeen[], outcome: PlaceSeen["outcome"]) => seen.filter((one) => one.outcome === outcome);
 /**
  * The reasons that hold after our own visits. The provider's database may be months old, so a dead link and a mention count
- * only once the app saw them itself; the other reasons say what assistants and competitors do, which no visit can change.
+ * only once the app saw them itself; the other reasons say what assistants and competitors do.
  */
-export function standing({ reasons, checked }: Pick<Place, "reasons" | "checked">): PlaceReason[] {
+export function standing({ reasons, state, checked }: Pick<Place, "reasons" | "state" | "checked">): PlaceReason[] {
   const seen = checked?.pages ?? [];
   return reasons.flatMap((reason): PlaceReason[] => {
     if (reason.code === "dead") {
@@ -76,7 +76,8 @@ export function standing({ reasons, checked }: Pick<Place, "reasons" | "checked"
       const pages = reason.pages.filter(({ url }) => naming.has(url));
       return pages.length ? [{ ...reason, pages }] : [];
     }
-    return [reason];
+    // It links to us now too.
+    return reason.code === "rivals" && state === "linked" ? [] : [reason];
   });
 }
 
@@ -98,9 +99,10 @@ export function chosen<T extends Place>(places: T[]): { open: (T & { standing: P
   return { open: open.slice(0, MOST), taken, waiting: Math.max(0, open.length - MOST) };
 }
 
-/** Pages to look at for a place: where a person says the link should be, then the evidence. */
+/** Pages to look at for a place: where the link was seen, where a person says it should be, what leads to a dead address, then the evidence. The first two need no reason: a link is watched as long as the place is there. */
 const MOST_VISITS = 3;
-export function pagesToSee({ reasons, pageUrl }: { reasons: PlaceReason[]; pageUrl: string | null }): string[] {
-  const all = [pageUrl, ...reasons.flatMap((reason) => (reason.code === "dead" || reason.code === "mention" ? reason.pages.map(({ url }) => url) : reason.code === "cited" ? reason.urls : reason.code === "press" ? [reason.url] : []))];
+export function pagesToSee({ reasons, pageUrl, checked }: { reasons: PlaceReason[]; pageUrl: string | null; checked: PlaceCheck | null }): string[] {
+  const dead = (checked?.pages ?? []).flatMap((one) => (one.outcome === "dead_link" ? [one.url] : []));
+  const all = [checked?.linkAt, pageUrl, ...dead, ...reasons.flatMap((reason) => (reason.code === "dead" || reason.code === "mention" ? reason.pages.map(({ url }) => url) : reason.code === "cited" ? reason.urls : reason.code === "press" ? [reason.url] : []))];
   return [...new Map(all.flatMap((url) => (url && URL.canParse(url) ? [[pageOf(url), url] as const] : []))).values()].slice(0, MOST_VISITS);
 }

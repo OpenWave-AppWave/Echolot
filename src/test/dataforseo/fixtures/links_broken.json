@@ -18,7 +18,10 @@
           "page_from_title": "Najlepsze serwisy ekspresów",
           "dofollow": true,
           "is_broken": true,
-          "url_to_status_code": 404
+          "url_to_status_code": 404,
+          "anchor": "stary cennik",
+          "text_pre": "Napisz: Jan Testowy, jan@poradnik.example",
+          "text_post": "Pozdrawiam, Jan"
         },
         {
           "type": "backlink",
@@ -31,7 +34,10 @@
           "page_from_title": "Linki",
           "dofollow": true,
           "is_broken": true,
-          "url_to_status_code": 404
+          "url_to_status_code": 404,
+          "anchor": "stary cennik",
+          "text_pre": "Napisz: Jan Testowy, jan@poradnik.example",
+          "text_post": "Pozdrawiam, Jan"
         }
       ]
     }

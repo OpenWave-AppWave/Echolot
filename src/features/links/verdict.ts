@@ -29,13 +29,16 @@ export function linksToUs(html: string, address: string, own: Own): { to: string
 const APART = 20 * 3_600_000;
 
 export type Standing = { state: PlaceState; missedAt: Date | null };
-/** What the visits make of the state. Only they say "there is a link" or "the link is gone"; what nobody could read changes nothing. */
-export function after({ state, missedAt }: Standing, pages: PlaceSeen[], at: Date): Standing {
+/** What the visits make of the state. Only they say "there is a link" or "the link is gone"; what nobody could read changes nothing. `linkAt`: the page that had it, which alone can lose it. */
+export function after({ state, missedAt }: Standing, pages: PlaceSeen[], at: Date, linkAt?: string | null): Standing {
   if (pages.some(({ outcome }) => outcome === "link")) return { state: "linked", missedAt: null };
   // Somebody's refusal stays, and nothing is gone where nothing was.
   if (state !== "linked") return { state, missedAt: null };
-  if (!pages.length || pages.some(({ outcome }) => outcome === "unread")) return { state, missedAt };
+  const held = linkAt ? pages.filter(({ url }) => url === linkAt) : pages;
+  if (!held.length || held.some(({ outcome }) => outcome === "unread")) return { state, missedAt };
+  // The link is there; that our own page does not answer is another matter.
+  if (held.some(({ outcome }) => outcome === "dead_link")) return { state, missedAt: null };
   // A page that is gone takes its link with it.
-  if (pages.every(({ outcome }) => outcome === "missing" || outcome === "dead_link")) return { state: "gone", missedAt: null };
+  if (held.every(({ outcome }) => outcome === "missing")) return { state: "gone", missedAt: null };
   return missedAt && at.getTime() - missedAt.getTime() >= APART ? { state: "gone", missedAt: null } : { state, missedAt: missedAt ?? at };
 }

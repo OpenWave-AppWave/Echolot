@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/platform/db/client";
@@ -9,6 +10,7 @@ import { asked, newMember, newSite } from "@/test/sites";
 import { siteAt } from "@/test/websites/websites";
 import { auditSteps } from "../steps";
 import { judgeAgain, judgeOutside } from "./judge";
+import { linkRows, linksNow } from "./link-rows";
 import { outsideNow } from "./stage";
 import { monthBefore, outsideSteps } from "./steps";
 
@@ -106,15 +108,32 @@ describe("[W4a] [W4b] [W4d] [W4e] everything around the website is read and kept
   }, 60_000);
 });
 
+it("[N.1] the state of links comes from the answers of one measurement, without the words around a link", async () => {
+  const { siteId, runId } = await started("kowalski.example", { rivals: ["rywal.example"] });
+  expect(await linksNow(siteId)).toBeNull();
+  await go(runId);
+  await db.update(run).set({ kind: "point_zero", status: "done" }).where(eq(run.id, runId));
+  const found = (await linksNow(siteId))!;
+  expect(found).toMatchObject({ isClosed: false, isPartial: false, linking: { count: 3, isWhole: true, since: null }, gained: { since: expect.any(String) }, lost: { since: expect.any(String) }, history: [{ count: 3 }] });
+  expect(found.linking!.hosts).toHaveLength(3);
+  expect((await linkRows(siteId, runId)).broken!.rows).toEqual([{ url: "https://poradnik.example/najlepsze-serwisy", to: "https://kowalski.example/stary-cennik" }]);
+  const [{ body }] = await db.select({ body: rawResponse.body }).from(siteProbe).innerJoin(rawResponse, eq(rawResponse.id, siteProbe.rawResponseId)).where(and(eq(siteProbe.runId, runId), eq(siteProbe.address, "broken")));
+  const kept = gunzipSync(body).toString();
+  expect(kept).toContain("poradnik.example");
+  expect(kept).not.toContain("Jan");
+}, 60_000);
+
 describe("[W4d] an account without the part about links", () => {
   it("ends the run done and says so in every row of it", async () => {
-    const { runId } = await started("kowalski.example", { rivals: ["rywal.example"] });
+    const { siteId, runId } = await started("kowalski.example", { rivals: ["rywal.example"] });
     data.control({ code: { status: 40204, at: "task", cost: 0 }, of: "backlinks" });
     await go(runId);
     expect(await stepsOf(runId)).toMatchObject({ read_position: "done", read_firms: "done" });
     const links = [...(await rowsOf(runId)).entries()].filter(([key]) => key.startsWith("links ") || key.startsWith("firm links"));
     expect(links.length).toBe(9);
     expect(links.every(([, { problem, rawResponseId }]) => problem === "module_inactive" && !rawResponseId)).toBe(true);
+    await db.update(run).set({ kind: "point_zero", status: "done" }).where(eq(run.id, runId));
+    expect(await linksNow(siteId)).toMatchObject({ isClosed: true, isPartial: true, linking: null, history: [] });
   }, 60_000);
   it("a refused address of the caller is an error and not a missing part", async () => {
     const { runId } = await started("kowalski.example", { rivals: [] });

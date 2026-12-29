@@ -2,7 +2,7 @@ import { Facts } from "@/components/facts";
 import type { PlaceReason, PlaceSeen } from "@/platform/db/schema";
 import { AddressSheet } from "@/platform/shell/address-sheet";
 import type { Shown } from "../view";
-import { type Words, whyOf } from "./links";
+import { type Words, whyOf, withoutReason } from "./links";
 import { PlaceForm } from "./place-form";
 
 /** The pages a reason rests on. */
@@ -25,15 +25,13 @@ function sawOf(seen: PlaceSeen, { t }: Words) {
 /** One website: why it matters, what our visits saw there, the message to send and what was done. */
 export function PlaceSheet({ siteId, one, isLooking, language, back, words }: { siteId: string; one: Shown; isLooking: boolean; language: string | null; back: string; words: Words }) {
   const { t, day, outward } = words;
-  // A reason that our visit did not confirm is still the reason why somebody took the place up.
-  const reasons = one.standing.length ? one.standing : one.reasons;
   return (
     <AddressSheet key={one.id} id={`place-${one.id}`} list="places-list" name={one.host} title={one.host} about={t("links.sheet.about")} back={back}>
       <section className="grid min-w-0 gap-3 text-sm">
         <h3 className="font-medium">{t("links.sheet.why")}</h3>
-        {!reasons.length && <p className="text-text-secondary">{t("links.noReason")}</p>}
+        {!one.standing.length && <p className="text-text-secondary [overflow-wrap:anywhere]">{one.state === "linked" ? t("links.saw.link") : withoutReason(one, words)}</p>}
         <ul className="grid gap-3">
-          {reasons.map((reason) => (
+          {one.standing.map((reason) => (
             <li key={reason.code} className="grid min-w-0 gap-1">
               <span>{whyOf(reason, words)}</span>
               {pagesOf(reason).map(({ url, text }) => <span key={url} className="line-clamp-2 [overflow-wrap:anywhere]">{outward(url, text)}</span>)}
@@ -46,7 +44,7 @@ export function PlaceSheet({ siteId, one, isLooking, language, back, words }: { 
         <h3 className="font-medium">{t("links.sheet.seen")}</h3>
         {one.checked ? (
           <>
-            <ul className="grid gap-2">{one.checked.pages.map((seen) => <li key={seen.url} className="grid min-w-0 [overflow-wrap:anywhere]">{outward(seen.url, seen.url)}<span className="text-text-secondary">{sawOf(seen, words)}</span></li>)}</ul>
+            <ul className="grid gap-2">{one.checked.pages.map((seen) => <li key={`${seen.url} ${seen.outcome}`} className="grid min-w-0 [overflow-wrap:anywhere]">{outward(seen.url, seen.url)}<span className="text-text-secondary">{sawOf(seen, words)}</span></li>)}</ul>
             <p className="text-xs text-muted-foreground">{t("links.checkedOn", { when: day(one.checked.at) })}</p>
           </>
         ) : <p className="text-text-secondary">{t(one.canLook ? "links.sheet.notSeen" : "links.sheet.noPage")}</p>}

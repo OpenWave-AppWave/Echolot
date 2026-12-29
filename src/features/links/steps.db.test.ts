@@ -100,6 +100,38 @@ describe("[N.3] the weekly look at the pages", () => {
     expect((await placeOf(siteId, "portal.example")).state).toBe("gone");
   });
 
+  it("the page that had the link stays watched when the measurement has other evidence, or none", async () => {
+    const siteId = await newFirm();
+    const { id } = await added(siteId, "portal.example");
+    page("portal.example/lista", LINK);
+    await look(siteId);
+    await db.update(place).set({ reasons: [] }).where(eq(place.id, id));
+    page("portal.example/lista", "Serwis Kowalski");
+    for (const state of ["linked", "gone"]) {
+      await weekLater(siteId);
+      await look(siteId);
+      expect((await placeOf(siteId, "portal.example")).state).toBe(state);
+    }
+    page("portal.example/lista", LINK);
+    await weekLater(siteId);
+    await look(siteId);
+    expect((await placeOf(siteId, "portal.example")).state).toBe("linked");
+  });
+
+  it("a page with a working and a dead link gives both, and a refused place is watched until the dead one is mended", async () => {
+    const siteId = await newFirm();
+    await added(siteId, "poradnik.example", { reasons: [{ code: "dead", pages: [{ url: "https://poradnik.example/a", to: "https://kowalski.example/stara" }], at }] });
+    page("poradnik.example/a", `${LINK}<a href="https://kowalski.example/stara">Dawna oferta</a>`);
+    page("kowalski.example/oferta/naprawa", "Oferta");
+    await look(siteId);
+    expect(await placeOf(siteId, "poradnik.example")).toMatchObject({ state: "linked", checked: { pages: [{ outcome: "link" }, { outcome: "dead_link", to: "https://kowalski.example/stara" }] } });
+    page("kowalski.example/stara", "Znów działa");
+    await db.update(place).set({ state: "dropped", dropReason: "refused", reasons: [] });
+    await weekLater(siteId);
+    await look(siteId);
+    expect((await placeOf(siteId, "poradnik.example")).checked!.pages.map(({ outcome }) => outcome)).toEqual(["link"]);
+  });
+
   it("follows a redirect of the page, and says of a page it may not or cannot read that it was not read", async () => {
     const siteId = await newFirm();
     await added(siteId, "zamkniete.example", { state: "linked" });

@@ -26,7 +26,7 @@ will stand somewhere the app does not know.
 
 ## Paid links
 
-Mark a place as paid when money or a barter stands behind the link. Google asks for `rel="sponsored"` on such a link; when it is
-missing, a task says so.
+Mark a place as paid when money or a barter stands behind the link. Google wants such a link marked with
+`rel="sponsored"` or `nofollow`; when it has neither, a task says so.
 
 How each reason is found: [methodology](../methodology.md).

@@ -55,6 +55,12 @@ describe("[N.2] the list", () => {
     expect(standing(place("poradnik.example", [dead], { checked: seen({ url: "https://poradnik.example/a", outcome: "dead_link", to: "https://kowalski.example/stara", kinds: [] }) }))).toEqual([dead]);
   });
 
+  it("does not say that a website links to competitors only once it links to us", () => {
+    const rivals: PlaceReason = { code: "rivals", firms: 2, at };
+    expect(standing(place("portal.example", [rivals]))).toEqual([rivals]);
+    expect(standing(place("portal.example", [rivals], { state: "linked" }))).toEqual([]);
+  });
+
   it("holds twenty open places, the strongest first, and says how many wait", () => {
     const many = Array.from({ length: 25 }, (_, i) => place(`p${String(i).padStart(2, "0")}.example`, [inAnswers(i + 1)]));
     const { open, waiting } = chosen([...many, place("poradnik.example", [dead], { checked: seen({ url: "https://poradnik.example/a", outcome: "dead_link", to: "https://kowalski.example/stara", kinds: [] }) })]);
@@ -71,6 +77,8 @@ describe("[N.2] the list", () => {
 
 it("[N.3] the page a person named is looked at first, then the evidence, three pages at most", () => {
   const reasons: PlaceReason[] = [{ code: "cited", urls: ["https://portal.example/1", "https://portal.example/2/", "https://portal.example/2"], answers: 3, of: 9, type: "ranking", at }, { code: "rivals", firms: 3, at }];
-  expect(pagesToSee({ reasons, pageUrl: "https://portal.example/nasza" })).toEqual(["https://portal.example/nasza", "https://portal.example/1", "https://portal.example/2"]);
-  expect(pagesToSee({ reasons: [{ code: "rivals", firms: 3, at }], pageUrl: null })).toEqual([]);
+  expect(pagesToSee({ reasons, pageUrl: "https://portal.example/nasza", checked: null })).toEqual(["https://portal.example/nasza", "https://portal.example/1", "https://portal.example/2"]);
+  expect(pagesToSee({ reasons: [{ code: "rivals", firms: 3, at }], pageUrl: null, checked: null })).toEqual([]);
+  // A page that had the link is watched when no reason is left.
+  expect(pagesToSee({ reasons: [], pageUrl: null, checked: { at, pages: [], linkAt: "https://portal.example/firmy" } })).toEqual(["https://portal.example/firmy"]);
 });

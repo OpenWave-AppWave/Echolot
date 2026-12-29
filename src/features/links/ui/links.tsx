@@ -19,7 +19,7 @@ export const LINK_FIGURES = Object.values(FIGURES);
 export type LinkFigure = (typeof LINK_FIGURES)[number];
 /** One count of websites, as the audit stored it. */
 type Count = { at: Date; count: number; isWhole: boolean; hosts: string[]; since: string | null };
-export type Counts = { [Of in Part]: Count | null } & { isClosed: boolean; history: Count[] };
+export type Counts = { [Of in Part]: Count | null } & { isClosed: boolean; isPartial: boolean; history: Count[] };
 
 const LINES = 8;
 export const link = "inline-flex min-h-6 items-center underline underline-offset-4 [overflow-wrap:anywhere]";
@@ -47,6 +47,12 @@ export function whyOf(reason: PlaceReason, { t }: Words): string {
   return t(`links.why.${reason.code}`);
 }
 
+/** What stands in place of a reason that does not hold now. */
+export function withoutReason({ state, reasons, checked }: Shown, { t }: Words): string {
+  if (state === "linked" && checked?.linkAt) return checked.linkAt;
+  return t(!reasons.length ? "links.noReason" : checked ? "links.notConfirmed" : "links.sheet.notSeen");
+}
+
 function Line({ one, href, words }: { one: Shown; href: string; words: Words }) {
   const { t, date, day } = words;
   const [first, ...more] = one.standing;
@@ -54,7 +60,7 @@ function Line({ one, href, words }: { one: Shown; href: string; words: Words }) 
     <li className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @2xl/main:grid-cols-[minmax(0,1fr)_auto]" data-testid="place">
       <span className="grid min-w-0 gap-0.5">
         <span><Link id={`read-place-${one.id}`} href={href} scroll={false} className={`${link} font-medium`}>{one.host}</Link></span>
-        <span className="text-text-secondary">{first ? whyOf(first, words) : t("links.noReason")}{more.length > 0 && ` ${t("links.moreReasons", { count: more.length })}`}</span>
+        <span className="text-text-secondary [overflow-wrap:anywhere]">{first ? whyOf(first, words) : withoutReason(one, words)}{more.length > 0 && ` ${t("links.moreReasons", { count: more.length })}`}</span>
       </span>
       {one.state !== "todo" && (
         <span className="text-text-secondary @2xl/main:text-right">
@@ -95,7 +101,8 @@ export async function Links({ siteId, view, counts, figure, place, rows = LINES 
   const said = !view.gatheredAt && !open.length && !taken.length ? t("links.notGathered")
     : gone.length ? t("links.gone", { count: gone.length })
     : open.length ? t("links.toDo", { count: open.length })
-    : t("links.nothingToDo");
+    : view.toOpen ? t("links.toOpen", { count: view.toOpen })
+    : t(counts?.isPartial ? "links.partial" : "links.nothingToDo");
   const line = (one: Shown) => <Line key={one.id} one={one} href={href({ place: one.id })} words={words} />;
   return (
     <div className="grid w-full max-w-work min-w-0 grid-cols-1 gap-10" data-testid="links">
@@ -123,7 +130,7 @@ export async function Links({ siteId, view, counts, figure, place, rows = LINES 
               <ShowMore href={`${here}?rows=${rows + LINES}`} next={open[rows] && `read-place-${open[rows].id}`}>{t("links.more", { count: open.length - rows })}</ShowMore>
               {waiting > 0 && open.length <= rows && <p className="text-xs text-muted-foreground">{t("links.waiting", { count: waiting })}</p>}
             </div>
-          ) : <p className="max-w-[56ch] text-sm text-text-secondary">{t("links.nothingOpen")}</p>}
+          ) : <p className="max-w-[56ch] text-sm text-text-secondary">{t(counts?.isPartial ? "links.partialList" : "links.nothingOpen")}</p>}
         </Panel>
       )}
       {taken.length > 0 && <Panel variant="plain" title={t("links.taken")} data-testid="places-taken"><ul>{taken.map(line)}</ul></Panel>}
@@ -131,6 +138,7 @@ export async function Links({ siteId, view, counts, figure, place, rows = LINES 
         {dropped.length > 0 && <Closed title={t("links.dropped")} count={dropped.length}><ul>{dropped.map(line)}</ul></Closed>}
         <WhereFrom>
           <p>{t("links.how")}</p>
+          {counts?.isPartial && <p>{t("links.partialList")}</p>}
           {view.unseen > 0 && <p>{t("links.unseen", { count: view.unseen })}</p>}
           <p>{t("links.howChecked")}</p>
           <p>{t("links.howGone")}</p>

@@ -43,7 +43,7 @@ function gathered(host: string, { isClosed = false } = {}) {
     ${Array.from({ length: 9 }, (_, i) => place(`ranking-${i + 1}.example`, [cited(`ranking-${i + 1}.example`, 9 - i), { code: "rivals", firms: 2, at }])).join("\n")}
     ${place("poradnik.example", [{ code: "dead", pages: [{ url: "https://poradnik.example/kawa", to: `https://${host}/stara-oferta` }], at }], { checked: { url: "https://poradnik.example/kawa", outcome: "dead_link", to: `https://${host}/stara-oferta`, kinds: [] } })}
     ${place("gazeta.example", [{ code: "mention", pages: [{ url: "javascript:alert(1)", title: "Kawa w mieście" }, { url: "https://gazeta.example/kawa", title: "Gdzie naprawić ekspres" }], at }], { checked: { url: "https://gazeta.example/kawa", outcome: "no_link", names: true } })}
-    ${place("katalog.example", [cited("katalog.example", 4)], { state: "linked", checked: { url: "https://katalog.example/firmy", outcome: "link", to: `https://${host}/`, kinds: ["nofollow"] } })}
+    ${place("katalog.example", [cited("katalog.example", 4)], { state: "linked", checked: { url: "https://katalog.example/firmy", outcome: "link", to: `https://${host}/`, kinds: ["ugc"] } })}
     ${place("blog.example", [cited("blog.example", 2)], { state: "gone", checked: { url: "https://blog.example/serwisy", outcome: "no_link", names: false } })}`);
   return { siteId };
 }
@@ -105,10 +105,10 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
 
   // Only our visit says that there is a link; a person says that it is paid for, and that becomes a task.
   await main.getByRole("link", { name: "katalog.example" }).press("Enter");
-  await expect(sheet.getByTestId("place-seen")).toContainText("oznaczony: nofollow");
+  await expect(sheet.getByTestId("place-seen")).toContainText("oznaczony: ugc");
   await sheet.getByRole("checkbox", { name: "Ten link jest płatny" }).press("Space");
   await sheet.getByRole("button", { name: "Zapisz", exact: true }).press("Enter");
-  await expect(sheet).toContainText('Ten link nie ma rel="sponsored"');
+  await expect(sheet).toContainText('Ten link nie ma oznaczenia rel="sponsored"');
   expect(sql(`select state, is_paid from place where site_id = '${siteId}' and host = 'katalog.example'`)).toBe("linked|t");
 });
 

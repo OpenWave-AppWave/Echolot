@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlaceSeen } from "@/platform/db/schema";
 import { isPlainPaid } from "@/platform/db/places";
+import { isNamed } from "./steps";
 import { after, linksToUs } from "./verdict";
 
 const own = [{ host: "kowalski.example", basePath: "" }];
@@ -20,6 +21,14 @@ describe("[N.3] a link on a page", () => {
   });
 });
 
+it("a stranger's page of any size is read for the name in no time", () => {
+  const brands = Array.from({ length: 50 }, (_, i) => `Serwis Kowalski ${i}`);
+  const from = performance.now();
+  expect(isNamed("\uFDFA".repeat(1_600_000), own, brands)).toBe(false);
+  expect(performance.now() - from).toBeLessThan(5000);
+  expect(isNamed(`Polecamy Serwis Kowalski 7. ${", ".repeat(1_000_000)}`, own, brands)).toBe(true);
+});
+
 const at = new Date("2026-12-10T05:00:00Z");
 const week = new Date("2026-12-17T05:00:00Z");
 const link: PlaceSeen = { url: "u", outcome: "link", to: "t", kinds: [] };
@@ -27,6 +36,9 @@ const none: PlaceSeen = { url: "u", outcome: "no_link", names: true };
 const unread: PlaceSeen = { url: "u", outcome: "unread", why: "robots_refused" };
 
 describe("[N.3] the state after a look", () => {
+  it("our own page that answers 404 takes no link away", () => {
+    expect(after({ state: "linked", missedAt: at }, [{ ...link, outcome: "dead_link" }], week)).toEqual({ state: "linked", missedAt: null });
+  });
   it("turns to 'there is a link' by itself, whatever a person said before", () => {
     for (const state of ["todo", "sent", "gone", "dropped"] as const) expect(after({ state, missedAt: null }, [none, link], at)).toEqual({ state: "linked", missedAt: null });
   });
@@ -41,14 +53,19 @@ describe("[N.3] the state after a look", () => {
   it("does not change when nobody could look, and nothing is gone where nothing was", () => {
     expect(after({ state: "linked", missedAt: at }, [unread], week)).toEqual({ state: "linked", missedAt: at });
     expect(after({ state: "linked", missedAt: at }, [none, unread], week)).toEqual({ state: "linked", missedAt: at });
+    // Of several pages only the one that had the link can lose it.
+    const other = { ...none, url: "other" };
+    expect(after({ state: "linked", missedAt: at }, [other], week, "u")).toEqual({ state: "linked", missedAt: at });
+    expect(after({ state: "linked", missedAt: at }, [none, { ...unread, url: "other" }], week, "u").state).toBe("gone");
     expect(after({ state: "sent", missedAt: null }, [none], week)).toEqual({ state: "sent", missedAt: null });
   });
 });
 
-it("[N.5] a paid link that does not say so is a finding; one with `sponsored`, or a place without a link, is not", () => {
+it("[N.5] a paid link that does not say so is a finding; one with `sponsored` or `nofollow`, or a place without a link, is not", () => {
   const place = (more: object = {}) => ({ isPaid: true, state: "linked" as const, checked: { at: "2026-12-10T05:00:00Z", pages: [link] }, ...more });
   expect(isPlainPaid(place())).toBe(true);
   expect(isPlainPaid(place({ checked: { at: "2026-12-10T05:00:00Z", pages: [{ ...link, kinds: ["sponsored"] }] } }))).toBe(false);
+  expect(isPlainPaid(place({ checked: { at: "2026-12-10T05:00:00Z", pages: [{ ...link, kinds: ["nofollow"] }] } }))).toBe(false);
   expect(isPlainPaid(place({ isPaid: false }))).toBe(false);
   expect(isPlainPaid(place({ state: "sent", checked: { at: "2026-12-10T05:00:00Z", pages: [none] } }))).toBe(false);
 });

@@ -4443,7 +4443,7 @@
       "paid_links": {
         "title": "Mark the paid links",
         "why": "Google asks for a mark on every link that was paid for. Without it, it may lower the website.",
-        "what": "Every paid link should have rel=\"sponsored\".",
+        "what": "Every paid link should have rel=\"sponsored\" or \"nofollow\".",
         "where": "Open the list of links and find the places marked as paid.\nAsk the owner of each website to add rel=\"sponsored\" to the link.\nIf they refuse, ask them to remove the link."
       }
     },
@@ -6813,12 +6813,16 @@
     "why": {
       "dead": "Links to an address of the firm that does not work",
       "mention": "Writes about the firm without a link",
-      "cited": "AI answers without the firm rest on it: {count, number} of {of, number}",
+      "cited": "Buying answers that rest on it without the firm: {count, number} of {of, number}",
       "press": "Wrote about competitors: {count, number}",
       "rivals": "Links to competitors: {count, number}. Not to the firm."
     },
     "moreReasons": "Other reasons: {count, number}.",
     "noReason": "The last measurement sees no reason any more.",
+    "notConfirmed": "The last visit did not confirm the reason.",
+    "toOpen": "Websites the app has yet to open: {count, number}",
+    "partial": "Not every source could be read",
+    "partialList": "Not every source could be read, so places may be missing from the list.",
     "states": {
       "todo": "To do",
       "sent": "Message sent",
@@ -6854,9 +6858,9 @@
     "notChecked": "The app has not looked at these websites yet.",
     "nextOn": "Next time: {when}.",
     "how": "The places come from the last measurement: the sources of AI answers, links to competitors, the press and pages that write about the firm. The list holds at most 20 open places.",
-    "unseen": "Reasons that a visit to the page did not confirm, so they are not on the list: {count, number}.",
+    "unseen": "Places that a visit to the page did not confirm, so they are not on the list: {count, number}.",
     "howChecked": "Once a week the app opens these pages and checks whether they have the link. It costs nothing.",
-    "howGone": "A link counts as gone when two visits in a row do not find it.",
+    "howGone": "A link counts as gone when two visits in a row do not find it on the page that had it. A page that is gone takes its link at once.",
     "ourLimits": "The app sends nothing and looks for no e-mail addresses. Buying links breaks the rules of Google.",
     "saw": {
       "link": "There is a link to the firm.",
@@ -6895,8 +6899,8 @@
       "pageHelp": "The app will look there first.",
       "note": "Note",
       "paid": "This link is paid",
-      "paidHelp": "Google asks for rel=\"sponsored\" on a paid link.",
-      "plain": "This link has no rel=\"sponsored\", which Google asks for.",
+      "paidHelp": "Google wants paid links marked: rel=\"sponsored\" or \"nofollow\".",
+      "plain": "This link has neither rel=\"sponsored\" nor \"nofollow\", and Google wants one of them.",
       "save": "Save",
       "saved": "Saved",
       "look": "Check now",

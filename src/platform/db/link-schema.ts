@@ -16,7 +16,7 @@ export type PlaceReason =
   | { code: "dead"; pages: { url: string; to: string }[]; at: string }
   /** Pages that write about the firm, as the provider's database knows them. */
   | { code: "mention"; pages: { url: string; title: string | null }[]; at: string }
-  /** Buying answers with a search that rest on it and do not name the firm, `of` all buying answers with a search. */
+  /** Buying answers with a search that rest on it and do not name the firm, `of` all that could be read. */
   | { code: "cited"; urls: string[]; answers: number; of: number; type: SourceType; at: string }
   /** It wrote about so many competitors. */
   | { code: "press"; url: string; title: string | null; firms: number; at: string }
@@ -27,7 +27,7 @@ export type PlaceReasonCode = PlaceReason["code"];
 /** `REL` that change what a link means for a search engine. */
 export const LINK_KINDS = ["nofollow", "ugc", "sponsored"] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
-/** What our own visit saw on one page. `dead_link`: the link leads to an address of ours that answers 404 or 410. */
+/** What our own visit saw on one page. `dead_link`: the link leads to an address of ours that answers 404 or 410. A page with a working and a dead link gives both. */
 export type PlaceSeen = { url: string } & (
   | { outcome: "link" | "dead_link"; to: string; kinds: LinkKind[] }
   | { outcome: "no_link"; /** Whether the page writes the name of the firm. */ names: boolean }
@@ -35,7 +35,8 @@ export type PlaceSeen = { url: string } & (
   | { outcome: "missing" }
   | { outcome: "unread"; why: string }
 );
-export type PlaceCheck = { at: string; pages: PlaceSeen[] };
+/** `linkAt`: the page on which the link was last seen. Only that page can say later that it is gone. */
+export type PlaceCheck = { at: string; pages: PlaceSeen[]; linkAt?: string | null };
 
 /** A website where the firm should be, once per site and host. The list of links, the page of competitors and the tasks read the same row. */
 export const place = pgTable(
