@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.40.0...v0.41.0) (2026-12-29)
+
+
+### Features
+
+* **links:** where the firm should be on other websites, and whether the link is there ([#115](https://github.com/OpenWave-AppWave/Echolot/issues/115)) ([f0566f3](https://github.com/OpenWave-AppWave/Echolot/commit/f0566f306754e33d51192312a3bc4a822468e9ad))
+
 ## [0.40.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.39.0...v0.40.0) (2026-12-29)
 
 
