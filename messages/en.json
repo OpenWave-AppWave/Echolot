@@ -258,7 +258,7 @@
       "model_below_threshold": "it agreed on less than 90% in the check",
       "zero_as_it_was": "point zero is read with the data of that day",
       "zero_reading_due": "read point zero with the current model first",
-      "logs_silent": "the server or the app has stopped sending",
+      "logs_silent": "the website has stopped sending",
       "logs_stale": "the script calls, but its log is not written",
       "not_asked": "nobody asked for it",
       "article_not_answered": "the questions are not answered",

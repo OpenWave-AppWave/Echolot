@@ -258,7 +258,7 @@
       "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
       "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem",
-      "logs_silent": "serwer albo aplikacja przestała wysyłać",
+      "logs_silent": "strona przestała wysyłać",
       "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa",
       "not_asked": "nikt o to nie prosił",
       "article_not_answered": "brakuje odpowiedzi na pytania",
