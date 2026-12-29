@@ -4,13 +4,14 @@ import { localInstant } from "@/lib/local-time";
 import { ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
 import { servesPlace } from "@/platform/db/listing";
-import { followedPhrase, phrase, PLACES_READ, positionReading, providerCall, run, site, type SURFACES } from "@/platform/db/schema";
+import { followedPhrase, phrase, PLACES_READ, positionReading, providerCall, run, site, type SURFACES, type TopHosts } from "@/platform/db/schema";
 import { type Answer, type Question, queueStep } from "@/platform/providers/dataforseo";
 import { type StepContext, type StepDefinition, StepError } from "@/platform/runs/steps";
 import { joinTopics, judgePositions } from "./judge";
 import { knownListing } from "./listing";
 import { NO_LISTING, ON_MAPS, READ_MAPS } from "./place";
-import { type Reading, readOnMap, readPosition } from "./reading";
+import { type Reading, readOnMap, readPosition, topOf } from "./reading";
+import { fillTop } from "./results";
 
 type Asked = Question<"google_results">;
 type Pinned = Question<"google_maps">;
@@ -46,7 +47,9 @@ async function toRead({ siteId, runId, runStepId }: StepContext, surface: (typeo
   if (!left.length) throw new StepError("skip", "already_read");
   return { firm, startedAt, left, day, isHeld, /** The day of the run is over where the site is. */ isOver: () => dayIn(new Date(), firm.timeZone) > day, dayOf: (at: Date) => dayIn(at, firm.timeZone) };
 }
-type Work<Q extends Question<"google_results" | "google_maps">> = Pick<Awaited<ReturnType<typeof toRead>>, "day" | "isHeld" | "isOver" | "dayOf"> & { questions: Record<string, Q>; read: (answer: Answer<Q["endpoint"]>) => Reading };
+/** With who else stood there; of a gap nobody asks. */
+type Kept = Reading & { top?: TopHosts | null };
+type Work<Q extends Question<"google_results" | "google_maps">> = Pick<Awaited<ReturnType<typeof toRead>>, "day" | "isHeld" | "isOver" | "dayOf"> & { questions: Record<string, Q>; read: (answer: Answer<Q["endpoint"]>) => Kept };
 
 async function inResults(context: StepContext): Promise<Work<Asked>> {
   const { firm, startedAt, left, ...about } = await toRead(context, "google");
@@ -63,7 +66,14 @@ async function inResults(context: StepContext): Promise<Work<Asked>> {
     return [id, { endpoint: "google_results", params: lent.get(placeOf(params)) ?? params, rhythm: "daily" }];
   }));
   const own = ownOf(firm);
-  return { ...about, questions, read: (answer) => readPosition(answer, own) };
+  return {
+    ...about,
+    questions,
+    read(answer) {
+      const reading = readPosition(answer, own);
+      return { ...reading, top: reading.problem ? null : topOf(answer) };
+    },
+  };
 }
 
 async function onMap(context: StepContext): Promise<Work<Pinned>> {
@@ -78,7 +88,7 @@ async function onMap(context: StepContext): Promise<Work<Pinned>> {
 const late: Reading = { rank: null, url: null, otherUrls: null, inPack: null, problem: "not_in_time", depth: null };
 /** Nobody knows whether the first was taken, so a second one might be paid for the same thing. */
 const ONCE = ["outcome_unknown"];
-type Got = { reading: Reading; callId: string | null; /** It may be better asked once more. */ again: boolean };
+type Got = { reading: Kept; callId: string | null; /** It may be better asked once more. */ again: boolean };
 
 /** One answer as a reading. What failed for this phrase alone is a gap; what stops all of them, or is still out, goes on as it is. */
 async function got<Q extends Asked | Pinned>(ask: () => Promise<Answer<Q["endpoint"]>>, { read, day, isOver, dayOf }: Work<Q>): Promise<Got> {
@@ -121,6 +131,7 @@ function dailyReading<Q extends Asked | Pinned>(key: string, surface: (typeof SU
   return {
     ...asking,
     order: async (units, context) => {
+      if (surface === "google") await fillTop(context.siteId, context.signal);
       const { isOver, isHeld } = await work(context);
       return isOver() || isHeld ? undefined : asking.order!(units, context);
     },
