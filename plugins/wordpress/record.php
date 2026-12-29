@@ -176,8 +176,7 @@ function send(): void {
 		$is_kept = ! $wpdb->last_error;
 		// A sign of life says that no bot came. That is known only when a visit could have been stored.
 		if ( $is_kept && ! $rows ) {
-			$is_kept = (bool) $wpdb->insert( $table, array( 'line' => '' ) );
-			$wpdb->delete( $table, array( 'id' => $wpdb->insert_id ) );
+			$is_kept = $wpdb->insert( $table, array( 'line' => '' ) ) && $wpdb->delete( $table, array( 'id' => $wpdb->insert_id ) );
 		}
 		if ( ! $is_kept ) {
 			make_table();
@@ -208,8 +207,12 @@ function send(): void {
 			// Only these: one with a lower number may have been stored meanwhile.
 			$ids = array_column( $rows, 'id' );
 			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $table ), $ids ) ) );
+			$is_deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $table ), $ids ) ) );
 			$state['bot'] = end( $rows )->line;
+			if ( ! $is_deleted ) {
+				$state['answer'] = 'not_kept';
+				break;
+			}
 		}
 		if ( ! $is_taken ) {
 			break;

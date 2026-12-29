@@ -437,6 +437,7 @@ it("[F1.2] [F9.5] an address that a visitor of WordPress wrote is not taken for 
   const lines = [
     // The website copies the beginning of the header into the connection; its proxy added the end.
     line("/skopiowany", bot, `${bot}, ${person}`),
+    line("/z-portem", bot, `${bot}, ${person}:4444`),
     // The same with a header so long that its beginning was cut.
     line("/uciety", bot, person),
     // No proxy at all: the visitor wrote the whole header.
@@ -447,5 +448,5 @@ it("[F1.2] [F9.5] an address that a visitor of WordPress wrote is not taken for 
   await storeLines(id, { lines }, "wordpress");
   await judgeAgain();
   const found = await db.select({ path: botHit.path, verdict: botHit.verdict }).from(botHit).where(eq(botHit.siteId, id));
-  expect(Object.fromEntries(found.map(({ path, verdict }) => [path, verdict]))).toEqual({ "/skopiowany": "unverified", "/uciety": "unverified", "/bez-proxy": "unverified", "/przez-proxy": "verified", "/wprost": "verified" });
+  expect(Object.fromEntries(found.map(({ path, verdict }) => [path, verdict]))).toEqual({ "/skopiowany": "unverified", "/z-portem": "unverified", "/uciety": "unverified", "/bez-proxy": "unverified", "/przez-proxy": "verified", "/wprost": "verified" });
 });

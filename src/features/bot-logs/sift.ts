@@ -38,6 +38,7 @@ export function sift(line: Line, own: Own, now: Date): { covers: boolean; skip: 
   // A website under a path shares its host with others, and with them the files for robots.
   if (!mine.some(({ basePath }) => !basePath || path === basePath || path.startsWith(`${basePath}/`)) && kind !== "robots" && kind !== "llms") return { covers: true, skip: "elsewhere" };
   // What stands in the place of an address may be anything, also a cookie.
-  const forwarded = line.forwarded?.split(",").map((one) => one.trim()).filter(isIp).join(", ") || null;
+  // Some proxies add the port. Without this the last address, the only one to trust, would be thrown away.
+  const forwarded = line.forwarded?.split(",").map((one) => one.trim().replace(/^(\d+(?:\.\d+){3}):\d+$|^\[([^\]]+)\](?::\d+)?$/, "$1$2")).filter(isIp).join(", ") || null;
   return { covers: true, hit: { ...line, host: line.host && bare(line.host).slice(0, 255), ip: line.ip && isIp(line.ip) ? line.ip : null, forwarded, target, agent: cleanAgent(line.agent), bot, kind } };
 }
