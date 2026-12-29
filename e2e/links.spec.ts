@@ -50,9 +50,11 @@ function gathered(host: string, { isClosed = false } = {}) {
 
 test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm should be and why, and keeps what was done, by keyboard", async ({ browser }) => {
   test.setTimeout(240_000);
+  // The invented set of questions needs somebody who approved it.
+  const member = createMember("links", "member");
   const { siteId } = gathered(`${PREFIX}-a.example`);
   const page = await newUserPage(browser, { locale: "pl-PL", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
-  await signIn(page, createMember("links", "member"), { path: `/sites/${siteId}` });
+  await signIn(page, member, { path: `/sites/${siteId}` });
   await menu(page).getByRole("link", { name: "Google", exact: true }).click();
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Linki", exact: true }).click();
@@ -113,9 +115,10 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
 });
 
 test("@screen:links [N.1] without access to the database of links the list still works; a site before this page says when it comes", async ({ browser }) => {
+  const member = createMember("links-closed", "member");
   const { siteId } = gathered(`${PREFIX}-b.example`, { isClosed: true });
   const page = await newUserPage(browser, { locale: "en-GB", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
-  await signIn(page, createMember("links-closed", "member"), { path: `/sites/${siteId}/google/links` });
+  await signIn(page, member, { path: `/sites/${siteId}/google/links` });
   const main = page.getByRole("main");
   await expect(main.getByText("no access to the link database")).toHaveCount(3);
   await expect(main.getByTestId("places-open").getByTestId("place")).toHaveCount(8);
