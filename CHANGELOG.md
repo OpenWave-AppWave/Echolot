@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.39.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.38.0...v0.39.0) (2026-12-29)
+
+
+### Features
+
+* **search:** a monthly list of new topics with one decision for each ([#109](https://github.com/OpenWave-AppWave/Echolot/issues/109)) ([5d9b208](https://github.com/OpenWave-AppWave/Echolot/commit/5d9b208fb1abbe5f532960f957767ecc6b69fc57))
+
+
+### Bug fixes
+
+* **search:** the page of new topics opens without the provider ([#111](https://github.com/OpenWave-AppWave/Echolot/issues/111)) ([bbeb4ab](https://github.com/OpenWave-AppWave/Echolot/commit/bbeb4ab131af5a408899e994988e83e5631072b1))
+
 ## [0.38.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.37.0...v0.38.0) (2026-12-28)
 
 
