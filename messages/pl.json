@@ -7062,7 +7062,9 @@
       "no_source": "To zdanie nie ma źródła",
       "says_more": "To zdanie mówi więcej niż źródło",
       "about_other": "To zdanie używa faktu o czymś innym",
-      "puts_us_first": "To zdanie stawia firmę na pierwszym miejscu bez kryterium"
+      "puts_us_first": "To zdanie stawia firmę na pierwszym miejscu bez kryterium",
+      "bare_link": "Zapisz ten adres jako link: [tekst](adres)",
+      "mail": "Tego adresu e-mail nie ma w faktach ani odpowiedziach"
     },
     "editor": {
       "title": "Tekst",

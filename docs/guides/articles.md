@@ -18,7 +18,7 @@ There is no draft without a real case of your own. When the firm has none, close
 ## What stops an approval
 
 - a number that is in no confirmed fact, answer or source,
-- a link to an address that the app does not know,
+- a link to an address that the app does not know, and a web address that is not written as a link,
 - a source whose sentence is not on its page, or whose page cannot be read,
 - a sentence that says more than its source, or puts the firm first without a criterion. You can confirm such a sentence; a number
   needs a source.

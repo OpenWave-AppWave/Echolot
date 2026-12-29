@@ -31,7 +31,7 @@ function asking() {
     update site set business_type = 'local_service', services = '{Naprawa ekspresów}' where id = '${siteId}';
     update topic set subject = 'price', service = 'Naprawa ekspresów', scope = 'service' where site_id = '${siteId}' and question = '${QUESTION}';
     insert into page (site_id, address, kind) values ('${siteId}', '/cennik', 'offer');
-    insert into fact (site_id, type, subject, value, source, reference, source_date) values ('${siteId}', 'price', 'Naprawa ekspresów', 'od 250 zł brutto', 'owner', 'rozmowa', '2026-12-01');
+    insert into fact (site_id, type, subject, value, source, reference, source_date, confirmed_at) values ('${siteId}', 'price', 'Naprawa ekspresów', 'od 250 zł brutto', 'owner', 'rozmowa', '2026-12-01', now());
     insert into topic_answer (run_id, topic_id, state, missing, model, prompt_version) select '${runId}', id, 'no', 'cena', 'example/reader', 1 from topic where site_id = '${siteId}';`);
   return siteId;
 }

@@ -720,7 +720,8 @@ text and its title from that material alone, and reads the finished text once mo
 Code decides what stands in the way of an approval, each time anew:
 
 - every number in the title, the description and the text has to be in a fact, an answer, the question or a source that was found,
-- every link has to lead to a known page of the website or to a named source,
+- every link has to lead to a known page of the website or to a named source; an address in plain words has to be made a link,
+  and an e-mail address has to stand in a fact or an answer,
 - a sentence that the reading marked needs a correction, or a person who vouches for it by name,
 - the reading has to be of this very text and of what is known now: another fact, answer or source asks for a new one,
 - a source has to be seen within the last seven days.

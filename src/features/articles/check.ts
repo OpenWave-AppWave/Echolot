@@ -10,7 +10,7 @@ import type { ArticleAsk, ArticleReading, ArticleSource, Vouched } from "@/platf
 export type Fact = { id: string; type: string; subject: string | null; value: string };
 export type Text = { title: string; description: string; body: string };
 export type Finding = {
-  code: "number" | "link" | "source_missing" | "source_unread" | "fact_ended" | ArticleReading["claims"][number]["why"];
+  code: "number" | "link" | "bare_link" | "mail" | "source_missing" | "source_unread" | "fact_ended" | ArticleReading["claims"][number]["why"];
   /** The sentence, the address or the quote it is about. */
   about: string;
   /** The numbers that nothing holds. */
@@ -43,9 +43,10 @@ export const hashOf = ({ title, description, body }: Text, { facts, asks, source
 /** Every sentence that a reader or a search result shows, once. */
 export const sentencesIn = ({ title, description, body }: Text) => [...new Set([title, description, plainOf(body)].flatMap(sentencesOf))];
 
-/** Web and e-mail addresses in plain words: many websites make a link of them by themselves. */
-const BARE = /(?:(?:https?|ftp):\/\/|www\.)[^\s<>()[\]"]+|[^\s<>()[\]"@:]{1,64}@[^\s<>()[\]"@]{1,255}/gi;
-const bareIn = (text: string) => (text.match(BARE) ?? []).map((one) => one.replace(/[.,:;!?*_]+$/, ""));
+/** Many websites make a link of an address in plain words, each by its own rules. So a web address has to be written as a link, which is checked, and an e-mail address has to stand in what the firm confirmed or said. */
+const WEB = /(?:(?:https?|ftp):\/\/|www\.)\S+/gi;
+const MAIL = /[^\s<>()[\]"@:]{1,64}@[^\s<>()[\]"@]{1,255}/g;
+const trimmed = (one: string) => one.replace(/[.,:;!?*_)\]"]+$/, "");
 
 export function findingsOf(text: Text, { question, facts, asks, sources, pages, own, vouched, reading, isLapsed }: Known): Finding[] {
   const held = [question, ...facts.flatMap(({ subject, value }) => [subject ?? "", value]), ...asks.map(({ answer }) => answer ?? ""), ...sources.filter(FOUND).map(({ quote }) => quote)];
@@ -59,11 +60,16 @@ export function findingsOf(text: Text, { question, facts, asks, sources, pages, 
   const ours = new Set(pages.map((one) => pageOf(new URL(one, home).href)));
   const outside = new Set(sources.map(({ url }) => pageOf(url)));
   const isKnown = (address: string) => {
-    if (/^[^/]*@/.test(address)) return held.some((one) => one.toLowerCase().includes(address.toLowerCase()));
-    const url = URL.parse(address.replace(/^www\./i, "https://$&"), home)?.href;
-    return !!url && (outside.has(pageOf(url)) || (isOwn(url, own) && ours.has(pageOf(url))));
+    const url = new URL(address, home).href;
+    return outside.has(pageOf(url)) || (isOwn(url, own) && ours.has(pageOf(url)));
   };
-  const links = [...new Set([...linksOf(text.body), ...[text.title, text.description, plainOf(text.body)].flatMap(bareIn)])].flatMap((about): Finding[] => (isKnown(about) ? [] : [{ code: "link", about }]));
+  const words = [text.title, text.description, plainOf(text.body)].join("\n");
+  const mails = new Set(held.flatMap((one) => (one.match(MAIL) ?? []).map(trimmed)));
+  const links: Finding[] = [
+    ...[...new Set(linksOf(text.body))].filter((one) => !isKnown(one)).map((about) => ({ code: "link" as const, about })),
+    ...[...new Set((words.match(WEB) ?? []).map(trimmed))].map((about) => ({ code: "bare_link" as const, about })),
+    ...[...new Set((words.replace(WEB, " ").match(MAIL) ?? []).map(trimmed))].filter((one) => !mails.has(one)).map((about) => ({ code: "mail" as const, about })),
+  ];
   // A reading of another text or of other material says nothing.
   const claims = reading?.of === hashOf(text, { facts, asks, sources }) ? reading.claims.filter(({ sentence }) => sentences.includes(sentence) && !vouched.some((one) => one.sentence === sentence)) : [];
   return [

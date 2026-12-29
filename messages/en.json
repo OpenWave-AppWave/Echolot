@@ -7062,7 +7062,9 @@
       "no_source": "This sentence has no source",
       "says_more": "This sentence says more than its source",
       "about_other": "This sentence uses a fact about something else",
-      "puts_us_first": "This sentence puts the firm first without a criterion"
+      "puts_us_first": "This sentence puts the firm first without a criterion",
+      "bare_link": "Write this address as a link: [text](address)",
+      "mail": "This e-mail address is in no fact or answer"
     },
     "editor": {
       "title": "Text",
