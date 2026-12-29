@@ -46,5 +46,5 @@ Report a vulnerability privately, as described in [SECURITY.md](.github/SECURITY
 
 ## License
 
-[MIT](LICENSE), © 2026 OpenWave-AppWave. Echolot is not affiliated with the providers it connects to; their names belong
+[MIT](LICENSE), © 2026 OpenWave-AppWave; the WordPress plugin in `plugins/wordpress` is GPL-2.0-or-later. Echolot is not affiliated with the providers it connects to; their names belong
 to their owners. You use your own provider accounts and keys, under those providers' terms.

@@ -14,7 +14,7 @@ it("[F9.3] a sender of logs that went silent is said with its last signal, and l
   const t = createTranslator({ locale: "en", messages: en }) as unknown as Words["t"];
   const row = { id: "logs", kind: "source", source: "logs", state: "attention", at: new Date("2026-12-26T05:00:00Z"), code: "logs_silent" } as const;
   const words = { t, format: createFormatter({ locale: "en", timeZone: "UTC" }), now: new Date("2026-12-26T12:00:00Z"), timeZone: "UTC" } as unknown as Words;
-  expect(flowText(row, words)).toMatch(/^Bot logs\. Reason: the server or the app has stopped sending, last signal: 5:00\sAM$/);
+  expect(flowText(row, words)).toMatch(/^Bot logs\. Reason: the website has stopped sending, last signal: 5:00\sAM$/);
   const link = rowAction(row, { t, siteId: "site-1", admin: false, estimate: () => null });
   expect(link?.props).toMatchObject({ href: "/sites/site-1/connect?open=logs#logs" });
 });

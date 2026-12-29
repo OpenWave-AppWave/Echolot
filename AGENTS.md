@@ -23,6 +23,8 @@ approves a set of questions; the app measures point zero, repeats the measuremen
 - `src/platform`: database, sign-in, provider clients, runs and queues, network guard, secrets, app frame.
 - `src/components`: files synced from the Ocean design system. Never edit them here (see [DESIGN.md](DESIGN.md)).
 - `src/lib`: small pure helpers.
+- `plugins/wordpress`: the plugin that sends bot visits of a WordPress website, in PHP and under GPL-2.0-or-later
+  ([decision](docs/adr/0001-wordpress-plugin.md)). It is zipped with the token of one site when somebody downloads it.
 
 Code in the browser gets only the messages listed in `src/i18n/client-messages.ts`; a unit test names the missing ones.
 A table that `reportOf` or `compare` starts to read goes into `src/features/answers/analysis/data-version.ts`, or their kept

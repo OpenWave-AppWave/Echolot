@@ -53,14 +53,13 @@ export const TEXT: Record<GuideKey, GuideText> = {
     ],
   },
   logs_wordpress: {
-    title: "Logi WordPress z hostingu",
-    gain: "Zobaczysz, które boty były już na Twojej stronie.",
+    title: "Wtyczka WordPress do logów botów",
+    gain: "Zobaczysz, które boty otwierają Twoją stronę.",
     missing: NO_LOGS,
-    blocked: ["Panel nie pokazuje logów. Poproś hosting o „access log” w formacie combined.", "Hosting kasuje stare logi. Włącz w panelu ich archiwum."],
+    blocked: ["Nie możesz instalować wtyczek. Pobierz wtyczkę i poproś o to osobę, która opiekuje się stroną.", "Strona korzysta z pamięci podręcznej hostingu. Liczby są wtedy dolną granicą; pełne da log dostępu dodany w Połączeniach zamiast wtyczki."],
     steps: [
-      { do: "Zaloguj się do panelu hostingu tej strony." },
-      { do: "Pobierz log dostępu (access log) swojej domeny.", see: "cPanel: „Metrics”, „Raw Access”. Plesk: „Websites & Domains”, „Logs”, „Manage Log Files”, strzałka pobierania." },
-      { do: "Wybierz pobrane pliki i naciśnij „Wczytaj logi”.", see: "Pliki .gz zostaw spakowane, a .zip najpierw rozpakuj." },
+      { do: "Zaloguj się do WordPressa jako administrator i otwórz „Wtyczki”." },
+      { do: "Wróć tutaj i naciśnij „Pobierz wtyczkę”. W WordPressie wybierz „Dodaj wtyczkę”, „Wyślij wtyczkę na serwer”, wskaż pobrany plik i włącz wtyczkę.", see: "Ustawienia, Echolot: „Działa”." },
     ],
   },
   cloudflare: {

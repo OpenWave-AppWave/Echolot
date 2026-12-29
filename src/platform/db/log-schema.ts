@@ -10,7 +10,7 @@ const siteId = () => uuid("site_id").notNull().references(() => site.id, { onDel
 /** What was fetched. `file`: scripts, pictures, sitemaps and the like, which are no pages. */
 export const HIT_KINDS = ["page", "markdown", "llms", "robots", "file"] as const;
 export type HitKind = (typeof HIT_KINDS)[number];
-export const HIT_SOURCES = ["server", "app", "upload"] as const;
+export const HIT_SOURCES = ["server", "app", "wordpress", "upload"] as const;
 export type HitSource = (typeof HIT_SOURCES)[number];
 /** `spoofed`: the name of a bot from an address that its owner does not list. `unverified`: nobody can tell. */
 export const VERDICTS = ["verified", "unverified", "spoofed"] as const;
@@ -64,7 +64,7 @@ export const botHit = pgTable(
 export const logDay = pgTable("log_day", { siteId: siteId(), day: date("day").notNull(), receivedAt: instant("received_at").notNull() }, (table) => [primaryKey({ columns: [table.siteId, table.day] })]);
 
 /** What may send lines by itself, with a token. */
-export const LIVE_SOURCES = ["server", "app"] as const satisfies HitSource[];
+export const LIVE_SOURCES = ["server", "app", "wordpress"] as const satisfies HitSource[];
 export type LiveSource = (typeof LIVE_SOURCES)[number];
 /** The one sender of a site. It is there as long as its token works; only the SHA-256 of the token is stored. */
 export const logSource = pgTable(

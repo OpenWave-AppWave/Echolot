@@ -53,14 +53,13 @@ export const TEXT: Record<GuideKey, GuideText> = {
     ],
   },
   logs_wordpress: {
-    title: "WordPress logs from the hosting",
-    gain: "You will see which bots have already been on your website.",
+    title: "WordPress plugin for bot logs",
+    gain: "You will see which bots open your website.",
     missing: NO_LOGS,
-    blocked: ["The panel shows no logs. Ask the hosting for the “access log” in the combined format.", "The hosting deletes old logs. Switch on their archive in the panel."],
+    blocked: ["You may not install plugins. Download the plugin and ask the person who looks after the website to do it.", "The hosting keeps pages in a cache. The numbers are then a lower bound; the access log added in Connections instead of the plugin gives all of them."],
     steps: [
-      { do: "Sign in to the hosting panel of this website." },
-      { do: "Download the access log of your domain.", see: "cPanel: “Metrics”, “Raw Access”. Plesk: “Websites & Domains”, “Logs”, “Manage Log Files”, the download arrow." },
-      { do: "Choose the downloaded files and press “Read the logs”.", see: "Leave .gz files packed, unpack a .zip first." },
+      { do: "Sign in to WordPress as an administrator and open “Plugins”." },
+      { do: "Come back here and press “Download the plugin”. In WordPress choose “Add Plugin”, “Upload Plugin”, pick the downloaded file and activate it.", see: "Settings, Echolot: “Works”." },
     ],
   },
   cloudflare: {

@@ -47,7 +47,7 @@ it("[F9.3] without logs the card is short, proposes one way and closes the other
 
 it("[F9.3] the way follows the kind of website and the host that answered last", async () => {
   const { id } = await site({ platform: "wordpress" });
-  expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.upload);
+  expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.wordpress);
   const [[{ id: runId }], [{ id: pageId }]] = await Promise.all([db.insert(run).values({ siteId: id, kind: "point_zero", status: "done", finishedAt: new Date() }).returning(), db.insert(page).values({ siteId: id, address: "/", kind: "home" }).returning()]);
   await db.insert(siteProbe).values({ siteId: id, runId, pageId, kind: "page", address: "/", statusCode: 200, facts: { headers: { server: "Vercel" } }, at: new Date() });
   expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.app);
@@ -69,7 +69,7 @@ it("[F9.3] a sender waits, works or is silent since a time, and none of it is a 
 
   const silent = await site();
   await sends(silent.id, { heartbeatAt: ago(5) });
-  for (const text of [atOnce(await card(silent.id)), await traffic(silent.id)]) expect(text).toMatch(/Brak danych z serwera albo aplikacji od \d/);
+  for (const text of [atOnce(await card(silent.id)), await traffic(silent.id)]) expect(text).toMatch(/Brak danych ze strony od \d/);
   const quiet = await card(silent.id);
   expect(atOnce(quiet)).toContain(pl.botLogs.card.states.silent);
   expect(atOnce(quiet)).toContain(pl.botLogs.check.server);

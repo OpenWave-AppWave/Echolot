@@ -163,7 +163,7 @@ it("an old number stays and one line says since when; without a number the part 
   await visited(id, 2);
   const silent = await view(id, { part: "bots" });
   expect(silent.opened).toBe("Opened by assistants at least 2 Logs for 1 of 7 days.");
-  expect(words(silent.all).split("No data from the server or the app since")).toHaveLength(2);
+  expect(words(silent.all).split("No data from the website since")).toHaveLength(2);
 });
 
 it("the picture is the days of sessions, else of clicks, else of visits, and days of nothing are no picture", async () => {

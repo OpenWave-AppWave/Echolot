@@ -258,7 +258,7 @@
       "model_below_threshold": "w sprawdzeniu zgodność była niższa niż 90%",
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
       "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem",
-      "logs_silent": "serwer albo aplikacja przestała wysyłać",
+      "logs_silent": "strona przestała wysyłać",
       "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa",
       "not_asked": "nikt o to nie prosił",
       "article_not_answered": "brakuje odpowiedzi na pytania",
@@ -5616,16 +5616,17 @@
     "toConnect": "Dodaj logi",
     "addMore": "Dodaj nowsze logi",
     "toCard": "Zobacz połączenie",
-    "silent": "Brak danych z serwera albo aplikacji od {when}.",
+    "silent": "Brak danych ze strony od {when}.",
     "stale": "Skrypt się zgłasza, ale ostatni zapis w logu, który czyta, to {when}. Sprawdź, czy to ten log, do którego serwer teraz pisze.",
     "noLog": "Skrypt się zgłasza, ale nie znajduje logu, który ma czytać. Uruchom go na serwerze jeszcze raz i wybierz log.",
     "check": {
       "server": "Sprawdź na serwerze, czy skrypt nadal działa (journalctl), łączy się z Echolotem i ma obecny token.",
-      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token."
+      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token.",
+      "wordpress": "Otwórz w WordPressie Ustawienia, Echolot: strona wtyczki mówi, co się zepsuło."
     },
     "connectedNoDay": "Połączone. Nie ma jeszcze dnia z danymi.",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
-    "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej CDN (na przykład Cloudflare) nie widać w logach serwera.",
+    "lowerBound": "Każda liczba to „co najmniej”: podstrony podanej z pamięci podręcznej (CDN, na przykład Cloudflare, albo wtyczki WordPress) nie widać w logach.",
     "doubtful": "Żadnej wizyty z tych dni nie udało się potwierdzić.",
     "doubtfulWhy": "Możliwe, że log zapisuje adres serwera pośredniczącego zamiast adresu bota. Sprawdź, czy serwer zapisuje prawdziwy adres odwiedzającego.",
     "unanswered": "Zapytania potwierdzonych botów o podstrony bez znanej odpowiedzi serwera, z 28 dni: {count, number}. Nie wiadomo, czy podstrona się otworzyła, więc nie ma ich wśród otwartych.",
@@ -5701,6 +5702,7 @@
       "proposed": {
         "server": "Niech serwer sam wysyła logi",
         "app": "Niech aplikacja zgłasza boty",
+        "wordpress": "Zainstaluj wtyczkę WordPress",
         "upload": "Dodaj pliki logów"
       },
       "other": "Inny sposób",
@@ -5813,12 +5815,18 @@
       "server": "Własny serwer",
       "serverAbout": "Dla nginx, Apache, Caddy i Traefika, także w Coolify, na serwerze z systemd, na który możesz się zalogować. Skrypt co minutę czyta log dostępu. Zanim cokolwiek zmieni, pokazuje co i pyta o zgodę.",
       "readScript": "Przeczytaj skrypt",
-      "forServer": "Obecny token jest dla serwera. Utworzenie tokenu dla aplikacji go zakończy.",
-      "forApp": "Obecny token jest dla aplikacji. Utworzenie tokenu dla serwera go zakończy.",
+      "forServer": "Obecny token jest dla serwera. Utworzenie nowego go zakończy.",
+      "forApp": "Obecny token jest dla aplikacji. Utworzenie nowego go zakończy.",
       "serverCode": "Polecenia na serwer",
       "serverHelp": "Drugie pokazuje skrypt, żeby można go było najpierw przeczytać. Trzecie zapyta o token: nigdy nie wpisuj go w poleceniu.",
       "onceServer": "Skopiuj go teraz: pokazujemy go tylko raz. Skrypt o niego zapyta. Nie wpisuj go w poleceniu.",
-      "copyCommands": "Kopiuj polecenia"
+      "copyCommands": "Kopiuj polecenia",
+      "plugin": "Pobierz wtyczkę",
+      "pluginMade": "Wtyczka pobrana. Zainstaluj ją w WordPressie",
+      "pluginAbout": "W WordPressie otwórz Wtyczki, Dodaj wtyczkę, Wyślij wtyczkę na serwer i wybierz pobrany plik. Token jest już w środku, więc nie dawaj pliku nikomu. Jeśli strona korzysta z pamięci podręcznej, liczby są dolną granicą.",
+      "pluginBody": "Nowa wtyczka ma nowy token, a dotychczasowy od razu przestanie działać. Wizyty wrócą, gdy zainstalujesz pobrany plik w miejsce starej wtyczki.",
+      "forPlugin": "Obecny token jest dla wtyczki WordPress. Utworzenie nowego go zakończy.",
+      "revokePlugin": "Żadna wizyta nie zostanie już zgłoszona. To, co już zebrane, zostaje. Wtyczkę usuń w WordPressie."
     },
     "test": {
       "title": "Sprawdź połączenie",
@@ -5834,11 +5842,11 @@
         "unknown": "Wizyta dotarła: ChatGPT poprosił o {path}, {when}. Nie wiadomo, co odpowiedziała strona. Tej wizyty nie liczymy wśród podstron otwartych po pytaniu do asystenta."
       },
       "missing": {
-        "silent": "Wizyta nie dotarła: serwer albo aplikacja nic nie wysłała. Sprawdź, czy nadal działa.",
-        "quiet": "Z aplikacji nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo aplikacja przestała wysyłać. Zapytaj go jeszcze raz.",
+        "silent": "Wizyta nie dotarła: ze strony nic nie przyszło. Sprawdź, czy wysyłanie nadal działa.",
+        "quiet": "Nie przyszła żadna wizyta ChatGPT. ChatGPT mógł odpowiedzieć bez otwierania strony albo wysyłanie przestało działać. Zapytaj go jeszcze raz.",
         "stale": "Wizyta nie dotarła: od początku testu nic nie zapisano w logu na serwerze. Sprawdź, czy skrypt czyta log, do którego serwer teraz pisze.",
         "unverified": "Wizyta dotarła, ale nie udało się potwierdzić jej adresu. Serwer może zapisywać adres serwera pośredniczącego zamiast adresu odwiedzającego.",
-        "nothing": "Serwer albo aplikacja działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
+        "nothing": "Wysyłanie działa, ale wizyta ChatGPT nie dotarła. ChatGPT mógł odpowiedzieć bez otwierania strony. Zapytaj go jeszcze raz."
       }
     }
   },

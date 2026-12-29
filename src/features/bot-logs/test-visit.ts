@@ -41,7 +41,7 @@ export type TestVisit =
   | { state: "missing"; reason: "silent" | "quiet" | "stale" | "unverified" | "nothing" };
 
 /**
- * How the last test stands. `silent`: the sender did not call since it began. `quiet`: nor did an app, which calls only when
+ * How the last test stands. `silent`: the sender did not call since it began. `quiet`: nor did an app or a plugin, which calls only when
  * somebody visits. `unverified`: a visit came, from an address that is not known as ChatGPT's. `stale`: the script calls, but
  * its log was not written since the test began.
  */
@@ -52,7 +52,7 @@ export async function testOf(siteId: string, now = new Date()): Promise<TestVisi
   const [marked] = await db.select({ at: botHit.at, path: botHit.path, status: botHit.status }).from(botHit).where(and(cameIn(siteId, since), eq(botHit.isTest, true))).orderBy(isRedirect, desc(botHit.receivedAt)).limit(1);
   if (marked) return { state: "arrived", ...marked };
   if (now.getTime() - since.getTime() < TEST_MS) return { state: "pending", since };
-  if (!heartbeatAt || heartbeatAt < since) return { state: "missing", reason: kind === "app" && heartbeatAt && !silentSince(source, now) ? "quiet" : "silent" };
+  if (!heartbeatAt || heartbeatAt < since) return { state: "missing", reason: kind !== "server" && heartbeatAt && !silentSince(source, now) ? "quiet" : "silent" };
   if (await db.$count(botHit, and(cameIn(siteId, since), ne(botHit.verdict, "verified")))) return { state: "missing", reason: "unverified" };
   return { state: "missing", reason: kind === "server" && (!writtenAt || writtenAt < since) ? "stale" : "nothing" };
 }

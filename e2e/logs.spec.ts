@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, newUserPage, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // Logs of an invented website. The fake lists of compose.dev.yaml give 192.0.2.0/24 to every bot.
@@ -9,7 +10,7 @@ const forget = () => sql("delete from site where host like 'e2e-logs-%'");
 const card = (page: Page) => page.getByTestId("logs-card");
 const bots = (page: Page) => page.getByTestId("traffic-bots");
 /** One way to give the logs: the proposed one stands open, the others under "Another way". */
-const way = (page: Page, one: "server" | "app" | "upload") => card(page).getByTestId(`logs-way-${one}`);
+const way = (page: Page, one: "server" | "app" | "wordpress" | "upload") => card(page).getByTestId(`logs-way-${one}`);
 const other = (page: Page) => unfold(page, /^(Another way|Inny sposób)$/);
 /** The connections of a site whose server is proposed, so the upload of files stands under "Another way". */
 async function toUpload(page: Page, id: string) {
@@ -216,6 +217,46 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await expect(app.getByLabel("File proxy.ts")).toHaveCount(0);
 });
 
+test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard, its token works, and a new copy asks first", async ({ page, request, browser }) => {
+  await signIn(page, createMember("logsplugin", "admin"));
+  const host = newHost();
+  const id = approved(host);
+  sql(`update site set platform = 'wordpress' where id = '${id}'`);
+  await page.goto(`/sites/${id}/connect?open=logs`);
+  const live = way(page, "wordpress").getByTestId("logs-live");
+  const button = live.getByRole("button", { name: "Download the plugin" });
+  const tokenOf = async (press: () => Promise<void>) => {
+    const [download] = await Promise.all([page.waitForEvent("download"), press()]);
+    expect(download.suggestedFilename()).toBe(`echolot-logs-${host}.zip`);
+    const config = execFileSync("unzip", ["-p", await download.path(), "echolot-logs/config.php"], { encoding: "utf8" });
+    expect(config).toContain(`'${host}'`);
+    expect(config).toMatch(/'url' {3}=> 'http[^']+\/api\/ingest\/logs'/);
+    return /'token' => '([\w-]{43})'/.exec(config)![1];
+  };
+  const send = async (token: string) => (await request.post("/api/ingest/logs", { data: line(1, 1, GPT), headers: { authorization: `Bearer ${token}`, "content-type": "text/plain" } })).status();
+  const first = await tokenOf(() => button.press("Enter"));
+  await expect(card(page)).toContainText("Waiting for the first signal");
+  expect(await page.content()).not.toContain(first);
+  expect(await send(first)).toBe(204);
+  await page.reload();
+  await expect(card(page)).toContainText("Last GPTBot:");
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, createMember("logslooks", "admin"), { path: `/sites/${id}/connect?open=logs` });
+    await expect(way(page, "wordpress")).toBeVisible();
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      expect(await wcagViolations(page)).toEqual([]);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/plugin-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+    }
+    await page.context().close();
+  });
+  await button.press("Enter");
+  const second = await tokenOf(() => page.getByRole("alertdialog").getByRole("button", { name: "Download the plugin" }).press("Enter"));
+  expect([await send(first), await send(second)]).toEqual([401, 204]);
+});
+
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
   await page.goto(`/sites/${approved(newHost())}/connect?open=logs`);
@@ -308,7 +349,7 @@ for (const locale of ["en-GB", "pl-PL"])
       await expect(visitTest).toHaveAttribute("data-state", "missing");
       sql(`update log_source set heartbeat_at = now() - interval '5 hours' where site_id = '${id}'`);
       await look("silent", connect);
-      await expect(card(page)).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await expect(card(page)).toContainText(isPolish ? "Brak danych ze strony od" : "No data from the website since");
       await look("traffic-silent", traffic);
-      await expect(page.getByTestId("traffic-first")).toContainText(isPolish ? "Brak danych z serwera albo aplikacji od" : "No data from the server or the app since");
+      await expect(page.getByTestId("traffic-first")).toContainText(isPolish ? "Brak danych ze strony od" : "No data from the website since");
     });

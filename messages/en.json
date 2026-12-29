@@ -258,7 +258,7 @@
       "model_below_threshold": "it agreed on less than 90% in the check",
       "zero_as_it_was": "point zero is read with the data of that day",
       "zero_reading_due": "read point zero with the current model first",
-      "logs_silent": "the server or the app has stopped sending",
+      "logs_silent": "the website has stopped sending",
       "logs_stale": "the script calls, but its log is not written",
       "not_asked": "nobody asked for it",
       "article_not_answered": "the questions are not answered",
@@ -5616,16 +5616,17 @@
     "toConnect": "Add logs",
     "addMore": "Add newer logs",
     "toCard": "See the connection",
-    "silent": "No data from the server or the app since {when}.",
+    "silent": "No data from the website since {when}.",
     "stale": "The script calls, but the log it reads was last written {when}. Check that it is the log the web server writes now.",
     "noLog": "The script calls, but it does not find the log it reads. Run it again on the server and choose the log.",
     "check": {
       "server": "Check on the server that the script still runs (journalctl), reaches Echolot and has the present token.",
-      "app": "Check that the app still runs, reaches Echolot and has the present token."
+      "app": "Check that the app still runs, reaches Echolot and has the present token.",
+      "wordpress": "In WordPress open Settings, Echolot: the page of the plugin says what is wrong."
     },
     "connectedNoDay": "Connected. There is no day with data yet.",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
-    "lowerBound": "Every number is “at least”: a page served from the cache of a CDN (such as Cloudflare) is not in the logs of the server.",
+    "lowerBound": "Every number is “at least”: a page served from a cache (of a CDN such as Cloudflare, or of a WordPress plugin) is not in the logs.",
     "doubtful": "No visit of these days could be confirmed.",
     "doubtfulWhy": "The log may hold the address of a proxy instead of the bot's. Check that the server writes the real address of the visitor.",
     "unanswered": "Requests of confirmed bots for pages without a known answer of the server, in 28 days: {count, number}. Nobody knows whether the page opened, so they are not among the opened ones.",
@@ -5701,6 +5702,7 @@
       "proposed": {
         "server": "Let the server send the logs",
         "app": "Let the app report bots",
+        "wordpress": "Install the WordPress plugin",
         "upload": "Add log files"
       },
       "other": "Another way",
@@ -5813,12 +5815,18 @@
       "server": "My own server",
       "serverAbout": "For nginx, Apache, Caddy and Traefik, also in Coolify, on a server with systemd that you can log in to. A script reads the access log every minute. Before it changes anything it shows what, and asks.",
       "readScript": "Read the script",
-      "forServer": "The present token is for the server. Making one for the app ends it.",
-      "forApp": "The present token is for the app. Making one for the server ends it.",
+      "forServer": "The present token is for the server. Making a new one ends it.",
+      "forApp": "The present token is for the app. Making a new one ends it.",
       "serverCode": "Commands for the server",
       "serverHelp": "The second one shows the script, so that you can read it first. The third one asks for the token: never put it in a command.",
       "onceServer": "Copy it now: it is shown only once. The script asks for it. Do not type it into a command.",
-      "copyCommands": "Copy the commands"
+      "copyCommands": "Copy the commands",
+      "plugin": "Download the plugin",
+      "pluginMade": "The plugin is downloaded. Install it in WordPress",
+      "pluginAbout": "In WordPress open Plugins, Add Plugin, Upload Plugin and choose the downloaded file. The token is already inside, so give the file to nobody. If the website uses a page cache, the numbers are a lower bound.",
+      "pluginBody": "The new plugin has a new token, and the one used until now stops working at once. Visits come back when you install the downloaded file over the old plugin.",
+      "forPlugin": "The present token is for the WordPress plugin. Making a new one ends it.",
+      "revokePlugin": "No more visits will be reported. What is already collected stays. Remove the plugin in WordPress."
     },
     "test": {
       "title": "Test the connection",
@@ -5834,11 +5842,11 @@
         "unknown": "The visit arrived: ChatGPT asked for {path} on {when}. The answer of the website is not known. This visit is not counted among the pages opened on a question."
       },
       "missing": {
-        "silent": "The visit did not arrive: the server or the app sent nothing. Check that it still runs.",
-        "quiet": "No visit of ChatGPT came from the app. ChatGPT may have answered without opening the website, or the app no longer sends. Ask it once more.",
+        "silent": "The visit did not arrive: the website sent nothing. Check that sending still works.",
+        "quiet": "No visit of ChatGPT came. ChatGPT may have answered without opening the website, or sending has stopped. Ask it once more.",
         "stale": "The visit did not arrive: the log on the server was not written since the test began. Check that the script reads the log the web server writes now.",
         "unverified": "A visit came, but its address could not be confirmed. The server may write the address of a proxy instead of the visitor’s.",
-        "nothing": "The server or the app works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
+        "nothing": "Sending works, but no visit of ChatGPT came. ChatGPT may have answered without opening the website. Ask it once more."
       }
     }
   },

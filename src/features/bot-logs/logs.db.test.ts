@@ -429,3 +429,24 @@ it("[F9.3] a day whose visits of bots were all thrown away is no day without a b
   expect(await lost({ at: after(start, 2 * DAY), agent: GPT })).toBeNull();
   expect(await lost("this is no line of a log")).toBeNull();
 });
+
+it("[F1.2] [F9.5] an address that a visitor of WordPress wrote is not taken for the one it came from", async () => {
+  const { id, host } = await newSite(`wp-${crypto.randomUUID().slice(0, 8)}.example`, { timeZone: "UTC", confirmedAt: new Date() });
+  const line = (path: string, ip: string, forwarded: string) => ["b1", new Date(Date.now() - HOUR).toISOString(), host, ip, forwarded, "GET", path, "200", "-", "-", GPT].join("\t");
+  const [bot, person] = ["192.0.2.10", "203.0.113.9"];
+  const lines = [
+    // The website copies the beginning of the header into the connection; its proxy added the end.
+    line("/skopiowany", bot, `${bot}, ${person}`),
+    line("/z-portem", bot, `${bot}, ${person}:4444`),
+    // The same with a header so long that its beginning was cut.
+    line("/uciety", bot, person),
+    // No proxy at all: the visitor wrote the whole header.
+    line("/bez-proxy", person, `${person}, ${bot}`),
+    line("/przez-proxy", bot, bot),
+    line("/wprost", bot, "-"),
+  ];
+  await storeLines(id, { lines }, "wordpress");
+  await judgeAgain();
+  const found = await db.select({ path: botHit.path, verdict: botHit.verdict }).from(botHit).where(eq(botHit.siteId, id));
+  expect(Object.fromEntries(found.map(({ path, verdict }) => [path, verdict]))).toEqual({ "/skopiowany": "unverified", "/z-portem": "unverified", "/uciety": "unverified", "/bez-proxy": "unverified", "/przez-proxy": "verified", "/wprost": "verified" });
+});
