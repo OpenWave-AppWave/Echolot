@@ -1,7 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
-import { createMember, expect, newUserPage, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, newUserPage, signIn, sql, test, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { approved, studied } from "./invented";
 
 // Logs of an invented website. The fake lists of compose.dev.yaml give 192.0.2.0/24 to every bot.
@@ -9,7 +10,7 @@ const forget = () => sql("delete from site where host like 'e2e-logs-%'");
 const card = (page: Page) => page.getByTestId("logs-card");
 const bots = (page: Page) => page.getByTestId("traffic-bots");
 /** One way to give the logs: the proposed one stands open, the others under "Another way". */
-const way = (page: Page, one: "server" | "app" | "upload") => card(page).getByTestId(`logs-way-${one}`);
+const way = (page: Page, one: "server" | "app" | "wordpress" | "upload") => card(page).getByTestId(`logs-way-${one}`);
 const other = (page: Page) => unfold(page, /^(Another way|Inny sposób)$/);
 /** The connections of a site whose server is proposed, so the upload of files stands under "Another way". */
 async function toUpload(page: Page, id: string) {
@@ -240,7 +241,18 @@ test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard
   expect(await send(first)).toBe(204);
   await page.reload();
   await expect(card(page)).toContainText("Last GPTBot:");
-  await inEveryLook(page, "plugin");
+  await inEveryLook(async ({ locale, colorScheme }) => {
+    const page = await newUserPage(browser, { locale, colorScheme, reducedMotion: "reduce" });
+    await signIn(page, member, { path: `/sites/${id}/connect?open=logs` });
+    await expect(way(page, "wordpress")).toBeVisible();
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      expect(await wcagViolations(page)).toEqual([]);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/plugin-${width}-${locale}-${colorScheme}.png`, fullPage: true });
+    }
+    await page.context().close();
+  });
   await button.press("Enter");
   const second = await tokenOf(() => page.getByRole("alertdialog").getByRole("button", { name: "Download the plugin" }).press("Enter"));
   expect([await send(first), await send(second)]).toEqual([401, 204]);

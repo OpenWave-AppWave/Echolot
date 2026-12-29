@@ -116,6 +116,9 @@ it("[F1.2] keeps the visits while the app does not take them, never above the li
   await cron();
   expect(await pageOf()).toContain("could not reach");
   await wp.constants("define('DISABLE_WP_CRON', true); define('WP_CACHE', true);");
+  // A page cache answers before any plugin starts, so nobody can count that visit, and the page says so.
+  await wp.run("cat >/var/www/html/wp-content/advanced-cache.php", "<?php if ($_SERVER['REQUEST_URI'] === '/z-pamieci/') exit('kept');");
+  expect((await wp.visit("/z-pamieci/", GPT)).body).toBe("kept");
   const page = await pageOf();
   expect(page).toContain("The numbers are a lower bound: advanced-cache.php");
   expect(page).toContain("WP-Cron");
@@ -123,6 +126,8 @@ it("[F1.2] keeps the visits while the app does not take them, never above the li
   await later();
   await wp.visit("/bez-zegara/", GPT);
   expect(await pathsOf()).toEqual(expect.arrayContaining(["/blokada/ 404", "/bez-zegara/ 404"]));
+  expect((await pathsOf()).join()).not.toContain("z-pamieci");
+  await wp.run("rm /var/www/html/wp-content/advanced-cache.php");
   await wp.constants();
 });
 
