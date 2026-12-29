@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.39.0...v0.40.0) (2026-12-29)
+
+
+### Features
+
+* **competitors:** competitors side by side and what they changed ([#113](https://github.com/OpenWave-AppWave/Echolot/issues/113)) ([7f3248a](https://github.com/OpenWave-AppWave/Echolot/commit/7f3248ad093c0499802e315902a0bd13da6b81d6))
+
 ## [0.39.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.38.0...v0.39.0) (2026-12-29)
 
 
