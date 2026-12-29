@@ -40,6 +40,11 @@ describe("[B.4] the check of an article", () => {
     for (const one of ['https://pralki.example"@zly.example', "xhttps://pralki.example/#https://zly.example", "www.pralki.example/cennik"]) expect(add(one).map(([code]) => code), one).toEqual(["bare_link"]);
     expect(add("/#a@zly.example")).toEqual([["mail", "/#a@zly.example"]]);
     expect(add("[www](/cennik)")).toEqual([]);
+    for (const one of ["//zly.example/x", "/\\zly.example", "http:zly.example"]) expect(add(one), one).toEqual([["bare_link", one]]);
+    for (const one of ["[x](//zly.example)", "[x](/\\zly.example)", "[x](http:zly.example)", "[x](zly.example)", "<a href=//zly.example>x</a>"]) expect(codes({ ...text, description: one }).map(([code]) => code), one).toContain("bare_link");
+    const mail = { asks: [{ key: "case", answer: "Klientka z pralką za 900 zł napisała na biuro@pralki.example.", isUnknown: false }] };
+    for (const one of ["biuro@pralki.example_@zly.example", "biuro@pralki.example.@zly.example"]) expect(codes({ ...text, body: `${text.body} ${one}` }, mail), one).toEqual([["mail", one]]);
+    expect(codes({ ...text, body: `${text.body} Napisz (**biuro@pralki.example**), odpiszemy.` }, mail)).toEqual([]);
     expect(codes({ ...text, body: `${text.body} Napisz: biuro@pralki.example.` }, { asks: [{ key: "case", answer: "Klientka z pralką za 900 zł napisała na biuro@pralki.example.", isUnknown: false }] })).toEqual([]);
     const from = performance.now();
     add("a".repeat(60_000));

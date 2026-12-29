@@ -189,7 +189,6 @@ function draftReply(input: string) {
   return { reply: language === "en" ? "Thank you for the kind words. We are glad that it works." : "Dziękujemy, że o tym piszesz. Chcemy to wyjaśnić, prosimy o kontakt.", privateFacts: [] };
 }
 
-/** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 /** An invented article: a price from the facts, the firm's own case, a link to a page of its own and one sentence that nothing holds. */
 function writeArticle(input: string, properties: Record<string, Schema>) {
   const { question, facts = [], answersOfTheFirm = [], ownPages = [] } = inputIn<{ question: string; facts?: { value: string; subject: string | null }[]; answersOfTheFirm?: { answer: string }[]; ownPages?: string[] }>(input);
@@ -206,6 +205,7 @@ function writeArticle(input: string, properties: Record<string, Schema>) {
 /** Praise without a criterion is the only thing it finds. */
 const checkArticle = (input: string) => ({ claims: inputIn<{ sentences: { number: number; sentence: string }[] }>(input).sentences.filter(({ sentence }) => sentence.includes("najlepsz")).map(({ number }) => ({ sentence: number, why: "puts_us_first" })) });
 
+/** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   const input = textOf(messages[1]);
   if (name === "word_questions") return wordQuestions(input);
@@ -215,7 +215,7 @@ function answerTo({ messages, response_format: { json_schema: { name, schema } }
   if (name === "find_answers") return findAnswers(input);
   if (name === "sort_questions") return sortQuestions(input);
   if (name === "read_reviews") return readReviews(input);
-  if (name === "write_article") return writeArticle(input, schema.properties ?? {});
+  if (name === "write_article" && ["answer", "title", "opening"].some((one) => one in (schema.properties ?? {}))) return writeArticle(input, schema.properties ?? {});
   if (name === "check_article") return checkArticle(input);
   if (name === "draft_reply") return draftReply(input);
   if (name === "classify_source") return { domains: inputIn<{ domains: { domain: string }[] }>(input).domains.map(({ domain }) => ({ domain, type: domain.startsWith("poradnik.") ? "guide" : null })) };

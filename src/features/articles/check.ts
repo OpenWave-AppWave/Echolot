@@ -43,10 +43,14 @@ export const hashOf = ({ title, description, body }: Text, { facts, asks, source
 /** Every sentence that a reader or a search result shows, once. */
 export const sentencesIn = ({ title, description, body }: Text) => [...new Set([title, description, plainOf(body)].flatMap(sentencesOf))];
 
-/** Many websites make a link of an address in plain words, each by its own rules. So a web address has to be written as a link, which is checked, and an e-mail address has to stand in what the firm confirmed or said. */
-const WEB = /(?:(?:https?|ftp):\/\/|www\.)\S+/gi;
+/** Many websites make a link of an address in plain words, each by its own rules. So a web address has to be written as a link, which is checked, and an e-mail address has to stand, whole, in what the text rests on. */
+const WEB = /(?:(?:https?|ftp):|[/\\]{2}|www\.)\S+/gi;
+/** A title and a description are plain words, so a mark of a link in them is one too. */
+const MARKED = /\]\(\S*|<[a-z/!]\S*/gi;
 const MAIL = /[^\s<>()[\]"@:]{1,64}@[^\s<>()[\]"@]{1,255}/g;
 const trimmed = (one: string) => one.replace(/[.,:;!?*_)\]"]+$/, "");
+/** The whole word around an at sign, without the marks of a sentence about it. */
+const mailsIn = (words: string) => words.split(/\s+/).filter((one) => /[^@]@./.test(one)).map((one) => one.replace(/^[("'„“«]+/, "").replace(/[.,:;!?)\]"'”»]+$/, ""));
 
 export function findingsOf(text: Text, { question, facts, asks, sources, pages, own, vouched, reading, isLapsed }: Known): Finding[] {
   const held = [question, ...facts.flatMap(({ subject, value }) => [subject ?? "", value]), ...asks.map(({ answer }) => answer ?? ""), ...sources.filter(FOUND).map(({ quote }) => quote)];
@@ -67,8 +71,8 @@ export function findingsOf(text: Text, { question, facts, asks, sources, pages, 
   const mails = new Set(held.flatMap((one) => (one.match(MAIL) ?? []).map(trimmed)));
   const links: Finding[] = [
     ...[...new Set(linksOf(text.body))].filter((one) => !isKnown(one)).map((about) => ({ code: "link" as const, about })),
-    ...[...new Set((words.match(WEB) ?? []).map(trimmed))].map((about) => ({ code: "bare_link" as const, about })),
-    ...[...new Set((words.replace(WEB, " ").match(MAIL) ?? []).map(trimmed))].filter((one) => !mails.has(one)).map((about) => ({ code: "mail" as const, about })),
+    ...[...new Set([...(words.match(WEB) ?? []), ...(`${text.title}\n${text.description}`.replace(WEB, " ").match(MARKED) ?? [])].map(trimmed))].map((about) => ({ code: "bare_link" as const, about })),
+    ...[...new Set(mailsIn(words.replace(WEB, " ")))].filter((one) => !mails.has(one)).map((about) => ({ code: "mail" as const, about })),
   ];
   // A reading of another text or of other material says nothing.
   const claims = reading?.of === hashOf(text, { facts, asks, sources }) ? reading.claims.filter(({ sentence }) => sentences.includes(sentence) && !vouched.some((one) => one.sentence === sentence)) : [];
