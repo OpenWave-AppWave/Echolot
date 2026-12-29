@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.43.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.42.0...v0.43.0) (2026-12-29)
+
+
+### Features
+
+* **logs:** a WordPress plugin that reports visits of bots ([#119](https://github.com/OpenWave-AppWave/Echolot/issues/119)) ([a6c1770](https://github.com/OpenWave-AppWave/Echolot/commit/a6c1770ff2c4f4d8a5edcab191496622bcae07a5))
+
+
+### Bug fixes
+
+* **bing:** tell of a change made in the moment submissions are switched on ([#121](https://github.com/OpenWave-AppWave/Echolot/issues/121)) ([637dec4](https://github.com/OpenWave-AppWave/Echolot/commit/637dec486b19a92e0c7b7f5f7033021d1acf5c55))
+
 ## [0.42.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.41.0...v0.42.0) (2026-12-29)
 
 
