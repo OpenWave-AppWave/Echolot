@@ -8,3 +8,4 @@ export async function hourlyGoogle() {
   await checkVisits();
 }
 export { GOOGLE_STEPS } from "./steps";
+export { pageTraffic } from "./traffic";

@@ -28,13 +28,16 @@ const LIST = "question-map";
 const SHOWN = z.object({ subject: z.enum(SUBJECTS).optional().catch(undefined), show: z.coerce.number().int().min(1).max(150).catch(1), topic: z.uuid().optional().catch(undefined), figure: z.enum(["questions_answered", "answers_vacant", "question_ours", "others_cited", "topic_in_google"]).optional().catch(undefined) });
 export const MARK = { yes: "success", partly: "warning", no: "danger" } as const;
 
-type Row = MapRow & { quote: string | null; missing: string | null; page: string | null; task: { id: string; state: TaskState } | null; /** Where its phrases stand in Google, in words. Null: none is followed. */ google: string | null };
+type Row = MapRow & { quote: string | null; missing: string | null; page: string | null; task: { id: string; state: TaskState } | null; /** Where its phrases stand in Google, in words. Null: none is followed. */ google: string | null; article: Article | null };
+/** What another feature says of the article about a question. `start`: the button that begins one. */
+type Article = { href: string; word: string };
+export type Articles = { of: ReadonlyMap<string, Article>; start: (topicId: string) => ReactNode };
 
 /** What a page puts around the map. `head`: what it says first while there is no map. `other`: another part in place of the map. */
 type Frame = { head?: ReactNode; step?: ReactNode; tabs?: ReactNode; other?: ReactNode; end?: ReactNode };
 
 /** Every known question of customers beside what the website and the assistants do with it: first how many the website answers, then the questions. Before a measurement held one of them against anything it says that the map comes later. */
-export async function QuestionMap({ id, topics, search, google, frame = () => ({}) }: { id: string; topics: MapTopic[]; search: Record<string, string | string[] | undefined>; /** What another feature says of Google, by topic. */ google?: { measured: string | null; topics: ReadonlyMap<string, string> }; frame?: (isMapped: boolean) => Frame }) {
+export async function QuestionMap({ id, topics, search, google, articles, frame = () => ({}) }: { id: string; topics: MapTopic[]; search: Record<string, string | string[] | undefined>; /** What another feature says of Google, by topic. */ google?: { measured: string | null; topics: ReadonlyMap<string, string> }; articles?: Articles; frame?: (isMapped: boolean) => Frame }) {
   const shown = SHOWN.parse(search);
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), withoutQueryValues(mapOf(id))]);
   if (!now || !topics.length || (!now.held && !now.measured)) {
@@ -46,7 +49,7 @@ export async function QuestionMap({ id, topics, search, google, frame = () => ({
   const lang = language ?? undefined;
   const rows = inOrder(onMap(topics, asked).map((topic): Row => {
     const { state = null, quote = null, missing = null, page = null } = (!topic.aside && answered.get(topic.id)) || {};
-    return { ...topic, state, quote, missing, page, asked: asked.get(topic.id) ?? null, task: tasks.get(topic.id) ?? null, google: google?.topics.get(topic.id) ?? null };
+    return { ...topic, state, quote, missing, page, asked: asked.get(topic.id) ?? null, task: tasks.get(topic.id) ?? null, google: google?.topics.get(topic.id) ?? null, article: articles?.of.get(topic.id) ?? null };
   }));
   const here = rows.filter(({ subject }) => !shown.subject || subject === shown.subject);
   const listed = here.slice(0, AT_ONCE * shown.show);
@@ -107,7 +110,7 @@ export async function QuestionMap({ id, topics, search, google, frame = () => ({
                     <TableRow key={one.id} className="relative">
                       <TableCell className="min-w-40 whitespace-normal">
                         <Link id={`read-topic-${one.id}`} href={address({ ...view, topic: one.id })} scroll={false} lang={lang} className="font-medium underline-offset-4 outline-offset-2 [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline focus-visible:underline">{one.question}</Link>
-                        <span className="block text-xs text-muted-foreground">{t(`questions.subjects.${one.subject}`)}</span>
+                        <span className="block text-xs text-muted-foreground">{t(`questions.subjects.${one.subject}`)}{one.article && <> · {t("map.article")}: {one.article.word}</>}</span>
                       </TableCell>
                       <TableCell><Badge variant={one.state ? MARK[one.state] : "neutral"}>{websiteText(one, t)}</Badge></TableCell>
                       <TableCell className="hidden text-right @lg:table-cell">{one.asked?.ours.of ? t("analysis.fraction", one.asked.ours) : <span className="text-xs text-muted-foreground">{oursText(one, t)}</span>}</TableCell>
@@ -133,7 +136,7 @@ export async function QuestionMap({ id, topics, search, google, frame = () => ({
       {shown.figure && <MapFigure metric={shown.figure} rows={rows} href={(topic) => address({ ...view, topic })} measured={shown.figure === "topic_in_google" ? (google?.measured ?? null) : shown.figure === "questions_answered" ? (held && day(held.at)) : (measured && day(measured.at))} back={address(view)} lang={lang} t={t} />}
       {opened && (
         <AddressSheet key={opened.id} id={`topic-${opened.id}`} list={LIST} name={opened.question} title={<span lang={lang}>{opened.question}</span>} about={t("map.about", { subject: t(`questions.subjects.${opened.subject}`) })} back={address(view)}>
-          <TopicSheet siteId={id} row={opened} lang={lang} timeZone={timeZone} t={t} format={format} />
+          <TopicSheet siteId={id} row={opened} lang={lang} timeZone={timeZone} t={t} format={format} start={!opened.aside && opened.state !== "yes" && articles?.start(opened.id)} />
         </AddressSheet>
       )}
     </>
@@ -176,8 +179,8 @@ function MapFigure({ metric, rows, href, measured, back, lang, t }: { metric: "q
   );
 }
 
-function TopicSheet({ siteId, row, lang, timeZone, t, format }: { siteId: string; row: Row; lang: string | undefined; timeZone: string; t: T; format: Format }) {
-  const { state, quote, missing, page, demand, asked, task, google } = row;
+function TopicSheet({ siteId, row, lang, timeZone, t, format, start }: { siteId: string; row: Row; lang: string | undefined; timeZone: string; t: T; format: Format; /** Begins an article about it. */ start?: ReactNode }) {
+  const { state, quote, missing, page, demand, asked, task, google, article } = row;
   return (
     <>
       <section className="grid justify-items-start gap-2 text-sm [overflow-wrap:anywhere]">
@@ -186,6 +189,7 @@ function TopicSheet({ siteId, row, lang, timeZone, t, format }: { siteId: string
         {page && <Link href={`/sites/${siteId}/questions?${new URLSearchParams({ page })}`} scroll={false} className="underline underline-offset-4">{page === "/" ? t("audit.home") : page}</Link>}
         {quote && <q lang={lang} className="text-text-secondary">{quote}</q>}
         {missing && <p>{t("audit.questions.missing")} {missing === "no_fact" || missing === "buried" ? t(`audit.questions.${missing}`) : <span lang={lang}>{missing}</span>}</p>}
+        {article ? <p>{t("map.article")}: <Link href={article.href} className="underline underline-offset-4">{article.word}</Link></p> : start}
       </section>
       <Facts
         items={[

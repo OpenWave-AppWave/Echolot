@@ -25,7 +25,7 @@ Potrzebujesz Dockera, Node 24 lub nowszego i pnpm 12 (przez corepack).
 4. Otwórz <http://localhost:3004> i zaloguj się. Połącz DataForSEO i OpenRouter, a potem dodaj stronę: Echolot
    ją przeczyta, zaproponuje profil firmy do poprawienia, pozwoli połączyć dane strony z Google albo to pominąć, oraz wypisze fakty i sprzeczności. Potem zaproponuje od 15 do 20 pytań do zatwierdzenia. Przycisk „Zatwierdź i zacznij audyt zero” mierzy punkt wyjścia.
 
-Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md) i [docs/guides/connect-tools.md](docs/guides/connect-tools.md) oraz [docs/guides/competitors.md](docs/guides/competitors.md) i [docs/guides/links.md](docs/guides/links.md) (po angielsku), logi serwera:
+Dalsze kroki: [docs/guides/getting-started.md](docs/guides/getting-started.md) i [docs/guides/connect-tools.md](docs/guides/connect-tools.md) oraz [docs/guides/competitors.md](docs/guides/competitors.md), [docs/guides/links.md](docs/guides/links.md) i [docs/guides/articles.md](docs/guides/articles.md) (po angielsku), logi serwera:
 [docs/guides/server-logs.md](docs/guides/server-logs.md), polecenia:
 [docs/reference/cli.md](docs/reference/cli.md), zmienne: [docs/reference/environment.md](docs/reference/environment.md), polecenia dla programistów:
 [AGENTS.md](AGENTS.md) (po angielsku).

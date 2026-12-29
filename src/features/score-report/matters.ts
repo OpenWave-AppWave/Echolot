@@ -41,6 +41,8 @@ export const isOfRivals = (code: string) => (RIVAL_CODES as readonly string[]).i
 /** What the visits of other websites saw about links to us. */
 export const LINK_CODES = ["linked_dead", "paid_link_plain"] as const;
 export type LinkCode = (typeof LINK_CODES)[number];
+/** A published article that has to be corrected, as the feature of articles stored it. */
+export const ARTICLE_CODE = "article_improve";
 export const isOfLinks = (code: string) => (LINK_CODES as readonly string[]).includes(code);
 
 type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | CitationCode;
@@ -53,7 +55,7 @@ export const NO_TASK = [
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
-type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number] | GroupCode | RivalCode | LinkCode;
+type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number] | GroupCode | RivalCode | LinkCode | typeof ARTICLE_CODE;
 
 const TABLE: Record<TaskCode, Matter> = {
   // Stage 1
@@ -173,6 +175,7 @@ const TABLE: Record<TaskCode, Matter> = {
   rival_price: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
   rival_term: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
   linked_dead: does("dead_address", "page", 2, "s", "developer", "technical", "F5", "page"),
+  article_improve: does("article", "page", 2, "m", "us", "content", "F4", "next_measurement"),
   paid_link_plain: does("paid_links", "site", 2, "s", "us", "off_site", "F8", "next_measurement"),
   rivals_reviews_faster: does("reviews", "site", 3, "l", "owner", "off_site", "F8", "next_measurement"),
   [TOPIC_CODE]: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),

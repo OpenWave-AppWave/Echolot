@@ -187,6 +187,31 @@ export async function analyticsTraffic(siteId: string, end?: string) {
     removed: now.removed,
   };
 }
+const FRESH_DAYS = 7;
+type PageCount = { count: number; days: number } | null;
+/** Clicks from Google and visits from assistants on one page of the website, in the 28 days before the last stored one and not before `since`. `days`: how many of them were read. Null: none, or the last one is over a week old. */
+export async function pageTraffic(siteId: string, url: string, since: string, today: string): Promise<{ clicks: PageCount; visits: PageCount }> {
+  const [gsc, ga4] = await Promise.all([sourceOf(siteId, "gsc"), sourceOf(siteId, "ga4")]);
+  const { origin, pathname, search } = new URL(url);
+  const path = pathname.replace(/(?<=.)\/$/, "");
+  const forms = [...new Set([path + search, `${path === "/" ? "" : path}/${search}`])];
+  const from = (until: string) => [addDays(until, 1 - WINDOW_DAYS), since].sort().at(-1)!;
+  const isOld = (until: string) => until < since || until < addDays(today, -FRESH_DAYS);
+  const clicks = async () => {
+    if (!gsc.until || isOld(gsc.until)) return null;
+    const [days, rows] = await Promise.all([bySearchKey(siteId, "total", "all", from(gsc.until), gsc.until), bySearchKey(siteId, "page", "all", from(gsc.until), gsc.until, { keys: forms.map((form) => origin + form) })]);
+    return days.size ? { count: sumOf(rows, "clicks") ?? 0, days: days.size } : null;
+  };
+  const visits = async () => {
+    if (!ga4.until || isOld(ga4.until)) return null;
+    const { has, rows } = await analyticsWindow(siteId, from(ga4.until), ga4.until);
+    const count = rows.filter(({ report, page }) => report === "ai" && (forms.includes(page) || page === path)).reduce((sum, { sessions }) => sum + sessions, 0);
+    return has ? { count, days: (Date.parse(ga4.until) - Date.parse(from(ga4.until))) / 86_400_000 + 1 } : null;
+  };
+  const [clicked, visited] = await Promise.all([clicks(), visits()]);
+  return { clicks: clicked, visits: visited };
+}
+
 export type AnalyticsTraffic = NonNullable<Awaited<ReturnType<typeof analyticsTraffic>>>;
 
 /** What Analytics counted as enquiries in a month ("2026-11-01"); null unless its days cover the whole month. */

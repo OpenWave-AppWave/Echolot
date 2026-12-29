@@ -43,7 +43,8 @@
       "submission": "telling search engines about changes",
       "listing": "reading of the listing and reviews",
       "keywords": "list of new topics",
-      "links": "checking links to the firm"
+      "links": "checking links to the firm",
+      "article": "work on an article"
     },
     "steps": {
       "test_read": "Reading the test page",
@@ -113,7 +114,12 @@
       "expand_phrases": "Finding more phrases",
       "read_phrase_demand": "Reading how often they are searched for",
       "read_group_results": "Reading who stands in Google for them",
-      "group_phrases": "Grouping phrases that mean the same"
+      "group_phrases": "Grouping phrases that mean the same",
+      "check_sources": "Opening the sources",
+      "write_article": "Writing the draft",
+      "read_article": "Comparing the text with the facts",
+      "find_articles": "Looking for the article on the website",
+      "judge_articles": "Judging the articles"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -253,7 +259,10 @@
       "zero_as_it_was": "point zero is read with the data of that day",
       "zero_reading_due": "read point zero with the current model first",
       "logs_silent": "the server or the app has stopped sending",
-      "logs_stale": "the script calls, but its log is not written"
+      "logs_stale": "the script calls, but its log is not written",
+      "not_asked": "nobody asked for it",
+      "article_not_answered": "the questions are not answered",
+      "article_empty": "the model wrote no text"
     },
     "count": "{what}, {done} of {total}",
     "lateFor": "{what}, {time} without a new result",
@@ -1017,7 +1026,20 @@
     "proposal_gone": "This proposal is out of date. Reload the page.",
     "link_place_gone": "This place is not on the list any more. Refresh the page.",
     "link_page_elsewhere": "Type the whole address of a page in the same domain.",
-    "link_reason_missing": "Choose a reason."
+    "link_reason_missing": "Choose a reason.",
+    "article_gone": "This article is not there any more. Refresh the page.",
+    "article_changed": "Somebody changed this article in the meantime. Copy your changes and refresh the page.",
+    "article_answered": "The website answers it already, so no new article is needed. Improve this page:",
+    "articles_in_work": "Three articles are in work already. Finish or close one of them.",
+    "article_exists": "This question has an article already.",
+    "article_source_address": "Type the whole address of the page, with https://.",
+    "article_sources_full": "An article may have at most 10 sources.",
+    "article_no_author": "Name the author of the text.",
+    "article_before_zero": "You can approve the text after audit zero.",
+    "article_not_ready": "The text has to be checked again.",
+    "article_address_elsewhere": "Type the whole address of a page of this website.",
+    "article_no_title": "The text needs a title.",
+    "article_too_long": "Something is empty or too long. Correct it and save again."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1545,6 +1567,10 @@
     "links_lost": {
       "name": "Lost linking domains",
       "what": "Domains that stopped linking to the firm in the month before the measurement."
+    },
+    "articles_working": {
+      "name": "Articles that work",
+      "what": "Of the articles judged after 90 days, those with a citation, a click, a visit from an assistant or a place in the first ten. One without data does not count."
     }
   },
   "tools": {
@@ -3556,7 +3582,8 @@
       "phrase_group_article": "A topic people search for",
       "phrase_group_offer": "A service people search for",
       "linked_dead": "Other websites link to an address that does not work",
-      "paid_link_plain": "A paid link that is not marked"
+      "paid_link_plain": "A paid link that is not marked",
+      "article_improve": "An article to correct"
     },
     "gap": "This measurement is incomplete. Missing: {list}.",
     "gate": {
@@ -3789,7 +3816,8 @@
       "answers": "Answers of the assistants",
       "rival_changes": "Comparison of competitors",
       "bing_url_info": "Bing Webmaster Tools",
-      "link_check": "Our own visit to the pages with links"
+      "link_check": "Our own visit to the pages with links",
+      "articles": "Articles in the app"
     },
     "symptom": {
       "facts_old": "Assistants give old facts",
@@ -4445,6 +4473,13 @@
         "why": "Google asks for a mark on every link that was paid for. Without it, it may lower the website.",
         "what": "Every paid link should have rel=\"sponsored\" or \"nofollow\".",
         "where": "Open the list of links and find the places marked as paid.\nAsk the owner of each website to add rel=\"sponsored\" to the link.\nIf they refuse, ask them to remove the link."
+      },
+      "article": {
+        "title": "Correct the article",
+        "why": "An article that is not true, or that nobody finds, brings no customers.",
+        "what": "Correct the text in the app, approve it and replace it on the website.",
+        "where": "Open the article in the “Articles” tab of the “Questions” page.\nPress “Correct the article” and mend what the reason names.\nApprove the text and replace it at the same address.",
+        "many": "Correct the articles"
       }
     },
     "panel": {
@@ -4566,12 +4601,14 @@
     "tab": {
       "map": "Question map",
       "set": "Measured set",
-      "bank": "Question bank"
+      "bank": "Question bank",
+      "articles": "Articles"
     },
     "bySubject": "By subject",
     "assistants": "In AI answers",
     "google": "Google",
-    "later": "The map appears after audit zero."
+    "later": "The map appears after audit zero.",
+    "article": "Article"
   },
   "page": {
     "about": "Everything Echolot stored about this page.",
@@ -6906,5 +6943,235 @@
       "look": "Check now",
       "lookStarted": "The app is looking at the page"
     }
+  },
+  "articles": {
+    "one": "Article",
+    "back": "All articles",
+    "none": "There is no article yet",
+    "noneHelp": "An article starts from a question of customers. On the map of questions choose one that the website does not answer.",
+    "toMap": "Open the map of questions",
+    "start": "Write an article",
+    "starting": "It starts in a moment",
+    "expect": "It usually takes a few minutes. You can close the page.",
+    "failed": "The last try failed: {reason}.",
+    "states": {
+      "asking": "Questions to you",
+      "draft": "Draft",
+      "approved": "Approved",
+      "published": "On the website",
+      "closed": "Closed"
+    },
+    "next": {
+      "asking": "Answer the questions",
+      "draft": "Correct and approve the draft",
+      "approved": "Publish it on the website"
+    },
+    "said": {
+      "improve": "Articles to correct: {count, number}",
+      "work": "Articles in work: {count, number}",
+      "published": "Articles on the website: {count, number}"
+    },
+    "figures": {
+      "work": "In work",
+      "atOnce": "at most 3 at once",
+      "published": "On the website",
+      "found": "the app saw them there",
+      "works": "They work",
+      "judged": "of those judged after 90 days: {count, number}",
+      "notJudged": "the verdict comes 90 days after publication"
+    },
+    "inWork": "In work",
+    "closedOnes": "Closed",
+    "how": {
+      "start": "A draft is made of confirmed facts, your answers and the sources you name.",
+      "publish": "The app publishes nothing. Once a day it looks for the approved text on the website.",
+      "verdict": "Code counts the verdict after 28 and 90 days: from the index of Google, places, clicks, citations in AI answers and visits from assistants."
+    },
+    "approvedBy": "{name}, {when}",
+    "lapsed": "A fact in the text has changed",
+    "lapsedHelp": "A fact that this text rests on is no longer true. Correct the text and approve it again.",
+    "facts": "Facts for this text",
+    "noFacts": "There are no confirmed facts about it. Without them the text names no prices or times.",
+    "toFacts": "Confirm facts about the firm",
+    "text": "Text",
+    "asks": {
+      "title": "What we do not know about your firm",
+      "after": "Your answers",
+      "caseHelp": "Without an example of your own there is no text: it would say what all the others say.",
+      "caseMissing": "Describe one real case, or close the topic at the end of the page.",
+      "missing": "Answer it or tick “I do not know”.",
+      "unknown": "I do not know",
+      "write": "Write the draft",
+      "save": "Save the answers",
+      "saved": "Answers saved",
+      "started": "The draft is being written",
+      "cost": "Only the use of the language model is paid, from the limit of this website."
+    },
+    "ask": {
+      "case": "Describe a real customer with this question: what was going on and how did it end?",
+      "prices": "What does it cost: from and to, with or without tax, what does the price depend on?",
+      "terms": "What are the terms: payment, warranty, cancelling?",
+      "refusals": "When do you advise against this service, or what work do you refuse?",
+      "difference": "What do you do differently? Give one real example.",
+      "reviews": "Which reviews may be quoted, and under what name?",
+      "clients": "Which clients may be named, with their consent?",
+      "area": "Where do you work: in which towns, also remotely?",
+      "process": "What happens step by step from the first contact to the finished work?"
+    },
+    "sources": {
+      "title": "Sources on other websites",
+      "help": "Add a page and a sentence that stands on it. The app opens it and checks that the sentence is there.",
+      "url": "Address of the page",
+      "quote": "The sentence",
+      "quoteHelp": "Copy it exactly.",
+      "add": "Add the source",
+      "added": "Source added",
+      "drop": "Remove",
+      "dropNamed": "Remove the source {url}",
+      "states": {
+        "waiting": "checked together with the text",
+        "found": "the sentence is on the page",
+        "missing": "this sentence is not on the page",
+        "unread": "the page cannot be read"
+      }
+    },
+    "steps": {
+      "works": "The app is reading the text.",
+      "save": "Save the changes to have the text checked.",
+      "read": "Compare the text with the facts and the sources.",
+      "readButton": "Check the text",
+      "readStarted": "The check has started",
+      "fix": "To clear up before the approval: {count, number}",
+      "author": "Name the author of the text. It cannot be approved without one.",
+      "zero": "You can approve the text after audit zero of this website.",
+      "approve": "Nothing waits to be cleared up. Read it all and approve it.",
+      "approveButton": "Approve",
+      "approveAsk": "Approve this text?",
+      "approveBody": "You confirm that the text is true and may go on the firm’s website.",
+      "approved": "Text approved"
+    },
+    "findings": {
+      "title": "To clear up",
+      "go": "Show it in the text",
+      "vouch": "I confirm that it is true",
+      "vouched": "Confirmed",
+      "number": "These numbers are in no fact, answer or source: {numbers}",
+      "link": "The app does not know this address on the website or in the sources",
+      "source_missing": "The sentence of the source is not on this page any more",
+      "source_unread": "This page of a source cannot be read",
+      "no_source": "This sentence has no source",
+      "says_more": "This sentence says more than its source",
+      "about_other": "This sentence uses a fact about something else",
+      "puts_us_first": "This sentence puts the firm first without a criterion",
+      "bare_link": "Write this address as a link: [text](address)",
+      "mail": "This e-mail address is in no fact or answer"
+    },
+    "editor": {
+      "title": "Text",
+      "open": "Correct the text",
+      "preview": "Preview",
+      "name": "Title",
+      "body": "Body",
+      "bodyHelp": "## is a heading, - a list, **bold**, [text](address) a link.",
+      "description": "Description for search results",
+      "author": "Author",
+      "authorHelp": "A real person of the firm.",
+      "save": "Save the text",
+      "saved": "Text saved",
+      "changeAgain": "A changed text has to be approved again."
+    },
+    "hand": {
+      "title": "The text is ready to be published",
+      "help": "Copy it to the editor of your website. The HTML version holds the data for search engines.",
+      "html": "Copy HTML",
+      "markdown": "Copy Markdown",
+      "data": "Copy the BlogPosting data alone",
+      "file": "Download the file"
+    },
+    "find": {
+      "title": "Where it is on the website",
+      "url": "Address of the published article",
+      "help": "Without it the app looks once a day in the sitemap.",
+      "button": "Check this address",
+      "started": "The check has started",
+      "found": "The earlier version of the text is still at {url} ({when}).",
+      "elsewhere": "This text is not at {url} ({when}).",
+      "missing": "There is no page at {url} ({when}).",
+      "unread": "The address {url} could not be opened ({when}).",
+      "differs": "These sentences still differ:"
+    },
+    "waits": "The article is on the website",
+    "waitsHelp": "The first verdict: {when}.",
+    "verdict": {
+      "works": "The article works",
+      "too_early": "Too early for a verdict",
+      "improve": "The article has to be corrected",
+      "join": "Join it with another page",
+      "unknown": "No data for a verdict"
+    },
+    "why": {
+      "works": "It has a citation, a click, a visit or a place in the first ten.",
+      "too_early": "Google has it in its index or says nothing of it yet. The next verdict comes after 90 days.",
+      "not_indexed": "Google does not have it in its index.",
+      "not_seen": "After 90 days the sources that were read do not show that anybody uses it.",
+      "join": "For the same phrases Google shows another page: {page}",
+      "unknown": "The sources that would tell have no recent readings.",
+      "gone": "Its text is not at its address any more."
+    },
+    "judgedOn": "Verdict after {day, number} days, {when}.",
+    "verdictsBefore": "Earlier verdicts",
+    "figure": {
+      "index": "In the index of Google",
+      "firstTen": "Phrases in the first ten",
+      "clicks": "Clicks from Google",
+      "cited": "AI answers that cite it",
+      "visits": "Visits from assistants"
+    },
+    "index": {
+      "in": "yes",
+      "out": "no"
+    },
+    "page": {
+      "title": "Page",
+      "good": "Search engines may show it and its data is there.",
+      "differs": "These sentences are different on the page or not there:",
+      "seen": "Checked on {when}.",
+      "elsewhere": "This text is not at this address any more.",
+      "missing": "There is no page at this address any more.",
+      "unread": "The page did not open the last time.",
+      "wrong": {
+        "noindex": "The page forbids search engines to show it (noindex).",
+        "canonical": "The page names another address as the right one (canonical).",
+        "data": "The BlogPosting data is missing. It is in the HTML copy."
+      }
+    },
+    "revise": {
+      "button": "Correct the article",
+      "help": "The text goes back to a draft, and the address stays the same."
+    },
+    "close": {
+      "title": "Close the topic",
+      "reason": "Why there will be no article",
+      "note": "Note",
+      "button": "Close the topic",
+      "done": "Topic closed"
+    },
+    "closed": {
+      "no_experience": "The firm has no experience of its own",
+      "answered_elsewhere": "The answer is somewhere else already",
+      "not_for_us": "This question is not for this firm",
+      "other": "Another reason"
+    },
+    "closedHelp": "You can start again from the map of questions.",
+    "improve": {
+      "fact_ended": "A fact that this article rests on is no longer true.",
+      "not_indexed": "Google does not have this article in its index.",
+      "not_seen": "After 90 days the sources that were read do not show that anybody uses it.",
+      "join": "For the same phrases Google shows another page of the firm.",
+      "gone": "The text of the article is not at its address any more."
+    },
+    "onSite": "On the website",
+    "inDays": "{count, number}, from {days, plural, one {# day} other {# days}}",
+    "vouchedOnes": "Sentences that a person confirmed"
   }
 }

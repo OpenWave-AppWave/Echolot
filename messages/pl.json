@@ -43,7 +43,8 @@
       "submission": "zgłaszanie zmian wyszukiwarkom",
       "listing": "odczyt wizytówki i opinii",
       "keywords": "lista nowych tematów",
-      "links": "sprawdzanie linków do firmy"
+      "links": "sprawdzanie linków do firmy",
+      "article": "praca nad artykułem"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -113,7 +114,12 @@
       "expand_phrases": "Szukanie kolejnych fraz",
       "read_phrase_demand": "Sprawdzanie, jak często ich szukają",
       "read_group_results": "Sprawdzanie, kto jest na nie w Google",
-      "group_phrases": "Łączenie fraz o tym samym znaczeniu"
+      "group_phrases": "Łączenie fraz o tym samym znaczeniu",
+      "check_sources": "Otwieranie źródeł",
+      "write_article": "Pisanie szkicu",
+      "read_article": "Porównywanie tekstu z faktami",
+      "find_articles": "Szukanie artykułu na stronie",
+      "judge_articles": "Ocena artykułów"
     },
     "sources": {
       "dataforseo": "DataForSEO",
@@ -253,7 +259,10 @@
       "zero_as_it_was": "punkt zero czytamy z danymi z tamtego dnia",
       "zero_reading_due": "najpierw przeczytaj punkt zero obecnym modelem",
       "logs_silent": "serwer albo aplikacja przestała wysyłać",
-      "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa"
+      "logs_stale": "skrypt się zgłasza, ale w jego logu nic nie przybywa",
+      "not_asked": "nikt o to nie prosił",
+      "article_not_answered": "brakuje odpowiedzi na pytania",
+      "article_empty": "model nie napisał tekstu"
     },
     "count": "{what}, {done} z {total}",
     "lateFor": "{what}, {time} bez nowego wyniku",
@@ -1017,7 +1026,20 @@
     "proposal_gone": "Ta propozycja jest już nieaktualna. Odśwież stronę.",
     "link_place_gone": "Tego miejsca już nie ma na liście. Odśwież stronę.",
     "link_page_elsewhere": "Wpisz pełny adres podstrony w tej samej domenie.",
-    "link_reason_missing": "Wybierz powód."
+    "link_reason_missing": "Wybierz powód.",
+    "article_gone": "Tego artykułu już nie ma. Odśwież stronę.",
+    "article_changed": "Ktoś zmienił ten artykuł w międzyczasie. Skopiuj swoje zmiany i odśwież stronę.",
+    "article_answered": "Strona już na to odpowiada, więc nowy artykuł nie jest potrzebny. Popraw tę podstronę:",
+    "articles_in_work": "W pracy są już trzy artykuły. Dokończ albo zamknij jeden z nich.",
+    "article_exists": "To pytanie ma już swój artykuł.",
+    "article_source_address": "Wpisz pełny adres strony, z https://.",
+    "article_sources_full": "Artykuł może mieć najwyżej 10 źródeł.",
+    "article_no_author": "Podaj autora tekstu.",
+    "article_before_zero": "Tekst zatwierdzisz po audycie zero.",
+    "article_not_ready": "Tekst trzeba jeszcze raz sprawdzić.",
+    "article_address_elsewhere": "Wpisz pełny adres podstrony tej witryny.",
+    "article_no_title": "Tekst musi mieć tytuł.",
+    "article_too_long": "Coś jest puste albo za długie. Popraw i zapisz jeszcze raz."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1545,6 +1567,10 @@
     "links_lost": {
       "name": "Utracone domeny z linkami",
       "what": "Domeny, które w miesiącu przed pomiarem przestały linkować do firmy."
+    },
+    "articles_working": {
+      "name": "Artykuły, które działają",
+      "what": "Z artykułów ocenionych po 90 dniach te, które mają cytowanie, kliknięcie, wejście od asystenta albo miejsce w pierwszej dziesiątce. Bez danych artykuł się nie liczy."
     }
   },
   "tools": {
@@ -3556,7 +3582,8 @@
       "phrase_group_article": "Temat, którego ludzie szukają",
       "phrase_group_offer": "Usługa, której ludzie szukają",
       "linked_dead": "Inne strony linkują pod adres, który nie działa",
-      "paid_link_plain": "Płatny link bez oznaczenia"
+      "paid_link_plain": "Płatny link bez oznaczenia",
+      "article_improve": "Artykuł do poprawy"
     },
     "gap": "Ten pomiar jest niepełny. Brakuje: {list}.",
     "gate": {
@@ -3789,7 +3816,8 @@
       "answers": "Odpowiedzi asystentów",
       "rival_changes": "Porównanie konkurentów",
       "bing_url_info": "Bing Webmaster Tools",
-      "link_check": "Własna wizyta na stronach z linkami"
+      "link_check": "Własna wizyta na stronach z linkami",
+      "articles": "Artykuły w aplikacji"
     },
     "symptom": {
       "facts_old": "Asystenci podają nieaktualne fakty",
@@ -4445,6 +4473,13 @@
         "why": "Google wymaga, żeby opłacony link miał oznaczenie. Bez niego może obniżyć pozycje strony.",
         "what": "Każdy opłacony link powinien mieć rel=\"sponsored\" albo \"nofollow\".",
         "where": "Otwórz listę linków i znajdź miejsca z oznaczeniem „płatne”.\nNapisz do właściciela strony, żeby dodał do linku rel=\"sponsored\".\nJeśli odmówi, poproś o usunięcie linku."
+      },
+      "article": {
+        "title": "Popraw artykuł",
+        "why": "Artykuł, który mówi nieprawdę albo którego nikt nie znajduje, nie przyprowadzi klientów.",
+        "what": "Popraw tekst w aplikacji, zatwierdź go i podmień na stronie.",
+        "where": "Otwórz artykuł w zakładce „Artykuły” na stronie „Pytania”.\nKliknij „Popraw artykuł” i popraw to, co wymienia powód.\nZatwierdź tekst i podmień go pod tym samym adresem.",
+        "many": "Popraw artykuły"
       }
     },
     "panel": {
@@ -4566,12 +4601,14 @@
     "tab": {
       "map": "Mapa pytań",
       "set": "Zestaw do pomiaru",
-      "bank": "Bank pytań"
+      "bank": "Bank pytań",
+      "articles": "Artykuły"
     },
     "bySubject": "Według tematu",
     "assistants": "W odpowiedziach AI",
     "google": "Google",
-    "later": "Mapa pojawi się po audycie zero."
+    "later": "Mapa pojawi się po audycie zero.",
+    "article": "Artykuł"
   },
   "page": {
     "about": "Wszystko, co Echolot zapisał o tej podstronie.",
@@ -6906,5 +6943,235 @@
       "look": "Sprawdź teraz",
       "lookStarted": "Aplikacja ogląda stronę"
     }
+  },
+  "articles": {
+    "one": "Artykuł",
+    "back": "Wszystkie artykuły",
+    "none": "Nie ma jeszcze żadnego artykułu",
+    "noneHelp": "Artykuł zaczyna się od pytania klientów. Wybierz na mapie pytań takie, na które strona nie odpowiada.",
+    "toMap": "Otwórz mapę pytań",
+    "start": "Napisz artykuł",
+    "starting": "Zaraz ruszy",
+    "expect": "Zwykle trwa to kilka minut. Możesz zamknąć stronę.",
+    "failed": "Ostatnia próba się nie udała: {reason}.",
+    "states": {
+      "asking": "Pytania do Ciebie",
+      "draft": "Szkic",
+      "approved": "Zatwierdzony",
+      "published": "Na stronie",
+      "closed": "Zamknięty"
+    },
+    "next": {
+      "asking": "Odpowiedz na pytania",
+      "draft": "Popraw i zatwierdź szkic",
+      "approved": "Opublikuj na stronie"
+    },
+    "said": {
+      "improve": "Artykuły do poprawy: {count, number}",
+      "work": "Artykuły w pracy: {count, number}",
+      "published": "Artykuły na stronie: {count, number}"
+    },
+    "figures": {
+      "work": "W pracy",
+      "atOnce": "najwyżej 3 naraz",
+      "published": "Na stronie",
+      "found": "aplikacja widziała je na stronie",
+      "works": "Działają",
+      "judged": "z ocenionych po 90 dniach: {count, number}",
+      "notJudged": "ocena po 90 dniach od publikacji"
+    },
+    "inWork": "W pracy",
+    "closedOnes": "Zamknięte",
+    "how": {
+      "start": "Szkic powstaje z potwierdzonych faktów, Twoich odpowiedzi i źródeł, które wskażesz.",
+      "publish": "Aplikacja niczego nie publikuje. Raz dziennie szuka zatwierdzonego tekstu na stronie.",
+      "verdict": "Ocenę liczy kod po 28 i 90 dniach: z indeksu Google, pozycji, kliknięć, cytowań w odpowiedziach AI i wejść od asystentów."
+    },
+    "approvedBy": "{name}, {when}",
+    "lapsed": "Fakt z tekstu się zmienił",
+    "lapsedHelp": "Fakt, na którym stoi ten tekst, już nie obowiązuje. Popraw tekst i zatwierdź go jeszcze raz.",
+    "facts": "Fakty do tego tekstu",
+    "noFacts": "Nie ma potwierdzonych faktów na ten temat. Bez nich tekst nie poda cen ani terminów.",
+    "toFacts": "Potwierdź fakty o firmie",
+    "text": "Tekst",
+    "asks": {
+      "title": "Czego nie wiemy o Twojej firmie",
+      "after": "Twoje odpowiedzi",
+      "caseHelp": "Bez własnego przykładu nie napiszemy tekstu: byłby taki sam jak wszystkie inne.",
+      "caseMissing": "Opisz jeden prawdziwy przypadek albo zamknij temat na dole strony.",
+      "missing": "Odpowiedz albo zaznacz „Nie wiem”.",
+      "unknown": "Nie wiem",
+      "write": "Napisz szkic",
+      "save": "Zapisz odpowiedzi",
+      "saved": "Odpowiedzi zapisane",
+      "started": "Szkic się pisze",
+      "cost": "Płatne jest tylko użycie modelu językowego, z limitu tej strony."
+    },
+    "ask": {
+      "case": "Opisz prawdziwy przypadek klienta z tym pytaniem: co się działo i co z tego wyszło?",
+      "prices": "Ile to kosztuje: od i do, netto czy brutto, od czego zależy cena?",
+      "terms": "Jakie są warunki: płatność, gwarancja, rezygnacja?",
+      "refusals": "Kiedy odradzasz tę usługę albo jakich zleceń nie przyjmujesz?",
+      "difference": "Co robisz inaczej niż inni? Podaj jeden prawdziwy przykład.",
+      "reviews": "Które opinie można zacytować i pod jakim nazwiskiem?",
+      "clients": "Których klientów można wymienić, za ich zgodą?",
+      "area": "Gdzie działasz: w jakich miastach, czy także zdalnie?",
+      "process": "Co dzieje się po kolei od pierwszego kontaktu do gotowej pracy?"
+    },
+    "sources": {
+      "title": "Źródła z innych stron",
+      "help": "Dodaj stronę i zdanie, które na niej stoi. Aplikacja otworzy ją i sprawdzi, czy to zdanie tam jest.",
+      "url": "Adres strony",
+      "quote": "Zdanie ze strony",
+      "quoteHelp": "Skopiuj je dokładnie.",
+      "add": "Dodaj źródło",
+      "added": "Źródło dodane",
+      "drop": "Usuń",
+      "dropNamed": "Usuń źródło {url}",
+      "states": {
+        "waiting": "sprawdzimy razem z tekstem",
+        "found": "zdanie jest na stronie",
+        "missing": "tego zdania nie ma na stronie",
+        "unread": "strony nie da się odczytać"
+      }
+    },
+    "steps": {
+      "works": "Aplikacja czyta tekst.",
+      "save": "Zapisz zmiany, żeby sprawdzić tekst.",
+      "read": "Porównaj tekst z faktami i źródłami.",
+      "readButton": "Sprawdź tekst",
+      "readStarted": "Sprawdzanie ruszyło",
+      "fix": "Do wyjaśnienia przed zatwierdzeniem: {count, number}",
+      "author": "Podaj autora tekstu. Bez niego nie można go zatwierdzić.",
+      "zero": "Tekst zatwierdzisz po audycie zero tej strony.",
+      "approve": "Nic już nie czeka na wyjaśnienie. Przeczytaj całość i zatwierdź.",
+      "approveButton": "Zatwierdź",
+      "approveAsk": "Zatwierdzić ten tekst?",
+      "approveBody": "Potwierdzasz, że tekst jest prawdziwy i może trafić na stronę firmy.",
+      "approved": "Tekst zatwierdzony"
+    },
+    "findings": {
+      "title": "Do wyjaśnienia",
+      "go": "Pokaż w tekście",
+      "vouch": "Potwierdzam, to prawda",
+      "vouched": "Potwierdzone",
+      "number": "Tych liczb nie ma w faktach, odpowiedziach ani źródłach: {numbers}",
+      "link": "Aplikacja nie zna tego adresu na stronie ani w źródłach",
+      "source_missing": "Na tej stronie nie ma już zdania ze źródła",
+      "source_unread": "Tej strony źródła nie da się odczytać",
+      "no_source": "To zdanie nie ma źródła",
+      "says_more": "To zdanie mówi więcej niż źródło",
+      "about_other": "To zdanie używa faktu o czymś innym",
+      "puts_us_first": "To zdanie stawia firmę na pierwszym miejscu bez kryterium",
+      "bare_link": "Zapisz ten adres jako link: [tekst](adres)",
+      "mail": "Tego adresu e-mail nie ma w faktach ani odpowiedziach"
+    },
+    "editor": {
+      "title": "Tekst",
+      "open": "Popraw tekst",
+      "preview": "Podgląd",
+      "name": "Tytuł",
+      "body": "Treść",
+      "bodyHelp": "## to nagłówek, - to lista, **pogrubienie**, [tekst](adres) to link.",
+      "description": "Opis do wyników wyszukiwania",
+      "author": "Autor",
+      "authorHelp": "Prawdziwa osoba z firmy.",
+      "save": "Zapisz tekst",
+      "saved": "Tekst zapisany",
+      "changeAgain": "Po zmianie tekst trzeba zatwierdzić jeszcze raz."
+    },
+    "hand": {
+      "title": "Tekst jest gotowy do publikacji",
+      "help": "Skopiuj go do edytora swojej strony. Dane dla wyszukiwarek są już w wersji HTML.",
+      "html": "Kopiuj HTML",
+      "markdown": "Kopiuj Markdown",
+      "data": "Kopiuj same dane BlogPosting",
+      "file": "Pobierz plik"
+    },
+    "find": {
+      "title": "Gdzie jest na stronie",
+      "url": "Adres opublikowanego artykułu",
+      "help": "Bez adresu aplikacja szuka go raz dziennie w mapie strony (sitemap).",
+      "button": "Sprawdź pod tym adresem",
+      "started": "Sprawdzanie ruszyło",
+      "found": "Pod adresem {url} jest jeszcze poprzednia wersja tekstu ({when}).",
+      "elsewhere": "Pod adresem {url} nie ma tego tekstu ({when}).",
+      "missing": "Pod adresem {url} nie ma strony ({when}).",
+      "unread": "Nie udało się otworzyć adresu {url} ({when}).",
+      "differs": "Te zdania jeszcze się różnią:"
+    },
+    "waits": "Artykuł jest na stronie",
+    "waitsHelp": "Pierwsza ocena: {when}.",
+    "verdict": {
+      "works": "Artykuł działa",
+      "too_early": "Za wcześnie na ocenę",
+      "improve": "Artykuł trzeba poprawić",
+      "join": "Połącz go z inną podstroną",
+      "unknown": "Brak danych do oceny"
+    },
+    "why": {
+      "works": "Ma cytowanie, kliknięcie, wejście albo miejsce w pierwszej dziesiątce.",
+      "too_early": "Google ma go w indeksie albo jeszcze o nim nie mówi. Następna ocena po 90 dniach.",
+      "not_indexed": "Google nie ma go w indeksie.",
+      "not_seen": "Po 90 dniach odczytane źródła nie pokazują, że ktoś z niego korzysta.",
+      "join": "Na te same frazy Google pokazuje inną podstronę: {page}",
+      "unknown": "Źródła, które by to pokazały, nie mają świeżych odczytów.",
+      "gone": "Pod jego adresem nie ma już tego tekstu."
+    },
+    "judgedOn": "Ocena po {day, number} dniach, {when}.",
+    "verdictsBefore": "Poprzednie oceny",
+    "figure": {
+      "index": "W indeksie Google",
+      "firstTen": "Frazy w pierwszej dziesiątce",
+      "clicks": "Kliknięcia z Google",
+      "cited": "Odpowiedzi AI, które go cytują",
+      "visits": "Wejścia od asystentów"
+    },
+    "index": {
+      "in": "tak",
+      "out": "nie"
+    },
+    "page": {
+      "title": "Podstrona",
+      "good": "Wyszukiwarki mogą ją pokazać, a jej dane są na miejscu.",
+      "differs": "Te zdania są na stronie inne albo ich nie ma:",
+      "seen": "Sprawdzone {when}.",
+      "elsewhere": "Pod tym adresem nie ma już tego tekstu.",
+      "missing": "Pod tym adresem nie ma już strony.",
+      "unread": "Ostatnim razem strona się nie otworzyła.",
+      "wrong": {
+        "noindex": "Podstrona zabrania wyszukiwarkom, żeby ją pokazywały (noindex).",
+        "canonical": "Podstrona wskazuje inny adres jako właściwy (canonical).",
+        "data": "Brakuje danych BlogPosting. Są w kopii HTML."
+      }
+    },
+    "revise": {
+      "button": "Popraw artykuł",
+      "help": "Tekst wróci do szkicu, a adres zostanie ten sam."
+    },
+    "close": {
+      "title": "Zamknij temat",
+      "reason": "Dlaczego nie będzie artykułu",
+      "note": "Notatka",
+      "button": "Zamknij temat",
+      "done": "Temat zamknięty"
+    },
+    "closed": {
+      "no_experience": "Firma nie ma własnego doświadczenia",
+      "answered_elsewhere": "Odpowiedź jest już gdzie indziej",
+      "not_for_us": "To pytanie nie jest dla tej firmy",
+      "other": "Inny powód"
+    },
+    "closedHelp": "Możesz zacząć od nowa z mapy pytań.",
+    "improve": {
+      "fact_ended": "Fakt, na którym stoi ten artykuł, już nie obowiązuje.",
+      "not_indexed": "Google nie ma tego artykułu w indeksie.",
+      "not_seen": "Po 90 dniach odczytane źródła nie pokazują, że ktoś z niego korzysta.",
+      "join": "Na te same frazy Google pokazuje inną podstronę firmy.",
+      "gone": "Pod adresem artykułu nie ma już tego tekstu."
+    },
+    "onSite": "Na stronie",
+    "inDays": "{count, number}, z {days, plural, one {# dnia} other {# dni}}",
+    "vouchedOnes": "Zdania potwierdzone przez człowieka"
   }
 }

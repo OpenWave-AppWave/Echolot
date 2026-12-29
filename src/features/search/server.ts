@@ -4,4 +4,4 @@ export { groupNow } from "./groups-view";
 export { keywordSteps } from "./keyword-steps";
 export { planKeywords, planPositions } from "./plan";
 export { POSITION_STEPS } from "./steps";
-export { phrasesMoved } from "./view";
+export { phrasesMoved, topicStanding } from "./view";

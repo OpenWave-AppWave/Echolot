@@ -189,6 +189,22 @@ function draftReply(input: string) {
   return { reply: language === "en" ? "Thank you for the kind words. We are glad that it works." : "Dziękujemy, że o tym piszesz. Chcemy to wyjaśnić, prosimy o kontakt.", privateFacts: [] };
 }
 
+/** An invented article: a price from the facts, the firm's own case, a link to a page of its own and one sentence that nothing holds. */
+function writeArticle(input: string, properties: Record<string, Schema>) {
+  const { question, facts = [], answersOfTheFirm = [], ownPages = [] } = inputIn<{ question: string; facts?: { value: string; subject: string | null }[]; answersOfTheFirm?: { answer: string }[]; ownPages?: string[] }>(input);
+  if ("answer" in properties) return { answer: question, sections: [{ heading: "Od czego to zależy?", covers: "cena" }, { heading: "Jak to było u naszego klienta?", covers: "przypadek" }] };
+  if ("title" in properties) return { title: question, description: "Od czego zależy cena i kiedy naprawa się nie opłaca." };
+  return {
+    opening: facts.map(({ subject, value }) => `**${subject ?? "Oferta"}**: ${value}.`).join("\n") || "Cenę podajemy po obejrzeniu sprzętu w naszym serwisie.",
+    sections: [
+      { heading: "Od czego to zależy?", markdown: `Cena zależy od części, którą trzeba wymienić, i od wieku sprzętu.\n\n- najpierw oglądamy sprzęt i mówimy, co się zepsuło\n- potem podajemy cenę i czekamy na zgodę\n\nJesteśmy najlepszym serwisem w okolicy.${ownPages[0] ? ` Zobacz [naszą ofertę](${ownPages[0]}).` : ""}` },
+      { heading: "Jak to było u naszego klienta?", markdown: answersOfTheFirm[0]?.answer ?? "Nie mamy przykładu." },
+    ],
+  };
+}
+/** Praise without a criterion is the only thing it finds. */
+const checkArticle = (input: string) => ({ claims: inputIn<{ sentences: { number: number; sentence: string }[] }>(input).sentences.filter(({ sentence }) => sentence.includes("najlepsz")).map(({ number }) => ({ sentence: number, why: "puts_us_first" })) });
+
 /** What is asked about an invented website is answered from it; anything else gets the smallest value. */
 function answerTo({ messages, response_format: { json_schema: { name, schema } } }: Asked) {
   const input = textOf(messages[1]);
@@ -199,6 +215,8 @@ function answerTo({ messages, response_format: { json_schema: { name, schema } }
   if (name === "find_answers") return findAnswers(input);
   if (name === "sort_questions") return sortQuestions(input);
   if (name === "read_reviews") return readReviews(input);
+  if (name === "write_article" && ["answer", "title", "opening"].some((one) => one in (schema.properties ?? {}))) return writeArticle(input, schema.properties ?? {});
+  if (name === "check_article") return checkArticle(input);
   if (name === "draft_reply") return draftReply(input);
   if (name === "classify_source") return { domains: inputIn<{ domains: { domain: string }[] }>(input).domains.map(({ domain }) => ({ domain, type: domain.startsWith("poradnik.") ? "guide" : null })) };
   return (name === "read_site" && readBy(input, "claims" in (schema.properties ?? {}))) || sample(schema);

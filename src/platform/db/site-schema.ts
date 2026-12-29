@@ -144,7 +144,7 @@ export const siteSource = pgTable(
 );
 
 /** `test` is made of fake steps and runs only where the operator allowed it. */
-export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "google", "bing", "positions", "listing", "keywords", "links", "submission", "test"] as const;
+export const RUN_KINDS = ["recognition", "questions", "trial", "point_zero", "cycle", "monthly", "drift", "analysis", "google", "bing", "positions", "listing", "keywords", "links", "article", "submission", "test"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 /** Runs that ask the assistants and read the whole website. A `cycle` repeats point zero with the newest approved questions. */
 export const MEASUREMENTS = ["trial", "point_zero", "cycle"] as const satisfies RunKind[];

@@ -351,6 +351,20 @@
       "when": 1798504190197,
       "tag": "0049_smiling_the_enforcers",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798506847942,
+      "tag": "0050_swift_power_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798509443195,
+      "tag": "0051_chunky_ted_forrester",
+      "breakpoints": true
     }
   ]
 }

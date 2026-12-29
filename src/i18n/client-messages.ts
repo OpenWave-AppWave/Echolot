@@ -29,6 +29,7 @@ export const CLIENT_MESSAGES = [
   "instance.failed",
   "errors",
   "links.form", "links.states", "links.drops",
+  "articles",
   "replaceable",
   "flow",
   "tools",

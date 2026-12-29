@@ -1,5 +1,6 @@
 import { ANSWER_STEPS, citedPlaces, readingSteps, typeHosts, wrongStatements } from "@/features/answers/server";
 import { listingSteps } from "@/features/listing/server";
+import { articleSteps } from "@/features/articles/server";
 import { checkPlaces, collectPlaces } from "@/features/links/server";
 import { addTopics, asideOf, buyingPhrases, keepPhrases, QUESTION_STEPS, readPhrases, sortQuestions } from "@/features/questions/server";
 import { BING_STEPS, SUBMISSION_STEPS } from "@/features/bing/server";
@@ -9,6 +10,7 @@ import { adsIn, auditSteps, contentSteps, factsOf, judgeOutside, linkRows, listi
 import { keywordSteps, POSITION_STEPS } from "@/features/search/server";
 import { scoreStep } from "@/features/score-report/server";
 import { knownIn, lastRegister, openDisagreements, RECOGNITION_STEPS, REREAD } from "@/features/sites/server";
+import { ARTICLES } from "./articles";
 import type { StepRegistry } from "@/platform/runs/steps";
 import { siteAddress } from "@/lib/site-address";
 import { testRunsAllowed } from "@/platform/start";
@@ -29,4 +31,4 @@ const MEASURING = [...ANSWER_STEPS, ...reading(ASKING), sortQuestions([...ASKING
 const LISTING_STEPS = listingSteps({ listingNow, addTopics });
 
 /** Which steps each kind of run is made of. A feature exports its steps from server.ts and gets its line here. */
-export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, cycle: MEASURING, analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], google: GOOGLE_STEPS, bing: [...BING_STEPS, scoreStep(BING_STEPS.map(({ key }) => key), SCORING)], positions: POSITION_STEPS, listing: [...LISTING_STEPS, scoreStep(LISTING_STEPS.map(({ key }) => key), SCORING)], keywords: [...keywordSteps({ readPhrases, keepPhrases, addTopics, asideOf }), sortQuestions(["group_phrases"])], links: [checkPlaces, scoreStep([checkPlaces.key], SCORING)], submission: SUBMISSION_STEPS, ...(testRunsAllowed() && { test: TEST_STEPS }) };
+export const RUNS: StepRegistry = { recognition: RECOGNITION_STEPS, questions: QUESTION_STEPS, trial: MEASURING, point_zero: MEASURING, cycle: MEASURING, analysis: [...reading(), scoreStep(reading().map(({ key }) => key), SCORING)], drift: [LOOK], google: GOOGLE_STEPS, bing: [...BING_STEPS, scoreStep(BING_STEPS.map(({ key }) => key), SCORING)], positions: POSITION_STEPS, listing: [...LISTING_STEPS, scoreStep(LISTING_STEPS.map(({ key }) => key), SCORING)], keywords: [...keywordSteps({ readPhrases, keepPhrases, addTopics, asideOf }), sortQuestions(["group_phrases"])], links: [checkPlaces, scoreStep([checkPlaces.key], SCORING)], article: articleSteps(ARTICLES), submission: SUBMISSION_STEPS, ...(testRunsAllowed() && { test: TEST_STEPS }) };
