@@ -42,5 +42,5 @@ Lukę zgłoś prywatnie, tak jak opisuje [SECURITY.md](.github/SECURITY.md) (po 
 
 ## Licencja
 
-[MIT](LICENSE), © 2026 OpenWave-AppWave. Echolot nie jest powiązany z dostawcami, z którymi się łączy, a ich nazwy należą
+[MIT](LICENSE), © 2026 OpenWave-AppWave; wtyczka WordPress w `plugins/wordpress` jest na licencji GPL-2.0-or-later. Echolot nie jest powiązany z dostawcami, z którymi się łączy, a ich nazwy należą
 do właścicieli. Używasz własnych kont i kluczy, na warunkach tych dostawców.

@@ -19,6 +19,8 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build /app/dist/worker.mjs /app/dist/migrate.mjs /app/dist/cli.mjs /app/src/platform/net/limit-requests.cjs ./
 COPY --from=build /app/drizzle ./drizzle
+# Read from the disk when somebody downloads the plugin.
+COPY --from=build /app/plugins ./plugins
 USER node
 EXPOSE 3000
 # Migrations run before the server starts; there is a single web container.

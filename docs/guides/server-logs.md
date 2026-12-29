@@ -3,7 +3,7 @@
 The access log of the server is the only proof that a bot really fetched a page. This guide says where to find the log and how to
 give it to Echolot. It is optional. Your own server can also
 [send new visits of bots by itself](#3-or-let-the-server-send-them-by-itself), and so can
-[an app in Next.js or Node.js](#4-or-let-the-app-report-bots-by-itself).
+[an app in Next.js or Node.js](#4-or-let-the-app-report-bots-by-itself) and [WordPress](#5-or-install-the-wordpress-plugin).
 
 You need the **access log**, not the error log, and it has to hold the name of the browser (User-Agent). Old files are worth
 adding too: they show the time before you changed anything.
@@ -192,7 +192,34 @@ What to know about these numbers:
 
 "Withdraw the token" on the card ends it. To send lines from somewhere else, see [the address that takes logs](../reference/ingest.md).
 
-## 5. See that it works
+## 5. Or install the WordPress plugin
+
+It needs WordPress 6.2 and PHP 7.4 or newer. An admin of Echolot does this once:
+
+1. On the card "Server logs" press "Download the plugin". The zip is made for this website, with its token inside. Give it to nobody.
+2. In WordPress open Plugins, Add Plugin, Upload Plugin, choose the file and activate it.
+3. Settings, Echolot says whether it works, what went last and what may hide visits. "Send a test" calls Echolot at once.
+
+The plugin stores only visits of bots from the list, each with the status it was given in the end, and sends them within minutes. For
+a visit of a person it compares one name and does nothing else. What could not be sent waits in a table of its own, at most 5,000
+visits. It also answers for the key file of IndexNow, so that no file has to be uploaded.
+
+What to know:
+
+- **A page cache hides visits.** WP Rocket, LiteSpeed Cache, a cache of the hosting or Cloudflare give finished pages without the
+  plugin, so its numbers are "at least". For all of them add the access log of the hosting (step 2) instead of the plugin, not next to
+  it: a visit could count twice.
+- **A security plugin** such as Wordfence may stop a bot before WordPress starts. A refusal inside WordPress is seen, with its 403.
+- **WP-Cron off:** visits then go with the next bot, and a quiet website looks silent after 24 hours.
+- **A network of sites:** activate the plugin for the network and install the zip of each site, one after another. Every site keeps
+  its own token.
+- **A new token:** "Download the plugin" again and upload it over the old one. When Echolot adds a bot to its list, do the same.
+- **Removing it** deletes its table and settings. Echolot keeps what was already sent.
+
+The plugin was tested with WordPress 7.2 in a container, not on a real hosting. It is not in the WordPress.org directory, because each
+copy holds the token of one website.
+
+## 6. See that it works
 
 The card, the page "Traffic and bots" and the map of the data say how the sender stands:
 

@@ -26,8 +26,8 @@ const sizeOf = (bytes: number) => {
 
 const siteOf = async (siteId: string) => (await withoutQueryValues(db.select().from(site).where(eq(site.id, siteId))))[0];
 
-/** The files of the log, read in the browser. Used by the card and by the tutorial of the hosting panel. */
-export async function UploadLogs({ siteId }: { siteId: string }) {
+/** The files of the log, read in the browser. */
+async function UploadLogs({ siteId }: { siteId: string }) {
   const about = await siteOf(siteId);
   return about ? <UploadForm siteId={siteId} own={ownOf(about)} site={`${about.host}${about.basePath}`} timeZone={about.timeZone} /> : null;
 }
@@ -44,9 +44,9 @@ const serverOf = async (siteId: string) =>
       .limit(1)
   )[0]?.server ?? null;
 
-const PLACES = { server: ["server"], app: ["next", "node"] } as const;
+const PLACES = { server: ["server"], app: ["next", "node"], wordpress: ["wordpress"] } as const;
 
-/** What the server or the app sends by itself: its last words, the token and what to paste. `only`: one of the two. `children`: the heading above it. */
+/** What the server, the app or the plugin sends by itself: its last words, the token and what to paste. `only`: one of the three. `children`: the heading above it. */
 export async function LiveLogs({ siteId, admin, only, children }: { siteId: string; admin: boolean; only?: LiveSource; children?: ReactNode }) {
   const about = await siteOf(siteId);
   if (!about) return null;

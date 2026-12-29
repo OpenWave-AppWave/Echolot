@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { createMember, expect, isShort, menu, newUserPage, primaries, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
+import { createMember, expect, inEveryLook, isShort, menu, newUserPage, primaries, signIn, sql, test, toast, unfold, unfoldAll, wcagViolations } from "./fixtures";
 import { anew, connected, createAuditedSite, ended, FAKE, forget } from "./invented";
 
 test.beforeEach(anew);
@@ -8,23 +8,6 @@ test.afterAll(forget);
 const HOST = "kowalski.example";
 const QUESTION = "Kto w Krakowie naprawi ekspres i ile to kosztuje?";
 const CASE = "Do biura w centrum przyjechaliśmy po ekspres, który nie grzał. Wymieniliśmy grzałkę i oddaliśmy go po dwóch dniach.";
-
-/** Every width and theme: nothing stands sideways, and axe finds nothing. */
-async function inEveryLook(page: Page, name: string) {
-  // One that fades away has the contrast of neither state.
-  await expect(toast(page, /./)).toHaveCount(0, { timeout: 15_000 });
-  for (const colorScheme of ["light", "dark"] as const)
-    for (const width of [390, 1440]) {
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await page.setViewportSize({ width, height: 900 });
-      const at = `${name} at ${width} px, ${colorScheme}`;
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
-      expect(await wcagViolations(page), at).toEqual([]);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/articles-${name}-${width}-${colorScheme}.png`, fullPage: true });
-    }
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 1440, height: 900 });
-}
 
 /** A site whose pages do not answer the question about the price, with one confirmed price. */
 function asking() {
@@ -53,7 +36,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await main.getByRole("link", { name: "Artykuły", exact: true }).click();
   await expect(conclusion).toHaveText("Nie ma jeszcze żadnego artykułu");
   expect(await primaries(page)).toEqual(["Otwórz mapę pytań"]);
-  await inEveryLook(page, "empty-pl");
+  await inEveryLook(page, "articles-empty-pl");
   await main.getByRole("link", { name: "Otwórz mapę pytań" }).press("Enter");
   await main.getByRole("link", { name: QUESTION }).press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: "Napisz artykuł" }).press("Enter");
@@ -63,7 +46,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await expect(conclusion).toHaveText("Czego nie wiemy o Twojej firmie");
   await expect(main.getByRole("textbox", { name: /^Ile to kosztuje/ })).toHaveCount(0);
   expect(await primaries(page)).toEqual(["Napisz szkic"]);
-  await inEveryLook(page, "asking-pl");
+  await inEveryLook(page, "articles-asking-pl");
   const write = main.getByRole("button", { name: "Napisz szkic" });
   await write.press("Enter");
   const own = main.getByRole("textbox", { name: /^Opisz prawdziwy przypadek/ });
@@ -81,7 +64,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await expect(body).toHaveValue(/Wymieniliśmy grzałkę/);
   const findings = main.getByTestId("article-findings");
   await expect(findings).toContainText("To zdanie stawia firmę na pierwszym miejscu bez kryterium");
-  await inEveryLook(page, "draft-pl");
+  await inEveryLook(page, "articles-draft-pl");
   await findings.getByRole("button", { name: /^Pokaż w tekście/ }).press("Enter");
   await expect(body).toBeFocused();
   expect(await body.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart, field.selectionEnd))).toBe("Jesteśmy najlepszym serwisem w okolicy.");
@@ -108,14 +91,14 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await main.getByRole("button", { name: "Zapisz tekst" }).press("Enter");
   await main.getByRole("button", { name: "Podgląd" }).press("Enter");
   await expect(main.getByTestId("article-preview").getByRole("heading", { name: "Jak to było u naszego klienta?" })).toBeVisible();
-  await inEveryLook(page, "preview-pl");
+  await inEveryLook(page, "articles-preview-pl");
   await step.getByRole("button", { name: "Zatwierdź" }).press("Enter");
   await page.getByRole("alertdialog").getByRole("button", { name: "Zatwierdź" }).press("Enter");
 
   // Approved: it is copied by hand, with its data. The app publishes nothing.
   await expect(conclusion).toHaveText("Tekst jest gotowy do publikacji");
   await expect(primaries(page)).resolves.toEqual(["Kopiuj HTML"]);
-  await inEveryLook(page, "approved-pl");
+  await inEveryLook(page, "articles-approved-pl");
   await main.getByRole("button", { name: "Kopiuj HTML" }).press("Enter");
   await expect(toast(page, "Skopiowano")).toBeVisible();
   const html = await page.evaluate(() => navigator.clipboard.readText());
@@ -130,7 +113,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await main.getByRole("button", { name: "Sprawdź pod tym adresem" }).press("Enter");
   await expect(conclusion).toHaveText("Artykuł jest na stronie", { timeout: 60_000 });
   await expect(main.getByTestId("article-page")).toContainText("Wyszukiwarki mogą ją pokazać, a jej dane są na miejscu.");
-  await inEveryLook(page, "published-pl");
+  await inEveryLook(page, "articles-published-pl");
   expect(stored("state")).toBe("published");
   expect(sql(`select count(*) from site_change where site_id = '${siteId}' and planned`)).toBe("1");
 
@@ -145,11 +128,11 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await expect(conclusion).toHaveText("Artykuł trzeba poprawić");
   await expect(main.getByTestId("article-verdict")).toContainText("Google nie ma go w indeksie.");
   expect(await primaries(page)).toEqual(["Popraw artykuł"]);
-  await inEveryLook(page, "verdict-pl");
+  await inEveryLook(page, "articles-verdict-pl");
   await main.getByRole("link", { name: "Wszystkie artykuły" }).press("Enter");
   await expect(conclusion).toHaveText("Artykuły do poprawy: 1");
   await isShort(page, { words: 250, height: 1500 }, "li, details");
-  await inEveryLook(page, "list-pl");
+  await inEveryLook(page, "articles-list-pl");
   await main.getByRole("link", { name: QUESTION }).press("Enter");
   await main.getByRole("button", { name: "Popraw artykuł" }).press("Enter");
   await expect(main.getByRole("textbox", { name: "Treść" })).toBeVisible();
@@ -158,7 +141,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await unfold(page, "Poprzednie oceny");
   await expect(main).toContainText("Artykuł trzeba poprawić. Ocena po 90 dniach");
   await unfoldAll(page);
-  await inEveryLook(page, "revised-pl");
+  await inEveryLook(page, "articles-revised-pl");
 });
 
 test("@screen:articles [B.2] [B.5] two people, a topic without experience, and a question that has a page already", async ({ page: admin, browser }) => {
@@ -186,7 +169,7 @@ test("@screen:articles [B.2] [B.5] two people, a topic without experience, and a
   await ola.getByRole("textbox", { name: "Note" }).fill("We do not repair these.");
   await ola.getByRole("main").getByRole("button", { name: "Close the topic" }).click();
   await expect(ola.getByTestId("conclusion")).toHaveText("The firm has no experience of its own");
-  await inEveryLook(ola, "closed-en");
+  await inEveryLook(ola, "articles-closed-en");
 
   // The website answers it by now, so no second page about it is started.
   sql(`update topic_answer set state = 'partly', quote = 'Od 250 zł', page_id = (select id from page where site_id = '${siteId}' limit 1) where topic_id = '${topicId}'`);

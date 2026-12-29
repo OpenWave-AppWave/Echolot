@@ -216,6 +216,35 @@ test("[F1.2] an admin makes a token for a server, gets commands without it, and 
   await expect(app.getByLabel("File proxy.ts")).toHaveCount(0);
 });
 
+test("@screen:connect [F1.2] an admin downloads the WordPress plugin by keyboard, its token works, and a new copy asks first", async ({ page, request }) => {
+  await signIn(page, createMember("logsplugin", "admin"));
+  const host = newHost();
+  const id = approved(host);
+  sql(`update site set platform = 'wordpress' where id = '${id}'`);
+  await page.goto(`/sites/${id}/connect?open=logs`);
+  const live = way(page, "wordpress").getByTestId("logs-live");
+  const button = live.getByRole("button", { name: "Download the plugin" });
+  const tokenOf = async (press: () => Promise<void>) => {
+    const [download] = await Promise.all([page.waitForEvent("download"), press()]);
+    expect(download.suggestedFilename()).toBe(`echolot-logs-${host}.zip`);
+    const config = execFileSync("unzip", ["-p", await download.path(), "echolot-logs/config.php"], { encoding: "utf8" });
+    expect(config).toContain(`'${host}'`);
+    expect(config).toMatch(/'url' {3}=> 'http[^']+\/api\/ingest\/logs'/);
+    return /'token' => '([\w-]{43})'/.exec(config)![1];
+  };
+  const send = async (token: string) => (await request.post("/api/ingest/logs", { data: line(1, 1, GPT), headers: { authorization: `Bearer ${token}`, "content-type": "text/plain" } })).status();
+  const first = await tokenOf(() => button.press("Enter"));
+  await expect(card(page)).toContainText("Waiting for the first signal");
+  expect(await page.content()).not.toContain(first);
+  expect(await send(first)).toBe(204);
+  await page.reload();
+  await expect(card(page)).toContainText("Last GPTBot:");
+  await inEveryLook(page, "plugin");
+  await button.press("Enter");
+  const second = await tokenOf(() => page.getByRole("alertdialog").getByRole("button", { name: "Download the plugin" }).press("Enter"));
+  expect([await send(first), await send(second)]).toEqual([401, 204]);
+});
+
 test("[F1.2] a member who is no admin sees who makes the token", async ({ page }) => {
   await signIn(page, createMember("logsnotoken", "member"));
   await page.goto(`/sites/${approved(newHost())}/connect?open=logs`);

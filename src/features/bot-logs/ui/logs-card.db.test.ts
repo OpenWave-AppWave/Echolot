@@ -47,7 +47,7 @@ it("[F9.3] without logs the card is short, proposes one way and closes the other
 
 it("[F9.3] the way follows the kind of website and the host that answered last", async () => {
   const { id } = await site({ platform: "wordpress" });
-  expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.upload);
+  expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.wordpress);
   const [[{ id: runId }], [{ id: pageId }]] = await Promise.all([db.insert(run).values({ siteId: id, kind: "point_zero", status: "done", finishedAt: new Date() }).returning(), db.insert(page).values({ siteId: id, address: "/", kind: "home" }).returning()]);
   await db.insert(siteProbe).values({ siteId: id, runId, pageId, kind: "page", address: "/", statusCode: 200, facts: { headers: { server: "Vercel" } }, at: new Date() });
   expect(atOnce(await card(id))).toContain(pl.botLogs.card.proposed.app);

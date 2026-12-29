@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { ToolConnect } from "@/features/accounts";
 import { BingForm, IndexNowSetup, submissionsOf } from "@/features/bing";
-import { LiveLogs, UploadLogs } from "@/features/bot-logs";
+import { LiveLogs } from "@/features/bot-logs";
 import { ConfirmCloudflare, GoogleConnect, GoogleSignIn, OwnerLink } from "@/features/google";
 import { factsOf, type Facts, GuideBody, GuideHint, type GuideKey, GUIDES, guideTitle, INSTANCE_GUIDES, offeredFor } from "@/features/guides";
 import { listingFound, ListingReading } from "@/features/search";
@@ -54,7 +54,7 @@ async function finishOf(guide: GuideKey, id: string | null, admin: boolean) {
     case "logs_server":
       return <LiveLogs siteId={id} admin={admin} />;
     case "logs_wordpress":
-      return <UploadLogs siteId={id} />;
+      return <LiveLogs siteId={id} admin={admin} only="wordpress" />;
     case "indexnow":
       return (
         <div className="grid grid-cols-1 gap-3">

@@ -5621,7 +5621,8 @@
     "noLog": "The script calls, but it does not find the log it reads. Run it again on the server and choose the log.",
     "check": {
       "server": "Check on the server that the script still runs (journalctl), reaches Echolot and has the present token.",
-      "app": "Check that the app still runs, reaches Echolot and has the present token."
+      "app": "Check that the app still runs, reaches Echolot and has the present token.",
+      "wordpress": "In WordPress open Settings, Echolot: the page of the plugin says what is wrong."
     },
     "connectedNoDay": "Connected. There is no day with data yet.",
     "fresh": "The last day in the logs is {when}. They were added last on {given}.",
@@ -5701,6 +5702,7 @@
       "proposed": {
         "server": "Let the server send the logs",
         "app": "Let the app report bots",
+        "wordpress": "Install the WordPress plugin",
         "upload": "Add log files"
       },
       "other": "Another way",
@@ -5813,12 +5815,18 @@
       "server": "My own server",
       "serverAbout": "For nginx, Apache, Caddy and Traefik, also in Coolify, on a server with systemd that you can log in to. A script reads the access log every minute. Before it changes anything it shows what, and asks.",
       "readScript": "Read the script",
-      "forServer": "The present token is for the server. Making one for the app ends it.",
-      "forApp": "The present token is for the app. Making one for the server ends it.",
+      "forServer": "The present token is for the server. Making a new one ends it.",
+      "forApp": "The present token is for the app. Making a new one ends it.",
       "serverCode": "Commands for the server",
       "serverHelp": "The second one shows the script, so that you can read it first. The third one asks for the token: never put it in a command.",
       "onceServer": "Copy it now: it is shown only once. The script asks for it. Do not type it into a command.",
-      "copyCommands": "Copy the commands"
+      "copyCommands": "Copy the commands",
+      "plugin": "Download the plugin",
+      "pluginMade": "The plugin is downloaded. Install it in WordPress",
+      "pluginAbout": "In WordPress open Plugins, Add Plugin, Upload Plugin and choose the downloaded file. The token is already inside, so give the file to nobody. If the website uses a page cache, the numbers are a lower bound.",
+      "pluginBody": "The new plugin has a new token, and the one used until now stops working at once. Visits come back when you install the downloaded file over the old plugin.",
+      "forPlugin": "The present token is for the WordPress plugin. Making a new one ends it.",
+      "revokePlugin": "No more visits will be reported. What is already collected stays. Remove the plugin in WordPress."
     },
     "test": {
       "title": "Test the connection",

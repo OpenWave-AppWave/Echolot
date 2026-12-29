@@ -5621,7 +5621,8 @@
     "noLog": "Skrypt się zgłasza, ale nie znajduje logu, który ma czytać. Uruchom go na serwerze jeszcze raz i wybierz log.",
     "check": {
       "server": "Sprawdź na serwerze, czy skrypt nadal działa (journalctl), łączy się z Echolotem i ma obecny token.",
-      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token."
+      "app": "Sprawdź, czy aplikacja nadal działa, łączy się z Echolotem i ma obecny token.",
+      "wordpress": "Otwórz w WordPressie Ustawienia, Echolot: strona wtyczki mówi, co się zepsuło."
     },
     "connectedNoDay": "Połączone. Nie ma jeszcze dnia z danymi.",
     "fresh": "Ostatni dzień w logach: {when}. Ostatnio dodano je {given}.",
@@ -5701,6 +5702,7 @@
       "proposed": {
         "server": "Niech serwer sam wysyła logi",
         "app": "Niech aplikacja zgłasza boty",
+        "wordpress": "Zainstaluj wtyczkę WordPress",
         "upload": "Dodaj pliki logów"
       },
       "other": "Inny sposób",
@@ -5813,12 +5815,18 @@
       "server": "Własny serwer",
       "serverAbout": "Dla nginx, Apache, Caddy i Traefika, także w Coolify, na serwerze z systemd, na który możesz się zalogować. Skrypt co minutę czyta log dostępu. Zanim cokolwiek zmieni, pokazuje co i pyta o zgodę.",
       "readScript": "Przeczytaj skrypt",
-      "forServer": "Obecny token jest dla serwera. Utworzenie tokenu dla aplikacji go zakończy.",
-      "forApp": "Obecny token jest dla aplikacji. Utworzenie tokenu dla serwera go zakończy.",
+      "forServer": "Obecny token jest dla serwera. Utworzenie nowego go zakończy.",
+      "forApp": "Obecny token jest dla aplikacji. Utworzenie nowego go zakończy.",
       "serverCode": "Polecenia na serwer",
       "serverHelp": "Drugie pokazuje skrypt, żeby można go było najpierw przeczytać. Trzecie zapyta o token: nigdy nie wpisuj go w poleceniu.",
       "onceServer": "Skopiuj go teraz: pokazujemy go tylko raz. Skrypt o niego zapyta. Nie wpisuj go w poleceniu.",
-      "copyCommands": "Kopiuj polecenia"
+      "copyCommands": "Kopiuj polecenia",
+      "plugin": "Pobierz wtyczkę",
+      "pluginMade": "Wtyczka pobrana. Zainstaluj ją w WordPressie",
+      "pluginAbout": "W WordPressie otwórz Wtyczki, Dodaj wtyczkę, Wyślij wtyczkę na serwer i wybierz pobrany plik. Token jest już w środku, więc nie dawaj pliku nikomu. Jeśli strona korzysta z pamięci podręcznej, liczby są dolną granicą.",
+      "pluginBody": "Nowa wtyczka ma nowy token, a dotychczasowy od razu przestanie działać. Wizyty wrócą, gdy zainstalujesz pobrany plik w miejsce starej wtyczki.",
+      "forPlugin": "Obecny token jest dla wtyczki WordPress. Utworzenie nowego go zakończy.",
+      "revokePlugin": "Żadna wizyta nie zostanie już zgłoszona. To, co już zebrane, zostaje. Wtyczkę usuń w WordPressie."
     },
     "test": {
       "title": "Sprawdź połączenie",

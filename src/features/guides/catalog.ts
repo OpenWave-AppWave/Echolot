@@ -50,10 +50,10 @@ export const CATALOG: Record<GuideKey, Guide> = {
     sources: [source("https://github.com/OpenWave-AppWave/Echolot/blob/main/docs/guides/server-logs.md")],
   },
   logs_wordpress: {
-    minutes: 10,
+    minutes: 5,
     isOwnerLink: false,
-    actions: [act(), act(), finish],
-    sources: [source("https://docs.cpanel.net/cpanel/metrics/raw-access/", false), source("https://docs.plesk.com/en-US/obsidian/administrator-guide/website-management/customer-account-administration/log-files.65210/", false)],
+    actions: [act(), finish],
+    sources: [source("https://github.com/OpenWave-AppWave/Echolot/blob/main/docs/guides/server-logs.md"), source("https://wordpress.org/documentation/article/manage-plugins/", false)],
   },
   cloudflare: {
     minutes: 5,

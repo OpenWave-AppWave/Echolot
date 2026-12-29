@@ -1,7 +1,7 @@
 # The address that takes logs
 
 `POST <address of Echolot>/api/ingest/logs` takes lines of an access log from a server or an app, so that nobody has to give files.
-The script and the code that Echolot shows on the card "Server logs" use it; you can also write a sender of your own.
+The script, the code and the WordPress plugin on the card "Server logs" use it; you can also write a sender of your own.
 
 ## The token
 
@@ -21,7 +21,7 @@ Keep it in an environment variable or in a file that only the sender can read, n
 | Body | Lines, each ended with a line feed, in UTF-8. As they are or packed with gzip, which is known by its first bytes |
 
 An **empty body** is a sign of life: it says that the sender works although no bot came. Send one every few minutes. A server that
-did not call for 3 hours, or an app for 24, is shown as silent since its last call. A day with signs of life in at least 21 of its
+did not call for 3 hours, or an app or the WordPress plugin for 24, is shown as silent since its last call. A day with signs of life in at least 21 of its
 hours counts as a day of the logs, with or without bots; for a server only when `X-Log-Age` says that the log was written within
 24 hours. A sender with a token for a server that leaves these two headers out, or whose log is older than that, is shown as
 "Log not written".
