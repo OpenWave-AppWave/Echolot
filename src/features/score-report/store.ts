@@ -10,7 +10,8 @@ import { finding, firm, page, question, questionSet, run, runPlatform, runScore,
 import { isSetAside } from "@/platform/db/question-kinds";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
 import { type BING_CODES, isOfGroup } from "./matters";
-import { causeOf, fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import { causeOf, fateOf, type Finding, matched, placeOf, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import { linkReasons, placesSeen } from "./links";
 import { rivalReasons, rivalsKnown } from "./rivals";
 import { READING_VERSION, RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
@@ -41,7 +42,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes, reviews, rivals] = await Promise.all([
+  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes, reviews, rivals, places] = await Promise.all([
     // Results are compared with each other, so a later reading moves none of them.
     reportOf(siteId, runId, isAdvising(own.kind)),
     registerOf(siteId),
@@ -56,6 +57,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     db.select({ id: topic.id, scope: topic.scope, question: topic.question }).from(topic).where(eq(topic.siteId, siteId)),
     waitingReviews(siteId),
     rivalsKnown(siteId, own.createdAt),
+    placesSeen(siteId),
   ]);
   const answers = report?.answers ?? [];
   // Members may have corrected a statement or the register since the run held them against the pages.
@@ -90,7 +92,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const waiting = reviews && Date.now() - reviews.readAt.getTime() < REVIEWS_HOLD_MS ? ofReviews(reviews) : [];
   const states = new Map(topics.map(({ id, state }) => [id, state]));
   const working = new Map(scopes.filter(({ id }) => !asideTopics.has(id)).map(({ id, question: words }) => [id, { question: words, state: states.get(id) ?? null }]));
-  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing), ...waiting], symptoms, topics, rivals: rivalReasons(rivals, working) }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
+  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing), ...waiting], symptoms, topics, rivals: rivalReasons(rivals, working), links: linkReasons(places, (url) => placeOf(url, about.host)) }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
   const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;

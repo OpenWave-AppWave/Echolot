@@ -28,6 +28,7 @@ export const CLIENT_MESSAGES = [
   "mailServer",
   "instance.failed",
   "errors",
+  "links.form", "links.states", "links.drops",
   "replaceable",
   "flow",
   "tools",

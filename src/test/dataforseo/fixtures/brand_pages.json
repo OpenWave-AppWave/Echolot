@@ -1,0 +1,41 @@
+{
+  "cost": 0.0215,
+  "result": [
+    {
+      "total_count": 2,
+      "items_count": 2,
+      "items": [
+        {
+          "type": "content_analysis_search",
+          "url": "https://gazeta.example/kawa-w-biurze",
+          "domain": "gazeta.example",
+          "main_domain": "gazeta.example",
+          "domain_rank": 44,
+          "spam_score": 3,
+          "content_info": {
+            "content_type": "page_content",
+            "title": "Kawa w biurze",
+            "main_title": "Kto naprawi ekspres w biurze",
+            "author": "Osoba Zmyślona",
+            "snippet": "Serwis Kowalski naprawia ekspresy."
+          }
+        },
+        {
+          "type": "content_analysis_search",
+          "url": "https://forum.example/watek/12",
+          "domain": "forum.example",
+          "main_domain": "forum.example",
+          "domain_rank": 20,
+          "spam_score": 70,
+          "content_info": {
+            "content_type": "comment",
+            "title": "Polećcie serwis",
+            "main_title": null,
+            "author": "nick",
+            "snippet": "Serwis Kowalski"
+          }
+        }
+      ]
+    }
+  ]
+}

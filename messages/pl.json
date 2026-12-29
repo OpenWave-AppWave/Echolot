@@ -42,7 +42,8 @@
       "bing": "dane z Bing",
       "submission": "zgłaszanie zmian wyszukiwarkom",
       "listing": "odczyt wizytówki i opinii",
-      "keywords": "lista nowych tematów"
+      "keywords": "lista nowych tematów",
+      "links": "sprawdzanie linków do firmy"
     },
     "steps": {
       "test_read": "Czytanie strony testowej",
@@ -92,6 +93,8 @@
       "crawl_site": "Przejście przez całą witrynę",
       "judge_content": "Ocena treści i powodów do cytowania",
       "rival_changes": "Porównanie konkurentów z poprzednim miesiącem",
+      "collect_places": "Zbieranie miejsc na linki",
+      "check_places": "Sprawdzanie, czy są linki do firmy",
       "score_run": "Wynik i lista zadań",
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
@@ -1011,7 +1014,10 @@
     "firm_own": "To Twoja strona, nie konkurenta.",
     "firm_portal": "To portal lub katalog, a nie jedna firma.",
     "firms_full": "Na liście jest już 5 firm. Najpierw odznacz jedną.",
-    "proposal_gone": "Ta propozycja jest już nieaktualna. Odśwież stronę."
+    "proposal_gone": "Ta propozycja jest już nieaktualna. Odśwież stronę.",
+    "link_place_gone": "Tego miejsca już nie ma na liście. Odśwież stronę.",
+    "link_page_elsewhere": "Wpisz pełny adres podstrony w tej samej domenie.",
+    "link_reason_missing": "Wybierz powód."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1531,6 +1537,14 @@
     "facts_confirmed": {
       "name": "Potwierdzone fakty",
       "what": "Ile faktów z rejestru potwierdził człowiek."
+    },
+    "links_gained": {
+      "name": "Nowe domeny z linkami",
+      "what": "Z tych domen te, które baza zobaczyła pierwszy raz w miesiącu przed pomiarem."
+    },
+    "links_lost": {
+      "name": "Utracone domeny z linkami",
+      "what": "Domeny, które w miesiącu przed pomiarem przestały linkować do firmy."
     }
   },
   "tools": {
@@ -3540,7 +3554,9 @@
       "rivals_reviews_faster": "Konkurentom szybciej przybywa opinii",
       "phrase_group_improve": "Podstrona pod te frazy",
       "phrase_group_article": "Temat, którego ludzie szukają",
-      "phrase_group_offer": "Usługa, której ludzie szukają"
+      "phrase_group_offer": "Usługa, której ludzie szukają",
+      "linked_dead": "Inne strony linkują pod adres, który nie działa",
+      "paid_link_plain": "Płatny link bez oznaczenia"
     },
     "gap": "Ten pomiar jest niepełny. Brakuje: {list}.",
     "gate": {
@@ -3772,7 +3788,8 @@
       "page_text": "Tekst podstrony, DataForSEO",
       "answers": "Odpowiedzi asystentów",
       "rival_changes": "Porównanie konkurentów",
-      "bing_url_info": "Bing Webmaster Tools"
+      "bing_url_info": "Bing Webmaster Tools",
+      "link_check": "Własna wizyta na stronach z linkami"
     },
     "symptom": {
       "facts_old": "Asystenci podają nieaktualne fakty",
@@ -3820,7 +3837,9 @@
       "test_copy": "{count, plural, one {# kopia testowa} few {# kopie testowe} many {# kopii testowych} other {# kopie testowe}} w sieci",
       "resources_blocked": "{count, plural, one {# plik zablokowany} few {# pliki zablokowane} many {# plików zablokowanych} other {# pliku zablokowanego}} dla botów",
       "orphan_pages": "{count, plural, one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}} bez żadnego linku",
-      "wp_sitemap_noise": "{count, plural, one {# zbędny adres} few {# zbędne adresy} many {# zbędnych adresów} other {# zbędne adresy}} w mapie witryny"
+      "wp_sitemap_noise": "{count, plural, one {# zbędny adres} few {# zbędne adresy} many {# zbędnych adresów} other {# zbędne adresy}} w mapie witryny",
+      "linked_dead": "Strony, które tu linkują: {count, number}",
+      "paid_link_plain": "Płatne linki bez oznaczenia: {count, number}"
     },
     "detail": {
       "values": "Znalezione wartości",
@@ -4420,6 +4439,12 @@
         "what": "Jedna podstrona o tej jednej usłudze: cena, czas, zakres i pytania z odpowiedziami.",
         "where": "Załóż podstronę z nazwą usługi w tytule i w nagłówku.\nWypełnij ją według planu treści poniżej.\nDodaj do niej linki ze strony głównej i z listy usług.\nOpublikuj podstronę.",
         "many": "Załóż podstrony oferty"
+      },
+      "paid_links": {
+        "title": "Oznacz płatne linki",
+        "why": "Google wymaga, żeby opłacony link miał oznaczenie. Bez niego może obniżyć pozycje strony.",
+        "what": "Każdy opłacony link powinien mieć rel=\"sponsored\" albo \"nofollow\".",
+        "where": "Otwórz listę linków i znajdź miejsca z oznaczeniem „płatne”.\nNapisz do właściciela strony, żeby dodał do linku rel=\"sponsored\".\nJeśli odmówi, poproś o usunięcie linku."
       }
     },
     "panel": {
@@ -4444,7 +4469,8 @@
       "use": "Użycie",
       "consents": "Zgody",
       "worked": "Po czym poznasz, że zadziałało"
-    }
+    },
+    "links": "Które to strony, pokazuje zakładka „Linki” na stronie „Google”."
   },
   "figure": {
     "open": "Jak to liczymy",
@@ -6119,7 +6145,8 @@
     "tabs": "Wyniki i Mapy",
     "tab": {
       "google": "Wyniki Google",
-      "maps": "Mapy"
+      "maps": "Mapy",
+      "links": "Linki"
     }
   },
   "listing": {
@@ -6709,7 +6736,7 @@
       "topic": "Zadanie: odpowiedz na to pytanie",
       "our_page": "Zadanie: uzupełnij swoją stronę",
       "listing": "Zadanie: opinie",
-      "place": "Zadanie: miejsce na link",
+      "place": "Miejsce na link",
       "none": "Bez otwartego zadania"
     },
     "how": "Raz na około 4 tygodnie pomiar czyta strony firm z listy i porównuje je z poprzednim odczytem. Liczy to program, a nie model językowy.",
@@ -6773,5 +6800,111 @@
     "firstReading": "To pierwszy odczyt zmian u konkurentów. Porównamy je następnym razem.",
     "missed": "Stron tych firm nie dało się porównać: {firms}.",
     "freshAll": "Odczytane: {when}"
+  },
+  "links": {
+    "open": "Miejsca do zdobycia",
+    "taken": "W toku i zdobyte",
+    "dropped": "Odłożone",
+    "notGathered": "Miejsca na linki zbierze następny pomiar",
+    "gone": "Linki do firmy, które zniknęły: {count, number}",
+    "toDo": "{count, plural, one {# strona, na której warto być} few {# strony, na których warto być} many {# stron, na których warto być} other {# strony, na których warto być}}",
+    "nothingToDo": "Nie ma teraz stron, do których warto pisać",
+    "nothingOpen": "Żadna strona nie czeka. Nowe pojawią się po następnym pomiarze.",
+    "why": {
+      "dead": "Linkuje pod adres firmy, który nie działa",
+      "mention": "Pisze o firmie, ale bez linku",
+      "cited": "Odpowiedzi zakupowe oparte na tej stronie, bez nazwy firmy: {count, number} z {of, number}",
+      "press": "Napisała o konkurentach: {count, number}",
+      "rivals": "Linkuje do konkurentów: {count, number}. Do firmy nie."
+    },
+    "moreReasons": "Inne powody: {count, number}.",
+    "noReason": "Ostatni pomiar nie widzi już powodu.",
+    "notConfirmed": "Ostatnia wizyta nie potwierdziła powodu.",
+    "toOpen": "Strony, które aplikacja dopiero otworzy: {count, number}",
+    "partial": "Nie wszystkie źródła udało się odczytać",
+    "partialList": "Nie wszystkie źródła udało się odczytać, więc na liście może brakować miejsc.",
+    "states": {
+      "todo": "Do zrobienia",
+      "sent": "Wysłana wiadomość",
+      "linked": "Jest link",
+      "gone": "Link zniknął",
+      "dropped": "Odłożone"
+    },
+    "drops": {
+      "refused": "Odmowa",
+      "no_answer": "Brak odpowiedzi",
+      "not_for_us": "Nie pasuje do firmy",
+      "wants_payment": "Chcą zapłaty",
+      "competitor": "To konkurent",
+      "other": "Inny powód"
+    },
+    "comeBack": "wróć do tego {when}",
+    "plain": "płatny bez oznaczenia",
+    "more": "Pokaż więcej miejsc ({count, number})",
+    "waiting": "Słabsze miejsca, które czekają na swoją kolej: {count, number}",
+    "atLeast": "co najmniej {count, number}",
+    "since": "od {when}",
+    "readAt": "stan na {when}",
+    "notRead": "nie odczytano",
+    "noAccess": "brak dostępu do bazy linków",
+    "ofBase": "stron w bazie linków DataForSEO",
+    "before": "{value} dnia {when}",
+    "website": "Strona",
+    "none": "Żadna strona.",
+    "history": "Poprzednie odczyty",
+    "readOn": "Odczyt",
+    "looking": "Aplikacja właśnie ogląda te strony.",
+    "checkedOn": "Strony obejrzane {when}.",
+    "notChecked": "Aplikacja jeszcze nie oglądała tych stron.",
+    "nextOn": "Następny raz: {when}.",
+    "how": "Miejsca pochodzą z ostatniego pomiaru: ze źródeł odpowiedzi AI, z linków do konkurentów, z prasy i ze stron, które piszą o firmie. Na liście jest najwyżej 20 otwartych miejsc.",
+    "unseen": "Miejsca, których wizyta na stronie nie potwierdziła, więc nie ma ich na liście: {count, number}.",
+    "howChecked": "Raz w tygodniu aplikacja otwiera te strony i sprawdza, czy jest na nich link. Nic to nie kosztuje.",
+    "howGone": "Link uznajemy za usunięty, gdy na stronie, która go miała, nie ma go przy dwóch wizytach z rzędu. Usunięta strona zabiera link od razu.",
+    "ourLimits": "Aplikacja niczego nie wysyła i nie szuka adresów e-mail. Kupowanie linków łamie zasady Google.",
+    "saw": {
+      "link": "Jest link do firmy.",
+      "linkOf": "Jest link do firmy, oznaczony: {kinds}.",
+      "dead": "Link prowadzi pod adres, który nie działa: {address}",
+      "named": "Jest nazwa firmy, ale bez linku.",
+      "nothing": "Nie ma linku ani nazwy firmy.",
+      "missing": "Tej podstrony już nie ma.",
+      "unread": "Nie udało się sprawdzić: {why}."
+    },
+    "unread": {
+      "robots_refused": "strona nie wpuszcza robotów",
+      "needs_javascript": "treść widać dopiero po uruchomieniu skryptów",
+      "website_address_refused": "adres nie prowadzi do publicznej strony",
+      "other": "strona nie odpowiedziała tak jak trzeba"
+    },
+    "sheet": {
+      "about": "Strona, na której warto być",
+      "why": "Dlaczego tutaj",
+      "seen": "Co widać na stronie",
+      "notSeen": "Aplikacja jeszcze tu nie zaglądała.",
+      "noPage": "Nie wiadomo, na której podstronie szukać. Wpisz jej adres niżej.",
+      "state": "Stan",
+      "saidBy": "{name}, {when}",
+      "sawOn": "widziane {when}"
+    },
+    "form": {
+      "draft": "Wiadomość do właściciela strony",
+      "draftHelp": "Popraw ją i wyślij ze swojej poczty.",
+      "copy": "Kopiuj wiadomość",
+      "state": "Co z tym miejscem",
+      "reason": "Powód",
+      "nextOn": "Kiedy do tego wrócić",
+      "nextOnHelp": "Może zostać puste.",
+      "page": "Podstrona, na której ma być link",
+      "pageHelp": "Aplikacja zajrzy tam jako pierwsza.",
+      "note": "Notatka",
+      "paid": "Ten link jest płatny",
+      "paidHelp": "Google wymaga oznaczenia płatnych linków: rel=\"sponsored\" albo \"nofollow\".",
+      "plain": "Ten link nie ma oznaczenia rel=\"sponsored\" ani \"nofollow\", a Google go wymaga.",
+      "save": "Zapisz",
+      "saved": "Zapisano",
+      "look": "Sprawdź teraz",
+      "lookStarted": "Aplikacja ogląda stronę"
+    }
   }
 }

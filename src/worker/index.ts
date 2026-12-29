@@ -8,6 +8,7 @@ import { hourlyGoogle } from "@/features/google/server";
 import { sortByRules } from "@/features/questions/server";
 import { recountOld } from "@/features/score-report/server";
 import { planListings } from "@/features/listing/server";
+import { planLinks } from "@/features/links/server";
 import { planKeywords, planPositions } from "@/features/search/server";
 import { db, withoutQueryValues } from "@/platform/db/client";
 import type { RunKind } from "@/platform/db/schema";
@@ -61,12 +62,13 @@ const GOOGLE_ACCESS = "google-access";
 await boss.createQueue(GOOGLE_ACCESS);
 await boss.work(GOOGLE_ACCESS, async () => withoutQueryValues(hourlyGoogle()));
 await boss.schedule(GOOGLE_ACCESS, "17 * * * *");
-// Plans the next reading of the phrases that are followed, of the listing, and the next list of new topics.
+// Plans the next reading of the phrases that are followed, of the listing, the next look at the places for links, and the next list of new topics.
 const POSITIONS = "positions";
 await boss.createQueue(POSITIONS);
 await boss.work(POSITIONS, async () => {
   await withoutQueryValues(planPositions());
   await withoutQueryValues(planListings());
+  await withoutQueryValues(planLinks());
   await withoutQueryValues(planKeywords());
 });
 await boss.schedule(POSITIONS, "5 * * * *");

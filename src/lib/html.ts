@@ -11,15 +11,24 @@ export const unescaped = (text: string) => text.replace(/&(?:#(\d{1,7})|#x([\da-
 
 export type Link = { url: URL; text: string };
 
-/** The links of a page to its own website, without marks that do not make another page. */
+/** Every link of a page to a website, as often as it stands there. `rel`: its words, in lower case. */
+export function* linksIn(html: string, address: string): Generator<Link & { rel: string[] }> {
+  for (const [, marks, text] of html.matchAll(/<a(\s[^<>]{0,4000})>([^<]{0,300})/gi)) {
+    const value = (name: string) => {
+      const [, double, single, bare] = new RegExp(`\\s${name}\\s{0,9}=\\s{0,9}(?:"([^"]{0,2000})"|'([^']{0,2000})'|([^\\s"']{1,2000}))`, "i").exec(marks) ?? [];
+      return unescaped(double ?? single ?? bare ?? "").trim();
+    };
+    const url = URL.parse(value("href"), address);
+    if (url && /^https?:$/.test(url.protocol)) yield { url, text: unescaped(text).trim(), rel: value("rel").toLowerCase().split(/\s+/).filter(Boolean) };
+  }
+}
+
+/** The links of a page, each address once, without marks that do not make another page. */
 export function linksOf(html: string, address: string): Link[] {
   const found = new Map<string, Link>();
-  for (const [, marks, text] of html.matchAll(/<a(\s[^<>]{0,4000})>([^<]{0,300})/gi)) {
-    const [, double, single, bare] = /\shref\s{0,9}=\s{0,9}(?:"([^"]{0,2000})"|'([^']{0,2000})'|([^\s"']{1,2000}))/i.exec(marks) ?? [];
-    const url = URL.parse(unescaped(double ?? single ?? bare ?? "").trim(), address);
-    if (!url || !/^https?:$/.test(url.protocol)) continue;
+  for (const { url, text } of linksIn(html, address)) {
     url.hash = "";
-    if (!found.has(url.href)) found.set(url.href, { url, text: unescaped(text).trim() });
+    if (!found.has(url.href)) found.set(url.href, { url, text });
   }
   return [...found.values()];
 }

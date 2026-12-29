@@ -14,8 +14,8 @@ export function pageOf(url: string): string | null {
   // One without "https://" is a name that somebody typed, and no address of a page.
   const [address, parsed] = [siteAddress(url), URL.parse(url)];
   if (!address || !parsed) return null;
-  const { searchParams } = parsed;
-  for (const name of [...searchParams.keys()]) if (TRACKING.test(name)) searchParams.delete(name);
+  // In one pass and apart from the address, which would be written again at every change: a stranger's link may hold hundreds.
+  const searchParams = new URLSearchParams([...parsed.searchParams].filter(([name]) => !TRACKING.test(name)));
   searchParams.sort();
   return `${address.host}${address.basePath}${searchParams.size ? `?${searchParams}` : ""}`;
 }

@@ -121,6 +121,9 @@ export const METRICS = {
   phrases_estimated: { unit: "count", source: "database", rhythm: "cycle" },
   /** Domains with a link that passes its weight on and does not look like spam. */
   linking_domains: { unit: "count", source: "database", rhythm: "cycle" },
+  /** Of those, the ones first seen in the month before the measurement, and those that were lost in it. */
+  links_gained: { unit: "count", source: "database", rhythm: "month" },
+  links_lost: { unit: "count", source: "database", rhythm: "month" },
   /** Pages with the firm's name in the provider's database of texts. */
   brand_mentions: { unit: "count", source: "database", rhythm: "cycle" },
   /** Of the 24 points of a page's card; criteria that nobody could judge are named beside it. */

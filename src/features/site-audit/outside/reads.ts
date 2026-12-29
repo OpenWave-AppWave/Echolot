@@ -136,6 +136,16 @@ export const readMentions = (answer: Answer<"brand_mentions">) => {
   const { positive, negative, neutral } = read.connotation_types ?? {};
   return { count: read.total_count, hosts: (read.top_domains ?? []).slice(0, SHOWN).map(({ domain, count }) => ({ host: cut(domain)!.toLowerCase(), count })), tone: { positive: positive ?? null, negative: negative ?? null, neutral: neutral ?? null } };
 };
+const PAGES = 100;
+/** What the provider could not judge stays: the app opens each of these pages itself. The documents give this score as a text too. */
+const isSpam = (score: string | number | null | undefined) => Number(score ?? 0) > MOST_SPAM;
+const score = z.union([z.number(), z.string()]).nullish();
+/** Pages that link to an address of ours that did not work when the provider looked. It may work again, so the app looks itself before it says so. */
+export const readBroken = (answer: Answer<"links_broken">) =>
+  rowsOf(answer, z.looseObject({ url_from: text, url_to: text, backlink_spam_score: score })).filter((one) => !isSpam(one.backlink_spam_score)).slice(0, PAGES).flatMap(({ url_from: url, url_to: to }) => (linkHost(url) && linkHost(to) ? [{ url: cut(url, 2000)!, to: cut(to, 2000)! }] : []));
+/** Pages of others that write the name. Who wrote them is not kept. */
+export const readNaming = (answer: Answer<"brand_pages">) =>
+  rowsOf(answer, z.looseObject({ url: text, spam_score: score, content_info: z.looseObject({ title: text, main_title: text }).nullish() })).filter((one) => !isSpam(one.spam_score)).slice(0, PAGES).flatMap(({ url, content_info: info }) => (linkHost(url) ? [{ url: cut(url, 2000)!, title: cut(info?.main_title ?? info?.title) }] : []));
 /** One row a month, without a list around them. */
 export const readTrend = (answer: Answer<"brand_trend">) => (answer.state === "empty" ? [] : answer.result.flatMap((row) => z.looseObject({ date: z.string(), total_count: z.number() }).safeParse(row).data ?? []).map(({ date, total_count: count }) => ({ month: date.slice(0, 7), count })));
 export const readVideos = (answer: Answer<"video_results">) => rowsOf(answer, z.looseObject({ type: z.string(), title: text, url: text, channel_name: text, channel_url: text, views_count: number })).filter(({ type }) => type === "youtube_video").slice(0, SHOWN).map((one) => ({ title: cut(one.title), url: cut(one.url, 2000), channel: cut(one.channel_name), channelUrl: cut(one.channel_url, 2000), views: one.views_count ?? null }));

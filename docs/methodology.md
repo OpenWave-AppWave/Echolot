@@ -671,6 +671,25 @@ question bank set aside, stays out of the list.
   last four weeks; or that more buying answers recommend than the last one, in two measurements at least four weeks apart.
 - A round names at most three such changes as a possible reason of a result. It never says that one caused the other.
 
+**Links from other websites.** A measurement counts domains with a followed link and a spam score up to 30, those first seen and
+those lost in the month before it. It also gathers places: websites where the firm should be. Each reason comes from a stored reading:
+
+- **AI answers rest on it:** answers to buying questions that searched, cite the website and do not name the firm, out of all
+  such answers that could be read. Only rankings,
+  directories, listings, review and price pages, guides and forums count.
+- **It links to two or more competitors** and not to the firm, or wrote about two or more of them in the last 180 days.
+- **It writes about the firm without a link**, or **it links to an address of the firm that answers 404 or 410**. The provider's
+  database may be old, so these two count only once our own visit has seen them.
+- A competitor, the website itself, a firm with a similar name, a search engine and an assistant are never a place. The list
+  holds 20 open places, in this order: dead address, mention, answers, press, links to competitors.
+
+Once a week the pages are opened again under the app's own name, by their robots.txt. Only that visit says "there is a link" or "the link is
+gone". The page that had the link is remembered and stays watched when the reasons change; gone needs two visits to it without the link at
+least 20 hours apart, or that page no longer exists. A page that could not be read changes nothing, and neither does an error of the firm's
+own page: a dead address becomes a reason of the task to mend it. A paid link with neither `rel="sponsored"` nor `nofollow` becomes one task
+for the website. Of each visit only what it saw is kept, never the page, because pages of strangers hold personal data.
+Code writes the message to the owner from the reason and the profile; nobody's address is looked for and nothing is sent.
+
 **The listing and its reviews.** For the same firms a member can have the public listing read, with at most 200 of its newest
 reviews. The first reading starts with a button, because it is paid; from then on it repeats every seven days. Each reading asks
 for the firm's listing, for the listings of up to three other firms that led Maps for the main phrase, and for the reviews.

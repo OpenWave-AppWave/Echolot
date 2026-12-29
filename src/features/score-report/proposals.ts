@@ -5,7 +5,8 @@ import { compared, onePrice, priceIn } from "@/lib/terms";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
-import { BING_CODES, isOfGroup, isOfRivals, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, type RivalCode, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import { BING_CODES, isOfGroup, isOfLinks, isOfRivals, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, type RivalCode, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import type { LinkReason } from "./links";
 import type { RivalReason } from "./rivals";
 
 // The one way into the queue. Three kinds of input become proposals: findings, what the answers show, and questions of
@@ -110,8 +111,8 @@ function placed(pieces: Piece[]): Map<string, Piece[]> {
 
 const STRENGTHS: Strength[] = ["strong", "medium", "cheap"];
 /** Proposals of one run, each matter once in each place. */
-export function proposalsOf({ findings, symptoms, topics, rivals = [] }: { findings: Finding[]; symptoms: Symptom[]; topics: UnansweredTopic[]; rivals?: RivalReason[] }, site: Site): Proposal[] {
-  const pieces = [...findings.flatMap((one) => piecesOf(one, site)), ...symptoms.flatMap((one) => (one.state === "present" ? [pieceOfSymptom(one, site)] : [])), ...topics.flatMap((one) => (one.state === "no" || one.state === "partly" ? [pieceOfTopic(one, site)] : [])), ...piecesOfRivals(rivals, symptoms.some(({ code, state }) => code === "absent_prices" && state === "present"))];
+export function proposalsOf({ findings, symptoms, topics, rivals = [], links = [] }: { findings: Finding[]; symptoms: Symptom[]; topics: UnansweredTopic[]; rivals?: RivalReason[]; links?: LinkReason[] }, site: Site): Proposal[] {
+  const pieces = [...findings.flatMap((one) => piecesOf(one, site)), ...symptoms.flatMap((one) => (one.state === "present" ? [pieceOfSymptom(one, site)] : [])), ...topics.flatMap((one) => (one.state === "no" || one.state === "partly" ? [pieceOfTopic(one, site)] : [])), ...piecesOfRivals(rivals, symptoms.some(({ code, state }) => code === "absent_prices" && state === "present")), ...links.map(pieceOfLink)];
   return [...placed(pieces)].map(([key, of]): Proposal => {
     const isGuess = of.every(({ reason }) => reason.evidence === "hypothesis");
     // The reason that weighs most says how the work is done; one that was measured comes before a guess.
@@ -222,6 +223,12 @@ function piecesOfRivals(rivals: RivalReason[], hasPricePage: boolean): Piece[] {
   });
 }
 
+/** An address of ours that others link to is the work on that address, whatever else was found there. */
+const pieceOfLink = ({ code, to, count, at }: LinkReason): Piece => ({
+  line: MATTERS[code], stage: null, strength: "cheap", topicId: null, service: null, pages: to ? [to] : [], amounts: [],
+  reason: { code, stage: null, details: { count, ...(to && { routes: [to] }) }, evidence: "confirmed", tool: "link_check", measuredAt: at.toISOString(), rawResponseId: null },
+});
+
 // The life of a task between runs
 
 export type StoredTask = Pick<typeof task.$inferSelect, "id" | "matter" | "place" | "state" | "doneAt" | "reasons">;
@@ -262,7 +269,7 @@ function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   // A page that answers the question by now ends the work on it, whoever asked for it.
   if (code === TOPIC_CODE || code === "phrase_group_article" || code === "phrase_group_offer") return now.topics.get(place) === "yes";
   // Each scoring proposes them again for as long as they hold.
-  if (isOfRivals(code)) return true;
+  if (isOfRivals(code) || isOfLinks(code)) return true;
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
   if ((REVIEW_CODES as readonly string[]).includes(code)) return now.areReviewsRead;

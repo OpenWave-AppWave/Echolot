@@ -62,7 +62,7 @@ export function lookFor({ reasons }: Pick<Task, "reasons">, host: string, seen: 
 
 const isFlaw = (state: string) => state === "wrong" || state === "maybe";
 /** One reason held against what was read. A price or a statement is judged by itself: the page may hold those of other tasks. */
-function judge({ code, details }: TaskReason, { checks, offers, statements }: Recheck): { state: string; details: Record<string, unknown> } {
+function judge({ code, details }: TaskReason, { checks, offers, statements, status, problem }: Recheck): { state: string; details: Record<string, unknown> } {
   if (code === "price_in_data" || code === "data_price_differs") {
     const name = texts(details.services)[0] ?? (typeof details.subject === "string" ? details.subject : null);
     const its = offers.filter((one) => !name || (one.name !== null && loose(one.name) === loose(name)));
@@ -74,6 +74,8 @@ function judge({ code, details }: TaskReason, { checks, offers, statements }: Re
     const there = its.filter(({ isThere }) => isThere).map(({ said }) => said);
     return there.length ? { state: "wrong", details: { wrong: there } } : { state: its.length ? "good" : "unknown", details: {} };
   }
+  // A permanent redirect to the right page mends the links of all others at once.
+  if (code === "linked_dead") return { state: status === 404 || status === 410 ? "wrong" : status !== null && status < 400 && problem !== "website_address_refused" ? "good" : "unknown", details: {} };
   const check = checks.find((one) => one.code === code);
   return check ? { state: check.state, details: check.details } : { state: "unknown", details: {} };
 }

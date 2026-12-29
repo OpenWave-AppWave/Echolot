@@ -242,11 +242,11 @@ it("[G.3] a phrase that stays below its reference and still moves is not said to
   expect(row).not.toContain(en.positions.change.same);
 });
 
-it("[G.5] the results and Maps are two tabs of a firm that is read there, and what got worse in Maps is said beside the results", async () => {
+it("[G.5] the results and Maps are tabs of a firm that is read there, and what got worse in Maps is said beside the results", async () => {
   const { id, left } = await followed();
-  const tabs = "Google results Maps ";
-  // Without Maps there is nothing to choose between, whatever the address asks for.
-  expect((await words(await Google({ siteId: id, isMaps: true }))).trim()).toMatch(/^In the first ten: /);
+  const tabs = "Google results Maps Links ";
+  // Without Maps there is no such tab, whatever the address asks for.
+  expect((await words(await Google({ siteId: id, isMaps: true }))).trim()).toMatch(/^Google results Links In the first ten: /);
   await db.update(site).set({ businessType: "local_service" }).where(eq(site.id, id));
   await db.update(followedPhrase).set({ onMaps: true }).where(eq(followedPhrase.id, left));
   await db.insert(positionReading).values(Array.from({ length: 22 }, (_, days) => ({ followedId: left, siteId: id, surface: "maps" as const, day: ago(days), rank: days < 12 ? 5 : 2, url: "https://www.google.com/maps?cid=1", otherUrls: [], depth: 40 })));
