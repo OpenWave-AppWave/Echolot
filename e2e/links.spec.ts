@@ -100,7 +100,11 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
   await sheet.getByRole("textbox", { name: "Podstrona, na której ma być link" }).fill("https://gazeta.example/kawa");
   await sheet.getByRole("button", { name: "Zapisz", exact: true }).press("Enter");
   await expect(toast(page, "Zapisano")).toBeVisible();
+  // The notification lies on top, so it goes first.
   await page.keyboard.press("Escape");
+  await expect(toast(page, "Zapisano")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await expect(main.getByTestId("places-taken")).toContainText("gazeta.example");
   await page.reload();
   await main.getByRole("link", { name: "gazeta.example" }).click();
