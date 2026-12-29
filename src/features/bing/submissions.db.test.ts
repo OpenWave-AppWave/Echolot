@@ -57,6 +57,12 @@ it("[F8.3] [C10] every changed page is told once, two changes of one address as 
   expect(sent()[1]).toEqual([at("/oferta")]);
 });
 
+it("[F8.3] a change in the very millisecond in which the channel was switched on is told", async () => {
+  const site = await withIndexNow();
+  await changed(site, "/oferta", (await setupOf(site.id)).enabledAt!);
+  expect(await waitingFor(site.id, "indexnow")).toMatchObject([{ url: site.at("/oferta") }]);
+});
+
 it("[Q.5] a page of which only the date is new is told to nobody", async () => {
   const site = await withIndexNow();
   await db.insert(siteChange).values({ siteId: site.id, pageId: site.pageId["/oferta"], at: new Date(), field: "date", before: "2026-12-01", after: "2026-12-02", planned: false });
