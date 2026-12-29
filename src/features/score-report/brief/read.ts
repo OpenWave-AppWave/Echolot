@@ -15,7 +15,7 @@ import type { BriefData, BriefDeps } from "./data";
 import { sorted } from "./stated";
 
 /** What is stored about the questions behind these tasks. The page is the one the last measurement found a part of the answer on; the rest of its verdict stands with the task. */
-async function topicsOf(siteId: string, tasks: TaskRow[]): Promise<TopicKnown[]> {
+async function topicsOf(siteId: string, tasks: (Pick<TaskRow, "id" | "topicId" | "reasons"> & { state?: TaskRow["state"] })[]): Promise<TopicKnown[]> {
   const ids = tasks.flatMap(({ topicId, state }) => (topicId && state !== "done" ? [topicId] : []));
   if (!ids.length) return [];
   const topics = await db.select({ topic, country: site.country, language: site.language }).from(topic).innerJoin(site, eq(site.id, topic.siteId)).where(and(eq(topic.siteId, siteId), inArray(topic.id, ids)));
@@ -50,6 +50,19 @@ export async function contentFor(siteId: string, task: TaskRow, deps: Pick<Brief
   const words = { t, format, text: textOf(locale), day: (date: Date) => format.dateTime(date, { dateStyle: "long", timeZone: about.timeZone }) };
   const content = contentOf(topic, { stated: sorted(register).stated, register: register.facts, site: about });
   return { question: topic.question, parts: [...ownParts(content, { ...words, mark: (text) => text }), ...commonParts(words, content.where.kind === "new")], markdown: contentMarkdown(content, words) };
+}
+
+/** What an article about one question of customers rests on; null when the question is not there. The same facts and questions as in the brief of its task. */
+export async function articleMaterial(siteId: string, topicId: string, deps: Pick<BriefDeps, "registerOf" | "contradictions">) {
+  const [[known], [about], [last]] = await Promise.all([
+    topicsOf(siteId, [{ id: topicId, topicId, reasons: [] }]),
+    db.select({ services: site.services, city: site.city, language: site.language }).from(site).where(eq(site.id, siteId)),
+    db.select({ state: topicAnswer.state, page: page.address }).from(topicAnswer).innerJoin(run, eq(run.id, topicAnswer.runId)).leftJoin(page, eq(page.id, topicAnswer.pageId)).where(and(eq(run.siteId, siteId), eq(topicAnswer.topicId, topicId))).orderBy(desc(run.createdAt)).limit(1),
+  ]);
+  if (!known || !about) return null;
+  const register = await registerFor(siteId, deps);
+  const { topic: { question: words, subject }, service, facts, ask, phrases } = contentOf(known, { stated: sorted(register).stated, register: register.facts, site: about });
+  return { question: words, subject, service, answeredOn: last?.state === "yes" ? last.page : null, asks: ask, phrases: phrases.filter(({ use }) => use !== "unused").map(({ text }) => text), facts: facts.map(({ id, type, subject: of, value }) => ({ id, type, subject: of, value })) };
 }
 
 /** Everything the brief says. Figures come from point zero alone; facts and tasks are as they are now. Null: not an ended point zero of this site. */

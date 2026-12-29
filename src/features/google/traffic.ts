@@ -187,6 +187,27 @@ export async function analyticsTraffic(siteId: string, end?: string) {
     removed: now.removed,
   };
 }
+/** Clicks from Google and visits from assistants on one page of the website, in the 28 days before the last stored one and not before `since`. Null: nothing was read for these days. */
+export async function pageTraffic(siteId: string, url: string, since: string): Promise<{ clicks: number | null; visits: number | null }> {
+  const [gsc, ga4] = await Promise.all([sourceOf(siteId, "gsc"), sourceOf(siteId, "ga4")]);
+  const { origin, pathname, search } = new URL(url);
+  const path = pathname.replace(/(?<=.)\/$/, "");
+  const forms = [...new Set([path + search, `${path === "/" ? "" : path}/${search}`])];
+  const from = (until: string) => [addDays(until, 1 - WINDOW_DAYS), since].sort().at(-1)!;
+  const clicks = async () => {
+    if (!gsc.until || gsc.until < since) return null;
+    const [days, rows] = await Promise.all([bySearchKey(siteId, "total", "all", from(gsc.until), gsc.until), bySearchKey(siteId, "page", "all", from(gsc.until), gsc.until, { keys: forms.map((form) => origin + form) })]);
+    return days.size ? (sumOf(rows, "clicks") ?? 0) : null;
+  };
+  const visits = async () => {
+    if (!ga4.until || ga4.until < since) return null;
+    const { has, rows } = await analyticsWindow(siteId, from(ga4.until), ga4.until);
+    return has ? rows.filter(({ report, page }) => report === "ai" && (forms.includes(page) || page === path)).reduce((sum, { sessions }) => sum + sessions, 0) : null;
+  };
+  const [clicked, visited] = await Promise.all([clicks(), visits()]);
+  return { clicks: clicked, visits: visited };
+}
+
 export type AnalyticsTraffic = NonNullable<Awaited<ReturnType<typeof analyticsTraffic>>>;
 
 /** What Analytics counted as enquiries in a month ("2026-11-01"); null unless its days cover the whole month. */

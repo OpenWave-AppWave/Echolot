@@ -1,16 +1,16 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { db } from "@/platform/db/client";
-import { page, pageInspection, site } from "@/platform/db/schema";
+import { article, page, pageInspection, site } from "@/platform/db/schema";
 import { inspectUrl, listSitemaps } from "@/platform/providers/google";
 import { type StepDefinition, StepError } from "@/platform/runs/steps";
 import { dayIn } from "@/lib/days";
 import { scopeOf } from "./scope";
 import { beginRead, clean, keep, note, refused, stillReads, tokenFor, unitSource } from "./source";
 
-// The sitemaps of the property and what Google's index holds of each studied page. Nothing is asked to be indexed: there is
+// The sitemaps of the property and what Google's index holds of each studied page and of each published article. Nothing is asked to be indexed: there is
 // no API for it, the page links to the inspection instead.
 
-/** Far under Google's 2000 inspections a day: the studied pages are 3 to 8. */
+/** Far under Google's 2000 inspections a day: the studied pages are 3 to 8, and articles come one at a time. */
 const MOST_PAGES = 20;
 
 /** Whether the property holds this address: Google refuses to inspect any other. */
@@ -24,7 +24,7 @@ export const READ_INDEX: StepDefinition = {
   key: "read_index",
   units: async (context) => {
     await beginRead(context, "gsc");
-    const studied = await db.select({ id: page.id }).from(page).where(and(eq(page.siteId, context.siteId), eq(page.studied, true))).orderBy(asc(page.createdAt), asc(page.address)).limit(MOST_PAGES);
+    const studied = await db.select({ id: page.id }).from(page).where(and(eq(page.siteId, context.siteId), or(eq(page.studied, true), inArray(page.id, db.select({ id: article.pageId }).from(article).where(and(eq(article.siteId, context.siteId), isNotNull(article.pageId))))))).orderBy(asc(page.createdAt), asc(page.address)).limit(MOST_PAGES);
     return ["sitemaps", ...studied.map(({ id }) => id)];
   },
   run: async (unit, context) => {

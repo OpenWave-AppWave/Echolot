@@ -145,6 +145,12 @@ export async function listingSeen(siteId: string) {
 /** Whether that reading found the firm: what its tutorial counts as done. */
 export const listingFound = async (siteId: string) => !!(await listingSeen(siteId))?.url;
 
+/** The phrases of one question that have a value now: whether they stand in the first ten, and with which page of ours. */
+export async function topicStanding(siteId: string, topicId: string) {
+  const phrases = (await positionsOf(siteId))?.phrases.filter((one) => one.topicId === topicId) ?? [];
+  return phrases.flatMap(({ value, last }) => (value ? [{ isFirstTen: inFirstTen(value), url: last?.url ?? null }] : []));
+}
+
 export type TopicPlaces = { best: Place | null; hits: number; of: number; all: number; collected: number };
 /** Of each topic: the best range of its phrases and how many of them stand in the first ten. */
 export async function placesByTopic(siteId: string): Promise<{ newest: string | null; topics: Map<string, TopicPlaces> }> {

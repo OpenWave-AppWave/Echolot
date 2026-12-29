@@ -7,7 +7,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { Ledger } from "@/components/ledger";
-import { SectionTabs } from "@/components/section-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "@/lib/metrics";
@@ -30,12 +29,11 @@ import { Collect, CollectAgain, NewVersion } from "./buttons";
 import { Editor } from "./editor";
 import { Fold } from "./fold";
 import { Sourced } from "./source-line";
+import { type Part, PARTS, QuestionTabs } from "./tabs";
 
 const SEARCHED = 5;
 type Phrases = Awaited<ReturnType<typeof phrasesOf>>;
 
-const PARTS = ["map", "set", "bank"] as const;
-type Part = (typeof PARTS)[number];
 /** The address is typed by anybody: what it does not say well is as if it said nothing. */
 const ASKED = z.object({ part: z.enum(PARTS).optional().catch(undefined), topic: z.string().optional().catch(undefined), subject: z.string().optional().catch(undefined), figure: z.string().optional().catch(undefined) });
 /** What an address without a part asks for: a sheet stands over the part it belongs to. */
@@ -131,11 +129,10 @@ export async function Questions({ id, search, nextStep, quietStep, map, startAud
   const frame = (isMapped: boolean): Frame => {
     const isDone = isMapped && !!isMeasured;
     const part = partOf(ASKED.parse(search)) ?? (isDone && !draft ? "map" : "set");
-    const tab = (one: Part) => `${here}?part=${one}`;
     return {
       head: title && <Conclusion>{title}</Conclusion>,
       step: approved && !draft && !isDone && nextStep,
-      tabs: <SectionTabs label={t("map.tabs")} current={tab(part)} tabs={PARTS.map((one) => ({ href: tab(one), label: t(`map.tab.${one}`), count: one === "set" ? (draft ?? approved)?.questions.length : one === "bank" ? bank.length : undefined }))} />,
+      tabs: <QuestionTabs siteId={id} current={part} counts={{ set: (draft ?? approved)?.questions.length, bank: bank.length }} />,
       other: part === "set" ? set(isMapped) : part === "bank" && (
         <>
           <Bank siteId={id} language={firm.language} topics={bank} out={out} used={new Set((draft ?? approved)?.questions.map(({ topicId }) => topicId))} isAlone />

@@ -2,7 +2,8 @@ import type { getFormatter, getTranslations } from "next-intl/server";
 import { type Detail, detailsIn } from "@/features/site-audit";
 import type { TaskReason } from "@/platform/db/schema";
 import { type Known, settledBy } from "../guide";
-import { checkOf, isOfGroup, isOfLinks, isOfRivals, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
+import type { ToImprove } from "@/platform/db/articles";
+import { ARTICLE_CODE, checkOf, isOfGroup, isOfLinks, isOfRivals, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
 import type { TaskNow, TaskRow } from "../read";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
@@ -67,7 +68,7 @@ function detailsOf(reason: TaskReason, { t, format, language }: Words): Detail[]
       ...(listOf(hosts).length ? [{ key: "hosts", label: t("tasks.detail.hosts"), value: listOf(hosts) }] : []),
     ];
   }
-  if (has(REGISTER_CODES, code) || isOfRivals(code) || isOfLinks(code)) return [];
+  if (has(REGISTER_CODES, code) || isOfRivals(code) || isOfLinks(code) || code === ARTICLE_CODE) return [];
   return detailsIn({ code, details: Object.fromEntries(Object.entries(details).filter(([key]) => key !== "prices" && key !== "wrong")) }, { t, format, language });
 }
 
@@ -81,7 +82,7 @@ function reasonOf(reason: TaskReason, place: string, words: Words): Reason {
   return {
     key: code,
     name: foundName(reason, t),
-    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : isOfRivals(code) ? t("tasks.rivals") : isOfLinks(code) ? t("tasks.links") : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
+    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : isOfRivals(code) ? t("tasks.rivals") : isOfLinks(code) ? t("tasks.links") : code === ARTICLE_CODE ? t(`articles.improve.${details.why as ToImprove["why"]}`) : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
     evidence: t(`tasks.evidence.${evidence}`),
     isGuess,
     measured: tool ? t("tasks.measured", { tool: t(t.has(`tasks.tool.${tool}`) ? `tasks.tool.${tool}` : `audit.tool.${tool}`), when }) : when,
