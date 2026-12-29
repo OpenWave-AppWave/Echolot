@@ -24,7 +24,8 @@ async function change<Of extends z.ZodType>(ids: unknown[], shape: Of, input: un
   const read = shape.safeParse(input);
   if (!read.success) return { ok: false, error: `article_${read.error.issues[0].path.findLast((one) => typeof one === "string") === "title" ? "no_title" : "too_long"}` };
   const result = await withoutQueryValues(make(...known.data, user, read.data));
-  revalidatePath(`/sites/${known.data[0]}`, "layout");
+  // A refusal changed nothing, so the form stays ready for the next try.
+  if (result.ok) revalidatePath(`/sites/${known.data[0]}`, "layout");
   return result;
 }
 
@@ -33,7 +34,7 @@ export async function startArticleAction(siteId: string, topicId: string) {
   const ids = IDS.safeParse([siteId, topicId]);
   if (!ids.success) return { ok: false, error: "topic_gone" } as const;
   const result = await withoutQueryValues(startArticle(...ids.data, user.id, materialOf));
-  revalidatePath(`/sites/${ids.data[0]}`, "layout");
+  if (result.ok) revalidatePath(`/sites/${ids.data[0]}`, "layout");
   return result;
 }
 export const saveAnswersAction = async (siteId: string, id: string, answers: unknown) => change([siteId, id], ANSWERS, answers, (site, one, by, said) => saveAnswers(site, one, by.id, said));

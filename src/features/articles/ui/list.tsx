@@ -1,7 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/empty-state";
 import { Figure, FigureRow } from "@/components/figure";
 import { Panel } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,7 +43,13 @@ export async function ArticleList({ siteId }: { siteId: string }) {
       <span className="text-text-secondary @2xl/main:text-right">{t(`articles.states.${one.state}`)}<span className="block text-xs text-muted-foreground">{format.dateTime(one.publishedAt ?? one.changedAt, { dateStyle: "medium", timeZone: zone })}</span></span>
     </li>
   );
-  if (!rows.length) return <EmptyState title={t("articles.none")} description={t("articles.noneHelp")} action={<Link href={map} className={buttonVariants()}>{t("articles.toMap")}</Link>} />;
+  if (!rows.length) return (
+    <div className="grid justify-items-start gap-5" data-testid="articles">
+      <Conclusion>{t("articles.none")}</Conclusion>
+      <p className="max-w-[56ch] text-sm text-text-secondary">{t("articles.noneHelp")}</p>
+      <Link href={map} className={buttonVariants()}>{t("articles.toMap")}</Link>
+    </div>
+  );
   return (
     <div className="grid w-full max-w-work min-w-0 grid-cols-1 gap-10" data-testid="articles">
       <div className="grid gap-5">

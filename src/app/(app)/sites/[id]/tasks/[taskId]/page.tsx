@@ -10,6 +10,7 @@ import { withoutQueryValues } from "@/platform/db/client";
 import { factsOfSite, SiteGuide } from "../../guide";
 import { Header } from "../../header";
 import { nextStepOf, roundNow } from "../../next";
+import { articleOfTopic } from "../../questions/articles/of-topic";
 import { roundDeps } from "../../round-deps";
 import { SitePage } from "../../site-page";
 
@@ -26,7 +27,7 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   const { id, taskId } = await params;
   // A correction may have changed what the task says.
   const next = await nextStepOf(id);
-  const [choice, search] = await Promise.all([choiceOf(id, taskId), searchParams]);
+  const [choice, search, articles] = await Promise.all([choiceOf(id, taskId), searchParams, articleOfTopic(id)]);
   const [facts, round, move] = await Promise.all([factsOfSite(id), roundNow(id), z.uuid().safeParse(taskId).success ? withoutQueryValues(movesOf(id, taskId, roundDeps)) : null]);
   /** The tutorial the task needs, when it fits this website. */
   const help = (reasons: Parameters<typeof guideFor>[0]) => {
@@ -38,7 +39,7 @@ export default async function SiteTaskPage({ params, searchParams }: Props) {
   return (
     <>
       <Header id={id} />
-      <TaskPage siteId={id} taskId={taskId} nextStep={next} search={search} choose={choice && <FactChoice siteId={id} taskId={taskId} choice={choice} />} help={help} moves={move && <Moves siteId={id} move={move} isShort />} movesAbout={move && <Moves siteId={id} move={move} />} ofRound={round?.tasks.flatMap(({ id, closed }) => (closed ? [] : [id]))} register={{ registerOf, contradictions }} />
+      <TaskPage siteId={id} taskId={taskId} nextStep={next} search={search} choose={choice && <FactChoice siteId={id} taskId={taskId} choice={choice} />} help={help} article={(topicId) => articles.line(topicId) ?? articles.start(topicId)} moves={move && <Moves siteId={id} move={move} isShort />} movesAbout={move && <Moves siteId={id} move={move} />} ofRound={round?.tasks.flatMap(({ id, closed }) => (closed ? [] : [id]))} register={{ registerOf, contradictions }} />
       <SitePage id={id} search={search} here={`/sites/${id}/tasks/${taskId}`} />
       <SiteGuide id={id} search={search} here={`/sites/${id}/tasks/${taskId}`} />
     </>

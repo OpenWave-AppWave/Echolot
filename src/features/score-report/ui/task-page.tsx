@@ -61,7 +61,7 @@ export const STATE = { open: "neutral", accepted: "info", done: "success", dismi
  * A task that asks and has nothing ready is a decision first: `choose` holds its buttons, shown when the versions are known.
  * `nextStep`: what to go on with once nothing is left to do here.
  */
-export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, moves, movesAbout, ofRound, register }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The figure this task should move and its value today, in one line. */ moves?: ReactNode; /** The same with the day of the check. */ movesAbout?: ReactNode; /** The open tasks of the round. Without a round the first of the queue are those of now. */ ofRound?: string[]; /** The facts of the site as another feature keeps them. Without them no brief is shown, for nobody could say which facts are disputed. */ register?: Pick<BriefDeps, "registerOf" | "contradictions"> }) {
+export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, help, article, moves, movesAbout, ofRound, register }: { siteId: string; taskId: string; nextStep: ReactNode; search?: Record<string, string | string[] | undefined>; choose?: ReactNode; /** The way to the tutorial these reasons need, under "where". */ help?: (reasons: { code: string; details?: Record<string, unknown> }[]) => ReactNode; /** The article about the question of this task, or the button that begins one. */ article?: (topicId: string) => ReactNode; /** The figure this task should move and its value today, in one line. */ moves?: ReactNode; /** The same with the day of the check. */ movesAbout?: ReactNode; /** The open tasks of the round. Without a round the first of the queue are those of now. */ ofRound?: string[]; /** The facts of the site as another feature keeps them. Without them no brief is shown, for nobody could say which facts are disputed. */ register?: Pick<BriefDeps, "registerOf" | "contradictions"> }) {
   const { user } = await requireMember();
   const [t, format, now] = await Promise.all([getTranslations(), getFormatter(), taskNow(siteId, taskId)]);
   const back = <Link href={`/sites/${siteId}/tasks`} className={cn(hitClass, "justify-self-start text-sm underline underline-offset-4")}>{t("tasks.backToList")}</Link>;
@@ -131,6 +131,7 @@ export async function TaskPage({ siteId, taskId, nextStep, search = {}, choose, 
             {isNow && <Badge variant="warning">{t("score.now")}</Badge>}
           </div>
           {isOpen && moves}
+          {isOpen && task.topicId && article?.(task.topicId)}
         </div>
         {/* An open task says its state only aloud: the focus comes here when the pressed button is gone. */}
         <div id={TASK_STATE_ID} tabIndex={-1} className={cn("grid justify-items-start gap-2 text-sm", isOpen && task.state === "open" && "sr-only")} data-testid="task-state">

@@ -82,7 +82,7 @@ function reasonOf(reason: TaskReason, place: string, words: Words): Reason {
   return {
     key: code,
     name: foundName(reason, t),
-    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : isOfRivals(code) ? t("tasks.rivals") : isOfLinks(code) ? t("tasks.links") : code === ARTICLE_CODE ? t(`articles.improve.${details.why as ToImprove["why"]}`) : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
+    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : isOfRivals(code) ? t("tasks.rivals") : isOfLinks(code) ? t("tasks.links") : code === ARTICLE_CODE && details.why ? t(`articles.improve.${details.why as ToImprove["why"]}`) : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
     evidence: t(`tasks.evidence.${evidence}`),
     isGuess,
     measured: tool ? t("tasks.measured", { tool: t(t.has(`tasks.tool.${tool}`) ? `tasks.tool.${tool}` : `audit.tool.${tool}`), when }) : when,
