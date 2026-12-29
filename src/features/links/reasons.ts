@@ -104,5 +104,6 @@ const MOST_VISITS = 3;
 export function pagesToSee({ reasons, pageUrl, checked }: { reasons: PlaceReason[]; pageUrl: string | null; checked: PlaceCheck | null }): string[] {
   const dead = (checked?.pages ?? []).flatMap((one) => (one.outcome === "dead_link" ? [one.url] : []));
   const all = [checked?.linkAt, pageUrl, ...dead, ...reasons.flatMap((reason) => (reason.code === "dead" || reason.code === "mention" ? reason.pages.map(({ url }) => url) : reason.code === "cited" ? reason.urls : reason.code === "press" ? [reason.url] : []))];
-  return [...new Map(all.flatMap((url) => (url && URL.canParse(url) ? [[pageOf(url), url] as const] : []))).values()].slice(0, MOST_VISITS);
+  // The first spelling stays: a visit is compared with the page that had the link.
+  return [...Map.groupBy(all.flatMap((url) => (url && URL.canParse(url) ? [url] : [])), pageOf).values()].map(([url]) => url).slice(0, MOST_VISITS);
 }

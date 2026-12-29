@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pageOf } from "@/lib/own-address";
 import type { PlaceSeen } from "@/platform/db/schema";
 import { isPlainPaid } from "@/platform/db/places";
 import { isNamed } from "./steps";
@@ -24,6 +25,8 @@ describe("[N.3] a link on a page", () => {
 it("a stranger's page of any size is read for the name in no time", () => {
   const brands = Array.from({ length: 50 }, (_, i) => `Serwis Kowalski ${i}`);
   const from = performance.now();
+  const link = `https://kowalski.example/?${Array.from({ length: 200 }, (_, i) => `utm_a${i}=1`).join("&")}`;
+  for (let i = 0; i < 1000; i++) pageOf(`${link}&p=${i}`);
   expect(isNamed("\uFDFA".repeat(1_600_000), own, brands)).toBe(false);
   expect(performance.now() - from).toBeLessThan(5000);
   expect(isNamed(`Polecamy Serwis Kowalski 7. ${", ".repeat(1_000_000)}`, own, brands)).toBe(true);

@@ -149,7 +149,7 @@ export const OF_WEBSITES = {
     confirms: "none",
     websites: ["target"],
     // Words around a link of a stranger may name a person.
-    drops: ["anchor", "text_pre", "text_post", "page_from_title"],
+    drops: ["anchor", "alt", "image_url", "text_pre", "text_post", "page_from_title"],
   },
   /** Pages of other websites that write the name, one of each website. */
   brand_pages: {
