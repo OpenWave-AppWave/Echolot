@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.41.0...v0.42.0) (2026-12-29)
+
+
+### Features
+
+* **articles:** write, check and judge an article that answers a question of customers ([#117](https://github.com/OpenWave-AppWave/Echolot/issues/117)) ([41dcc21](https://github.com/OpenWave-AppWave/Echolot/commit/41dcc217f1101efc4f217e982e3d8b6524d4be8d))
+
 ## [0.41.0](https://github.com/OpenWave-AppWave/Echolot/compare/v0.40.0...v0.41.0) (2026-12-29)
 
 
