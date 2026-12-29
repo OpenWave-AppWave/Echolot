@@ -108,7 +108,7 @@ it("[U.5] [U.8] the next measurement stands with its estimate, and what is not p
 });
 
 it("begins with the sum of every run, also of those on the next page, and says when it is too low", async () => {
-  const { id: siteId } = await newSite("sum.example");
+  const { id: siteId } = await newSite("sum.example", { timeZone: "UTC" });
   const paid = async (kind: "point_zero" | "analysis" | "positions", cost: string | null, day: number) => {
     const [{ id: runId }] = await db.insert(run).values({ siteId, kind, status: "done", createdAt: new Date(Date.UTC(2026, 10, day, 12)) }).returning();
     const [{ id: runStepId }] = await db.insert(runStep).values({ runId, position: 0, key: "read_answers", status: "done" }).returning();

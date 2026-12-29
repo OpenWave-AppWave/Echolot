@@ -40,7 +40,7 @@ async function connected({ timeZone = "Europe/Warsaw", ...behaviour }: Behaviour
   const host = `sync-${randomBytes(4).toString("hex")}.example`;
   const { id } = await newSite(host, { displayUrl: `https://www.${host}/` });
   const service = { sites: [`sc-domain:${host}`], properties: [{ id: "111", name: "Serwis", uri: `https://${host}`, timeZone }] };
-  fake.control({ service, days: 40, ...behaviour });
+  fake.control({ service, days: 40, until: UNTIL, ...behaviour });
   const by = await newMember();
   expect(await chooseProperty(id, "gsc", { property: `sc-domain:${host}` }, by)).toEqual({ ok: true });
   expect(await chooseProperty(id, "ga4", { property: "properties/111" }, by)).toEqual({ ok: true });
