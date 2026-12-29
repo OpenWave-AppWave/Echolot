@@ -22,6 +22,7 @@ const PAGES: [name: string, path: string, shown: string, most: typeof LIST | nul
   ["questions", "/questions", "question-map", LIST],
   ["questions-set", "/questions?part=set", "approved", LIST],
   ["questions-bank", "/questions?part=bank", "bank", LIST],
+  ["questions-articles", "/questions/articles", "articles", LIST],
   ["traffic-google", "/traffic?part=google", "traffic-search", LIST],
   ["traffic-analytics", "/traffic?part=analytics", "traffic-analytics", LIST],
   ["traffic-bing", "/traffic?part=bing", "traffic-bing", LIST],
@@ -103,7 +104,7 @@ test("[U.11] by keyboard through the parts and the closed blocks of the calm pag
     const page = await newUserPage(browser, { reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
     await signIn(page, member, { path: `/sites/${siteId}` });
     const main = page.getByRole("main");
-    for (const [path, tabs] of [["/questions", 3], ["/traffic", 5], ["/google", 3]] as const) {
+    for (const [path, tabs] of [["/questions", 4], ["/traffic", 5], ["/google", 3]] as const) {
       await page.goto(`/sites/${siteId}${path}`);
       const parts = main.locator("nav").filter({ has: page.locator('a[href*="part="], a[href*="surface="]') }).first().getByRole("link");
       await expect(parts, path).toHaveCount(tabs);

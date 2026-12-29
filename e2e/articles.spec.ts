@@ -11,6 +11,8 @@ const CASE = "Do biura w centrum przyjechaliśmy po ekspres, który nie grzał. 
 
 /** Every width and theme: nothing stands sideways, and axe finds nothing. */
 async function inEveryLook(page: Page, name: string) {
+  // One that fades away has the contrast of neither state.
+  await expect(toast(page, /./)).toHaveCount(0, { timeout: 15_000 });
   for (const colorScheme of ["light", "dark"] as const)
     for (const width of [390, 1440]) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
@@ -90,12 +92,13 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
     await body.fill(value);
     await expect(step).toContainText("Zapisz zmiany, żeby sprawdzić tekst.");
     await main.getByRole("button", { name: "Zapisz tekst" }).press("Enter");
-    await expect(toast(page, "Tekst zapisany").first()).toBeVisible();
+    await expect(step).toContainText("Porównaj tekst z faktami i źródłami.");
   };
   await save(text);
-  await expect(step).toContainText("Porównaj tekst z faktami i źródłami.");
   await step.getByRole("button", { name: "Sprawdź tekst" }).press("Enter");
-  await expect(findings).toContainText("Tych liczb nie ma w faktach, odpowiedziach ani źródłach: 742", { timeout: 60_000 });
+  // Code names the number at once; the step changes when the reading is over.
+  await expect(step).toContainText("Do wyjaśnienia przed zatwierdzeniem: 1", { timeout: 60_000 });
+  await expect(findings).toContainText("Tych liczb nie ma w faktach, odpowiedziach ani źródłach: 742");
   await expect(findings.getByRole("button", { name: /^Potwierdzam/ })).toHaveCount(0);
   await expect(step.getByRole("button", { name: "Zatwierdź" })).toHaveCount(0);
   await save(text.replace(" Naprawiliśmy 742 ekspresy.", "").replace("Naprawiliśmy 742 ekspresy.", ""));
@@ -116,7 +119,7 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await main.getByRole("button", { name: "Kopiuj HTML" }).press("Enter");
   await expect(toast(page, "Skopiowano")).toBeVisible();
   const html = await page.evaluate(() => navigator.clipboard.readText());
-  expect(html).toContain('"@type":"BlogPosting"');
+  expect(html).toContain('"@type": "BlogPosting"');
   expect(html).toContain("250 zł brutto");
   const address = main.getByRole("textbox", { name: "Adres opublikowanego artykułu" });
   await address.fill("https://inna.example/artykul");
@@ -150,7 +153,10 @@ test("@screen:articles [B.1] [B.2] [B.3] [B.4] [B.5] [B.6] [B.7] [B.8] from a qu
   await main.getByRole("link", { name: QUESTION }).press("Enter");
   await main.getByRole("button", { name: "Popraw artykuł" }).press("Enter");
   await expect(main.getByRole("textbox", { name: "Treść" })).toBeVisible();
-  await unfold(page, "Zamknij temat");
+  // Its page is on the website, so the topic cannot be closed, and what was said of the old text stays.
+  await expect(main.locator("summary").filter({ hasText: "Zamknij temat" })).toHaveCount(0);
+  await unfold(page, "Poprzednie oceny");
+  await expect(main).toContainText("Artykuł trzeba poprawić. Ocena po 90 dniach");
   await unfoldAll(page);
   await inEveryLook(page, "revised-pl");
 });

@@ -39,6 +39,8 @@ export function Editor({ siteId, id, saved, findings, isRead, isApproved, works,
   const [isShown, setIsShown] = useState(false);
   const [pending, act] = useAct();
   const [vouching, vouch] = useAct();
+  // Apart, so that a text can be saved while the check of the one before still ends.
+  const [starting, start] = useAct();
   const isChanged = (["title", "description", "author", "body"] as const).some((name) => text[name] !== base[name]);
   // A new version from the worker or from somebody else is taken only while nothing is typed: a save over it is refused.
   if (saved.version !== base.version && saved.version > text.version && !isChanged) {
@@ -68,7 +70,7 @@ export function Editor({ siteId, id, saved, findings, isRead, isApproved, works,
       {step && (
         <section className="grid justify-items-start gap-3" data-testid="article-step">
           <p className="max-w-[56ch]" role="status">{works ? t("steps.works") : t(`steps.${step}`, { count: findings.length })}</p>
-          {step === "read" && <Button type="button" pending={pending || works} onClick={() => act(() => actions.work(siteId, id, "read"), t("steps.readStarted"))}>{t("steps.readButton")}</Button>}
+          {step === "read" && <Button type="button" pending={starting || works} onClick={() => start(() => actions.work(siteId, id, "read"), t("steps.readStarted"))}>{t("steps.readButton")}</Button>}
           {step === "approve" && <Confirm trigger={<Button type="button" pending={pending}>{t("steps.approveButton")}</Button>} question={t("steps.approveAsk")} body={t("steps.approveBody")} yes={t("steps.approveButton")} onYes={() => act(() => actions.approve(siteId, id, text.version), t("steps.approved"))} />}
         </section>
       )}
