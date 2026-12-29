@@ -36,6 +36,7 @@ function gathered(host: string, { isClosed = false } = {}) {
   const hosts = ["portal.example", "gazeta.example", "katalog.example"].map((one) => ({ host: one, rank: 40 }));
   sql(`
     delete from site_probe where site_id = '${siteId}' and kind = 'links';
+    insert into run (site_id, kind, status, started_at, finished_at) values ('${siteId}', 'links', 'done', now() - interval '1 day', now() - interval '1 day');
     insert into run_step (run_id, key, position, status, finished_at) select '${runId}', 'collect_places', coalesce(max(position), 0) + 1, 'done', now() - interval '2 days' from run_step where run_id = '${runId}';
     ${count("clean", isClosed ? null : { domains: 34, isWhole: true, first: hosts })}
     ${count("new", isClosed ? null : { domains: 3, isWhole: true, first: hosts, since: ago(32).slice(0, 10) })}
@@ -43,7 +44,7 @@ function gathered(host: string, { isClosed = false } = {}) {
     ${Array.from({ length: 9 }, (_, i) => place(`ranking-${i + 1}.example`, [cited(`ranking-${i + 1}.example`, 9 - i), { code: "rivals", firms: 2, at }])).join("\n")}
     ${place("poradnik.example", [{ code: "dead", pages: [{ url: "https://poradnik.example/kawa", to: `https://${host}/stara-oferta` }], at }], { checked: { url: "https://poradnik.example/kawa", outcome: "dead_link", to: `https://${host}/stara-oferta`, kinds: [] } })}
     ${place("gazeta.example", [{ code: "mention", pages: [{ url: "javascript:alert(1)", title: "Kawa w mieście" }, { url: "https://gazeta.example/kawa", title: "Gdzie naprawić ekspres" }], at }], { checked: { url: "https://gazeta.example/kawa", outcome: "no_link", names: true } })}
-    ${place("katalog.example", [cited("katalog.example", 4)], { state: "linked", checked: { url: "https://katalog.example/firmy", outcome: "link", to: `https://${host}/`, kinds: ["ugc"] } })}
+    ${place("katalog.example", [{ ...cited("katalog.example", 4), urls: ["javascript:alert(1)", "https://katalog.example/firmy"] }], { state: "linked", checked: { url: "https://katalog.example/firmy", outcome: "link", to: `https://${host}/`, kinds: ["ugc"] } })}
     ${place("blog.example", [cited("blog.example", 2)], { state: "gone", checked: { url: "https://blog.example/serwisy", outcome: "no_link", names: false } })}`);
   return { siteId };
 }
@@ -81,11 +82,12 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
-  // A place: what was seen there, an address that is no web page as text, and a message to correct.
+  // A place: what was seen there, and a message to correct.
   await main.getByRole("link", { name: "gazeta.example" }).press("Enter");
   await expect(sheet.getByTestId("place-seen")).toContainText("Jest nazwa firmy, ale bez linku.");
-  await expect(sheet).toContainText("Kawa w mieście");
-  await expect(sheet.getByRole("link", { name: /Kawa w mieście/ })).toHaveCount(0);
+  // A page that the app has not opened itself says nothing about the firm.
+  await expect(sheet).toContainText("Gdzie naprawić ekspres");
+  await expect(sheet).not.toContainText("Kawa w mieście");
   const message = sheet.getByRole("textbox", { name: "Wiadomość do właściciela strony" });
   await expect(message).toHaveValue(/^Dzień dobry,/);
   await message.fill("Dzień dobry, proszę o link do naszej strony.");
@@ -105,9 +107,11 @@ test("@screen:links [N.1] [N.2] [N.3] [N.4] [N.5] the list says where the firm s
   await expect(message).toHaveValue("Dzień dobry, proszę o link do naszej strony.");
   await page.keyboard.press("Escape");
 
-  // Only our visit says that there is a link; a person says that it is paid for, and that becomes a task.
+  // Only our visit says that there is a link; an address that is no web page is text. A person says that it is paid for, and that becomes a task.
   await main.getByRole("link", { name: "katalog.example" }).press("Enter");
   await expect(sheet.getByTestId("place-seen")).toContainText("oznaczony: ugc");
+  await expect(sheet).toContainText("javascript:alert(1)");
+  await expect(sheet.locator('a[href^="javascript"]')).toHaveCount(0);
   await sheet.getByRole("checkbox", { name: "Ten link jest płatny" }).press("Space");
   await sheet.getByRole("button", { name: "Zapisz", exact: true }).press("Enter");
   await expect(sheet).toContainText('Ten link nie ma oznaczenia rel="sponsored"');

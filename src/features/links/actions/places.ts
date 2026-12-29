@@ -24,7 +24,8 @@ export async function savePlaceAction(siteId: string, placeId: string, said: Sai
   const input = SAID.safeParse(said);
   if (!input.success) return { ok: false, error: input.error.issues[0].path[0] === "pageUrl" ? "link_page_elsewhere" : "generic" };
   const result = await withoutQueryValues(savePlace(...ids.data, user.id, input.data));
-  revalidatePath(`/sites/${ids.data[0]}`, "layout");
+  // A refusal changed nothing: without a refresh the form takes the corrected address at once.
+  if (result.ok) revalidatePath(`/sites/${ids.data[0]}`, "layout");
   return result;
 }
 
