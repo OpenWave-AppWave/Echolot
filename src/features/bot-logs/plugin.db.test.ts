@@ -141,7 +141,7 @@ it("[F1.2] [F9.3] without its table it gives no sign of life, says so, and makes
   await wp.php("global $wpdb; $wpdb->query(\"DROP TABLE {$wpdb->prefix}echolot_visits\");");
   await cron();
   expect(there.signs + there.bodies.length).toBe(0);
-  expect(await pageOf()).toContain("no table for the visits");
+  expect(await pageOf()).toContain("cannot store the visits");
   await cron();
   expect(there.signs).toBe(1);
   expect(await pageOf()).toContain("Works");
@@ -151,7 +151,9 @@ it("[F1.2] a batch that nobody can read is dropped, and the page says so", async
   await wp.php("global $wpdb; $wpdb->insert($wpdb->prefix . 'echolot_visits', ['line' => 'rubbish GPTBot/1.4']);");
   await cron();
   expect(await waiting()).toBe(0);
-  expect(await pageOf()).toContain("it was dropped");
+  const page = await pageOf();
+  expect(page).toContain("it was dropped");
+  expect(page).not.toContain("Does not work");
   await cron();
 });
 

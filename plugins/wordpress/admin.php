@@ -22,7 +22,8 @@ function trouble( array $settings, array $state ): ?string {
 	if ( empty( $settings['token'] ) ) {
 		return say( 'This copy of the plugin belongs to another website. Download it in Echolot for this one.', 'Ta kopia wtyczki należy do innej strony. Pobierz w Echolocie wtyczkę dla tej strony.' );
 	}
-	if ( null === $answer || ( is_int( $answer ) && $answer >= 200 && $answer < 300 ) ) {
+	// A batch that could not be read is dropped, and the next ones go: a warning, not a failure.
+	if ( null === $answer || in_array( $answer, array( 400, 413 ), true ) || ( is_int( $answer ) && $answer >= 200 && $answer < 300 ) ) {
 		return null;
 	}
 	if ( 401 === $answer ) {
@@ -31,11 +32,8 @@ function trouble( array $settings, array $state ): ?string {
 	if ( 'not_https' === $answer ) {
 		return say( 'The address of Echolot has no HTTPS, so the plugin sends nothing.', 'Adres Echolota nie ma HTTPS, dlatego wtyczka niczego nie wysyła.' );
 	}
-	if ( 'no_table' === $answer ) {
-		return say( 'WordPress has no table for the visits. The database user needs the right to create one (CREATE). The plugin tries again every few minutes.', 'WordPress nie ma tabeli na wizyty. Użytkownik bazy danych potrzebuje prawa do jej utworzenia (CREATE). Wtyczka próbuje znowu co kilka minut.' );
-	}
-	if ( 400 === $answer || 413 === $answer ) {
-		return say( 'Echolot could not read the last batch of visits, so it was dropped. The next ones are sent as usual.', 'Echolot nie odczytał ostatniej paczki wizyt, więc przepadła. Następne idą jak zwykle.' );
+	if ( 'not_kept' === $answer ) {
+		return say( 'WordPress cannot store the visits. Its database user needs the rights CREATE, INSERT and DELETE, and the database must not be full. The plugin tries again every few minutes.', 'WordPress nie może zapisać wizyt. Użytkownik bazy danych potrzebuje praw CREATE, INSERT i DELETE, a baza nie może być pełna. Wtyczka próbuje znowu co kilka minut.' );
 	}
 	if ( is_int( $answer ) ) {
 		/* translators: %d: status of the answer. */
@@ -171,6 +169,9 @@ function show_page(): void {
 	echo '<div class="wrap"><h1>Echolot</h1><p>' . esc_html( say( 'Only visits of bots are stored and sent. Visits of people never are.', 'Zapisywane i wysyłane są tylko wizyty botów, wizyty ludzi nigdy.' ) ) . '</p>';
 	if ( $trouble ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $trouble ) . '</p></div>';
+	}
+	if ( ! $trouble && in_array( $state['answer'] ?? 0, array( 400, 413 ), true ) ) {
+		echo '<div class="notice notice-warning inline"><p>' . esc_html( say( 'Echolot could not read the last batch of visits, so it was dropped. The next ones are sent as usual.', 'Echolot nie odczytał ostatniej paczki wizyt, więc przepadła. Następne idą jak zwykle.' ) ) . '</p></div>';
 	}
 	echo '<table class="form-table" role="presentation"><tbody>';
 	foreach ( $facts as $name => $value ) {

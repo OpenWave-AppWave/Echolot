@@ -210,8 +210,9 @@ What to know:
   plugin, so its numbers are "at least". For all of them add the access log of the hosting (step 2) instead of the plugin, not next to
   it: a visit could count twice.
 - **A security plugin** such as Wordfence may stop a bot before WordPress starts. A refusal inside WordPress is seen, with its 403.
-- **Behind a proxy** WordPress often takes the visitor's address from `X-Forwarded-For`, set up in `wp-config.php`. Echolot then reads that
-  header from its end, which the proxy wrote. Without a proxy in front remove such a line: anybody could pose as a bot.
+- **Behind a proxy** WordPress often takes the visitor's address from `X-Forwarded-For`, set up in `wp-config.php`. When the header and
+  the connection name different visitors, Echolot keeps no address and calls the bot "not confirmed". Without a proxy in front remove
+  such a line: anybody could pose as a bot.
 - **WP-Cron off:** visits then go with the next bot, and a quiet website looks silent after 24 hours.
 - **A network of sites:** activate the plugin for the network and install the zip of each site, one after another. Every site keeps
   its own token.

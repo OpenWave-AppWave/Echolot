@@ -77,9 +77,9 @@ function table(): string {
 }
 
 function server( string $name ): string {
-	// Kept as it came: the line is cleaned as a whole, and nothing of it is ever printed.
+	// Kept as it came: the line is cleaned as a whole, nothing of it is ever printed, and WordPress adds its slashes later.
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-	return isset( $_SERVER[ $name ] ) && is_string( $_SERVER[ $name ] ) ? wp_unslash( $_SERVER[ $name ] ) : '';
+	return isset( $_SERVER[ $name ] ) && is_string( $_SERVER[ $name ] ) ? $_SERVER[ $name ] : '';
 }
 
 function start(): void {
@@ -173,10 +173,15 @@ function send(): void {
 	for ( $round = 0; $round < 10; $round++ ) {
 		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, line FROM %i ORDER BY id LIMIT %d', $table, MOST_AT_ONCE ) );
 		$state = array( 'tried' => time() ) + $state;
-		// Without its table nothing is known of the bots, so no sign of life says that none came.
-		if ( $wpdb->last_error ) {
+		$is_kept = ! $wpdb->last_error;
+		// A sign of life says that no bot came. That is known only when a visit could have been stored.
+		if ( $is_kept && ! $rows ) {
+			$is_kept = (bool) $wpdb->insert( $table, array( 'line' => '' ) );
+			$wpdb->delete( $table, array( 'id' => $wpdb->insert_id ) );
+		}
+		if ( ! $is_kept ) {
 			make_table();
-			$state['answer'] = 'no_table';
+			$state['answer'] = 'not_kept';
 			break;
 		}
 		// The token never travels in the open. The constant is for tests.

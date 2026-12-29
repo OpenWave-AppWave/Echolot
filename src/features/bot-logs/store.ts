@@ -51,11 +51,13 @@ export async function storeLines(siteId: string, { lines, ...given }: { lines: s
     }
     bots++;
     const { hit } = found;
-    // Behind a proxy WordPress is often told to take the connection from the header, whose beginning a visitor writes. The end is the proxy's.
-    const isCopied = source === "wordpress" && !!hit.ip && (hit.forwarded ?? "").split(",").some((one) => one.trim() === hit.ip);
     // An app under Next.js sees no connection, only what the proxy in front of it passed on.
-    const [at, ip] = [new Date(hit.at), visitorOf((source === "app" && !hit.ip) || isCopied ? { ...hit, ip: "127.0.0.1" } : hit)];
-    const hash = hashOf(siteId, hit, ip);
+    const [at, seen] = [new Date(hit.at), visitorOf(source === "app" && !hit.ip ? { ...hit, ip: "127.0.0.1" } : hit)];
+    const hash = hashOf(siteId, hit, seen);
+    // WordPress is often told to copy the connection from the header, which a visitor can write. When the two name different
+    // visitors, nobody knows which one came: no address is kept, so no later look at the lists confirms it either.
+    const isDoubtful = source === "wordpress" && !!hit.forwarded && visitorOf({ ip: "127.0.0.1", forwarded: hit.forwarded }) !== seen;
+    const ip = isDoubtful ? null : seen;
     // A server behind a proxy that is not on our list names another visitor than the connection: it cannot be told which one
     // came, so the name is never called false.
     const isOtherNamed = (hit.forwarded ?? "").split(",").some((one) => one.trim() && one.trim() !== ip);
