@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { db } from "@/platform/db/client";
 import { question, site, topic, user } from "@/platform/db/schema";
 
-/** Where it is noon now: a day of the site that ends during a test would make a fresh answer an old one. */
+/** Where it is noon now: a day of the site that ends during a test would make a fresh answer an old one. At midnight it is eleven there, so that noon in UTC is on the same day everywhere. */
 function noonZone() {
-  const ahead = 12 - new Date().getUTCHours();
+  const ahead = Math.min(11, 12 - new Date().getUTCHours());
   return ahead === 0 ? "UTC" : `Etc/GMT${ahead > 0 ? "-" : "+"}${Math.abs(ahead)}`;
 }
 
