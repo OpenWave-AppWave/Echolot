@@ -139,7 +139,9 @@ export function phraseCounts(places: Place[]) {
 const GROUP: Record<ResultKind, ResultKind> = { offer: "offer", pricing: "pricing", article: "article", list: "list", marketplace: "list", reviews: "reviews", forum: "forum", social: "social" };
 /** Which kinds of own pages answer a first ten made of such pages. */
 const ANSWERS: Partial<Record<ResultKind, string[]>> = { offer: ["home", "offer"], pricing: ["pricing"], article: ["post"], list: ["post"] };
-export const kindIn = (m: Outside, one: Result): ResultKind | null => pageKind(one, m.us.rivals.some(({ host }) => host === one.host) ? { type: "competitor", typedBy: "member" } : (m.types.get(one.host) ?? null));
+/** Whether a website is one of a competitor, its other domains included. */
+export const isRivalHost = ({ us }: Pick<Outside, "us">, at: string) => us.rivals.some(({ host, alsoHosts }) => host === at || alsoHosts.includes(at));
+export const kindIn = (m: Outside, one: Result): ResultKind | null => pageKind(one, isRivalHost(m, one.host) ? { type: "competitor", typedBy: "member" } : (m.types.get(one.host) ?? null));
 const firstTen = (got: Results) => (got.organic ?? []).filter(({ rank }) => rank <= 10);
 /** What most of the first ten are; null when too few are known or no kind leads. */
 export function mainKind(m: Outside, got: Results): { kind: ResultKind | null; known: number } {

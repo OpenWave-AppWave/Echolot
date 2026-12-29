@@ -24,12 +24,12 @@ function Word({ side, isUp, numbers, said, otherwise, against, isUnder }: { side
 }
 
 /** A figure of two measurements with its word and both numbers. Nothing when one of them has no data. `isUnder`: a heading above says already what it is held against. */
-export function MovedWord({ moved: { then, now, side }, against, isUnder }: { moved: Moved; against: Against; isUnder?: boolean }) {
+export function MovedWord({ moved: { then, now, side, isOtherList }, against, isUnder }: { moved: Moved; against: Against; isUnder?: boolean }) {
   const t = useTranslations("compared");
   if (!then.of || !now.of) return null;
   const both = { thenHits: then.hits, thenOf: then.of, hits: now.hits, of: now.of };
   const numbers = t("fromTo", both);
-  return <Word {...{ side, against, numbers, isUnder }} isUp={now.hits / now.of > then.hits / then.of} said={t("said", { word: side ? t(side) : "", ...both })} otherwise={side ? t("said", { word: t("within"), ...both }) : numbers} />;
+  return <Word {...{ side, against, numbers, isUnder }} isUp={now.hits / now.of > then.hits / then.of} said={t("said", { word: side ? t(side) : "", ...both })} otherwise={side ? t("said", { word: t("within"), ...both }) : isOtherList ? `${numbers} ${t("otherList")}` : numbers} />;
 }
 
 /** The same for points, which move only in whole steps: a difference is never chance. */

@@ -31,6 +31,8 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   const answer = `Polecam Ogrody Lipa. ${OLD}`;
   await control({ of: "chat_gpt/llm_scraper", result: { markdown: answer } });
   const siteId = await added(page);
+  // A competitor that changes a price before the next measurement, and an admin who agreed to compare it.
+  sql(`insert into firm (site_id, name, host, reason) values ('${siteId}', 'Zieleń', 'zielen.example', 'seen'); update site set rivals_since = now() where id = '${siteId}'`);
   await page.getByRole("button", { name: "Start audit zero" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Start audit zero" }).click();
   await expect(toast(page, "Audit zero has started")).toBeVisible();
@@ -88,7 +90,8 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
 
   // The assistant has read the mended page by the day of the planned measurement.
   await control({ of: "chat_gpt/llm_scraper", result: { markdown: "Polecam Ogrody Lipa. Projekt ogrodu kosztuje 1500 zł brutto.", sources: [{ type: "chat_gpt_source", title: "Projekt ogrodu", url: `https://${HOST}/oferta/projekt`, domain: HOST }] } });
-  later(siteId, 15);
+  await control({ edit: { host: "zielen.example", path: "/", from: "od 1 200 zł brutto", to: "od 1 350 zł brutto" } });
+  later(siteId, 29);
   await repeated(siteId, 700_000);
   await page.goto(`/sites/${siteId}/round`);
   await expect(page.getByTestId("round-judged")).toBeVisible();
@@ -98,4 +101,10 @@ test("[D.8] from a new site to a mended price: the answer, one task with its rea
   const chart = page.getByTestId("round-chart");
   await chart.getByText("Show table").click();
   await expect(chart.getByRole("table").getByRole("row")).not.toHaveCount(0);
+
+  // The same measurement compared the competitor, and says what it changed.
+  await page.goto(`/sites/${siteId}/competitors`);
+  await expect(page.getByTestId("competitors-status")).toContainText("Last comparison:");
+  await page.getByRole("main").locator("details").evaluateAll((all) => all.forEach((one) => one.setAttribute("open", "")));
+  await expect(page.getByRole("main")).toContainText(/Zieleń.*1350/);
 });

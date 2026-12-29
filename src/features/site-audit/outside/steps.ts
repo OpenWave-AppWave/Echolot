@@ -2,16 +2,17 @@ import { and, eq } from "drizzle-orm";
 import { isOwn } from "@/lib/own-address";
 import { bingSourceOf } from "@/platform/db/bing-pages";
 import { db } from "@/platform/db/client";
+import { comparisonDue } from "@/platform/db/rivals";
 import { answer, answerSource, run, siteProbe, sourceDomain } from "@/platform/db/schema";
-import { askNow, placesOf, type Question } from "@/platform/providers/dataforseo";
+import { askNow, type Asker, placesOf, type Question, queueStep } from "@/platform/providers/dataforseo";
 import { AT_ONCE, itemsOf, joinedUnits } from "@/platform/runs/joined-units";
 import { endedZero } from "@/platform/runs/start-run";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { ASKED } from "./absence";
 import { isHere, isOurs, isSameCity, mainListing } from "./contacts";
 import { type About, keep, probes, split } from "./kept";
-import { type Listing, readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
-import { type Rival, usOf } from "./us";
+import { type Listing, readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos, type Results } from "./reads";
+import { type Rival, type Surroundings, usOf } from "./us";
 import { snapshotFirms, visitCited } from "./visits";
 
 /** What other features know. The worker joins them: a feature reads no other. */
@@ -160,36 +161,100 @@ const readPosition: StepDefinition = {
   },
 };
 
-/** The first reading of the competitors: their listing, advertisements, new links, and pages when they show no list of them. */
+const listingOf = async (rival: Rival, us: Surroundings, asker: Asker) => {
+  const got = await askNow({ endpoint: "listings", params: rival.host ? { filters: ["domain", "=", nameOf(rival.host)], limit: 10 } : { title: rival.name.slice(0, 200), limit: 20 }, rhythm: "monthly" }, asker);
+  const all = readListings(got).listings.filter(({ id }) => rival.host || id === rival.listingId);
+  return { got, listing: all.find((one) => one.id === rival.listingId) ?? all.find((one) => isHere(one, us)) ?? all[0] };
+};
+/** By what the posts of a firm are asked for. It is the listing's own question, asked in its name, so it is paid once. */
+async function listingKey(rival: Rival, us: Surroundings, { siteId, runStepId, signal }: StepContext) {
+  const id = rival.listingId ?? (await listingOf(rival, us, { siteId, runStepId, unit: `listing ${firmKey(rival)}`, signal })).listing?.id;
+  return id ? (/^\d+$/.test(id) ? `cid:${id}` : `place_id:${id}`) : null;
+}
+const POSTS = "posts ";
+const posts = queueStep<Question<"business_updates">>({
+  key: "read_firms",
+  async questions(context) {
+    const us = await usOf(context.siteId);
+    const place = { location_code: us.site.locationCode ?? (await countryOf(us.country, context.signal)), language_code: us.language };
+    const questions: Record<string, Question<"business_updates">> = {};
+    for (const rival of us.rivals) {
+      const keyword = await listingKey(rival, us, context).catch((error: unknown) => {
+        // The firm's own unit says so; the others are asked.
+        if (error instanceof StepError && error.kind === "unit") return null;
+        throw error;
+      });
+      if (keyword) questions[`${POSTS}${firmKey(rival)}`] = { endpoint: "business_updates", params: { keyword, ...place, depth: 10 }, rhythm: "monthly" };
+    }
+    return questions;
+  },
+  async store(unit, answer, context) {
+    const rival = (await usOf(context.siteId)).rivals.find((one) => `${POSTS}${firmKey(one)}` === unit)!;
+    const got = await answer();
+    return keep(context, { kind: "firm", address: unit, firmId: rival.id }, got, readPosts(got));
+  },
+});
+/** How much of the press about a firm is read: its newest. */
+const NEWS = 10;
+
+/** What only a comparison of competitors needs. An admin says yes to it, except for the links at point zero, which a person starts. */
+async function bought({ runId }: StepContext, { site: { rivalsSince } }: Surroundings) {
+  const [{ kind }] = await db.select({ kind: run.kind }).from(run).where(eq(run.id, runId));
+  const isCompared = !!rivalsSince && (await comparisonDue(runId));
+  return { clean: isCompared || kind === "point_zero", promotion: isCompared };
+}
+
+/** The competitors in the provider's databases: their listing, advertisements, links, posts, press, and pages when they show no list of them. */
 const readFirms: StepDefinition = {
   key: "read_firms",
   provider: "dataforseo",
   needs: ["snapshot_firms"],
   atOnce: 3,
   apart: true,
-  async units({ siteId }) {
-    const { rivals } = await usOf(siteId);
-    if (!rivals.length) throw new StepError("skip", "no_competitors");
-    return rivals.flatMap((one) => [`listing ${firmKey(one)}`, ...(one.host ? [`ads ${one.host}`, `links ${one.host}`, `pages ${one.host}`] : [])]);
+  async units(context) {
+    const us = await usOf(context.siteId);
+    if (!us.rivals.length) throw new StepError("skip", "no_competitors");
+    const { clean, promotion } = await bought(context, us);
+    return [
+      ...us.rivals.flatMap((one) => [`listing ${firmKey(one)}`, ...(one.host ? [`ads ${one.host}`, `links ${one.host}`, `pages ${one.host}`, ...(clean ? [`clean ${one.host}`] : [])] : []), ...(promotion ? [`${POSTS}${firmKey(one)}`, `news ${firmKey(one)}`] : [])]),
+    ];
+  },
+  async order(units, context) {
+    const asked = units.filter((unit) => unit.startsWith(POSTS));
+    const known = asked.length ? await posts.units(context) : [];
+    const some = asked.filter((unit) => known.includes(unit));
+    if (some.length) await posts.order!(some, context);
   },
   async run(unit, context) {
     const { siteId, runId, runStepId, signal } = context;
     const [us, [{ createdAt }]] = await Promise.all([usOf(siteId), db.select({ createdAt: run.createdAt }).from(run).where(eq(run.id, runId))]);
     const [part, key] = split(unit);
+    const asker = { siteId, runStepId, unit, signal };
+    const rhythm = "monthly" as const;
+    // The yes may have been taken back since the units were named.
+    if (["clean", "posts", "news"].includes(part) && !(await bought(context, us))[part === "clean" ? "clean" : "promotion"]) return;
     const rival = us.rivals.find((one) => firmKey(one) === key);
     // Taken off the list while the run was under way.
     if (!rival) return;
-    const asker = { siteId, runStepId, unit, signal };
     const about = { kind: "firm" as const, address: unit, firmId: rival.id };
-    const rhythm = "monthly" as const;
     return orInactive(context, about, async () => {
       if (part === "listing") {
-        const got = await askNow({ endpoint: "listings", params: rival.host ? { filters: ["domain", "=", nameOf(rival.host)], limit: 10 } : { title: rival.name.slice(0, 200), limit: 20 }, rhythm }, asker);
-        const all = readListings(got).listings.filter(({ id }) => rival.host || id === rival.listingId);
-        const listing = all.find((one) => one.id === rival.listingId) ?? all.find((one) => isHere(one, us)) ?? all[0];
+        const { got, listing } = await listingOf(rival, us, asker);
         return keep(context, about, got, listing ? { listing } : { state: "empty" });
       }
+      if (part === "posts") {
+        if (await listingKey(rival, us, context)) return (await posts.run(unit, context))!;
+        return async (tx) => void (await tx.insert(siteProbe).values({ siteId, runId, ...about, problem: "no_listing", at: new Date() }));
+      }
+      if (part === "news") {
+        const got = await askNow({ endpoint: "google_news", params: { keyword: exactly(rival.name), location_code: await countryOf(us.country, signal), language_code: us.language, depth: NEWS, search_param: "&tbs=qdr:m3" }, rhythm }, asker);
+        return keep(context, about, got, readNews(got));
+      }
       const target = nameOf(rival.host!);
+      if (part === "clean") {
+        const got = await askNow({ endpoint: "links_domains", params: { target, ...linkRows() }, rhythm }, asker);
+        return keep(context, about, got, readDomains(got));
+      }
       if (part === "ads") {
         const got = await askNow({ endpoint: "ads", params: { target, location_code: await countryOf(us.country, signal), depth: 40 }, rhythm }, asker);
         return keep(context, about, got, readAds(got));
@@ -278,7 +343,7 @@ const FIRST = 10;
 const typeFirst = ({ typeHosts }: Joined): StepDefinition => {
   const found = async ({ siteId, runId }: StepContext) => {
     const us = await usOf(siteId);
-    const theirs = us.rivals.flatMap(({ host }) => host ?? []);
+    const theirs = us.rivals.flatMap(({ host, alsoHosts }) => [...(host ? [host] : []), ...alsoHosts]);
     // Of the addresses that Google shows for the bare name, their kind tells a profile from another firm.
     const rows = (await probes(runId, "phrase", "google")).filter(({ address }) => address !== "bing" && address !== "site").flatMap(({ facts }) => ((facts as Partial<Results>).organic ?? []).filter(({ rank }) => rank <= FIRST));
     return rows.filter(({ url, host }) => !isOwn(url, us.own) && !theirs.includes(host));

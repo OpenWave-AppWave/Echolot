@@ -106,6 +106,15 @@ export function timeIn(value: string): (Span & { unit: number }) | null {
   }
   return null;
 }
+/** A year is no deadline: "since 2011", "30 years on the market". */
+const SPAN = `\\d{1,3}(?:[.,]\\d)?\\s?(?:(?:-|do|to|bis)\\s?\\d{1,3}(?:[.,]\\d)?\\s?)?(?:${UNITS.slice(0, -1).map(([, names]) => names).join("|")})(?!\\p{L})`;
+const DUE = "(?<!\\p{L})(?:termin\\p{L}*|realiz\\p{L}*|wykona\\p{L}*|dosta(?:w|rcz)\\p{L}*|wysył\\p{L}*|wyśle\\p{L}*|trwa(?:ją)?|zajmuj\\p{L}*|gotow\\p{L}*|deliver\\p{L}*|shipp?(?:ing|ed|s)?|dispatch\\p{L}*|deadlines?|turnaround|lead time|takes?|ready|complet\\p{L}*)(?!\\p{L})";
+/** Nothing that ends a thought, and no other figure, stands between the two. */
+const BESIDE = "[^\\d.,;!?|]{0,40}?";
+const TERM = new RegExp(`${DUE}${BESIDE}(?<![\\p{L}\\d.,])(${SPAN})|(?<![\\p{L}\\d.,])(${SPAN})${BESIDE}${DUE}`, "giu");
+/** The deadlines and times of delivery that a text promises, each once: "5 dni roboczych". A guarantee or a year is none. */
+export const termsIn = (text: string) => [...new Set([...evened(text).matchAll(TERM)].map(([, after, before]) => (after ?? before).toLowerCase()))];
+
 /** Two times in different units are equal when they are near: a month is 30 days or 4 weeks. */
 export const timesCompared = (a: Span & { unit: number }, b: Span & { unit: number }) => compared(a, b, (x, y) => Math.abs(x - y) <= (a.unit === b.unit ? 1e-9 : 0.15 * Math.max(x, y)));
 

@@ -194,6 +194,8 @@ test("@screen:connect [F8.3] [F8.4] [C10] the key file, a missing and a valid on
   await check.press("Enter");
   await expect(toast(page, "IndexNow is on")).toBeVisible();
   await expect(panel).toContainText("The key file was in order on");
+  // Switching it on sends at once; a change that comes before that is over would go with it and never wait.
+  await expect.poll(() => sql(`select count(*) from run where site_id = '${id}' and kind = 'submission' and finished_at is not null`), { timeout: 90_000 }).toBe("1");
 
   await tellIndexNow({ status: 202 });
   changed(id, "/oferta");

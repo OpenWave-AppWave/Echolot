@@ -1,11 +1,13 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, between, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { addDays, dayIn } from "@/lib/days";
 import { isOwn, ownOf } from "@/lib/own-address";
 import { db } from "@/platform/db/client";
-import { followedPhrase, phrase, PLACES_READ, providerCall, site } from "@/platform/db/schema";
+import { followedPhrase, phrase, PLACES_READ, positionReading, providerCall, run, site } from "@/platform/db/schema";
 import { type Answer, readSerp, storedAnswer } from "@/platform/providers/dataforseo";
+import { endedZero } from "@/platform/runs/start-run";
 import { StepError } from "@/platform/runs/steps";
-import { FIRST_TEN } from "./history";
-import { firmsOn } from "./reading";
+import { FIRST_TEN, VALUE_DAYS } from "./history";
+import { firmsOn, topOf } from "./reading";
 import type { Followed } from "./view";
 
 type Google = Answer<"google_results">;
@@ -18,6 +20,27 @@ export async function stored<K extends "google_results" | "google_maps" = "googl
   } catch (error) {
     if (error instanceof StepError) return null;
     throw error;
+  }
+}
+
+/**
+ * Who stood in the results of readings from before that was kept: of the last four weeks and of the four after point zero, which
+ * a comparison of competitors holds against each other. A row whose answer cannot be read says so, so that this ends.
+ */
+export async function fillTop(siteId: string, signal: AbortSignal) {
+  const zero = await endedZero(siteId);
+  const [about] = await db.select({ zone: site.timeZone, zeroAt: run.createdAt }).from(site).leftJoin(run, eq(run.id, zero?.id ?? sql`null`)).where(eq(site.id, siteId));
+  if (!about) return;
+  const zeroDay = about.zeroAt && dayIn(about.zeroAt, about.zone);
+  const rows = await db
+    .select({ followedId: positionReading.followedId, day: positionReading.day, callId: positionReading.callId })
+    .from(positionReading)
+    .where(and(eq(positionReading.siteId, siteId), eq(positionReading.surface, "google"), isNull(positionReading.problem), isNull(positionReading.top),
+      or(gt(positionReading.day, addDays(dayIn(new Date(), about.zone), -VALUE_DAYS)), zeroDay ? between(positionReading.day, zeroDay, addDays(zeroDay, VALUE_DAYS)) : undefined)));
+  for (const { followedId, day, callId } of rows) {
+    signal.throwIfAborted();
+    const answer = await stored(callId);
+    await db.update(positionReading).set({ top: (answer && topOf(answer)) ?? { unread: true } }).where(and(eq(positionReading.followedId, followedId), eq(positionReading.surface, "google"), eq(positionReading.day, day)));
   }
 }
 

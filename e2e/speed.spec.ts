@@ -21,7 +21,7 @@ test("a click in the menu shows the title at once and the page soon after, on a 
   await signIn(page, member);
   await page.goto(`/sites/${siteId}`);
   const menu = page.locator("aside nav a");
-  await expect(menu).toHaveCount(15);
+  await expect(menu).toHaveCount(16);
   const [home, ...others] = await menu.evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
   // The links ahead of a click are fetched while nothing else happens.
   await page.waitForLoadState("networkidle");

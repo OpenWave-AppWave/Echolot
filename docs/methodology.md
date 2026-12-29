@@ -655,6 +655,22 @@ question bank set aside, stays out of the list.
 - A list reads at most 700 phrases and the results of 200 of them; the ones closest to the offer go first, and the page says
   when some were left. The repeat of point zero keeps searching the phrases of point zero, so that this list changes no comparison.
 
+**Competitors.** Up to five firms that a member confirmed. The page counts four figures for each, and never sums them into one.
+
+- **Above us in Google:** a followed phrase counts when the firm was higher than the website on at least 4 of the last 7 days that
+  were read, of the last 28. A phrase with fewer days read has no value. Every website of the firm counts as that firm.
+- **Then and now** hold only what both have: the same questions and assistants, the same phrases, the same listing. Domains that
+  link are read up to a limit; above it the page says "at least" and counts no change.
+- **What they changed** is computed from two stored readings of the same pages, 28 days apart or more: new and gone pages, titles,
+  questions in headings, prices, terms, structured data, advertisements, posts of the listing, press, links and reviews. A page that could not
+  be read, a robots.txt that keeps the app out and a sitemap that was cut give no change. No language model takes part.
+- **What follows** is decided by rules. A page on a question that the website does not answer, or a price or term it does not
+  say, becomes a reason of the task of that question; reviews that grow faster than ours one of the task of the listing. The task never holds
+  words or addresses of a competitor. The rest is for information.
+- **A proposal to change the list** needs a firm that stood above the website on more phrases than the last one on the list, in each of the
+  last four weeks; or that more buying answers recommend than the last one, in two measurements at least four weeks apart.
+- A round names at most three such changes as a possible reason of a result. It never says that one caused the other.
+
 **The listing and its reviews.** For the same firms a member can have the public listing read, with at most 200 of its newest
 reviews. The first reading starts with a button, because it is paid; from then on it repeats every seven days. Each reading asks
 for the firm's listing, for the listings of up to three other firms that led Maps for the main phrase, and for the reviews.

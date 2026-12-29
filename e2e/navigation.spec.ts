@@ -18,6 +18,7 @@ const PAGES = [
   ["/google", "Google", "Google"],
   ["/questions", "Questions", "Pytania"],
   ["/topics", "New topics", "Nowe tematy"],
+  ["/competitors", "Competitors", "Konkurencja"],
   ["/traffic", "Traffic and bots", "Ruch i boty"],
   ["/facts", "Facts", "Fakty"],
   ["/connect", "Connections", "Połączenia"],
@@ -29,7 +30,7 @@ const PAGES = [
 type Pages = readonly (typeof PAGES)[number][];
 const without = (pages: Pages, ...paths: string[]) => pages.filter(([path]) => !paths.includes(path));
 /** While audit zero runs, before it starts, and before the profile is confirmed: only what has something to show. */
-const AUDIT = without(PAGES, "/tasks", "/changes", "/topics");
+const AUDIT = without(PAGES, "/tasks", "/changes", "/topics", "/competitors");
 const CONFIRMED = without(AUDIT, "/ai", "/questions", "/connect");
 const UNCONFIRMED = without(CONFIRMED, "/google", "/traffic", "/facts");
 const said = (locale: Locale, en: string, pl: string) => (locale === "pl-PL" ? pl : en);

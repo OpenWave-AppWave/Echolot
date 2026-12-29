@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Answer, EndpointName } from "@/platform/providers/dataforseo";
-import { readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readPages, readPhrases, readPlaces, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
+import { readAds, readAnchors, readBing, readDomains, readGap, readListings, readMentions, readNews, readPages, readPhrases, readPlaces, readPosts, readRank, readRanks, readResults, readSpam, readSummary, readTraffic, readTrend, readVideos } from "./reads";
 
 type Item = Record<string, unknown>;
 const about = { callId: "c", taskId: null, rawResponseId: "r", parameters: { load_async_ai_overview: true }, readAt: null, reused: false, confirmed: "result" } as const;
@@ -83,7 +83,41 @@ describe("[W4e] listings, mentions, films and advertisements", () => {
   });
   it("reads films and advertisements", () => {
     expect(readVideos(given("video_results"))[0]).toMatchObject({ channel: "Kawa w domu", views: 41000 });
-    expect(readAds(given("ads"))).toEqual({ count: 2, isWhole: true, last: "2026-12-22" });
-    expect(readAds(empty("ads"))).toEqual({ count: 0, isWhole: true, last: null });
+    expect(readAds({ ...given("ads"), readAt: READ })).toEqual({ count: 2, isWhole: true, recent: 1, first: "2025-03-10", last: "2026-12-22" });
+    expect(readAds(empty("ads"))).toEqual({ count: 0, isWhole: true, recent: 0, first: null, last: null });
   });
+});
+
+const READ = new Date("2026-12-23T09:00:00Z");
+describe("[J.4] how the competitors promote themselves", () => {
+  it("counts advertisements shown in the last 30 days, and forty of them are at least forty", () => {
+    const ads = (lastShown: string[]) => readAds({ ...given("ads", ({ items }) => ({ items: lastShown.map((day) => ({ ...items[0], last_shown: `${day} 00:00:00 +00:00` })) })), readAt: READ });
+    expect(ads(["2026-11-22", "2026-11-23", "2026-12-23"])).toMatchObject({ count: 3, recent: 2, isWhole: true });
+    expect(ads(Array.from({ length: 40 }, () => "2026-12-20"))).toMatchObject({ recent: 40, isWhole: false });
+  });
+  const press = (change: (items: Item[]) => unknown[] = (items) => items, depth = 10) => readNews({ ...given("google_news", ({ items }) => ({ items: change(items) })), parameters: { depth }, readAt: READ });
+  it("keeps articles of the last three months, the newest first, whatever the provider sent", () => {
+    expect(press()).toMatchObject({ articles: [{ at: "2026-12-21T09:00:00.000Z", host: "kronika-rzemiosla.example", url: "https://kronika-rzemiosla.example/artykul-1" }, { host: "gazeta-przyklad.example" }], isWhole: true });
+    const on = (timestamp: string) => press((items) => [{ ...items[0], timestamp }]).articles.length;
+    expect([on("2026-09-23 09:00:00 +00:00"), on("2026-09-23 08:59:00 +00:00")]).toEqual([1, 0]);
+    // Several that stand in one block count one by one.
+    expect(press((items) => [{ type: "top_stories", items }]).articles).toHaveLength(2);
+  });
+  it("is not whole when it is cut, partial, empty, or holds an article without a date", () => {
+    expect(press((items) => Array.from({ length: 10 }, () => items[0])).isWhole).toBe(false);
+    expect(readNews({ ...given("google_news"), parameters: { depth: 10 }, state: "partial", result: [{ items: [] }] }).isWhole).toBe(false);
+    expect(readNews(empty("google_news"))).toEqual({ articles: [], isWhole: false });
+    expect(press(([one, ...rest]) => [{ ...one, timestamp: null }, ...rest])).toMatchObject({ articles: [{ host: "gazeta-przyklad.example" }], isWhole: false });
+    expect(() => press(() => [{ type: "news_search" }])).toThrow("not_understood");
+  });
+  it("reads the posts of a listing without who wrote them", () => {
+    const read = readPosts({ ...given("business_updates"), parameters: { depth: 10 } });
+    expect(read).toEqual({ posts: [{ at: "2026-12-21T09:00:00.000Z", text: "Od stycznia przyjmujemy ekspresy także w soboty.", url: "https://maps.example/posts/1" }, expect.objectContaining({ at: "2026-11-05T09:00:00.000Z" })], isWhole: true });
+    expect(readPosts(empty("business_updates")).posts).toEqual([]);
+  });
+});
+it("[J.8] a link that looks like spam is not counted, and the number of all links is not kept", () => {
+  const read = readDomains(given("links_domains", ({ items }) => ({ total_count: 987, items: items.map((item, i) => ({ ...item, backlinks_spam_score: [30, 31, 2, 74][i] })) })));
+  expect(read).toMatchObject({ domains: 2, hosts: ["izba-przyklad.example", "blog-o-kawie.example"], isWhole: false });
+  expect(JSON.stringify(read)).not.toMatch(/987|portal-miasta/);
 });

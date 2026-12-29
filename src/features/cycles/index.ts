@@ -8,5 +8,5 @@ export { RoundPage } from "./ui/round-page";
 export { roundStep } from "./ui/round-words";
 export { ChangesAndAlerts } from "./ui/changes-and-alerts";
 export { Moves } from "./ui/moves";
-export { Rhythm } from "./ui/rhythm";
+export { ComparisonYes, Rhythm } from "./ui/rhythm";
 export { SinceVisit } from "./ui/since-visit";

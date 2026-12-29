@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { linksOf, visibleText } from "@/lib/html";
 import { isOwn, pageOf } from "@/lib/own-address";
 import { storable } from "@/lib/storable";
@@ -8,10 +8,12 @@ import { siteAddress } from "@/lib/site-address";
 import { sitemapOf } from "@/lib/sitemap";
 import { wordCount } from "@/lib/text";
 import { db, type Tx } from "@/platform/db/client";
+import { CHANGES } from "@/platform/db/rivals";
 import { answer, answerSource, rawResponse, run, siteChange, siteProbe } from "@/platform/db/schema";
 import { ROBOT_NAME } from "@/platform/net/read-website";
 import { type OwnReading, packedAnswer, readSitemap, SITEMAP_BYTES, visit } from "@/platform/net/visit-website";
 import { readRaw } from "@/platform/providers/raw-answer";
+import { endedZero } from "@/platform/runs/start-run";
 import { type StepContext, type StepDefinition, StepError, type StoreUnit } from "@/platform/runs/steps";
 import { AGENTS } from "../agents";
 import { factsOf, type ProbeFacts } from "../probe";
@@ -140,9 +142,32 @@ export const allowedBy = (robots: string, host: string) => {
   };
 };
 
+/** Pages of a competitor that are studied each time, and new ones that are read once. */
+const STUDIED = 8;
+const NEW_PAGES = 5;
+/** Addresses of a sitemap that are kept. In a longer one nothing is new or gone. */
+const MOST_ADDRESSES = 5000;
+const LONGEST_ADDRESS = 500;
+type SitemapFacts = { total: number; partly: boolean; isCut: boolean; first: string[] };
 /**
- * The first picture of each competitor's website, with which later ones are compared. It is a stranger's: the app comes under
- * its own name, once a second, and stays out of whatever robots.txt closes to it.
+ * What the reading saw with which this one is compared: of the last comparison that has the firm, else of point zero. `pages`:
+ * the studied ones that were still there. `listed`: every address of the sitemap, or null when nobody read them all.
+ */
+async function readBefore({ siteId, runId }: StepContext, firmId: string): Promise<{ pages: string[]; listed: string[] | null }> {
+  const [compared] = await db.select({ runId: siteProbe.runId }).from(siteProbe).where(and(eq(siteProbe.siteId, siteId), eq(siteProbe.firmId, firmId), eq(siteProbe.kind, "firm"), eq(siteProbe.address, `${CHANGES} ${firmId}`), ne(siteProbe.runId, runId))).orderBy(desc(siteProbe.at)).limit(1);
+  const before = compared?.runId ?? (await endedZero(siteId))?.id;
+  if (!before || before === runId) return { pages: [], listed: null };
+  const rows = await db.select({ kind: siteProbe.kind, address: siteProbe.address, status: siteProbe.statusCode, isNew: sql<string | null>`${siteProbe.facts}->>'isNew'`, facts: sql<Partial<SitemapFacts>>`case when ${siteProbe.kind} = 'firm_file' then ${siteProbe.facts} else '{}'::jsonb end` }).from(siteProbe).where(and(eq(siteProbe.runId, before), eq(siteProbe.firmId, firmId), inArray(siteProbe.kind, ["firm_page", "firm_file"]))).orderBy(asc(siteProbe.at));
+  const list = rows.find(({ kind, address }) => kind === "firm_file" && address.startsWith("sitemap "))?.facts;
+  return {
+    pages: rows.filter(({ kind, status, isNew }) => kind === "firm_page" && !isNew && status !== 404 && status !== 410).map(({ address }) => address),
+    listed: list?.total && list.first && !list.partly && !list.isCut ? list.first : null,
+  };
+}
+
+/**
+ * A picture of each competitor's website, with which later ones are compared: the same pages each time, and what is new. It is
+ * a stranger's: the app comes under its own name, once a second, and stays out of whatever robots.txt closes to it.
  */
 export const snapshotFirms: StepDefinition = {
   key: "snapshot_firms",
@@ -178,17 +203,26 @@ export const snapshotFirms: StepDefinition = {
     const files: OwnReading[] = [];
     const { addresses, partly } = await readSitemap(robots, { start, host }, context, async (_, got) => void files.push(got), mayRead);
     // What it names may change by the next month, so it is kept whole and said to be whole or not.
-    for (const [i, got] of files.entries()) await add("firm_file", i ? `file ${i} ${host}` : `sitemap ${host}`, got, i ? {} : { total: addresses.length, partly, isCut: addresses.length > 1000, first: addresses.slice(0, 1000).flatMap((one) => cut(one, 500) ?? []) });
+    for (const [i, got] of files.entries()) await add("firm_file", i ? `file ${i} ${host}` : `sitemap ${host}`, got, i ? {} : { total: addresses.length, partly, isCut: addresses.length > MOST_ADDRESSES, first: addresses.slice(0, MOST_ADDRESSES).flatMap((one) => cut(one, LONGEST_ADDRESS) ?? []) } satisfies SitemapFacts);
     const from = home?.answer?.status === 200 && siteAddress(home.answer.address)?.host === host ? home.answer : null;
     const routes = chooseRoutes({ home: from?.address ?? start, basePath: "", links: from ? linksOf(from.text, from.address) : [], sitemap: addresses }).slice(1);
-    for (const { address } of routes) {
-      const url = new URL(address, from?.address ?? start).href;
+    const before = await readBefore(context, rival.id);
+    // A sitemap may hold what is no whole address.
+    const isTheirs = (address: string) => URL.canParse(address) && siteAddress(address)?.host === host;
+    const chosen = new Map([[pageOf(start), start]]);
+    for (const url of [...before.pages.filter(isTheirs), ...routes.map(({ address }) => new URL(address, from?.address ?? start).href)]) if (chosen.size < STUDIED && !chosen.has(pageOf(url))) chosen.set(pageOf(url), url);
+    const listed = !partly && addresses.length <= MOST_ADDRESSES && before.listed && new Set(before.listed.map(pageOf));
+    const isText = (address: string) => kindOf(new URL(address).pathname) === "post";
+    const added = listed ? [...new Map(addresses.filter((one) => one.length <= LONGEST_ADDRESS && isTheirs(one) && !listed.has(pageOf(one)) && !chosen.has(pageOf(one)) && !isAside(new URL(one).pathname) && mayRead(one)).map((one) => [pageOf(one), one])).values()] : [];
+    // Texts first: what they write about is what a comparison looks for.
+    const fresh = added.sort((a, b) => Number(isText(b)) - Number(isText(a))).slice(0, NEW_PAGES);
+    for (const url of [...[...chosen.values()].slice(1), ...fresh]) {
       if (!mayRead(url)) {
         closed.push(url);
         continue;
       }
       const got = await visit(url, context, { mayFollow: mayRead });
-      await add("firm_page", url, got, factsOf(got, host));
+      await add("firm_page", url, got, { ...factsOf(got, host), ...(fresh.includes(url) && { isNew: true }) });
     }
     return async (tx) => {
       await store(tx);

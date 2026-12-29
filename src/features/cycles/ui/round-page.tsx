@@ -14,15 +14,17 @@ import { CLOSED, taskNames } from "@/features/score-report";
 import { type Compared, type Level, LEVELS, type RoundDeps, type RoundView, type Verdict, type Watched } from "@/lib/comparison";
 import { requireMember } from "@/platform/auth/session";
 import { withoutQueryValues } from "@/platform/db/client";
+import type { RivalChange } from "@/platform/db/rivals";
 import { Conclusion, WhereFrom } from "@/platform/shell/calm";
 import { Closed } from "@/platform/shell/explain";
 import { MovedWord, spreadText } from "@/platform/shell/moved";
 import { levelsOf } from "../levels";
+import { isWorse, possibleReasons } from "../rivals";
 import { historyOf, roundOf } from "../rounds";
 import { Levels } from "./levels";
 import { RoundChart } from "./round-chart";
 import { RoundRoad } from "./round-road";
-import { roundStep, type RoundWords, roundWords, saidOf } from "./round-words";
+import { rivalText, rivalWhen, roundStep, type RoundWords, roundWords, saidOf } from "./round-words";
 import { ROUND_ID, StartRound } from "./start-round";
 import { StepNote } from "./step-note";
 
@@ -47,7 +49,8 @@ export async function RoundPage({ siteId, search, deps, header }: { siteId: stri
   const [words, round, history, levels] = await Promise.all([roundWords(siteId), withoutQueryValues(roundOf(siteId, n, deps)), withoutQueryValues(historyOf(siteId, deps)), withoutQueryValues(levelsOf(siteId, deps))]);
   const { t } = words;
   if (!round && n !== undefined) notFound();
-  const chart = history && history.points.length > 1 && <RoundChart history={history} words={words} />;
+  const rivals = round?.result && isWorse(round) ? await withoutQueryValues(possibleReasons(siteId, round.result.runId, round.result.before.at)) : [];
+  const chart = history && history.points.length > 1 && <RoundChart history={history} rivals={rivals} words={words} />;
   const levelsNow = levels && <Levels view={levels} words={words} />;
   if (!round)
     return (
@@ -62,7 +65,7 @@ export async function RoundPage({ siteId, search, deps, header }: { siteId: stri
     );
   const names = await taskNames(siteId, [...round.tasks.map(({ id }) => id), ...round.next]);
   const others = Array.from({ length: round.newest }, (_, i) => round.newest - i).filter((number) => number !== round.number);
-  const parts = { siteId, round, names, words, chart, levels: levelsNow };
+  const parts = { siteId, round, names, words, rivals, chart, levels: levelsNow };
   const title = t(round.state === "judged" ? "rounds.result.title" : "rounds.title", { number: round.number });
   return (
     <>
@@ -81,7 +84,7 @@ export async function RoundPage({ siteId, search, deps, header }: { siteId: stri
   );
 }
 
-type Parts = { siteId: string; round: RoundView; names: Names; words: RoundWords; chart: ReactNode; levels: ReactNode };
+type Parts = { siteId: string; round: RoundView; names: Names; words: RoundWords; rivals: RivalChange[]; chart: ReactNode; levels: ReactNode };
 
 /** A task that was dismissed is closed, but nobody did it. */
 const doneOf = ({ tasks }: RoundView, { t }: RoundWords) => t("rounds.doneOf", { done: tasks.filter(({ closed }) => closed === "done").length, of: tasks.length });
@@ -220,6 +223,24 @@ function MovedAnswers({ result: { zero, previous }, tasks, t }: { result: NonNul
   );
 }
 
+/** What competitors changed before a fall, under the changes of the round. Nobody knows whether it has to do with the result, and the text says so. */
+function PossibleReasons({ siteId, rivals, words }: Pick<Parts, "siteId" | "rivals" | "words">) {
+  const { t } = words;
+  return (
+    <Panel variant="plain" title={t("rounds.rivals.title")} data-testid="possible-reasons">
+      <ul className="grid divide-y divide-border text-sm">
+        {rivals.map((one, i) => (
+          <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{rivalText(one, words)}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{rivalWhen(one, words)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="max-w-[56ch] pt-2 text-xs text-muted-foreground">{t("rounds.rivals.about")} <Link href={`/sites/${siteId}/competitors`} className={LINK}>{t("rounds.rivals.link")}</Link></p>
+    </Panel>
+  );
+}
+
 /** The verdicts in one sentence. Changes without one are counted together, and named only when nothing was judged. */
 function resultOf(tasks: RoundView["tasks"], t: RoundWords["t"]) {
   const judged = tasks.filter(({ verdict }) => FIGURES.some(([word]) => word === verdict?.word));
@@ -228,7 +249,7 @@ function resultOf(tasks: RoundView["tasks"], t: RoundWords["t"]) {
   return { judged, said: judged.length && unjudged ? `${said.slice(0, -1)}, ${t("rounds.unjudged", { count: unjudged })}.` : said };
 }
 
-function Judged({ siteId, round, names, words, chart, levels }: Parts) {
+function Judged({ siteId, round, names, words, rivals, chart, levels }: Parts) {
   const { t, format, timeZone } = words;
   const { number, tasks, result, next } = round;
   const isNewest = number === round.newest;
@@ -308,6 +329,7 @@ function Judged({ siteId, round, names, words, chart, levels }: Parts) {
           })}
         </TableBody>
       </Table>
+      {rivals.length > 0 && <PossibleReasons {...{ siteId, rivals, words }} />}
       <div className="grid gap-5">
         {result && <MovedAnswers result={result} tasks={tasks} t={t} />}
         {levels}

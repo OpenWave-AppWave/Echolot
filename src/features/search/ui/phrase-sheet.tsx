@@ -52,6 +52,7 @@ export async function PhraseSheet({ siteId, zone, today, phrase: one, clicks, ba
             {above.map(({ rank, url }) => <li key={`${rank} ${url}`} className="flex min-w-0 items-center gap-1"><span className="w-6 shrink-0 text-right text-muted-foreground tabular-nums">{rank}</span><LinkChip href={url} newTab={t("register.newTab")}>{url}</LinkChip></li>)}
           </ol>
         ) : none(t("positions.sheet.nobody"))}
+        <p><Link href={`/sites/${siteId}/competitors`} className={link}>{t("competitors.see")}</Link></p>
       </section>
       <section className="grid gap-2 text-sm" data-testid="phrase-topic">
         <h3 className="font-medium">{t("positions.topic.title")}</h3>

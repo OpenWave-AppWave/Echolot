@@ -95,6 +95,16 @@ export const METRICS = {
   phrase_cpc: { unit: "usd", source: "google", rhythm: "month" },
   /** From 0 to 100, how strong the pages of the first ten are: an estimate of the provider. */
   phrase_difficulty: { unit: "points", source: "database", rhythm: "month" },
+  /** Of the usable answers to buying questions: those that recommend a competitor. */
+  rival_recommended: { unit: "share", source: "answers", rhythm: "cycle" },
+  /** Of the followed phrases with a value: those where a competitor usually stands above the website. */
+  rival_above: { unit: "share", source: "google", rhythm: "week" },
+  /** Domains with a clean link to a competitor, at most the first 1,000. */
+  rival_domains: { unit: "count", source: "database", rhythm: "month" },
+  /** Of those, the ones that were not there at the comparison before. */
+  rival_new_domains: { unit: "count", source: "database", rhythm: "month" },
+  /** Advertisements of a competitor that Google showed in the last 30 days. */
+  rival_ads: { unit: "count", source: "google", rhythm: "month" },
   /** An estimate of the provider, made of questions in Google; nobody measured it in the assistants. */
   ai_demand: { unit: "count", source: "google", rhythm: "month" },
   /** Of a run and a platform: questions with a usable answer, or with the record that there is none, of those it was to ask. */

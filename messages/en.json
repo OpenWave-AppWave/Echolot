@@ -91,6 +91,7 @@
       "take_pictures": "Taking pictures of the pages",
       "crawl_site": "Walking through the whole website",
       "judge_content": "Judging the content and the reasons to cite",
+      "rival_changes": "Comparing competitors with the month before",
       "score_run": "Score and task list",
       "read_search": "Reading Search Console",
       "read_analytics": "Reading Google Analytics",
@@ -217,6 +218,7 @@
       "reading_app_updated": "the app was updated during the reading; start the reading again",
       "not_tried": "the home page did not answer, so nothing more was asked",
       "no_competitors": "there are no approved competitors",
+      "comparison_not_due": "28 days have not passed since the last comparison",
       "google_revoked": "the access was withdrawn at Google",
       "google_no_access": "Google does not let this account read the property",
       "google_key_refused": "Google refused the key of the service account",
@@ -419,7 +421,8 @@
       "facts": "Facts",
       "listing": "Listing and reviews",
       "connections": "Connections",
-      "guides": "Tutorials"
+      "guides": "Tutorials",
+      "competitors": "Competitors"
     },
     "businessTypes": {
       "local_service": "local services",
@@ -1002,7 +1005,13 @@
     "threshold_out_of_range": "Enter a whole number from 1 to 100.",
     "topic_invalid": "Type one topic: at most 10 words and 80 characters, without an e-mail address or a phone number.",
     "group_gone": "This topic is no longer on the list. Refresh the page.",
-    "group_changed": "What the app proposes for this topic has changed. Look at it again."
+    "group_changed": "What the app proposes for this topic has changed. Look at it again.",
+    "firm_gone": "This firm is not on the list any more. Reload the page.",
+    "firm_known": "This website is on the list already.",
+    "firm_own": "This is your own website, not a competitor’s.",
+    "firm_portal": "This is a portal or a directory, not one firm.",
+    "firms_full": "The list has 5 firms already. Clear one first.",
+    "proposal_gone": "This proposal is out of date. Reload the page."
   },
   "notFound": {
     "title": "There is no such page",
@@ -1118,6 +1127,26 @@
     "phrase_difficulty": {
       "name": "Difficulty",
       "what": "From 0 to 100: an estimate of DataForSEO of how strong the pages in the first ten are. It orders the list and decides nothing."
+    },
+    "rival_recommended": {
+      "name": "Recommended by AI",
+      "what": "Answers to buying questions that recommend this firm, of all that could be read."
+    },
+    "rival_above": {
+      "name": "Above you in Google",
+      "what": "Followed phrases where this firm stood above your website on at least 4 of the last 7 days that were read."
+    },
+    "rival_domains": {
+      "name": "Websites that link to it",
+      "what": "Websites with a followed link to this firm and a spam score up to 30. At most 1,000 are read."
+    },
+    "rival_new_domains": {
+      "name": "New websites that link to it",
+      "what": "Websites that link to this firm now and did not at the comparison before. Without a whole earlier list: those that DataForSEO first saw in the last 5 weeks."
+    },
+    "rival_ads": {
+      "name": "Ads in Google",
+      "what": "Ads of this firm that Google showed in the last 30 days."
     },
     "ai_demand": {
       "name": "Questions to assistants a month",
@@ -3505,6 +3534,10 @@
       "business_type": "The kind of business in the profile",
       "bing_page_unknown": "Bing does not know the address",
       "bing_page_refused": "Bing got an error from the page",
+      "rival_text": "A competitor covered this topic",
+      "rival_price": "A competitor gives a price and this website does not",
+      "rival_term": "A competitor gives a deadline and this website does not",
+      "rivals_reviews_faster": "Competitors gain reviews faster",
       "phrase_group_improve": "A page for these phrases",
       "phrase_group_article": "A topic people search for",
       "phrase_group_offer": "A service people search for"
@@ -3738,6 +3771,7 @@
     "tool": {
       "page_text": "Text of the page, DataForSEO",
       "answers": "Answers of the assistants",
+      "rival_changes": "Comparison of competitors",
       "bing_url_info": "Bing Webmaster Tools"
     },
     "symptom": {
@@ -3751,6 +3785,7 @@
       "firm_confused": "Assistants take another firm for this one"
     },
     "hits": "In {hits} of {of} answers.",
+    "rivals": "The page “Competitors” shows what changed and where.",
     "proof": {
       "facts_old": "Outdated: {hits, number} of {of, number} answers about the firm",
       "facts_invented": "Unconfirmed: {hits, number} of {of, number} answers about the firm",
@@ -3766,6 +3801,7 @@
       "phrases_low": "{hits, number} of {of, number} phrases in the first ten",
       "page_type_mismatch": "{hits, number} of {of, number} phrases needing another page",
       "reviews_below_median": "Reviews: {reviews, number}, median of similar firms: {median, number}",
+      "rivals_reviews_faster": "They gain reviews faster: median of {count, plural, one {# firm} other {# firms}}",
       "reviews_unanswered": "Reviews without an answer: {count, number}",
       "reviews_unanswered_low": "Bad reviews without an answer: {hits, number} of {of, number}",
       "card_low": "Content of the page: {hits, number} of {of, number} points",
@@ -4010,6 +4046,7 @@
       "reviews": {
         "title": "Collect more reviews",
         "why": "The firm has fewer reviews than half of the similar firms nearby, so there is less reason to choose it.",
+        "whyRivals": "Competitors gain reviews faster than this firm, so it will get harder to choose it.",
         "what": "Ask every customer for a review after the service. Do not pay for reviews and do not ask only the satisfied ones: Google forbids both.",
         "where": "In Google Business Profile copy the link for reviews.\nSend it to each customer after the service, in the message you send anyway.\nAnswer every review, also a bad one."
       },
@@ -4367,6 +4404,7 @@
         "what": "Write the answer in the first sentence, with a fact. Then add the conditions and an example.",
         "where": "Choose the page where a customer would look for the answer.\nUse the question as a heading and put the answer right under it.\nPublish the page.",
         "whySearched": "People search for this, and Google shows no page of this website for it.",
+        "whyRivals": "A competitor tells customers this on a page of its own, and this website does not yet.",
         "many": "Answer the questions customers ask"
       },
       "page_for_phrases": {
@@ -4653,7 +4691,14 @@
       "first": "The first time: {when}.",
       "yes": "Switch repeating on",
       "saidOn": "The measurement will be repeated",
-      "saidOff": "The measurement is no longer repeated"
+      "saidOff": "The measurement is no longer repeated",
+      "rivals": {
+        "about": "To compare competitors the measurement also reads their linking domains, the posts of their listings and press, at most every 28 days.",
+        "now": "A comparison of {firms, plural, one {# firm} other {# firms}}: up to about {cost}.",
+        "most": "For {firms, plural, one {# firm} other {# firms}}: up to about {cost}.",
+        "button": "Switch on the comparison of competitors",
+        "saidOn": "The comparison of competitors is on"
+      }
     },
     "threshold": {
       "label": "Alert about a drop in presence, in percentage points",
@@ -6333,6 +6378,33 @@
     "time": "How long"
   },
   "rounds": {
+    "rivals": {
+      "title": "Possible reason",
+      "about": "These changes were noticed at competitors in the 28 days before the measurement. We do not know whether they have to do with the result.",
+      "seen": "noticed {when}",
+      "link": "See the competitors",
+      "mark": "possible reason: {what}",
+      "kinds": {
+        "new_page": "a new page in the sitemap",
+        "gone_page": "a page is gone from the sitemap",
+        "rebuilt": "the website was rebuilt",
+        "title": "the title of a page changed",
+        "headings": "questions in headings changed",
+        "price": "a price on a page changed",
+        "term": "a term on a page changed",
+        "structured": "structured data on a page changed",
+        "ads_new": "new ads in Google",
+        "ads_on_phrases": "ads on our phrases",
+        "post": "a new post in the listing",
+        "article": "a new article in the press",
+        "domains": "new linking domains",
+        "places": "a website links to several firms",
+        "reviews": "the number of reviews changed"
+      },
+      "faster": "reviews grow faster than yours",
+      "some": "Competitors ({count, number})",
+      "between": "between {from} and {to}"
+    },
     "title": "Round {number, number}",
     "progress": "Round {number, number}, tasks closed: {done, number} of {of, number}",
     "step": "Round {number, number}, task {task, number} of {of, number}: {title}",
@@ -6465,6 +6537,7 @@
     "waited": "{days, number} of {of, number} days have passed"
   },
   "compared": {
+    "otherList": "The list of firms has changed, so both numbers are given without a verdict.",
     "better": "Better",
     "worse": "Worse",
     "same": "No change",
@@ -6552,5 +6625,153 @@
       "logs": "which AI bots open the website"
     },
     "more": "Besides the sources"
+  },
+  "firms": {
+    "title": "Addresses of competitors",
+    "about": "Add a firm by the address of its website, or enter another website of a firm on the list. Both then count as one firm.",
+    "full": "The list has 5 firms already. To add another, clear one above and save. You can also enter another website of a firm on the list.",
+    "address": "Address of the website",
+    "addressHelp": "For example example.com",
+    "whose": "Whose website it is",
+    "new": "A new firm",
+    "other": "Another website of {name}",
+    "name": "Name of the firm (optional)",
+    "nameHelp": "AI answers are matched by this name.",
+    "add": "Add",
+    "added": "Competitor added",
+    "domainAdded": "Other website added",
+    "domainRemoved": "Other website removed",
+    "domains": "Other websites of firms",
+    "also": "{name}, also {host}",
+    "remove": "Remove",
+    "removeDomain": "Remove the other website {host}"
+  },
+  "competitors": {
+    "empty": "There are no competitors on your list yet",
+    "emptyHelp": "Here you will see whom AI recommends, who stands above you in Google, how many reviews and links the firms have and what they changed. Choose firms that Google showed, or enter the address of a website.",
+    "addFirst": "Add the first competitor",
+    "notCompared": "Changes at your competitors have not been compared yet.",
+    "toDo": "Your competitors made {count, plural, one {# change that concerns} other {# changes that concern}} your questions or reviews.",
+    "nothingToDo": "Your competitors changed something, but none of it needs you to act.",
+    "noChange": "Nothing changed at your competitors.",
+    "comparedOn": "Last comparison: {when}.",
+    "nextOn": "Next comparison: {when} at the earliest.",
+    "nothingNeeded": "You have nothing to do.",
+    "toTask": "Open the task",
+    "waitsForYes": "The next comparison waits for an admin to agree.",
+    "off": "The comparison does not repeat, because the repeated measurement is off.",
+    "toRhythm": "Cost and rhythm",
+    "table": "Your firm and its competitors",
+    "firm": "Firm",
+    "you": "Your firm",
+    "columns": {
+      "recommended": "Recommended by AI",
+      "above": "Above you in Google",
+      "reviews": "Reviews and rating",
+      "domains": "Linking websites"
+    },
+    "votes": "{count, number}, rated {rating}",
+    "atLeast": "at least {count, number}",
+    "fromTo": "{then} → {now}",
+    "nothing": "none",
+    "noComparison": "no comparison",
+    "fresh": "{what}: {when}",
+    "why": {
+      "not_measured": "Not measured yet.",
+      "few_days": "Too few days were read; 7 are needed.",
+      "no_access": "The account has no access to this data.",
+      "no_listing": "No listing was found.",
+      "no_website": "The firm has no website on the list.",
+      "not_read": "It could not be read."
+    },
+    "of": {
+      "recommended": "Answers to buying questions that searched and could be read.",
+      "above": "Followed phrases with at least 7 days read in the last 28.",
+      "reviews": "The listing on Google Maps.",
+      "domains": "Websites with a followed link and a spam score up to 30."
+    },
+    "reference": "The first measurement. Only what both have is compared: the same questions, phrases and listings.",
+    "sinceZero": "Since the first measurement",
+    "from": "since {when}",
+    "byPhrase": "Who stands above you, phrase by phrase",
+    "phrase": "Phrase",
+    "whoAbove": "Above you",
+    "nobody": "nobody on the list",
+    "changes": "What changed",
+    "more": "Show the other {count, number}",
+    "nothingFollows": "No change needs you to act.",
+    "toKnow": "For your information",
+    "toKnowHelp": "Nothing follows from these for you. A competitor’s ads may explain fewer clicks, but they are no reason to buy your own.",
+    "between": "between {from} and {to}",
+    "seenOn": "seen on {when}",
+    "evidence": "See the page",
+    "went": {
+      "topic": "Task: answer this question",
+      "our_page": "Task: complete your page",
+      "listing": "Task: reviews",
+      "place": "Task: a place for a link",
+      "none": "No open task"
+    },
+    "how": "About every 4 weeks a measurement reads the websites of the firms on the list and compares them with the reading before. Code does this, not a language model.",
+    "howAbove": "A firm stands above you when it was higher on at least 4 of the last 7 days that were read.",
+    "howDomains": "At most 1,000 linking websites are read. When there are more, we say “at least” and count no change.",
+    "notRead": "Social media, newsletters and Facebook ads are not read.",
+    "change": "Change the list of competitors",
+    "swap": {
+      "title": {
+        "swap": "Is {name} your competitor?",
+        "add": "Add {name} to the list?"
+      },
+      "google": "{name} stands above you on {hits, number} of {of, number} phrases (the last 7 days read), and has for 4 weeks.",
+      "answers": "AI recommends {name} in {hits, number} of {of, number} buying answers.",
+      "listed": "{name} on your list: {hits, number} of {of, number}.",
+      "swap": "Swap",
+      "add": "Add",
+      "address": "Add its address",
+      "notNow": "Not now",
+      "swapped": "The firm was swapped on the list",
+      "addedIt": "The firm was added to the list",
+      "refused": "This proposal stays away for 90 days",
+      "before": "In the measurement of {when} it was also recommended more often than the least recommended firm on your list.",
+      "beforeEmpty": "It was also recommended in the measurement of {when}."
+    },
+    "sheet": {
+      "about": "The last that was read about this firm.",
+      "websites": "Websites of the firm",
+      "since": "On the list since",
+      "pages": "Pages that were read",
+      "site": {
+        "silent": "The website did not answer or could not be read.",
+        "refused": "Not read: the website does not allow it.",
+        "none": "Not read yet."
+      },
+      "sitemap": "Addresses in the sitemap: {count, number}.",
+      "sitemapCut": "The sitemap has at least {count, number} addresses. This list is not complete, so nothing is said to be gone.",
+      "noSitemap": "The sitemap was not read, so the list of pages is not complete.",
+      "ads": "Ads in Google",
+      "adsSeen": "Ads shown in 30 days: {count}. Read on {when}.",
+      "noAds": "No ads in Google were seen. Read on {when}.",
+      "posts": "Posts on the listing",
+      "noPosts": "No posts were seen. Read on {when}.",
+      "noText": "A post without text",
+      "press": "Press of the last 3 months",
+      "noPress": "No articles were found. Read on {when}.",
+      "links": "Links to the firm",
+      "linksSeen": "Websites that link to it: {count}. Read on {when}.",
+      "linksOfMain": "Only links to {host} are counted.",
+      "traffic": "Estimated visits from Google",
+      "month": "Month",
+      "visits": "Visits",
+      "trafficHelp": "This is an estimate of DataForSEO, not a measurement.",
+      "seen": "Pages of this firm that DataForSEO has seen in Google:",
+      "adsFirst": "The oldest of them has been shown since {when}.",
+      "adsPhrases": "Ads on your phrases in 28 days: {hits, number} of {of, number}."
+    },
+    "see": "Compare with your competitors",
+    "range": "{from} – {to}",
+    "grown": "{theirs, number} (median, firms: {count, number}), yours: {ours, number}",
+    "firstReading": "This is the first reading of what competitors change. It will be compared next time.",
+    "missed": "The websites of these firms could not be compared: {firms}.",
+    "freshAll": "Read on: {when}"
   }
 }

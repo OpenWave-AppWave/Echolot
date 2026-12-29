@@ -2,7 +2,7 @@ import type { getFormatter, getTranslations } from "next-intl/server";
 import { type Detail, detailsIn } from "@/features/site-audit";
 import type { TaskReason } from "@/platform/db/schema";
 import { type Known, settledBy } from "../guide";
-import { checkOf, isOfGroup, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
+import { checkOf, isOfGroup, isOfRivals, REGISTER_CODES, SYMPTOM_CODES, TOPIC_CODE } from "../matters";
 import type { TaskNow, TaskRow } from "../read";
 
 export type T = Awaited<ReturnType<typeof getTranslations<never>>>;
@@ -19,7 +19,7 @@ export function titleOf({ matter, isGuess }: Pick<TaskRow, "matter" | "isGuess">
 }
 export function placeName({ place, area, reasons, topicId }: Pick<TaskRow, "place" | "area" | "reasons" | "topicId">, t: T): string {
   const searched = reasons.find(({ code }) => isOfGroup(code))?.details.phrase;
-  const asked = reasons.find(({ code }) => code === TOPIC_CODE)?.details.question ?? (topicId ? searched : undefined);
+  const asked = reasons.find(({ code }) => code === TOPIC_CODE)?.details.question ?? (topicId ? (searched ?? listOf(reasons.find(({ code }) => isOfRivals(code))?.details.questions)[0]) : undefined);
   if (topicId || asked) return t("tasks.question", { question: typeof asked === "string" ? asked : place });
   if (place === "") return t(area === "off_site" ? "tasks.offSite" : "tasks.wholeSite");
   return place === "/" ? t("audit.home") : place;
@@ -67,7 +67,7 @@ function detailsOf(reason: TaskReason, { t, format, language }: Words): Detail[]
       ...(listOf(hosts).length ? [{ key: "hosts", label: t("tasks.detail.hosts"), value: listOf(hosts) }] : []),
     ];
   }
-  if (has(REGISTER_CODES, code)) return [];
+  if (has(REGISTER_CODES, code) || isOfRivals(code)) return [];
   return detailsIn({ code, details: Object.fromEntries(Object.entries(details).filter(([key]) => key !== "prices" && key !== "wrong")) }, { t, format, language });
 }
 
@@ -81,7 +81,7 @@ function reasonOf(reason: TaskReason, place: string, words: Words): Reason {
   return {
     key: code,
     name: foundName(reason, t),
-    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
+    what: has(SYMPTOM_CODES, code) ? t("tasks.hits", { hits: Number(details.hits), of: Number(details.of) }) : isOfRivals(code) ? t("tasks.rivals") : t.has(`audit.checks.${code}.what`) ? t(`audit.checks.${code}.what`) : null,
     evidence: t(`tasks.evidence.${evidence}`),
     isGuess,
     measured: tool ? t("tasks.measured", { tool: t(t.has(`tasks.tool.${tool}`) ? `tasks.tool.${tool}` : `audit.tool.${tool}`), when }) : when,
@@ -118,7 +118,7 @@ export function guideOf({ task, site, facts }: Pick<TaskNow, "task" | "site"> & 
     title: titleOf(task, t),
     place: placeName(task, t),
     // Nobody read the website for a topic that a member chose from the phrases.
-    why: t(task.reasons.every(({ code }) => isOfGroup(code)) && t.has(of("whySearched")) ? of("whySearched") : of("why")),
+    why: t(task.reasons.every(({ code }) => isOfGroup(code)) && t.has(of("whySearched")) ? of("whySearched") : task.reasons.every(({ code }) => isOfRivals(code)) && t.has(of("whyRivals")) ? of("whyRivals") : of("why")),
     reasons,
     guess: task.isGuess ? t("tasks.guessWhat") : null,
     what: t(of("what")),

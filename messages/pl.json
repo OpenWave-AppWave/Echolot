@@ -91,6 +91,7 @@
       "take_pictures": "Robienie zrzutów ekranu",
       "crawl_site": "Przejście przez całą witrynę",
       "judge_content": "Ocena treści i powodów do cytowania",
+      "rival_changes": "Porównanie konkurentów z poprzednim miesiącem",
       "score_run": "Wynik i lista zadań",
       "read_search": "Odczyt z Search Console",
       "read_analytics": "Odczyt z Google Analytics",
@@ -217,6 +218,7 @@
       "reading_app_updated": "w trakcie czytania zaktualizowano aplikację; uruchom czytanie jeszcze raz",
       "not_tried": "strona główna nie odpowiadała, więc nie pytano dalej",
       "no_competitors": "nie ma zatwierdzonych konkurentów",
+      "comparison_not_due": "od ostatniego porównania nie minęło 28 dni",
       "google_revoked": "dostęp został cofnięty w Google",
       "google_no_access": "Google nie pozwala temu kontu czytać tej usługi",
       "google_key_refused": "Google odrzuca klucz konta usługi",
@@ -419,7 +421,8 @@
       "facts": "Fakty",
       "listing": "Wizytówka i opinie",
       "connections": "Połączenia",
-      "guides": "Samouczki"
+      "guides": "Samouczki",
+      "competitors": "Konkurencja"
     },
     "businessTypes": {
       "local_service": "usługi lokalne",
@@ -1002,7 +1005,13 @@
     "threshold_out_of_range": "Wpisz liczbę całkowitą od 1 do 100.",
     "topic_invalid": "Wpisz jeden temat: najwyżej 10 słów i 80 znaków, bez adresu e-mail i numeru telefonu.",
     "group_gone": "Tego tematu nie ma już na liście. Odśwież stronę.",
-    "group_changed": "Aplikacja proponuje teraz co innego dla tego tematu. Zobacz go jeszcze raz."
+    "group_changed": "Aplikacja proponuje teraz co innego dla tego tematu. Zobacz go jeszcze raz.",
+    "firm_gone": "Tej firmy nie ma już na liście. Odśwież stronę.",
+    "firm_known": "Ta strona jest już na liście.",
+    "firm_own": "To Twoja strona, nie konkurenta.",
+    "firm_portal": "To portal lub katalog, a nie jedna firma.",
+    "firms_full": "Na liście jest już 5 firm. Najpierw odznacz jedną.",
+    "proposal_gone": "Ta propozycja jest już nieaktualna. Odśwież stronę."
   },
   "notFound": {
     "title": "Nie ma takiej strony",
@@ -1118,6 +1127,26 @@
     "phrase_difficulty": {
       "name": "Trudność",
       "what": "Od 0 do 100: szacunek DataForSEO, jak mocne są strony z pierwszej dziesiątki. Ustala kolejność, o niczym nie decyduje."
+    },
+    "rival_recommended": {
+      "name": "Polecenia w AI",
+      "what": "Odpowiedzi na pytania zakupowe, które polecają tę firmę, spośród wszystkich, które dało się odczytać."
+    },
+    "rival_above": {
+      "name": "Nad Tobą w Google",
+      "what": "Śledzone frazy, na które ta firma stała nad Twoją stroną w co najmniej 4 z 7 ostatnich odczytanych dni."
+    },
+    "rival_domains": {
+      "name": "Strony, które do niej linkują",
+      "what": "Strony z linkiem, który przekazuje wartość, i z oceną spamu do 30. Odczytujemy najwyżej 1000."
+    },
+    "rival_new_domains": {
+      "name": "Nowe strony, które do niej linkują",
+      "what": "Strony, które linkują do tej firmy teraz, a przy poprzednim porównaniu nie linkowały. Gdy nie ma pełnej poprzedniej listy, to te, które DataForSEO zobaczył w ostatnich 5 tygodniach."
+    },
+    "rival_ads": {
+      "name": "Reklamy w Google",
+      "what": "Reklamy tej firmy, które Google pokazał w ostatnich 30 dniach."
     },
     "ai_demand": {
       "name": "Pytania do asystentów miesięcznie",
@@ -3505,6 +3534,10 @@
       "business_type": "Rodzaj działalności w profilu",
       "bing_page_unknown": "Bing nie zna adresu",
       "bing_page_refused": "Bing dostał błąd od podstrony",
+      "rival_text": "Konkurent opisał ten temat",
+      "rival_price": "Konkurent podaje cenę, a ta strona nie",
+      "rival_term": "Konkurent podaje termin, a ta strona nie",
+      "rivals_reviews_faster": "Konkurentom szybciej przybywa opinii",
       "phrase_group_improve": "Podstrona pod te frazy",
       "phrase_group_article": "Temat, którego ludzie szukają",
       "phrase_group_offer": "Usługa, której ludzie szukają"
@@ -3738,6 +3771,7 @@
     "tool": {
       "page_text": "Tekst podstrony, DataForSEO",
       "answers": "Odpowiedzi asystentów",
+      "rival_changes": "Porównanie konkurentów",
       "bing_url_info": "Bing Webmaster Tools"
     },
     "symptom": {
@@ -3751,6 +3785,7 @@
       "firm_confused": "Asystenci mylą tę firmę z inną"
     },
     "hits": "W {hits} z {of} odpowiedzi.",
+    "rivals": "Co się zmieniło i gdzie, pokazuje strona „Konkurencja”.",
     "proof": {
       "facts_old": "Nieaktualne dane: {hits, number} z {of, number} odpowiedzi o firmie",
       "facts_invented": "Niepotwierdzone dane: {hits, number} z {of, number} odpowiedzi o firmie",
@@ -3766,6 +3801,7 @@
       "phrases_low": "{hits, number} z {of, number} fraz w pierwszej dziesiątce",
       "page_type_mismatch": "{hits, number} z {of, number} fraz wymaga innej podstrony",
       "reviews_below_median": "Opinie: {reviews, number}, mediana podobnych firm: {median, number}",
+      "rivals_reviews_faster": "Opinii przybywa im szybciej: mediana z {count, plural, one {# firmy} other {# firm}}",
       "reviews_unanswered": "Opinie bez odpowiedzi: {count, number}",
       "reviews_unanswered_low": "Złe opinie bez odpowiedzi: {hits, number} z {of, number}",
       "card_low": "Treść podstrony: {hits, number} z {of, number} punktów",
@@ -4010,6 +4046,7 @@
       "reviews": {
         "title": "Zbierz więcej opinii",
         "why": "Firma ma mniej opinii niż połowa podobnych firm w okolicy, więc jest mniej powodów, żeby ją wybrać.",
+        "whyRivals": "Konkurentom przybywa opinii szybciej niż tej firmie, więc z czasem trudniej będzie ją wybrać.",
         "what": "Proś o opinię każdego klienta po usłudze. Nie płać za opinie i nie proś tylko zadowolonych: Google zabrania jednego i drugiego.",
         "where": "W Profilu Firmy w Google skopiuj link do opinii.\nWysyłaj go każdemu klientowi po usłudze, w wiadomości, którą i tak wysyłasz.\nOdpowiadaj na każdą opinię, także złą."
       },
@@ -4367,6 +4404,7 @@
         "what": "Odpowiedz w pierwszym zdaniu, z faktem. Potem dodaj warunki i przykład.",
         "where": "Wybierz podstronę, na której klient szukałby odpowiedzi.\nUżyj pytania jako nagłówka, a odpowiedź umieść zaraz pod nim.\nOpublikuj podstronę.",
         "whySearched": "Ludzie tego szukają, a Google nie pokazuje na to żadnej podstrony tej strony.",
+        "whyRivals": "Konkurent podaje to klientom na swojej podstronie, a ta strona jeszcze nie.",
         "many": "Odpowiedz na pytania klientów"
       },
       "page_for_phrases": {
@@ -4653,7 +4691,14 @@
       "first": "Pierwszy raz: {when}.",
       "yes": "Włącz powtarzanie",
       "saidOn": "Powtarzanie pomiaru włączone",
-      "saidOff": "Powtarzanie pomiaru wyłączone"
+      "saidOff": "Powtarzanie pomiaru wyłączone",
+      "rivals": {
+        "about": "Przy porównaniu konkurentów pomiar czyta też ich domeny linkujące, wpisy w wizytówkach i prasę, nie częściej niż co 28 dni.",
+        "now": "Porównanie dla {firms, plural, one {# firmy} other {# firm}}: do ok. {cost}.",
+        "most": "Dla {firms, plural, one {# firmy} other {# firm}}: do ok. {cost}.",
+        "button": "Włącz porównanie konkurentów",
+        "saidOn": "Porównanie konkurentów włączone"
+      }
     },
     "threshold": {
       "label": "Alert o spadku widoczności, w punktach procentowych",
@@ -6333,6 +6378,33 @@
     "time": "Ile zajmie"
   },
   "rounds": {
+    "rivals": {
+      "title": "Możliwy powód",
+      "about": "To zmiany u konkurentów zauważone w 28 dniach przed pomiarem. Nie wiemy, czy mają związek z wynikiem.",
+      "seen": "zauważone {when}",
+      "link": "Zobacz konkurencję",
+      "mark": "możliwy powód: {what}",
+      "kinds": {
+        "new_page": "nowa strona w mapie witryny",
+        "gone_page": "strona zniknęła z mapy witryny",
+        "rebuilt": "witryna przebudowana",
+        "title": "zmiana tytułu strony",
+        "headings": "zmiana pytań w nagłówkach",
+        "price": "zmiana ceny na stronie",
+        "term": "zmiana terminu na stronie",
+        "structured": "zmiana danych strukturalnych na stronie",
+        "ads_new": "nowe reklamy w Google",
+        "ads_on_phrases": "reklamy na nasze frazy",
+        "post": "nowy wpis w wizytówce",
+        "article": "nowy artykuł w prasie",
+        "domains": "nowe domeny linkujące",
+        "places": "strona linkuje do kilku firm",
+        "reviews": "zmieniła się liczba opinii"
+      },
+      "faster": "opinii przybywa szybciej niż u Ciebie",
+      "some": "Konkurenci ({count, number})",
+      "between": "między {from} a {to}"
+    },
     "title": "Runda {number, number}",
     "progress": "Runda {number, number}, zamknięte zadania: {done, number} z {of, number}",
     "step": "Runda {number, number}, zadanie {task, number} z {of, number}: {title}",
@@ -6465,6 +6537,7 @@
     "waited": "Minęło {days, number} z {of, number} dni"
   },
   "compared": {
+    "otherList": "Lista firm się zmieniła, więc podajemy obie liczby bez oceny.",
     "better": "Lepiej",
     "worse": "Gorzej",
     "same": "Bez zmian",
@@ -6552,5 +6625,153 @@
       "logs": "które boty AI otwierają stronę"
     },
     "more": "Poza źródłami"
+  },
+  "firms": {
+    "title": "Adresy konkurentów",
+    "about": "Dodaj firmę po adresie jej strony albo wpisz drugą stronę firmy z listy. Obie liczymy wtedy jako jedną firmę.",
+    "full": "Na liście jest już 5 firm. Żeby dodać inną, odznacz jedną wyżej i zapisz. Możesz też wpisać drugą stronę firmy z listy.",
+    "address": "Adres strony",
+    "addressHelp": "Na przykład example.com",
+    "whose": "Czyja to strona",
+    "new": "Nowej firmy",
+    "other": "Druga strona: {name}",
+    "name": "Nazwa firmy (opcjonalnie)",
+    "nameHelp": "Po nazwie rozpoznamy ją w odpowiedziach AI.",
+    "add": "Dodaj",
+    "added": "Konkurent dodany",
+    "domainAdded": "Druga strona dodana",
+    "domainRemoved": "Druga strona usunięta",
+    "domains": "Drugie strony firm",
+    "also": "{name}, też {host}",
+    "remove": "Usuń",
+    "removeDomain": "Usuń drugą stronę {host}"
+  },
+  "competitors": {
+    "empty": "Nie masz jeszcze konkurentów na liście",
+    "emptyHelp": "Zobaczysz tu, kogo poleca AI, kto stoi nad Tobą w Google, ile firmy mają opinii i linków oraz co u siebie zmieniły. Możesz wybrać firmy, które pokazał Google, albo wpisać adres strony.",
+    "addFirst": "Dodaj pierwszego konkurenta",
+    "notCompared": "Nie porównywaliśmy jeszcze zmian u konkurentów.",
+    "toDo": "U konkurentów {count, plural, one {# zmiana dotyczy} few {# zmiany dotyczą} many {# zmian dotyczy} other {# zmiany dotyczą}} Twoich pytań lub opinii.",
+    "nothingToDo": "Konkurenci coś zmienili, ale nic z tego nie wymaga Twojego ruchu.",
+    "noChange": "U konkurentów nic się nie zmieniło.",
+    "comparedOn": "Ostatnie porównanie: {when}.",
+    "nextOn": "Następne porównanie: najwcześniej {when}.",
+    "nothingNeeded": "Nic nie musisz robić.",
+    "toTask": "Otwórz zadanie",
+    "waitsForYes": "Następne porównanie czeka na zgodę administratora.",
+    "off": "Porównanie się nie powtarza, bo powtarzanie pomiaru jest wyłączone.",
+    "toRhythm": "Koszt i rytm",
+    "table": "Twoja firma i konkurenci",
+    "firm": "Firma",
+    "you": "Twoja firma",
+    "columns": {
+      "recommended": "Polecenia w AI",
+      "above": "Nad Tobą w Google",
+      "reviews": "Opinie i ocena",
+      "domains": "Linkujące strony"
+    },
+    "votes": "{count, number}, ocena {rating}",
+    "atLeast": "co najmniej {count, number}",
+    "fromTo": "{then} → {now}",
+    "nothing": "nic",
+    "noComparison": "brak porównania",
+    "fresh": "{what}: {when}",
+    "why": {
+      "not_measured": "Jeszcze nie zmierzone.",
+      "few_days": "Za mało dni odczytu, potrzeba 7.",
+      "no_access": "Konto nie ma dostępu do tych danych.",
+      "no_listing": "Nie znaleźliśmy wizytówki.",
+      "no_website": "Firma nie ma strony na liście.",
+      "not_read": "Nie udało się odczytać."
+    },
+    "of": {
+      "recommended": "Odpowiedzi na pytania zakupowe z wyszukiwaniem, które dało się odczytać.",
+      "above": "Śledzone frazy z co najmniej 7 odczytanymi dniami z ostatnich 28.",
+      "reviews": "Wizytówka w Mapach Google.",
+      "domains": "Strony z linkiem, który przekazuje wartość, i z oceną spamu do 30."
+    },
+    "reference": "Pierwszy pomiar. Porównujemy tylko to, co było w obu: te same pytania, frazy i wizytówki.",
+    "sinceZero": "Od pierwszego pomiaru",
+    "from": "od {when}",
+    "byPhrase": "Kto stoi nad Tobą, fraza po frazie",
+    "phrase": "Fraza",
+    "whoAbove": "Nad Tobą",
+    "nobody": "nikt z listy",
+    "changes": "Co się zmieniło",
+    "more": "Pokaż pozostałe ({count, number})",
+    "nothingFollows": "Żadna zmiana nie wymaga Twojego ruchu.",
+    "toKnow": "Do wiadomości",
+    "toKnowHelp": "Z tych zmian nic dla Ciebie nie wynika. Reklamy konkurenta mogą tłumaczyć mniej kliknięć, ale nie są powodem, żeby kupować własne.",
+    "between": "między {from} a {to}",
+    "seenOn": "zauważone {when}",
+    "evidence": "Zobacz stronę",
+    "went": {
+      "topic": "Zadanie: odpowiedz na to pytanie",
+      "our_page": "Zadanie: uzupełnij swoją stronę",
+      "listing": "Zadanie: opinie",
+      "place": "Zadanie: miejsce na link",
+      "none": "Bez otwartego zadania"
+    },
+    "how": "Raz na około 4 tygodnie pomiar czyta strony firm z listy i porównuje je z poprzednim odczytem. Liczy to program, a nie model językowy.",
+    "howAbove": "Firma stoi nad Tobą, gdy była wyżej w co najmniej 4 z 7 ostatnich odczytanych dni.",
+    "howDomains": "Stron z linkami czytamy najwyżej 1000. Gdy jest ich więcej, piszemy „co najmniej” i nie liczymy zmiany.",
+    "notRead": "Nie czytamy mediów społecznościowych, newsletterów ani reklam na Facebooku.",
+    "change": "Zmień listę konkurentów",
+    "swap": {
+      "title": {
+        "swap": "Czy {name} to Twój konkurent?",
+        "add": "Czy dodać firmę {name}?"
+      },
+      "google": "{name} stoi nad Tobą na {hits, number} z {of, number} fraz (7 ostatnio odczytanych dni) i tak jest od 4 tygodni.",
+      "answers": "AI poleca firmę {name} w {hits, number} z {of, number} odpowiedzi zakupowych.",
+      "listed": "{name} z Twojej listy: {hits, number} z {of, number}.",
+      "swap": "Zamień",
+      "add": "Dodaj",
+      "address": "Dodaj adres",
+      "notNow": "Nie teraz",
+      "swapped": "Firma zamieniona na liście",
+      "addedIt": "Firma dodana do listy",
+      "refused": "Nie pokażemy tej propozycji przez 90 dni",
+      "before": "W pomiarze z {when} też była polecana częściej niż najrzadziej polecana firma z Twojej listy.",
+      "beforeEmpty": "W pomiarze z {when} też była polecana."
+    },
+    "sheet": {
+      "about": "Ostatnie, co odczytaliśmy o tej firmie.",
+      "websites": "Strony firmy",
+      "since": "Na liście od",
+      "pages": "Odczytane strony",
+      "site": {
+        "silent": "Strona nie odpowiedziała albo nie dało się jej przeczytać.",
+        "refused": "Nie czytamy: strona na to nie pozwala.",
+        "none": "Jeszcze nieodczytane."
+      },
+      "sitemap": "Adresy w mapie witryny: {count, number}.",
+      "sitemapCut": "Mapa witryny ma co najmniej {count, number} adresów. To niepełna lista, więc nie mówimy, co z niej zniknęło.",
+      "noSitemap": "Nie odczytaliśmy mapy witryny, więc lista stron jest niepełna.",
+      "ads": "Reklamy w Google",
+      "adsSeen": "Reklamy pokazane w 30 dniach: {count}. Odczyt: {when}.",
+      "noAds": "Nie widać reklam w Google. Odczyt: {when}.",
+      "posts": "Wpisy w wizytówce",
+      "noPosts": "Nie widać wpisów. Odczyt: {when}.",
+      "noText": "Wpis bez tekstu",
+      "press": "Prasa z 3 miesięcy",
+      "noPress": "Nie znaleźliśmy artykułów. Odczyt: {when}.",
+      "links": "Linki do firmy",
+      "linksSeen": "Strony, które linkują: {count}. Odczyt: {when}.",
+      "linksOfMain": "Liczymy linki tylko do strony {host}.",
+      "traffic": "Szacowane wizyty z Google",
+      "month": "Miesiąc",
+      "visits": "Wizyty",
+      "trafficHelp": "To szacunek DataForSEO, a nie pomiar.",
+      "seen": "Strony tej firmy, które DataForSEO widział w Google:",
+      "adsFirst": "Najstarsza z nich pokazuje się od {when}.",
+      "adsPhrases": "Reklamy na Twoje frazy w 28 dniach: {hits, number} z {of, number}."
+    },
+    "see": "Porównaj się z konkurencją",
+    "range": "{from} – {to}",
+    "grown": "{theirs, number} (mediana, firm: {count, number}), u Ciebie: {ours, number}",
+    "firstReading": "To pierwszy odczyt zmian u konkurentów. Porównamy je następnym razem.",
+    "missed": "Stron tych firm nie dało się porównać: {firms}.",
+    "freshAll": "Odczytane: {when}"
   }
 }

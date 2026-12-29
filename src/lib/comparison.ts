@@ -7,7 +7,7 @@ export type Side = "better" | "worse" | "same";
 /** `of` 0: there is no data, which is not zero. */
 export type Fraction = { hits: number; of: number };
 /** One figure in two measurements. `noise`: how far apart its repetitions lay at point zero, as a share; null when that is not known. `side`: null when no word may be said, because the noise is not known or one of the two has no data. Positions in Google keep no noise: their word comes from their own history of days. */
-export type Moved = { then: Fraction; now: Fraction; noise: number | null; side: Side | null };
+export type Moved = { then: Fraction; now: Fraction; noise: number | null; side: Side | null; /** The list of competitors changed between the two, so each share stands beside firms of its own and neither is better. */ isOtherList?: true };
 export type FigureMoved = Moved & { metric: keyof typeof METRICS; /** Answers that searched and those from memory are never added up. */ basis: "searched" | "memory" };
 
 /** How far an answer went with the firm: it cites the website, names the firm, recommends it, puts it first. */

@@ -2,6 +2,8 @@
 export const CLIENT_MESSAGES = [
   "language",
   "runs",
+  "firms",
+  "competitors.swap",
   "site",
   "toast",
   "theme",
@@ -41,7 +43,7 @@ export const CLIENT_MESSAGES = [
   "tasks.actions", "tasks.checked.button", "tasks.checked.checking", "tasks.decide.yes", "tasks.decide.on", "tasks.decide.saved", "tasks.decide.reference",
   "figure.open",
   "auditZero",
-  "costs.newLimit", "costs.raiseTo", "costs.raise", "costs.raised", "costs.repeat.label", "costs.repeat.off", "costs.repeat.on", "costs.repeat.question", "costs.repeat.yes", "costs.repeat.saidOn", "costs.repeat.saidOff", "costs.threshold",
+  "costs.newLimit", "costs.raiseTo", "costs.raise", "costs.raised", "costs.repeat.label", "costs.repeat.off", "costs.repeat.on", "costs.repeat.question", "costs.repeat.yes", "costs.repeat.saidOn", "costs.repeat.saidOff", "costs.repeat.rivals.button", "costs.repeat.rivals.saidOn", "costs.threshold",
   "changes.note", "changes.planned", "changes.notPlanned", "changes.markedPlanned", "changes.markedNotPlanned",
   "report.pdf",
   "google.looking", "google.working", "google.disconnect", "google.disconnectTitle", "google.disconnectBody", "google.checked", "google.opening", "google.skip", "google.property", "google.choose", "google.chooseFirst", "google.typeNumber", "google.otherAddress", "google.number", "google.numberHelp", "google.connect", "google.connectedToast", "google.kept",

@@ -2,13 +2,15 @@ import { Panel } from "@/components/panel";
 import { RateLine } from "@/components/rate-line";
 import { dayIn } from "@/lib/days";
 import type { History } from "@/lib/comparison";
-import type { RoundWords } from "./round-words";
+import type { RivalChange } from "@/platform/db/rivals";
+import { rivalText, rivalWhen, type RoundWords } from "./round-words";
 
 const percent = (share: number) => share * 100;
 
 /** One figure from point zero to today, with what happened on the way. Nothing before a second measurement: one point is no course. */
-export function RoundChart({ history: { metric, points, zero, noise, events }, words: { t, format, timeZone }, now = new Date() }: { history: History; words: RoundWords; now?: Date }) {
+export function RoundChart({ history: { metric, points, zero, noise, events }, rivals = [], words, now = new Date() }: { history: History; /** What competitors changed before a fall that the page tells of. */ rivals?: RivalChange[]; words: RoundWords; now?: Date }) {
   if (points.length < 2) return null;
+  const { t, format, timeZone } = words;
   const day = (at: Date) => dayIn(at, timeZone);
   const figure = t(`metrics.${metric}.name`);
   const title = t("rounds.chart.title", { figure });
@@ -31,10 +33,10 @@ export function RoundChart({ history: { metric, points, zero, noise, events }, w
           return { date, value: isApart ? null : percent(value.hits / value.of), text: said };
         })}
         reference={share === null ? undefined : { value: percent(share), label: t("rounds.chart.zero", zero!), noise: noise === null ? undefined : { low: percent(Math.max(0, share - noise)), high: percent(share + noise), label: t("rounds.chart.noise") } }}
-        events={events.map((one) => ({
+        events={[...events.map((one) => ({
           date: day(one.at),
           label: one.kind === "round" ? t("rounds.chart.round", { number: one.number }) : one.kind === "change" ? t("rounds.chart.change", { count: one.count }) : t("rounds.chart.model", { platforms: format.list(one.platforms.map((platform) => t(`answers.platform.${platform as "chatgpt"}`))) }),
-        }))}
+        })), ...rivals.map((one) => ({ date: day(new Date(one.at ?? one.to)), label: t("rounds.rivals.mark", { what: `${rivalText(one, words)}, ${rivalWhen(one, words)}` }) }))]}
       />
     </Panel>
   );

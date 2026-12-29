@@ -1,9 +1,9 @@
-import { MapPin, Bell, BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, Lightbulb, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Waypoints } from "lucide-react";
+import { MapPin, Bell, BookOpen, Bot, Coins, Globe, LayoutDashboard, LayoutList, Lightbulb, ListChecks, MessageCircleQuestion, MessageSquareQuote, Plug, Search, Settings, SlidersHorizontal, SquareCheckBig, Users, Waypoints } from "lucide-react";
 import type { NavItem } from "@/components/app-shell";
 import type { SourceKind } from "@/platform/db/schema";
 
 /** By name: a menu made on the server cannot hand a component to the browser. */
-export const NAV_ICONS = { listing: MapPin, topics: Lightbulb, sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
+export const NAV_ICONS = { competitors: Users, listing: MapPin, topics: Lightbulb, sites: LayoutList, site: Globe, settings: SlidersHorizontal, overview: LayoutDashboard, tasks: SquareCheckBig, changes: Bell, ai: MessageSquareQuote, google: Search, questions: MessageCircleQuestion, traffic: Bot, facts: ListChecks, connections: Plug, guides: BookOpen, data: Waypoints, cost: Coins, siteSettings: Settings };
 /** The sources a person connects for a site. */
 export const CONNECTIONS = ["gsc", "ga4", "bing", "logs"] as const satisfies SourceKind[];
 /** What is to be done now and what is to be looked at; what else waits is counted on its own page. Undefined: nobody knows, which is not zero. */
@@ -31,7 +31,7 @@ export const instanceNav = (sites: { id: string; name: string }[], labels: { all
   footer: [{ href: "/settings", label: labels.settings, icon: "settings", also: ["/connect"] }],
 });
 
-type Label = `site.tabs.${"overview" | "tasks" | "changes" | "ai" | "google" | "questions" | "topics" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
+type Label = `site.tabs.${"overview" | "tasks" | "changes" | "ai" | "google" | "questions" | "topics" | "competitors" | "traffic" | "facts" | "listing" | "connections" | "guides" | "data" | "cost" | "settings"}` | `nav.groups.${"evidence" | "firm" | "app"}`;
 
 /** The pages of a site that have something to show, all of them when nobody knows. The page that is open, or the one it lies under, is the current item. */
 export function siteNav(id: string, t: (label: Label) => string, { stage, isConfirmed, isMeasured, servesPlace = false }: SiteState = { stage: "ready", isConfirmed: true, isMeasured: true, servesPlace: true }): Menu["nav"] {
@@ -56,6 +56,7 @@ export function siteNav(id: string, t: (label: Label) => string, { stage, isConf
         // Until then the questions and the connections are steps of setting up.
         ...only(isSetUp, { href: `${root}/questions`, label: t("site.tabs.questions"), icon: "questions" }),
         ...only(stage === "ready", { href: `${root}/topics`, label: t("site.tabs.topics"), icon: "topics" }),
+        ...only(stage === "ready", { href: `${root}/competitors`, label: t("site.tabs.competitors"), icon: "competitors" }),
         ...only(isConfirmed, { href: `${root}/traffic`, label: t("site.tabs.traffic"), icon: "traffic" }),
       ],
     },

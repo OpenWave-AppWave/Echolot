@@ -55,6 +55,10 @@ export const site = pgTable(
     autoPausedAt: instant("auto_paused_at"),
     /** Since when the whole measurement is repeated by itself. Null: it is not. */
     measureSince: instant("measure_since"),
+    /** Since when an admin lets a repeated measurement also buy what the comparison of competitors needs. Null: nobody said yes. */
+    rivalsSince: instant("rivals_since"),
+    /** Proposals for the list of competitors that a member put off: which firm, and when. */
+    swapRefused: jsonb("swap_refused").$type<{ key: string; at: string }[]>().default([]).notNull(),
     /** From how many points under point zero a drop is an alert. */
     alertDropPoints: smallint("alert_drop_points").default(20).notNull(),
     /** When the home page was last visited to see whether it answers, and how long the answer took. */
@@ -101,6 +105,8 @@ export const firm = pgTable(
     siteId: siteId(),
     name: text("name").notNull(),
     host: text("host"),
+    /** Its other websites, as a member typed them: all of them are this one firm. */
+    alsoHosts: text("also_hosts").array().default([]).notNull(),
     listingId: text("listing_id"),
     /** Why it is on the list: the counts of where it was seen, as JSON. */
     reason: text("reason").notNull(),

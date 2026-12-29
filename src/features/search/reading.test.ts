@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rangeOf } from "@/lib/ranges";
 import type { Answer } from "@/platform/providers/dataforseo";
 import type { Known } from "./listing";
-import { firmsOn, readOnMap, readPosition } from "./reading";
+import { firmsOn, readOnMap, readPosition, topOf } from "./reading";
 
 const OWN = [{ host: "example.pl", basePath: "" }];
 const at = (rank: number, url: string) => ({ type: "organic", rank_group: rank, rank_absolute: rank + 3, url, domain: new URL(url).hostname, title: "Wynik" });
@@ -97,4 +97,13 @@ describe("[G.5] a place in Maps is read only of a listing that is known to be ou
     expect(map(pins(30, { 2: { cid: "77" }, 25: { cid: null, place_id: null } }))).toMatchObject({ rank: 2, problem: null });
     expect(firmsOn(answer(pins(3, { 2: { cid: "7/../x", place_id: "a&b" } })) as unknown as Answer<"google_maps">).firms[1].url).toBe("https://www.google.com/maps/place/?q=place_id:a%26b");
   });
+});
+
+describe("[J.2] who else stands in the same results", () => {
+  const paid = (domain: string) => ({ type: "paid", rank_group: 1, rank_absolute: 1, domain, url: `https://${domain}/oferta`, title: "Reklama" });
+  it("keeps the best place of each website within the twenty, and who paid", () => {
+    expect(topOf(answer([paid("www.rywal.example"), paid("rywal.example"), at(1, "https://rywal.example/a"), at(2, "https://www.rywal.example/b"), at(3, "https://drugi.example/"), at(21, "https://daleki.example/")]))).toEqual({ organic: { "rywal.example": 1, "drugi.example": 3 }, paid: ["rywal.example"] });
+    expect(topOf(answer([]))).toEqual({ organic: {}, paid: [] });
+  });
+  it("says nothing of an answer that cannot be read", () => expect(topOf(answer([{ type: "organic", rank_group: "first" }]))).toBeNull());
 });

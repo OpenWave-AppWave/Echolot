@@ -10,6 +10,7 @@ import { answer, question, runPlatform } from "@/platform/db/schema";
 import { answersVersion } from "./data-version";
 import { figure, type FigureName, FIGURES, isRepeated, needsRepetitions, noiseOf, ONLY, partsOf, rankBasis } from "./figures";
 import { type AnswerNow, reportOf, type StatementNow } from "./judged";
+import { usOf } from "./material";
 import { citedBy, sideOf } from "./outcome";
 import { mentionsOf, presenceIn, restingOn } from "./page";
 import { versionOf } from "./versions";
@@ -18,12 +19,12 @@ type Basis = FigureMoved["basis"];
 /** An answer with the question it belongs to in every measurement. `pair`: that question on its platform, asked from the same place in the same language. */
 type One = AnswerNow & { key: string; pair: string; topicId: string | null };
 /** `version`: null when nobody read the answers. */
-type Measured = { version: string | null; own: NonNullable<Awaited<ReturnType<typeof reportOf>>>["us"]["own"]; rivals: { id: string }[]; answers: One[]; read: Set<string> };
+type Measured = { version: string | null; own: NonNullable<Awaited<ReturnType<typeof reportOf>>>["us"]["own"]; rivals: { id: string; name: string }[]; /** The chosen competitors, as one key: two measurements with another list have no common share. */ list: string; answers: One[]; read: Set<string> };
 
-/** One measurement as its own run read it. */
-async function measuredBy(siteId: string, runId: string): Promise<Measured> {
+/** One measurement as its own run read it, with the competitors of its own time or with those of today. */
+async function measuredBy(siteId: string, runId: string, isListNow = false): Promise<Measured> {
   const [report, asked] = await Promise.all([
-    reportOf(siteId, runId, true),
+    reportOf(siteId, runId, true, false, isListNow),
     db.select({ id: answer.id, country: answer.country, city: answer.city, language: answer.language, topicId: question.topicId }).from(answer).innerJoin(question, eq(question.id, answer.questionId)).where(and(eq(answer.runId, runId), eq(answer.siteId, siteId))),
   ]);
   const about = new Map(asked.map((one) => [one.id, one]));
@@ -34,7 +35,7 @@ async function measuredBy(siteId: string, runId: string): Promise<Measured> {
     return [{ ...one, key, topicId: at.topicId, pair: JSON.stringify([one.basket, key, one.platform, at.country, at.city, at.language]) }];
   });
   const read = new Set(answers.flatMap(({ pair, outcome }) => (outcome.standing === "unread" ? [] : [pair])));
-  return { version: report?.chosen && read.size ? versionOf(report.chosen.version) : null, own: report?.us.own ?? [], rivals: report?.rivals ?? [], answers, read };
+  return { version: report?.chosen && read.size ? versionOf(report.chosen.version) : null, own: report?.us.own ?? [], rivals: report?.rivals ?? [], list: (report?.us.rivals ?? []).map(({ id }) => id).sort().join(" "), answers, read };
 }
 
 const share = ({ hits, of }: Fraction) => hits / of;
@@ -67,12 +68,12 @@ function movedOf(name: FigureName, basis: Basis, sides: Sides): Moved {
   const isSaid = noise !== null && before.of > 0 && after.of > 0 && isEnough && name !== "answers_vacant";
   return { then: before, now: after, noise, side: isSaid ? wordOf(before, after, noise) : null };
 }
-const figuresOf = (sides: Sides, hasRivals: boolean) =>
+const figuresOf = (sides: Sides, hasRivals: boolean, isOtherList: boolean) =>
   FIGURES.filter((name) => name !== "share_of_voice" || hasRivals).flatMap((metric) =>
     (["searched", "memory"] as const).flatMap((basis): FigureMoved[] => {
       if ((ONLY[metric] ?? basis) !== basis) return [];
       const moved = movedOf(metric, basis, sides);
-      return moved.then.of || moved.now.of ? [{ metric, basis, ...moved }] : [];
+      return moved.then.of || moved.now.of ? [{ metric, basis, ...moved, ...(metric === "share_of_voice" && isOtherList && { side: null, isOtherList }) }] : [];
     }),
   );
 
@@ -112,13 +113,19 @@ async function compared(siteId: string, base: string, run: string): Promise<Comp
   if (!shared.size) return { state: "nothing_shared" };
 
   const rivals = new Set([...before.rivals, ...after.rivals].map(({ id }) => id));
-  const within = ({ answers }: Measured) => withRivals(answers.filter(({ pair }) => shared.has(pair)), rivals);
+  const isOtherList = before.list !== after.list;
+  const hasRivals = isOtherList ? before.rivals.length > 0 && after.rivals.length > 0 : rivals.size > 0;
+  const within = ({ answers, list }: Measured) => {
+    const its = answers.filter(({ pair }) => shared.has(pair));
+    // Under another list a chosen firm may be a proven one, and would count twice.
+    return isOtherList || list !== after.list ? its : withRivals(its, rivals);
+  };
   // What another model read says nothing about the noise of these.
   const sides: Sides = { then: within(before), now: within(after), zero: zero?.version === after.version ? within(zero) : [] };
   const levelOf = (name: FigureName) => movedOf(name, "searched", sides);
   const questions = [...Map.groupBy(sides.now, ({ key }) => key)].map(([key, of]) => {
     const its = (all: One[]) => all.filter((one) => one.key === key);
-    return { key, question: of[0].question, topicId: of[0].topicId, figures: figuresOf({ then: its(sides.then), now: of, zero: its(sides.zero) }, rivals.size > 0) };
+    return { key, question: of[0].question, topicId: of[0].topicId, figures: figuresOf({ then: its(sides.then), now: of, zero: its(sides.zero) }, hasRivals, isOtherList) };
   });
   const better = new Set(questions.flatMap(({ key, figures }) => {
     const words = figures.filter(({ basis }) => basis === "searched").map(({ side }) => side);
@@ -131,7 +138,7 @@ async function compared(siteId: string, base: string, run: string): Promise<Comp
     state: "ok",
     pairs: { shared: shared.size, of: new Set([...before.answers, ...after.answers].map(({ pair }) => pair)).size },
     gone: [...before.read.difference(after.read)],
-    figures: figuresOf(sides, rivals.size > 0),
+    figures: figuresOf(sides, hasRivals, isOtherList),
     levels: { found: levelOf("own_cited"), mentioned: levelOf("buying_presence"), recommended: levelOf("answers_recommended"), first: levelOf("answers_first") },
     questions,
     cited: [...Map.groupBy(pages, ({ page }) => page)].map(([page, of]) => ({ page, answers: of.length, better: [...new Set(of.map(({ key }) => key))].filter((key) => better.has(key)) })).sort((a, b) => b.answers - a.answers || a.page.localeCompare(b.page)),
@@ -140,4 +147,53 @@ async function compared(siteId: string, base: string, run: string): Promise<Comp
     mentions: [...new Set([...namedNow.keys(), ...namedThen.keys()])].map((name) => ({ name, then: namedThen.get(name) ?? null, now: namedNow.get(name) ?? null })),
     models: [...modelsNow].flatMap(([platform, now]) => { const then = modelsThen.get(platform); return then && then !== now ? [{ platform, then, now }] : []; }),
   };
+}
+
+/** Buying answers that recommend each firm of today's list and ours (`id` null), of those that searched and could be read. `since`: over the pairs that point zero and the newest measurement share; null when they cannot be compared, or the firm was not on the list at point zero. */
+export type FirmsRecommended = {
+  zero: { runId: string; at: Date };
+  newest: { runId: string; at: Date };
+  firms: { id: string | null; now: Fraction; since: { then: Fraction; now: Fraction } | null }[];
+};
+/** Null: there is no point zero, or the profile is not confirmed. */
+export async function recommendedByFirm(siteId: string): Promise<FirmsRecommended | null> {
+  const [runs, us] = await Promise.all([comparedRuns(siteId), usOf(siteId)]);
+  if (!runs || !us) return null;
+  const { zero, newest } = { zero: runs.zero, newest: runs.newest ?? runs.zero };
+  const [then, now, usThen] = await Promise.all([measuredBy(siteId, zero.id, true), measuredBy(siteId, newest.id, true), usOf(siteId, zero.at)]);
+  const shared = newest.id !== zero.id && now.version && then.version === now.version ? then.read.intersection(now.read) : new Set<string>();
+  const countIn = (answers: One[], id: string | null): Fraction => {
+    const parts = partsOf("answers_recommended", answers, "searched");
+    return { hits: parts.filter(({ one }) => (id === null ? one.outcome.recommended : one.rivals.includes(id))).length, of: parts.length };
+  };
+  const within = ({ answers }: Measured) => answers.filter(({ pair }) => shared.has(pair));
+  return {
+    zero: { runId: zero.id, at: zero.at },
+    newest: { runId: newest.id, at: newest.at },
+    firms: [null, ...us.rivals.map(({ id }) => id)].map((id) => {
+      const since = { then: countIn(within(then), id), now: countIn(within(now), id) };
+      const isListed = id === null || !!usThen?.rivals.some((one) => one.id === id);
+      return { id, now: countIn(now.answers, id), since: isListed && since.then.of && since.now.of ? since : null };
+    }),
+  };
+}
+
+/** Weeks between two measurements that say the same thing twice. Plans are made for an hour of a day, so some minutes may lack. */
+const APART = 27.5 * 86_400_000;
+export type RecommendedRun = { at: Date; firms: { id: string; hits: number }[]; others: { name: string; host: null; hits: number }[]; of: number };
+/** The newest measurement and the last one at least four weeks before it that the same reader read: how many buying answers recommend each firm of today's list, and each other firm that the answers prove. Empty: there are no two such. */
+export async function recommendedRuns(siteId: string): Promise<RecommendedRun[]> {
+  const [runs, us] = await Promise.all([comparedRuns(siteId), usOf(siteId)]);
+  if (!runs?.newest || !us) return [];
+  const { newest } = runs;
+  const before = [runs.previous, runs.zero].find((one) => one && newest.at.getTime() - one.at.getTime() >= APART);
+  if (!before) return [];
+  const measured = await Promise.all([newest, before].map(async ({ id, at }) => ({ at, ...(await measuredBy(siteId, id, true)) })));
+  if (!measured[0].version || measured[0].version !== measured[1].version) return [];
+  return measured.map(({ at, answers, rivals }) => {
+    const parts = partsOf("answers_recommended", answers, "searched");
+    const hitsOf = (id: string) => parts.filter(({ one }) => one.rivals.includes(id)).length;
+    const isListed = (id: string) => us.rivals.some((one) => one.id === id);
+    return { at, firms: us.rivals.map(({ id }) => ({ id, hits: hitsOf(id) })), others: rivals.flatMap(({ id, name }) => (isListed(id) ? [] : [{ name, host: null, hits: hitsOf(id) }])), of: parts.length };
+  });
 }

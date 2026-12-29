@@ -91,11 +91,13 @@ const REFERRING = z.looseObject({ domain: z.string(), rank: number, backlinks_sp
 const SHOWN = 20;
 /** One without a score is not known to be clean. */
 const isClean = ({ backlinks_spam_score: spam }: { backlinks_spam_score?: number | null }) => spam != null && spam <= MOST_SPAM;
+/** `hosts`: every one that is counted; a reading from before they were kept has none. */
+type Domains = { domains: number; isWhole: boolean; first: { host: string; rank: number | null }[]; hosts?: string[] };
 /** Domains whose link passes its weight on and does not look like spam. The raw number says nothing, so it is not kept. */
-export function readDomains(answer: Answer<"links_domains">) {
+export function readDomains(answer: Answer<"links_domains">): Domains {
   const rows = rowsOf(answer, REFERRING);
   const clean = rows.filter(isClean);
-  return { domains: clean.length, isWhole: isWhole(answer) && rows.every((one) => one.backlinks_spam_score != null), first: clean.slice(0, SHOWN).map(({ domain, rank }) => ({ host: cut(domain)!, rank: rank ?? null })) };
+  return { domains: clean.length, isWhole: isWhole(answer) && rows.every((one) => one.backlinks_spam_score != null), first: clean.slice(0, SHOWN).map(({ domain, rank }) => ({ host: cut(domain)!, rank: rank ?? null })), hosts: clean.map(({ domain }) => cut(domain)!.toLowerCase()) };
 }
 export const readSummary = (answer: Answer<"links_summary">) => {
   const read = oneOf(answer, z.looseObject({ rank: number, broken_backlinks: number, broken_pages: number, first_seen: text, info: z.looseObject({ target_spam_score: number }).nullish() }));
@@ -137,8 +139,41 @@ export const readMentions = (answer: Answer<"brand_mentions">) => {
 /** One row a month, without a list around them. */
 export const readTrend = (answer: Answer<"brand_trend">) => (answer.state === "empty" ? [] : answer.result.flatMap((row) => z.looseObject({ date: z.string(), total_count: z.number() }).safeParse(row).data ?? []).map(({ date, total_count: count }) => ({ month: date.slice(0, 7), count })));
 export const readVideos = (answer: Answer<"video_results">) => rowsOf(answer, z.looseObject({ type: z.string(), title: text, url: text, channel_name: text, channel_url: text, views_count: number })).filter(({ type }) => type === "youtube_video").slice(0, SHOWN).map((one) => ({ title: cut(one.title), url: cut(one.url, 2000), channel: cut(one.channel_name), channelUrl: cut(one.channel_url, 2000), views: one.views_count ?? null }));
-/** Advertisements Google shows of one advertiser. None seen is "not seen", and says nothing about other systems. */
+const RECENT_DAYS = 30;
+/**
+ * Advertisements Google shows of one advertiser. None seen is "not seen", and says nothing about other systems. `recent`: shown
+ * in the last 30 days before the reading; `first`: since when. Unless `isWhole`, both numbers are "at least".
+ */
 export const readAds = (answer: Answer<"ads">) => {
   const rows = rowsOf(answer, z.looseObject({ type: z.string(), format: text, first_shown: text, last_shown: text })).filter(({ type }) => type === "ads_search");
-  return { count: rows.length, isWhole: rows.length < 40, last: rows.map(({ last_shown: at }) => cut(at, 10)).filter((at) => at !== null).sort().at(-1) ?? null };
+  const days = (key: "first_shown" | "last_shown") => rows.flatMap((one) => cut(one[key], 10) ?? []).sort();
+  const since = new Date((answer.readAt ?? new Date()).getTime() - RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return { count: rows.length, isWhole: rows.length < 40, recent: days("last_shown").filter((day) => day >= since).length, first: days("first_shown")[0] ?? null, last: days("last_shown").at(-1) ?? null };
+};
+
+/** "2026-12-23 08:15:00 +00:00" */
+const MOMENT = z.string().transform((said) => new Date(said.replace(" ", "T").replace(" ", ""))).refine((at) => !Number.isNaN(at.getTime()));
+const newest = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at);
+const askedDepth = (answer: Answer) => Number(answer.parameters.depth);
+/** What a firm posted on its listing. */
+export const readPosts = (answer: Answer<"business_updates">) => {
+  const rows = rowsOf(answer, z.looseObject({ timestamp: MOMENT, post_text: text, snippet: text, url: text }));
+  return { posts: rows.map((one) => ({ at: one.timestamp.toISOString(), text: cut(one.post_text ?? one.snippet), url: linkHost(one.url) && cut(one.url, 2000) })).sort(newest), isWhole: rows.length < askedDepth(answer) };
+};
+
+const MONTHS_OF_PRESS = 3;
+const ARTICLE = z.looseObject({ title: z.string(), url: z.string(), snippet: text, timestamp: MOMENT.nullish().catch(null) });
+/**
+ * Articles of the last three months, by their own date: the provider is only asked to keep to them. `isWhole`: every article
+ * Google has was read, so one that is not here is not there.
+ */
+export const readNews = (answer: Answer<"google_news">) => {
+  // Some stand together in a block.
+  const rows = rowsOf(answer, z.looseObject({ items: z.array(z.unknown()).nullish() })).flatMap((one): unknown[] => one.items ?? [one]);
+  const read = rows.flatMap((row) => ARTICLE.safeParse(row).data ?? []);
+  if (rows.length && !read.length) throw new StepError("unit", "not_understood");
+  const dated = read.flatMap(({ title, url, snippet, timestamp }) => (timestamp && linkHost(url) ? [{ at: timestamp.toISOString(), host: linkHost(url)!, url: cut(url, 2000)!, title: cut(title), text: cut(snippet) }] : []));
+  const since = new Date(answer.readAt ?? new Date());
+  since.setUTCMonth(since.getUTCMonth() - MONTHS_OF_PRESS);
+  return { articles: dated.filter(({ at }) => at >= since.toISOString()).sort(newest), isWhole: answer.state === "done" && rows.length < askedDepth(answer) && dated.length === rows.length };
 };
