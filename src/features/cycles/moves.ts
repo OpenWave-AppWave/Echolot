@@ -9,7 +9,7 @@ type Metric = keyof typeof METRICS;
 const QUESTION = "answer_question";
 /** Phrases in Google: this figure does not come from the answers. */
 export const PHRASES = "phrases_first_ten" satisfies Metric;
-/** The figure that each matter should move. A page for a group of phrases has none: the phrases that are counted are those of point zero, and may be others. */
+/** The figure that each matter should move. A page for a group of phrases has none: the phrases that are counted are those of point zero, and may be others. An article has none: it is judged by the readings of its own page. */
 const MATTERS_OF = {
   // What assistants say about the firm.
   facts_correct: ["price_truth", "price_unseen", "facts_agree", "facts_in_file", "facts_outside", "contact_agrees", "contact_in_html", "about_contact"],
