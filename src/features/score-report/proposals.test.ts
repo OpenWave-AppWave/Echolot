@@ -3,6 +3,7 @@ import type { AnswerNow, Report } from "@/features/answers/server";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import { SYMPTOM_CODES } from "./matters";
 import { causeOf, fateOf, type Finding, matched, type Now, placeOf, type Proposal, proposalsOf, serviceOf, type Site, type StoredTask, type Symptom, symptomsOf } from "./proposals";
+import type { RivalReason } from "./rivals";
 
 const AT = new Date("2026-12-24T10:00:00Z");
 const LATER = new Date("2026-12-25T10:00:00Z");
@@ -287,5 +288,39 @@ describe("[U.2] a task that rested on a wrong reading", () => {
     const closed = [stored(of(found("google_missing"))[0], { state: "done", doneAt: AT }), stored(of(found("google_missing"))[0], { state: "dismissed" })];
     expect(closed.map((one) => fate(one, unread, corrected))).toEqual(["kept", "kept"]);
     expect(fate(stored(of(found("google_missing"))[0], { state: "accepted" }), unread, corrected)).toBe("withdrawn");
+  });
+});
+
+describe("[J.5] what competitors changed is a reason beside the others", () => {
+  const T = { id: "t", question: "Ile kosztuje naprawa?", state: "no" as const, missing: null, demand: null, vacant: null, at: AT };
+  const rival = (code: RivalReason["code"], more: Partial<RivalReason> = {}): RivalReason => ({ code, topicId: "t", question: T.question, firmIds: ["a"], firms: 1, at: AT, ...more });
+  const listing: Partial<RivalReason> = { topicId: null, question: null, firmIds: [], firms: 3 };
+  const prices: Symptom = { code: "absent_prices", stage: 2, state: "present", hits: 3, of: 6, details: {}, at: AT };
+  const told = (more: Partial<Parameters<typeof proposalsOf>[0]>) => proposalsOf({ findings: [], symptoms: [], topics: [], ...more }, SITE);
+  const short = (tasks: Proposal[]) => tasks.map(({ matter, place, reasons }) => `${matter} ${place}: ${reasons.map(({ code }) => code).join(" ")}`);
+
+  it("joins the task of the question, which keeps its stage and strength, and is one by itself only when there is none", () => {
+    const [joined, ...more] = told({ topics: [T], rivals: [rival("rival_text"), rival("rival_term")] });
+    expect(more).toEqual([]);
+    expect(joined).toMatchObject({ matter: "answer_question", place: "t", topicId: "t", stage: 5, strength: "medium", impact: 2 });
+    expect(joined.reasons.map(({ code }) => code)).toEqual(["question_unanswered", "rival_text", "rival_term"]);
+    expect(told({ rivals: [rival("rival_term")] })).toMatchObject([{ matter: "answer_question", place: "t", stage: 5, strength: "cheap" }]);
+    expect(short(told({ findings: [found("reviews_below_median", {}, { stage: 2, strength: "strong" })], rivals: [rival("rivals_reviews_faster", listing)] }))).toEqual(["reviews : reviews_below_median rivals_reviews_faster"]);
+  });
+  it("a price goes to the task for a page with prices where there is one, once for all questions", () => {
+    const rivals = [rival("rival_price"), rival("rival_price", { topicId: "u", question: "Ile kosztuje przegląd?", firmIds: ["b"] }), rival("rival_text")];
+    const tasks = told({ symptoms: [prices], rivals });
+    expect(short(tasks)).toEqual(["price_page : absent_prices rival_price", "answer_question t: rival_text"]);
+    expect(tasks[0].reasons[1].details).toEqual({ topicIds: ["t", "u"], questions: ["Ile kosztuje naprawa?", "Ile kosztuje przegląd?"], firmIds: ["a", "b"], firms: 2 });
+    expect(short(told({ symptoms: [{ ...prices, state: "unknown" }], rivals: rivals.slice(0, 1) }))).toEqual(["answer_question t: rival_price"]);
+  });
+  it("leaves once it is not proposed any more, says so when the question was set aside, and opens nothing that a person closed", () => {
+    const [task] = told({ rivals: [rival("rival_text")] });
+    const stored: StoredTask = { ...task, id: "1", state: "open", doneAt: null };
+    expect(fateOf(stored, null, now())).toBe("gone");
+    expect(fateOf(stored, null, now({ aside: { topics: new Set(["t"]), answers: new Set() } }))).toBe("withdrawn");
+    expect(fateOf({ ...stored, state: "dismissed" }, task, now())).toBe("kept");
+    // Done: only a change that was found later opens it again.
+    expect(fateOf({ ...stored, state: "done", doneAt: LATER }, task, now())).toBe("kept");
   });
 });

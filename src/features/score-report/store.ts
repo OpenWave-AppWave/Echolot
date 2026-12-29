@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { isDeepStrictEqual } from "node:util";
 import { figure, reportOf, vacancies, versionOf, wrongIn } from "@/features/answers/server";
 import { type Check, inBingSince, judgedRun, seenBy } from "@/features/site-audit/server";
@@ -11,6 +11,7 @@ import { isSetAside } from "@/platform/db/question-kinds";
 import { GATE_METRICS, type GateInput, gateOf, type MetricExcuse } from "./gate";
 import { type BING_CODES, isOfGroup } from "./matters";
 import { causeOf, fateOf, type Finding, matched, type Now, type Proposal, proposalsOf, symptomsOf, type UnansweredTopic } from "./proposals";
+import { rivalReasons, rivalsKnown } from "./rivals";
 import { READING_VERSION, RULES_VERSION, stagesOf } from "./rubric";
 import { bottleneckOf, scoreOf } from "./score";
 
@@ -40,20 +41,21 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   ]);
   if (!about || !own) return null;
   const { businessType } = about;
-  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes, reviews] = await Promise.all([
+  const [report, register, pages, firms, stored, asked, [set], questions, bing, seen, scopes, reviews, rivals] = await Promise.all([
     // Results are compared with each other, so a later reading moves none of them.
     reportOf(siteId, runId, isAdvising(own.kind)),
     registerOf(siteId),
     db.select({ id: page.id, address: page.address }).from(page).where(eq(page.siteId, siteId)),
-    db.select({ host: firm.host }).from(firm).where(and(eq(firm.siteId, siteId), isNotNull(firm.host))),
+    db.select({ host: firm.host, alsoHosts: firm.alsoHosts }).from(firm).where(eq(firm.siteId, siteId)),
     db.select().from(finding).where(and(eq(finding.runId, runId), eq(finding.receiver, "task"))),
     db.select({ platform: runPlatform.platform }).from(runPlatform).where(and(eq(runPlatform.runId, runId), eq(runPlatform.state, "ready"))),
     own.questionSetId ? db.select().from(questionSet).where(eq(questionSet.id, own.questionSetId)) : [],
     own.questionSetId ? db.select().from(question).where(eq(question.questionSetId, own.questionSetId)) : [],
     bingPagesOf(siteId),
     seenBy(siteId, runId),
-    db.select({ id: topic.id, scope: topic.scope }).from(topic).where(eq(topic.siteId, siteId)),
+    db.select({ id: topic.id, scope: topic.scope, question: topic.question }).from(topic).where(eq(topic.siteId, siteId)),
     waitingReviews(siteId),
+    rivalsKnown(siteId, own.createdAt),
   ]);
   const answers = report?.answers ?? [];
   // Members may have corrected a statement or the register since the run held them against the pages.
@@ -61,7 +63,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   const hosts = [...new Set(answers.flatMap(({ sources }) => sources.flatMap(({ cited, host, url }) => (cited && !isOwn(url, report!.us.own) ? [host] : []))))];
   const typed = hosts.length ? await db.select().from(sourceDomain).where(inArray(sourceDomain.host, hosts)) : [];
   // Without a kind it was looked at all the same, and nobody can tell.
-  const types = new Map([...typed.map(({ host, type }) => [host, type] as const), ...firms.map(({ host }) => [host!, "competitor"] as const)]);
+  const types = new Map([...typed.map(({ host, type }) => [host, type] as const), ...firms.flatMap(({ host, alsoHosts }) => [...(host ? [host] : []), ...alsoHosts].map((its) => [its, "competitor"] as const))]);
 
   const stages = stagesOf(judged);
   const checks = [judged.index, judged.candidate, judged.access, judged.understanding, judged.citation].flatMap((one): Check<string>[] => one?.checks ?? []);
@@ -86,7 +88,9 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
   // Nor does one against which Bing or Copilot showed the page since, or its bot was served it.
   const inBing = bing.flatMap((one) => (one.readAt ? [{ ...one, code: Date.now() - one.readAt.getTime() < BING_HOLDS_MS && !(seen && inBingSince(seen, one.address, one.readAt).length) ? (({ unknown: "bing_page_unknown", refused: "bing_page_refused" } as const)[bingState(one) as "unknown"] ?? null) : null }] : []));
   const waiting = reviews && Date.now() - reviews.readAt.getTime() < REVIEWS_HOLD_MS ? ofReviews(reviews) : [];
-  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing), ...waiting], symptoms, topics }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
+  const states = new Map(topics.map(({ id, state }) => [id, state]));
+  const working = new Map(scopes.filter(({ id }) => !asideTopics.has(id)).map(({ id, question: words }) => [id, { question: words, state: states.get(id) ?? null }]));
+  const proposals = proposalsOf({ findings: [...found, ...register.findings, ...inBing.flatMap(ofBing), ...waiting], symptoms, topics, rivals: rivalReasons(rivals, working) }, { host: about.host, services: about.services, pageIds: new Map(pages.map(({ id, address }) => [address, id])), at: own.createdAt });
 
   const answeredAt = answers.reduce<Date | null>((latest, one) => (!latest || one.answeredAt > latest ? one.answeredAt : latest), null);
   const parameters = answers.length ? { country: about.country, language: about.language, platforms: [...new Set(answers.map(({ platform }) => platform))] } : null;
@@ -116,7 +120,7 @@ async function derive(siteId: string, runId: string, { registerOf }: Deps) {
     readBy: report?.readBy ?? new Set<string>(),
     result: { rulesVersion: RULES_VERSION, score: scoreOf(stages, businessType), bottleneck: bottleneck.state === "known" ? bottleneck.stage : null, stages, gate, inputs: { businessType, questionSet: set?.version ?? null, citedOn: new Set(answers.filter(({ outcome }) => outcome.cited).map(({ platform }) => platform)).size, notChecked, isRead: read.length > 0, /** Whether stage 1 could look into Bing: a source that came later is a new one when two results are compared. */ bing: !!judged.index?.checks.some(({ code, state }) => code === "bing_current" && state !== "access"), /** The model and the instructions that read the answers, null when nobody did: results of two readers are not compared. */ reader: report?.chosen ? versionOf(report.chosen.version) : null, /** Only when point zero was read again: what every result stored before says stays the same. */ ...(report?.isReread && { readWith: report.chosen?.version }) } },
     proposals,
-    now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: new Map(topics.map(({ id, state }) => [id, state])), symptoms, isRegisterRead: register.isBuilt, areReviewsRead: !!reviews, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
+    now: { checks, aside: { topics: asideTopics, answers: asideAnswers }, topics: states, symptoms, isRegisterRead: register.isBuilt, areReviewsRead: !!reviews, bing: new Map(inBing.map(({ address, code }) => [address, code])), proposals },
   };
 }
 

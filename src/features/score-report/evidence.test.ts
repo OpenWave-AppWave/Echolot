@@ -17,6 +17,7 @@ describe("the evidence of one task", () => {
     expect(said("page_type_mismatch", { judged: 8, phrases: ["a", "b", "c"] })).toEqual({ key: "page_type_mismatch", values: { hits: 3, of: 8 } });
     expect(said("card_low", { points: ["/oferta: 12 / 40"], routes: ["/oferta"] })).toEqual({ key: "card_low", values: { hits: 12, of: 40 } });
     expect(said("reviews_below_median", { reviews: 0, median: 40 })).toEqual({ key: "reviews_below_median", values: { reviews: 0, median: 40 } });
+    expect(said("rivals_reviews_faster", { firms: 3 })).toEqual({ key: "rivals_reviews_faster", values: { count: 3 } });
     expect(said("listing_fields", { missing: ["phone", "hours"] })).toEqual({ key: "listing_fields", values: { count: 2 } });
     expect(said("real_bot_access", { bots: ["bingbot", "Googlebot"], refused: 9, requests: 12 })).toEqual({ key: "real_bot_access", values: { count: 2 } });
     expect(said("price_differs", { sides: [{ value: "240 zł" }, { value: "250 zł" }, { value: "240 zł" }] })).toEqual({ key: "versions", values: { count: 2 } });

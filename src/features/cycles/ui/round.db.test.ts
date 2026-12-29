@@ -10,7 +10,7 @@ import { run, site, task } from "@/platform/db/schema";
 import { newSite } from "@/test/sites";
 import { AlertsAbove, Moves, RoundLine, RoundPage, RoundPanel, roundStep } from "..";
 
-const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", round: null as unknown, history: null as unknown, levels: null as unknown, alerts: [] as object[] }));
+const at = vi.hoisted(() => ({ locale: "en" as "en" | "pl", round: null as unknown, history: null as unknown, levels: null as unknown, alerts: [] as object[], rivals: [] as object[] }));
 const about = () => ({ locale: at.locale, messages: at.locale === "en" ? en : (pl as unknown as typeof en), timeZone: "UTC" });
 vi.mock("next-intl/server", () => ({ getTranslations: async () => createTranslator(about()), getFormatter: async () => createFormatter(about()) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), notFound: () => { throw new Error("not found"); } }));
@@ -19,11 +19,12 @@ vi.mock("@/platform/auth/session", () => ({ requireMember: async () => ({ user: 
 vi.mock("@/components/toast", () => ({ useToast: () => () => {} }));
 // What they say is tested beside them; here it is only shown.
 vi.mock("../rounds", () => ({ roundOf: async (_: string, n?: number) => (n && n > 9 ? null : at.round), historyOf: async () => at.history, movesOf: async () => null }));
+vi.mock("../rivals", async (original) => ({ ...(await original<typeof import("../rivals")>()), possibleReasons: async () => at.rivals }));
 vi.mock("../levels", () => ({ levelsOf: async () => at.levels }));
 vi.mock("../alerts", async (original) => ({ ...(await original<typeof import("../alerts")>()), alertsOf: async () => at.alerts }));
 
 beforeEach(async () => {
-  Object.assign(at, { locale: "en", round: null, history: null, levels: null, alerts: [] });
+  Object.assign(at, { locale: "en", round: null, history: null, levels: null, alerts: [], rivals: [] });
   await db.delete(site);
 });
 afterAll(async () => {
@@ -163,6 +164,26 @@ it("[E.7] without any verdict there are no three zeros, and a fall that no task 
   const told = seen(await page(siteId));
   expect(told).toContain("It is worse after 1 change, 2 without a verdict. Helped 0 No change 0 Worse 1");
   expect(told).not.toContain(en.compared.level.mentioned);
+});
+
+it("[J.7] a fall names what competitors changed as a possible reason, in the list and on the line; without a fall nothing is said of them", async () => {
+  at.rivals = [{ kind: "new_page", firms: ["Serwis Nowak"], at: null, to: days(-1).toISOString() }, { kind: "article", firms: ["Serwis Nowak", "Ekspres Plus"], at: days(-9).toISOString(), to: days(-1).toISOString() }];
+  const whole = { then: { hits: 9, of: 18 }, pairs: { shared: 5, of: 5 }, isApart: false };
+  at.history = { metric: "buying_presence", points: [{ runId: "a", at: days(-30), ...whole, value: { hits: 9, of: 18 } }, { runId: "b", at: days(-1), ...whole, value: { hits: 3, of: 18 } }], zero: { hits: 9, of: 18 }, noise: 0.06, events: [] } satisfies History;
+  const fell: Compared = { ...OK, figures: [{ metric: "buying_presence", basis: "searched", ...moved(9, 3, "worse") }] };
+  const resultOf = (compared: Compared) => ({ runId: "11111111-1111-4111-8111-111111111111", at: days(-1), before: { at: days(-30), isZero: true, compared }, zero: compared, previous: null });
+  const { siteId, round } = await given({ state: "judged", result: resultOf(fell) }, () => ({ ...done(), verdict: { word: "unknown", why: "no_data" } }));
+  const text = await page(siteId);
+  const list = plain(text.split('data-testid="possible-reasons"')[1].split("</section>")[0]);
+  expect(list).toMatch(/Possible reason Serwis Nowak: a new page in the sitemap noticed \w+ \d+ Serwis Nowak and Ekspres Plus: a new article in the press \w+ \d+ /);
+  expect(list).toContain("We do not know whether they have to do with the result.");
+  expect(plain(text)).toContain("possible reason: Serwis Nowak: a new page");
+  expect(text).toContain(`href="/sites/${siteId}/competitors"`);
+  round.result = resultOf(OK);
+  expect(plain(await page(siteId)).toLowerCase()).not.toContain("possible reason");
+  // A task that got worse is a fall too.
+  round.tasks[0] = { ...round.tasks[0], moved: moved(9, 3, "worse"), verdict: { word: "worse" } };
+  expect(await page(siteId)).toContain("possible-reasons");
 });
 
 it("[E.6] a round that waits a second time says at once that it is too early, on its page and on the overview", async () => {

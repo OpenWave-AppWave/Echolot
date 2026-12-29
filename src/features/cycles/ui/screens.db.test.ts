@@ -6,11 +6,11 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../messages/en.json";
 import { db } from "@/platform/db/client";
-import { changeSubmission, page, run, runPlan, site, siteChange, siteOutage } from "@/platform/db/schema";
+import { changeSubmission, firm, page, run, runPlan, site, siteChange, siteOutage } from "@/platform/db/schema";
 import { newMember, newSite } from "@/test/sites";
 import { markChangesAction } from "../actions/mark";
 import { rhythmAction } from "../actions/rhythm";
-import { ChangesAndAlerts, Rhythm, SinceVisit } from "..";
+import { ChangesAndAlerts, ComparisonYes, Rhythm, SinceVisit } from "..";
 import { changesNow } from "./changes-read";
 
 const about = { locale: "en", messages: en, timeZone: "UTC" } as const;
@@ -222,7 +222,7 @@ it("[U.8] only an admin has the measurement repeated, after seeing the first dat
   await expect(rhythmAction(siteId, true)).rejects.toThrow("not an admin");
   signedIn.role = "admin";
   // What the dialog says before the yes.
-  const asked = async () => words((await Rhythm({ siteId, estimate: "[estimate]" }))!.props.about);
+  const asked = async () => words((await Rhythm({ siteId, estimate: "[estimate]" }))!.props.children[0].props.about);
   expect(await asked()).toContain("The first time:");
   await db.update(site).set({ autoPausedAt: new Date() });
   const held = await asked();
@@ -241,6 +241,38 @@ it("[U.8] only an admin has the measurement repeated, after seeing the first dat
   expect(await rhythmAction(randomUUID(), true)).toEqual({ ok: false, error: "site_gone" });
   const { id: early } = await newSite("early.example");
   expect(await words(createElement(Rhythm, { siteId: early, estimate: "" }))).toBe("");
+});
+
+it("[J.4] the yes to repeating names the readings of competitors with their cost, and a switch that was on already waits for an admin's own yes", async () => {
+  const { siteId } = await watched();
+  await db.insert(firm).values(["nowak.example", "ekspres-plus.example"].map((host) => ({ siteId, name: host, host, reason: "added" })));
+  const stored = async () => (await db.select({ rivalsSince: site.rivalsSince }).from(site))[0].rivalsSince;
+  const yes = () => words(createElement(ComparisonYes, { siteId }));
+  const button = en.costs.repeat.rivals.button;
+  signedIn.role = "admin";
+  const dialog = await words((await Rhythm({ siteId, estimate: "" }))!.props.children[0].props.about);
+  expect(dialog).toContain("linking domains, the posts of their listings and press");
+  expect(dialog).toMatch(/A comparison of 2 firms: up to about \$0\.13\. For 5 firms: up to about \$0\.32\./);
+  // Off, the switch is the only way on.
+  expect(await yes()).toBe("");
+  // On since before competitors were compared: nothing new is paid for yet.
+  await db.update(site).set({ measureSince: new Date("2026-12-01T10:00:00Z") });
+  expect(await stored()).toBeNull();
+  expect(await words(createElement(Rhythm, { siteId, estimate: "" }))).toMatch(new RegExp(`\\$0\\.32\\. ${button}`));
+  signedIn.role = "member";
+  expect(await yes()).toBe("");
+  await expect(rhythmAction(siteId, true)).rejects.toThrow("not an admin");
+  expect(await stored()).toBeNull();
+  signedIn.role = "admin";
+  expect(await rhythmAction(siteId, true)).toEqual({ ok: true });
+  const said = await stored();
+  expect(said).not.toBeNull();
+  expect((await db.select({ since: site.measureSince }).from(site))[0].since).toEqual(new Date("2026-12-01T10:00:00Z"));
+  expect(await yes()).toBe("");
+  await rhythmAction(siteId, true);
+  expect(await stored()).toEqual(said);
+  await rhythmAction(siteId, false);
+  expect(await stored()).toBeNull();
 });
 
 it("[S.5] the overview says what is new since the last visit, that nothing is, and nothing at all on the first visit", async () => {

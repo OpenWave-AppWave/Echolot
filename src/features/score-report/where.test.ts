@@ -43,6 +43,7 @@ it("the proof leads to the screen that shows it", () => {
   expect(href("", reason("question_unanswered"))).toBe("/sites/s/questions");
   expect(href("Naprawa", reason("price_differs"))).toBe("/sites/s/facts");
   expect(href("", reason("phrases_low"))).toBe("/sites/s/google");
+  for (const code of ["rival_text", "rival_price", "rival_term", "rivals_reviews_faster"]) expect(href("", reason(code, { firms: 2 })), code).toBe("/sites/s/competitors");
   // Nothing in the app shows a listing or its reviews, so no link promises it.
   for (const code of ["contact_differs", "contact_spelling"]) expect(href("/oferta", reason(code)), code).toBeNull();
   for (const code of ["listing_missing", "listing_twice", "listing_fields", "reviews_below_median", "reviews_unanswered", "reviews_unanswered_low"]) expect(href("/oferta", reason(code)), code).toMatch(/\/listing$/);

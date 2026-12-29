@@ -5,7 +5,8 @@ import { compared, onePrice, priceIn } from "@/lib/terms";
 import { loose, numbersIn, stands } from "@/lib/text";
 import type { SourceType } from "@/platform/db/answer-kinds";
 import type { finding, task, TaskReason, TopicState } from "@/platform/db/schema";
-import { BING_CODES, isOfGroup, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import { BING_CODES, isOfGroup, isOfRivals, type Matter, MATTERS, NO_TASK, REGISTER_CODES, REVIEW_CODES, type RivalCode, SYMPTOM_CODES, type SymptomCode, TOPIC_CODE } from "./matters";
+import type { RivalReason } from "./rivals";
 
 // The one way into the queue. Three kinds of input become proposals: findings, what the answers show, and questions of
 // customers that no page answers. Proposals about one matter in one place are one task with all its reasons.
@@ -109,8 +110,8 @@ function placed(pieces: Piece[]): Map<string, Piece[]> {
 
 const STRENGTHS: Strength[] = ["strong", "medium", "cheap"];
 /** Proposals of one run, each matter once in each place. */
-export function proposalsOf({ findings, symptoms, topics }: { findings: Finding[]; symptoms: Symptom[]; topics: UnansweredTopic[] }, site: Site): Proposal[] {
-  const pieces = [...findings.flatMap((one) => piecesOf(one, site)), ...symptoms.flatMap((one) => (one.state === "present" ? [pieceOfSymptom(one, site)] : [])), ...topics.flatMap((one) => (one.state === "no" || one.state === "partly" ? [pieceOfTopic(one, site)] : []))];
+export function proposalsOf({ findings, symptoms, topics, rivals = [] }: { findings: Finding[]; symptoms: Symptom[]; topics: UnansweredTopic[]; rivals?: RivalReason[] }, site: Site): Proposal[] {
+  const pieces = [...findings.flatMap((one) => piecesOf(one, site)), ...symptoms.flatMap((one) => (one.state === "present" ? [pieceOfSymptom(one, site)] : [])), ...topics.flatMap((one) => (one.state === "no" || one.state === "partly" ? [pieceOfTopic(one, site)] : [])), ...piecesOfRivals(rivals, symptoms.some(({ code, state }) => code === "absent_prices" && state === "present"))];
   return [...placed(pieces)].map(([key, of]): Proposal => {
     const isGuess = of.every(({ reason }) => reason.evidence === "hypothesis");
     // The reason that weighs most says how the work is done; one that was measured comes before a guess.
@@ -207,6 +208,20 @@ function pieceOfTopic({ id, question, state, missing, demand, vacant, at }: Unan
   return { line: MATTERS[TOPIC_CODE], stage: 5, strength: "medium", topicId: id, service: null, pages: [], amounts: [], reason: { code: TOPIC_CODE, stage: 5, details: { question, state, missing, demand, vacant }, evidence: "confirmed", tool: "read_website", measuredAt: (at ?? site.at).toISOString(), rawResponseId: null } };
 }
 
+const RIVALS: Record<RivalCode, { stage: number; strength: Strength }> = { rival_text: { stage: 5, strength: "medium" }, rival_price: { stage: 5, strength: "medium" }, rival_term: { stage: 5, strength: "cheap" }, rivals_reviews_faster: { stage: 2, strength: "medium" } };
+/** One reason of a kind for each task. Prices and terms join the task for the page with prices where there is one. */
+function piecesOfRivals(rivals: RivalReason[], hasPricePage: boolean): Piece[] {
+  const isPriced = ({ code }: RivalReason) => hasPricePage && (code === "rival_price" || code === "rival_term");
+  return [...Map.groupBy(rivals, (one) => `${one.code} ${isPriced(one) ? "" : one.topicId}`).values()].map((of) => {
+    const [first] = of;
+    const { code } = first;
+    const firmIds = [...new Set(of.flatMap((one) => one.firmIds))];
+    const details = { topicIds: of.flatMap(({ topicId }) => topicId ?? []), questions: of.flatMap(({ question }) => question ?? []), firmIds, firms: firmIds.length || first.firms };
+    const at = new Date(Math.max(...of.map((one) => one.at.getTime())));
+    return { line: isPriced(first) ? MATTERS.absent_prices : MATTERS[code], ...RIVALS[code], topicId: isPriced(first) ? null : first.topicId, service: null, pages: [], amounts: [], reason: { code, stage: RIVALS[code].stage, details, evidence: "confirmed", tool: "rival_changes", measuredAt: at.toISOString(), rawResponseId: null } };
+  });
+}
+
 // The life of a task between runs
 
 export type StoredTask = Pick<typeof task.$inferSelect, "id" | "matter" | "place" | "state" | "doneAt" | "reasons">;
@@ -246,6 +261,8 @@ export type Now = {
 function isSettled({ code }: TaskReason, place: string, now: Now): boolean {
   // A page that answers the question by now ends the work on it, whoever asked for it.
   if (code === TOPIC_CODE || code === "phrase_group_article" || code === "phrase_group_offer") return now.topics.get(place) === "yes";
+  // Each scoring proposes them again for as long as they hold.
+  if (isOfRivals(code)) return true;
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) return now.symptoms.find((one) => one.code === code)?.state === "absent";
   if ((REGISTER_CODES as readonly string[]).includes(code)) return now.isRegisterRead;
   if ((REVIEW_CODES as readonly string[]).includes(code)) return now.areReviewsRead;
@@ -278,6 +295,7 @@ function wasOnePrice(code: string, details: Record<string, unknown>) {
 function misreadOf({ code, details }: TaskReason, place: string, now: Now): Cause | null {
   if (code === TOPIC_CODE) return now.aside.topics.has(place) ? "aside" : null;
   if (isOfGroup(code)) return now.aside.topics.has(`${details.topicId}`) ? "aside" : null;
+  if (isOfRivals(code)) return textsIn(details.topicIds).length > 0 && textsIn(details.topicIds).every((id) => now.aside.topics.has(id)) ? "aside" : null;
   const wrong = textsIn(details.wrong);
   const isWrongPrice = wrong.length > 0 && wrong.every(isOnePrice);
   if ((SYMPTOM_CODES as readonly string[]).includes(code)) {

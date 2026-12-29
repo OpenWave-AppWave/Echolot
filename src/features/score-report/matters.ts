@@ -33,6 +33,11 @@ export const GROUP_CODES = ["phrase_group_improve", "phrase_group_article", "phr
 export type GroupCode = (typeof GROUP_CODES)[number];
 export const isOfGroup = (code: string) => (GROUP_CODES as readonly string[]).includes(code);
 
+/** What competitors changed, by the last comparisons. The words of these reasons are ours: nothing of a competitor stands in them. */
+export const RIVAL_CODES = ["rival_text", "rival_price", "rival_term", "rivals_reviews_faster"] as const;
+export type RivalCode = (typeof RIVAL_CODES)[number];
+export const isOfRivals = (code: string) => (RIVAL_CODES as readonly string[]).includes(code);
+
 type AnyCode = AuditCode | IndexCode | CandidateCode | UnderstandingCode | CitationCode;
 /**
  * Never a task: it changes nothing, only somebody inside can see it, or another feature takes it. What Google calls
@@ -43,7 +48,7 @@ export const NO_TASK = [
   "labs_visibility", "phrase_gap", "mentions", "links", "link_places", "facts_disagree", "data_more", "links_say_nothing", "meta_guidance",
   "own_cited", "questions_unanswered", "numbers_unregistered", "language_marks", "adjectives", "speed",
 ] as const satisfies AnyCode[];
-type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number] | GroupCode;
+type TaskCode = Exclude<AnyCode, (typeof NO_TASK)[number]> | (typeof REGISTER_CODES)[number] | SymptomCode | typeof TOPIC_CODE | (typeof BING_CODES)[number] | (typeof REVIEW_CODES)[number] | GroupCode | RivalCode;
 
 const TABLE: Record<TaskCode, Matter> = {
   // Stage 1
@@ -158,6 +163,11 @@ const TABLE: Record<TaskCode, Matter> = {
   phrase_group_improve: does("page_for_phrases", "page", 2, "m", "us", "content", "F4", "next_measurement"),
   phrase_group_article: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
   phrase_group_offer: does("offer_page", "topic", 2, "l", "us", "content", "F4", "next_measurement"),
+  // What competitors changed
+  rival_text: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
+  rival_price: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
+  rival_term: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
+  rivals_reviews_faster: does("reviews", "site", 3, "l", "owner", "off_site", "F8", "next_measurement"),
   [TOPIC_CODE]: does("answer_question", "topic", 2, "m", "us", "content", "F4", "next_measurement"),
 };
 export const MATTERS: Readonly<Record<string, Matter>> = TABLE;

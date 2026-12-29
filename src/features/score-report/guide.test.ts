@@ -227,3 +227,15 @@ it("every part of a task and every reason of the gate has its words", () => {
   }
   expect(TASK_AREAS).toContain("off_site");
 });
+
+it("[J.6] a reason from competitors speaks in our words: the question is ours, and the reason of the task is true without any other", () => {
+  for (const words of BOTH) {
+    const rival = reason("rival_price", { details: { topicIds: ["id"], questions: ["Ile to trwa?"], firmIds: ["a"], firms: 1 } });
+    const alone = guideOf(now("rival_price", { task: { place: "id", topicId: "id" }, reasons: [rival] }), words);
+    expect(alone.place).toContain("Ile to trwa?");
+    expect(alone.why).toBe(words.t("tasks.matter.answer_question.whyRivals"));
+    expect(alone.reasons).toMatchObject([{ details: [], pages: [], what: words.t("tasks.rivals") }]);
+    expect(guideOf(now(TOPIC_CODE, { task: { place: "id", topicId: "id" }, reasons: [reason(TOPIC_CODE, { details: { question: "Ile to trwa?" } }), rival] }), words).why).toBe(words.t("tasks.matter.answer_question.why"));
+    expect(guideOf(now("rivals_reviews_faster"), words).why).toBe(words.t("tasks.matter.reviews.whyRivals"));
+  }
+});
